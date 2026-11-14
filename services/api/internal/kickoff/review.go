@@ -17,10 +17,17 @@ func (s *Service) lockReview(r *http.Request, tx pgx.Tx, id uuid.UUID) (uuid.UUI
 	}
 	var project uuid.UUID
 	var dep *uuid.UUID
-	var state string
-	e := tx.QueryRow(r.Context(), `SELECT project_id,deployment_id,state FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 FOR UPDATE`, id, iam.Current(r).TenantID).Scan(&project, &dep, &state)
+	var state, origin string
+	e := tx.QueryRow(r.Context(), `SELECT project_id,deployment_id,state,origin_mode FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 FOR UPDATE`, id, iam.Current(r).TenantID).Scan(&project, &dep, &state, &origin)
 	if e != nil {
 		return project, dep, iam.Missing
+	}
+	// Background review inherits the persisted import mode and project, just as
+	// HTTP review does through resource(). It never changes the shared session.
+	setImportOrigin(r, origin)
+	if principal := iam.Current(r); principal.ProjectID == nil {
+		principal.ProjectID = &project
+		principal.DeploymentID = dep
 	}
 	if e = s.scope(r, tx, project, dep, "kickoff.review.approve"); e != nil {
 		return project, dep, e

@@ -508,6 +508,51 @@ func (e KickoffEngineeringPlanRegionsKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffEngineeringProposalSwitchModelsNetworkPlane.
+const (
+	Compute KickoffEngineeringProposalSwitchModelsNetworkPlane = "compute"
+	Oob     KickoffEngineeringProposalSwitchModelsNetworkPlane = "oob"
+	Storage KickoffEngineeringProposalSwitchModelsNetworkPlane = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffEngineeringProposalSwitchModelsNetworkPlane enum.
+func (e KickoffEngineeringProposalSwitchModelsNetworkPlane) Valid() bool {
+	switch e {
+	case Compute:
+		return true
+	case Oob:
+		return true
+	case Storage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffEngineeringProposalSwitchModelsRole.
+const (
+	Leaf          KickoffEngineeringProposalSwitchModelsRole = "leaf"
+	OobSwitch     KickoffEngineeringProposalSwitchModelsRole = "oob_switch"
+	Spine         KickoffEngineeringProposalSwitchModelsRole = "spine"
+	StorageSwitch KickoffEngineeringProposalSwitchModelsRole = "storage_switch"
+)
+
+// Valid indicates whether the value is a known member of the KickoffEngineeringProposalSwitchModelsRole enum.
+func (e KickoffEngineeringProposalSwitchModelsRole) Valid() bool {
+	switch e {
+	case Leaf:
+		return true
+	case OobSwitch:
+		return true
+	case Spine:
+		return true
+	case StorageSwitch:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffFabricPreparationScenarioKey.
 const (
 	KickoffFabricPreparationScenarioKeyFabric KickoffFabricPreparationScenarioKey = "fabric"
@@ -685,6 +730,45 @@ func (e KickoffIntent) Valid() bool {
 	}
 }
 
+// Defines values for KickoffInteractiveDeviceGroupMountingFace.
+const (
+	KickoffInteractiveDeviceGroupMountingFaceBoth  KickoffInteractiveDeviceGroupMountingFace = "both"
+	KickoffInteractiveDeviceGroupMountingFaceFront KickoffInteractiveDeviceGroupMountingFace = "front"
+	KickoffInteractiveDeviceGroupMountingFaceRear  KickoffInteractiveDeviceGroupMountingFace = "rear"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveDeviceGroupMountingFace enum.
+func (e KickoffInteractiveDeviceGroupMountingFace) Valid() bool {
+	switch e {
+	case KickoffInteractiveDeviceGroupMountingFaceBoth:
+		return true
+	case KickoffInteractiveDeviceGroupMountingFaceFront:
+		return true
+	case KickoffInteractiveDeviceGroupMountingFaceRear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffInteractiveDeviceGroupProcurement.
+const (
+	KickoffInteractiveDeviceGroupProcurementExisting KickoffInteractiveDeviceGroupProcurement = "existing"
+	KickoffInteractiveDeviceGroupProcurementPurchase KickoffInteractiveDeviceGroupProcurement = "purchase"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveDeviceGroupProcurement enum.
+func (e KickoffInteractiveDeviceGroupProcurement) Valid() bool {
+	switch e {
+	case KickoffInteractiveDeviceGroupProcurementExisting:
+		return true
+	case KickoffInteractiveDeviceGroupProcurementPurchase:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffInteractiveInputEquipmentProfiles.
 const (
 	B200  KickoffInteractiveInputEquipmentProfiles = "b200"
@@ -739,27 +823,48 @@ func (e KickoffInteractiveInputNetworkTechnology) Valid() bool {
 	}
 }
 
+// Defines values for KickoffInteractiveInputWorkload.
+const (
+	Inference KickoffInteractiveInputWorkload = "inference"
+	Mixed     KickoffInteractiveInputWorkload = "mixed"
+	Training  KickoffInteractiveInputWorkload = "training"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveInputWorkload enum.
+func (e KickoffInteractiveInputWorkload) Valid() bool {
+	switch e {
+	case Inference:
+		return true
+	case Mixed:
+		return true
+	case Training:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffInteractiveItemEntityType.
 const (
-	Device             KickoffInteractiveItemEntityType = "device"
-	Interface          KickoffInteractiveItemEntityType = "interface"
-	PhysicalConnection KickoffInteractiveItemEntityType = "physical_connection"
-	Port               KickoffInteractiveItemEntityType = "port"
-	RackPlacement      KickoffInteractiveItemEntityType = "rack_placement"
+	KickoffInteractiveItemEntityTypeDevice             KickoffInteractiveItemEntityType = "device"
+	KickoffInteractiveItemEntityTypeInterface          KickoffInteractiveItemEntityType = "interface"
+	KickoffInteractiveItemEntityTypePhysicalConnection KickoffInteractiveItemEntityType = "physical_connection"
+	KickoffInteractiveItemEntityTypePort               KickoffInteractiveItemEntityType = "port"
+	KickoffInteractiveItemEntityTypeRackPlacement      KickoffInteractiveItemEntityType = "rack_placement"
 )
 
 // Valid indicates whether the value is a known member of the KickoffInteractiveItemEntityType enum.
 func (e KickoffInteractiveItemEntityType) Valid() bool {
 	switch e {
-	case Device:
+	case KickoffInteractiveItemEntityTypeDevice:
 		return true
-	case Interface:
+	case KickoffInteractiveItemEntityTypeInterface:
 		return true
-	case PhysicalConnection:
+	case KickoffInteractiveItemEntityTypePhysicalConnection:
 		return true
-	case Port:
+	case KickoffInteractiveItemEntityTypePort:
 		return true
-	case RackPlacement:
+	case KickoffInteractiveItemEntityTypeRackPlacement:
 		return true
 	default:
 		return false
@@ -768,16 +873,34 @@ func (e KickoffInteractiveItemEntityType) Valid() bool {
 
 // Defines values for KickoffInteractiveProposalRequestMode.
 const (
-	Ai     KickoffInteractiveProposalRequestMode = "ai"
-	Manual KickoffInteractiveProposalRequestMode = "manual"
+	KickoffInteractiveProposalRequestModeAi     KickoffInteractiveProposalRequestMode = "ai"
+	KickoffInteractiveProposalRequestModeManual KickoffInteractiveProposalRequestMode = "manual"
 )
 
 // Valid indicates whether the value is a known member of the KickoffInteractiveProposalRequestMode enum.
 func (e KickoffInteractiveProposalRequestMode) Valid() bool {
 	switch e {
-	case Ai:
+	case KickoffInteractiveProposalRequestModeAi:
 		return true
-	case Manual:
+	case KickoffInteractiveProposalRequestModeManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffInteractiveRackResourceCableExit.
+const (
+	Bottom KickoffInteractiveRackResourceCableExit = "bottom"
+	Top    KickoffInteractiveRackResourceCableExit = "top"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveRackResourceCableExit enum.
+func (e KickoffInteractiveRackResourceCableExit) Valid() bool {
+	switch e {
+	case Bottom:
+		return true
+	case Top:
 		return true
 	default:
 		return false
@@ -952,6 +1075,282 @@ func (e KickoffNamingInferenceFieldPath) Valid() bool {
 	case UHeight:
 		return true
 	case UStart:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningColumnMapDataset.
+const (
+	Devices   KickoffPlanningColumnMapDataset = "devices"
+	Feeds     KickoffPlanningColumnMapDataset = "feeds"
+	Occupancy KickoffPlanningColumnMapDataset = "occupancy"
+	Paths     KickoffPlanningColumnMapDataset = "paths"
+	Pdus      KickoffPlanningColumnMapDataset = "pdus"
+	Racks     KickoffPlanningColumnMapDataset = "racks"
+	Rooms     KickoffPlanningColumnMapDataset = "rooms"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningColumnMapDataset enum.
+func (e KickoffPlanningColumnMapDataset) Valid() bool {
+	switch e {
+	case Devices:
+		return true
+	case Feeds:
+		return true
+	case Occupancy:
+		return true
+	case Paths:
+		return true
+	case Pdus:
+		return true
+	case Racks:
+		return true
+	case Rooms:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningGenerateMode.
+const (
+	KickoffPlanningGenerateModeAi       KickoffPlanningGenerateMode = "ai"
+	KickoffPlanningGenerateModeExisting KickoffPlanningGenerateMode = "existing"
+	KickoffPlanningGenerateModeManual   KickoffPlanningGenerateMode = "manual"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningGenerateMode enum.
+func (e KickoffPlanningGenerateMode) Valid() bool {
+	switch e {
+	case KickoffPlanningGenerateModeAi:
+		return true
+	case KickoffPlanningGenerateModeExisting:
+		return true
+	case KickoffPlanningGenerateModeManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningGenerateRecalculate.
+const (
+	All    KickoffPlanningGenerateRecalculate = "all"
+	Cables KickoffPlanningGenerateRecalculate = "cables"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningGenerateRecalculate enum.
+func (e KickoffPlanningGenerateRecalculate) Valid() bool {
+	switch e {
+	case All:
+		return true
+	case Cables:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningIntervalFace.
+const (
+	KickoffPlanningIntervalFaceBoth  KickoffPlanningIntervalFace = "both"
+	KickoffPlanningIntervalFaceFront KickoffPlanningIntervalFace = "front"
+	KickoffPlanningIntervalFaceRear  KickoffPlanningIntervalFace = "rear"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningIntervalFace enum.
+func (e KickoffPlanningIntervalFace) Valid() bool {
+	switch e {
+	case KickoffPlanningIntervalFaceBoth:
+		return true
+	case KickoffPlanningIntervalFaceFront:
+		return true
+	case KickoffPlanningIntervalFaceRear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningIssueScope.
+const (
+	KickoffPlanningIssueScopeCable     KickoffPlanningIssueScope = "cable"
+	KickoffPlanningIssueScopeContract  KickoffPlanningIssueScope = "contract"
+	KickoffPlanningIssueScopeInput     KickoffPlanningIssueScope = "input"
+	KickoffPlanningIssueScopeModel     KickoffPlanningIssueScope = "model"
+	KickoffPlanningIssueScopeNetwork   KickoffPlanningIssueScope = "network"
+	KickoffPlanningIssueScopePlacement KickoffPlanningIssueScope = "placement"
+	KickoffPlanningIssueScopePower     KickoffPlanningIssueScope = "power"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningIssueScope enum.
+func (e KickoffPlanningIssueScope) Valid() bool {
+	switch e {
+	case KickoffPlanningIssueScopeCable:
+		return true
+	case KickoffPlanningIssueScopeContract:
+		return true
+	case KickoffPlanningIssueScopeInput:
+		return true
+	case KickoffPlanningIssueScopeModel:
+		return true
+	case KickoffPlanningIssueScopeNetwork:
+		return true
+	case KickoffPlanningIssueScopePlacement:
+		return true
+	case KickoffPlanningIssueScopePower:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningIssueSeverity.
+const (
+	KickoffPlanningIssueSeverityError   KickoffPlanningIssueSeverity = "error"
+	KickoffPlanningIssueSeverityInfo    KickoffPlanningIssueSeverity = "info"
+	KickoffPlanningIssueSeverityWarning KickoffPlanningIssueSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningIssueSeverity enum.
+func (e KickoffPlanningIssueSeverity) Valid() bool {
+	switch e {
+	case KickoffPlanningIssueSeverityError:
+		return true
+	case KickoffPlanningIssueSeverityInfo:
+		return true
+	case KickoffPlanningIssueSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningPolicyPowerBasis.
+const (
+	Design  KickoffPlanningPolicyPowerBasis = "design"
+	Maximum KickoffPlanningPolicyPowerBasis = "maximum"
+	Typical KickoffPlanningPolicyPowerBasis = "typical"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningPolicyPowerBasis enum.
+func (e KickoffPlanningPolicyPowerBasis) Valid() bool {
+	switch e {
+	case Design:
+		return true
+	case Maximum:
+		return true
+	case Typical:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningRecordKind.
+const (
+	KickoffPlanningRecordKindBom        KickoffPlanningRecordKind = "bom"
+	KickoffPlanningRecordKindConnection KickoffPlanningRecordKind = "connection"
+	KickoffPlanningRecordKindDemand     KickoffPlanningRecordKind = "demand"
+	KickoffPlanningRecordKindDevice     KickoffPlanningRecordKind = "device"
+	KickoffPlanningRecordKindIssue      KickoffPlanningRecordKind = "issue"
+	KickoffPlanningRecordKindPlacement  KickoffPlanningRecordKind = "placement"
+	KickoffPlanningRecordKindPort       KickoffPlanningRecordKind = "port"
+	KickoffPlanningRecordKindResource   KickoffPlanningRecordKind = "resource"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningRecordKind enum.
+func (e KickoffPlanningRecordKind) Valid() bool {
+	switch e {
+	case KickoffPlanningRecordKindBom:
+		return true
+	case KickoffPlanningRecordKindConnection:
+		return true
+	case KickoffPlanningRecordKindDemand:
+		return true
+	case KickoffPlanningRecordKindDevice:
+		return true
+	case KickoffPlanningRecordKindIssue:
+		return true
+	case KickoffPlanningRecordKindPlacement:
+		return true
+	case KickoffPlanningRecordKindPort:
+		return true
+	case KickoffPlanningRecordKindResource:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningRecordQuantityBasis.
+const (
+	CatalogSku            KickoffPlanningRecordQuantityBasis = "catalog_sku"
+	ConnectionRequirement KickoffPlanningRecordQuantityBasis = "connection_requirement"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningRecordQuantityBasis enum.
+func (e KickoffPlanningRecordQuantityBasis) Valid() bool {
+	switch e {
+	case CatalogSku:
+		return true
+	case ConnectionRequirement:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningRunStagingState.
+const (
+	KickoffPlanningRunStagingStateFailed      KickoffPlanningRunStagingState = "failed"
+	KickoffPlanningRunStagingStateLessThannil KickoffPlanningRunStagingState = "<nil>"
+	KickoffPlanningRunStagingStateQueued      KickoffPlanningRunStagingState = "queued"
+	KickoffPlanningRunStagingStateRunning     KickoffPlanningRunStagingState = "running"
+	KickoffPlanningRunStagingStateSucceeded   KickoffPlanningRunStagingState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningRunStagingState enum.
+func (e KickoffPlanningRunStagingState) Valid() bool {
+	switch e {
+	case KickoffPlanningRunStagingStateFailed:
+		return true
+	case KickoffPlanningRunStagingStateLessThannil:
+		return true
+	case KickoffPlanningRunStagingStateQueued:
+		return true
+	case KickoffPlanningRunStagingStateRunning:
+		return true
+	case KickoffPlanningRunStagingStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningRunState.
+const (
+	KickoffPlanningRunStateCancelled KickoffPlanningRunState = "cancelled"
+	KickoffPlanningRunStateFailed    KickoffPlanningRunState = "failed"
+	KickoffPlanningRunStateQueued    KickoffPlanningRunState = "queued"
+	KickoffPlanningRunStateRunning   KickoffPlanningRunState = "running"
+	KickoffPlanningRunStateSucceeded KickoffPlanningRunState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningRunState enum.
+func (e KickoffPlanningRunState) Valid() bool {
+	switch e {
+	case KickoffPlanningRunStateCancelled:
+		return true
+	case KickoffPlanningRunStateFailed:
+		return true
+	case KickoffPlanningRunStateQueued:
+		return true
+	case KickoffPlanningRunStateRunning:
+		return true
+	case KickoffPlanningRunStateSucceeded:
 		return true
 	default:
 		return false
@@ -1270,6 +1669,150 @@ func (e KickoffReviewTaskCreateAction) Valid() bool {
 	case KickoffReviewTaskCreateActionMatchModels:
 		return true
 	case KickoffReviewTaskCreateActionReject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutAisleKind.
+const (
+	Cold    KickoffRoomLayoutAisleKind = "cold"
+	Hot     KickoffRoomLayoutAisleKind = "hot"
+	Service KickoffRoomLayoutAisleKind = "service"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutAisleKind enum.
+func (e KickoffRoomLayoutAisleKind) Valid() bool {
+	switch e {
+	case Cold:
+		return true
+	case Hot:
+		return true
+	case Service:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutPreviewRoomFit.
+const (
+	KickoffRoomLayoutPreviewRoomFitExceeds KickoffRoomLayoutPreviewRoomFit = "exceeds"
+	KickoffRoomLayoutPreviewRoomFitFits    KickoffRoomLayoutPreviewRoomFit = "fits"
+	KickoffRoomLayoutPreviewRoomFitUnknown KickoffRoomLayoutPreviewRoomFit = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutPreviewRoomFit enum.
+func (e KickoffRoomLayoutPreviewRoomFit) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutPreviewRoomFitExceeds:
+		return true
+	case KickoffRoomLayoutPreviewRoomFitFits:
+		return true
+	case KickoffRoomLayoutPreviewRoomFitUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutRackFacing.
+const (
+	KickoffRoomLayoutRackFacingNegativeY KickoffRoomLayoutRackFacing = "negative_y"
+	KickoffRoomLayoutRackFacingPositiveY KickoffRoomLayoutRackFacing = "positive_y"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutRackFacing enum.
+func (e KickoffRoomLayoutRackFacing) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutRackFacingNegativeY:
+		return true
+	case KickoffRoomLayoutRackFacingPositiveY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutSpecificationCrossRowAt.
+const (
+	KickoffRoomLayoutSpecificationCrossRowAtCustom   KickoffRoomLayoutSpecificationCrossRowAt = "custom"
+	KickoffRoomLayoutSpecificationCrossRowAtRowEnd   KickoffRoomLayoutSpecificationCrossRowAt = "row_end"
+	KickoffRoomLayoutSpecificationCrossRowAtRowStart KickoffRoomLayoutSpecificationCrossRowAt = "row_start"
+	KickoffRoomLayoutSpecificationCrossRowAtUnknown  KickoffRoomLayoutSpecificationCrossRowAt = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutSpecificationCrossRowAt enum.
+func (e KickoffRoomLayoutSpecificationCrossRowAt) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutSpecificationCrossRowAtCustom:
+		return true
+	case KickoffRoomLayoutSpecificationCrossRowAtRowEnd:
+		return true
+	case KickoffRoomLayoutSpecificationCrossRowAtRowStart:
+		return true
+	case KickoffRoomLayoutSpecificationCrossRowAtUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutSpecificationFirstRowFacing.
+const (
+	KickoffRoomLayoutSpecificationFirstRowFacingNegativeY KickoffRoomLayoutSpecificationFirstRowFacing = "negative_y"
+	KickoffRoomLayoutSpecificationFirstRowFacingPositiveY KickoffRoomLayoutSpecificationFirstRowFacing = "positive_y"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutSpecificationFirstRowFacing enum.
+func (e KickoffRoomLayoutSpecificationFirstRowFacing) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutSpecificationFirstRowFacingNegativeY:
+		return true
+	case KickoffRoomLayoutSpecificationFirstRowFacingPositiveY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutSpecificationRoutingKind.
+const (
+	KickoffRoomLayoutSpecificationRoutingKindOverhead   KickoffRoomLayoutSpecificationRoutingKind = "overhead"
+	KickoffRoomLayoutSpecificationRoutingKindSide       KickoffRoomLayoutSpecificationRoutingKind = "side"
+	KickoffRoomLayoutSpecificationRoutingKindUnderfloor KickoffRoomLayoutSpecificationRoutingKind = "underfloor"
+	KickoffRoomLayoutSpecificationRoutingKindUnknown    KickoffRoomLayoutSpecificationRoutingKind = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutSpecificationRoutingKind enum.
+func (e KickoffRoomLayoutSpecificationRoutingKind) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutSpecificationRoutingKindOverhead:
+		return true
+	case KickoffRoomLayoutSpecificationRoutingKindSide:
+		return true
+	case KickoffRoomLayoutSpecificationRoutingKindUnderfloor:
+		return true
+	case KickoffRoomLayoutSpecificationRoutingKindUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutSpecificationRowFacings.
+const (
+	KickoffRoomLayoutSpecificationRowFacingsNegativeY KickoffRoomLayoutSpecificationRowFacings = "negative_y"
+	KickoffRoomLayoutSpecificationRowFacingsPositiveY KickoffRoomLayoutSpecificationRowFacings = "positive_y"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutSpecificationRowFacings enum.
+func (e KickoffRoomLayoutSpecificationRowFacings) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutSpecificationRowFacingsNegativeY:
+		return true
+	case KickoffRoomLayoutSpecificationRowFacingsPositiveY:
 		return true
 	default:
 		return false
@@ -1857,16 +2400,16 @@ func (e KickoffListReviewTasksParamsCategory) Valid() bool {
 
 // Defines values for KickoffListReviewQueuesParamsGroupBy.
 const (
-	Issue       KickoffListReviewQueuesParamsGroupBy = "issue"
-	SourceModel KickoffListReviewQueuesParamsGroupBy = "source_model"
+	KickoffListReviewQueuesParamsGroupByIssue       KickoffListReviewQueuesParamsGroupBy = "issue"
+	KickoffListReviewQueuesParamsGroupBySourceModel KickoffListReviewQueuesParamsGroupBy = "source_model"
 )
 
 // Valid indicates whether the value is a known member of the KickoffListReviewQueuesParamsGroupBy enum.
 func (e KickoffListReviewQueuesParamsGroupBy) Valid() bool {
 	switch e {
-	case Issue:
+	case KickoffListReviewQueuesParamsGroupByIssue:
 		return true
-	case SourceModel:
+	case KickoffListReviewQueuesParamsGroupBySourceModel:
 		return true
 	default:
 		return false
@@ -2320,8 +2863,21 @@ type KickoffEngineeringProposal struct {
 
 	// ReferenceIds 混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms.
 	ReferenceIds *[]string `json:"reference_ids,omitempty"`
-	Warnings     []string  `json:"warnings"`
+
+	// SwitchModels 从当前授权目录选择的候选交换机，不是新增事实。 / Switch choices from the supplied authorized catalog.
+	SwitchModels *[]struct {
+		ModelRevisionId openapi_types.UUID                                 `json:"model_revision_id"`
+		NetworkPlane    KickoffEngineeringProposalSwitchModelsNetworkPlane `json:"network_plane"`
+		Role            KickoffEngineeringProposalSwitchModelsRole         `json:"role"`
+	} `json:"switch_models,omitempty"`
+	Warnings []string `json:"warnings"`
 }
+
+// KickoffEngineeringProposalSwitchModelsNetworkPlane defines model for KickoffEngineeringProposal.SwitchModels.NetworkPlane.
+type KickoffEngineeringProposalSwitchModelsNetworkPlane string
+
+// KickoffEngineeringProposalSwitchModelsRole defines model for KickoffEngineeringProposal.SwitchModels.Role.
+type KickoffEngineeringProposalSwitchModelsRole string
 
 // KickoffEngineeringReference defines model for KickoffEngineeringReference.
 type KickoffEngineeringReference struct {
@@ -2481,23 +3037,53 @@ type KickoffIntent string
 
 // KickoffInteractiveDeviceGroup defines model for KickoffInteractiveDeviceGroup.
 type KickoffInteractiveDeviceGroup struct {
-	AssetType        string              `json:"asset_type"`
-	GroupKey         string              `json:"group_key"`
-	ModelDescription string              `json:"model_description"`
-	ModelRevisionId  *openapi_types.UUID `json:"model_revision_id,omitempty"`
-	Purpose          string              `json:"purpose"`
-	Quantity         int                 `json:"quantity"`
+	AssetType        string                                     `json:"asset_type"`
+	FixedRack        *string                                    `json:"fixed_rack,omitempty"`
+	FixedRow         *string                                    `json:"fixed_row,omitempty"`
+	FixedUStart      *float32                                   `json:"fixed_u_start,omitempty"`
+	GroupKey         string                                     `json:"group_key"`
+	ModelDescription string                                     `json:"model_description"`
+	ModelRevisionId  *openapi_types.UUID                        `json:"model_revision_id,omitempty"`
+	MountingFace     *KickoffInteractiveDeviceGroupMountingFace `json:"mounting_face,omitempty"`
+	NetworkGroup     *string                                    `json:"network_group,omitempty"`
+	Procurement      *KickoffInteractiveDeviceGroupProcurement  `json:"procurement,omitempty"`
+	Purpose          string                                     `json:"purpose"`
+	Quantity         int                                        `json:"quantity"`
+	Role             *string                                    `json:"role,omitempty"`
+	SameRack         *bool                                      `json:"same_rack,omitempty"`
+	SeparateRacks    *bool                                      `json:"separate_racks,omitempty"`
 }
+
+// KickoffInteractiveDeviceGroupMountingFace defines model for KickoffInteractiveDeviceGroup.MountingFace.
+type KickoffInteractiveDeviceGroupMountingFace string
+
+// KickoffInteractiveDeviceGroupProcurement defines model for KickoffInteractiveDeviceGroup.Procurement.
+type KickoffInteractiveDeviceGroupProcurement string
 
 // KickoffInteractiveInput defines model for KickoffInteractiveInput.
 type KickoffInteractiveInput struct {
+	// CableChoices Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length.
+	CableChoices *[]struct {
+		CompatibilityKey string             `json:"compatibility_key"`
+		ModelRevisionId  openapi_types.UUID `json:"model_revision_id"`
+	} `json:"cable_choices,omitempty"`
 	Constraints       []string                                   `json:"constraints"`
+	CustomerUplink    *bool                                      `json:"customer_uplink,omitempty"`
 	DeviceGroups      []KickoffInteractiveDeviceGroup            `json:"device_groups"`
 	DisplayName       string                                     `json:"display_name"`
 	EquipmentProfiles []KickoffInteractiveInputEquipmentProfiles `json:"equipment_profiles"`
+	IncludeOob        *bool                                      `json:"include_oob,omitempty"`
+	IncludeStorage    *bool                                      `json:"include_storage,omitempty"`
 	NetworkTechnology KickoffInteractiveInputNetworkTechnology   `json:"network_technology"`
 	Objectives        []string                                   `json:"objectives"`
+	PathSegments      *[]KickoffPlanningPath                     `json:"path_segments,omitempty"`
+	Policy            *KickoffPlanningPolicy                     `json:"policy,omitempty"`
+	ResourceSourceIds *[]openapi_types.UUID                      `json:"resource_source_ids,omitempty"`
 	Resources         []KickoffInteractiveRackResource           `json:"resources"`
+
+	// RoomLayouts Versioned project planning layouts. Model dimensions are resolved from exact catalog revisions; these are not installed coordinates or CMDB facts.
+	RoomLayouts *[]KickoffRoomLayoutSpecification `json:"room_layouts,omitempty"`
+	Workload    *KickoffInteractiveInputWorkload  `json:"workload,omitempty"`
 }
 
 // KickoffInteractiveInputEquipmentProfiles defines model for KickoffInteractiveInput.EquipmentProfiles.
@@ -2505,6 +3091,9 @@ type KickoffInteractiveInputEquipmentProfiles string
 
 // KickoffInteractiveInputNetworkTechnology defines model for KickoffInteractiveInput.NetworkTechnology.
 type KickoffInteractiveInputNetworkTechnology string
+
+// KickoffInteractiveInputWorkload defines model for KickoffInteractiveInput.Workload.
+type KickoffInteractiveInputWorkload string
 
 // KickoffInteractiveItem defines model for KickoffInteractiveItem.
 type KickoffInteractiveItem struct {
@@ -2551,12 +3140,27 @@ type KickoffInteractivePlan struct {
 	ImportId              openapi_types.UUID          `json:"import_id"`
 	Input                 KickoffInteractiveInput     `json:"input"`
 	InputHash             string                      `json:"input_hash"`
+	InputVersion          *int                        `json:"input_version,omitempty"`
 	KnowledgePackRevision *openapi_types.UUID         `json:"knowledge_pack_revision"`
+	LatestGenerationId    *openapi_types.UUID         `json:"latest_generation_id,omitempty"`
 	PlanId                openapi_types.UUID          `json:"plan_id"`
 	Proposal              *KickoffEngineeringProposal `json:"proposal"`
 	ProposalRevision      int                         `json:"proposal_revision"`
 	Scope                 KickoffScope                `json:"scope"`
 	SourceDocumentId      openapi_types.UUID          `json:"source_document_id"`
+}
+
+// KickoffInteractivePlanList defines model for KickoffInteractivePlanList.
+type KickoffInteractivePlanList struct {
+	HasMore    bool                     `json:"has_more"`
+	Items      []KickoffInteractivePlan `json:"items"`
+	NextCursor *string                  `json:"next_cursor"`
+}
+
+// KickoffInteractivePlanUpdate defines model for KickoffInteractivePlanUpdate.
+type KickoffInteractivePlanUpdate struct {
+	ExpectedInputVersion int                     `json:"expected_input_version"`
+	Input                KickoffInteractiveInput `json:"input"`
 }
 
 // KickoffInteractiveProposalRequest defines model for KickoffInteractiveProposalRequest.
@@ -2575,17 +3179,34 @@ type KickoffInteractiveProposalRequestMode string
 
 // KickoffInteractiveRackResource defines model for KickoffInteractiveRackResource.
 type KickoffInteractiveRackResource struct {
+	AllowHighPower  *bool    `json:"allow_high_power,omitempty"`
 	AvailablePowerW *float32 `json:"available_power_w,omitempty"`
 	AvailableU      []struct {
 		Height float32 `json:"height"`
 		Start  float32 `json:"start"`
 	} `json:"available_u"`
-	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
-	RackCiId        *openapi_types.UUID `json:"rack_ci_id,omitempty"`
-	ResourceKey     string              `json:"resource_key"`
-	Room            *string             `json:"room,omitempty"`
-	Row             *string             `json:"row,omitempty"`
+
+	// CableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
+	CableExit       *KickoffInteractiveRackResourceCableExit `json:"cable_exit,omitempty"`
+	ExistingLoadW   *float32                                 `json:"existing_load_w,omitempty"`
+	FailureDomain   *string                                  `json:"failure_domain,omitempty"`
+	Feeds           *[]KickoffPlanningFeed                   `json:"feeds,omitempty"`
+	ModelRevisionId *openapi_types.UUID                      `json:"model_revision_id,omitempty"`
+	OccupiedU       *[]KickoffPlanningInterval               `json:"occupied_u,omitempty"`
+	PathNode        *string                                  `json:"path_node,omitempty"`
+	Pdus            *[]KickoffPlanningPDU                    `json:"pdus,omitempty"`
+	RackCiId        *openapi_types.UUID                      `json:"rack_ci_id,omitempty"`
+	ReservedPowerW  *float32                                 `json:"reserved_power_w,omitempty"`
+	ReservedU       *[]KickoffPlanningInterval               `json:"reserved_u,omitempty"`
+	ResourceKey     string                                   `json:"resource_key"`
+	Room            *string                                  `json:"room,omitempty"`
+	Row             *string                                  `json:"row,omitempty"`
+	RowOrder        *int                                     `json:"row_order,omitempty"`
+	Site            *string                                  `json:"site,omitempty"`
 }
+
+// KickoffInteractiveRackResourceCableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
+type KickoffInteractiveRackResourceCableExit string
 
 // KickoffInteractiveStage defines model for KickoffInteractiveStage.
 type KickoffInteractiveStage struct {
@@ -2868,6 +3489,275 @@ type KickoffOverview struct {
 	RecentImportId    *openapi_types.UUID `json:"recent_import_id"`
 	ScenarioSummaries []KickoffScenario   `json:"scenario_summaries"`
 	Scope             KickoffScope        `json:"scope"`
+}
+
+// KickoffPlanningCableCandidate defines model for KickoffPlanningCableCandidate.
+type KickoffPlanningCableCandidate struct {
+	AggregateSpeedBps *int64             `json:"aggregate_speed_bps,omitempty"`
+	ConnectorA        *string            `json:"connector_a,omitempty"`
+	ConnectorB        *string            `json:"connector_b,omitempty"`
+	Label             string             `json:"label"`
+	Medium            *string            `json:"medium,omitempty"`
+	ModelRevisionId   openapi_types.UUID `json:"model_revision_id"`
+
+	// NominalLengthM Manufacturer catalog length, never a measured installed cable length.
+	NominalLengthM *float32 `json:"nominal_length_m,omitempty"`
+}
+
+// KickoffPlanningColumnMap defines model for KickoffPlanningColumnMap.
+type KickoffPlanningColumnMap struct {
+	Columns map[string]string               `json:"columns"`
+	Dataset KickoffPlanningColumnMapDataset `json:"dataset"`
+	Sheet   string                          `json:"sheet"`
+}
+
+// KickoffPlanningColumnMapDataset defines model for KickoffPlanningColumnMap.Dataset.
+type KickoffPlanningColumnMapDataset string
+
+// KickoffPlanningFeed defines model for KickoffPlanningFeed.
+type KickoffPlanningFeed struct {
+	CapacityW     float32  `json:"capacity_w"`
+	ExistingLoadW *float32 `json:"existing_load_w"`
+	FailureDomain *string  `json:"failure_domain,omitempty"`
+	FeedKey       string   `json:"feed_key"`
+	ReservedW     *float32 `json:"reserved_w"`
+}
+
+// KickoffPlanningGenerate defines model for KickoffPlanningGenerate.
+type KickoffPlanningGenerate struct {
+	ExpectedInputVersion     int                                 `json:"expected_input_version"`
+	ExpectedProposalRevision int                                 `json:"expected_proposal_revision"`
+	Mode                     KickoffPlanningGenerateMode         `json:"mode"`
+	PatternIds               *[]string                           `json:"pattern_ids,omitempty"`
+	Recalculate              *KickoffPlanningGenerateRecalculate `json:"recalculate,omitempty"`
+	ReferenceId              *string                             `json:"reference_id,omitempty"`
+	ReferenceIds             *[]string                           `json:"reference_ids,omitempty"`
+}
+
+// KickoffPlanningGenerateMode defines model for KickoffPlanningGenerate.Mode.
+type KickoffPlanningGenerateMode string
+
+// KickoffPlanningGenerateRecalculate defines model for KickoffPlanningGenerate.Recalculate.
+type KickoffPlanningGenerateRecalculate string
+
+// KickoffPlanningInterval defines model for KickoffPlanningInterval.
+type KickoffPlanningInterval struct {
+	Face   *KickoffPlanningIntervalFace `json:"face,omitempty"`
+	Height float32                      `json:"height"`
+	Start  float32                      `json:"start"`
+}
+
+// KickoffPlanningIntervalFace defines model for KickoffPlanningInterval.Face.
+type KickoffPlanningIntervalFace string
+
+// KickoffPlanningIssue defines model for KickoffPlanningIssue.
+type KickoffPlanningIssue struct {
+	Code     string                       `json:"code"`
+	Count    int                          `json:"count"`
+	Message  string                       `json:"message"`
+	Scope    KickoffPlanningIssueScope    `json:"scope"`
+	Severity KickoffPlanningIssueSeverity `json:"severity"`
+	Subject  string                       `json:"subject"`
+}
+
+// KickoffPlanningIssueScope defines model for KickoffPlanningIssue.Scope.
+type KickoffPlanningIssueScope string
+
+// KickoffPlanningIssueSeverity defines model for KickoffPlanningIssue.Severity.
+type KickoffPlanningIssueSeverity string
+
+// KickoffPlanningMapRequest defines model for KickoffPlanningMapRequest.
+type KickoffPlanningMapRequest struct {
+	Mappings         []KickoffPlanningColumnMap `json:"mappings"`
+	SourceDocumentId openapi_types.UUID         `json:"source_document_id"`
+}
+
+// KickoffPlanningMapped defines model for KickoffPlanningMapped.
+type KickoffPlanningMapped struct {
+	DeviceGroups     []KickoffInteractiveDeviceGroup   `json:"device_groups"`
+	Issues           []KickoffPlanningIssue            `json:"issues"`
+	PathSegments     []KickoffPlanningPath             `json:"path_segments"`
+	Resources        []KickoffInteractiveRackResource  `json:"resources"`
+	RoomLayouts      *[]KickoffRoomLayoutSpecification `json:"room_layouts,omitempty"`
+	SourceDocumentId openapi_types.UUID                `json:"source_document_id"`
+}
+
+// KickoffPlanningMetric defines model for KickoffPlanningMetric.
+type KickoffPlanningMetric struct {
+	DeviceCount    int                `json:"device_count"`
+	FeedLoads      map[string]float32 `json:"feed_loads"`
+	PlanningPowerW *float32           `json:"planning_power_w"`
+	PowerBasis     string             `json:"power_basis"`
+	PowerCoverage  string             `json:"power_coverage"`
+	RackKey        string             `json:"rack_key"`
+	UsedU          float32            `json:"used_u"`
+}
+
+// KickoffPlanningPDU defines model for KickoffPlanningPDU.
+type KickoffPlanningPDU struct {
+	AvailableOutlets *int                `json:"available_outlets,omitempty"`
+	ExistingLoadW    *float32            `json:"existing_load_w,omitempty"`
+	FeedKey          string              `json:"feed_key"`
+	ModelRevisionId  *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	ResourceKey      string              `json:"resource_key"`
+}
+
+// KickoffPlanningPath defines model for KickoffPlanningPath.
+type KickoffPlanningPath struct {
+	FromNode   string    `json:"from_node"`
+	Kind       *string   `json:"kind,omitempty"`
+	LengthM    float32   `json:"length_m"`
+	Media      *[]string `json:"media,omitempty"`
+	SegmentKey string    `json:"segment_key"`
+	ToNode     string    `json:"to_node"`
+}
+
+// KickoffPlanningPolicy defines model for KickoffPlanningPolicy.
+type KickoffPlanningPolicy struct {
+	DesignPowerFactor  *float32                        `json:"design_power_factor,omitempty"`
+	InternalLengthMaxM *float32                        `json:"internal_length_max_m,omitempty"`
+	InternalLengthMinM *float32                        `json:"internal_length_min_m,omitempty"`
+	MaximumExtraSlackM float32                         `json:"maximum_extra_slack_m"`
+	PowerBasis         KickoffPlanningPolicyPowerBasis `json:"power_basis"`
+	RequireNMinusOne   bool                            `json:"require_n_minus_one"`
+	ReserveU           float32                         `json:"reserve_u"`
+	RoomSpacingM       *float32                        `json:"room_spacing_m,omitempty"`
+	ServiceSlackM      float32                         `json:"service_slack_m"`
+}
+
+// KickoffPlanningPolicyPowerBasis defines model for KickoffPlanningPolicy.PowerBasis.
+type KickoffPlanningPolicyPowerBasis string
+
+// KickoffPlanningRecord defines model for KickoffPlanningRecord.
+type KickoffPlanningRecord struct {
+	AssetType        *string                          `json:"asset_type,omitempty"`
+	CableCandidates  *[]KickoffPlanningCableCandidate `json:"cable_candidates,omitempty"`
+	CompatibilityKey *string                          `json:"compatibility_key,omitempty"`
+	ConnectorA       *string                          `json:"connector_a,omitempty"`
+	ConnectorB       *string                          `json:"connector_b,omitempty"`
+	DeviceRole       *string                          `json:"device_role,omitempty"`
+	EndpointA        *string                          `json:"endpoint_a,omitempty"`
+	EndpointB        *string                          `json:"endpoint_b,omitempty"`
+	GroupKey         *string                          `json:"group_key,omitempty"`
+	Item             *KickoffInteractiveItem          `json:"item,omitempty"`
+	Kind             KickoffPlanningRecordKind        `json:"kind"`
+	Label            string                           `json:"label"`
+	LengthBasis      *string                          `json:"length_basis,omitempty"`
+
+	// LengthM Selected catalog SKU nominal length; not a measured installation length.
+	LengthM          *float32                            `json:"length_m,omitempty"`
+	LengthMaxM       *float32                            `json:"length_max_m,omitempty"`
+	LengthMinM       *float32                            `json:"length_min_m,omitempty"`
+	Medium           *string                             `json:"medium,omitempty"`
+	Message          *string                             `json:"message,omitempty"`
+	ModelLabel       *string                             `json:"model_label,omitempty"`
+	ModelRevisionId  *openapi_types.UUID                 `json:"model_revision_id,omitempty"`
+	MountingFace     *string                             `json:"mounting_face,omitempty"`
+	PlacedQuantity   *int                                `json:"placed_quantity,omitempty"`
+	Plane            *string                             `json:"plane,omitempty"`
+	PlanningPowerW   *float32                            `json:"planning_power_w,omitempty"`
+	PowerBasis       *string                             `json:"power_basis,omitempty"`
+	Purpose          *string                             `json:"purpose,omitempty"`
+	Quantity         *int                                `json:"quantity,omitempty"`
+	QuantityBasis    *KickoffPlanningRecordQuantityBasis `json:"quantity_basis,omitempty"`
+	RackCapacityU    *float32                            `json:"rack_capacity_u,omitempty"`
+	RackKey          *string                             `json:"rack_key,omitempty"`
+	RecordKey        string                              `json:"record_key"`
+	Resource         *KickoffInteractiveRackResource     `json:"resource,omitempty"`
+	Status           string                              `json:"status"`
+	TargetSpeedBps   *int64                              `json:"target_speed_bps,omitempty"`
+	Technology       *string                             `json:"technology,omitempty"`
+	UHeight          *float32                            `json:"u_height,omitempty"`
+	UStart           *float32                            `json:"u_start,omitempty"`
+	UnplacedQuantity *int                                `json:"unplaced_quantity,omitempty"`
+}
+
+// KickoffPlanningRecordKind defines model for KickoffPlanningRecord.Kind.
+type KickoffPlanningRecordKind string
+
+// KickoffPlanningRecordQuantityBasis defines model for KickoffPlanningRecord.QuantityBasis.
+type KickoffPlanningRecordQuantityBasis string
+
+// KickoffPlanningRecordList defines model for KickoffPlanningRecordList.
+type KickoffPlanningRecordList struct {
+	HasMore    bool                    `json:"has_more"`
+	Items      []KickoffPlanningRecord `json:"items"`
+	NextCursor *string                 `json:"next_cursor"`
+}
+
+// KickoffPlanningRun defines model for KickoffPlanningRun.
+type KickoffPlanningRun struct {
+	CreatedAt        time.Time                        `json:"created_at"`
+	Error            *string                          `json:"error"`
+	GenerationId     openapi_types.UUID               `json:"generation_id"`
+	InputVersion     int                              `json:"input_version"`
+	MatchedGroups    *[]KickoffInteractiveDeviceGroup `json:"matched_groups,omitempty"`
+	Metrics          map[string]float32               `json:"metrics"`
+	PlanId           openapi_types.UUID               `json:"plan_id"`
+	Proposal         *KickoffEngineeringProposal      `json:"proposal,omitempty"`
+	ProposalRevision int                              `json:"proposal_revision"`
+	RecordCount      int                              `json:"record_count"`
+	Solutions        []KickoffPlanningSolution        `json:"solutions"`
+	Stage            string                           `json:"stage"`
+	StageError       *string                          `json:"stage_error"`
+	StagedCount      int                              `json:"staged_count"`
+	StagedSolution   *string                          `json:"staged_solution"`
+	StagingImportId  *openapi_types.UUID              `json:"staging_import_id,omitempty"`
+	StagingState     *KickoffPlanningRunStagingState  `json:"staging_state"`
+	State            KickoffPlanningRunState          `json:"state"`
+}
+
+// KickoffPlanningRunStagingState defines model for KickoffPlanningRun.StagingState.
+type KickoffPlanningRunStagingState string
+
+// KickoffPlanningRunState defines model for KickoffPlanningRun.State.
+type KickoffPlanningRunState string
+
+// KickoffPlanningRunList defines model for KickoffPlanningRunList.
+type KickoffPlanningRunList struct {
+	HasMore    bool                 `json:"has_more"`
+	Items      []KickoffPlanningRun `json:"items"`
+	NextCursor *string              `json:"next_cursor"`
+}
+
+// KickoffPlanningSelect defines model for KickoffPlanningSelect.
+type KickoffPlanningSelect struct {
+	ExpectedInputVersion int    `json:"expected_input_version"`
+	SolutionKey          string `json:"solution_key"`
+}
+
+// KickoffPlanningSheet defines model for KickoffPlanningSheet.
+type KickoffPlanningSheet struct {
+	Headers  []string   `json:"headers"`
+	RowCount int        `json:"row_count"`
+	Sample   [][]string `json:"sample"`
+	Sheet    string     `json:"sheet"`
+}
+
+// KickoffPlanningSolution defines model for KickoffPlanningSolution.
+type KickoffPlanningSolution struct {
+	AlgorithmVersion   string                  `json:"algorithm_version"`
+	CableCount         int                     `json:"cable_count"`
+	ConnectionCount    int                     `json:"connection_count"`
+	CrossRowCount      int                     `json:"cross_row_count"`
+	DeviceCount        int                     `json:"device_count"`
+	Issues             []KickoffPlanningIssue  `json:"issues"`
+	Objective          []float32               `json:"objective"`
+	ProcurementLengthM *float32                `json:"procurement_length_m"`
+	RackCount          int                     `json:"rack_count"`
+	Racks              []KickoffPlanningMetric `json:"racks"`
+	SkuCount           int                     `json:"sku_count"`
+	SlackM             *float32                `json:"slack_m"`
+	SolutionKey        string                  `json:"solution_key"`
+	Title              string                  `json:"title"`
+	UnplacedCount      int                     `json:"unplaced_count"`
+}
+
+// KickoffPlanningUpload defines model for KickoffPlanningUpload.
+type KickoffPlanningUpload struct {
+	Filename         string                 `json:"filename"`
+	Sheets           []KickoffPlanningSheet `json:"sheets"`
+	SourceDocumentId openapi_types.UUID     `json:"source_document_id"`
 }
 
 // KickoffPreparation 单批最多 200 个对象，PATCH 按稳定 ID 合并，绝非替换项目全量；重移除需显式命令。/ Bounded upsert by stable ID, never a replacement of the complete project set.
@@ -3191,6 +4081,105 @@ type KickoffReviewTaskPage struct {
 type KickoffRevisionCommand struct {
 	ExpectedRevision int64 `json:"expected_revision"`
 }
+
+// KickoffRoomLayoutAisle defines model for KickoffRoomLayoutAisle.
+type KickoffRoomLayoutAisle struct {
+	ClearanceM *float32                   `json:"clearance_m,omitempty"`
+	Kind       KickoffRoomLayoutAisleKind `json:"kind"`
+	RowA       int                        `json:"row_a"`
+	RowB       int                        `json:"row_b"`
+	YM         *float32                   `json:"y_m,omitempty"`
+}
+
+// KickoffRoomLayoutAisleKind defines model for KickoffRoomLayoutAisle.Kind.
+type KickoffRoomLayoutAisleKind string
+
+// KickoffRoomLayoutPreview defines model for KickoffRoomLayoutPreview.
+type KickoffRoomLayoutPreview struct {
+	Aisles           []KickoffRoomLayoutAisle         `json:"aisles"`
+	ExtentDepthM     *float32                         `json:"extent_depth_m,omitempty"`
+	ExtentWidthM     *float32                         `json:"extent_width_m,omitempty"`
+	GeometryComplete bool                             `json:"geometry_complete"`
+	Issues           []KickoffPlanningIssue           `json:"issues"`
+	Racks            []KickoffRoomLayoutRack          `json:"racks"`
+	Resources        []KickoffInteractiveRackResource `json:"resources"`
+	RoomFit          KickoffRoomLayoutPreviewRoomFit  `json:"room_fit"`
+	Specification    KickoffRoomLayoutSpecification   `json:"specification"`
+}
+
+// KickoffRoomLayoutPreviewRoomFit defines model for KickoffRoomLayoutPreview.RoomFit.
+type KickoffRoomLayoutPreviewRoomFit string
+
+// KickoffRoomLayoutRack defines model for KickoffRoomLayoutRack.
+type KickoffRoomLayoutRack struct {
+	DepthM          *float32                    `json:"depth_m,omitempty"`
+	Facing          KickoffRoomLayoutRackFacing `json:"facing"`
+	HeightU         *int                        `json:"height_u,omitempty"`
+	ModelRevisionId *openapi_types.UUID         `json:"model_revision_id,omitempty"`
+	ResourceKey     string                      `json:"resource_key"`
+	RowIndex        int                         `json:"row_index"`
+	SlotIndex       int                         `json:"slot_index"`
+	WidthM          *float32                    `json:"width_m,omitempty"`
+	XM              *float32                    `json:"x_m,omitempty"`
+	YM              *float32                    `json:"y_m,omitempty"`
+}
+
+// KickoffRoomLayoutRackFacing defines model for KickoffRoomLayoutRack.Facing.
+type KickoffRoomLayoutRackFacing string
+
+// KickoffRoomLayoutRequest defines model for KickoffRoomLayoutRequest.
+type KickoffRoomLayoutRequest struct {
+	// Resources Existing resources explicitly selected for layout planning, in their supplied order. If omitted or empty, create new empty planned rack drafts from row_counts.
+	Resources     *[]KickoffInteractiveRackResource `json:"resources,omitempty"`
+	Specification KickoffRoomLayoutSpecification    `json:"specification"`
+}
+
+// KickoffRoomLayoutSpecification defines model for KickoffRoomLayoutSpecification.
+type KickoffRoomLayoutSpecification struct {
+	Alternating bool `json:"alternating"`
+
+	// ColdAisleM Net face-to-face clear width, excluding cabinet depths.
+	ColdAisleM     *float32                                     `json:"cold_aisle_m,omitempty"`
+	CrossRowAt     *KickoffRoomLayoutSpecificationCrossRowAt    `json:"cross_row_at,omitempty"`
+	FirstRowFacing KickoffRoomLayoutSpecificationFirstRowFacing `json:"first_row_facing"`
+
+	// HotAisleM Net rear-to-rear clear width, excluding cabinet depths.
+	HotAisleM *float32           `json:"hot_aisle_m,omitempty"`
+	LayoutId  openapi_types.UUID `json:"layout_id"`
+
+	// ModelRevisionId Default rack model for newly planned resources or missing bindings only. Never overwrites an existing binding.
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	OffsetXM        *float32            `json:"offset_x_m,omitempty"`
+	OffsetYM        *float32            `json:"offset_y_m,omitempty"`
+
+	// RackGapM Clear side gap, excluding cabinet width. Absent is unknown, zero is touching.
+	RackGapM    *float32                                   `json:"rack_gap_m,omitempty"`
+	RackPrefix  *string                                    `json:"rack_prefix,omitempty"`
+	Room        string                                     `json:"room"`
+	RoomDepthM  *float32                                   `json:"room_depth_m,omitempty"`
+	RoomWidthM  *float32                                   `json:"room_width_m,omitempty"`
+	RoutingKind *KickoffRoomLayoutSpecificationRoutingKind `json:"routing_kind,omitempty"`
+
+	// RoutingOffsetM Height above floor for overhead, depth below floor for underfloor. Not a cable length.
+	RoutingOffsetM *float32                                    `json:"routing_offset_m,omitempty"`
+	RowCounts      []int                                       `json:"row_counts"`
+	RowFacings     *[]KickoffRoomLayoutSpecificationRowFacings `json:"row_facings,omitempty"`
+	RowNames       *[]string                                   `json:"row_names,omitempty"`
+	ServiceAisleM  *float32                                    `json:"service_aisle_m,omitempty"`
+	Site           *string                                     `json:"site,omitempty"`
+}
+
+// KickoffRoomLayoutSpecificationCrossRowAt defines model for KickoffRoomLayoutSpecification.CrossRowAt.
+type KickoffRoomLayoutSpecificationCrossRowAt string
+
+// KickoffRoomLayoutSpecificationFirstRowFacing defines model for KickoffRoomLayoutSpecification.FirstRowFacing.
+type KickoffRoomLayoutSpecificationFirstRowFacing string
+
+// KickoffRoomLayoutSpecificationRoutingKind defines model for KickoffRoomLayoutSpecification.RoutingKind.
+type KickoffRoomLayoutSpecificationRoutingKind string
+
+// KickoffRoomLayoutSpecificationRowFacings defines model for KickoffRoomLayoutSpecification.RowFacings.
+type KickoffRoomLayoutSpecificationRowFacings string
 
 // KickoffRulePage defines model for KickoffRulePage.
 type KickoffRulePage struct {
@@ -3779,16 +4768,28 @@ type KickoffEngineeringPatternsParams struct {
 	XProjectID openapi_types.UUID `json:"X-Project-ID"`
 }
 
+// KickoffListInteractivePlansParams defines parameters for KickoffListInteractivePlans.
+type KickoffListInteractivePlansParams struct {
+	Cursor     *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *int               `form:"limit,omitempty" json:"limit,omitempty"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
 // KickoffCreateInteractivePlanParams defines parameters for KickoffCreateInteractivePlan.
 type KickoffCreateInteractivePlanParams struct {
-	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
-	XCSRFToken     string             `json:"X-CSRF-Token"`
-	IdempotencyKey string             `json:"Idempotency-Key"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
 }
 
 // KickoffGetInteractivePlanParams defines parameters for KickoffGetInteractivePlan.
 type KickoffGetInteractivePlanParams struct {
 	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffUpdateInteractivePlanParams defines parameters for KickoffUpdateInteractivePlan.
+type KickoffUpdateInteractivePlanParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
 // KickoffStageInteractiveCandidatesParams defines parameters for KickoffStageInteractiveCandidates.
@@ -3798,8 +4799,76 @@ type KickoffStageInteractiveCandidatesParams struct {
 	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
+// KickoffListPlanningRunsParams defines parameters for KickoffListPlanningRuns.
+type KickoffListPlanningRunsParams struct {
+	Cursor     *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *int               `form:"limit,omitempty" json:"limit,omitempty"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffGeneratePlanningParams defines parameters for KickoffGeneratePlanning.
+type KickoffGeneratePlanningParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffGetPlanningRunParams defines parameters for KickoffGetPlanningRun.
+type KickoffGetPlanningRunParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffExportPlanningParams defines parameters for KickoffExportPlanning.
+type KickoffExportPlanningParams struct {
+	Solution   *string            `form:"solution,omitempty" json:"solution,omitempty"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffPlanningRecordsParams defines parameters for KickoffPlanningRecords.
+type KickoffPlanningRecordsParams struct {
+	Cursor     *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *int               `form:"limit,omitempty" json:"limit,omitempty"`
+	Solution   *string            `form:"solution,omitempty" json:"solution,omitempty"`
+	Kind       *string            `form:"kind,omitempty" json:"kind,omitempty"`
+	Group      *string            `form:"group,omitempty" json:"group,omitempty"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffSelectPlanningSolutionParams defines parameters for KickoffSelectPlanningSolution.
+type KickoffSelectPlanningSolutionParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
 // KickoffInteractiveProposalParams defines parameters for KickoffInteractiveProposal.
 type KickoffInteractiveProposalParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffUploadPlanningResourcesMultipartBody defines parameters for KickoffUploadPlanningResources.
+type KickoffUploadPlanningResourcesMultipartBody struct {
+	File openapi_types.File `json:"file"`
+}
+
+// KickoffUploadPlanningResourcesParams defines parameters for KickoffUploadPlanningResources.
+type KickoffUploadPlanningResourcesParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffPreviewRoomLayoutParams defines parameters for KickoffPreviewRoomLayout.
+type KickoffPreviewRoomLayoutParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffMapPlanningResourcesParams defines parameters for KickoffMapPlanningResources.
+type KickoffMapPlanningResourcesParams struct {
 	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
 	XCSRFToken     string             `json:"X-CSRF-Token"`
 	IdempotencyKey string             `json:"Idempotency-Key"`
@@ -4046,11 +5115,29 @@ type KickoffStartImportJSONRequestBody = KickoffRevisionCommand
 // KickoffCreateInteractivePlanJSONRequestBody defines body for KickoffCreateInteractivePlan for application/json ContentType.
 type KickoffCreateInteractivePlanJSONRequestBody = KickoffInteractiveInput
 
+// KickoffUpdateInteractivePlanJSONRequestBody defines body for KickoffUpdateInteractivePlan for application/json ContentType.
+type KickoffUpdateInteractivePlanJSONRequestBody = KickoffInteractivePlanUpdate
+
 // KickoffStageInteractiveCandidatesJSONRequestBody defines body for KickoffStageInteractiveCandidates for application/json ContentType.
 type KickoffStageInteractiveCandidatesJSONRequestBody = KickoffInteractiveStage
 
+// KickoffGeneratePlanningJSONRequestBody defines body for KickoffGeneratePlanning for application/json ContentType.
+type KickoffGeneratePlanningJSONRequestBody = KickoffPlanningGenerate
+
+// KickoffSelectPlanningSolutionJSONRequestBody defines body for KickoffSelectPlanningSolution for application/json ContentType.
+type KickoffSelectPlanningSolutionJSONRequestBody = KickoffPlanningSelect
+
 // KickoffInteractiveProposalJSONRequestBody defines body for KickoffInteractiveProposal for application/json ContentType.
 type KickoffInteractiveProposalJSONRequestBody = KickoffInteractiveProposalRequest
+
+// KickoffUploadPlanningResourcesMultipartRequestBody defines body for KickoffUploadPlanningResources for multipart/form-data ContentType.
+type KickoffUploadPlanningResourcesMultipartRequestBody KickoffUploadPlanningResourcesMultipartBody
+
+// KickoffPreviewRoomLayoutJSONRequestBody defines body for KickoffPreviewRoomLayout for application/json ContentType.
+type KickoffPreviewRoomLayoutJSONRequestBody = KickoffRoomLayoutRequest
+
+// KickoffMapPlanningResourcesJSONRequestBody defines body for KickoffMapPlanningResources for application/json ContentType.
+type KickoffMapPlanningResourcesJSONRequestBody = KickoffPlanningMapRequest
 
 // KickoffCreateMappingProfileJSONRequestBody defines body for KickoffCreateMappingProfile for application/json ContentType.
 type KickoffCreateMappingProfileJSONRequestBody = KickoffMappingCreate
@@ -4973,6 +6060,13 @@ type ClientInterface interface {
 	// Corresponds with GET /kickoff/interactive/patterns (the `KickoffEngineeringPatterns` operationId).
 	KickoffEngineeringPatterns(ctx context.Context, params *KickoffEngineeringPatternsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// KickoffListInteractivePlans 规划草稿 / Planning drafts
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Corresponds with GET /kickoff/interactive/plans (the `KickoffListInteractivePlans` operationId).
+	KickoffListInteractivePlans(ctx context.Context, params *KickoffListInteractivePlansParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// KickoffCreateInteractivePlanWithBody 保存不可变工程输入快照 / Save immutable engineering input
 	//
 	// Takes any type of body and a specified content type.
@@ -4992,6 +6086,24 @@ type ClientInterface interface {
 	// Corresponds with GET /kickoff/interactive/plans/{planId} (the `KickoffGetInteractivePlan` operationId).
 	KickoffGetInteractivePlan(ctx context.Context, planId openapi_types.UUID, params *KickoffGetInteractivePlanParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// KickoffUpdateInteractivePlanWithBody 保存工程输入版本 / Save input version
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /kickoff/interactive/plans/{planId} (the `KickoffUpdateInteractivePlan` operationId).
+	KickoffUpdateInteractivePlanWithBody(ctx context.Context, planId openapi_types.UUID, params *KickoffUpdateInteractivePlanParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffUpdateInteractivePlan 保存工程输入版本 / Save input version
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /kickoff/interactive/plans/{planId} (the `KickoffUpdateInteractivePlan` operationId).
+	KickoffUpdateInteractivePlan(ctx context.Context, planId openapi_types.UUID, params *KickoffUpdateInteractivePlanParams, body KickoffUpdateInteractivePlanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// KickoffStageInteractiveCandidatesWithBody 将确定性规划转为待核查候选 / Stage deterministic planning for shared review
 	//
 	// Takes any type of body and a specified content type.
@@ -5006,6 +6118,70 @@ type ClientInterface interface {
 	// Corresponds with POST /kickoff/interactive/plans/{planId}/candidates (the `KickoffStageInteractiveCandidates` operationId).
 	KickoffStageInteractiveCandidates(ctx context.Context, planId openapi_types.UUID, params *KickoffStageInteractiveCandidatesParams, body KickoffStageInteractiveCandidatesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// KickoffListPlanningRuns 规划任务历史 / Planning run history
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Corresponds with GET /kickoff/interactive/plans/{planId}/generations (the `KickoffListPlanningRuns` operationId).
+	KickoffListPlanningRuns(ctx context.Context, planId openapi_types.UUID, params *KickoffListPlanningRunsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffGeneratePlanningWithBody 后台生成规划 / Generate planning
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/interactive/plans/{planId}/generations (the `KickoffGeneratePlanning` operationId).
+	KickoffGeneratePlanningWithBody(ctx context.Context, planId openapi_types.UUID, params *KickoffGeneratePlanningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffGeneratePlanning 后台生成规划 / Generate planning
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/interactive/plans/{planId}/generations (the `KickoffGeneratePlanning` operationId).
+	KickoffGeneratePlanning(ctx context.Context, planId openapi_types.UUID, params *KickoffGeneratePlanningParams, body KickoffGeneratePlanningJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffGetPlanningRun 规划进度与方案 / Planning progress and solutions
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId} (the `KickoffGetPlanningRun` operationId).
+	KickoffGetPlanningRun(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffGetPlanningRunParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffExportPlanning 导出四类规划工作表 / Export planning workbook
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId}/export (the `KickoffExportPlanning` operationId).
+	KickoffExportPlanning(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffExportPlanningParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffPlanningRecords 分页方案明细 / Paged planning records
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId}/records (the `KickoffPlanningRecords` operationId).
+	KickoffPlanningRecords(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffPlanningRecordsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffSelectPlanningSolutionWithBody 确认方案候选 / Stage selected solution
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/interactive/plans/{planId}/generations/{generationId}/select (the `KickoffSelectPlanningSolution` operationId).
+	KickoffSelectPlanningSolutionWithBody(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffSelectPlanningSolutionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffSelectPlanningSolution 确认方案候选 / Stage selected solution
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/interactive/plans/{planId}/generations/{generationId}/select (the `KickoffSelectPlanningSolution` operationId).
+	KickoffSelectPlanningSolution(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffSelectPlanningSolutionParams, body KickoffSelectPlanningSolutionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// KickoffInteractiveProposalWithBody 形成架构候选或手动选择 / Propose architecture or select manually
 	//
 	// Takes any type of body and a specified content type.
@@ -5019,6 +6195,51 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/interactive/plans/{planId}/proposal (the `KickoffInteractiveProposal` operationId).
 	KickoffInteractiveProposal(ctx context.Context, planId openapi_types.UUID, params *KickoffInteractiveProposalParams, body KickoffInteractiveProposalJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffUploadPlanningResourcesWithBody 导入现场资料 / Upload project resources
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/interactive/resources (the `KickoffUploadPlanningResources` operationId).
+	KickoffUploadPlanningResourcesWithBody(ctx context.Context, params *KickoffUploadPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffPreviewRoomLayoutWithBody 预览批量机房布局 / Preview room layout
+	//
+	// Resolve exact published rack geometry and derive a room planning preview from row-level inputs. Existing resources retain their identities, occupancy and power. No plan, CMDB asset or installed coordinate is written by this operation.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/interactive/resources/layout (the `KickoffPreviewRoomLayout` operationId).
+	KickoffPreviewRoomLayoutWithBody(ctx context.Context, params *KickoffPreviewRoomLayoutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffPreviewRoomLayout 预览批量机房布局 / Preview room layout
+	//
+	// Resolve exact published rack geometry and derive a room planning preview from row-level inputs. Existing resources retain their identities, occupancy and power. No plan, CMDB asset or installed coordinate is written by this operation.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/interactive/resources/layout (the `KickoffPreviewRoomLayout` operationId).
+	KickoffPreviewRoomLayout(ctx context.Context, params *KickoffPreviewRoomLayoutParams, body KickoffPreviewRoomLayoutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffMapPlanningResourcesWithBody 应用列映射 / Apply column mappings
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
+	KickoffMapPlanningResourcesWithBody(ctx context.Context, params *KickoffMapPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffMapPlanningResources 应用列映射 / Apply column mappings
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
+	KickoffMapPlanningResources(ctx context.Context, params *KickoffMapPlanningResourcesParams, body KickoffMapPlanningResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffListMappingProfiles kickoffListMappingProfiles / 查询
 	//
@@ -6235,6 +7456,23 @@ func (c *Client) KickoffEngineeringPatterns(ctx context.Context, params *Kickoff
 	return c.Client.Do(req)
 }
 
+// KickoffListInteractivePlans 规划草稿 / Planning drafts
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Corresponds with GET /kickoff/interactive/plans (the `KickoffListInteractivePlans` operationId).
+func (c *Client) KickoffListInteractivePlans(ctx context.Context, params *KickoffListInteractivePlansParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffListInteractivePlansRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // KickoffCreateInteractivePlanWithBody 保存不可变工程输入快照 / Save immutable engineering input
 //
 // Takes any type of body and a specified content type.
@@ -6284,6 +7522,44 @@ func (c *Client) KickoffGetInteractivePlan(ctx context.Context, planId openapi_t
 	return c.Client.Do(req)
 }
 
+// KickoffUpdateInteractivePlanWithBody 保存工程输入版本 / Save input version
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /kickoff/interactive/plans/{planId} (the `KickoffUpdateInteractivePlan` operationId).
+func (c *Client) KickoffUpdateInteractivePlanWithBody(ctx context.Context, planId openapi_types.UUID, params *KickoffUpdateInteractivePlanParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffUpdateInteractivePlanRequestWithBody(c.Server, planId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffUpdateInteractivePlan 保存工程输入版本 / Save input version
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /kickoff/interactive/plans/{planId} (the `KickoffUpdateInteractivePlan` operationId).
+func (c *Client) KickoffUpdateInteractivePlan(ctx context.Context, planId openapi_types.UUID, params *KickoffUpdateInteractivePlanParams, body KickoffUpdateInteractivePlanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffUpdateInteractivePlanRequest(c.Server, planId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // KickoffStageInteractiveCandidatesWithBody 将确定性规划转为待核查候选 / Stage deterministic planning for shared review
 //
 // Takes any type of body and a specified content type.
@@ -6318,6 +7594,150 @@ func (c *Client) KickoffStageInteractiveCandidates(ctx context.Context, planId o
 	return c.Client.Do(req)
 }
 
+// KickoffListPlanningRuns 规划任务历史 / Planning run history
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Corresponds with GET /kickoff/interactive/plans/{planId}/generations (the `KickoffListPlanningRuns` operationId).
+func (c *Client) KickoffListPlanningRuns(ctx context.Context, planId openapi_types.UUID, params *KickoffListPlanningRunsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffListPlanningRunsRequest(c.Server, planId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffGeneratePlanningWithBody 后台生成规划 / Generate planning
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/interactive/plans/{planId}/generations (the `KickoffGeneratePlanning` operationId).
+func (c *Client) KickoffGeneratePlanningWithBody(ctx context.Context, planId openapi_types.UUID, params *KickoffGeneratePlanningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffGeneratePlanningRequestWithBody(c.Server, planId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffGeneratePlanning 后台生成规划 / Generate planning
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/interactive/plans/{planId}/generations (the `KickoffGeneratePlanning` operationId).
+func (c *Client) KickoffGeneratePlanning(ctx context.Context, planId openapi_types.UUID, params *KickoffGeneratePlanningParams, body KickoffGeneratePlanningJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffGeneratePlanningRequest(c.Server, planId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffGetPlanningRun 规划进度与方案 / Planning progress and solutions
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId} (the `KickoffGetPlanningRun` operationId).
+func (c *Client) KickoffGetPlanningRun(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffGetPlanningRunParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffGetPlanningRunRequest(c.Server, planId, generationId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffExportPlanning 导出四类规划工作表 / Export planning workbook
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId}/export (the `KickoffExportPlanning` operationId).
+func (c *Client) KickoffExportPlanning(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffExportPlanningParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffExportPlanningRequest(c.Server, planId, generationId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffPlanningRecords 分页方案明细 / Paged planning records
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId}/records (the `KickoffPlanningRecords` operationId).
+func (c *Client) KickoffPlanningRecords(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffPlanningRecordsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffPlanningRecordsRequest(c.Server, planId, generationId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffSelectPlanningSolutionWithBody 确认方案候选 / Stage selected solution
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/interactive/plans/{planId}/generations/{generationId}/select (the `KickoffSelectPlanningSolution` operationId).
+func (c *Client) KickoffSelectPlanningSolutionWithBody(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffSelectPlanningSolutionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffSelectPlanningSolutionRequestWithBody(c.Server, planId, generationId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffSelectPlanningSolution 确认方案候选 / Stage selected solution
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/interactive/plans/{planId}/generations/{generationId}/select (the `KickoffSelectPlanningSolution` operationId).
+func (c *Client) KickoffSelectPlanningSolution(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffSelectPlanningSolutionParams, body KickoffSelectPlanningSolutionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffSelectPlanningSolutionRequest(c.Server, planId, generationId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // KickoffInteractiveProposalWithBody 形成架构候选或手动选择 / Propose architecture or select manually
 //
 // Takes any type of body and a specified content type.
@@ -6342,6 +7762,101 @@ func (c *Client) KickoffInteractiveProposalWithBody(ctx context.Context, planId 
 // Corresponds with POST /kickoff/interactive/plans/{planId}/proposal (the `KickoffInteractiveProposal` operationId).
 func (c *Client) KickoffInteractiveProposal(ctx context.Context, planId openapi_types.UUID, params *KickoffInteractiveProposalParams, body KickoffInteractiveProposalJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffInteractiveProposalRequest(c.Server, planId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffUploadPlanningResourcesWithBody 导入现场资料 / Upload project resources
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/interactive/resources (the `KickoffUploadPlanningResources` operationId).
+func (c *Client) KickoffUploadPlanningResourcesWithBody(ctx context.Context, params *KickoffUploadPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffUploadPlanningResourcesRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffPreviewRoomLayoutWithBody 预览批量机房布局 / Preview room layout
+//
+// Resolve exact published rack geometry and derive a room planning preview from row-level inputs. Existing resources retain their identities, occupancy and power. No plan, CMDB asset or installed coordinate is written by this operation.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/interactive/resources/layout (the `KickoffPreviewRoomLayout` operationId).
+func (c *Client) KickoffPreviewRoomLayoutWithBody(ctx context.Context, params *KickoffPreviewRoomLayoutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffPreviewRoomLayoutRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffPreviewRoomLayout 预览批量机房布局 / Preview room layout
+//
+// Resolve exact published rack geometry and derive a room planning preview from row-level inputs. Existing resources retain their identities, occupancy and power. No plan, CMDB asset or installed coordinate is written by this operation.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/interactive/resources/layout (the `KickoffPreviewRoomLayout` operationId).
+func (c *Client) KickoffPreviewRoomLayout(ctx context.Context, params *KickoffPreviewRoomLayoutParams, body KickoffPreviewRoomLayoutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffPreviewRoomLayoutRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffMapPlanningResourcesWithBody 应用列映射 / Apply column mappings
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
+func (c *Client) KickoffMapPlanningResourcesWithBody(ctx context.Context, params *KickoffMapPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffMapPlanningResourcesRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffMapPlanningResources 应用列映射 / Apply column mappings
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
+func (c *Client) KickoffMapPlanningResources(ctx context.Context, params *KickoffMapPlanningResourcesParams, body KickoffMapPlanningResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffMapPlanningResourcesRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9242,6 +10757,85 @@ func NewKickoffEngineeringPatternsRequest(server string, params *KickoffEngineer
 	return req, nil
 }
 
+// NewKickoffListInteractivePlansRequest constructs an http.Request for the KickoffListInteractivePlans method
+func NewKickoffListInteractivePlansRequest(server string, params *KickoffListInteractivePlansParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/plans")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffCreateInteractivePlanRequest calls the generic KickoffCreateInteractivePlan builder with application/json body
 func NewKickoffCreateInteractivePlanRequest(server string, params *KickoffCreateInteractivePlanParams, body KickoffCreateInteractivePlanJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -9290,24 +10884,6 @@ func NewKickoffCreateInteractivePlanRequestWithBody(server string, params *Kicko
 
 		req.Header.Set("X-Project-ID", headerParam0)
 
-		var headerParam1 string
-
-		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
-		}
-
-		req.Header.Set("X-CSRF-Token", headerParam1)
-
-		var headerParam2 string
-
-		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
-		}
-
-		req.Header.Set("Idempotency-Key", headerParam2)
-
 	}
 
 	return req, nil
@@ -9354,6 +10930,84 @@ func NewKickoffGetInteractivePlanRequest(server string, planId openapi_types.UUI
 		}
 
 		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffUpdateInteractivePlanRequest calls the generic KickoffUpdateInteractivePlan builder with application/json body
+func NewKickoffUpdateInteractivePlanRequest(server string, planId openapi_types.UUID, params *KickoffUpdateInteractivePlanParams, body KickoffUpdateInteractivePlanJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffUpdateInteractivePlanRequestWithBody(server, planId, params, "application/json", bodyReader)
+}
+
+// NewKickoffUpdateInteractivePlanRequestWithBody constructs an http.Request for the KickoffUpdateInteractivePlan method, with any body, and a specified content type
+func NewKickoffUpdateInteractivePlanRequestWithBody(server string, planId openapi_types.UUID, params *KickoffUpdateInteractivePlanParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "planId", planId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/plans/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
 
 	}
 
@@ -9438,6 +11092,519 @@ func NewKickoffStageInteractiveCandidatesRequestWithBody(server string, planId o
 	return req, nil
 }
 
+// NewKickoffListPlanningRunsRequest constructs an http.Request for the KickoffListPlanningRuns method
+func NewKickoffListPlanningRunsRequest(server string, planId openapi_types.UUID, params *KickoffListPlanningRunsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "planId", planId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/plans/%s/generations", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffGeneratePlanningRequest calls the generic KickoffGeneratePlanning builder with application/json body
+func NewKickoffGeneratePlanningRequest(server string, planId openapi_types.UUID, params *KickoffGeneratePlanningParams, body KickoffGeneratePlanningJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffGeneratePlanningRequestWithBody(server, planId, params, "application/json", bodyReader)
+}
+
+// NewKickoffGeneratePlanningRequestWithBody constructs an http.Request for the KickoffGeneratePlanning method, with any body, and a specified content type
+func NewKickoffGeneratePlanningRequestWithBody(server string, planId openapi_types.UUID, params *KickoffGeneratePlanningParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "planId", planId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/plans/%s/generations", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffGetPlanningRunRequest constructs an http.Request for the KickoffGetPlanningRun method
+func NewKickoffGetPlanningRunRequest(server string, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffGetPlanningRunParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "planId", planId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "generationId", generationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/plans/%s/generations/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffExportPlanningRequest constructs an http.Request for the KickoffExportPlanning method
+func NewKickoffExportPlanningRequest(server string, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffExportPlanningParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "planId", planId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "generationId", generationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/plans/%s/generations/%s/export", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Solution != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "solution", *params.Solution, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffPlanningRecordsRequest constructs an http.Request for the KickoffPlanningRecords method
+func NewKickoffPlanningRecordsRequest(server string, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffPlanningRecordsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "planId", planId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "generationId", generationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/plans/%s/generations/%s/records", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Solution != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "solution", *params.Solution, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Group != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group", *params.Group, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffSelectPlanningSolutionRequest calls the generic KickoffSelectPlanningSolution builder with application/json body
+func NewKickoffSelectPlanningSolutionRequest(server string, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffSelectPlanningSolutionParams, body KickoffSelectPlanningSolutionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffSelectPlanningSolutionRequestWithBody(server, planId, generationId, params, "application/json", bodyReader)
+}
+
+// NewKickoffSelectPlanningSolutionRequestWithBody constructs an http.Request for the KickoffSelectPlanningSolution method, with any body, and a specified content type
+func NewKickoffSelectPlanningSolutionRequestWithBody(server string, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffSelectPlanningSolutionParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "planId", planId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "generationId", generationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/plans/%s/generations/%s/select", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffInteractiveProposalRequest calls the generic KickoffInteractiveProposal builder with application/json body
 func NewKickoffInteractiveProposalRequest(server string, planId openapi_types.UUID, params *KickoffInteractiveProposalParams, body KickoffInteractiveProposalJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -9466,6 +11633,208 @@ func NewKickoffInteractiveProposalRequestWithBody(server string, planId openapi_
 	}
 
 	operationPath := fmt.Sprintf("/kickoff/interactive/plans/%s/proposal", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffUploadPlanningResourcesRequestWithBody constructs an http.Request for the KickoffUploadPlanningResources method, with any body, and a specified content type
+func NewKickoffUploadPlanningResourcesRequestWithBody(server string, params *KickoffUploadPlanningResourcesParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/resources")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffPreviewRoomLayoutRequest calls the generic KickoffPreviewRoomLayout builder with application/json body
+func NewKickoffPreviewRoomLayoutRequest(server string, params *KickoffPreviewRoomLayoutParams, body KickoffPreviewRoomLayoutJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffPreviewRoomLayoutRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffPreviewRoomLayoutRequestWithBody constructs an http.Request for the KickoffPreviewRoomLayout method, with any body, and a specified content type
+func NewKickoffPreviewRoomLayoutRequestWithBody(server string, params *KickoffPreviewRoomLayoutParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/resources/layout")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffMapPlanningResourcesRequest calls the generic KickoffMapPlanningResources builder with application/json body
+func NewKickoffMapPlanningResourcesRequest(server string, params *KickoffMapPlanningResourcesParams, body KickoffMapPlanningResourcesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffMapPlanningResourcesRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffMapPlanningResourcesRequestWithBody constructs an http.Request for the KickoffMapPlanningResources method, with any body, and a specified content type
+func NewKickoffMapPlanningResourcesRequestWithBody(server string, params *KickoffMapPlanningResourcesParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/resources/map")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -11982,6 +14351,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /kickoff/interactive/patterns (the `KickoffEngineeringPatterns` operationId).
 	KickoffEngineeringPatternsWithResponse(ctx context.Context, params *KickoffEngineeringPatternsParams, reqEditors ...RequestEditorFn) (*KickoffEngineeringPatternsResponse, error)
 
+	// KickoffListInteractivePlansWithResponse 规划草稿 / Planning drafts
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/interactive/plans (the `KickoffListInteractivePlans` operationId).
+	KickoffListInteractivePlansWithResponse(ctx context.Context, params *KickoffListInteractivePlansParams, reqEditors ...RequestEditorFn) (*KickoffListInteractivePlansResponse, error)
+
 	// KickoffCreateInteractivePlanWithBodyWithResponse 保存不可变工程输入快照 / Save immutable engineering input
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -12003,6 +14381,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /kickoff/interactive/plans/{planId} (the `KickoffGetInteractivePlan` operationId).
 	KickoffGetInteractivePlanWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffGetInteractivePlanParams, reqEditors ...RequestEditorFn) (*KickoffGetInteractivePlanResponse, error)
 
+	// KickoffUpdateInteractivePlanWithBodyWithResponse 保存工程输入版本 / Save input version
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /kickoff/interactive/plans/{planId} (the `KickoffUpdateInteractivePlan` operationId).
+	KickoffUpdateInteractivePlanWithBodyWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffUpdateInteractivePlanParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffUpdateInteractivePlanResponse, error)
+
+	// KickoffUpdateInteractivePlanWithResponse 保存工程输入版本 / Save input version
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /kickoff/interactive/plans/{planId} (the `KickoffUpdateInteractivePlan` operationId).
+	KickoffUpdateInteractivePlanWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffUpdateInteractivePlanParams, body KickoffUpdateInteractivePlanJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffUpdateInteractivePlanResponse, error)
+
 	// KickoffStageInteractiveCandidatesWithBodyWithResponse 将确定性规划转为待核查候选 / Stage deterministic planning for shared review
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -12017,6 +14413,78 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /kickoff/interactive/plans/{planId}/candidates (the `KickoffStageInteractiveCandidates` operationId).
 	KickoffStageInteractiveCandidatesWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffStageInteractiveCandidatesParams, body KickoffStageInteractiveCandidatesJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffStageInteractiveCandidatesResponse, error)
 
+	// KickoffListPlanningRunsWithResponse 规划任务历史 / Planning run history
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/interactive/plans/{planId}/generations (the `KickoffListPlanningRuns` operationId).
+	KickoffListPlanningRunsWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffListPlanningRunsParams, reqEditors ...RequestEditorFn) (*KickoffListPlanningRunsResponse, error)
+
+	// KickoffGeneratePlanningWithBodyWithResponse 后台生成规划 / Generate planning
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/plans/{planId}/generations (the `KickoffGeneratePlanning` operationId).
+	KickoffGeneratePlanningWithBodyWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffGeneratePlanningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffGeneratePlanningResponse, error)
+
+	// KickoffGeneratePlanningWithResponse 后台生成规划 / Generate planning
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/plans/{planId}/generations (the `KickoffGeneratePlanning` operationId).
+	KickoffGeneratePlanningWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffGeneratePlanningParams, body KickoffGeneratePlanningJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffGeneratePlanningResponse, error)
+
+	// KickoffGetPlanningRunWithResponse 规划进度与方案 / Planning progress and solutions
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId} (the `KickoffGetPlanningRun` operationId).
+	KickoffGetPlanningRunWithResponse(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffGetPlanningRunParams, reqEditors ...RequestEditorFn) (*KickoffGetPlanningRunResponse, error)
+
+	// KickoffExportPlanningWithResponse 导出四类规划工作表 / Export planning workbook
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId}/export (the `KickoffExportPlanning` operationId).
+	KickoffExportPlanningWithResponse(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffExportPlanningParams, reqEditors ...RequestEditorFn) (*KickoffExportPlanningResponse, error)
+
+	// KickoffPlanningRecordsWithResponse 分页方案明细 / Paged planning records
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId}/records (the `KickoffPlanningRecords` operationId).
+	KickoffPlanningRecordsWithResponse(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffPlanningRecordsParams, reqEditors ...RequestEditorFn) (*KickoffPlanningRecordsResponse, error)
+
+	// KickoffSelectPlanningSolutionWithBodyWithResponse 确认方案候选 / Stage selected solution
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/plans/{planId}/generations/{generationId}/select (the `KickoffSelectPlanningSolution` operationId).
+	KickoffSelectPlanningSolutionWithBodyWithResponse(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffSelectPlanningSolutionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffSelectPlanningSolutionResponse, error)
+
+	// KickoffSelectPlanningSolutionWithResponse 确认方案候选 / Stage selected solution
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/plans/{planId}/generations/{generationId}/select (the `KickoffSelectPlanningSolution` operationId).
+	KickoffSelectPlanningSolutionWithResponse(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffSelectPlanningSolutionParams, body KickoffSelectPlanningSolutionJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffSelectPlanningSolutionResponse, error)
+
 	// KickoffInteractiveProposalWithBodyWithResponse 形成架构候选或手动选择 / Propose architecture or select manually
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -12030,6 +14498,51 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/interactive/plans/{planId}/proposal (the `KickoffInteractiveProposal` operationId).
 	KickoffInteractiveProposalWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffInteractiveProposalParams, body KickoffInteractiveProposalJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffInteractiveProposalResponse, error)
+
+	// KickoffUploadPlanningResourcesWithBodyWithResponse 导入现场资料 / Upload project resources
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/resources (the `KickoffUploadPlanningResources` operationId).
+	KickoffUploadPlanningResourcesWithBodyWithResponse(ctx context.Context, params *KickoffUploadPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffUploadPlanningResourcesResponse, error)
+
+	// KickoffPreviewRoomLayoutWithBodyWithResponse 预览批量机房布局 / Preview room layout
+	//
+	// Resolve exact published rack geometry and derive a room planning preview from row-level inputs. Existing resources retain their identities, occupancy and power. No plan, CMDB asset or installed coordinate is written by this operation.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/resources/layout (the `KickoffPreviewRoomLayout` operationId).
+	KickoffPreviewRoomLayoutWithBodyWithResponse(ctx context.Context, params *KickoffPreviewRoomLayoutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffPreviewRoomLayoutResponse, error)
+
+	// KickoffPreviewRoomLayoutWithResponse 预览批量机房布局 / Preview room layout
+	//
+	// Resolve exact published rack geometry and derive a room planning preview from row-level inputs. Existing resources retain their identities, occupancy and power. No plan, CMDB asset or installed coordinate is written by this operation.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/resources/layout (the `KickoffPreviewRoomLayout` operationId).
+	KickoffPreviewRoomLayoutWithResponse(ctx context.Context, params *KickoffPreviewRoomLayoutParams, body KickoffPreviewRoomLayoutJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffPreviewRoomLayoutResponse, error)
+
+	// KickoffMapPlanningResourcesWithBodyWithResponse 应用列映射 / Apply column mappings
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
+	KickoffMapPlanningResourcesWithBodyWithResponse(ctx context.Context, params *KickoffMapPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffMapPlanningResourcesResponse, error)
+
+	// KickoffMapPlanningResourcesWithResponse 应用列映射 / Apply column mappings
+	//
+	// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
+	KickoffMapPlanningResourcesWithResponse(ctx context.Context, params *KickoffMapPlanningResourcesParams, body KickoffMapPlanningResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffMapPlanningResourcesResponse, error)
 
 	// KickoffListMappingProfilesWithResponse kickoffListMappingProfiles / 查询
 	//
@@ -15469,6 +17982,96 @@ func (r KickoffEngineeringPatternsResponse) ContentType() string {
 	return ""
 }
 
+type KickoffListInteractivePlansResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffInteractivePlanList
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffListInteractivePlansResponse) GetJSON200() *KickoffInteractivePlanList {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffListInteractivePlansResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffListInteractivePlansResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffListInteractivePlansResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffListInteractivePlansResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffListInteractivePlansResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffListInteractivePlansResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffListInteractivePlansResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffListInteractivePlansResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffListInteractivePlansResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffListInteractivePlansResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffListInteractivePlansResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffCreateInteractivePlanResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -15649,6 +18252,96 @@ func (r KickoffGetInteractivePlanResponse) ContentType() string {
 	return ""
 }
 
+type KickoffUpdateInteractivePlanResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffInteractivePlan
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffUpdateInteractivePlanResponse) GetJSON200() *KickoffInteractivePlan {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffUpdateInteractivePlanResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffUpdateInteractivePlanResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffUpdateInteractivePlanResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffUpdateInteractivePlanResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffUpdateInteractivePlanResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffUpdateInteractivePlanResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffUpdateInteractivePlanResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffUpdateInteractivePlanResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffUpdateInteractivePlanResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffUpdateInteractivePlanResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffUpdateInteractivePlanResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffStageInteractiveCandidatesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -15739,6 +18432,539 @@ func (r KickoffStageInteractiveCandidatesResponse) ContentType() string {
 	return ""
 }
 
+type KickoffListPlanningRunsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffPlanningRunList
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffListPlanningRunsResponse) GetJSON200() *KickoffPlanningRunList {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffListPlanningRunsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffListPlanningRunsResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffListPlanningRunsResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffListPlanningRunsResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffListPlanningRunsResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffListPlanningRunsResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffListPlanningRunsResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffListPlanningRunsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffListPlanningRunsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffListPlanningRunsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffListPlanningRunsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffGeneratePlanningResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *KickoffPlanningRun
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r KickoffGeneratePlanningResponse) GetJSON202() *KickoffPlanningRun {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffGeneratePlanningResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffGeneratePlanningResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffGeneratePlanningResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffGeneratePlanningResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffGeneratePlanningResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffGeneratePlanningResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffGeneratePlanningResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffGeneratePlanningResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffGeneratePlanningResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffGeneratePlanningResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffGeneratePlanningResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffGetPlanningRunResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffPlanningRun
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffGetPlanningRunResponse) GetJSON200() *KickoffPlanningRun {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffGetPlanningRunResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffGetPlanningRunResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffGetPlanningRunResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffGetPlanningRunResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffGetPlanningRunResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffGetPlanningRunResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffGetPlanningRunResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffGetPlanningRunResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffGetPlanningRunResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffGetPlanningRunResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffGetPlanningRunResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffExportPlanningResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffExportPlanningResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffExportPlanningResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffExportPlanningResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffExportPlanningResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffExportPlanningResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffExportPlanningResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffExportPlanningResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffExportPlanningResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffExportPlanningResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffExportPlanningResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffExportPlanningResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffPlanningRecordsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffPlanningRecordList
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffPlanningRecordsResponse) GetJSON200() *KickoffPlanningRecordList {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffPlanningRecordsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffPlanningRecordsResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffPlanningRecordsResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffPlanningRecordsResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffPlanningRecordsResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffPlanningRecordsResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffPlanningRecordsResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffPlanningRecordsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffPlanningRecordsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffPlanningRecordsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffPlanningRecordsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffSelectPlanningSolutionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *KickoffPlanningRun
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r KickoffSelectPlanningSolutionResponse) GetJSON202() *KickoffPlanningRun {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffSelectPlanningSolutionResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffSelectPlanningSolutionResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffSelectPlanningSolutionResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffSelectPlanningSolutionResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffSelectPlanningSolutionResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffSelectPlanningSolutionResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffSelectPlanningSolutionResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffSelectPlanningSolutionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffSelectPlanningSolutionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffSelectPlanningSolutionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffSelectPlanningSolutionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffInteractiveProposalResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -15823,6 +19049,276 @@ func (r KickoffInteractiveProposalResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r KickoffInteractiveProposalResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffUploadPlanningResourcesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *KickoffPlanningUpload
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r KickoffUploadPlanningResourcesResponse) GetJSON201() *KickoffPlanningUpload {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffUploadPlanningResourcesResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffUploadPlanningResourcesResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffUploadPlanningResourcesResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffUploadPlanningResourcesResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffUploadPlanningResourcesResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffUploadPlanningResourcesResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffUploadPlanningResourcesResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffUploadPlanningResourcesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffUploadPlanningResourcesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffUploadPlanningResourcesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffUploadPlanningResourcesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffPreviewRoomLayoutResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffRoomLayoutPreview
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffPreviewRoomLayoutResponse) GetJSON200() *KickoffRoomLayoutPreview {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffPreviewRoomLayoutResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffPreviewRoomLayoutResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffPreviewRoomLayoutResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffPreviewRoomLayoutResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffPreviewRoomLayoutResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffPreviewRoomLayoutResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffPreviewRoomLayoutResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffPreviewRoomLayoutResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffPreviewRoomLayoutResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffPreviewRoomLayoutResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffPreviewRoomLayoutResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffMapPlanningResourcesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffPlanningMapped
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffMapPlanningResourcesResponse) GetJSON200() *KickoffPlanningMapped {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffMapPlanningResourcesResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffMapPlanningResourcesResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffMapPlanningResourcesResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffMapPlanningResourcesResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffMapPlanningResourcesResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffMapPlanningResourcesResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffMapPlanningResourcesResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffMapPlanningResourcesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffMapPlanningResourcesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffMapPlanningResourcesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffMapPlanningResourcesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -18943,6 +22439,21 @@ func (c *ClientWithResponses) KickoffEngineeringPatternsWithResponse(ctx context
 	return ParseKickoffEngineeringPatternsResponse(rsp)
 }
 
+// KickoffListInteractivePlansWithResponse 规划草稿 / Planning drafts
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/interactive/plans (the `KickoffListInteractivePlans` operationId).
+func (c *ClientWithResponses) KickoffListInteractivePlansWithResponse(ctx context.Context, params *KickoffListInteractivePlansParams, reqEditors ...RequestEditorFn) (*KickoffListInteractivePlansResponse, error) {
+	rsp, err := c.KickoffListInteractivePlans(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffListInteractivePlansResponse(rsp)
+}
+
 // KickoffCreateInteractivePlanWithBodyWithResponse 保存不可变工程输入快照 / Save immutable engineering input
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -18982,6 +22493,36 @@ func (c *ClientWithResponses) KickoffGetInteractivePlanWithResponse(ctx context.
 	return ParseKickoffGetInteractivePlanResponse(rsp)
 }
 
+// KickoffUpdateInteractivePlanWithBodyWithResponse 保存工程输入版本 / Save input version
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /kickoff/interactive/plans/{planId} (the `KickoffUpdateInteractivePlan` operationId).
+func (c *ClientWithResponses) KickoffUpdateInteractivePlanWithBodyWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffUpdateInteractivePlanParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffUpdateInteractivePlanResponse, error) {
+	rsp, err := c.KickoffUpdateInteractivePlanWithBody(ctx, planId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffUpdateInteractivePlanResponse(rsp)
+}
+
+// KickoffUpdateInteractivePlanWithResponse 保存工程输入版本 / Save input version
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /kickoff/interactive/plans/{planId} (the `KickoffUpdateInteractivePlan` operationId).
+func (c *ClientWithResponses) KickoffUpdateInteractivePlanWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffUpdateInteractivePlanParams, body KickoffUpdateInteractivePlanJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffUpdateInteractivePlanResponse, error) {
+	rsp, err := c.KickoffUpdateInteractivePlan(ctx, planId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffUpdateInteractivePlanResponse(rsp)
+}
+
 // KickoffStageInteractiveCandidatesWithBodyWithResponse 将确定性规划转为待核查候选 / Stage deterministic planning for shared review
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -19008,6 +22549,126 @@ func (c *ClientWithResponses) KickoffStageInteractiveCandidatesWithResponse(ctx 
 	return ParseKickoffStageInteractiveCandidatesResponse(rsp)
 }
 
+// KickoffListPlanningRunsWithResponse 规划任务历史 / Planning run history
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/interactive/plans/{planId}/generations (the `KickoffListPlanningRuns` operationId).
+func (c *ClientWithResponses) KickoffListPlanningRunsWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffListPlanningRunsParams, reqEditors ...RequestEditorFn) (*KickoffListPlanningRunsResponse, error) {
+	rsp, err := c.KickoffListPlanningRuns(ctx, planId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffListPlanningRunsResponse(rsp)
+}
+
+// KickoffGeneratePlanningWithBodyWithResponse 后台生成规划 / Generate planning
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/plans/{planId}/generations (the `KickoffGeneratePlanning` operationId).
+func (c *ClientWithResponses) KickoffGeneratePlanningWithBodyWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffGeneratePlanningParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffGeneratePlanningResponse, error) {
+	rsp, err := c.KickoffGeneratePlanningWithBody(ctx, planId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffGeneratePlanningResponse(rsp)
+}
+
+// KickoffGeneratePlanningWithResponse 后台生成规划 / Generate planning
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/plans/{planId}/generations (the `KickoffGeneratePlanning` operationId).
+func (c *ClientWithResponses) KickoffGeneratePlanningWithResponse(ctx context.Context, planId openapi_types.UUID, params *KickoffGeneratePlanningParams, body KickoffGeneratePlanningJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffGeneratePlanningResponse, error) {
+	rsp, err := c.KickoffGeneratePlanning(ctx, planId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffGeneratePlanningResponse(rsp)
+}
+
+// KickoffGetPlanningRunWithResponse 规划进度与方案 / Planning progress and solutions
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId} (the `KickoffGetPlanningRun` operationId).
+func (c *ClientWithResponses) KickoffGetPlanningRunWithResponse(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffGetPlanningRunParams, reqEditors ...RequestEditorFn) (*KickoffGetPlanningRunResponse, error) {
+	rsp, err := c.KickoffGetPlanningRun(ctx, planId, generationId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffGetPlanningRunResponse(rsp)
+}
+
+// KickoffExportPlanningWithResponse 导出四类规划工作表 / Export planning workbook
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId}/export (the `KickoffExportPlanning` operationId).
+func (c *ClientWithResponses) KickoffExportPlanningWithResponse(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffExportPlanningParams, reqEditors ...RequestEditorFn) (*KickoffExportPlanningResponse, error) {
+	rsp, err := c.KickoffExportPlanning(ctx, planId, generationId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffExportPlanningResponse(rsp)
+}
+
+// KickoffPlanningRecordsWithResponse 分页方案明细 / Paged planning records
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/interactive/plans/{planId}/generations/{generationId}/records (the `KickoffPlanningRecords` operationId).
+func (c *ClientWithResponses) KickoffPlanningRecordsWithResponse(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffPlanningRecordsParams, reqEditors ...RequestEditorFn) (*KickoffPlanningRecordsResponse, error) {
+	rsp, err := c.KickoffPlanningRecords(ctx, planId, generationId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffPlanningRecordsResponse(rsp)
+}
+
+// KickoffSelectPlanningSolutionWithBodyWithResponse 确认方案候选 / Stage selected solution
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/plans/{planId}/generations/{generationId}/select (the `KickoffSelectPlanningSolution` operationId).
+func (c *ClientWithResponses) KickoffSelectPlanningSolutionWithBodyWithResponse(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffSelectPlanningSolutionParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffSelectPlanningSolutionResponse, error) {
+	rsp, err := c.KickoffSelectPlanningSolutionWithBody(ctx, planId, generationId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffSelectPlanningSolutionResponse(rsp)
+}
+
+// KickoffSelectPlanningSolutionWithResponse 确认方案候选 / Stage selected solution
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/plans/{planId}/generations/{generationId}/select (the `KickoffSelectPlanningSolution` operationId).
+func (c *ClientWithResponses) KickoffSelectPlanningSolutionWithResponse(ctx context.Context, planId openapi_types.UUID, generationId openapi_types.UUID, params *KickoffSelectPlanningSolutionParams, body KickoffSelectPlanningSolutionJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffSelectPlanningSolutionResponse, error) {
+	rsp, err := c.KickoffSelectPlanningSolution(ctx, planId, generationId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffSelectPlanningSolutionResponse(rsp)
+}
+
 // KickoffInteractiveProposalWithBodyWithResponse 形成架构候选或手动选择 / Propose architecture or select manually
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -19032,6 +22693,81 @@ func (c *ClientWithResponses) KickoffInteractiveProposalWithResponse(ctx context
 		return nil, err
 	}
 	return ParseKickoffInteractiveProposalResponse(rsp)
+}
+
+// KickoffUploadPlanningResourcesWithBodyWithResponse 导入现场资料 / Upload project resources
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/resources (the `KickoffUploadPlanningResources` operationId).
+func (c *ClientWithResponses) KickoffUploadPlanningResourcesWithBodyWithResponse(ctx context.Context, params *KickoffUploadPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffUploadPlanningResourcesResponse, error) {
+	rsp, err := c.KickoffUploadPlanningResourcesWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffUploadPlanningResourcesResponse(rsp)
+}
+
+// KickoffPreviewRoomLayoutWithBodyWithResponse 预览批量机房布局 / Preview room layout
+//
+// Resolve exact published rack geometry and derive a room planning preview from row-level inputs. Existing resources retain their identities, occupancy and power. No plan, CMDB asset or installed coordinate is written by this operation.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/resources/layout (the `KickoffPreviewRoomLayout` operationId).
+func (c *ClientWithResponses) KickoffPreviewRoomLayoutWithBodyWithResponse(ctx context.Context, params *KickoffPreviewRoomLayoutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffPreviewRoomLayoutResponse, error) {
+	rsp, err := c.KickoffPreviewRoomLayoutWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffPreviewRoomLayoutResponse(rsp)
+}
+
+// KickoffPreviewRoomLayoutWithResponse 预览批量机房布局 / Preview room layout
+//
+// Resolve exact published rack geometry and derive a room planning preview from row-level inputs. Existing resources retain their identities, occupancy and power. No plan, CMDB asset or installed coordinate is written by this operation.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/resources/layout (the `KickoffPreviewRoomLayout` operationId).
+func (c *ClientWithResponses) KickoffPreviewRoomLayoutWithResponse(ctx context.Context, params *KickoffPreviewRoomLayoutParams, body KickoffPreviewRoomLayoutJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffPreviewRoomLayoutResponse, error) {
+	rsp, err := c.KickoffPreviewRoomLayout(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffPreviewRoomLayoutResponse(rsp)
+}
+
+// KickoffMapPlanningResourcesWithBodyWithResponse 应用列映射 / Apply column mappings
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
+func (c *ClientWithResponses) KickoffMapPlanningResourcesWithBodyWithResponse(ctx context.Context, params *KickoffMapPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffMapPlanningResourcesResponse, error) {
+	rsp, err := c.KickoffMapPlanningResourcesWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffMapPlanningResourcesResponse(rsp)
+}
+
+// KickoffMapPlanningResourcesWithResponse 应用列映射 / Apply column mappings
+//
+// 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/resources/map (the `KickoffMapPlanningResources` operationId).
+func (c *ClientWithResponses) KickoffMapPlanningResourcesWithResponse(ctx context.Context, params *KickoffMapPlanningResourcesParams, body KickoffMapPlanningResourcesJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffMapPlanningResourcesResponse, error) {
+	rsp, err := c.KickoffMapPlanningResources(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffMapPlanningResourcesResponse(rsp)
 }
 
 // KickoffListMappingProfilesWithResponse kickoffListMappingProfiles / 查询
@@ -22174,6 +25910,81 @@ func ParseKickoffEngineeringPatternsResponse(rsp *http.Response) (*KickoffEngine
 	return response, nil
 }
 
+// ParseKickoffListInteractivePlansResponse parses an HTTP response from a KickoffListInteractivePlansWithResponse call
+func ParseKickoffListInteractivePlansResponse(rsp *http.Response) (*KickoffListInteractivePlansResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffListInteractivePlansResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffInteractivePlanList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseKickoffCreateInteractivePlanResponse parses an HTTP response from a KickoffCreateInteractivePlanWithResponse call
 func ParseKickoffCreateInteractivePlanResponse(rsp *http.Response) (*KickoffCreateInteractivePlanResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -22324,6 +26135,81 @@ func ParseKickoffGetInteractivePlanResponse(rsp *http.Response) (*KickoffGetInte
 	return response, nil
 }
 
+// ParseKickoffUpdateInteractivePlanResponse parses an HTTP response from a KickoffUpdateInteractivePlanWithResponse call
+func ParseKickoffUpdateInteractivePlanResponse(rsp *http.Response) (*KickoffUpdateInteractivePlanResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffUpdateInteractivePlanResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffInteractivePlan
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseKickoffStageInteractiveCandidatesResponse parses an HTTP response from a KickoffStageInteractiveCandidatesWithResponse call
 func ParseKickoffStageInteractiveCandidatesResponse(rsp *http.Response) (*KickoffStageInteractiveCandidatesResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -22399,6 +26285,449 @@ func ParseKickoffStageInteractiveCandidatesResponse(rsp *http.Response) (*Kickof
 	return response, nil
 }
 
+// ParseKickoffListPlanningRunsResponse parses an HTTP response from a KickoffListPlanningRunsWithResponse call
+func ParseKickoffListPlanningRunsResponse(rsp *http.Response) (*KickoffListPlanningRunsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffListPlanningRunsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffPlanningRunList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffGeneratePlanningResponse parses an HTTP response from a KickoffGeneratePlanningWithResponse call
+func ParseKickoffGeneratePlanningResponse(rsp *http.Response) (*KickoffGeneratePlanningResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffGeneratePlanningResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest KickoffPlanningRun
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffGetPlanningRunResponse parses an HTTP response from a KickoffGetPlanningRunWithResponse call
+func ParseKickoffGetPlanningRunResponse(rsp *http.Response) (*KickoffGetPlanningRunResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffGetPlanningRunResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffPlanningRun
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffExportPlanningResponse parses an HTTP response from a KickoffExportPlanningWithResponse call
+func ParseKickoffExportPlanningResponse(rsp *http.Response) (*KickoffExportPlanningResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffExportPlanningResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffPlanningRecordsResponse parses an HTTP response from a KickoffPlanningRecordsWithResponse call
+func ParseKickoffPlanningRecordsResponse(rsp *http.Response) (*KickoffPlanningRecordsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffPlanningRecordsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffPlanningRecordList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffSelectPlanningSolutionResponse parses an HTTP response from a KickoffSelectPlanningSolutionWithResponse call
+func ParseKickoffSelectPlanningSolutionResponse(rsp *http.Response) (*KickoffSelectPlanningSolutionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffSelectPlanningSolutionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest KickoffPlanningRun
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseKickoffInteractiveProposalResponse parses an HTTP response from a KickoffInteractiveProposalWithResponse call
 func ParseKickoffInteractiveProposalResponse(rsp *http.Response) (*KickoffInteractiveProposalResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -22415,6 +26744,231 @@ func ParseKickoffInteractiveProposalResponse(rsp *http.Response) (*KickoffIntera
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest KickoffInteractivePlan
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffUploadPlanningResourcesResponse parses an HTTP response from a KickoffUploadPlanningResourcesWithResponse call
+func ParseKickoffUploadPlanningResourcesResponse(rsp *http.Response) (*KickoffUploadPlanningResourcesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffUploadPlanningResourcesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest KickoffPlanningUpload
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffPreviewRoomLayoutResponse parses an HTTP response from a KickoffPreviewRoomLayoutWithResponse call
+func ParseKickoffPreviewRoomLayoutResponse(rsp *http.Response) (*KickoffPreviewRoomLayoutResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffPreviewRoomLayoutResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffRoomLayoutPreview
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffMapPlanningResourcesResponse parses an HTTP response from a KickoffMapPlanningResourcesWithResponse call
+func ParseKickoffMapPlanningResourcesResponse(rsp *http.Response) (*KickoffMapPlanningResourcesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffMapPlanningResourcesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffPlanningMapped
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

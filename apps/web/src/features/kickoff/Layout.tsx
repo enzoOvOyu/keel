@@ -50,13 +50,20 @@ export function KickoffLayout({
       return <Navigate to="/kickoff" replace />;
   }
   const interactive = pathname === "/kickoff/interactive";
-  const links = [
-    ["/kickoff/sources", w("资料开局概览", "Source kickoff overview")],
-    ["/kickoff/imports", w("资料导入", "Source imports")],
-    ["/kickoff/results", w("识别工作区", "Recognition workspace")],
-    ["/kickoff/scenarios", w("场景准备", "Scenarios")],
-    ["/kickoff/tasks", w("任务记录", "Task history")],
-  ];
+  const links =
+    mode.query.data?.mode === "interactive_engineering"
+      ? [
+          ["/kickoff/interactive", w("工程规划", "Engineering planning")],
+          ["/kickoff/scenarios", w("场景准备", "Scenarios")],
+          ["/kickoff/tasks", w("任务记录", "Task history")],
+        ]
+      : [
+          ["/kickoff/sources", w("资料开局概览", "Source kickoff overview")],
+          ["/kickoff/imports", w("资料导入", "Source imports")],
+          ["/kickoff/results", w("识别工作区", "Recognition workspace")],
+          ["/kickoff/scenarios", w("场景准备", "Scenarios")],
+          ["/kickoff/tasks", w("任务记录", "Task history")],
+        ];
   return (
     <div className="mx-auto max-w-[1440px] space-y-7">
       {!entry && (

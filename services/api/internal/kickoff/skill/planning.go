@@ -89,6 +89,20 @@ func ValidateProposal(p c.KickoffEngineeringProposal, platforms []string) error 
 			}
 		}
 	}
+
+	if p.SwitchModels != nil {
+		seenRoles := map[string]bool{}
+		for _, selection := range *p.SwitchModels {
+			plane, role := string(selection.NetworkPlane), string(selection.Role)
+			if !planes[plane] || selection.ModelRevisionId == uuid.Nil || seenRoles[plane+role] {
+				return errors.New("ENGINEERING_SWITCH_SELECTION_INVALID")
+			}
+			seenRoles[plane+role] = true
+			if (plane == "compute" && role != "leaf" && role != "spine") || (plane == "oob" && role != "oob_switch") || (plane == "storage" && role != "storage_switch") {
+				return errors.New("ENGINEERING_SWITCH_SELECTION_INVALID")
+			}
+		}
+	}
 	if len(planes) != len(p.NetworkPlanes) {
 		return errors.New("ENGINEERING_PLANES_MISMATCH")
 	}
@@ -190,7 +204,7 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 	defer cancel()
 	var safeContext any
 	_ = json.Unmarshal(marshal(in.Context), &safeContext)
-	response, err := r.Gateway.GenerateStructured(ctx, Request{TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID, ImportID: in.ImportID, PackRevision: in.PackRevision, Task: "interactive_engineering_plan", Prompt: planningPrompt, PromptVersion: "interactive-plan-v1", SkillVersion: Version, SchemaVersion: "1.0.0", Schema: proposalSchema, Context: marshal(map[string]any{"project": redactContext(safeContext), "evidence": evidence, "engineering_catalog": EngineeringCatalog()})})
+	response, err := r.Gateway.GenerateStructured(ctx, Request{TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID, ImportID: in.ImportID, PackRevision: in.PackRevision, Task: "interactive_engineering_plan", Prompt: planningPrompt, PromptVersion: "interactive-plan-v2", SkillVersion: Version, SchemaVersion: "1.0.0", Schema: proposalSchema, Context: marshal(map[string]any{"project": redactContext(safeContext), "evidence": evidence, "engineering_catalog": EngineeringCatalog()})})
 	if err != nil {
 		return out, nil, err
 	}
@@ -208,6 +222,15 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 	if err = ValidateProposal(p, platforms); err != nil {
 		return out, nil, err
 	}
+
+	if p.SwitchModels != nil {
+		contextModels, _ := in.Context["matched_model_revisions"].(map[string]any)
+		for _, selection := range *p.SwitchModels {
+			if _, ok := contextModels[selection.ModelRevisionId.String()]; !ok {
+				return out, nil, errors.New("ENGINEERING_SWITCH_NOT_IN_CATALOG_CONTEXT")
+			}
+		}
+	}
 	if len(p.KnowledgeEvidenceRefs) == 0 {
 		return out, nil, ErrEvidence
 	}
@@ -221,7 +244,7 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 	return out, &p, nil
 }
 
-const planningPrompt = `You are Keel's candidate-only engineering planning Skill. Select an applicable Reference Model and finite Engineering Patterns from the supplied catalog, supported by supplied approved knowledge evidence IDs. Explain architecture choices, assumptions and missing capabilities. Match the exact server versus rack-scale platform. Mixed incompatible reference families require separate proposals, never pretend a reference applies to all. Output only the supplied JSON Schema. Do not invent model IDs, port counts, capacities, devices, paths or evidence. Do not compute rack placement, power, shortest paths, cable lengths, procurement SKUs or final NOS configuration. Those belong to deterministic Go services. Do not use tools or write facts.`
+const planningPrompt = `You are Keel's candidate-only engineering planning Skill. Select an applicable Reference Model and finite Engineering Patterns from the supplied catalog, supported by supplied approved knowledge evidence IDs. Explain architecture choices, assumptions and missing capabilities. Match the exact server versus rack-scale platform. Mixed incompatible reference families require separate proposals, never pretend a reference applies to all. Output only the supplied JSON Schema. Do not invent model IDs, port counts, capacities, devices, paths or evidence. Select switch_models only from supplied exact authorized switch revisions, separated by compute/oob/storage and leaf/spine roles. Omit uncertain choices; Go calculates required counts. Do not compute rack placement, power, shortest paths, cable lengths, procurement SKUs or final NOS configuration. Those belong to deterministic Go services. Do not use tools or write facts.`
 
 // PatternCapacity is a calculation input from exact model capabilities, never a new catalog.
 type PatternCapacity struct{ Devices, EndpointsPerDevice, Rails, LeafDownlinks, LeafUplinks, SpinePorts int }

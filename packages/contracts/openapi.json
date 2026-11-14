@@ -70,6 +70,855 @@
     }
   ],
   "paths": {
+    "/kickoff/interactive/resources/layout": {
+      "post": {
+        "operationId": "kickoffPreviewRoomLayout",
+        "summary": "预览批量机房布局 / Preview room layout",
+        "description": "Resolve exact published rack geometry and derive a room planning preview from row-level inputs. Existing resources retain their identities, occupancy and power. No plan, CMDB asset or installed coordinate is written by this operation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffRoomLayoutPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffRoomLayoutRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kickoff/interactive/plans/{planId}/generations/{generationId}/export": {
+      "get": {
+        "operationId": "kickoffExportPlanning",
+        "summary": "导出四类规划工作表 / Export planning workbook",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "generationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "solution",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.read",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.read"
+      }
+    },
+    "/kickoff/interactive/plans/{planId}/generations/{generationId}/select": {
+      "post": {
+        "operationId": "kickoffSelectPlanningSolution",
+        "summary": "确认方案候选 / Stage selected solution",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "generationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.review.approve",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.review.approve",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffPlanningSelect"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kickoff/interactive/plans/{planId}/generations/{generationId}/records": {
+      "get": {
+        "operationId": "kickoffPlanningRecords",
+        "summary": "分页方案明细 / Paged planning records",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "generationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "solution",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningRecordList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.read",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.read"
+      }
+    },
+    "/kickoff/interactive/plans/{planId}/generations/{generationId}": {
+      "get": {
+        "operationId": "kickoffGetPlanningRun",
+        "summary": "规划进度与方案 / Planning progress and solutions",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "generationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.read",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.read"
+      }
+    },
+    "/kickoff/interactive/plans/{planId}/generations": {
+      "post": {
+        "operationId": "kickoffGeneratePlanning",
+        "summary": "后台生成规划 / Generate planning",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffPlanningGenerate"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "kickoffListPlanningRuns",
+        "summary": "规划任务历史 / Planning run history",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningRunList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.read",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.read"
+      }
+    },
+    "/kickoff/interactive/resources/map": {
+      "post": {
+        "operationId": "kickoffMapPlanningResources",
+        "summary": "应用列映射 / Apply column mappings",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningMapped"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffPlanningMapRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kickoff/interactive/resources": {
+      "post": {
+        "operationId": "kickoffUploadPlanningResources",
+        "summary": "导入现场资料 / Upload project resources",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningUpload"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/kickoff/interactive/patterns": {
       "get": {
         "operationId": "kickoffEngineeringPatterns",
@@ -132,6 +981,83 @@
       }
     },
     "/kickoff/interactive/plans": {
+      "get": {
+        "operationId": "kickoffListInteractivePlans",
+        "summary": "规划草稿 / Planning drafts",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffInteractivePlanList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.read",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.read"
+      },
       "post": {
         "operationId": "kickoffCreateInteractivePlan",
         "summary": "保存不可变工程输入快照 / Save immutable engineering input",
@@ -152,22 +1078,6 @@
             "schema": {
               "type": "string",
               "format": "uuid"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -219,6 +1129,101 @@
       }
     },
     "/kickoff/interactive/plans/{planId}": {
+      "put": {
+        "operationId": "kickoffUpdateInteractivePlan",
+        "summary": "保存工程输入版本 / Save input version",
+        "description": "交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffInteractivePlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "x-permission-code": "kickoff.import.create",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffInteractivePlanUpdate"
+              }
+            }
+          }
+        }
+      },
       "get": {
         "operationId": "kickoffGetInteractivePlan",
         "summary": "查询工程输入及候选建议 / Read engineering input and proposal",
@@ -29639,191 +30644,220 @@
       }
     },
     "schemas": {
-      "KickoffEngineeringReference": {
+      "KickoffRoomLayoutSpecification": {
         "type": "object",
         "additionalProperties": false,
-        "properties": {
-          "reference_id": {
-            "type": "string"
-          },
-          "version": {
-            "type": "string"
-          },
-          "platforms": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "form_factor": {
-            "type": "string"
-          },
-          "source_urls": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "pattern_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "scalable_unit_kind": {
-            "type": "string"
-          },
-          "scalable_unit_size": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
         "required": [
-          "reference_id",
-          "version",
-          "platforms",
-          "form_factor",
-          "source_urls",
-          "pattern_ids",
-          "scalable_unit_kind",
-          "scalable_unit_size"
-        ]
-      },
-      "KickoffEngineeringPattern": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "pattern_id": {
-            "type": "string"
-          },
-          "version": {
-            "type": "string"
-          },
-          "network_plane": {
-            "type": "string"
-          },
-          "technologies": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "rule": {
-            "type": "string",
-            "enum": [
-              "rail_leaf_spine",
-              "dual_plane",
-              "fanout",
-              "internal_domain"
-            ]
-          },
-          "required_capabilities": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "pattern_id",
-          "version",
-          "network_plane",
-          "technologies",
-          "rule",
-          "required_capabilities"
-        ]
-      },
-      "KickoffEngineeringCatalog": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "version": {
-            "type": "string"
-          },
-          "references": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffEngineeringReference"
-            }
-          },
-          "patterns": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/KickoffEngineeringPattern"
-            }
-          }
-        },
-        "required": [
-          "version",
-          "references",
-          "patterns"
-        ]
-      },
-      "Error": {
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
+          "layout_id",
+          "room",
+          "row_counts",
+          "alternating",
+          "first_row_facing"
         ],
         "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "example": {
-          "code": "DEPENDENCY_UNAVAILABLE",
-          "message": "Service unavailable",
-          "details": {},
-          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-        }
-      },
-      "KickoffInteractiveDeviceGroup": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "group_key": {
+          "layout_id": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 100
+            "format": "uuid"
           },
-          "asset_type": {
+          "site": {
+            "type": "string"
+          },
+          "room": {
             "type": "string",
             "minLength": 1
           },
-          "model_description": {
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Default rack model for newly planned resources or missing bindings only. Never overwrites an existing binding."
+          },
+          "row_counts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "row_names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rack_prefix": {
+            "type": "string"
+          },
+          "alternating": {
+            "type": "boolean"
+          },
+          "first_row_facing": {
+            "type": "string",
+            "enum": [
+              "positive_y",
+              "negative_y"
+            ]
+          },
+          "row_facings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "positive_y",
+                "negative_y"
+              ]
+            }
+          },
+          "rack_gap_m": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Clear side gap, excluding cabinet width. Absent is unknown, zero is touching."
+          },
+          "cold_aisle_m": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Net face-to-face clear width, excluding cabinet depths."
+          },
+          "hot_aisle_m": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Net rear-to-rear clear width, excluding cabinet depths."
+          },
+          "service_aisle_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "room_width_m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "room_depth_m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "offset_x_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "offset_y_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "routing_kind": {
+            "type": "string",
+            "enum": [
+              "overhead",
+              "underfloor",
+              "side",
+              "unknown"
+            ]
+          },
+          "routing_offset_m": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Height above floor for overhead, depth below floor for underfloor. Not a cable length."
+          },
+          "cross_row_at": {
+            "type": "string",
+            "enum": [
+              "row_start",
+              "row_end",
+              "custom",
+              "unknown"
+            ]
+          }
+        }
+      },
+      "KickoffPlanningInterval": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "type": "number",
+            "minimum": 1,
+            "multipleOf": 0.5
+          },
+          "height": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "multipleOf": 0.5
+          },
+          "face": {
+            "type": "string",
+            "enum": [
+              "front",
+              "rear",
+              "both"
+            ]
+          }
+        },
+        "required": [
+          "start",
+          "height"
+        ]
+      },
+      "KickoffPlanningFeed": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "feed_key": {
+            "type": "string"
+          },
+          "capacity_w": {
+            "type": "number",
+            "minimum": 0
+          },
+          "existing_load_w": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "reserved_w": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "failure_domain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "feed_key",
+          "capacity_w",
+          "existing_load_w",
+          "reserved_w"
+        ]
+      },
+      "KickoffPlanningPDU": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "resource_key": {
+            "type": "string"
+          },
+          "feed_key": {
             "type": "string"
           },
           "model_revision_id": {
             "type": "string",
             "format": "uuid"
           },
-          "quantity": {
+          "available_outlets": {
             "type": "integer",
-            "minimum": 1,
-            "maximum": 100000
+            "minimum": 0
           },
-          "purpose": {
-            "type": "string"
+          "existing_load_w": {
+            "type": "number",
+            "minimum": 0
           }
         },
         "required": [
-          "group_key",
-          "asset_type",
-          "model_description",
-          "quantity",
-          "purpose"
+          "resource_key",
+          "feed_key"
         ]
       },
       "KickoffInteractiveRackResource": {
@@ -29874,6 +30908,62 @@
           "available_power_w": {
             "type": "number",
             "minimum": 0
+          },
+          "site": {
+            "type": "string"
+          },
+          "row_order": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cable_exit": {
+            "description": "Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.",
+            "type": "string",
+            "enum": [
+              "top",
+              "bottom"
+            ]
+          },
+          "path_node": {
+            "type": "string"
+          },
+          "occupied_u": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningInterval"
+            }
+          },
+          "reserved_u": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningInterval"
+            }
+          },
+          "feeds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningFeed"
+            }
+          },
+          "pdus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningPDU"
+            }
+          },
+          "existing_load_w": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reserved_power_w": {
+            "type": "number",
+            "minimum": 0
+          },
+          "allow_high_power": {
+            "type": "boolean"
+          },
+          "failure_domain": {
+            "type": "string"
           }
         },
         "required": [
@@ -29881,39 +30971,165 @@
           "available_u"
         ]
       },
-      "KickoffInteractiveInput": {
+      "KickoffRoomLayoutRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "specification"
+        ],
+        "properties": {
+          "specification": {
+            "$ref": "#/components/schemas/KickoffRoomLayoutSpecification"
+          },
+          "resources": {
+            "description": "Existing resources explicitly selected for layout planning, in their supplied order. If omitted or empty, create new empty planned rack drafts from row_counts.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveRackResource"
+            }
+          }
+        }
+      },
+      "KickoffRoomLayoutRack": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resource_key",
+          "row_index",
+          "slot_index",
+          "facing"
+        ],
+        "properties": {
+          "resource_key": {
+            "type": "string"
+          },
+          "row_index": {
+            "type": "integer"
+          },
+          "slot_index": {
+            "type": "integer"
+          },
+          "facing": {
+            "type": "string",
+            "enum": [
+              "positive_y",
+              "negative_y"
+            ]
+          },
+          "x_m": {
+            "type": "number"
+          },
+          "y_m": {
+            "type": "number"
+          },
+          "width_m": {
+            "type": "number"
+          },
+          "depth_m": {
+            "type": "number"
+          },
+          "height_u": {
+            "type": "integer"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "KickoffRoomLayoutAisle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row_a",
+          "row_b",
+          "kind"
+        ],
+        "properties": {
+          "row_a": {
+            "type": "integer"
+          },
+          "row_b": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cold",
+              "hot",
+              "service"
+            ]
+          },
+          "clearance_m": {
+            "type": "number"
+          },
+          "y_m": {
+            "type": "number"
+          }
+        }
+      },
+      "KickoffPlanningIssue": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "display_name": {
+          "code": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "severity": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ]
           },
-          "equipment_profiles": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 6,
-            "uniqueItems": true,
-            "items": {
-              "type": "string",
-              "enum": [
-                "h100",
-                "h200",
-                "b200",
-                "b300",
-                "gb200",
-                "gb300"
-              ]
-            }
+          "count": {
+            "type": "integer",
+            "minimum": 0
           },
-          "device_groups": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 200,
-            "items": {
-              "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
-            }
+          "scope": {
+            "type": "string",
+            "enum": [
+              "input",
+              "model",
+              "placement",
+              "power",
+              "network",
+              "cable",
+              "contract"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "subject",
+          "message",
+          "severity",
+          "count",
+          "scope"
+        ]
+      },
+      "KickoffRoomLayoutPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "specification",
+          "resources",
+          "racks",
+          "aisles",
+          "geometry_complete",
+          "room_fit",
+          "issues"
+        ],
+        "properties": {
+          "specification": {
+            "$ref": "#/components/schemas/KickoffRoomLayoutSpecification"
           },
           "resources": {
             "type": "array",
@@ -29921,57 +31137,299 @@
               "$ref": "#/components/schemas/KickoffInteractiveRackResource"
             }
           },
-          "constraints": {
+          "racks": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/KickoffRoomLayoutRack"
             }
           },
-          "network_technology": {
+          "aisles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffRoomLayoutAisle"
+            }
+          },
+          "geometry_complete": {
+            "type": "boolean"
+          },
+          "extent_width_m": {
+            "type": "number"
+          },
+          "extent_depth_m": {
+            "type": "number"
+          },
+          "room_fit": {
             "type": "string",
             "enum": [
-              "recommend",
-              "ethernet",
-              "roce",
-              "infiniband"
+              "fits",
+              "exceeds",
+              "unknown"
             ]
           },
-          "objectives": {
+          "issues": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/KickoffPlanningIssue"
             }
           }
-        },
-        "required": [
-          "display_name",
-          "equipment_profiles",
-          "device_groups",
-          "resources",
-          "constraints",
-          "network_technology",
-          "objectives"
-        ]
+        }
       },
-      "KickoffScope": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Service unavailable",
+          "details": {},
+          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+        }
+      },
+      "KickoffPlanningSelect": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "project_id": {
-            "type": "string",
-            "format": "uuid"
+          "solution_key": {
+            "type": "string"
           },
-          "deployment_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
+          "expected_input_version": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
-          "project_id",
-          "deployment_id"
+          "solution_key",
+          "expected_input_version"
+        ]
+      },
+      "KickoffPlanningMetric": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rack_key": {
+            "type": "string"
+          },
+          "device_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "used_u": {
+            "type": "number",
+            "minimum": 0
+          },
+          "planning_power_w": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "power_basis": {
+            "type": "string"
+          },
+          "feed_loads": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "power_coverage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "rack_key",
+          "device_count",
+          "used_u",
+          "planning_power_w",
+          "power_basis",
+          "feed_loads",
+          "power_coverage"
+        ]
+      },
+      "KickoffPlanningSolution": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "solution_key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "rack_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "device_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unplaced_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "connection_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cable_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "procurement_length_m": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "slack_m": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sku_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cross_row_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "objective": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "racks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningMetric"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningIssue"
+            }
+          },
+          "algorithm_version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "solution_key",
+          "title",
+          "rack_count",
+          "device_count",
+          "unplaced_count",
+          "connection_count",
+          "cable_count",
+          "procurement_length_m",
+          "slack_m",
+          "sku_count",
+          "cross_row_count",
+          "objective",
+          "racks",
+          "issues",
+          "algorithm_version"
+        ]
+      },
+      "KickoffInteractiveDeviceGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "asset_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model_description": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "fixed_rack": {
+            "type": "string"
+          },
+          "fixed_row": {
+            "type": "string"
+          },
+          "same_rack": {
+            "type": "boolean"
+          },
+          "separate_racks": {
+            "type": "boolean"
+          },
+          "mounting_face": {
+            "type": "string",
+            "enum": [
+              "front",
+              "rear",
+              "both"
+            ]
+          },
+          "fixed_u_start": {
+            "type": "number",
+            "minimum": 1,
+            "multipleOf": 0.5
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "procurement": {
+            "type": "string",
+            "enum": [
+              "existing",
+              "purchase"
+            ]
+          }
+        },
+        "required": [
+          "group_key",
+          "asset_type",
+          "model_description",
+          "quantity",
+          "purpose"
         ]
       },
       "KickoffEngineeringProposal": {
@@ -30024,6 +31482,42 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "switch_models": {
+            "type": "array",
+            "description": "从当前授权目录选择的候选交换机，不是新增事实。 / Switch choices from the supplied authorized catalog.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "network_plane": {
+                  "type": "string",
+                  "enum": [
+                    "compute",
+                    "oob",
+                    "storage"
+                  ]
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "leaf",
+                    "spine",
+                    "oob_switch",
+                    "storage_switch"
+                  ]
+                },
+                "model_revision_id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "network_plane",
+                "role",
+                "model_revision_id"
+              ]
+            }
           }
         },
         "required": [
@@ -30036,41 +31530,99 @@
           "knowledge_evidence_refs"
         ]
       },
-      "KickoffInteractivePlan": {
+      "KickoffPlanningRun": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "generation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "plan_id": {
             "type": "string",
             "format": "uuid"
           },
-          "import_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source_document_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "scope": {
-            "$ref": "#/components/schemas/KickoffScope"
-          },
-          "input": {
-            "$ref": "#/components/schemas/KickoffInteractiveInput"
-          },
-          "input_hash": {
-            "type": "string"
-          },
-          "knowledge_pack_revision": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
+          "input_version": {
+            "type": "integer",
+            "minimum": 0
           },
           "proposal_revision": {
             "type": "integer",
             "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "stage": {
+            "type": "string"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "solutions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningSolution"
+            }
+          },
+          "metrics": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "staged_solution": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "staged_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "record_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "staging_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              null
+            ]
+          },
+          "stage_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "matched_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
+            }
           },
           "proposal": {
             "oneOf": [
@@ -30082,61 +31634,67 @@
               }
             ]
           },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
+          "staging_import_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         },
         "required": [
+          "generation_id",
           "plan_id",
-          "import_id",
-          "source_document_id",
-          "scope",
-          "input",
-          "input_hash",
-          "knowledge_pack_revision",
+          "input_version",
           "proposal_revision",
-          "proposal",
-          "created_at"
+          "state",
+          "stage",
+          "error",
+          "solutions",
+          "metrics",
+          "created_at",
+          "staged_solution",
+          "staged_count",
+          "record_count",
+          "staging_state",
+          "stage_error"
         ]
       },
-      "KickoffInteractiveProposalRequest": {
+      "KickoffPlanningCableCandidate": {
         "type": "object",
         "additionalProperties": false,
+        "required": [
+          "model_revision_id",
+          "label"
+        ],
         "properties": {
-          "reference_ids": {
-            "type": "array",
-            "uniqueItems": true,
-            "items": {
-              "type": "string"
-            },
-            "description": "混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms."
-          },
-          "expected_revision": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "mode": {
+          "model_revision_id": {
             "type": "string",
-            "enum": [
-              "ai",
-              "manual"
-            ]
+            "format": "uuid"
           },
-          "reference_id": {
+          "label": {
             "type": "string"
           },
-          "pattern_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "nominal_length_m": {
+            "description": "Manufacturer catalog length, never a measured installed cable length.",
+            "type": "number",
+            "minimum": 0
+          },
+          "medium": {
+            "type": "string"
+          },
+          "connector_a": {
+            "type": "string"
+          },
+          "connector_b": {
+            "type": "string"
+          },
+          "aggregate_speed_bps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           }
-        },
-        "required": [
-          "expected_revision",
-          "mode"
-        ]
+        }
       },
       "KickoffInteractiveItem": {
         "type": "object",
@@ -30265,6 +31823,938 @@
           "item_key",
           "entity_type",
           "attributes"
+        ]
+      },
+      "KickoffPlanningRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "record_key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "resource",
+              "demand",
+              "port",
+              "device",
+              "placement",
+              "connection",
+              "bom",
+              "issue"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "group_key": {
+            "type": "string"
+          },
+          "rack_key": {
+            "type": "string"
+          },
+          "u_start": {
+            "type": "number",
+            "minimum": 0
+          },
+          "u_height": {
+            "type": "number",
+            "minimum": 0
+          },
+          "mounting_face": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "endpoint_a": {
+            "type": "string"
+          },
+          "endpoint_b": {
+            "type": "string"
+          },
+          "plane": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "length_min_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "length_max_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "length_m": {
+            "description": "Selected catalog SKU nominal length; not a measured installation length.",
+            "type": "number",
+            "minimum": 0
+          },
+          "length_basis": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "asset_type": {
+            "type": "string"
+          },
+          "device_role": {
+            "type": "string"
+          },
+          "model_label": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "placed_quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unplaced_quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "planning_power_w": {
+            "type": "number",
+            "minimum": 0
+          },
+          "power_basis": {
+            "type": "string"
+          },
+          "resource": {
+            "$ref": "#/components/schemas/KickoffInteractiveRackResource"
+          },
+          "rack_capacity_u": {
+            "type": "number",
+            "minimum": 0
+          },
+          "compatibility_key": {
+            "type": "string"
+          },
+          "cable_candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningCableCandidate"
+            }
+          },
+          "quantity_basis": {
+            "type": "string",
+            "enum": [
+              "catalog_sku",
+              "connection_requirement"
+            ]
+          },
+          "connector_a": {
+            "type": "string"
+          },
+          "connector_b": {
+            "type": "string"
+          },
+          "target_speed_bps": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "medium": {
+            "type": "string"
+          },
+          "item": {
+            "$ref": "#/components/schemas/KickoffInteractiveItem"
+          }
+        },
+        "required": [
+          "record_key",
+          "kind",
+          "label",
+          "status"
+        ]
+      },
+      "KickoffPlanningRecordList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningRecord"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "KickoffPlanningRunList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningRun"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "KickoffPlanningGenerate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_input_version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected_proposal_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "manual",
+              "existing"
+            ]
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "reference_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pattern_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recalculate": {
+            "type": "string",
+            "enum": [
+              "all",
+              "cables"
+            ]
+          }
+        },
+        "required": [
+          "expected_input_version",
+          "expected_proposal_revision",
+          "mode"
+        ]
+      },
+      "KickoffPlanningColumnMap": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sheet": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "racks",
+              "devices",
+              "feeds",
+              "paths",
+              "pdus",
+              "occupancy",
+              "rooms"
+            ]
+          },
+          "columns": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "sheet",
+          "dataset",
+          "columns"
+        ]
+      },
+      "KickoffPlanningMapRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningColumnMap"
+            }
+          }
+        },
+        "required": [
+          "source_document_id",
+          "mappings"
+        ]
+      },
+      "KickoffPlanningPath": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "segment_key": {
+            "type": "string"
+          },
+          "from_node": {
+            "type": "string"
+          },
+          "to_node": {
+            "type": "string"
+          },
+          "length_m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_key",
+          "from_node",
+          "to_node",
+          "length_m"
+        ]
+      },
+      "KickoffPlanningMapped": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveRackResource"
+            }
+          },
+          "device_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
+            }
+          },
+          "path_segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningPath"
+            }
+          },
+          "room_layouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffRoomLayoutSpecification"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningIssue"
+            }
+          },
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "resources",
+          "device_groups",
+          "path_segments",
+          "issues",
+          "source_document_id"
+        ]
+      },
+      "KickoffPlanningSheet": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sheet": {
+            "type": "string"
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "row_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sample": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "sheet",
+          "headers",
+          "row_count",
+          "sample"
+        ]
+      },
+      "KickoffPlanningUpload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "sheets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningSheet"
+            }
+          }
+        },
+        "required": [
+          "source_document_id",
+          "filename",
+          "sheets"
+        ]
+      },
+      "KickoffEngineeringReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "form_factor": {
+            "type": "string"
+          },
+          "source_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pattern_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scalable_unit_kind": {
+            "type": "string"
+          },
+          "scalable_unit_size": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "reference_id",
+          "version",
+          "platforms",
+          "form_factor",
+          "source_urls",
+          "pattern_ids",
+          "scalable_unit_kind",
+          "scalable_unit_size"
+        ]
+      },
+      "KickoffEngineeringPattern": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pattern_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "network_plane": {
+            "type": "string"
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "rail_leaf_spine",
+              "dual_plane",
+              "fanout",
+              "internal_domain"
+            ]
+          },
+          "required_capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "pattern_id",
+          "version",
+          "network_plane",
+          "technologies",
+          "rule",
+          "required_capabilities"
+        ]
+      },
+      "KickoffEngineeringCatalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffEngineeringReference"
+            }
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffEngineeringPattern"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "references",
+          "patterns"
+        ]
+      },
+      "KickoffScope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "project_id",
+          "deployment_id"
+        ]
+      },
+      "KickoffPlanningPolicy": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "power_basis": {
+            "type": "string",
+            "enum": [
+              "typical",
+              "maximum",
+              "design"
+            ]
+          },
+          "design_power_factor": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 2
+          },
+          "require_n_minus_one": {
+            "type": "boolean"
+          },
+          "service_slack_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "maximum_extra_slack_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "reserve_u": {
+            "type": "number",
+            "minimum": 0
+          },
+          "internal_length_min_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "internal_length_max_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "room_spacing_m": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "power_basis",
+          "require_n_minus_one",
+          "service_slack_m",
+          "maximum_extra_slack_m",
+          "reserve_u"
+        ]
+      },
+      "KickoffInteractiveInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "equipment_profiles": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "h100",
+                "h200",
+                "b200",
+                "b300",
+                "gb200",
+                "gb300"
+              ]
+            }
+          },
+          "device_groups": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveDeviceGroup"
+            }
+          },
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractiveRackResource"
+            }
+          },
+          "constraints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "network_technology": {
+            "type": "string",
+            "enum": [
+              "recommend",
+              "ethernet",
+              "roce",
+              "infiniband"
+            ]
+          },
+          "objectives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cable_choices": {
+            "description": "Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "compatibility_key",
+                "model_revision_id"
+              ],
+              "properties": {
+                "compatibility_key": {
+                  "type": "string"
+                },
+                "model_revision_id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "room_layouts": {
+            "description": "Versioned project planning layouts. Model dimensions are resolved from exact catalog revisions; these are not installed coordinates or CMDB facts.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffRoomLayoutSpecification"
+            }
+          },
+          "path_segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffPlanningPath"
+            }
+          },
+          "policy": {
+            "$ref": "#/components/schemas/KickoffPlanningPolicy"
+          },
+          "resource_source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "workload": {
+            "type": "string",
+            "enum": [
+              "training",
+              "inference",
+              "mixed"
+            ]
+          },
+          "include_oob": {
+            "type": "boolean"
+          },
+          "include_storage": {
+            "type": "boolean"
+          },
+          "customer_uplink": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "display_name",
+          "equipment_profiles",
+          "device_groups",
+          "resources",
+          "constraints",
+          "network_technology",
+          "objectives"
+        ]
+      },
+      "KickoffInteractivePlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "import_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/KickoffScope"
+          },
+          "input": {
+            "$ref": "#/components/schemas/KickoffInteractiveInput"
+          },
+          "input_hash": {
+            "type": "string"
+          },
+          "knowledge_pack_revision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "proposal_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "proposal": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/KickoffEngineeringProposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "input_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "latest_generation_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "plan_id",
+          "import_id",
+          "source_document_id",
+          "scope",
+          "input",
+          "input_hash",
+          "knowledge_pack_revision",
+          "proposal_revision",
+          "proposal",
+          "created_at"
+        ]
+      },
+      "KickoffInteractivePlanList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffInteractivePlan"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ]
+      },
+      "KickoffInteractivePlanUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_input_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "input": {
+            "$ref": "#/components/schemas/KickoffInteractiveInput"
+          }
+        },
+        "required": [
+          "expected_input_version",
+          "input"
+        ]
+      },
+      "KickoffInteractiveProposalRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "manual"
+            ]
+          },
+          "reference_id": {
+            "type": "string"
+          },
+          "pattern_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "expected_revision",
+          "mode"
         ]
       },
       "KickoffInteractiveStage": {

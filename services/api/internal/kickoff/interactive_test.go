@@ -184,4 +184,74 @@ func TestInteractiveSharedCommitAndRelease(t *testing.T) {
 		t.Fatal(result)
 	}
 	call("GET", "/kickoff/releases/"+relID+"/status", nil, "", 200)
+	// New workbench generation runs through the same persisted worker without source import.
+	input["display_name"] = "workbench"
+	input["resources"] = []any{map[string]any{"resource_key": "R01", "available_u": []any{map[string]any{"start": 1, "height": 52}}}}
+	input["device_groups"] = []any{map[string]any{"group_key": "compute", "asset_type": "server", "model_description": "unknown exact fixture", "quantity": 2, "purpose": "training"}}
+	wb := call("POST", "/kickoff/interactive/plans", input, "workbench-input", 201)
+	wbID := wb["plan_id"].(string)
+	wbBase := "/kickoff/interactive/plans/" + wbID
+	call("GET", "/kickoff/interactive/plans", nil, "", 200)
+	generation := call("POST", wbBase+"/generations", map[string]any{"expected_input_version": 1, "expected_proposal_revision": 0, "mode": "manual", "reference_id": "hgx-b300", "pattern_ids": []string{"roce-rail-leaf-spine"}}, "workbench-generate", 202)
+	gid := generation["generation_id"].(string)
+	deadline = time.Now().Add(15 * time.Second)
+	for {
+		generation = call("GET", wbBase+"/generations/"+gid, nil, "", 200)
+		if generation["state"] == "succeeded" {
+			break
+		}
+		if generation["state"] == "failed" || time.Now().After(deadline) {
+			t.Fatal("generation", generation)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if len(generation["solutions"].([]any)) < 1 {
+		t.Fatal("no partial solution")
+	}
+	call("GET", wbBase+"/generations/"+gid+"/records?solution=balanced&limit=1", nil, "", 200)
+
+	stagedRun := call("POST", wbBase+"/generations/"+gid+"/select", map[string]any{"solution_key": "balanced", "expected_input_version": 1}, "workbench-stage", 202)
+	deadline = time.Now().Add(15 * time.Second)
+	for {
+		stagedRun = call("GET", wbBase+"/generations/"+gid, nil, "", 200)
+		if stagedRun["staging_state"] == "succeeded" {
+			break
+		}
+		if stagedRun["staging_state"] == "failed" || time.Now().After(deadline) {
+			t.Fatal("stage run", stagedRun)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if stagedRun["staged_count"] != float64(3) || stagedRun["staging_import_id"] == wbID {
+		t.Fatal("versioned adoption batch", stagedRun)
+	}
+	stageBatch := stagedRun["staging_import_id"].(string)
+	prepared := call("POST", "/kickoff/imports/"+stageBatch+"/review-tasks", map[string]any{"filters": map[string]any{}}, "interactive-background-review", 202)
+	_ = prepared
+	deadline = time.Now().Add(15 * time.Second)
+	for {
+		tasks := call("GET", "/kickoff/imports/"+stageBatch+"/review-tasks", nil, "", 200)["items"].([]any)
+		task := tasks[0].(map[string]any)
+		if task["state"] == "ready" {
+			if task["ready"].(float64) < 1 {
+				t.Fatal("interactive review has no ready assets", task)
+			}
+			break
+		}
+		if task["state"] == "failed" || time.Now().After(deadline) {
+			t.Fatal("background interactive review", task)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+
+	updated := call("PUT", wbBase, map[string]any{"expected_input_version": 1, "input": input}, "workbench-save", 200)
+	if updated["input_version"] != float64(2) {
+		t.Fatal("input version", updated)
+	}
+	call("PUT", wbBase, map[string]any{"expected_input_version": 1, "input": input}, "stale-save", 409)
+	call("POST", wbBase+"/generations/"+gid+"/select", map[string]any{"solution_key": "balanced", "expected_input_version": 2}, "stale-selection", 409)
+	requestProject = other
+	call("GET", wbBase+"/generations/"+gid, nil, "", 409)
+	requestProject = projectID
+
 }

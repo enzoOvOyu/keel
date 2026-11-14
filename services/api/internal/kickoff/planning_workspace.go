@@ -1,0 +1,805 @@
+package kickoff
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/xuri/excelize/v2"
+	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/planning"
+	"keel/services/api/internal/kickoff/ports"
+	c "keel/services/api/internal/kickoffclient"
+)
+
+const planningRunJSON = `jsonb_build_object('generation_id',g.generation_id,'plan_id',g.plan_id,'input_version',g.input_version,'proposal_revision',g.proposal_revision,'state',CASE WHEN w.status IN ('failed','cancelled') THEN w.status ELSE g.state END,'stage',g.stage,'error',g.error,'solutions',g.solutions,'metrics',g.metrics,'created_at',g.created_at,'staged_solution',g.staged_solution,'staged_count',g.staged_count,'record_count',g.record_count,'staging_state',CASE WHEN sw.status='failed' THEN 'failed' ELSE g.staging_state END,'stage_error',g.stage_error,'matched_groups',coalesce(g.matched_input->'device_groups','[]'::jsonb),'proposal',g.proposal,'staging_import_id',g.staging_import_id)`
+const planningRunFrom = ` FROM kickoff.planning_run g JOIN kickoff.job w ON w.job_id=g.worker_job_id LEFT JOIN kickoff.job sw ON sw.job_id=g.stage_job_id `
+
+func planningError(code, message string) error {
+	return &iam.Failure{Status: 422, Code: code, Message: message}
+}
+func (s *Service) listInteractivePlans(w http.ResponseWriter, r *http.Request) error {
+	project, e := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.read")
+	if e != nil {
+		return e
+	}
+	return s.page(w, r, `SELECT `+interactiveJSON+`,p.created_at::text||'|'||p.plan_id::text FROM kickoff.interactive_plan p JOIN kickoff.import_job j ON j.import_id=p.plan_id WHERE j.project_id=$1 AND j.tenant_id=$2 AND j.deployment_id IS NOT DISTINCT FROM $3::uuid AND($4='' OR (p.created_at,p.plan_id)<(split_part($4,'|',1)::timestamptz,split_part($4,'|',2)::uuid)) ORDER BY p.created_at DESC,p.plan_id DESC LIMIT $5`, project, iam.Current(r).TenantID, iam.Current(r).DeploymentID)
+}
+func (s *Service) updateInteractivePlan(w http.ResponseWriter, r *http.Request) error {
+	id, project, e := s.interactivePlanAccess(r, "kickoff.import.create")
+	if e != nil {
+		return e
+	}
+	var in c.KickoffInteractivePlanUpdate
+	if e = iam.Decode(r, &in); e != nil {
+		return e
+	}
+	if e = validatePlanningInput(in.Input); e != nil {
+		return e
+	}
+	_, raw, e := s.writeResponse(r, "interactive_update", map[string]any{"plan": id, "project": project, "input": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
+		if e := s.reviewIdle(r, tx, id); e != nil {
+			return id, nil, e
+		}
+		var version int
+		var busy bool
+		e := tx.QueryRow(r.Context(), `SELECT input_version,EXISTS(SELECT 1 FROM kickoff.planning_run WHERE plan_id=$1 AND (state IN('queued','running') OR staging_state IN('queued','running'))) FROM kickoff.interactive_plan WHERE plan_id=$1 FOR UPDATE`, id).Scan(&version, &busy)
+		if e != nil {
+			return id, nil, e
+		}
+		if busy {
+			return id, nil, failure("PLANNING_RUNNING")
+		}
+		if version != in.ExpectedInputVersion {
+			return id, nil, iam.Conflict
+		}
+		source, e := s.planningSnapshot(r, tx, project, id, in.Input)
+		if e != nil {
+			return id, nil, e
+		}
+		hash := sha256.Sum256(marsh(in.Input))
+		digest := hex.EncodeToString(hash[:])
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.planning_input_version(plan_id,version,source_document_id,input,input_hash) VALUES($1,$2,$3,$4,$5)`, id, version+1, source, marsh(in.Input), digest)
+		if e != nil {
+			return id, nil, e
+		}
+		var prior c.KickoffInteractiveInput
+		var priorRaw []byte
+		if e = tx.QueryRow(r.Context(), `SELECT input FROM kickoff.interactive_plan WHERE plan_id=$1`, id).Scan(&priorRaw); e != nil {
+			return id, nil, e
+		}
+		_ = json.Unmarshal(priorRaw, &prior)
+		preserveProposal := sameArchitecture(prior, in.Input)
+		_, e = tx.Exec(r.Context(), `UPDATE kickoff.interactive_plan SET input=$2,input_hash=$3,source_document_id=$4,input_version=input_version+1,proposal=CASE WHEN $5 THEN proposal ELSE NULL END WHERE plan_id=$1`, id, marsh(in.Input), digest, source, preserveProposal)
+		if e != nil {
+			return id, nil, e
+		}
+		// Retain previous snapshots and generation history; stale results cannot be staged.
+		var out json.RawMessage
+		e = tx.QueryRow(r.Context(), `SELECT `+interactiveJSON+` FROM kickoff.interactive_plan p JOIN kickoff.import_job j ON j.import_id=p.plan_id WHERE plan_id=$1`, id).Scan(&out)
+		return id, out, e
+	})
+	if e != nil {
+		return e
+	}
+	iam.JSON(w, 200, raw)
+	return nil
+}
+func validatePlanningInput(in c.KickoffInteractiveInput) error {
+	if strings.TrimSpace(in.DisplayName) == "" || len(in.DeviceGroups) < 1 || len(in.DeviceGroups) > 200 || len(in.Resources) > 2000 {
+		return iam.Invalid
+	}
+	keys := map[string]bool{}
+	for _, g := range in.DeviceGroups {
+		if strings.TrimSpace(g.GroupKey) == "" || keys[g.GroupKey] || g.Quantity < 1 || g.Quantity > 100000 {
+			return iam.Invalid
+		}
+		keys[g.GroupKey] = true
+		if g.FixedUStart != nil && g.FixedRack == nil {
+			return planningError("FIXED_RACK_REQUIRED", "固定U位必须同时指定机柜 / Fixed U requires a rack")
+		}
+	}
+	for _, i := range planning.ValidateResources(in, nil) {
+		if i.Severity == "error" {
+			return planningError(i.Code, i.Subject+": "+i.Message)
+		}
+	}
+	if in.Policy != nil {
+		p := in.Policy
+		if p.InternalLengthMinM != nil && p.InternalLengthMaxM != nil && *p.InternalLengthMinM > *p.InternalLengthMaxM {
+			return iam.Invalid
+		}
+	}
+	return nil
+}
+func (s *Service) generationAccess(r *http.Request, permission string) (uuid.UUID, uuid.UUID, uuid.UUID, error) {
+	plan, project, e := s.interactivePlanAccess(r, permission)
+	if e != nil {
+		return uuid.Nil, plan, project, e
+	}
+	id, e := iam.ID(r, "generationId")
+	if e != nil {
+		return id, plan, project, e
+	}
+	var found bool
+	e = s.IAM.Pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.planning_run WHERE generation_id=$1 AND plan_id=$2)`, id, plan).Scan(&found)
+	if e == nil && !found {
+		e = iam.Missing
+	}
+	return id, plan, project, e
+}
+func (s *Service) showGeneration(w http.ResponseWriter, r *http.Request, id uuid.UUID) error {
+	var out json.RawMessage
+	if e := s.IAM.Pool.QueryRow(r.Context(), `SELECT `+planningRunJSON+planningRunFrom+` WHERE g.generation_id=$1`, id).Scan(&out); e != nil {
+		return e
+	}
+	status := 200
+	if r.Method == "POST" {
+		status = 202
+	}
+	iam.JSON(w, status, out)
+	return nil
+}
+func (s *Service) getGeneration(w http.ResponseWriter, r *http.Request) error {
+	id, _, _, e := s.generationAccess(r, "kickoff.import.read")
+	if e != nil {
+		return e
+	}
+	return s.showGeneration(w, r, id)
+}
+func (s *Service) listGenerations(w http.ResponseWriter, r *http.Request) error {
+	id, _, e := s.interactivePlanAccess(r, "kickoff.import.read")
+	if e != nil {
+		return e
+	}
+	return s.page(w, r, `SELECT `+planningRunJSON+`,g.generation_id::text`+planningRunFrom+` WHERE g.plan_id=$1 AND($2='' OR g.generation_id<nullif($2,'')::uuid) ORDER BY g.generation_id DESC LIMIT $3`, id)
+}
+func (s *Service) generationRecords(w http.ResponseWriter, r *http.Request) error {
+	id, _, _, e := s.generationAccess(r, "kickoff.import.read")
+	if e != nil {
+		return e
+	}
+	return s.page(w, r, `SELECT record,record_key FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND($3='' OR kind=$3) AND($4='' OR group_key=$4) AND record_key>$5 ORDER BY record_key LIMIT $6`, id, r.URL.Query().Get("solution"), r.URL.Query().Get("kind"), r.URL.Query().Get("group"))
+}
+func (s *Service) generatePlanning(w http.ResponseWriter, r *http.Request) error {
+	id, project, e := s.interactivePlanAccess(r, "kickoff.import.create")
+	if e != nil {
+		return e
+	}
+	var in c.KickoffPlanningGenerate
+	if e = iam.Decode(r, &in); e != nil {
+		return e
+	}
+	if in.Mode != "ai" && in.Mode != "manual" && in.Mode != "existing" {
+		return iam.Invalid
+	}
+	generation, _, e := s.writeResponse(r, "planning_generate", map[string]any{"plan": id, "request": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
+		generation := uuid.Must(uuid.NewV7())
+		var version, proposal int
+		var busy bool
+		e := tx.QueryRow(r.Context(), `SELECT input_version,proposal_revision,EXISTS(SELECT 1 FROM kickoff.planning_run WHERE plan_id=$1 AND (state IN('queued','running') OR staging_state IN('queued','running'))) FROM kickoff.interactive_plan WHERE plan_id=$1 FOR UPDATE`, id).Scan(&version, &proposal, &busy)
+		if e != nil {
+			return generation, nil, e
+		}
+		if version != in.ExpectedInputVersion || proposal != in.ExpectedProposalRevision {
+			return generation, nil, iam.Conflict
+		}
+		if busy {
+			return generation, nil, failure("PLANNING_RUNNING")
+		}
+		job := uuid.New()
+		payload := marsh(map[string]any{"import_id": id, "generation_id": generation, "actor_id": iam.Current(r).UserID, "operation": "planning_generate"})
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload,max_attempts) VALUES($1,$2,$3,'import',$4,$5,1)`, job, iam.Current(r).TenantID, project, "planning:"+generation.String(), payload)
+		if e != nil {
+			return generation, nil, e
+		}
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.planning_run(generation_id,plan_id,input_version,proposal_revision,worker_job_id,request) VALUES($1,$2,$3,$4,$5,$6)`, generation, id, version, proposal, job, marsh(in))
+		return generation, marsh(map[string]any{"generation_id": generation}), e
+	})
+	if e != nil {
+		return e
+	}
+	return s.showGeneration(w, r, generation)
+}
+
+// capture calls the existing authenticated command implementation in-process. It does
+// not issue a second HTTP request, bypass domain validation or impersonate a session.
+type planningCapture struct {
+	bytes.Buffer
+	header http.Header
+	status int
+}
+
+func (w *planningCapture) Header() http.Header {
+	if w.header == nil {
+		w.header = http.Header{}
+	}
+	return w.header
+}
+func (w *planningCapture) WriteHeader(n int) { w.status = n }
+func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint func(json.RawMessage) error) (runErr error) {
+	var payload struct{ ImportID, GenerationID, ActorID uuid.UUID }
+	if e := json.Unmarshal(j.Payload, &payload); e != nil {
+		return e
+	}
+	// Payload uses snake_case; decode into generated keys explicitly.
+	var raw map[string]json.RawMessage
+	_ = json.Unmarshal(j.Payload, &raw)
+	_ = json.Unmarshal(raw["import_id"], &payload.ImportID)
+	_ = json.Unmarshal(raw["generation_id"], &payload.GenerationID)
+	_ = json.Unmarshal(raw["actor_id"], &payload.ActorID)
+	principal := &iam.Principal{UserID: payload.ActorID, TenantID: &j.TenantID, ProjectID: &j.ProjectID}
+	var dep *uuid.UUID
+	if e := s.IAM.Pool.QueryRow(ctx, `SELECT deployment_id FROM kickoff.import_job WHERE import_id=$1`, payload.ImportID).Scan(&dep); e != nil {
+		return e
+	}
+	principal.DeploymentID = dep
+	r, _ := http.NewRequestWithContext(iam.WithPrincipal(ctx, principal), "POST", "http://keel.internal/planning", nil)
+	r.SetPathValue("planId", payload.ImportID.String())
+	setImportOrigin(r, "interactive_engineering")
+	if _, e := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.create"); e != nil {
+		return e
+	}
+	defer func() {
+		if runErr != nil {
+			_, _ = s.IAM.Pool.Exec(context.WithoutCancel(ctx), `UPDATE kickoff.planning_run SET state='failed',error=$2 WHERE generation_id=$1 AND state<>'succeeded'`, payload.GenerationID, runErr.Error())
+		}
+	}()
+	stage := func(name string) error {
+		if e := checkpoint(marsh(map[string]any{"stage": name})); e != nil {
+			return e
+		}
+		_, e := s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET state='running',stage=$2 WHERE generation_id=$1`, payload.GenerationID, name)
+		return e
+	}
+	if e := stage("matching"); e != nil {
+		return e
+	}
+	var input c.KickoffInteractiveInput
+	var inputRaw, requestRaw []byte
+	var req c.KickoffPlanningGenerate
+	e := s.IAM.Pool.QueryRow(ctx, `SELECT v.input,g.request FROM kickoff.planning_run g JOIN kickoff.planning_input_version v ON v.plan_id=g.plan_id AND v.version=g.input_version WHERE generation_id=$1`, payload.GenerationID).Scan(&inputRaw, &requestRaw)
+	if e != nil {
+		return e
+	}
+	_ = json.Unmarshal(inputRaw, &input)
+	_ = json.Unmarshal(requestRaw, &req)
+	// One bounded lookup per group, then one exact template batch; never per device.
+	lookups := []ports.ImportLookup{}
+	for _, g := range input.DeviceGroups {
+		lookups = append(lookups, ports.ImportLookup{ItemID: g.GroupKey, AssetType: g.AssetType, ModelName: g.ModelDescription, ModelRevisionID: g.ModelRevisionId})
+	}
+	matches, e := s.CMDB.LookupImports(ctx, *principal, j.ProjectID, dep, lookups)
+	if e != nil {
+		return e
+	}
+	byGroup := map[string]ports.ImportMatch{}
+	for _, m := range matches {
+		byGroup[m.ItemID] = m
+	}
+	ids := []uuid.UUID{}
+	for n := range input.DeviceGroups {
+		g := &input.DeviceGroups[n]
+		if g.ModelRevisionId == nil {
+			m := byGroup[g.GroupKey]
+			if len(m.Models) == 1 {
+				g.ModelRevisionId = &m.Models[0]
+			}
+		}
+		if g.ModelRevisionId != nil {
+			ids = append(ids, *g.ModelRevisionId)
+		}
+	}
+	for _, rack := range input.Resources {
+		if rack.ModelRevisionId != nil {
+			ids = append(ids, *rack.ModelRevisionId)
+		}
+		for _, pdu := range deref(rack.Pdus) {
+			if pdu.ModelRevisionId != nil {
+				ids = append(ids, *pdu.ModelRevisionId)
+			}
+		}
+	}
+	for _, choice := range deref(input.CableChoices) {
+		ids = append(ids, choice.ModelRevisionId)
+	}
+	reader, ok := s.CMDB.(importModelTemplates)
+	if !ok {
+		return iam.Unavailable
+	}
+	models, e := reader.ImportModelTemplates(ctx, *principal, ids)
+	if e != nil {
+		return e
+	}
+	// Model matches feed the exact same Skill input, without changing the immutable user snapshot.
+	if _, e = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET matched_input=$2 WHERE generation_id=$1`, payload.GenerationID, marsh(input)); e != nil {
+		return e
+	}
+
+	var planningCatalog []cm.CmdbModelRevision
+	if catalog, ok := s.CMDB.(interface {
+		PlanningCatalog(context.Context, iam.Principal) ([]cm.CmdbModelRevision, error)
+	}); ok {
+		planningCatalog, e = catalog.PlanningCatalog(ctx, *principal)
+		if e != nil {
+			return e
+		}
+	}
+	for _, choice := range deref(input.CableChoices) {
+		if model, exists := models[choice.ModelRevisionId]; exists && planning.Ext(model)["product_kind"] == "cable" {
+			planningCatalog = append(planningCatalog, model)
+		}
+	}
+	if e = stage("proposal"); e != nil {
+		return e
+	}
+	if req.Mode != "existing" {
+		proposalReq := c.KickoffInteractiveProposalRequest{ExpectedRevision: req.ExpectedProposalRevision, Mode: c.KickoffInteractiveProposalRequestMode(req.Mode), ReferenceId: req.ReferenceId, ReferenceIds: req.ReferenceIds, PatternIds: req.PatternIds}
+		r.Body = http.NoBody
+		r.Body = ioBody(marsh(proposalReq))
+		r.Header.Set("Idempotency-Key", "planning-proposal:"+payload.GenerationID.String())
+		// Pass matched templates through an internal request-scoped value for this generation only.
+		r = r.WithContext(context.WithValue(context.WithValue(r.Context(), planningCatalogKey{}, planningCatalog), planningModelsKey{}, input))
+		if e = s.proposeInteractive(&planningCapture{}, r); e != nil {
+			return e
+		}
+	}
+	var proposal c.KickoffEngineeringProposal
+	var pRaw []byte
+	var proposalRev int
+	if e = s.IAM.Pool.QueryRow(ctx, `SELECT proposal,proposal_revision FROM kickoff.interactive_plan WHERE plan_id=$1`, payload.ImportID).Scan(&pRaw, &proposalRev); e != nil {
+		return e
+	}
+	if e = json.Unmarshal(pRaw, &proposal); e != nil {
+		return planningError("PROPOSAL_REQUIRED", "请选择参考方案 / Select a reference pattern")
+	}
+	if e = stage("placement"); e != nil {
+		return e
+	}
+	var cables []cm.CmdbModelRevision
+	for _, m := range planningCatalog {
+		if planning.Ext(m)["product_kind"] == "cable" {
+			cables = append(cables, m)
+		} else {
+			models[m.ModelRevisionId] = m
+		}
+	}
+	input = planning.AssignSwitches(input, proposal, models)
+	if _, e = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET matched_input=$2 WHERE generation_id=$1`, payload.GenerationID, marsh(input)); e != nil {
+		return e
+	}
+
+	var result planning.Result
+	var priorID *uuid.UUID
+	var priorInputRaw, priorSolutionsRaw []byte
+	e = s.IAM.Pool.QueryRow(ctx, `SELECT generation_id,matched_input,solutions FROM kickoff.planning_run WHERE plan_id=$1 AND state='succeeded' AND generation_id<>$2 ORDER BY created_at DESC LIMIT 1`, payload.ImportID, payload.GenerationID).Scan(&priorID, &priorInputRaw, &priorSolutionsRaw)
+	if e != nil && e != pgx.ErrNoRows {
+		return e
+	}
+	var priorInput c.KickoffInteractiveInput
+	_ = json.Unmarshal(priorInputRaw, &priorInput)
+	if priorID != nil && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
+		priorSolutions := []c.KickoffPlanningSolution{}
+		_ = json.Unmarshal(priorSolutionsRaw, &priorSolutions)
+		priorRecords := map[string][]c.KickoffPlanningRecord{}
+		rows, e := s.IAM.Pool.Query(ctx, `SELECT solution_key,record FROM kickoff.planning_record WHERE generation_id=$1 ORDER BY solution_key,record_key`, priorID)
+		if e != nil {
+			return e
+		}
+		for rows.Next() {
+			var key string
+			var raw []byte
+			var rec c.KickoffPlanningRecord
+			if e = rows.Scan(&key, &raw); e != nil {
+				rows.Close()
+				return e
+			}
+			if e = json.Unmarshal(raw, &rec); e != nil {
+				rows.Close()
+				return e
+			}
+			priorRecords[key] = append(priorRecords[key], rec)
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return e
+		}
+		result = planning.RecalculateCables(input, models, cables, priorSolutions, priorRecords)
+	} else {
+		result = planning.Compute(input, proposal, models, cables)
+	}
+
+	if e = stage("cables"); e != nil {
+		return e
+	}
+	tx, e := s.IAM.Pool.Begin(ctx)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback(ctx)
+	if e = fence(ctx, tx, j); e != nil {
+		return e
+	}
+	snapshot := map[string]any{"generation_id": payload.GenerationID, "input_version": req.ExpectedInputVersion, "proposal_revision": proposalRev, "input": input, "proposal": proposal, "algorithm_version": planning.Version, "models": models, "cable_model_revisions": cables, "solutions": result.Solutions, "records": result.Records, "metrics": result.Metrics}
+	source, e := s.planningSnapshot(r, tx, j.ProjectID, payload.ImportID, snapshot)
+	if e != nil {
+		return e
+	}
+	rows := [][]any{}
+	count := 0
+	for solution, records := range result.Records {
+		for _, record := range records {
+			rows = append(rows, []any{payload.GenerationID, solution, record.RecordKey, string(record.Kind), deref(record.GroupKey), marsh(record)})
+			count++
+		}
+	}
+	if _, e = tx.CopyFrom(ctx, pgx.Identifier{"kickoff", "planning_record"}, []string{"generation_id", "solution_key", "record_key", "kind", "group_key", "record"}, pgx.CopyFromRows(rows)); e != nil {
+		return e
+	}
+	_, e = tx.Exec(ctx, `UPDATE kickoff.planning_run SET state='succeeded',stage='review',solutions=$2,metrics=$3,proposal=$4,proposal_revision=$5,source_document_id=$6,record_count=$7 WHERE generation_id=$1`, payload.GenerationID, marsh(result.Solutions), marsh(result.Metrics), marsh(proposal), proposalRev, source, count)
+	if e != nil {
+		return e
+	}
+	return tx.Commit(ctx)
+}
+
+type planningModelsKey struct{}
+type planningCatalogKey struct{}
+
+func ioBody(b []byte) *planningReader { return &planningReader{bytes.NewReader(b)} }
+
+type planningReader struct{ *bytes.Reader }
+
+func (*planningReader) Close() error { return nil }
+func deref[T any](p *T) (v T) {
+	if p != nil {
+		return *p
+	}
+	return
+}
+
+func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
+	generation, plan, project, e := s.generationAccess(r, "kickoff.review.approve")
+	if e != nil {
+		return e
+	}
+	var in c.KickoffPlanningSelect
+	if e = iam.Decode(r, &in); e != nil {
+		return e
+	}
+	_, _, e = s.writeResponse(r, "planning_select", map[string]any{"generation": generation, "selection": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
+		if e := s.reviewIdle(r, tx, plan); e != nil {
+			return generation, nil, e
+		}
+		var version, runVersion, count int
+		var state string
+		var staged *string
+		var stagingState *string
+		var stageJob *uuid.UUID
+		var busy bool
+		e := tx.QueryRow(r.Context(), `SELECT p.input_version,g.input_version,g.state,g.staged_solution,g.staging_state,g.stage_job_id,(SELECT count(*) FROM kickoff.planning_record WHERE generation_id=g.generation_id AND solution_key=$3 AND record ? 'item'),EXISTS(SELECT 1 FROM kickoff.planning_run WHERE plan_id=$2 AND staging_state IN('queued','running')) FROM kickoff.planning_run g JOIN kickoff.interactive_plan p USING(plan_id) WHERE g.generation_id=$1 FOR UPDATE OF p,g`, generation, plan, in.SolutionKey).Scan(&version, &runVersion, &state, &staged, &stagingState, &stageJob, &count, &busy)
+		if e != nil {
+			return generation, nil, e
+		}
+		if version != in.ExpectedInputVersion || version != runVersion {
+			return generation, nil, iam.Conflict
+		}
+		if state != "succeeded" || count == 0 {
+			return generation, nil, iam.Invalid
+		}
+
+		if staged != nil && *staged == in.SolutionKey && deref(stagingState) == "failed" && stageJob != nil {
+			_, e = tx.Exec(r.Context(), `UPDATE kickoff.job SET status='queued',attempts=0,error_code=NULL,cancel_requested=false,available_at=now(),payload=jsonb_set(payload,'{actor_id}',to_jsonb($2::text)) WHERE job_id=$1`, stageJob, iam.Current(r).UserID.String())
+			if e != nil {
+				return generation, nil, e
+			}
+			_, e = tx.Exec(r.Context(), `UPDATE kickoff.planning_run SET staging_state='queued',stage_error=NULL WHERE generation_id=$1`, generation)
+			return generation, marsh(map[string]any{"generation_id": generation}), e
+		}
+		if staged != nil || busy {
+			return generation, nil, failure("PLANNING_ALREADY_STAGED")
+		}
+
+		stagingImport := uuid.New()
+		var source uuid.UUID
+		var name string
+		var dep *uuid.UUID
+		var versions []byte
+		e = tx.QueryRow(r.Context(), `SELECT g.source_document_id,j.display_name,j.deployment_id,j.versions FROM kickoff.planning_run g JOIN kickoff.import_job j ON j.import_id=g.plan_id WHERE g.generation_id=$1`, generation).Scan(&source, &name, &dep, &versions)
+		if e != nil {
+			return generation, nil, e
+		}
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,deployment_id,created_by,display_name,mode,state,versions,origin_mode) VALUES($1,$2,$3,$4,$5,$6,'incremental','awaiting_review',$7,'interactive_engineering')`, stagingImport, iam.Current(r).TenantID, project, dep, iam.Current(r).UserID, name+" / "+in.SolutionKey, versions)
+		if e != nil {
+			return generation, nil, e
+		}
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.import_file(import_id,source_document_id,tenant_id,project_id,state) VALUES($1,$2,$3,$4,'succeeded')`, stagingImport, source, iam.Current(r).TenantID, project)
+		if e != nil {
+			return generation, nil, e
+		}
+
+		job := uuid.New()
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload,max_attempts) VALUES($1,$2,$3,'import',$4,$5,1)`, job, iam.Current(r).TenantID, project, "planning-stage:"+generation.String(), marsh(map[string]any{"import_id": plan, "generation_id": generation, "actor_id": iam.Current(r).UserID, "operation": "planning_stage"}))
+		if e != nil {
+			return generation, nil, e
+		}
+		_, e = tx.Exec(r.Context(), `UPDATE kickoff.planning_run SET staged_solution=$2,staging_state='queued',stage_job_id=$3,staged_count=0,staging_import_id=$4 WHERE generation_id=$1`, generation, in.SolutionKey, job, stagingImport)
+		return generation, marsh(map[string]any{"generation_id": generation}), e
+	})
+	if e != nil {
+		return e
+	}
+	return s.showGeneration(w, r, generation)
+}
+func (s *Service) handlePlanningStage(ctx context.Context, j jobs.Job) (err error) {
+	var p struct {
+		ImportID     uuid.UUID `json:"import_id"`
+		GenerationID uuid.UUID `json:"generation_id"`
+		ActorID      uuid.UUID `json:"actor_id"`
+	}
+	if err = json.Unmarshal(j.Payload, &p); err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil && !errors.Is(err, jobs.ErrYield) {
+			_, _ = s.IAM.Pool.Exec(context.WithoutCancel(ctx), `UPDATE kickoff.planning_run SET staging_state='failed',stage_error=$2 WHERE generation_id=$1`, p.GenerationID, err.Error())
+		}
+	}()
+	var solution string
+	var revision int
+	var stagingImport uuid.UUID
+	var dep *uuid.UUID
+	if err = s.IAM.Pool.QueryRow(ctx, `SELECT staged_solution,g.proposal_revision,j.deployment_id,g.staging_import_id FROM kickoff.planning_run g JOIN kickoff.import_job j ON j.import_id=g.plan_id WHERE generation_id=$1 AND g.stage_job_id=$2`, p.GenerationID, j.ID).Scan(&solution, &revision, &dep, &stagingImport); err != nil {
+		return err
+	}
+	principal := &iam.Principal{UserID: p.ActorID, TenantID: &j.TenantID, ProjectID: &j.ProjectID, DeploymentID: dep}
+	r, _ := http.NewRequestWithContext(iam.WithPrincipal(ctx, principal), "POST", "http://keel.internal/planning-stage", nil)
+	r.SetPathValue("planId", p.ImportID.String())
+	setImportOrigin(r, "interactive_engineering")
+	// Resume by stable record key and idempotent stage command; completed batches are not re-created.
+	var after string
+	if err = s.IAM.Pool.QueryRow(ctx, `SELECT coalesce(checkpoint->>'after','') FROM kickoff.job WHERE job_id=$1`, j.ID).Scan(&after); err != nil {
+		return err
+	}
+	until := time.Now().Add(15 * time.Second)
+	for time.Now().Before(until) {
+		rows, e := s.IAM.Pool.Query(ctx, `SELECT record_key,record->'item' FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND record ? 'item' AND record_key>$3 ORDER BY record_key LIMIT 200`, p.GenerationID, solution, after)
+		if e != nil {
+			return e
+		}
+		items := []c.KickoffInteractiveItem{}
+		last := after
+		for rows.Next() {
+			var b []byte
+			var v c.KickoffInteractiveItem
+			if e = rows.Scan(&last, &b); e != nil {
+				rows.Close()
+				return e
+			}
+			if e = json.Unmarshal(b, &v); e != nil {
+				rows.Close()
+				return e
+			}
+			items = append(items, v)
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return e
+		}
+		if len(items) == 0 {
+			if err = s.prepareCommitGroups(ctx, j, stagingImport); err != nil {
+				return err
+			}
+			_, err = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET staging_state='succeeded' WHERE generation_id=$1`, p.GenerationID)
+			return err
+		}
+		r = r.WithContext(context.WithValue(context.WithValue(r.Context(), planningStageGenerationKey{}, p.GenerationID.String()), planningStagingImportKey{}, stagingImport))
+		r.Header.Set("Idempotency-Key", "planning-stage:"+p.GenerationID.String()+":"+last)
+		r.Body = ioBody(marsh(c.KickoffInteractiveStage{ExpectedProposalRevision: revision, Items: items}))
+		if e = s.stageInteractive(&planningCapture{}, r); e != nil {
+			return e
+		}
+		tx, e := s.IAM.Pool.Begin(ctx)
+		if e != nil {
+			return e
+		}
+		if e = fence(ctx, tx, j); e != nil {
+			tx.Rollback(ctx)
+			return e
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.planning_run SET staging_state='running',staged_count=staged_count+$2 WHERE generation_id=$1`, p.GenerationID, len(items)); e != nil {
+			tx.Rollback(ctx)
+			return e
+		}
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.job SET checkpoint=$2 WHERE job_id=$1`, j.ID, marsh(map[string]any{"after": last})); e != nil {
+			tx.Rollback(ctx)
+			return e
+		}
+		if e = tx.Commit(ctx); e != nil {
+			return e
+		}
+		after = last
+	}
+	return jobs.ErrYield
+}
+func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
+	id, _, _, e := s.generationAccess(r, "kickoff.import.read")
+	if e != nil {
+		return e
+	}
+	solution := r.URL.Query().Get("solution")
+	var inputRaw []byte
+	var inputVersion, proposalVersion int
+	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT matched_input,input_version,proposal_revision FROM kickoff.planning_run WHERE generation_id=$1 AND state='succeeded'`, id).Scan(&inputRaw, &inputVersion, &proposalVersion); e != nil {
+		return e
+	}
+	var input c.KickoffInteractiveInput
+	if e = json.Unmarshal(inputRaw, &input); e != nil {
+		return e
+	}
+	f := excelize.NewFile()
+	defer f.Close()
+	names := []string{"Resources", "Devices and placements", "Planned connections", "Cable procurement"}
+	_ = f.SetSheetName("Sheet1", names[0])
+	for _, name := range names[1:] {
+		_, _ = f.NewSheet(name)
+	}
+	headers := [][]any{
+		{"Rack", "Rack CI", "Model Revision", "Site", "Room", "Row", "Row order", "Available U", "Occupied U", "Reserved U", "Available power W", "Feeds (capacity/existing/reserved W)", "PDUs", "Path entry"},
+		{"Planning key", "Group", "Asset type", "Role", "Model description", "Model Revision", "Rack", "U start", "U height", "Mounting face", "Status"},
+		{"Planning key", "Endpoint A device/port", "Endpoint B device/port", "Network plane", "Technology", "Length min m", "Length max m", "Length basis", "Cable Model Revision", "Procurement length m", "Status"},
+		{"Cable SKU", "Model Revision", "Quantity", "Standard length m", "Status"},
+	}
+	writers := []*excelize.StreamWriter{}
+	counts := []int{3, 3, 3, 3}
+	for i, name := range names {
+		st, e := f.NewStreamWriter(name)
+		if e != nil {
+			return e
+		}
+		writers = append(writers, st)
+		_ = st.SetRow("A1", []any{"Generation", id.String(), "Solution", solution, "Input version", inputVersion, "Proposal version", proposalVersion})
+		_ = st.SetRow("A2", []any{"Planning only; unknown cells are not zero. Length intervals are estimates, not as-built measurements."})
+		_ = st.SetRow("A3", headers[i])
+	}
+	put := func(sheet int, values []any) error {
+		counts[sheet]++
+		axis, _ := excelize.CoordinatesToCellName(1, counts[sheet])
+		return writers[sheet].SetRow(axis, values)
+	}
+	intervalText := func(values []c.KickoffPlanningInterval) string {
+		parts := []string{}
+		for _, v := range values {
+			parts = append(parts, fmt.Sprintf("%g-%g (%s)", v.Start, v.Start+v.Height-1, deref(v.Face)))
+		}
+		return strings.Join(parts, "; ")
+	}
+	for _, resource := range input.Resources {
+		free := []string{}
+		for _, v := range resource.AvailableU {
+			free = append(free, fmt.Sprintf("%g-%g", v.Start, v.Start+v.Height-1))
+		}
+		feeds := []string{}
+		for _, v := range deref(resource.Feeds) {
+			feeds = append(feeds, fmt.Sprintf("%s: %g/%v/%v", v.FeedKey, v.CapacityW, excelOptional(v.ExistingLoadW), excelOptional(v.ReservedW)))
+		}
+		pdus := []string{}
+		for _, v := range deref(resource.Pdus) {
+			pdus = append(pdus, v.ResourceKey+" -> "+v.FeedKey+" (model "+excelUUID(v.ModelRevisionId)+")")
+		}
+		if e = put(0, []any{resource.ResourceKey, excelUUID(resource.RackCiId), excelUUID(resource.ModelRevisionId), deref(resource.Site), deref(resource.Room), deref(resource.Row), excelOptional(resource.RowOrder), strings.Join(free, "; "), intervalText(deref(resource.OccupiedU)), intervalText(deref(resource.ReservedU)), excelOptional(resource.AvailablePowerW), strings.Join(feeds, "; "), strings.Join(pdus, "; "), deref(resource.PathNode)}); e != nil {
+			return e
+		}
+	}
+	if len(deref(input.PathSegments)) > 0 {
+		_ = put(0, []any{})
+		_ = put(0, []any{"Cable path segments", "From node", "To node", "Length m", "Kind", "Permitted media"})
+		for _, p := range *input.PathSegments {
+			if e = put(0, []any{p.SegmentKey, p.FromNode, p.ToNode, p.LengthM, deref(p.Kind), strings.Join(deref(p.Media), ", ")}); e != nil {
+				return e
+			}
+		}
+	}
+	if layouts := deref(input.RoomLayouts); len(layouts) > 0 {
+		_ = put(0, []any{})
+		_ = put(0, []any{"Room planning layouts", "Site", "Row counts", "Rack gap m", "Cold aisle m", "Hot aisle m", "Service aisle m", "Routing", "Routing height/depth m", "Cross-row position", "Room width m", "Room depth m"})
+		for _, l := range layouts {
+			if e = put(0, []any{l.Room, deref(l.Site), fmt.Sprint(l.RowCounts), excelOptional(l.RackGapM), excelOptional(l.ColdAisleM), excelOptional(l.HotAisleM), excelOptional(l.ServiceAisleM), deref(l.RoutingKind), excelOptional(l.RoutingOffsetM), deref(l.CrossRowAt), excelOptional(l.RoomWidthM), excelOptional(l.RoomDepthM)}); e != nil {
+				return e
+			}
+		}
+	}
+	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT record FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 ORDER BY record_key`, id, solution)
+	if e != nil {
+		return e
+	}
+	defer rows.Close()
+	devices := map[string]c.KickoffPlanningRecord{}
+	placements := map[string]c.KickoffPlanningRecord{}
+	keys := []string{}
+	found := false
+	for rows.Next() {
+		found = true
+		var raw []byte
+		var v c.KickoffPlanningRecord
+		if e = rows.Scan(&raw); e != nil {
+			return e
+		}
+		if e = json.Unmarshal(raw, &v); e != nil {
+			return e
+		}
+		switch v.Kind {
+		case "device":
+			devices[v.Label] = v
+			keys = append(keys, v.Label)
+		case "placement":
+			placements[v.Label] = v
+		case "connection":
+			if e = put(2, []any{v.RecordKey, deref(v.EndpointA), deref(v.EndpointB), deref(v.Plane), deref(v.Technology), excelOptional(v.LengthMinM), excelOptional(v.LengthMaxM), deref(v.LengthBasis), excelUUID(v.ModelRevisionId), excelOptional(v.LengthM), v.Status}); e != nil {
+				return e
+			}
+		case "bom":
+			if e = put(3, []any{v.Label, excelUUID(v.ModelRevisionId), excelOptional(v.Quantity), excelOptional(v.LengthM), v.Status}); e != nil {
+				return e
+			}
+		}
+	}
+	if e = rows.Err(); e != nil {
+		return e
+	}
+	if !found {
+		return iam.Missing
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		d, p := devices[key], placements[key]
+		kind, role, description := "", "", ""
+		if d.Item != nil {
+			kind = deref(d.Item.Attributes.AssetType)
+			role = deref(d.Item.Attributes.DeviceRole)
+			description = deref(d.Item.Attributes.ModelName)
+		}
+		if e = put(1, []any{key, deref(d.GroupKey), kind, role, description, excelUUID(d.ModelRevisionId), deref(p.RackKey), excelOptional(p.UStart), excelOptional(p.UHeight), deref(p.MountingFace), d.Status}); e != nil {
+			return e
+		}
+	}
+	for _, st := range writers {
+		if e = st.Flush(); e != nil {
+			return e
+		}
+	}
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="planning-%s-%s.xlsx"`, id, solution))
+	return f.Write(w)
+}
+
+func sameArchitecture(a, b c.KickoffInteractiveInput) bool {
+	return bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) && bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) && a.NetworkTechnology == b.NetworkTechnology && bytes.Equal(marsh(a.Constraints), marsh(b.Constraints)) && deref(a.IncludeOob) == deref(b.IncludeOob) && deref(a.IncludeStorage) == deref(b.IncludeStorage)
+}
+
+func excelOptional[T any](v *T) any {
+	if v == nil {
+		return ""
+	}
+	return *v
+}
+func excelUUID(v *uuid.UUID) string {
+	if v == nil {
+		return ""
+	}
+	return v.String()
+}

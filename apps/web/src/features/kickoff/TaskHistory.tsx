@@ -1,3 +1,5 @@
+import { useKickoffMode } from "./mode";
+import { PlanningHistory } from "./Interactive";
 import { RecognitionHistory } from "./RecognitionHistory";
 import { PreparationTaskHistory } from "./PreparationTasks";
 import { useSearchParams, Link } from "@/routing";
@@ -28,12 +30,18 @@ export function KickoffTaskHistory() {
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const scope = useEngineering();
+  const projectMode = useKickoffMode();
   const [params, setParams] = useSearchParams();
-  const type = ["adoption", "preparation", "model_matching"].includes(
-    params.get("type") || "",
-  )
+  const type = [
+    "adoption",
+    "preparation",
+    "model_matching",
+    "planning",
+  ].includes(params.get("type") || "")
     ? params.get("type")!
-    : "recognition";
+    : projectMode.query.data?.mode === "interactive_engineering"
+      ? "planning"
+      : "recognition";
   const { label, date } = useTaskLabels();
   const imports = useInfiniteQuery({
     queryKey: [
@@ -128,6 +136,11 @@ export function KickoffTaskHistory() {
     >
       <Tabs value={type} onValueChange={(value) => change("type", value)}>
         <TabsList className="h-auto max-w-full flex-wrap justify-start">
+          {projectMode.query.data?.mode === "interactive_engineering" && (
+            <TabsTrigger value="planning">
+              {w("工程规划", "Engineering planning")}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="recognition">
             {w("资料识别", "Source recognition")}
           </TabsTrigger>
@@ -142,7 +155,9 @@ export function KickoffTaskHistory() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value={type} className="mt-4">
-          {type === "preparation" ? (
+          {type === "planning" ? (
+            <PlanningHistory />
+          ) : type === "preparation" ? (
             <PreparationTaskHistory />
           ) : (
             <section className="overflow-hidden rounded-xl border bg-card">

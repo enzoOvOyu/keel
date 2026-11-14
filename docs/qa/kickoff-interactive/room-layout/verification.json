@@ -1,0 +1,29 @@
+{
+  "scope": "Kickoff room resource input only",
+  "contract": "Kickoff OpenAPI 1.4.1",
+  "project_id": "6fe868d2-b290-43df-a160-9870d58ab0ff",
+  "plan_id": "60e341c1-4b11-4775-acb4-1e92379779cf",
+  "verified": [
+    "exact catalog dimensions and U height",
+    "16 rack bulk layout",
+    "cold/hot aisle orientation",
+    "existing resource identity/U/power preserved",
+    "versioned input save and readback",
+    "single-row CSV room import",
+    "1440x900 and 1920x1080 browser",
+    "live aisle preview",
+    "whole-row facing change",
+    "apply/save/refresh",
+    "zh-CN and en-US",
+    "zero browser page errors"
+  ],
+  "not_verified_or_delivered": [
+    "endpoint planning correctness",
+    "optic/cable assembly BOM",
+    "routing graph or cable length algorithm",
+    "CMDB coordinate writes",
+    "Topology Room3D surveyed mode"
+  ],
+  "cmdb_writes": false,
+  "release_published": false
+}

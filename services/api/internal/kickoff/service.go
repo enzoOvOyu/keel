@@ -107,16 +107,27 @@ func (s *Service) showJob(w http.ResponseWriter, r *http.Request, id uuid.UUID) 
 }
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
-		"GET /kickoff/interactive/patterns":                   s.patterns,
-		"POST /kickoff/interactive/plans":                     s.createInteractivePlan,
-		"GET /kickoff/interactive/plans/{planId}":             s.getInteractivePlan,
-		"POST /kickoff/interactive/plans/{planId}/proposal":   s.proposeInteractive,
-		"POST /kickoff/interactive/plans/{planId}/candidates": s.stageInteractive,
-		"GET /kickoff/scenarios/{scenarioKey}/releases":       s.listReleases,
-		"POST /kickoff/scenarios/{scenarioKey}/releases":      s.publishScenario,
-		"GET /kickoff/releases/{releaseId}":                   s.getRelease,
-		"GET /kickoff/releases/{releaseId}/status":            s.releaseStatus,
-		"GET /kickoff/releases/{releaseId}/consumers":         s.releaseConsumers,
+		"GET /kickoff/interactive/plans":                                             s.listInteractivePlans,
+		"PUT /kickoff/interactive/plans/{planId}":                                    s.updateInteractivePlan,
+		"POST /kickoff/interactive/resources":                                        s.uploadPlanningResources,
+		"POST /kickoff/interactive/resources/layout":                                 s.previewRoomLayout,
+		"POST /kickoff/interactive/resources/map":                                    s.mapPlanningResources,
+		"GET /kickoff/interactive/plans/{planId}/generations":                        s.listGenerations,
+		"POST /kickoff/interactive/plans/{planId}/generations":                       s.generatePlanning,
+		"GET /kickoff/interactive/plans/{planId}/generations/{generationId}":         s.getGeneration,
+		"GET /kickoff/interactive/plans/{planId}/generations/{generationId}/records": s.generationRecords,
+		"POST /kickoff/interactive/plans/{planId}/generations/{generationId}/select": s.selectPlanning,
+		"GET /kickoff/interactive/plans/{planId}/generations/{generationId}/export":  s.exportPlanning,
+		"GET /kickoff/interactive/patterns":                                          s.patterns,
+		"POST /kickoff/interactive/plans":                                            s.createInteractivePlan,
+		"GET /kickoff/interactive/plans/{planId}":                                    s.getInteractivePlan,
+		"POST /kickoff/interactive/plans/{planId}/proposal":                          s.proposeInteractive,
+		"POST /kickoff/interactive/plans/{planId}/candidates":                        s.stageInteractive,
+		"GET /kickoff/scenarios/{scenarioKey}/releases":                              s.listReleases,
+		"POST /kickoff/scenarios/{scenarioKey}/releases":                             s.publishScenario,
+		"GET /kickoff/releases/{releaseId}":                                          s.getRelease,
+		"GET /kickoff/releases/{releaseId}/status":                                   s.releaseStatus,
+		"GET /kickoff/releases/{releaseId}/consumers":                                s.releaseConsumers,
 
 		"GET /kickoff/mode": s.projectMode,
 		"PUT /kickoff/mode": s.projectMode,
@@ -311,7 +322,12 @@ func pageCursor(r *http.Request) (string, int, string, error) {
 		}
 		n = v
 	}
-	finger := fmt.Sprintf("%x", sha256.Sum256([]byte(iam.Current(r).TenantID.String()+r.URL.Path+q.Encode())))
+	cursorScope := ""
+	if strings.Contains(r.URL.Path, "/kickoff/interactive/") {
+		p := iam.Current(r)
+		cursorScope = fmt.Sprint(p.UserID, p.ProjectID, p.DeploymentID)
+	}
+	finger := fmt.Sprintf("%x", sha256.Sum256([]byte(iam.Current(r).TenantID.String()+r.URL.Path+q.Encode()+cursorScope)))
 	after := ""
 	if raw := r.URL.Query().Get("cursor"); raw != "" {
 		v, e := base64.RawURLEncoding.DecodeString(raw)

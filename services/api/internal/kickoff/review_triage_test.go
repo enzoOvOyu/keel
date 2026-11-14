@@ -44,7 +44,7 @@ func TestReviewTriage(t *testing.T) {
 			row := map[string]any{"review_state": "needs_input", "issue_type": tt.issue, "rule_results": rules, "content": map[string]any{"entity_type": tt.entity, "attributes": map[string]string{"endpoint_a": tt.a, "endpoint_b": tt.b}, "field_evidence": []string{"evidence"}}}
 			raw, _ := json.Marshal(row)
 			var got string
-			err := pool.QueryRow(ctx, `SELECT `+reviewLaneSQL+` FROM jsonb_to_record($1::jsonb) AS c(committed_at timestamptz,review_state text,issue_type text,rule_results jsonb,content jsonb)`, raw).Scan(&got)
+			err := pool.QueryRow(ctx, `SELECT `+reviewLaneSQL+` FROM jsonb_to_record($1::jsonb) AS c(planning_generation_id uuid,committed_at timestamptz,review_state text,issue_type text,rule_results jsonb,content jsonb)`, raw).Scan(&got)
 			if err != nil {
 				t.Fatal(err)
 			}

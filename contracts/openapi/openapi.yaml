@@ -50,6 +50,22 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric
       and Provision; Kickoff releases remain Kickoff-owned.
 paths:
+  /kickoff/interactive/resources/layout:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources~1layout
+  /kickoff/interactive/plans/{planId}/generations/{generationId}/export:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1plans~1{planId}~1generations~1{generationId}~1export
+  /kickoff/interactive/plans/{planId}/generations/{generationId}/select:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1plans~1{planId}~1generations~1{generationId}~1select
+  /kickoff/interactive/plans/{planId}/generations/{generationId}/records:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1plans~1{planId}~1generations~1{generationId}~1records
+  /kickoff/interactive/plans/{planId}/generations/{generationId}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1plans~1{planId}~1generations~1{generationId}
+  /kickoff/interactive/plans/{planId}/generations:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1plans~1{planId}~1generations
+  /kickoff/interactive/resources/map:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources~1map
+  /kickoff/interactive/resources:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources
   /kickoff/interactive/patterns:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1patterns
   /kickoff/interactive/plans:

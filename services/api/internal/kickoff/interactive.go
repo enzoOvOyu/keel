@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
@@ -20,6 +21,13 @@ import (
 )
 
 type importOriginKey struct{}
+type planningStageGenerationKey struct{}
+type planningStagingImportKey struct{}
+
+func interactiveCandidateID(r *http.Request, id uuid.UUID, key string) uuid.UUID {
+	version, _ := r.Context().Value(planningStageGenerationKey{}).(string)
+	return uuid.NewSHA1(id, []byte("interactive:"+version+key))
+}
 
 func setImportOrigin(r *http.Request, origin string) {
 	*r = *r.WithContext(context.WithValue(r.Context(), importOriginKey{}, origin))
@@ -44,7 +52,7 @@ func (s *Service) interactiveScope(r *http.Request, db database.DBTX, permission
 	return *p.ProjectID, nil
 }
 
-const interactiveJSON = `jsonb_build_object('plan_id',p.plan_id,'import_id',p.plan_id,'source_document_id',p.source_document_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'input',p.input,'input_hash',p.input_hash,'knowledge_pack_revision',j.versions->'knowledge_pack_revision','proposal_revision',p.proposal_revision,'proposal',p.proposal,'created_at',p.created_at)`
+const interactiveJSON = `jsonb_build_object('plan_id',p.plan_id,'import_id',p.plan_id,'source_document_id',p.source_document_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'input',p.input,'input_hash',p.input_hash,'knowledge_pack_revision',j.versions->'knowledge_pack_revision','proposal_revision',p.proposal_revision,'proposal',p.proposal,'created_at',p.created_at,'input_version',p.input_version,'latest_generation_id',(SELECT generation_id FROM kickoff.planning_run WHERE plan_id=p.plan_id ORDER BY created_at DESC LIMIT 1))`
 
 func (s *Service) patterns(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.read"); err != nil {
@@ -105,6 +113,9 @@ func (s *Service) createInteractivePlan(w http.ResponseWriter, r *http.Request) 
 	if err := iam.Decode(r, &in); err != nil {
 		return err
 	}
+	if err := validatePlanningInput(in); err != nil {
+		return err
+	}
 	if strings.TrimSpace(in.DisplayName) == "" || len(in.DeviceGroups) == 0 || len(in.DeviceGroups) > 200 || len(in.EquipmentProfiles) == 0 || len(in.EquipmentProfiles) > 6 || !in.NetworkTechnology.Valid() {
 		return iam.Invalid
 	}
@@ -148,6 +159,10 @@ func (s *Service) createInteractivePlan(w http.ResponseWriter, r *http.Request) 
 		}
 		hash := sha256.Sum256(marsh(in))
 		_, err = tx.Exec(r.Context(), `INSERT INTO kickoff.interactive_plan(plan_id,source_document_id,input,input_hash) VALUES($1,$2,$3,$4)`, id, source, marsh(in), hex.EncodeToString(hash[:]))
+		if err != nil {
+			return id, nil, err
+		}
+		_, err = tx.Exec(r.Context(), `INSERT INTO kickoff.planning_input_version(plan_id,version,source_document_id,input,input_hash) VALUES($1,1,$2,$3,$4)`, id, source, marsh(in), hex.EncodeToString(hash[:]))
 		if err != nil {
 			return id, nil, err
 		}
@@ -212,11 +227,14 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	if err = json.Unmarshal(inputRaw, &input); err != nil {
 		return err
 	}
+	if matched, ok := r.Context().Value(planningModelsKey{}).(c.KickoffInteractiveInput); ok {
+		input = matched
+	}
 	families := []string{}
 	for _, f := range input.EquipmentProfiles {
 		families = append(families, string(f))
 	}
-	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": "interactive-plan-v1", "mode": in.Mode}
+	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": "interactive-plan-v2", "mode": in.Mode}
 	proposal := c.KickoffEngineeringProposal{Assumptions: []string{}, Warnings: []string{}, KnowledgeEvidenceRefs: []uuid.UUID{}, NetworkPlanes: []string{}}
 	if in.Mode == "manual" {
 		if in.ReferenceId == nil || in.PatternIds == nil {
@@ -249,6 +267,13 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 			}
 		}
 		modelContext := map[string]any{}
+		if candidates, ok := r.Context().Value(planningCatalogKey{}).([]cm.CmdbModelRevision); ok {
+			for _, m := range candidates {
+				if m.Specification.Infrastructure != nil && m.Specification.Infrastructure.Category == "switch" {
+					modelContext[m.ModelRevisionId.String()] = m
+				}
+			}
+		}
 		if len(modelIDs) > 0 {
 			reader, ok := s.CMDB.(importModelTemplates)
 			if !ok {
@@ -325,6 +350,10 @@ func (s *Service) stageInteractive(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return err
 	}
+	planID := id
+	if destination, ok := r.Context().Value(planningStagingImportKey{}).(uuid.UUID); ok {
+		id = destination
+	}
 	setImportOrigin(r, "interactive_engineering")
 	var in c.KickoffInteractiveStage
 	if err = iam.Decode(r, &in); err != nil {
@@ -353,7 +382,7 @@ func (s *Service) stageInteractive(w http.ResponseWriter, r *http.Request) error
 			return id, nil, err
 		}
 		var rev int
-		if err := tx.QueryRow(r.Context(), `SELECT proposal_revision FROM kickoff.interactive_plan WHERE plan_id=$1 FOR UPDATE`, id).Scan(&rev); err != nil {
+		if err := tx.QueryRow(r.Context(), `SELECT proposal_revision FROM kickoff.interactive_plan WHERE plan_id=$1 FOR UPDATE`, planID).Scan(&rev); err != nil {
 			return id, nil, err
 		}
 		if rev != in.ExpectedProposalRevision {
@@ -361,7 +390,7 @@ func (s *Service) stageInteractive(w http.ResponseWriter, r *http.Request) error
 		}
 		ids := []uuid.UUID{}
 		for _, item := range in.Items {
-			ids = append(ids, uuid.NewSHA1(id, []byte("interactive:"+item.ItemKey)))
+			ids = append(ids, interactiveCandidateID(r, id, item.ItemKey))
 		}
 		var duplicates int
 		if e := tx.QueryRow(r.Context(), `SELECT count(*) FROM kickoff.candidate WHERE candidate_id=ANY($1::uuid[])`, ids).Scan(&duplicates); e != nil {
@@ -382,8 +411,16 @@ func (s *Service) stageInteractive(w http.ResponseWriter, r *http.Request) error
 		}
 		out := c.KickoffInteractiveStageResult{ImportId: id, ChunkId: chunk, CandidateIds: []uuid.UUID{}}
 		candidateRows, evidenceRows := [][]any{}, [][]any{}
+		var generationID *uuid.UUID
+		if raw, ok := r.Context().Value(planningStageGenerationKey{}).(string); ok {
+			parsed, e := uuid.Parse(raw)
+			if e != nil {
+				return id, nil, e
+			}
+			generationID = &parsed
+		}
 		for n, item := range in.Items {
-			candidate := uuid.NewSHA1(id, []byte("interactive:"+item.ItemKey))
+			candidate := interactiveCandidateID(r, id, item.ItemKey)
 			ev := uuid.NewSHA1(source, []byte(item.ItemKey))
 			var attrs map[string]any
 			_ = json.Unmarshal(marsh(item.Attributes), &attrs)
@@ -410,13 +447,13 @@ func (s *Service) stageInteractive(w http.ResponseWriter, r *http.Request) error
 			if item.ModelRevisionId != nil {
 				resolution["model_revision_id"] = item.ModelRevisionId
 			}
-			candidateRows = append(candidateRows, []any{candidate, id, source, chunk, "suggested", marsh(content), "interactive_planning", marsh(resolution)})
+			candidateRows = append(candidateRows, []any{candidate, id, source, chunk, "suggested", marsh(content), "interactive_planning", marsh(resolution), generationID})
 			out.CandidateIds = append(out.CandidateIds, candidate)
 		}
 		if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"kickoff", "evidence"}, []string{"evidence_id", "import_id", "source_document_id", "locator", "raw_value", "normalized_value", "normalization_rule_revision"}, pgx.CopyFromRows(evidenceRows)); e != nil {
 			return id, nil, e
 		}
-		if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"kickoff", "candidate"}, []string{"candidate_id", "import_id", "source_document_id", "chunk_id", "review_state", "content", "issue_type", "resolution"}, pgx.CopyFromRows(candidateRows)); e != nil {
+		if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"kickoff", "candidate"}, []string{"candidate_id", "import_id", "source_document_id", "chunk_id", "review_state", "content", "issue_type", "resolution", "planning_generation_id"}, pgx.CopyFromRows(candidateRows)); e != nil {
 			return id, nil, e
 		}
 		rows, e := tx.Query(r.Context(), `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE chunk_id=$1 ORDER BY candidate_id`, chunk)

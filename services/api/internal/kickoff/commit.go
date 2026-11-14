@@ -218,7 +218,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 	pending := []reviewCandidate{}
 	positions := []int{}
 	for i, v := range vs {
-		if v.Plan != nil && v.Plan.Issue == "CONNECTION_ENDPOINTS_REQUIRED" {
+		if v.Plan != nil && (v.Plan.Issue == "CONNECTION_ENDPOINTS_REQUIRED" || (v.Generation != nil && (v.Plan.Issue == "ENDPOINT_OWNER_REQUIRED" || v.Plan.Issue == "PLACEMENT_IDENTITIES_REQUIRED"))) {
 			pending = append(pending, v)
 			positions = append(positions, i)
 		}

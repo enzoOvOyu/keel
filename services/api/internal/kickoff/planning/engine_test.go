@@ -1,0 +1,266 @@
+package planning
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
+	c "keel/services/api/internal/kickoffclient"
+	"testing"
+	"time"
+)
+
+func fixture(n, racks int) (c.KickoffInteractiveInput, map[uuid.UUID]cm.CmdbModelRevision) {
+	id, rid := uuid.New(), uuid.New()
+	in := c.KickoffInteractiveInput{DisplayName: "planning", DeviceGroups: []c.KickoffInteractiveDeviceGroup{{GroupKey: "GPU", AssetType: "server", Quantity: n, ModelDescription: "exact fixture", ModelRevisionId: &id, Purpose: "training"}}, Resources: []c.KickoffInteractiveRackResource{}, Policy: &c.KickoffPlanningPolicy{PowerBasis: "maximum"}}
+	models := map[uuid.UUID]cm.CmdbModelRevision{id: {ModelRevisionId: id, Specification: cm.CmdbModelSpecification{UHeight: ptr(float32(10)), Infrastructure: &cm.CmdbInfrastructureProfile{MaximumPowerW: ptr(float32(15000))}}}, rid: {ModelRevisionId: rid, Specification: cm.CmdbModelSpecification{Infrastructure: &cm.CmdbInfrastructureProfile{RackHeightU: ptr(52)}}}}
+	for i := 0; i < racks; i++ {
+		r := c.KickoffInteractiveRackResource{ResourceKey: fmt.Sprintf("R%02d", i), ModelRevisionId: &rid, AvailablePowerW: ptr(float32(90000))}
+		r.AvailableU = append(r.AvailableU, struct {
+			Height float32 `json:"height"`
+			Start  float32 `json:"start"`
+		}{52, 1})
+		in.Resources = append(in.Resources, r)
+	}
+	return in, models
+}
+func TestSpacePowerAndDeterminism(t *testing.T) {
+	for _, v := range [][2]int{{64, 16}, {128, 32}} {
+		in, models := fixture(v[0], v[1])
+		p := c.KickoffEngineeringProposal{PatternIds: []string{}}
+		a, b := Compute(in, p, models, nil), Compute(in, p, models, nil)
+		aa, _ := json.Marshal(a.Records)
+		bb, _ := json.Marshal(b.Records)
+		if string(aa) != string(bb) {
+			t.Fatal("non-deterministic records")
+		}
+		for _, s := range a.Solutions {
+			if s.UnplacedCount != 0 {
+				t.Fatal(s)
+			}
+			seen := map[string]map[int]bool{}
+			for _, r := range a.Records[s.SolutionKey] {
+				if r.Kind != "placement" {
+					continue
+				}
+				key := *r.RackKey
+				if seen[key] == nil {
+					seen[key] = map[int]bool{}
+				}
+				for u := int(*r.UStart * 2); u < int((*r.UStart+*r.UHeight)*2); u++ {
+					if seen[key][u] {
+						t.Fatal("overlapping U")
+					}
+					seen[key][u] = true
+				}
+			}
+			for _, r := range s.Racks {
+				if *r.PlanningPowerW > 90000 {
+					t.Fatal("overloaded")
+				}
+			}
+		}
+	}
+}
+func TestFragmentedIntervalsAndNMinusOne(t *testing.T) {
+	in, models := fixture(2, 1)
+	in.Resources[0].AvailableU = nil
+	for _, v := range [][2]float32{{1, 8}, {15, 8}} {
+		in.Resources[0].AvailableU = append(in.Resources[0].AvailableU, struct {
+			Height float32 `json:"height"`
+			Start  float32 `json:"start"`
+		}{v[1], v[0]})
+	}
+	r := Compute(in, c.KickoffEngineeringProposal{}, models, nil)
+	if r.Solutions[0].UnplacedCount != 2 {
+		t.Fatal("fragmented free U incorrectly combined")
+	}
+	in, models = fixture(1, 1)
+	in.Policy.RequireNMinusOne = true
+	feeds := []c.KickoffPlanningFeed{{FeedKey: "A", CapacityW: 20000, ExistingLoadW: ptr(float32(5000)), ReservedW: ptr(float32(0))}, {FeedKey: "B", CapacityW: 20000, ExistingLoadW: ptr(float32(5000)), ReservedW: ptr(float32(0))}}
+	in.Resources[0].Feeds = &feeds
+	r = Compute(in, c.KickoffEngineeringProposal{}, models, nil)
+	if r.Solutions[0].UnplacedCount != 1 {
+		t.Fatal("N-1 ignored transferred existing load")
+	}
+	in, models = fixture(1, 1)
+	model := models[*in.DeviceGroups[0].ModelRevisionId]
+	model.Specification.Infrastructure.MaximumPowerW = nil
+	models[model.ModelRevisionId] = model
+	r = Compute(in, c.KickoffEngineeringProposal{}, models, nil)
+	if r.Solutions[0].UnplacedCount != 0 || r.Solutions[0].Racks[0].PlanningPowerW != nil {
+		t.Fatal("unknown power must remain unknown and not block placement")
+	}
+}
+func TestHalfUAndFaceIsolation(t *testing.T) {
+	in, models := fixture(2, 1)
+	m := models[*in.DeviceGroups[0].ModelRevisionId]
+	m.Specification.UHeight = ptr(float32(.5))
+	models[m.ModelRevisionId] = m
+	in.Resources[0].AvailableU[0].Height = 1
+	in.DeviceGroups[0].MountingFace = ptr(c.KickoffInteractiveDeviceGroupMountingFace("front"))
+	occupied := []c.KickoffPlanningInterval{{Start: 1, Height: 1, Face: ptr(c.KickoffPlanningIntervalFace("rear"))}}
+	in.Resources[0].OccupiedU = &occupied
+	r := Compute(in, c.KickoffEngineeringProposal{}, models, nil)
+	if r.Solutions[0].UnplacedCount != 0 {
+		t.Fatal("rear occupancy incorrectly blocks independent front placement")
+	}
+}
+func TestShortestPath(t *testing.T) {
+	g := map[string][]pathEdge{"a": {{"b", 5, nil}, {"c", 1, nil}}, "c": {{"b", 2, nil}}}
+	if distances(g, "a", "")["b"] != 3 {
+		t.Fatal("shortest path")
+	}
+}
+func TestLargeNetworkExpansion(t *testing.T) {
+	// Capacity-respecting synthetic calculation benchmark, never production evidence.
+	for _, n := range []int{1000, 10000, 20000} {
+		in, models := fixture(1, 1)
+		id := *in.DeviceGroups[0].ModelRevisionId
+		m := models[id]
+		ports := []cm.CmdbPortTemplate{}
+		for j := 0; j < 8; j++ {
+			ports = append(ports, cm.CmdbPortTemplate{TemplatePath: fmt.Sprintf("cluster/%d", j), Name: fmt.Sprintf("p%d", j), PortKind: "physical", SupportedSpeedBps: []int{400000000000}})
+		}
+		m.PortTemplates = &ports
+		models[id] = m
+		in.DeviceGroups[0].Quantity = n / 8
+		sid := uuid.New()
+		switchPorts := []cm.CmdbPortTemplate{}
+		for j := 0; j < 64; j++ {
+			switchPorts = append(switchPorts, cm.CmdbPortTemplate{TemplatePath: fmt.Sprintf("data/%03d", j), Name: fmt.Sprintf("p%d", j), PortKind: "physical", SupportedSpeedBps: []int{400000000000}})
+		}
+		models[sid] = cm.CmdbModelRevision{ModelRevisionId: sid, PortTemplates: &switchPorts}
+		in.DeviceGroups = append(in.DeviceGroups, c.KickoffInteractiveDeviceGroup{GroupKey: "LEAF", AssetType: "switch", Role: ptr("leaf"), Quantity: (n+31)/32 + 8, ModelRevisionId: &sid})
+		ds := []device{}
+		for _, g := range in.DeviceGroups {
+			for i := 0; i < g.Quantity; i++ {
+				ds = append(ds, device{key: fmt.Sprintf("%s-%d", g.GroupKey, i), kind: g.AssetType, role: value(g.Role), model: models[*g.ModelRevisionId]})
+			}
+		}
+		start := time.Now()
+		pairs, issues := network(ds, c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine"}})
+		if len(pairs) != n {
+			t.Fatalf("%d: got %d %v", n, len(pairs), issues)
+		}
+		used := map[string]bool{}
+		for _, p := range pairs {
+			for _, e := range []string{p.a + "/" + p.pa, p.b + "/" + p.pb} {
+				if used[e] {
+					t.Fatal("port reused")
+				}
+				used[e] = true
+			}
+		}
+		t.Logf("%d physical planning pairs: %s", n, time.Since(start))
+	}
+}
+
+func TestCableSkuConsolidationAndPinnedRecalculation(t *testing.T) {
+	in, models := fixture(1, 3)
+	policy := Policy(in)
+	policy.InternalLengthMinM = ptr(float32(1))
+	policy.InternalLengthMaxM = ptr(float32(1))
+	policy.MaximumExtraSlackM = 10
+	in.Policy = &policy
+	for n := range in.Resources {
+		in.Resources[n].PathNode = ptr(fmt.Sprintf("r%d", n))
+	}
+	paths := []c.KickoffPlanningPath{{SegmentKey: "one", FromNode: "r0", ToNode: "r1", LengthM: 1}, {SegmentKey: "two", FromNode: "r0", ToNode: "r2", LengthM: 6}}
+	in.PathSegments = &paths
+	ports := []cm.CmdbPortTemplate{{Name: "1", Connector: ptr("RJ45"), SupportedSpeedBps: []int{1000000000}}, {Name: "2", Connector: ptr("RJ45"), SupportedSpeedBps: []int{1000000000}}}
+	ds := []device{{key: "a", rack: in.Resources[0].ResourceKey}, {key: "b", rack: in.Resources[1].ResourceKey}, {key: "c", rack: in.Resources[2].ResourceKey}}
+	pairs := []pair{{a: "a", b: "b", pa: "1", pb: "1", ap: ports[0], bp: ports[0], plane: "oob", technology: "ethernet"}, {a: "a", b: "c", pa: "2", pb: "2", ap: ports[1], bp: ports[1], plane: "oob", technology: "ethernet"}}
+	catalog := []cm.CmdbModelRevision{}
+	for _, length := range []float64{5, 10} {
+		ext := map[string]interface{}{"product_kind": "cable", "connector_a": "RJ45", "connector_b": "RJ45", "length_m": length, "aggregate_speed_bps": float64(1000000000), "protocols": []interface{}{"Ethernet"}}
+		catalog = append(catalog, cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &ext}})
+	}
+	racks, _ := makeRacks(in, models, policy)
+	_, small, _, length, _, issues := planCables(ds, racks, pairs, catalog, in, policy, "balanced")
+	_, consolidated, _, other, _, _ := planCables(ds, racks, pairs, catalog, in, policy, "cable_optimized")
+	if len(small) != 2 || len(consolidated) != 1 || length == nil || other == nil {
+		t.Fatal("SKU cover", small, consolidated, issues)
+	}
+	clone := in
+	newPaths := append([]c.KickoffPlanningPath{}, *in.PathSegments...)
+	newPaths[0].LengthM = 2
+	clone.PathSegments = &newPaths
+	if !SamePlacementInputs(in, clone) {
+		t.Fatal("path-only change invalidated placement")
+	}
+	clone.DeviceGroups = append([]c.KickoffInteractiveDeviceGroup{}, in.DeviceGroups...)
+	clone.DeviceGroups[0].Quantity++
+	if SamePlacementInputs(in, clone) {
+		t.Fatal("demand change reused stale placement")
+	}
+}
+func TestExplicitRoleAndExpectedPortKinds(t *testing.T) {
+	in, models := fixture(64, 16)
+	id := *in.DeviceGroups[0].ModelRevisionId
+	server := models[id]
+	serverPorts := []cm.CmdbPortTemplate{}
+	for n := 0; n < 8; n++ {
+		serverPorts = append(serverPorts, cm.CmdbPortTemplate{TemplatePath: fmt.Sprintf("cluster/%d", n), Name: fmt.Sprint(n), PortKind: "ethernet", SupportedSpeedBps: []int{800000000000}})
+	}
+	server.PortTemplates = &serverPorts
+	models[id] = server
+	sid := uuid.New()
+	ports := []cm.CmdbPortTemplate{}
+	for n := 0; n < 64; n++ {
+		ports = append(ports, cm.CmdbPortTemplate{TemplatePath: fmt.Sprint(n), Name: fmt.Sprint(n), PortKind: "ethernet", SupportedSpeedBps: []int{800000000000}})
+	}
+	models[sid] = cm.CmdbModelRevision{ModelRevisionId: sid, PortTemplates: &ports}
+	in.DeviceGroups = append(in.DeviceGroups, c.KickoffInteractiveDeviceGroup{GroupKey: "network", AssetType: "switch", Quantity: 24, ModelRevisionId: &sid})
+	out := AssignSwitches(in, c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine"}}, models)
+	counts := map[string]int{}
+	for _, g := range out.DeviceGroups {
+		counts[value(g.Role)] += g.Quantity
+	}
+	if counts["leaf"] != 16 || counts["spine"] != 8 {
+		t.Fatal("role and port budget", counts)
+	}
+}
+
+func TestCableSpatialEnvelopeAndCatalogQuantity(t *testing.T) {
+	port := cm.CmdbPortTemplate{Name: "eth1", Connector: ptr("RJ45"), SupportedSpeedBps: []int{1000000000}}
+	mk := func(length float64) cm.CmdbModelRevision {
+		x := map[string]interface{}{"product_kind": "cable", "connector_a": "RJ45", "connector_b": "RJ45", "length_m": length, "protocols": []interface{}{"Ethernet"}, "aggregate_speed_bps": float64(1000000000)}
+		return cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &x}}
+	}
+	r := &rack{input: c.KickoffInteractiveRackResource{ResourceKey: "R1"}, heightU: 52, depthM: 1, widthM: 0.6}
+	a := device{key: "server", rack: "R1", start: 2, height: 1}
+	b := device{key: "switch", rack: "R1", start: 42, height: 1}
+	p := c.KickoffPlanningPolicy{}
+	lo, hi, basis := cableRouteRange(a, b, r, r, nil, nil, p)
+	if basis == "unknown" || lo < 1.7 || hi < 4.3 {
+		t.Fatalf("U/geometry not included: %g–%g %s", lo, hi, basis)
+	}
+	near := b
+	near.start = 3
+	_, nearHi, _ := cableRouteRange(a, near, r, r, nil, nil, p)
+	if nearHi >= hi {
+		t.Fatal("changing U placement did not change spatial estimate")
+	}
+	pairs := []pair{{a: "server", b: "switch", pa: "eth1", pb: "eth1", ap: port, bp: port, plane: "oob", technology: "ethernet"}}
+	ds := []device{a, b}
+	catalog := []cm.CmdbModelRevision{mk(2), mk(5)}
+	records, bom, _, _, _, _ := planCables(ds, []*rack{r}, pairs, catalog, c.KickoffInteractiveInput{}, p, "balanced")
+	if len(bom) != 1 || value(bom[0].LengthM) != 5 || value(bom[0].Quantity) != 1 {
+		t.Fatal("spatial bound did not select the fitting catalog SKU", bom)
+	}
+	for _, v := range records {
+		if v.Kind == "connection" && v.Item != nil && v.Item.Attributes.Engineering != nil {
+			if _, exists := (*v.Item.Attributes.Engineering)["cable.length"]; exists {
+				t.Fatal("nominal SKU length copied into actual instance length")
+			}
+		}
+	}
+	// Unknown route retains all specification options and the complete demand count.
+	ds[1].rack = "R2"
+	r2 := &rack{input: c.KickoffInteractiveRackResource{ResourceKey: "R2"}, heightU: 52, depthM: 1, widthM: 0.6}
+	_, bom, _, total, _, _ := planCables(ds, []*rack{r, r2}, pairs, catalog, c.KickoffInteractiveInput{}, p, "balanced")
+	if len(bom) != 1 || bom[0].ModelRevisionId != nil || value(bom[0].Quantity) != 1 || len(value(bom[0].CableCandidates)) != 2 || total != nil {
+		t.Fatal("unknown path lost demand or silently chose shortest SKU", bom)
+	}
+}

@@ -4,6 +4,170 @@
  */
 
 export interface paths {
+    "/kickoff/interactive/resources/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 预览批量机房布局 / Preview room layout
+         * @description Resolve exact published rack geometry and derive a room planning preview from row-level inputs. Existing resources retain their identities, occupancy and power. No plan, CMDB asset or installed coordinate is written by this operation.
+         */
+        post: operations["kickoffPreviewRoomLayout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/plans/{planId}/generations/{generationId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 导出四类规划工作表 / Export planning workbook
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        get: operations["kickoffExportPlanning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/plans/{planId}/generations/{generationId}/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 确认方案候选 / Stage selected solution
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        post: operations["kickoffSelectPlanningSolution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/plans/{planId}/generations/{generationId}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 分页方案明细 / Paged planning records
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        get: operations["kickoffPlanningRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/plans/{planId}/generations/{generationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 规划进度与方案 / Planning progress and solutions
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        get: operations["kickoffGetPlanningRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/plans/{planId}/generations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 规划任务历史 / Planning run history
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        get: operations["kickoffListPlanningRuns"];
+        put?: never;
+        /**
+         * 后台生成规划 / Generate planning
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        post: operations["kickoffGeneratePlanning"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/resources/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 应用列映射 / Apply column mappings
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        post: operations["kickoffMapPlanningResources"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 导入现场资料 / Upload project resources
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        post: operations["kickoffUploadPlanningResources"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/interactive/patterns": {
         parameters: {
             query?: never;
@@ -31,7 +195,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * 规划草稿 / Planning drafts
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        get: operations["kickoffListInteractivePlans"];
         put?: never;
         /**
          * 保存不可变工程输入快照 / Save immutable engineering input
@@ -56,7 +224,11 @@ export interface paths {
          * @description 查询工程输入及候选建议 / Read engineering input and proposal
          */
         get: operations["kickoffGetInteractivePlan"];
-        put?: never;
+        /**
+         * 保存工程输入版本 / Save input version
+         * @description 交互式规划草稿/计算，复用项目授权和固定版本；不写CMDB事实。 / Project-scoped versioned planning; no CMDB fact mutation.
+         */
+        put: operations["kickoffUpdateInteractivePlan"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5511,29 +5683,140 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        KickoffEngineeringReference: {
-            reference_id: string;
-            version: string;
-            platforms: string[];
-            form_factor: string;
-            source_urls: string[];
-            pattern_ids: string[];
-            scalable_unit_kind: string;
-            scalable_unit_size: number;
-        };
-        KickoffEngineeringPattern: {
-            pattern_id: string;
-            version: string;
-            network_plane: string;
-            technologies: string[];
+        KickoffRoomLayoutSpecification: {
+            /** Format: uuid */
+            layout_id: string;
+            site?: string;
+            room: string;
+            /**
+             * Format: uuid
+             * @description Default rack model for newly planned resources or missing bindings only. Never overwrites an existing binding.
+             */
+            model_revision_id?: string;
+            row_counts: number[];
+            row_names?: string[];
+            rack_prefix?: string;
+            alternating: boolean;
             /** @enum {string} */
-            rule: "rail_leaf_spine" | "dual_plane" | "fanout" | "internal_domain";
-            required_capabilities: string[];
+            first_row_facing: "positive_y" | "negative_y";
+            row_facings?: ("positive_y" | "negative_y")[];
+            /** @description Clear side gap, excluding cabinet width. Absent is unknown, zero is touching. */
+            rack_gap_m?: number;
+            /** @description Net face-to-face clear width, excluding cabinet depths. */
+            cold_aisle_m?: number;
+            /** @description Net rear-to-rear clear width, excluding cabinet depths. */
+            hot_aisle_m?: number;
+            service_aisle_m?: number;
+            room_width_m?: number;
+            room_depth_m?: number;
+            offset_x_m?: number;
+            offset_y_m?: number;
+            /** @enum {string} */
+            routing_kind?: "overhead" | "underfloor" | "side" | "unknown";
+            /** @description Height above floor for overhead, depth below floor for underfloor. Not a cable length. */
+            routing_offset_m?: number;
+            /** @enum {string} */
+            cross_row_at?: "row_start" | "row_end" | "custom" | "unknown";
         };
-        KickoffEngineeringCatalog: {
-            version: string;
-            references: components["schemas"]["KickoffEngineeringReference"][];
-            patterns: components["schemas"]["KickoffEngineeringPattern"][];
+        KickoffPlanningInterval: {
+            start: number;
+            height: number;
+            /** @enum {string} */
+            face?: "front" | "rear" | "both";
+        };
+        KickoffPlanningFeed: {
+            feed_key: string;
+            capacity_w: number;
+            existing_load_w: number | null;
+            reserved_w: number | null;
+            failure_domain?: string;
+        };
+        KickoffPlanningPDU: {
+            resource_key: string;
+            feed_key: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            available_outlets?: number;
+            existing_load_w?: number;
+        };
+        KickoffInteractiveRackResource: {
+            resource_key: string;
+            /** Format: uuid */
+            rack_ci_id?: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            room?: string;
+            row?: string;
+            available_u: {
+                start: number;
+                height: number;
+            }[];
+            available_power_w?: number;
+            site?: string;
+            row_order?: number;
+            /**
+             * @description Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
+             * @enum {string}
+             */
+            cable_exit?: "top" | "bottom";
+            path_node?: string;
+            occupied_u?: components["schemas"]["KickoffPlanningInterval"][];
+            reserved_u?: components["schemas"]["KickoffPlanningInterval"][];
+            feeds?: components["schemas"]["KickoffPlanningFeed"][];
+            pdus?: components["schemas"]["KickoffPlanningPDU"][];
+            existing_load_w?: number;
+            reserved_power_w?: number;
+            allow_high_power?: boolean;
+            failure_domain?: string;
+        };
+        KickoffRoomLayoutRequest: {
+            specification: components["schemas"]["KickoffRoomLayoutSpecification"];
+            /** @description Existing resources explicitly selected for layout planning, in their supplied order. If omitted or empty, create new empty planned rack drafts from row_counts. */
+            resources?: components["schemas"]["KickoffInteractiveRackResource"][];
+        };
+        KickoffRoomLayoutRack: {
+            resource_key: string;
+            row_index: number;
+            slot_index: number;
+            /** @enum {string} */
+            facing: "positive_y" | "negative_y";
+            x_m?: number;
+            y_m?: number;
+            width_m?: number;
+            depth_m?: number;
+            height_u?: number;
+            /** Format: uuid */
+            model_revision_id?: string;
+        };
+        KickoffRoomLayoutAisle: {
+            row_a: number;
+            row_b: number;
+            /** @enum {string} */
+            kind: "cold" | "hot" | "service";
+            clearance_m?: number;
+            y_m?: number;
+        };
+        KickoffPlanningIssue: {
+            code: string;
+            subject: string;
+            message: string;
+            /** @enum {string} */
+            severity: "error" | "warning" | "info";
+            count: number;
+            /** @enum {string} */
+            scope: "input" | "model" | "placement" | "power" | "network" | "cable" | "contract";
+        };
+        KickoffRoomLayoutPreview: {
+            specification: components["schemas"]["KickoffRoomLayoutSpecification"];
+            resources: components["schemas"]["KickoffInteractiveRackResource"][];
+            racks: components["schemas"]["KickoffRoomLayoutRack"][];
+            aisles: components["schemas"]["KickoffRoomLayoutAisle"][];
+            geometry_complete: boolean;
+            extent_width_m?: number;
+            extent_depth_m?: number;
+            /** @enum {string} */
+            room_fit: "fits" | "exceeds" | "unknown";
+            issues: components["schemas"]["KickoffPlanningIssue"][];
         };
         /**
          * @example {
@@ -5551,6 +5834,38 @@ export interface components {
             };
             request_id: string;
         };
+        KickoffPlanningSelect: {
+            solution_key: string;
+            expected_input_version: number;
+        };
+        KickoffPlanningMetric: {
+            rack_key: string;
+            device_count: number;
+            used_u: number;
+            planning_power_w: number | null;
+            power_basis: string;
+            feed_loads: {
+                [key: string]: number;
+            };
+            power_coverage: string;
+        };
+        KickoffPlanningSolution: {
+            solution_key: string;
+            title: string;
+            rack_count: number;
+            device_count: number;
+            unplaced_count: number;
+            connection_count: number;
+            cable_count: number;
+            procurement_length_m: number | null;
+            slack_m: number | null;
+            sku_count: number;
+            cross_row_count: number;
+            objective: number[];
+            racks: components["schemas"]["KickoffPlanningMetric"][];
+            issues: components["schemas"]["KickoffPlanningIssue"][];
+            algorithm_version: string;
+        };
         KickoffInteractiveDeviceGroup: {
             group_key: string;
             asset_type: string;
@@ -5559,36 +5874,17 @@ export interface components {
             model_revision_id?: string;
             quantity: number;
             purpose: string;
-        };
-        KickoffInteractiveRackResource: {
-            resource_key: string;
-            /** Format: uuid */
-            rack_ci_id?: string;
-            /** Format: uuid */
-            model_revision_id?: string;
-            room?: string;
-            row?: string;
-            available_u: {
-                start: number;
-                height: number;
-            }[];
-            available_power_w?: number;
-        };
-        KickoffInteractiveInput: {
-            display_name: string;
-            equipment_profiles: ("h100" | "h200" | "b200" | "b300" | "gb200" | "gb300")[];
-            device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];
-            resources: components["schemas"]["KickoffInteractiveRackResource"][];
-            constraints: string[];
+            role?: string;
+            fixed_rack?: string;
+            fixed_row?: string;
+            same_rack?: boolean;
+            separate_racks?: boolean;
             /** @enum {string} */
-            network_technology: "recommend" | "ethernet" | "roce" | "infiniband";
-            objectives: string[];
-        };
-        KickoffScope: {
-            /** Format: uuid */
-            project_id: string;
-            /** Format: uuid */
-            deployment_id: string | null;
+            mounting_face?: "front" | "rear" | "both";
+            fixed_u_start?: number;
+            network_group?: string;
+            /** @enum {string} */
+            procurement?: "existing" | "purchase";
         };
         KickoffEngineeringProposal: {
             /** @description 混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms. */
@@ -5600,32 +5896,55 @@ export interface components {
             assumptions: string[];
             warnings: string[];
             knowledge_evidence_refs: string[];
+            /** @description 从当前授权目录选择的候选交换机，不是新增事实。 / Switch choices from the supplied authorized catalog. */
+            switch_models?: {
+                /** @enum {string} */
+                network_plane: "compute" | "oob" | "storage";
+                /** @enum {string} */
+                role: "leaf" | "spine" | "oob_switch" | "storage_switch";
+                /** Format: uuid */
+                model_revision_id: string;
+            }[];
         };
-        KickoffInteractivePlan: {
+        KickoffPlanningRun: {
+            /** Format: uuid */
+            generation_id: string;
             /** Format: uuid */
             plan_id: string;
-            /** Format: uuid */
-            import_id: string;
-            /** Format: uuid */
-            source_document_id: string;
-            scope: components["schemas"]["KickoffScope"];
-            input: components["schemas"]["KickoffInteractiveInput"];
-            input_hash: string;
-            /** Format: uuid */
-            knowledge_pack_revision: string | null;
+            input_version: number;
             proposal_revision: number;
-            proposal: components["schemas"]["KickoffEngineeringProposal"] | null;
+            /** @enum {string} */
+            state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+            stage: string;
+            error: string | null;
+            solutions: components["schemas"]["KickoffPlanningSolution"][];
+            metrics: {
+                [key: string]: number;
+            };
             /** Format: date-time */
             created_at: string;
+            staged_solution: string | null;
+            staged_count: number;
+            record_count: number;
+            /** @enum {string|null} */
+            staging_state: "queued" | "running" | "succeeded" | "failed" | null;
+            stage_error: string | null;
+            matched_groups?: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+            proposal?: components["schemas"]["KickoffEngineeringProposal"] | null;
+            /** Format: uuid */
+            staging_import_id?: string | null;
         };
-        KickoffInteractiveProposalRequest: {
-            /** @description 混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms. */
-            reference_ids?: string[];
-            expected_revision: number;
-            /** @enum {string} */
-            mode: "ai" | "manual";
-            reference_id?: string;
-            pattern_ids?: string[];
+        KickoffPlanningCableCandidate: {
+            /** Format: uuid */
+            model_revision_id: string;
+            label: string;
+            /** @description Manufacturer catalog length, never a measured installed cable length. */
+            nominal_length_m?: number;
+            medium?: string;
+            connector_a?: string;
+            connector_b?: string;
+            /** Format: int64 */
+            aggregate_speed_bps?: number;
         };
         KickoffInteractiveItem: {
             item_key: string;
@@ -5667,6 +5986,220 @@ export interface components {
                 u_height?: number;
                 supported_speed_bps?: number[];
             };
+        };
+        KickoffPlanningRecord: {
+            record_key: string;
+            /** @enum {string} */
+            kind: "resource" | "demand" | "port" | "device" | "placement" | "connection" | "bom" | "issue";
+            label: string;
+            group_key?: string;
+            rack_key?: string;
+            u_start?: number;
+            u_height?: number;
+            mounting_face?: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            endpoint_a?: string;
+            endpoint_b?: string;
+            plane?: string;
+            technology?: string;
+            quantity?: number;
+            length_min_m?: number;
+            length_max_m?: number;
+            /** @description Selected catalog SKU nominal length; not a measured installation length. */
+            length_m?: number;
+            length_basis?: string;
+            status: string;
+            message?: string;
+            asset_type?: string;
+            device_role?: string;
+            model_label?: string;
+            purpose?: string;
+            placed_quantity?: number;
+            unplaced_quantity?: number;
+            planning_power_w?: number;
+            power_basis?: string;
+            resource?: components["schemas"]["KickoffInteractiveRackResource"];
+            rack_capacity_u?: number;
+            compatibility_key?: string;
+            cable_candidates?: components["schemas"]["KickoffPlanningCableCandidate"][];
+            /** @enum {string} */
+            quantity_basis?: "catalog_sku" | "connection_requirement";
+            connector_a?: string;
+            connector_b?: string;
+            /** Format: int64 */
+            target_speed_bps?: number;
+            medium?: string;
+            item?: components["schemas"]["KickoffInteractiveItem"];
+        };
+        KickoffPlanningRecordList: {
+            items: components["schemas"]["KickoffPlanningRecord"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffPlanningRunList: {
+            items: components["schemas"]["KickoffPlanningRun"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffPlanningGenerate: {
+            expected_input_version: number;
+            expected_proposal_revision: number;
+            /** @enum {string} */
+            mode: "ai" | "manual" | "existing";
+            reference_id?: string;
+            reference_ids?: string[];
+            pattern_ids?: string[];
+            /** @enum {string} */
+            recalculate?: "all" | "cables";
+        };
+        KickoffPlanningColumnMap: {
+            sheet: string;
+            /** @enum {string} */
+            dataset: "racks" | "devices" | "feeds" | "paths" | "pdus" | "occupancy" | "rooms";
+            columns: {
+                [key: string]: string;
+            };
+        };
+        KickoffPlanningMapRequest: {
+            /** Format: uuid */
+            source_document_id: string;
+            mappings: components["schemas"]["KickoffPlanningColumnMap"][];
+        };
+        KickoffPlanningPath: {
+            segment_key: string;
+            from_node: string;
+            to_node: string;
+            length_m: number;
+            media?: string[];
+            kind?: string;
+        };
+        KickoffPlanningMapped: {
+            resources: components["schemas"]["KickoffInteractiveRackResource"][];
+            device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+            path_segments: components["schemas"]["KickoffPlanningPath"][];
+            room_layouts?: components["schemas"]["KickoffRoomLayoutSpecification"][];
+            issues: components["schemas"]["KickoffPlanningIssue"][];
+            /** Format: uuid */
+            source_document_id: string;
+        };
+        KickoffPlanningSheet: {
+            sheet: string;
+            headers: string[];
+            row_count: number;
+            sample: string[][];
+        };
+        KickoffPlanningUpload: {
+            /** Format: uuid */
+            source_document_id: string;
+            filename: string;
+            sheets: components["schemas"]["KickoffPlanningSheet"][];
+        };
+        KickoffEngineeringReference: {
+            reference_id: string;
+            version: string;
+            platforms: string[];
+            form_factor: string;
+            source_urls: string[];
+            pattern_ids: string[];
+            scalable_unit_kind: string;
+            scalable_unit_size: number;
+        };
+        KickoffEngineeringPattern: {
+            pattern_id: string;
+            version: string;
+            network_plane: string;
+            technologies: string[];
+            /** @enum {string} */
+            rule: "rail_leaf_spine" | "dual_plane" | "fanout" | "internal_domain";
+            required_capabilities: string[];
+        };
+        KickoffEngineeringCatalog: {
+            version: string;
+            references: components["schemas"]["KickoffEngineeringReference"][];
+            patterns: components["schemas"]["KickoffEngineeringPattern"][];
+        };
+        KickoffScope: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id: string | null;
+        };
+        KickoffPlanningPolicy: {
+            /** @enum {string} */
+            power_basis: "typical" | "maximum" | "design";
+            design_power_factor?: number;
+            require_n_minus_one: boolean;
+            service_slack_m: number;
+            maximum_extra_slack_m: number;
+            reserve_u: number;
+            internal_length_min_m?: number;
+            internal_length_max_m?: number;
+            room_spacing_m?: number;
+        };
+        KickoffInteractiveInput: {
+            display_name: string;
+            equipment_profiles: ("h100" | "h200" | "b200" | "b300" | "gb200" | "gb300")[];
+            device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+            resources: components["schemas"]["KickoffInteractiveRackResource"][];
+            constraints: string[];
+            /** @enum {string} */
+            network_technology: "recommend" | "ethernet" | "roce" | "infiniband";
+            objectives: string[];
+            /** @description Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length. */
+            cable_choices?: {
+                compatibility_key: string;
+                /** Format: uuid */
+                model_revision_id: string;
+            }[];
+            /** @description Versioned project planning layouts. Model dimensions are resolved from exact catalog revisions; these are not installed coordinates or CMDB facts. */
+            room_layouts?: components["schemas"]["KickoffRoomLayoutSpecification"][];
+            path_segments?: components["schemas"]["KickoffPlanningPath"][];
+            policy?: components["schemas"]["KickoffPlanningPolicy"];
+            resource_source_ids?: string[];
+            /** @enum {string} */
+            workload?: "training" | "inference" | "mixed";
+            include_oob?: boolean;
+            include_storage?: boolean;
+            customer_uplink?: boolean;
+        };
+        KickoffInteractivePlan: {
+            /** Format: uuid */
+            plan_id: string;
+            /** Format: uuid */
+            import_id: string;
+            /** Format: uuid */
+            source_document_id: string;
+            scope: components["schemas"]["KickoffScope"];
+            input: components["schemas"]["KickoffInteractiveInput"];
+            input_hash: string;
+            /** Format: uuid */
+            knowledge_pack_revision: string | null;
+            proposal_revision: number;
+            proposal: components["schemas"]["KickoffEngineeringProposal"] | null;
+            /** Format: date-time */
+            created_at: string;
+            input_version?: number;
+            /** Format: uuid */
+            latest_generation_id?: string | null;
+        };
+        KickoffInteractivePlanList: {
+            items: components["schemas"]["KickoffInteractivePlan"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffInteractivePlanUpdate: {
+            expected_input_version: number;
+            input: components["schemas"]["KickoffInteractiveInput"];
+        };
+        KickoffInteractiveProposalRequest: {
+            /** @description 混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms. */
+            reference_ids?: string[];
+            expected_revision: number;
+            /** @enum {string} */
+            mode: "ai" | "manual";
+            reference_id?: string;
+            pattern_ids?: string[];
         };
         KickoffInteractiveStage: {
             expected_proposal_revision: number;
@@ -11782,6 +12315,327 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    kickoffPreviewRoomLayout: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffRoomLayoutRequest"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffRoomLayoutPreview"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffExportPlanning: {
+        parameters: {
+            query?: {
+                solution?: string;
+            };
+            header: {
+                "X-Project-ID": string;
+            };
+            path: {
+                planId: string;
+                generationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffSelectPlanningSolution: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                planId: string;
+                generationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffPlanningSelect"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningRun"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffPlanningRecords: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                solution?: string;
+                kind?: string;
+                group?: string;
+            };
+            header: {
+                "X-Project-ID": string;
+            };
+            path: {
+                planId: string;
+                generationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningRecordList"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetPlanningRun: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+            };
+            path: {
+                planId: string;
+                generationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningRun"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffListPlanningRuns: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Project-ID": string;
+            };
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningRunList"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGeneratePlanning: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffPlanningGenerate"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningRun"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffMapPlanningResources: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffPlanningMapRequest"];
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningMapped"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffUploadPlanningResources: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 成功 / Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningUpload"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
     kickoffEngineeringPatterns: {
         parameters: {
             query?: never;
@@ -11811,13 +12665,43 @@ export interface operations {
             503: components["responses"]["Error"];
         };
     };
+    kickoffListInteractivePlans: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Project-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffInteractivePlanList"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
     kickoffCreateInteractivePlan: {
         parameters: {
             query?: never;
             header: {
                 "X-Project-ID": string;
-                "X-CSRF-Token": string;
-                "Idempotency-Key": string;
             };
             path?: never;
             cookie?: never;
@@ -11858,6 +12742,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffInteractivePlan"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffUpdateInteractivePlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffInteractivePlanUpdate"];
+            };
+        };
         responses: {
             /** @description 成功 / Success */
             200: {

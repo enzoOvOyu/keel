@@ -592,6 +592,9 @@ func adoptableCandidate(v reviewCandidate) bool {
 	if v.State == "suggested" || v.State == "accepted" {
 		return true
 	}
+	if planningDependency(v) {
+		return true
+	}
 	if textField(v.Content, "entity_type") != "physical_connection" || v.Issue != "CONNECTION_ENDPOINTS_REQUIRED" || len(candidateEvidence(v)) == 0 {
 		return false
 	}
@@ -602,6 +605,32 @@ func adoptableCandidate(v reviewCandidate) bool {
 	}
 	for _, rule := range v.Rules {
 		if rule["rule_id"] != "CONNECTION_ENDPOINTS_REQUIRED" {
+			return false
+		}
+	}
+	return true
+}
+
+// These are deterministic staged intents waiting for an earlier write wave,
+// not unresolved source identities. A real ambiguity or extra rule still stays for review.
+func planningDependency(v reviewCandidate) bool {
+	if v.Generation == nil || len(candidateEvidence(v)) == 0 || v.State != "needs_input" {
+		return false
+	}
+	a := attributes(v)
+	kind := textField(v.Content, "entity_type")
+	expected := ""
+	if (kind == "port" || kind == "interface") && textField(a, "display_name") != "" && textField(a, "port_name") != "" {
+		expected = "ENDPOINT_OWNER_REQUIRED"
+	}
+	if kind == "rack_placement" && textField(a, "display_name") != "" && (textField(a, "rack_name") != "" || idField(a, "rack_id") != nil) && a["u_start"] != nil && a["u_height"] != nil {
+		expected = "PLACEMENT_IDENTITIES_REQUIRED"
+	}
+	if expected == "" || v.Issue != expected {
+		return false
+	}
+	for _, rule := range v.Rules {
+		if rule["rule_id"] != expected {
 			return false
 		}
 	}

@@ -769,9 +769,9 @@ type CmdbRackPlacementPeriod struct {
 	UStart                pgtype.Numeric
 	UHeight               pgtype.Numeric
 	MountingFace          string
-	RackModelRevisionID   uuid.UUID
+	RackModelRevisionID   pgtype.UUID
 	AssetModelRevisionID  pgtype.UUID
-	RackHeightU           int32
+	RackHeightU           pgtype.Int4
 	HeightExceptionReason pgtype.Text
 	ValidFrom             pgtype.Timestamptz
 	ValidTo               pgtype.Timestamptz
@@ -862,6 +862,73 @@ type CmdbTerminationPoint struct {
 	EndpointKind     string
 	ParentRelationID uuid.UUID
 	IbPortGuid       pgtype.Text
+}
+
+type FlowsBinding struct {
+	ProjectID       uuid.UUID
+	TaskKey         string
+	Namespace       string
+	FlowID          string
+	FlowRevision    int32
+	BindingRevision int64
+	UpdatedAt       pgtype.Timestamptz
+}
+
+type FlowsExecution struct {
+	KeelExecutionID   uuid.UUID
+	ProjectID         uuid.UUID
+	DeploymentID      pgtype.UUID
+	InitiatedBy       uuid.UUID
+	TaskKey           string
+	Namespace         string
+	FlowID            string
+	FlowRevision      int32
+	BindingRevision   int64
+	IdempotencyKey    string
+	RequestHash       string
+	Request           []byte
+	KestraExecutionID pgtype.Text
+	Status            string
+	NativeState       string
+	BusinessStatus    string
+	Outputs           []byte
+	ResultValid       pgtype.Bool
+	Error             pgtype.Text
+	CreatedAt         pgtype.Timestamptz
+	StartedAt         pgtype.Timestamptz
+	EndedAt           pgtype.Timestamptz
+	LastSyncedAt      pgtype.Timestamptz
+}
+
+type FlowsFileProvenance struct {
+	ProjectID uuid.UUID
+	Path      string
+	Revision  int32
+	Sha256    string
+	SizeBytes int64
+	Source    string
+	CreatedBy uuid.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type FlowsJobDefinition struct {
+	TaskKey    string
+	Domain     string
+	Definition []byte
+}
+
+type FlowsWorkbenchCommand struct {
+	RequestID         uuid.UUID
+	ProjectID         uuid.UUID
+	InitiatedBy       uuid.UUID
+	IdempotencyKey    string
+	RequestHash       string
+	FlowID            string
+	FlowRevision      int32
+	KestraExecutionID pgtype.Text
+	DispatchState     string
+	Error             pgtype.Text
+	CreatedAt         pgtype.Timestamptz
 }
 
 type IamAiPolicy struct {
@@ -1007,30 +1074,34 @@ type IntegrationOutboxEvent struct {
 }
 
 type KickoffCandidate struct {
-	CandidateID      uuid.UUID
-	ImportID         uuid.UUID
-	SourceDocumentID uuid.UUID
-	ChunkID          uuid.UUID
-	Revision         int64
-	ReviewState      string
-	ChangeKind       string
-	Content          []byte
-	Risk             string
-	RuleResults      []byte
-	IssueType        string
-	CreatedAt        pgtype.Timestamptz
-	TargetCiID       pgtype.UUID
-	TargetRevision   pgtype.Int8
-	ModelRevisionID  pgtype.UUID
-	PlanningKey      pgtype.Text
-	Resolution       []byte
-	DomainPlan       []byte
-	IdentityPlan     []byte
-	Diff             []byte
-	Choices          []byte
-	DecisionID       pgtype.UUID
-	CommittedAt      pgtype.Timestamptz
-	ResultCiID       pgtype.UUID
+	CandidateID            uuid.UUID
+	ImportID               uuid.UUID
+	SourceDocumentID       uuid.UUID
+	ChunkID                uuid.UUID
+	Revision               int64
+	ReviewState            string
+	ChangeKind             string
+	Content                []byte
+	Risk                   string
+	RuleResults            []byte
+	IssueType              string
+	CreatedAt              pgtype.Timestamptz
+	TargetCiID             pgtype.UUID
+	TargetRevision         pgtype.Int8
+	ModelRevisionID        pgtype.UUID
+	PlanningKey            pgtype.Text
+	Resolution             []byte
+	DomainPlan             []byte
+	IdentityPlan           []byte
+	Diff                   []byte
+	Choices                []byte
+	DecisionID             pgtype.UUID
+	CommittedAt            pgtype.Timestamptz
+	ResultCiID             pgtype.UUID
+	SemanticSuggestion     []byte
+	ModelEnrichment        []byte
+	MaterializationVersion int32
+	PlanningGenerationID   pgtype.UUID
 }
 
 type KickoffChangeSet struct {
@@ -1075,6 +1146,27 @@ type KickoffCommandReceipt struct {
 	Response       []byte
 }
 
+type KickoffConsumerReceipt struct {
+	ReceiptID      uuid.UUID
+	ReleaseID      uuid.UUID
+	ConsumerModule string
+	IdempotencyKey string
+	Payload        []byte
+	CreatedAt      pgtype.Timestamptz
+}
+
+type KickoffEngineeringCheckpoint struct {
+	ImportID                uuid.UUID
+	NormalizationGeneration int64
+	SkillVersion            string
+	Step                    string
+	SubjectID               uuid.UUID
+	WorkerJobID             uuid.UUID
+	State                   string
+	Result                  []byte
+	UpdatedAt               pgtype.Timestamptz
+}
+
 type KickoffEvidence struct {
 	EvidenceID                uuid.UUID
 	ImportID                  uuid.UUID
@@ -1115,6 +1207,28 @@ type KickoffImportJob struct {
 	SourceFingerprint       pgtype.Text
 	ReprocessOfImportID     pgtype.UUID
 	ReviewRevision          int64
+	ResolvedGeneration      int64
+	EquipmentProfiles       []string
+	OriginMode              string
+}
+
+type KickoffInteractivePlan struct {
+	PlanID           uuid.UUID
+	SourceDocumentID uuid.UUID
+	Input            []byte
+	InputHash        string
+	Proposal         []byte
+	ProposalRevision int64
+	CreatedAt        pgtype.Timestamptz
+	InputVersion     int64
+}
+
+type KickoffInteractiveProposalVersion struct {
+	PlanID    uuid.UUID
+	Revision  int64
+	Proposal  []byte
+	Metadata  []byte
+	CreatedAt pgtype.Timestamptz
 }
 
 type KickoffJob struct {
@@ -1154,6 +1268,91 @@ type KickoffMappingRevision struct {
 	Fields            []byte
 	Reason            string
 	CreatedAt         pgtype.Timestamptz
+	SourceRegion      []byte
+}
+
+type KickoffParsedArtifact struct {
+	ChunkID        uuid.UUID
+	ObjectKey      string
+	Sha256         string
+	ByteSize       int64
+	ParserRevision string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type KickoffPlanningInputVersion struct {
+	PlanID           uuid.UUID
+	Version          int64
+	SourceDocumentID uuid.UUID
+	Input            []byte
+	InputHash        string
+	CreatedAt        pgtype.Timestamptz
+}
+
+type KickoffPlanningRecord struct {
+	GenerationID uuid.UUID
+	SolutionKey  string
+	RecordKey    string
+	Kind         string
+	GroupKey     string
+	Record       []byte
+}
+
+type KickoffPlanningResourceFile struct {
+	SourceDocumentID uuid.UUID
+	ParsedObjectKey  string
+	Summary          []byte
+}
+
+type KickoffPlanningRun struct {
+	GenerationID     uuid.UUID
+	PlanID           uuid.UUID
+	InputVersion     int64
+	ProposalRevision int64
+	WorkerJobID      uuid.UUID
+	State            string
+	Stage            string
+	Request          []byte
+	MatchedInput     []byte
+	Proposal         []byte
+	SourceDocumentID pgtype.UUID
+	Solutions        []byte
+	Metrics          []byte
+	Error            pgtype.Text
+	StagedSolution   pgtype.Text
+	StagedCount      int64
+	RecordCount      int64
+	StagingState     pgtype.Text
+	StageError       pgtype.Text
+	StageJobID       pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+	StagingImportID  pgtype.UUID
+}
+
+type KickoffPreparationTask struct {
+	TaskID             uuid.UUID
+	WorkerJobID        uuid.UUID
+	TenantID           uuid.UUID
+	ProjectID          uuid.UUID
+	DeploymentID       pgtype.UUID
+	ActorID            uuid.UUID
+	Stage              string
+	ViewScope          []string
+	AssetIds           []uuid.UUID
+	Processed          int32
+	ScenarioRevisionID pgtype.UUID
+	CmdbRevisionID     pgtype.UUID
+	ReadinessID        pgtype.UUID
+	Failure            []byte
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+}
+
+type KickoffProjectMode struct {
+	ProjectID  uuid.UUID
+	Mode       string
+	SelectedBy uuid.UUID
+	SelectedAt pgtype.Timestamptz
 }
 
 type KickoffReviewDecision struct {
@@ -1169,15 +1368,98 @@ type KickoffReviewDecision struct {
 	CreatedAt         pgtype.Timestamptz
 }
 
+type KickoffReviewTask struct {
+	TaskID         uuid.UUID
+	ImportID       uuid.UUID
+	ActorID        uuid.UUID
+	WorkerJobID    uuid.UUID
+	State          string
+	Action         pgtype.Text
+	Reason         string
+	Total          int32
+	Prepared       int32
+	Processed      int32
+	Accepted       int32
+	Skipped        int32
+	Ready          int32
+	ModelMatched   int32
+	ModelUnmatched int32
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+	FrozenAt       pgtype.Timestamptz
+	FrozenBy       pgtype.UUID
+	InferenceCount int32
+}
+
+type KickoffReviewTaskItem struct {
+	TaskID            uuid.UUID
+	CandidateID       uuid.UUID
+	CandidateRevision int64
+	State             string
+	Snapshot          []byte
+}
+
+type KickoffScenarioRelease struct {
+	ReleaseID          uuid.UUID
+	TenantID           uuid.UUID
+	ProjectID          uuid.UUID
+	DeploymentID       pgtype.UUID
+	ScenarioKey        string
+	ScenarioRevisionID uuid.UUID
+	ReadinessID        uuid.UUID
+	CmdbRevisionID     uuid.UUID
+	Payload            []byte
+	CreatedAt          pgtype.Timestamptz
+}
+
+type KickoffScenarioTopology struct {
+	ScenarioID         uuid.UUID
+	TenantID           uuid.UUID
+	ProjectID          uuid.UUID
+	DeploymentID       pgtype.UUID
+	Revision           int64
+	ScenarioRevisionID uuid.UUID
+	AssetIds           []uuid.UUID
+	ViewScope          []string
+	State              string
+	CmdbRevisionID     pgtype.UUID
+	ReadinessID        pgtype.UUID
+	UpdatedAt          pgtype.Timestamptz
+}
+
+type KickoffScenarioTopologyCheck struct {
+	ReadinessID        uuid.UUID
+	ScenarioID         uuid.UUID
+	ScenarioRevisionID uuid.UUID
+	CmdbRevisionID     uuid.UUID
+	Payload            []byte
+	CreatedAt          pgtype.Timestamptz
+}
+
+type KickoffScenarioTopologyIssue struct {
+	ReadinessID uuid.UUID
+	ResultID    uuid.UUID
+	Payload     []byte
+}
+
+type KickoffScenarioTopologyVersion struct {
+	ScenarioRevisionID uuid.UUID
+	ScenarioID         uuid.UUID
+	AssetIds           []uuid.UUID
+	ViewScope          []string
+	CreatedAt          pgtype.Timestamptz
+}
+
 type KickoffSection struct {
-	SectionID        uuid.UUID
-	ImportID         uuid.UUID
-	SourceDocumentID uuid.UUID
-	Name             string
-	Intent           pgtype.Text
-	Headers          []byte
-	Metadata         []byte
-	RowCount         int32
+	SectionID         uuid.UUID
+	ImportID          uuid.UUID
+	SourceDocumentID  uuid.UUID
+	Name              string
+	Intent            pgtype.Text
+	Headers           []byte
+	Metadata          []byte
+	RowCount          int32
+	MappingSuggestion []byte
 }
 
 type KickoffSkillInvocation struct {
@@ -1196,6 +1478,7 @@ type KickoffSkillInvocation struct {
 	Attempts                int32
 	Envelope                []byte
 	CreatedAt               pgtype.Timestamptz
+	WorkerJobID             pgtype.UUID
 }
 
 type KickoffSourceDocument struct {
@@ -1214,6 +1497,7 @@ type KickoffSourceDocument struct {
 	Revision         int64
 	Failure          []byte
 	CreatedAt        pgtype.Timestamptz
+	SourceKind       string
 }
 
 type KickoffStageRun struct {
@@ -1282,7 +1566,7 @@ type PlatformAiTaskProfile struct {
 type PlatformAiUsage struct {
 	UsageID           uuid.UUID
 	TenantID          uuid.UUID
-	ImportID          uuid.UUID
+	ImportID          pgtype.UUID
 	ProviderID        pgtype.UUID
 	ModelID           pgtype.UUID
 	TaskProfile       string
@@ -1300,6 +1584,8 @@ type PlatformAiUsage struct {
 	PromptVersion     string
 	SkillVersion      string
 	KnowledgeRevision pgtype.Text
+	ProjectID         pgtype.UUID
+	OperationID       pgtype.UUID
 }
 
 type PlatformAuditEvent struct {

@@ -4078,6 +4078,51 @@ func (e KickoffEngineeringPlanRegionsKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffEngineeringProposalSwitchModelsNetworkPlane.
+const (
+	KickoffEngineeringProposalSwitchModelsNetworkPlaneCompute KickoffEngineeringProposalSwitchModelsNetworkPlane = "compute"
+	KickoffEngineeringProposalSwitchModelsNetworkPlaneOob     KickoffEngineeringProposalSwitchModelsNetworkPlane = "oob"
+	KickoffEngineeringProposalSwitchModelsNetworkPlaneStorage KickoffEngineeringProposalSwitchModelsNetworkPlane = "storage"
+)
+
+// Valid indicates whether the value is a known member of the KickoffEngineeringProposalSwitchModelsNetworkPlane enum.
+func (e KickoffEngineeringProposalSwitchModelsNetworkPlane) Valid() bool {
+	switch e {
+	case KickoffEngineeringProposalSwitchModelsNetworkPlaneCompute:
+		return true
+	case KickoffEngineeringProposalSwitchModelsNetworkPlaneOob:
+		return true
+	case KickoffEngineeringProposalSwitchModelsNetworkPlaneStorage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffEngineeringProposalSwitchModelsRole.
+const (
+	Leaf          KickoffEngineeringProposalSwitchModelsRole = "leaf"
+	OobSwitch     KickoffEngineeringProposalSwitchModelsRole = "oob_switch"
+	Spine         KickoffEngineeringProposalSwitchModelsRole = "spine"
+	StorageSwitch KickoffEngineeringProposalSwitchModelsRole = "storage_switch"
+)
+
+// Valid indicates whether the value is a known member of the KickoffEngineeringProposalSwitchModelsRole enum.
+func (e KickoffEngineeringProposalSwitchModelsRole) Valid() bool {
+	switch e {
+	case Leaf:
+		return true
+	case OobSwitch:
+		return true
+	case Spine:
+		return true
+	case StorageSwitch:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffFabricPreparationScenarioKey.
 const (
 	KickoffFabricPreparationScenarioKeyFabric KickoffFabricPreparationScenarioKey = "fabric"
@@ -4255,6 +4300,45 @@ func (e KickoffIntent) Valid() bool {
 	}
 }
 
+// Defines values for KickoffInteractiveDeviceGroupMountingFace.
+const (
+	KickoffInteractiveDeviceGroupMountingFaceBoth  KickoffInteractiveDeviceGroupMountingFace = "both"
+	KickoffInteractiveDeviceGroupMountingFaceFront KickoffInteractiveDeviceGroupMountingFace = "front"
+	KickoffInteractiveDeviceGroupMountingFaceRear  KickoffInteractiveDeviceGroupMountingFace = "rear"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveDeviceGroupMountingFace enum.
+func (e KickoffInteractiveDeviceGroupMountingFace) Valid() bool {
+	switch e {
+	case KickoffInteractiveDeviceGroupMountingFaceBoth:
+		return true
+	case KickoffInteractiveDeviceGroupMountingFaceFront:
+		return true
+	case KickoffInteractiveDeviceGroupMountingFaceRear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffInteractiveDeviceGroupProcurement.
+const (
+	KickoffInteractiveDeviceGroupProcurementExisting KickoffInteractiveDeviceGroupProcurement = "existing"
+	KickoffInteractiveDeviceGroupProcurementPurchase KickoffInteractiveDeviceGroupProcurement = "purchase"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveDeviceGroupProcurement enum.
+func (e KickoffInteractiveDeviceGroupProcurement) Valid() bool {
+	switch e {
+	case KickoffInteractiveDeviceGroupProcurementExisting:
+		return true
+	case KickoffInteractiveDeviceGroupProcurementPurchase:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffInteractiveInputEquipmentProfiles.
 const (
 	B200  KickoffInteractiveInputEquipmentProfiles = "b200"
@@ -4309,6 +4393,27 @@ func (e KickoffInteractiveInputNetworkTechnology) Valid() bool {
 	}
 }
 
+// Defines values for KickoffInteractiveInputWorkload.
+const (
+	Inference KickoffInteractiveInputWorkload = "inference"
+	Mixed     KickoffInteractiveInputWorkload = "mixed"
+	Training  KickoffInteractiveInputWorkload = "training"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveInputWorkload enum.
+func (e KickoffInteractiveInputWorkload) Valid() bool {
+	switch e {
+	case Inference:
+		return true
+	case Mixed:
+		return true
+	case Training:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffInteractiveItemEntityType.
 const (
 	KickoffInteractiveItemEntityTypeDevice             KickoffInteractiveItemEntityType = "device"
@@ -4348,6 +4453,24 @@ func (e KickoffInteractiveProposalRequestMode) Valid() bool {
 	case KickoffInteractiveProposalRequestModeAi:
 		return true
 	case KickoffInteractiveProposalRequestModeManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffInteractiveRackResourceCableExit.
+const (
+	Bottom KickoffInteractiveRackResourceCableExit = "bottom"
+	Top    KickoffInteractiveRackResourceCableExit = "top"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveRackResourceCableExit enum.
+func (e KickoffInteractiveRackResourceCableExit) Valid() bool {
+	switch e {
+	case Bottom:
+		return true
+	case Top:
 		return true
 	default:
 		return false
@@ -4522,6 +4645,282 @@ func (e KickoffNamingInferenceFieldPath) Valid() bool {
 	case UHeight:
 		return true
 	case UStart:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningColumnMapDataset.
+const (
+	KickoffPlanningColumnMapDatasetDevices   KickoffPlanningColumnMapDataset = "devices"
+	KickoffPlanningColumnMapDatasetFeeds     KickoffPlanningColumnMapDataset = "feeds"
+	KickoffPlanningColumnMapDatasetOccupancy KickoffPlanningColumnMapDataset = "occupancy"
+	KickoffPlanningColumnMapDatasetPaths     KickoffPlanningColumnMapDataset = "paths"
+	KickoffPlanningColumnMapDatasetPdus      KickoffPlanningColumnMapDataset = "pdus"
+	KickoffPlanningColumnMapDatasetRacks     KickoffPlanningColumnMapDataset = "racks"
+	KickoffPlanningColumnMapDatasetRooms     KickoffPlanningColumnMapDataset = "rooms"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningColumnMapDataset enum.
+func (e KickoffPlanningColumnMapDataset) Valid() bool {
+	switch e {
+	case KickoffPlanningColumnMapDatasetDevices:
+		return true
+	case KickoffPlanningColumnMapDatasetFeeds:
+		return true
+	case KickoffPlanningColumnMapDatasetOccupancy:
+		return true
+	case KickoffPlanningColumnMapDatasetPaths:
+		return true
+	case KickoffPlanningColumnMapDatasetPdus:
+		return true
+	case KickoffPlanningColumnMapDatasetRacks:
+		return true
+	case KickoffPlanningColumnMapDatasetRooms:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningGenerateMode.
+const (
+	KickoffPlanningGenerateModeAi       KickoffPlanningGenerateMode = "ai"
+	KickoffPlanningGenerateModeExisting KickoffPlanningGenerateMode = "existing"
+	KickoffPlanningGenerateModeManual   KickoffPlanningGenerateMode = "manual"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningGenerateMode enum.
+func (e KickoffPlanningGenerateMode) Valid() bool {
+	switch e {
+	case KickoffPlanningGenerateModeAi:
+		return true
+	case KickoffPlanningGenerateModeExisting:
+		return true
+	case KickoffPlanningGenerateModeManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningGenerateRecalculate.
+const (
+	KickoffPlanningGenerateRecalculateAll    KickoffPlanningGenerateRecalculate = "all"
+	KickoffPlanningGenerateRecalculateCables KickoffPlanningGenerateRecalculate = "cables"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningGenerateRecalculate enum.
+func (e KickoffPlanningGenerateRecalculate) Valid() bool {
+	switch e {
+	case KickoffPlanningGenerateRecalculateAll:
+		return true
+	case KickoffPlanningGenerateRecalculateCables:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningIntervalFace.
+const (
+	KickoffPlanningIntervalFaceBoth  KickoffPlanningIntervalFace = "both"
+	KickoffPlanningIntervalFaceFront KickoffPlanningIntervalFace = "front"
+	KickoffPlanningIntervalFaceRear  KickoffPlanningIntervalFace = "rear"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningIntervalFace enum.
+func (e KickoffPlanningIntervalFace) Valid() bool {
+	switch e {
+	case KickoffPlanningIntervalFaceBoth:
+		return true
+	case KickoffPlanningIntervalFaceFront:
+		return true
+	case KickoffPlanningIntervalFaceRear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningIssueScope.
+const (
+	KickoffPlanningIssueScopeCable     KickoffPlanningIssueScope = "cable"
+	KickoffPlanningIssueScopeContract  KickoffPlanningIssueScope = "contract"
+	KickoffPlanningIssueScopeInput     KickoffPlanningIssueScope = "input"
+	KickoffPlanningIssueScopeModel     KickoffPlanningIssueScope = "model"
+	KickoffPlanningIssueScopeNetwork   KickoffPlanningIssueScope = "network"
+	KickoffPlanningIssueScopePlacement KickoffPlanningIssueScope = "placement"
+	KickoffPlanningIssueScopePower     KickoffPlanningIssueScope = "power"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningIssueScope enum.
+func (e KickoffPlanningIssueScope) Valid() bool {
+	switch e {
+	case KickoffPlanningIssueScopeCable:
+		return true
+	case KickoffPlanningIssueScopeContract:
+		return true
+	case KickoffPlanningIssueScopeInput:
+		return true
+	case KickoffPlanningIssueScopeModel:
+		return true
+	case KickoffPlanningIssueScopeNetwork:
+		return true
+	case KickoffPlanningIssueScopePlacement:
+		return true
+	case KickoffPlanningIssueScopePower:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningIssueSeverity.
+const (
+	KickoffPlanningIssueSeverityError   KickoffPlanningIssueSeverity = "error"
+	KickoffPlanningIssueSeverityInfo    KickoffPlanningIssueSeverity = "info"
+	KickoffPlanningIssueSeverityWarning KickoffPlanningIssueSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningIssueSeverity enum.
+func (e KickoffPlanningIssueSeverity) Valid() bool {
+	switch e {
+	case KickoffPlanningIssueSeverityError:
+		return true
+	case KickoffPlanningIssueSeverityInfo:
+		return true
+	case KickoffPlanningIssueSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningPolicyPowerBasis.
+const (
+	Design  KickoffPlanningPolicyPowerBasis = "design"
+	Maximum KickoffPlanningPolicyPowerBasis = "maximum"
+	Typical KickoffPlanningPolicyPowerBasis = "typical"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningPolicyPowerBasis enum.
+func (e KickoffPlanningPolicyPowerBasis) Valid() bool {
+	switch e {
+	case Design:
+		return true
+	case Maximum:
+		return true
+	case Typical:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningRecordKind.
+const (
+	KickoffPlanningRecordKindBom        KickoffPlanningRecordKind = "bom"
+	KickoffPlanningRecordKindConnection KickoffPlanningRecordKind = "connection"
+	KickoffPlanningRecordKindDemand     KickoffPlanningRecordKind = "demand"
+	KickoffPlanningRecordKindDevice     KickoffPlanningRecordKind = "device"
+	KickoffPlanningRecordKindIssue      KickoffPlanningRecordKind = "issue"
+	KickoffPlanningRecordKindPlacement  KickoffPlanningRecordKind = "placement"
+	KickoffPlanningRecordKindPort       KickoffPlanningRecordKind = "port"
+	KickoffPlanningRecordKindResource   KickoffPlanningRecordKind = "resource"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningRecordKind enum.
+func (e KickoffPlanningRecordKind) Valid() bool {
+	switch e {
+	case KickoffPlanningRecordKindBom:
+		return true
+	case KickoffPlanningRecordKindConnection:
+		return true
+	case KickoffPlanningRecordKindDemand:
+		return true
+	case KickoffPlanningRecordKindDevice:
+		return true
+	case KickoffPlanningRecordKindIssue:
+		return true
+	case KickoffPlanningRecordKindPlacement:
+		return true
+	case KickoffPlanningRecordKindPort:
+		return true
+	case KickoffPlanningRecordKindResource:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningRecordQuantityBasis.
+const (
+	CatalogSku            KickoffPlanningRecordQuantityBasis = "catalog_sku"
+	ConnectionRequirement KickoffPlanningRecordQuantityBasis = "connection_requirement"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningRecordQuantityBasis enum.
+func (e KickoffPlanningRecordQuantityBasis) Valid() bool {
+	switch e {
+	case CatalogSku:
+		return true
+	case ConnectionRequirement:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningRunStagingState.
+const (
+	KickoffPlanningRunStagingStateFailed      KickoffPlanningRunStagingState = "failed"
+	KickoffPlanningRunStagingStateLessThannil KickoffPlanningRunStagingState = "<nil>"
+	KickoffPlanningRunStagingStateQueued      KickoffPlanningRunStagingState = "queued"
+	KickoffPlanningRunStagingStateRunning     KickoffPlanningRunStagingState = "running"
+	KickoffPlanningRunStagingStateSucceeded   KickoffPlanningRunStagingState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningRunStagingState enum.
+func (e KickoffPlanningRunStagingState) Valid() bool {
+	switch e {
+	case KickoffPlanningRunStagingStateFailed:
+		return true
+	case KickoffPlanningRunStagingStateLessThannil:
+		return true
+	case KickoffPlanningRunStagingStateQueued:
+		return true
+	case KickoffPlanningRunStagingStateRunning:
+		return true
+	case KickoffPlanningRunStagingStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffPlanningRunState.
+const (
+	KickoffPlanningRunStateCancelled KickoffPlanningRunState = "cancelled"
+	KickoffPlanningRunStateFailed    KickoffPlanningRunState = "failed"
+	KickoffPlanningRunStateQueued    KickoffPlanningRunState = "queued"
+	KickoffPlanningRunStateRunning   KickoffPlanningRunState = "running"
+	KickoffPlanningRunStateSucceeded KickoffPlanningRunState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningRunState enum.
+func (e KickoffPlanningRunState) Valid() bool {
+	switch e {
+	case KickoffPlanningRunStateCancelled:
+		return true
+	case KickoffPlanningRunStateFailed:
+		return true
+	case KickoffPlanningRunStateQueued:
+		return true
+	case KickoffPlanningRunStateRunning:
+		return true
+	case KickoffPlanningRunStateSucceeded:
 		return true
 	default:
 		return false
@@ -4840,6 +5239,150 @@ func (e KickoffReviewTaskCreateAction) Valid() bool {
 	case KickoffReviewTaskCreateActionMatchModels:
 		return true
 	case KickoffReviewTaskCreateActionReject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutAisleKind.
+const (
+	Cold    KickoffRoomLayoutAisleKind = "cold"
+	Hot     KickoffRoomLayoutAisleKind = "hot"
+	Service KickoffRoomLayoutAisleKind = "service"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutAisleKind enum.
+func (e KickoffRoomLayoutAisleKind) Valid() bool {
+	switch e {
+	case Cold:
+		return true
+	case Hot:
+		return true
+	case Service:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutPreviewRoomFit.
+const (
+	KickoffRoomLayoutPreviewRoomFitExceeds KickoffRoomLayoutPreviewRoomFit = "exceeds"
+	KickoffRoomLayoutPreviewRoomFitFits    KickoffRoomLayoutPreviewRoomFit = "fits"
+	KickoffRoomLayoutPreviewRoomFitUnknown KickoffRoomLayoutPreviewRoomFit = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutPreviewRoomFit enum.
+func (e KickoffRoomLayoutPreviewRoomFit) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutPreviewRoomFitExceeds:
+		return true
+	case KickoffRoomLayoutPreviewRoomFitFits:
+		return true
+	case KickoffRoomLayoutPreviewRoomFitUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutRackFacing.
+const (
+	KickoffRoomLayoutRackFacingNegativeY KickoffRoomLayoutRackFacing = "negative_y"
+	KickoffRoomLayoutRackFacingPositiveY KickoffRoomLayoutRackFacing = "positive_y"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutRackFacing enum.
+func (e KickoffRoomLayoutRackFacing) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutRackFacingNegativeY:
+		return true
+	case KickoffRoomLayoutRackFacingPositiveY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutSpecificationCrossRowAt.
+const (
+	KickoffRoomLayoutSpecificationCrossRowAtCustom   KickoffRoomLayoutSpecificationCrossRowAt = "custom"
+	KickoffRoomLayoutSpecificationCrossRowAtRowEnd   KickoffRoomLayoutSpecificationCrossRowAt = "row_end"
+	KickoffRoomLayoutSpecificationCrossRowAtRowStart KickoffRoomLayoutSpecificationCrossRowAt = "row_start"
+	KickoffRoomLayoutSpecificationCrossRowAtUnknown  KickoffRoomLayoutSpecificationCrossRowAt = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutSpecificationCrossRowAt enum.
+func (e KickoffRoomLayoutSpecificationCrossRowAt) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutSpecificationCrossRowAtCustom:
+		return true
+	case KickoffRoomLayoutSpecificationCrossRowAtRowEnd:
+		return true
+	case KickoffRoomLayoutSpecificationCrossRowAtRowStart:
+		return true
+	case KickoffRoomLayoutSpecificationCrossRowAtUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutSpecificationFirstRowFacing.
+const (
+	KickoffRoomLayoutSpecificationFirstRowFacingNegativeY KickoffRoomLayoutSpecificationFirstRowFacing = "negative_y"
+	KickoffRoomLayoutSpecificationFirstRowFacingPositiveY KickoffRoomLayoutSpecificationFirstRowFacing = "positive_y"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutSpecificationFirstRowFacing enum.
+func (e KickoffRoomLayoutSpecificationFirstRowFacing) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutSpecificationFirstRowFacingNegativeY:
+		return true
+	case KickoffRoomLayoutSpecificationFirstRowFacingPositiveY:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutSpecificationRoutingKind.
+const (
+	KickoffRoomLayoutSpecificationRoutingKindOverhead   KickoffRoomLayoutSpecificationRoutingKind = "overhead"
+	KickoffRoomLayoutSpecificationRoutingKindSide       KickoffRoomLayoutSpecificationRoutingKind = "side"
+	KickoffRoomLayoutSpecificationRoutingKindUnderfloor KickoffRoomLayoutSpecificationRoutingKind = "underfloor"
+	KickoffRoomLayoutSpecificationRoutingKindUnknown    KickoffRoomLayoutSpecificationRoutingKind = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutSpecificationRoutingKind enum.
+func (e KickoffRoomLayoutSpecificationRoutingKind) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutSpecificationRoutingKindOverhead:
+		return true
+	case KickoffRoomLayoutSpecificationRoutingKindSide:
+		return true
+	case KickoffRoomLayoutSpecificationRoutingKindUnderfloor:
+		return true
+	case KickoffRoomLayoutSpecificationRoutingKindUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomLayoutSpecificationRowFacings.
+const (
+	KickoffRoomLayoutSpecificationRowFacingsNegativeY KickoffRoomLayoutSpecificationRowFacings = "negative_y"
+	KickoffRoomLayoutSpecificationRowFacingsPositiveY KickoffRoomLayoutSpecificationRowFacings = "positive_y"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomLayoutSpecificationRowFacings enum.
+func (e KickoffRoomLayoutSpecificationRowFacings) Valid() bool {
+	switch e {
+	case KickoffRoomLayoutSpecificationRowFacingsNegativeY:
+		return true
+	case KickoffRoomLayoutSpecificationRowFacingsPositiveY:
 		return true
 	default:
 		return false
@@ -7074,16 +7617,16 @@ func (e KickoffListReviewTasksParamsCategory) Valid() bool {
 
 // Defines values for KickoffListReviewQueuesParamsGroupBy.
 const (
-	Issue       KickoffListReviewQueuesParamsGroupBy = "issue"
-	SourceModel KickoffListReviewQueuesParamsGroupBy = "source_model"
+	KickoffListReviewQueuesParamsGroupByIssue       KickoffListReviewQueuesParamsGroupBy = "issue"
+	KickoffListReviewQueuesParamsGroupBySourceModel KickoffListReviewQueuesParamsGroupBy = "source_model"
 )
 
 // Valid indicates whether the value is a known member of the KickoffListReviewQueuesParamsGroupBy enum.
 func (e KickoffListReviewQueuesParamsGroupBy) Valid() bool {
 	switch e {
-	case Issue:
+	case KickoffListReviewQueuesParamsGroupByIssue:
 		return true
-	case SourceModel:
+	case KickoffListReviewQueuesParamsGroupBySourceModel:
 		return true
 	default:
 		return false
@@ -12083,8 +12626,21 @@ type KickoffEngineeringProposal struct {
 
 	// ReferenceIds 混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms.
 	ReferenceIds *[]string `json:"reference_ids,omitempty"`
-	Warnings     []string  `json:"warnings"`
+
+	// SwitchModels 从当前授权目录选择的候选交换机，不是新增事实。 / Switch choices from the supplied authorized catalog.
+	SwitchModels *[]struct {
+		ModelRevisionId openapi_types.UUID                                 `json:"model_revision_id"`
+		NetworkPlane    KickoffEngineeringProposalSwitchModelsNetworkPlane `json:"network_plane"`
+		Role            KickoffEngineeringProposalSwitchModelsRole         `json:"role"`
+	} `json:"switch_models,omitempty"`
+	Warnings []string `json:"warnings"`
 }
+
+// KickoffEngineeringProposalSwitchModelsNetworkPlane defines model for KickoffEngineeringProposal.SwitchModels.NetworkPlane.
+type KickoffEngineeringProposalSwitchModelsNetworkPlane string
+
+// KickoffEngineeringProposalSwitchModelsRole defines model for KickoffEngineeringProposal.SwitchModels.Role.
+type KickoffEngineeringProposalSwitchModelsRole string
 
 // KickoffEngineeringReference defines model for KickoffEngineeringReference.
 type KickoffEngineeringReference struct {
@@ -12244,23 +12800,53 @@ type KickoffIntent string
 
 // KickoffInteractiveDeviceGroup defines model for KickoffInteractiveDeviceGroup.
 type KickoffInteractiveDeviceGroup struct {
-	AssetType        string              `json:"asset_type"`
-	GroupKey         string              `json:"group_key"`
-	ModelDescription string              `json:"model_description"`
-	ModelRevisionId  *openapi_types.UUID `json:"model_revision_id,omitempty"`
-	Purpose          string              `json:"purpose"`
-	Quantity         int                 `json:"quantity"`
+	AssetType        string                                     `json:"asset_type"`
+	FixedRack        *string                                    `json:"fixed_rack,omitempty"`
+	FixedRow         *string                                    `json:"fixed_row,omitempty"`
+	FixedUStart      *float32                                   `json:"fixed_u_start,omitempty"`
+	GroupKey         string                                     `json:"group_key"`
+	ModelDescription string                                     `json:"model_description"`
+	ModelRevisionId  *openapi_types.UUID                        `json:"model_revision_id,omitempty"`
+	MountingFace     *KickoffInteractiveDeviceGroupMountingFace `json:"mounting_face,omitempty"`
+	NetworkGroup     *string                                    `json:"network_group,omitempty"`
+	Procurement      *KickoffInteractiveDeviceGroupProcurement  `json:"procurement,omitempty"`
+	Purpose          string                                     `json:"purpose"`
+	Quantity         int                                        `json:"quantity"`
+	Role             *string                                    `json:"role,omitempty"`
+	SameRack         *bool                                      `json:"same_rack,omitempty"`
+	SeparateRacks    *bool                                      `json:"separate_racks,omitempty"`
 }
+
+// KickoffInteractiveDeviceGroupMountingFace defines model for KickoffInteractiveDeviceGroup.MountingFace.
+type KickoffInteractiveDeviceGroupMountingFace string
+
+// KickoffInteractiveDeviceGroupProcurement defines model for KickoffInteractiveDeviceGroup.Procurement.
+type KickoffInteractiveDeviceGroupProcurement string
 
 // KickoffInteractiveInput defines model for KickoffInteractiveInput.
 type KickoffInteractiveInput struct {
+	// CableChoices Explicit catalog SKU choices for grouped connection specifications; independent of physical installed length.
+	CableChoices *[]struct {
+		CompatibilityKey string             `json:"compatibility_key"`
+		ModelRevisionId  openapi_types.UUID `json:"model_revision_id"`
+	} `json:"cable_choices,omitempty"`
 	Constraints       []string                                   `json:"constraints"`
+	CustomerUplink    *bool                                      `json:"customer_uplink,omitempty"`
 	DeviceGroups      []KickoffInteractiveDeviceGroup            `json:"device_groups"`
 	DisplayName       string                                     `json:"display_name"`
 	EquipmentProfiles []KickoffInteractiveInputEquipmentProfiles `json:"equipment_profiles"`
+	IncludeOob        *bool                                      `json:"include_oob,omitempty"`
+	IncludeStorage    *bool                                      `json:"include_storage,omitempty"`
 	NetworkTechnology KickoffInteractiveInputNetworkTechnology   `json:"network_technology"`
 	Objectives        []string                                   `json:"objectives"`
+	PathSegments      *[]KickoffPlanningPath                     `json:"path_segments,omitempty"`
+	Policy            *KickoffPlanningPolicy                     `json:"policy,omitempty"`
+	ResourceSourceIds *[]openapi_types.UUID                      `json:"resource_source_ids,omitempty"`
 	Resources         []KickoffInteractiveRackResource           `json:"resources"`
+
+	// RoomLayouts Versioned project planning layouts. Model dimensions are resolved from exact catalog revisions; these are not installed coordinates or CMDB facts.
+	RoomLayouts *[]KickoffRoomLayoutSpecification `json:"room_layouts,omitempty"`
+	Workload    *KickoffInteractiveInputWorkload  `json:"workload,omitempty"`
 }
 
 // KickoffInteractiveInputEquipmentProfiles defines model for KickoffInteractiveInput.EquipmentProfiles.
@@ -12268,6 +12854,9 @@ type KickoffInteractiveInputEquipmentProfiles string
 
 // KickoffInteractiveInputNetworkTechnology defines model for KickoffInteractiveInput.NetworkTechnology.
 type KickoffInteractiveInputNetworkTechnology string
+
+// KickoffInteractiveInputWorkload defines model for KickoffInteractiveInput.Workload.
+type KickoffInteractiveInputWorkload string
 
 // KickoffInteractiveItem defines model for KickoffInteractiveItem.
 type KickoffInteractiveItem struct {
@@ -12314,12 +12903,27 @@ type KickoffInteractivePlan struct {
 	ImportId              openapi_types.UUID          `json:"import_id"`
 	Input                 KickoffInteractiveInput     `json:"input"`
 	InputHash             string                      `json:"input_hash"`
+	InputVersion          *int                        `json:"input_version,omitempty"`
 	KnowledgePackRevision *openapi_types.UUID         `json:"knowledge_pack_revision"`
+	LatestGenerationId    *openapi_types.UUID         `json:"latest_generation_id,omitempty"`
 	PlanId                openapi_types.UUID          `json:"plan_id"`
 	Proposal              *KickoffEngineeringProposal `json:"proposal"`
 	ProposalRevision      int                         `json:"proposal_revision"`
 	Scope                 KickoffScope                `json:"scope"`
 	SourceDocumentId      openapi_types.UUID          `json:"source_document_id"`
+}
+
+// KickoffInteractivePlanList defines model for KickoffInteractivePlanList.
+type KickoffInteractivePlanList struct {
+	HasMore    bool                     `json:"has_more"`
+	Items      []KickoffInteractivePlan `json:"items"`
+	NextCursor *string                  `json:"next_cursor"`
+}
+
+// KickoffInteractivePlanUpdate defines model for KickoffInteractivePlanUpdate.
+type KickoffInteractivePlanUpdate struct {
+	ExpectedInputVersion int                     `json:"expected_input_version"`
+	Input                KickoffInteractiveInput `json:"input"`
 }
 
 // KickoffInteractiveProposalRequest defines model for KickoffInteractiveProposalRequest.
@@ -12338,17 +12942,34 @@ type KickoffInteractiveProposalRequestMode string
 
 // KickoffInteractiveRackResource defines model for KickoffInteractiveRackResource.
 type KickoffInteractiveRackResource struct {
+	AllowHighPower  *bool    `json:"allow_high_power,omitempty"`
 	AvailablePowerW *float32 `json:"available_power_w,omitempty"`
 	AvailableU      []struct {
 		Height float32 `json:"height"`
 		Start  float32 `json:"start"`
 	} `json:"available_u"`
-	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
-	RackCiId        *openapi_types.UUID `json:"rack_ci_id,omitempty"`
-	ResourceKey     string              `json:"resource_key"`
-	Room            *string             `json:"room,omitempty"`
-	Row             *string             `json:"row,omitempty"`
+
+	// CableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
+	CableExit       *KickoffInteractiveRackResourceCableExit `json:"cable_exit,omitempty"`
+	ExistingLoadW   *float32                                 `json:"existing_load_w,omitempty"`
+	FailureDomain   *string                                  `json:"failure_domain,omitempty"`
+	Feeds           *[]KickoffPlanningFeed                   `json:"feeds,omitempty"`
+	ModelRevisionId *openapi_types.UUID                      `json:"model_revision_id,omitempty"`
+	OccupiedU       *[]KickoffPlanningInterval               `json:"occupied_u,omitempty"`
+	PathNode        *string                                  `json:"path_node,omitempty"`
+	Pdus            *[]KickoffPlanningPDU                    `json:"pdus,omitempty"`
+	RackCiId        *openapi_types.UUID                      `json:"rack_ci_id,omitempty"`
+	ReservedPowerW  *float32                                 `json:"reserved_power_w,omitempty"`
+	ReservedU       *[]KickoffPlanningInterval               `json:"reserved_u,omitempty"`
+	ResourceKey     string                                   `json:"resource_key"`
+	Room            *string                                  `json:"room,omitempty"`
+	Row             *string                                  `json:"row,omitempty"`
+	RowOrder        *int                                     `json:"row_order,omitempty"`
+	Site            *string                                  `json:"site,omitempty"`
 }
+
+// KickoffInteractiveRackResourceCableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
+type KickoffInteractiveRackResourceCableExit string
 
 // KickoffInteractiveStage defines model for KickoffInteractiveStage.
 type KickoffInteractiveStage struct {
@@ -12631,6 +13252,275 @@ type KickoffOverview struct {
 	RecentImportId    *openapi_types.UUID `json:"recent_import_id"`
 	ScenarioSummaries []KickoffScenario   `json:"scenario_summaries"`
 	Scope             KickoffScope        `json:"scope"`
+}
+
+// KickoffPlanningCableCandidate defines model for KickoffPlanningCableCandidate.
+type KickoffPlanningCableCandidate struct {
+	AggregateSpeedBps *int64             `json:"aggregate_speed_bps,omitempty"`
+	ConnectorA        *string            `json:"connector_a,omitempty"`
+	ConnectorB        *string            `json:"connector_b,omitempty"`
+	Label             string             `json:"label"`
+	Medium            *string            `json:"medium,omitempty"`
+	ModelRevisionId   openapi_types.UUID `json:"model_revision_id"`
+
+	// NominalLengthM Manufacturer catalog length, never a measured installed cable length.
+	NominalLengthM *float32 `json:"nominal_length_m,omitempty"`
+}
+
+// KickoffPlanningColumnMap defines model for KickoffPlanningColumnMap.
+type KickoffPlanningColumnMap struct {
+	Columns map[string]string               `json:"columns"`
+	Dataset KickoffPlanningColumnMapDataset `json:"dataset"`
+	Sheet   string                          `json:"sheet"`
+}
+
+// KickoffPlanningColumnMapDataset defines model for KickoffPlanningColumnMap.Dataset.
+type KickoffPlanningColumnMapDataset string
+
+// KickoffPlanningFeed defines model for KickoffPlanningFeed.
+type KickoffPlanningFeed struct {
+	CapacityW     float32  `json:"capacity_w"`
+	ExistingLoadW *float32 `json:"existing_load_w"`
+	FailureDomain *string  `json:"failure_domain,omitempty"`
+	FeedKey       string   `json:"feed_key"`
+	ReservedW     *float32 `json:"reserved_w"`
+}
+
+// KickoffPlanningGenerate defines model for KickoffPlanningGenerate.
+type KickoffPlanningGenerate struct {
+	ExpectedInputVersion     int                                 `json:"expected_input_version"`
+	ExpectedProposalRevision int                                 `json:"expected_proposal_revision"`
+	Mode                     KickoffPlanningGenerateMode         `json:"mode"`
+	PatternIds               *[]string                           `json:"pattern_ids,omitempty"`
+	Recalculate              *KickoffPlanningGenerateRecalculate `json:"recalculate,omitempty"`
+	ReferenceId              *string                             `json:"reference_id,omitempty"`
+	ReferenceIds             *[]string                           `json:"reference_ids,omitempty"`
+}
+
+// KickoffPlanningGenerateMode defines model for KickoffPlanningGenerate.Mode.
+type KickoffPlanningGenerateMode string
+
+// KickoffPlanningGenerateRecalculate defines model for KickoffPlanningGenerate.Recalculate.
+type KickoffPlanningGenerateRecalculate string
+
+// KickoffPlanningInterval defines model for KickoffPlanningInterval.
+type KickoffPlanningInterval struct {
+	Face   *KickoffPlanningIntervalFace `json:"face,omitempty"`
+	Height float32                      `json:"height"`
+	Start  float32                      `json:"start"`
+}
+
+// KickoffPlanningIntervalFace defines model for KickoffPlanningInterval.Face.
+type KickoffPlanningIntervalFace string
+
+// KickoffPlanningIssue defines model for KickoffPlanningIssue.
+type KickoffPlanningIssue struct {
+	Code     string                       `json:"code"`
+	Count    int                          `json:"count"`
+	Message  string                       `json:"message"`
+	Scope    KickoffPlanningIssueScope    `json:"scope"`
+	Severity KickoffPlanningIssueSeverity `json:"severity"`
+	Subject  string                       `json:"subject"`
+}
+
+// KickoffPlanningIssueScope defines model for KickoffPlanningIssue.Scope.
+type KickoffPlanningIssueScope string
+
+// KickoffPlanningIssueSeverity defines model for KickoffPlanningIssue.Severity.
+type KickoffPlanningIssueSeverity string
+
+// KickoffPlanningMapRequest defines model for KickoffPlanningMapRequest.
+type KickoffPlanningMapRequest struct {
+	Mappings         []KickoffPlanningColumnMap `json:"mappings"`
+	SourceDocumentId openapi_types.UUID         `json:"source_document_id"`
+}
+
+// KickoffPlanningMapped defines model for KickoffPlanningMapped.
+type KickoffPlanningMapped struct {
+	DeviceGroups     []KickoffInteractiveDeviceGroup   `json:"device_groups"`
+	Issues           []KickoffPlanningIssue            `json:"issues"`
+	PathSegments     []KickoffPlanningPath             `json:"path_segments"`
+	Resources        []KickoffInteractiveRackResource  `json:"resources"`
+	RoomLayouts      *[]KickoffRoomLayoutSpecification `json:"room_layouts,omitempty"`
+	SourceDocumentId openapi_types.UUID                `json:"source_document_id"`
+}
+
+// KickoffPlanningMetric defines model for KickoffPlanningMetric.
+type KickoffPlanningMetric struct {
+	DeviceCount    int                `json:"device_count"`
+	FeedLoads      map[string]float32 `json:"feed_loads"`
+	PlanningPowerW *float32           `json:"planning_power_w"`
+	PowerBasis     string             `json:"power_basis"`
+	PowerCoverage  string             `json:"power_coverage"`
+	RackKey        string             `json:"rack_key"`
+	UsedU          float32            `json:"used_u"`
+}
+
+// KickoffPlanningPDU defines model for KickoffPlanningPDU.
+type KickoffPlanningPDU struct {
+	AvailableOutlets *int                `json:"available_outlets,omitempty"`
+	ExistingLoadW    *float32            `json:"existing_load_w,omitempty"`
+	FeedKey          string              `json:"feed_key"`
+	ModelRevisionId  *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	ResourceKey      string              `json:"resource_key"`
+}
+
+// KickoffPlanningPath defines model for KickoffPlanningPath.
+type KickoffPlanningPath struct {
+	FromNode   string    `json:"from_node"`
+	Kind       *string   `json:"kind,omitempty"`
+	LengthM    float32   `json:"length_m"`
+	Media      *[]string `json:"media,omitempty"`
+	SegmentKey string    `json:"segment_key"`
+	ToNode     string    `json:"to_node"`
+}
+
+// KickoffPlanningPolicy defines model for KickoffPlanningPolicy.
+type KickoffPlanningPolicy struct {
+	DesignPowerFactor  *float32                        `json:"design_power_factor,omitempty"`
+	InternalLengthMaxM *float32                        `json:"internal_length_max_m,omitempty"`
+	InternalLengthMinM *float32                        `json:"internal_length_min_m,omitempty"`
+	MaximumExtraSlackM float32                         `json:"maximum_extra_slack_m"`
+	PowerBasis         KickoffPlanningPolicyPowerBasis `json:"power_basis"`
+	RequireNMinusOne   bool                            `json:"require_n_minus_one"`
+	ReserveU           float32                         `json:"reserve_u"`
+	RoomSpacingM       *float32                        `json:"room_spacing_m,omitempty"`
+	ServiceSlackM      float32                         `json:"service_slack_m"`
+}
+
+// KickoffPlanningPolicyPowerBasis defines model for KickoffPlanningPolicy.PowerBasis.
+type KickoffPlanningPolicyPowerBasis string
+
+// KickoffPlanningRecord defines model for KickoffPlanningRecord.
+type KickoffPlanningRecord struct {
+	AssetType        *string                          `json:"asset_type,omitempty"`
+	CableCandidates  *[]KickoffPlanningCableCandidate `json:"cable_candidates,omitempty"`
+	CompatibilityKey *string                          `json:"compatibility_key,omitempty"`
+	ConnectorA       *string                          `json:"connector_a,omitempty"`
+	ConnectorB       *string                          `json:"connector_b,omitempty"`
+	DeviceRole       *string                          `json:"device_role,omitempty"`
+	EndpointA        *string                          `json:"endpoint_a,omitempty"`
+	EndpointB        *string                          `json:"endpoint_b,omitempty"`
+	GroupKey         *string                          `json:"group_key,omitempty"`
+	Item             *KickoffInteractiveItem          `json:"item,omitempty"`
+	Kind             KickoffPlanningRecordKind        `json:"kind"`
+	Label            string                           `json:"label"`
+	LengthBasis      *string                          `json:"length_basis,omitempty"`
+
+	// LengthM Selected catalog SKU nominal length; not a measured installation length.
+	LengthM          *float32                            `json:"length_m,omitempty"`
+	LengthMaxM       *float32                            `json:"length_max_m,omitempty"`
+	LengthMinM       *float32                            `json:"length_min_m,omitempty"`
+	Medium           *string                             `json:"medium,omitempty"`
+	Message          *string                             `json:"message,omitempty"`
+	ModelLabel       *string                             `json:"model_label,omitempty"`
+	ModelRevisionId  *openapi_types.UUID                 `json:"model_revision_id,omitempty"`
+	MountingFace     *string                             `json:"mounting_face,omitempty"`
+	PlacedQuantity   *int                                `json:"placed_quantity,omitempty"`
+	Plane            *string                             `json:"plane,omitempty"`
+	PlanningPowerW   *float32                            `json:"planning_power_w,omitempty"`
+	PowerBasis       *string                             `json:"power_basis,omitempty"`
+	Purpose          *string                             `json:"purpose,omitempty"`
+	Quantity         *int                                `json:"quantity,omitempty"`
+	QuantityBasis    *KickoffPlanningRecordQuantityBasis `json:"quantity_basis,omitempty"`
+	RackCapacityU    *float32                            `json:"rack_capacity_u,omitempty"`
+	RackKey          *string                             `json:"rack_key,omitempty"`
+	RecordKey        string                              `json:"record_key"`
+	Resource         *KickoffInteractiveRackResource     `json:"resource,omitempty"`
+	Status           string                              `json:"status"`
+	TargetSpeedBps   *int64                              `json:"target_speed_bps,omitempty"`
+	Technology       *string                             `json:"technology,omitempty"`
+	UHeight          *float32                            `json:"u_height,omitempty"`
+	UStart           *float32                            `json:"u_start,omitempty"`
+	UnplacedQuantity *int                                `json:"unplaced_quantity,omitempty"`
+}
+
+// KickoffPlanningRecordKind defines model for KickoffPlanningRecord.Kind.
+type KickoffPlanningRecordKind string
+
+// KickoffPlanningRecordQuantityBasis defines model for KickoffPlanningRecord.QuantityBasis.
+type KickoffPlanningRecordQuantityBasis string
+
+// KickoffPlanningRecordList defines model for KickoffPlanningRecordList.
+type KickoffPlanningRecordList struct {
+	HasMore    bool                    `json:"has_more"`
+	Items      []KickoffPlanningRecord `json:"items"`
+	NextCursor *string                 `json:"next_cursor"`
+}
+
+// KickoffPlanningRun defines model for KickoffPlanningRun.
+type KickoffPlanningRun struct {
+	CreatedAt        time.Time                        `json:"created_at"`
+	Error            *string                          `json:"error"`
+	GenerationId     openapi_types.UUID               `json:"generation_id"`
+	InputVersion     int                              `json:"input_version"`
+	MatchedGroups    *[]KickoffInteractiveDeviceGroup `json:"matched_groups,omitempty"`
+	Metrics          map[string]float32               `json:"metrics"`
+	PlanId           openapi_types.UUID               `json:"plan_id"`
+	Proposal         *KickoffEngineeringProposal      `json:"proposal,omitempty"`
+	ProposalRevision int                              `json:"proposal_revision"`
+	RecordCount      int                              `json:"record_count"`
+	Solutions        []KickoffPlanningSolution        `json:"solutions"`
+	Stage            string                           `json:"stage"`
+	StageError       *string                          `json:"stage_error"`
+	StagedCount      int                              `json:"staged_count"`
+	StagedSolution   *string                          `json:"staged_solution"`
+	StagingImportId  *openapi_types.UUID              `json:"staging_import_id,omitempty"`
+	StagingState     *KickoffPlanningRunStagingState  `json:"staging_state"`
+	State            KickoffPlanningRunState          `json:"state"`
+}
+
+// KickoffPlanningRunStagingState defines model for KickoffPlanningRun.StagingState.
+type KickoffPlanningRunStagingState string
+
+// KickoffPlanningRunState defines model for KickoffPlanningRun.State.
+type KickoffPlanningRunState string
+
+// KickoffPlanningRunList defines model for KickoffPlanningRunList.
+type KickoffPlanningRunList struct {
+	HasMore    bool                 `json:"has_more"`
+	Items      []KickoffPlanningRun `json:"items"`
+	NextCursor *string              `json:"next_cursor"`
+}
+
+// KickoffPlanningSelect defines model for KickoffPlanningSelect.
+type KickoffPlanningSelect struct {
+	ExpectedInputVersion int    `json:"expected_input_version"`
+	SolutionKey          string `json:"solution_key"`
+}
+
+// KickoffPlanningSheet defines model for KickoffPlanningSheet.
+type KickoffPlanningSheet struct {
+	Headers  []string   `json:"headers"`
+	RowCount int        `json:"row_count"`
+	Sample   [][]string `json:"sample"`
+	Sheet    string     `json:"sheet"`
+}
+
+// KickoffPlanningSolution defines model for KickoffPlanningSolution.
+type KickoffPlanningSolution struct {
+	AlgorithmVersion   string                  `json:"algorithm_version"`
+	CableCount         int                     `json:"cable_count"`
+	ConnectionCount    int                     `json:"connection_count"`
+	CrossRowCount      int                     `json:"cross_row_count"`
+	DeviceCount        int                     `json:"device_count"`
+	Issues             []KickoffPlanningIssue  `json:"issues"`
+	Objective          []float32               `json:"objective"`
+	ProcurementLengthM *float32                `json:"procurement_length_m"`
+	RackCount          int                     `json:"rack_count"`
+	Racks              []KickoffPlanningMetric `json:"racks"`
+	SkuCount           int                     `json:"sku_count"`
+	SlackM             *float32                `json:"slack_m"`
+	SolutionKey        string                  `json:"solution_key"`
+	Title              string                  `json:"title"`
+	UnplacedCount      int                     `json:"unplaced_count"`
+}
+
+// KickoffPlanningUpload defines model for KickoffPlanningUpload.
+type KickoffPlanningUpload struct {
+	Filename         string                 `json:"filename"`
+	Sheets           []KickoffPlanningSheet `json:"sheets"`
+	SourceDocumentId openapi_types.UUID     `json:"source_document_id"`
 }
 
 // KickoffPreparation 单批最多 200 个对象，PATCH 按稳定 ID 合并，绝非替换项目全量；重移除需显式命令。/ Bounded upsert by stable ID, never a replacement of the complete project set.
@@ -12954,6 +13844,105 @@ type KickoffReviewTaskPage struct {
 type KickoffRevisionCommand struct {
 	ExpectedRevision int64 `json:"expected_revision"`
 }
+
+// KickoffRoomLayoutAisle defines model for KickoffRoomLayoutAisle.
+type KickoffRoomLayoutAisle struct {
+	ClearanceM *float32                   `json:"clearance_m,omitempty"`
+	Kind       KickoffRoomLayoutAisleKind `json:"kind"`
+	RowA       int                        `json:"row_a"`
+	RowB       int                        `json:"row_b"`
+	YM         *float32                   `json:"y_m,omitempty"`
+}
+
+// KickoffRoomLayoutAisleKind defines model for KickoffRoomLayoutAisle.Kind.
+type KickoffRoomLayoutAisleKind string
+
+// KickoffRoomLayoutPreview defines model for KickoffRoomLayoutPreview.
+type KickoffRoomLayoutPreview struct {
+	Aisles           []KickoffRoomLayoutAisle         `json:"aisles"`
+	ExtentDepthM     *float32                         `json:"extent_depth_m,omitempty"`
+	ExtentWidthM     *float32                         `json:"extent_width_m,omitempty"`
+	GeometryComplete bool                             `json:"geometry_complete"`
+	Issues           []KickoffPlanningIssue           `json:"issues"`
+	Racks            []KickoffRoomLayoutRack          `json:"racks"`
+	Resources        []KickoffInteractiveRackResource `json:"resources"`
+	RoomFit          KickoffRoomLayoutPreviewRoomFit  `json:"room_fit"`
+	Specification    KickoffRoomLayoutSpecification   `json:"specification"`
+}
+
+// KickoffRoomLayoutPreviewRoomFit defines model for KickoffRoomLayoutPreview.RoomFit.
+type KickoffRoomLayoutPreviewRoomFit string
+
+// KickoffRoomLayoutRack defines model for KickoffRoomLayoutRack.
+type KickoffRoomLayoutRack struct {
+	DepthM          *float32                    `json:"depth_m,omitempty"`
+	Facing          KickoffRoomLayoutRackFacing `json:"facing"`
+	HeightU         *int                        `json:"height_u,omitempty"`
+	ModelRevisionId *openapi_types.UUID         `json:"model_revision_id,omitempty"`
+	ResourceKey     string                      `json:"resource_key"`
+	RowIndex        int                         `json:"row_index"`
+	SlotIndex       int                         `json:"slot_index"`
+	WidthM          *float32                    `json:"width_m,omitempty"`
+	XM              *float32                    `json:"x_m,omitempty"`
+	YM              *float32                    `json:"y_m,omitempty"`
+}
+
+// KickoffRoomLayoutRackFacing defines model for KickoffRoomLayoutRack.Facing.
+type KickoffRoomLayoutRackFacing string
+
+// KickoffRoomLayoutRequest defines model for KickoffRoomLayoutRequest.
+type KickoffRoomLayoutRequest struct {
+	// Resources Existing resources explicitly selected for layout planning, in their supplied order. If omitted or empty, create new empty planned rack drafts from row_counts.
+	Resources     *[]KickoffInteractiveRackResource `json:"resources,omitempty"`
+	Specification KickoffRoomLayoutSpecification    `json:"specification"`
+}
+
+// KickoffRoomLayoutSpecification defines model for KickoffRoomLayoutSpecification.
+type KickoffRoomLayoutSpecification struct {
+	Alternating bool `json:"alternating"`
+
+	// ColdAisleM Net face-to-face clear width, excluding cabinet depths.
+	ColdAisleM     *float32                                     `json:"cold_aisle_m,omitempty"`
+	CrossRowAt     *KickoffRoomLayoutSpecificationCrossRowAt    `json:"cross_row_at,omitempty"`
+	FirstRowFacing KickoffRoomLayoutSpecificationFirstRowFacing `json:"first_row_facing"`
+
+	// HotAisleM Net rear-to-rear clear width, excluding cabinet depths.
+	HotAisleM *float32           `json:"hot_aisle_m,omitempty"`
+	LayoutId  openapi_types.UUID `json:"layout_id"`
+
+	// ModelRevisionId Default rack model for newly planned resources or missing bindings only. Never overwrites an existing binding.
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	OffsetXM        *float32            `json:"offset_x_m,omitempty"`
+	OffsetYM        *float32            `json:"offset_y_m,omitempty"`
+
+	// RackGapM Clear side gap, excluding cabinet width. Absent is unknown, zero is touching.
+	RackGapM    *float32                                   `json:"rack_gap_m,omitempty"`
+	RackPrefix  *string                                    `json:"rack_prefix,omitempty"`
+	Room        string                                     `json:"room"`
+	RoomDepthM  *float32                                   `json:"room_depth_m,omitempty"`
+	RoomWidthM  *float32                                   `json:"room_width_m,omitempty"`
+	RoutingKind *KickoffRoomLayoutSpecificationRoutingKind `json:"routing_kind,omitempty"`
+
+	// RoutingOffsetM Height above floor for overhead, depth below floor for underfloor. Not a cable length.
+	RoutingOffsetM *float32                                    `json:"routing_offset_m,omitempty"`
+	RowCounts      []int                                       `json:"row_counts"`
+	RowFacings     *[]KickoffRoomLayoutSpecificationRowFacings `json:"row_facings,omitempty"`
+	RowNames       *[]string                                   `json:"row_names,omitempty"`
+	ServiceAisleM  *float32                                    `json:"service_aisle_m,omitempty"`
+	Site           *string                                     `json:"site,omitempty"`
+}
+
+// KickoffRoomLayoutSpecificationCrossRowAt defines model for KickoffRoomLayoutSpecification.CrossRowAt.
+type KickoffRoomLayoutSpecificationCrossRowAt string
+
+// KickoffRoomLayoutSpecificationFirstRowFacing defines model for KickoffRoomLayoutSpecification.FirstRowFacing.
+type KickoffRoomLayoutSpecificationFirstRowFacing string
+
+// KickoffRoomLayoutSpecificationRoutingKind defines model for KickoffRoomLayoutSpecification.RoutingKind.
+type KickoffRoomLayoutSpecificationRoutingKind string
+
+// KickoffRoomLayoutSpecificationRowFacings defines model for KickoffRoomLayoutSpecification.RowFacings.
+type KickoffRoomLayoutSpecificationRowFacings string
 
 // KickoffRulePage defines model for KickoffRulePage.
 type KickoffRulePage struct {
@@ -16886,16 +17875,28 @@ type KickoffEngineeringPatternsParams struct {
 	XProjectID openapi_types.UUID `json:"X-Project-ID"`
 }
 
+// KickoffListInteractivePlansParams defines parameters for KickoffListInteractivePlans.
+type KickoffListInteractivePlansParams struct {
+	Cursor     *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *int               `form:"limit,omitempty" json:"limit,omitempty"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
 // KickoffCreateInteractivePlanParams defines parameters for KickoffCreateInteractivePlan.
 type KickoffCreateInteractivePlanParams struct {
-	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
-	XCSRFToken     string             `json:"X-CSRF-Token"`
-	IdempotencyKey string             `json:"Idempotency-Key"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
 }
 
 // KickoffGetInteractivePlanParams defines parameters for KickoffGetInteractivePlan.
 type KickoffGetInteractivePlanParams struct {
 	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffUpdateInteractivePlanParams defines parameters for KickoffUpdateInteractivePlan.
+type KickoffUpdateInteractivePlanParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
 // KickoffStageInteractiveCandidatesParams defines parameters for KickoffStageInteractiveCandidates.
@@ -16905,8 +17906,76 @@ type KickoffStageInteractiveCandidatesParams struct {
 	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
+// KickoffListPlanningRunsParams defines parameters for KickoffListPlanningRuns.
+type KickoffListPlanningRunsParams struct {
+	Cursor     *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *int               `form:"limit,omitempty" json:"limit,omitempty"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffGeneratePlanningParams defines parameters for KickoffGeneratePlanning.
+type KickoffGeneratePlanningParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffGetPlanningRunParams defines parameters for KickoffGetPlanningRun.
+type KickoffGetPlanningRunParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffExportPlanningParams defines parameters for KickoffExportPlanning.
+type KickoffExportPlanningParams struct {
+	Solution   *string            `form:"solution,omitempty" json:"solution,omitempty"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffPlanningRecordsParams defines parameters for KickoffPlanningRecords.
+type KickoffPlanningRecordsParams struct {
+	Cursor     *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *int               `form:"limit,omitempty" json:"limit,omitempty"`
+	Solution   *string            `form:"solution,omitempty" json:"solution,omitempty"`
+	Kind       *string            `form:"kind,omitempty" json:"kind,omitempty"`
+	Group      *string            `form:"group,omitempty" json:"group,omitempty"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffSelectPlanningSolutionParams defines parameters for KickoffSelectPlanningSolution.
+type KickoffSelectPlanningSolutionParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
 // KickoffInteractiveProposalParams defines parameters for KickoffInteractiveProposal.
 type KickoffInteractiveProposalParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffUploadPlanningResourcesMultipartBody defines parameters for KickoffUploadPlanningResources.
+type KickoffUploadPlanningResourcesMultipartBody struct {
+	File openapi_types.File `json:"file"`
+}
+
+// KickoffUploadPlanningResourcesParams defines parameters for KickoffUploadPlanningResources.
+type KickoffUploadPlanningResourcesParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffPreviewRoomLayoutParams defines parameters for KickoffPreviewRoomLayout.
+type KickoffPreviewRoomLayoutParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffMapPlanningResourcesParams defines parameters for KickoffMapPlanningResources.
+type KickoffMapPlanningResourcesParams struct {
 	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
 	XCSRFToken     string             `json:"X-CSRF-Token"`
 	IdempotencyKey string             `json:"Idempotency-Key"`
@@ -17989,11 +19058,29 @@ type KickoffStartImportJSONRequestBody = KickoffRevisionCommand
 // KickoffCreateInteractivePlanJSONRequestBody defines body for KickoffCreateInteractivePlan for application/json ContentType.
 type KickoffCreateInteractivePlanJSONRequestBody = KickoffInteractiveInput
 
+// KickoffUpdateInteractivePlanJSONRequestBody defines body for KickoffUpdateInteractivePlan for application/json ContentType.
+type KickoffUpdateInteractivePlanJSONRequestBody = KickoffInteractivePlanUpdate
+
 // KickoffStageInteractiveCandidatesJSONRequestBody defines body for KickoffStageInteractiveCandidates for application/json ContentType.
 type KickoffStageInteractiveCandidatesJSONRequestBody = KickoffInteractiveStage
 
+// KickoffGeneratePlanningJSONRequestBody defines body for KickoffGeneratePlanning for application/json ContentType.
+type KickoffGeneratePlanningJSONRequestBody = KickoffPlanningGenerate
+
+// KickoffSelectPlanningSolutionJSONRequestBody defines body for KickoffSelectPlanningSolution for application/json ContentType.
+type KickoffSelectPlanningSolutionJSONRequestBody = KickoffPlanningSelect
+
 // KickoffInteractiveProposalJSONRequestBody defines body for KickoffInteractiveProposal for application/json ContentType.
 type KickoffInteractiveProposalJSONRequestBody = KickoffInteractiveProposalRequest
+
+// KickoffUploadPlanningResourcesMultipartRequestBody defines body for KickoffUploadPlanningResources for multipart/form-data ContentType.
+type KickoffUploadPlanningResourcesMultipartRequestBody KickoffUploadPlanningResourcesMultipartBody
+
+// KickoffPreviewRoomLayoutJSONRequestBody defines body for KickoffPreviewRoomLayout for application/json ContentType.
+type KickoffPreviewRoomLayoutJSONRequestBody = KickoffRoomLayoutRequest
+
+// KickoffMapPlanningResourcesJSONRequestBody defines body for KickoffMapPlanningResources for application/json ContentType.
+type KickoffMapPlanningResourcesJSONRequestBody = KickoffPlanningMapRequest
 
 // KickoffCreateMappingProfileJSONRequestBody defines body for KickoffCreateMappingProfile for application/json ContentType.
 type KickoffCreateMappingProfileJSONRequestBody = KickoffMappingCreate
@@ -21115,18 +22202,51 @@ type ServerInterface interface {
 	// KickoffEngineeringPatterns 查询工程参考与有限模式 / Read engineering references and patterns
 	// (GET /kickoff/interactive/patterns)
 	KickoffEngineeringPatterns(w http.ResponseWriter, r *http.Request, params KickoffEngineeringPatternsParams)
+	// KickoffListInteractivePlans 规划草稿 / Planning drafts
+	// (GET /kickoff/interactive/plans)
+	KickoffListInteractivePlans(w http.ResponseWriter, r *http.Request, params KickoffListInteractivePlansParams)
 	// KickoffCreateInteractivePlan 保存不可变工程输入快照 / Save immutable engineering input
 	// (POST /kickoff/interactive/plans)
 	KickoffCreateInteractivePlan(w http.ResponseWriter, r *http.Request, params KickoffCreateInteractivePlanParams)
 	// KickoffGetInteractivePlan 查询工程输入及候选建议 / Read engineering input and proposal
 	// (GET /kickoff/interactive/plans/{planId})
 	KickoffGetInteractivePlan(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, params KickoffGetInteractivePlanParams)
+	// KickoffUpdateInteractivePlan 保存工程输入版本 / Save input version
+	// (PUT /kickoff/interactive/plans/{planId})
+	KickoffUpdateInteractivePlan(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, params KickoffUpdateInteractivePlanParams)
 	// KickoffStageInteractiveCandidates 将确定性规划转为待核查候选 / Stage deterministic planning for shared review
 	// (POST /kickoff/interactive/plans/{planId}/candidates)
 	KickoffStageInteractiveCandidates(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, params KickoffStageInteractiveCandidatesParams)
+	// KickoffListPlanningRuns 规划任务历史 / Planning run history
+	// (GET /kickoff/interactive/plans/{planId}/generations)
+	KickoffListPlanningRuns(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, params KickoffListPlanningRunsParams)
+	// KickoffGeneratePlanning 后台生成规划 / Generate planning
+	// (POST /kickoff/interactive/plans/{planId}/generations)
+	KickoffGeneratePlanning(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, params KickoffGeneratePlanningParams)
+	// KickoffGetPlanningRun 规划进度与方案 / Planning progress and solutions
+	// (GET /kickoff/interactive/plans/{planId}/generations/{generationId})
+	KickoffGetPlanningRun(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, generationId openapi_types.UUID, params KickoffGetPlanningRunParams)
+	// KickoffExportPlanning 导出四类规划工作表 / Export planning workbook
+	// (GET /kickoff/interactive/plans/{planId}/generations/{generationId}/export)
+	KickoffExportPlanning(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, generationId openapi_types.UUID, params KickoffExportPlanningParams)
+	// KickoffPlanningRecords 分页方案明细 / Paged planning records
+	// (GET /kickoff/interactive/plans/{planId}/generations/{generationId}/records)
+	KickoffPlanningRecords(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, generationId openapi_types.UUID, params KickoffPlanningRecordsParams)
+	// KickoffSelectPlanningSolution 确认方案候选 / Stage selected solution
+	// (POST /kickoff/interactive/plans/{planId}/generations/{generationId}/select)
+	KickoffSelectPlanningSolution(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, generationId openapi_types.UUID, params KickoffSelectPlanningSolutionParams)
 	// KickoffInteractiveProposal 形成架构候选或手动选择 / Propose architecture or select manually
 	// (POST /kickoff/interactive/plans/{planId}/proposal)
 	KickoffInteractiveProposal(w http.ResponseWriter, r *http.Request, planId openapi_types.UUID, params KickoffInteractiveProposalParams)
+	// KickoffUploadPlanningResources 导入现场资料 / Upload project resources
+	// (POST /kickoff/interactive/resources)
+	KickoffUploadPlanningResources(w http.ResponseWriter, r *http.Request, params KickoffUploadPlanningResourcesParams)
+	// KickoffPreviewRoomLayout 预览批量机房布局 / Preview room layout
+	// (POST /kickoff/interactive/resources/layout)
+	KickoffPreviewRoomLayout(w http.ResponseWriter, r *http.Request, params KickoffPreviewRoomLayoutParams)
+	// KickoffMapPlanningResources 应用列映射 / Apply column mappings
+	// (POST /kickoff/interactive/resources/map)
+	KickoffMapPlanningResources(w http.ResponseWriter, r *http.Request, params KickoffMapPlanningResourcesParams)
 	// KickoffListMappingProfiles kickoffListMappingProfiles / 查询
 	// (GET /kickoff/mapping-profiles)
 	KickoffListMappingProfiles(w http.ResponseWriter, r *http.Request, params KickoffListMappingProfilesParams)
@@ -40690,6 +41810,77 @@ func (siw *ServerInterfaceWrapper) KickoffEngineeringPatterns(w http.ResponseWri
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffListInteractivePlans operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListInteractivePlans(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListInteractivePlansParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListInteractivePlans(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffCreateInteractivePlan operation middleware
 func (siw *ServerInterfaceWrapper) KickoffCreateInteractivePlan(w http.ResponseWriter, r *http.Request) {
 
@@ -40698,6 +41889,114 @@ func (siw *ServerInterfaceWrapper) KickoffCreateInteractivePlan(w http.ResponseW
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params KickoffCreateInteractivePlanParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCreateInteractivePlan(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetInteractivePlan operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetInteractivePlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "planId" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "planId", r.PathValue("planId"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "planId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGetInteractivePlanParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetInteractivePlan(w, r, planId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffUpdateInteractivePlan operation middleware
+func (siw *ServerInterfaceWrapper) KickoffUpdateInteractivePlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "planId" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "planId", r.PathValue("planId"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "planId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffUpdateInteractivePlanParams
 
 	headers := r.Header
 
@@ -40771,61 +42070,7 @@ func (siw *ServerInterfaceWrapper) KickoffCreateInteractivePlan(w http.ResponseW
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.KickoffCreateInteractivePlan(w, r, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// KickoffGetInteractivePlan operation middleware
-func (siw *ServerInterfaceWrapper) KickoffGetInteractivePlan(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "planId" -------------
-	var planId openapi_types.UUID
-
-	err = runtime.BindStyledParameterWithOptions("simple", "planId", r.PathValue("planId"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "planId", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params KickoffGetInteractivePlanParams
-
-	headers := r.Header
-
-	// ------------- Required header parameter "X-Project-ID" -------------
-	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
-		var XProjectID openapi_types.UUID
-		n := len(valueList)
-		if n != 1 {
-			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
-			return
-		}
-
-		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
-		if err != nil {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
-			return
-		}
-
-		params.XProjectID = XProjectID
-
-	} else {
-		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
-		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.KickoffGetInteractivePlan(w, r, planId, params)
+		siw.Handler.KickoffUpdateInteractivePlan(w, r, planId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -40935,6 +42180,562 @@ func (siw *ServerInterfaceWrapper) KickoffStageInteractiveCandidates(w http.Resp
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffListPlanningRuns operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListPlanningRuns(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "planId" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "planId", r.PathValue("planId"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "planId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListPlanningRunsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListPlanningRuns(w, r, planId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGeneratePlanning operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGeneratePlanning(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "planId" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "planId", r.PathValue("planId"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "planId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGeneratePlanningParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGeneratePlanning(w, r, planId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetPlanningRun operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetPlanningRun(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "planId" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "planId", r.PathValue("planId"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "planId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "generationId" -------------
+	var generationId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "generationId", r.PathValue("generationId"), &generationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "generationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGetPlanningRunParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetPlanningRun(w, r, planId, generationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffExportPlanning operation middleware
+func (siw *ServerInterfaceWrapper) KickoffExportPlanning(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "planId" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "planId", r.PathValue("planId"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "planId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "generationId" -------------
+	var generationId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "generationId", r.PathValue("generationId"), &generationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "generationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffExportPlanningParams
+
+	// ------------- Optional query parameter "solution" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "solution", r.URL.Query(), &params.Solution, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "solution"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "solution", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffExportPlanning(w, r, planId, generationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffPlanningRecords operation middleware
+func (siw *ServerInterfaceWrapper) KickoffPlanningRecords(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "planId" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "planId", r.PathValue("planId"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "planId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "generationId" -------------
+	var generationId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "generationId", r.PathValue("generationId"), &generationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "generationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffPlanningRecordsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "solution" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "solution", r.URL.Query(), &params.Solution, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "solution"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "solution", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "group" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "group", r.URL.Query(), &params.Group, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "group"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffPlanningRecords(w, r, planId, generationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffSelectPlanningSolution operation middleware
+func (siw *ServerInterfaceWrapper) KickoffSelectPlanningSolution(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "planId" -------------
+	var planId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "planId", r.PathValue("planId"), &planId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "planId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "generationId" -------------
+	var generationId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "generationId", r.PathValue("generationId"), &generationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "generationId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffSelectPlanningSolutionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffSelectPlanningSolution(w, r, planId, generationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffInteractiveProposal operation middleware
 func (siw *ServerInterfaceWrapper) KickoffInteractiveProposal(w http.ResponseWriter, r *http.Request) {
 
@@ -41026,6 +42827,279 @@ func (siw *ServerInterfaceWrapper) KickoffInteractiveProposal(w http.ResponseWri
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.KickoffInteractiveProposal(w, r, planId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffUploadPlanningResources operation middleware
+func (siw *ServerInterfaceWrapper) KickoffUploadPlanningResources(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffUploadPlanningResourcesParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffUploadPlanningResources(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffPreviewRoomLayout operation middleware
+func (siw *ServerInterfaceWrapper) KickoffPreviewRoomLayout(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffPreviewRoomLayoutParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffPreviewRoomLayout(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffMapPlanningResources operation middleware
+func (siw *ServerInterfaceWrapper) KickoffMapPlanningResources(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffMapPlanningResourcesParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffMapPlanningResources(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -47120,10 +49194,21 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/sections", wrapper.KickoffListSections)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/start", wrapper.KickoffStartImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/patterns", wrapper.KickoffEngineeringPatterns)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/plans", wrapper.KickoffListInteractivePlans)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans", wrapper.KickoffCreateInteractivePlan)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}", wrapper.KickoffGetInteractivePlan)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}", wrapper.KickoffUpdateInteractivePlan)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/candidates", wrapper.KickoffStageInteractiveCandidates)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/generations", wrapper.KickoffListPlanningRuns)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/generations", wrapper.KickoffGeneratePlanning)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/generations/{generationId}", wrapper.KickoffGetPlanningRun)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/generations/{generationId}/export", wrapper.KickoffExportPlanning)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/generations/{generationId}/records", wrapper.KickoffPlanningRecords)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/generations/{generationId}/select", wrapper.KickoffSelectPlanningSolution)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/proposal", wrapper.KickoffInteractiveProposal)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources", wrapper.KickoffUploadPlanningResources)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/layout", wrapper.KickoffPreviewRoomLayout)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/map", wrapper.KickoffMapPlanningResources)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles", wrapper.KickoffListMappingProfiles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/mapping-profiles", wrapper.KickoffCreateMappingProfile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles/{profileId}", wrapper.KickoffGetMappingProfile)

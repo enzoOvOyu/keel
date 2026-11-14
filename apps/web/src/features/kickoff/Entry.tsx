@@ -190,10 +190,6 @@ function ProjectKickoffEntry({
                       </Badge>
                     ) : selected === mode ? (
                       <Badge>{t("kickoffEntry.selected")}</Badge>
-                    ) : id === "interactive" ? (
-                      <Badge variant="secondary">
-                        {t("kickoffEntry.pending")}
-                      </Badge>
                     ) : null}
                   </div>
                   <h2 className="mt-6 text-xl font-semibold tracking-tight">
@@ -255,11 +251,6 @@ function ProjectKickoffEntry({
               })}
             </DialogDescription>
           </DialogHeader>
-          {choice === "interactive_engineering" && (
-            <p className="text-sm text-muted-foreground">
-              {t("kickoffEntry.pendingWarning")}
-            </p>
-          )}
           <ErrorNotice error={selection.error} />
           <DialogFooter>
             <Button

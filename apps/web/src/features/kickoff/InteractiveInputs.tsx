@@ -1,0 +1,1492 @@
+import "./interactive-i18n";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  type SortingState,
+  type RowSelectionState,
+  type ColumnDef,
+} from "@tanstack/react-table";
+import { planningHeaders } from "./interactive-api";
+import { useState, useRef, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { useMutation, useInfiniteQuery } from "@tanstack/react-query";
+import { api, unwrap } from "@keel/api-client/index";
+import type { components } from "@keel/api-client/schema";
+import { Button } from "@keel/ui/components/button";
+import { Input } from "@keel/ui/components/input";
+import { Textarea } from "@keel/ui/components/textarea";
+import { Checkbox } from "@keel/ui/components/checkbox";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@keel/ui/components/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@keel/ui/components/dialog";
+import {
+  Plus,
+  Upload,
+  Copy,
+  Undo2,
+  Trash2,
+  Settings2,
+  FileSpreadsheet,
+  Loader2,
+} from "lucide-react";
+import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
+import { ErrorNotice } from "../admin/common";
+import { useEngineering } from "../project/context";
+import { Field, Choice } from "./InteractiveFields";
+import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
+export { Field, Choice } from "./InteractiveFields";
+type S = components["schemas"];
+export type PlanningInput = S["KickoffInteractiveInput"];
+type Rack = S["KickoffInteractiveRackResource"];
+type Group = S["KickoffInteractiveDeviceGroup"];
+export const initialPlanningInput = (): PlanningInput => ({
+  display_name: "",
+  equipment_profiles: ["b300"],
+  device_groups: [],
+  resources: [],
+  constraints: [],
+  objectives: [],
+  network_technology: "recommend",
+  include_oob: true,
+  include_storage: false,
+  workload: "training",
+  policy: {
+    power_basis: "maximum",
+    require_n_minus_one: false,
+    service_slack_m: 1,
+    maximum_extra_slack_m: 3,
+    reserve_u: 0,
+  },
+  path_segments: [],
+  room_layouts: [],
+});
+function intervals(text: string) {
+  return text
+    .split(/[;；,，\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => {
+      const [a, b] = x.split(/[-–]/).map(Number);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || a < 1 || b < a)
+        throw Error("U: " + x);
+      return { start: a, height: b - a + 1 };
+    });
+}
+const intervalText = (v: { start: number; height: number }[] | undefined) =>
+  (v || []).map((x) => `${x.start}-${x.start + x.height - 1}`).join(";");
+function IntervalInput({
+  value,
+  onChange,
+  label,
+}: {
+  value: { start: number; height: number }[] | undefined;
+  onChange: (v: { start: number; height: number }[]) => void;
+  label: string;
+}) {
+  const [text, setText] = useState(intervalText(value));
+  const [error, setError] = useState(false);
+  return (
+    <Input
+      aria-label={label}
+      value={text}
+      aria-invalid={error}
+      onChange={(e) => {
+        setText(e.target.value);
+        try {
+          onChange(intervals(e.target.value));
+          e.currentTarget.setCustomValidity("");
+          setError(false);
+        } catch {
+          e.currentTarget.setCustomValidity(label + ": 1-8;15-42");
+          setError(true);
+        }
+      }}
+    />
+  );
+}
+export function PlanningInputs({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: PlanningInput;
+  onChange: (v: PlanningInput) => void;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation();
+  const tr = (key: string) => t("interactive." + key);
+  const [history, setHistory] = useState<PlanningInput[]>([]);
+  const [edit, setEdit] = useState<{
+    kind: "rack" | "group";
+    index: number;
+  } | null>(null);
+  const [catalog, setCatalog] = useState(false);
+  const [showRackExceptions, setShowRackExceptions] = useState(false);
+  const [paste, setPaste] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const scope = useEngineering();
+  const [groupFilter, setGroupFilter] = useState("");
+  const [groupSorting, setGroupSorting] = useState<SortingState>([]);
+  const [groupSelection, setGroupSelection] = useState<RowSelectionState>({});
+  const [bulkPurpose, setBulkPurpose] = useState("");
+  const groupColumns = useMemo<ColumnDef<Group & { index: number }>[]>(
+    () =>
+      [
+        "group_key",
+        "asset_type",
+        "model_description",
+        "quantity",
+        "purpose",
+      ].map((accessorKey) => ({ accessorKey })),
+    [],
+  );
+  const groupData = useMemo(
+    () => value.device_groups.map((g, index) => ({ ...g, index })),
+    [value.device_groups],
+  );
+  const groupTable = useReactTable({
+    data: groupData,
+    autoResetPageIndex: false,
+    columns: groupColumns,
+    getRowId: (r) => String(r.index),
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    state: {
+      sorting: groupSorting,
+      globalFilter: groupFilter,
+      rowSelection: groupSelection,
+    },
+    onSortingChange: setGroupSorting,
+    onGlobalFilterChange: setGroupFilter,
+    onRowSelectionChange: setGroupSelection,
+  });
+  const change = (v: PlanningInput) => {
+    setGroupSelection({});
+    setHistory((h) => [...h.slice(-19), value]);
+    onChange(v);
+  };
+  const rack = (n: number, patch: Partial<Rack>) =>
+    change({
+      ...value,
+      resources: value.resources.map((r, i) =>
+        i === n ? { ...r, ...patch } : r,
+      ),
+    });
+  const group = (n: number, patch: Partial<Group>) =>
+    change({
+      ...value,
+      device_groups: value.device_groups.map((r, i) =>
+        i === n ? { ...r, ...patch } : r,
+      ),
+    });
+  const [mappings, setMappings] = useState<S["KickoffPlanningColumnMap"][]>([]);
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch("/api/v1/kickoff/interactive/resources", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: planningHeaders(),
+        body: form,
+      });
+      const data = await response.json();
+      if (!response.ok) throw Error(data.message || data.code);
+      return data as S["KickoffPlanningUpload"];
+    },
+    onSuccess: (data) => {
+      setPaste(null);
+      setMappings(
+        data.sheets.map((s) => {
+          const roomSheet = s.headers.some((h) =>
+            ["row_counts", "row_count", "racks_per_row"].includes(h),
+          );
+          const names = [
+            "resource_key",
+            "u_start",
+            "u_end",
+            "room",
+            "row",
+            "site",
+            "available_power_w",
+            "model_revision_id",
+            "rack_ci_id",
+            "path_node",
+            "row_order",
+            "cable_exit",
+            ...(roomSheet
+              ? [
+                  "row_counts",
+                  "row_count",
+                  "racks_per_row",
+                  "rack_gap_m",
+                  "cold_aisle_m",
+                  "hot_aisle_m",
+                  "service_aisle_m",
+                  "arrangement",
+                  "routing_kind",
+                  "routing_offset_m",
+                  "cross_row_at",
+                  "room_width_m",
+                  "room_depth_m",
+                ]
+              : []),
+          ];
+          return {
+            sheet: s.sheet,
+            dataset: roomSheet ? ("rooms" as const) : ("racks" as const),
+            columns: Object.fromEntries(
+              s.headers.filter((h) => names.includes(h)).map((h) => [h, h]),
+            ),
+          };
+        }),
+      );
+    },
+  });
+  const mapped = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/kickoff/interactive/resources/map", {
+          params: { header: planningHeaders() },
+          headers: { "Idempotency-Key": crypto.randomUUID() },
+          body: {
+            source_document_id: upload.data!.source_document_id,
+            mappings,
+          },
+        }),
+      ),
+    onSuccess: (data) => {
+      change({
+        ...value,
+        resources: [...value.resources, ...data.resources],
+        device_groups: [...value.device_groups, ...data.device_groups],
+        path_segments: [...(value.path_segments || []), ...data.path_segments],
+        room_layouts: [
+          ...(value.room_layouts || []),
+          ...(data.room_layouts || []),
+        ],
+        resource_source_ids: [
+          ...(value.resource_source_ids || []),
+          data.source_document_id,
+        ],
+      });
+      upload.reset();
+    },
+  });
+  const existing = useInfiniteQuery({
+    queryKey: ["interactive", scope.data?.project_id, "existing-racks"],
+    enabled: catalog,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) =>
+      unwrap(
+        await api.GET("/cmdb/assets", {
+          params: {
+            query: {
+              project_id: scope.data?.project_id || undefined,
+              asset_type: "rack",
+              limit: 50,
+              cursor: pageParam,
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (p) => p.next_cursor || undefined,
+  });
+  const datasets = [
+    "racks",
+    "devices",
+    "feeds",
+    "paths",
+    "pdus",
+    "occupancy",
+    "rooms",
+  ] as const;
+  const fields: Record<string, string[]> = {
+    racks: [
+      "resource_key",
+      "rack_ci_id",
+      "model_revision_id",
+      "site",
+      "room",
+      "row",
+      "u_start",
+      "u_end",
+      "available_power_w",
+      "path_node",
+      "row_order",
+      "cable_exit",
+    ],
+    devices: [
+      "group_key",
+      "asset_type",
+      "model_description",
+      "model_revision_id",
+      "quantity",
+      "purpose",
+      "role",
+    ],
+    feeds: [
+      "resource_key",
+      "feed_key",
+      "capacity_w",
+      "existing_load_w",
+      "reserved_w",
+    ],
+    paths: ["segment_key", "from_node", "to_node", "length_m", "kind", "media"],
+    rooms: [
+      "site",
+      "room",
+      "model_revision_id",
+      "row_counts",
+      "row_count",
+      "racks_per_row",
+      "rack_gap_m",
+      "cold_aisle_m",
+      "hot_aisle_m",
+      "service_aisle_m",
+      "arrangement",
+      "routing_kind",
+      "routing_offset_m",
+      "cross_row_at",
+      "room_width_m",
+      "room_depth_m",
+    ],
+    pdus: ["resource_key", "pdu_key", "feed_key", "model_revision_id"],
+    occupancy: ["resource_key", "u_start", "u_height", "state"],
+  };
+  const fieldNames: Record<string, string> = {
+    row_counts: t("roomLayout.counts"),
+    row_count: t("roomLayout.rows"),
+    racks_per_row: t("roomLayout.perRow"),
+    rack_gap_m: t("roomLayout.rackGap"),
+    cold_aisle_m: t("roomLayout.coldGap"),
+    hot_aisle_m: t("roomLayout.hotGap"),
+    service_aisle_m: t("roomLayout.serviceGap"),
+    arrangement: t("roomLayout.arrangement"),
+    routing_kind: t("roomLayout.routing"),
+    routing_offset_m: t("roomLayout.routingOffset"),
+    cross_row_at: t("roomLayout.crossing"),
+    room_width_m: t("roomLayout.width"),
+    room_depth_m: t("roomLayout.depth"),
+    kind: tr("layoutKind"),
+    media: tr("permittedMedia"),
+    cable_exit: tr("cableExit"),
+    resource_key: tr("rack"),
+    rack_ci_id: "CI ID",
+    model_revision_id: tr("model"),
+    site: "Site",
+    room: tr("room"),
+    row: tr("row"),
+    u_start: "U Start",
+    u_end: "U End",
+    available_power_w: tr("power"),
+    path_node: tr("pathNode"),
+    row_order: tr("rowOrder"),
+    group_key: tr("group"),
+    asset_type: tr("type"),
+    model_description: tr("modelDescription"),
+    quantity: tr("quantity"),
+    purpose: tr("purpose"),
+    role: tr("role"),
+    feed_key: "Feed",
+    capacity_w: "Capacity (W)",
+    existing_load_w: "Existing load (W)",
+    reserved_w: "Reserved (W)",
+    segment_key: "Segment",
+    from_node: "From",
+    to_node: "To",
+    length_m: "Length (m)",
+    pdu_key: "PDU",
+    u_height: "U Height",
+    state: tr("status"),
+  };
+  return (
+    <form id="interactive-input-form" onSubmit={(e) => e.preventDefault()}>
+      <fieldset disabled={disabled} className="space-y-7">
+        <div className="grid gap-5 md:grid-cols-[1fr_1fr]">
+          <Field label={tr("name")}>
+            <Input
+              value={value.display_name}
+              onChange={(e) =>
+                change({ ...value, display_name: e.target.value })
+              }
+              disabled={disabled}
+            />
+          </Field>
+          <Field label={tr("profiles")}>
+            <div className="flex flex-wrap gap-2">
+              {["h100", "h200", "b200", "b300", "gb200", "gb300"].map((p) => (
+                <Button
+                  key={p}
+                  size="sm"
+                  variant={
+                    value.equipment_profiles.includes(p as never)
+                      ? "secondary"
+                      : "outline"
+                  }
+                  onClick={() =>
+                    change({
+                      ...value,
+                      equipment_profiles: value.equipment_profiles.includes(
+                        p as never,
+                      )
+                        ? value.equipment_profiles.filter((x) => x !== p)
+                        : [...value.equipment_profiles, p as never],
+                    })
+                  }
+                >
+                  {p.toUpperCase()}
+                </Button>
+              ))}
+            </div>
+          </Field>
+        </div>
+        <section className="overflow-hidden rounded-xl border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
+            <div>
+              <h2 className="flex items-center gap-2 font-semibold">
+                <span className="flex size-6 items-center justify-center rounded bg-primary/10 text-xs text-primary">
+                  1
+                </span>
+                {tr("resources")}
+                <span className="text-sm font-normal text-muted-foreground">
+                  {value.resources.length} {tr("racks")}
+                </span>
+              </h2>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                {tr("resourceHint")}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <input
+                ref={fileRef}
+                type="file"
+                className="hidden"
+                accept=".xlsx,.csv"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) upload.mutate(f);
+                  e.target.value = "";
+                }}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={upload.isPending || disabled}
+                onClick={() => fileRef.current?.click()}
+              >
+                {upload.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Upload className="size-4" />
+                )}
+                {tr("import")}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setPaste("")}>
+                {tr("paste")}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCatalog(true)}
+              >
+                {tr("existingRacks")}
+              </Button>
+            </div>
+          </div>
+          <ErrorNotice error={upload.error || mapped.error} />
+          {mapped.data && mapped.data.issues.length > 0 && (
+            <details className="border-b px-5 py-3 text-sm text-warning">
+              <summary className="cursor-pointer">
+                {tr("issues")} · {mapped.data.issues.length}
+              </summary>
+              {mapped.data.issues.map((issue, i) => (
+                <p key={i} className="mt-2 text-xs">
+                  {issue.subject}: {issue.message}
+                </p>
+              ))}
+            </details>
+          )}
+          <RoomResourceWorkspace
+            key={(value.resource_source_ids || []).join(",")}
+            value={value}
+            onChange={change}
+            disabled={disabled}
+            onRack={(index) => setEdit({ kind: "rack", index })}
+          />
+          <details
+            className="border-t"
+            onToggle={(e) => setShowRackExceptions(e.currentTarget.open)}
+          >
+            <summary className="cursor-pointer px-5 py-4 text-sm font-medium">
+              {t("roomLayout.exceptions")} · {value.resources.length}
+            </summary>
+            <p className="px-5 pb-3 text-xs text-muted-foreground">
+              {t("roomLayout.exceptionHint")}
+            </p>
+            {showRackExceptions && (
+              <>
+                <div className="max-h-96 overflow-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground">
+                      <tr>
+                        {[
+                          "rack",
+                          "room",
+                          "row",
+                          "availableU",
+                          "power",
+                          "model",
+                        ].map((k) => (
+                          <th key={k} className="px-4 py-3 font-medium">
+                            {tr(k)}
+                          </th>
+                        ))}
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {value.resources.map((r, n) => (
+                        <tr
+                          key={n}
+                          className="border-t transition-colors hover:bg-accent/30"
+                        >
+                          <td className="px-4 py-2">
+                            <Input
+                              aria-label={tr("rack")}
+                              className="h-9 w-28"
+                              value={r.resource_key}
+                              onChange={(e) =>
+                                rack(n, { resource_key: e.target.value })
+                              }
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <Input
+                              className="h-9 w-28"
+                              value={r.room || ""}
+                              onChange={(e) =>
+                                rack(n, { room: e.target.value })
+                              }
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <Input
+                              className="h-9 w-24"
+                              value={r.row || ""}
+                              onChange={(e) => rack(n, { row: e.target.value })}
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <IntervalInput
+                              key={"interval-" + n}
+                              value={r.available_u}
+                              onChange={(v) => rack(n, { available_u: v })}
+                              label={tr("availableU")}
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <Input
+                              className="h-9 w-32"
+                              type="number"
+                              min="0"
+                              value={r.available_power_w ?? ""}
+                              onChange={(e) =>
+                                rack(n, {
+                                  available_power_w:
+                                    e.target.value === ""
+                                      ? undefined
+                                      : Number(e.target.value),
+                                })
+                              }
+                            />
+                          </td>
+                          <td className="px-4 py-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                setEdit({ kind: "rack", index: n })
+                              }
+                            >
+                              {r.model_revision_id
+                                ? tr("details")
+                                : tr("selectModel")}
+                            </Button>
+                          </td>
+                          <td className="px-3">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={tr("remove")}
+                              onClick={() =>
+                                change({
+                                  ...value,
+                                  resources: value.resources.filter(
+                                    (_, i) => i !== n,
+                                  ),
+                                })
+                              }
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {!value.resources.length && (
+                  <div className="flex flex-col items-center gap-3 p-10 text-muted-foreground">
+                    <FileSpreadsheet className="size-7" />
+                    <p className="text-sm">{tr("noResources")}</p>
+                  </div>
+                )}
+              </>
+            )}
+          </details>
+        </section>
+        <section className="overflow-hidden rounded-xl border bg-card">
+          <div className="flex items-center justify-between border-b p-5">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <span className="flex size-6 items-center justify-center rounded bg-primary/10 text-xs text-primary">
+                2
+              </span>
+              {tr("devices")}
+              <span className="text-sm font-normal text-muted-foreground">
+                {value.device_groups.reduce((a, g) => a + g.quantity, 0)}
+              </span>
+            </h2>
+            <div className="flex gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  const last = history.at(-1);
+                  if (last) {
+                    onChange(last);
+                    setHistory(history.slice(0, -1));
+                  }
+                }}
+                disabled={!history.length}
+              >
+                <Undo2 className="size-4" />
+                {tr("undo")}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!value.resources.length || disabled}
+                onClick={() =>
+                  change({
+                    ...value,
+                    device_groups: [
+                      ...value.device_groups,
+                      {
+                        group_key: `GROUP-${value.device_groups.length + 1}`,
+                        asset_type: "server",
+                        model_description: "",
+                        quantity: 1,
+                        purpose: "training",
+                      },
+                    ],
+                  })
+                }
+              >
+                <Plus className="size-4" />
+                {tr("addGroup")}
+              </Button>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+            <Input
+              className="h-9 max-w-xs"
+              aria-label={tr("filter")}
+              placeholder={tr("filter")}
+              value={groupFilter}
+              onChange={(e) => setGroupFilter(e.target.value)}
+            />
+            {groupTable.getSelectedRowModel().rows.length > 0 && (
+              <>
+                <span className="text-xs text-muted-foreground">
+                  {groupTable.getSelectedRowModel().rows.length} {tr("group")}
+                </span>
+                <Input
+                  className="h-9 w-40"
+                  aria-label={tr("purpose")}
+                  placeholder={tr("purpose")}
+                  value={bulkPurpose}
+                  onChange={(e) => setBulkPurpose(e.target.value)}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!bulkPurpose}
+                  onClick={() =>
+                    change({
+                      ...value,
+                      device_groups: value.device_groups.map((g, index) =>
+                        groupSelection[String(index)]
+                          ? { ...g, purpose: bulkPurpose }
+                          : g,
+                      ),
+                    })
+                  }
+                >
+                  {tr("apply")}
+                </Button>
+              </>
+            )}
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted/40 text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-3">
+                    <Checkbox
+                      aria-label={tr("all")}
+                      checked={groupTable.getIsAllRowsSelected()}
+                      onCheckedChange={(v) =>
+                        groupTable.toggleAllRowsSelected(v === true)
+                      }
+                    />
+                  </th>
+                  {[
+                    "group",
+                    "type",
+                    "modelDescription",
+                    "quantity",
+                    "purpose",
+                  ].map((k) => (
+                    <th key={k} className="px-4 py-3 font-medium">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          groupTable
+                            .getColumn(
+                              (
+                                {
+                                  group: "group_key",
+                                  type: "asset_type",
+                                  modelDescription: "model_description",
+                                  quantity: "quantity",
+                                  purpose: "purpose",
+                                } as Record<string, string>
+                              )[k],
+                            )
+                            ?.toggleSorting()
+                        }
+                      >
+                        {tr(k)}
+                      </button>
+                    </th>
+                  ))}
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {groupTable.getRowModel().rows.map((tableRow) => {
+                  const g = tableRow.original;
+                  const n = g.index;
+                  return (
+                    <tr key={n} className="border-t hover:bg-accent/30">
+                      <td className="px-3">
+                        <Checkbox
+                          aria-label={tr("group") + " " + g.group_key}
+                          checked={tableRow.getIsSelected()}
+                          onCheckedChange={(v) =>
+                            tableRow.toggleSelected(v === true)
+                          }
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <Input
+                          className="h-9 w-32"
+                          value={g.group_key}
+                          onChange={(e) =>
+                            group(n, { group_key: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <Choice
+                          value={g.asset_type}
+                          onChange={(v) =>
+                            group(n, {
+                              asset_type: v,
+                              model_revision_id: undefined,
+                            })
+                          }
+                          label={tr("type")}
+                          options={[
+                            "server",
+                            "switch",
+                            "storage",
+                            "rack_scale_system",
+                            "pdu",
+                            "ups",
+                            "other",
+                          ].map((v) => [v, v])}
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <div className="flex gap-2">
+                          <Input
+                            className="h-9 min-w-36"
+                            value={g.model_description}
+                            onChange={(e) =>
+                              group(n, { model_description: e.target.value })
+                            }
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={tr("model")}
+                            onClick={() => setEdit({ kind: "group", index: n })}
+                          >
+                            <Settings2 className="size-4" />
+                          </Button>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2">
+                        <Input
+                          type="number"
+                          min="1"
+                          max="100000"
+                          className="h-9 w-24"
+                          value={g.quantity}
+                          onChange={(e) =>
+                            group(n, { quantity: Number(e.target.value) })
+                          }
+                        />
+                      </td>
+                      <td className="px-4 py-2">
+                        <Input
+                          className="h-9 w-28"
+                          value={g.purpose}
+                          onChange={(e) =>
+                            group(n, { purpose: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="px-3">
+                        <div className="flex">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={tr("duplicate")}
+                            onClick={() =>
+                              change({
+                                ...value,
+                                device_groups: [
+                                  ...value.device_groups,
+                                  { ...g, group_key: g.group_key + "-copy" },
+                                ],
+                              })
+                            }
+                          >
+                            <Copy className="size-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={tr("remove")}
+                            onClick={() =>
+                              change({
+                                ...value,
+                                device_groups: value.device_groups.filter(
+                                  (_, i) => i !== n,
+                                ),
+                              })
+                            }
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section className="rounded-xl border bg-card p-5">
+          <h2 className="mb-5 flex items-center gap-2 font-semibold">
+            <span className="flex size-6 items-center justify-center rounded bg-primary/10 text-xs text-primary">
+              3
+            </span>
+            {tr("constraints")}
+          </h2>
+          <div className="grid gap-5 md:grid-cols-3">
+            <Field label={tr("technology")}>
+              <Choice
+                value={value.network_technology}
+                onChange={(v) =>
+                  change({
+                    ...value,
+                    network_technology:
+                      v as PlanningInput["network_technology"],
+                  })
+                }
+                options={["recommend", "roce", "infiniband", "ethernet"].map(
+                  (v) => [v, v === "recommend" ? tr(v) : v.toUpperCase()],
+                )}
+                label={tr("technology")}
+              />
+            </Field>
+            <Field label={tr("workload")}>
+              <Choice
+                value={value.workload || "training"}
+                onChange={(v) =>
+                  change({ ...value, workload: v as PlanningInput["workload"] })
+                }
+                options={["training", "inference", "mixed"].map((v) => [
+                  v,
+                  tr(v),
+                ])}
+                label={tr("workload")}
+              />
+            </Field>
+            <Field label={tr("powerBasis")}>
+              <Choice
+                value={value.policy!.power_basis}
+                onChange={(v) =>
+                  change({
+                    ...value,
+                    policy: {
+                      ...value.policy!,
+                      power_basis: v as "maximum" | "typical" | "design",
+                    },
+                  })
+                }
+                options={["maximum", "typical", "design"].map((v) => [
+                  v,
+                  tr(v),
+                ])}
+                label={tr("powerBasis")}
+              />
+            </Field>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-6">
+            {(
+              ["include_oob", "include_storage", "customer_uplink"] as const
+            ).map((k, i) => (
+              <label key={k} className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={value[k] || false}
+                  onCheckedChange={(v) => change({ ...value, [k]: v === true })}
+                />
+                {tr(["oob", "storage", "uplink"][i])}
+              </label>
+            ))}
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={value.policy!.require_n_minus_one}
+                onCheckedChange={(v) =>
+                  change({
+                    ...value,
+                    policy: {
+                      ...value.policy!,
+                      require_n_minus_one: v === true,
+                    },
+                  })
+                }
+              />
+              {tr("nMinusOne")}
+            </label>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <Field label={tr("notes")}>
+              <Textarea
+                value={value.constraints.join("\n")}
+                onChange={(e) =>
+                  change({ ...value, constraints: e.target.value.split("\n") })
+                }
+              />
+            </Field>
+            <details className="rounded-lg border p-3 text-sm">
+              <summary className="cursor-pointer font-medium">
+                {tr("policy")}
+              </summary>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                {(
+                  [
+                    "service_slack_m",
+                    "maximum_extra_slack_m",
+                    "reserve_u",
+                    "internal_length_min_m",
+                    "internal_length_max_m",
+                  ] as const
+                ).map((key, i) => (
+                  <Field
+                    key={key}
+                    label={tr(
+                      [
+                        "serviceSlack",
+                        "extraSlack",
+                        "reserveU",
+                        "internalMin",
+                        "internalMax",
+                      ][i],
+                    )}
+                  >
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={value.policy?.[key] ?? ""}
+                      onChange={(e) =>
+                        change({
+                          ...value,
+                          policy: {
+                            ...value.policy!,
+                            [key]:
+                              e.target.value === ""
+                                ? undefined
+                                : Number(e.target.value),
+                          },
+                        })
+                      }
+                    />
+                  </Field>
+                ))}
+              </div>
+            </details>
+          </div>
+        </section>
+        <Sheet
+          open={!!edit}
+          onOpenChange={(v) => {
+            if (!v) setEdit(null);
+          }}
+        >
+          <SheetContent className="overflow-auto sm:max-w-lg">
+            <SheetHeader>
+              <SheetTitle>
+                {edit?.kind === "rack" ? tr("details") : tr("model")}
+              </SheetTitle>
+              <SheetDescription>{tr("fullDepthNotice")}</SheetDescription>
+            </SheetHeader>
+            {edit && (
+              <div className="space-y-5 p-5">
+                <ModelConfigurationPicker
+                  key={edit.kind + edit.index}
+                  modelType={
+                    edit.kind === "rack"
+                      ? "rack"
+                      : value.device_groups[edit.index].asset_type
+                  }
+                  initialSearch={
+                    edit.kind === "group"
+                      ? value.device_groups[edit.index].model_description
+                      : ""
+                  }
+                  value={
+                    (edit.kind === "rack"
+                      ? value.resources[edit.index]
+                      : value.device_groups[edit.index]
+                    ).model_revision_id || ""
+                  }
+                  onChange={(v) => {
+                    if (edit.kind === "rack")
+                      rack(edit.index, { model_revision_id: v || undefined });
+                    else
+                      group(edit.index, { model_revision_id: v || undefined });
+                  }}
+                />
+                {edit.kind === "rack"
+                  ? (() => {
+                      const r = value.resources[edit.index];
+                      return (
+                        <>
+                          <Field label={tr("occupiedHint")}>
+                            <IntervalInput
+                              label={tr("occupiedHint")}
+                              value={r.occupied_u}
+                              onChange={(v) =>
+                                rack(edit.index, { occupied_u: v })
+                              }
+                            />
+                          </Field>
+                          <Field label={tr("reservedHint")}>
+                            <IntervalInput
+                              label={tr("reservedHint")}
+                              value={r.reserved_u}
+                              onChange={(v) =>
+                                rack(edit.index, { reserved_u: v })
+                              }
+                            />
+                          </Field>
+                          <Field label={tr("cableExit")}>
+                            <Choice
+                              label={tr("cableExit")}
+                              value={r.cable_exit || ""}
+                              onChange={(v) =>
+                                rack(edit.index, {
+                                  cable_exit: v
+                                    ? (v as "top" | "bottom")
+                                    : undefined,
+                                })
+                              }
+                              options={[
+                                ["", tr("unknown")],
+                                ["top", tr("top")],
+                                ["bottom", tr("bottom")],
+                              ]}
+                            />
+                          </Field>
+                          <Field label={tr("pathNode")}>
+                            <Input
+                              value={r.path_node || ""}
+                              onChange={(e) =>
+                                rack(edit.index, { path_node: e.target.value })
+                              }
+                            />
+                          </Field>
+                          <Field label={tr("rowOrder")}>
+                            <Input
+                              type="number"
+                              value={r.row_order ?? ""}
+                              onChange={(e) =>
+                                rack(edit.index, {
+                                  row_order: Number(e.target.value),
+                                })
+                              }
+                            />
+                          </Field>
+                          <Field label={tr("feedHint")}>
+                            <Textarea
+                              defaultValue={(r.feeds || [])
+                                .map((f) =>
+                                  [
+                                    f.feed_key,
+                                    f.capacity_w,
+                                    f.existing_load_w,
+                                    f.reserved_w,
+                                  ].join(","),
+                                )
+                                .join("\n")}
+                              onBlur={(e) => {
+                                const feeds = e.target.value
+                                  .split("\n")
+                                  .filter(Boolean)
+                                  .map((line) => {
+                                    const [feed_key, a, b, c] = line.split(",");
+                                    return {
+                                      feed_key,
+                                      capacity_w: Number(a),
+                                      existing_load_w:
+                                        b === undefined || b === ""
+                                          ? null
+                                          : Number(b),
+                                      reserved_w:
+                                        c === undefined || c === ""
+                                          ? null
+                                          : Number(c),
+                                    };
+                                  });
+                                rack(edit.index, { feeds });
+                              }}
+                            />
+                          </Field>
+                        </>
+                      );
+                    })()
+                  : (() => {
+                      const g = value.device_groups[edit.index];
+                      return (
+                        <>
+                          <Field label={tr("role")}>
+                            <Choice
+                              value={g.role || "unassigned"}
+                              onChange={(v) => group(edit.index, { role: v })}
+                              options={[
+                                "unassigned",
+                                "gpu_compute",
+                                "management_server",
+                                "storage_server",
+                                "leaf",
+                                "spine",
+                                "oob_switch",
+                                "storage_switch",
+                              ].map((v) => [v, v])}
+                              label={tr("role")}
+                            />
+                          </Field>
+                          <Field label={tr("fixedRack")}>
+                            <Choice
+                              value={g.fixed_rack || "any"}
+                              onChange={(v) =>
+                                group(edit.index, {
+                                  fixed_rack: v === "any" ? undefined : v,
+                                })
+                              }
+                              options={[
+                                ["any", tr("all")],
+                                ...value.resources.map(
+                                  (r) =>
+                                    [r.resource_key, r.resource_key] as [
+                                      string,
+                                      string,
+                                    ],
+                                ),
+                              ]}
+                              label={tr("fixedRack")}
+                            />
+                          </Field>
+                          <Field label={tr("fixedRow")}>
+                            <Input
+                              value={g.fixed_row || ""}
+                              onChange={(e) =>
+                                group(edit.index, {
+                                  fixed_row: e.target.value || undefined,
+                                })
+                              }
+                            />
+                          </Field>
+                          <Field label={tr("face")}>
+                            <Choice
+                              value={g.mounting_face || "both"}
+                              onChange={(v) =>
+                                group(edit.index, {
+                                  mounting_face: v as Group["mounting_face"],
+                                })
+                              }
+                              options={["both", "front", "rear"].map((v) => [
+                                v,
+                                tr(v),
+                              ])}
+                              label={tr("face")}
+                            />
+                          </Field>
+                          {(["same_rack", "separate_racks"] as const).map(
+                            (key, i) => (
+                              <label
+                                key={key}
+                                className="flex items-center gap-2 text-sm"
+                              >
+                                <Checkbox
+                                  checked={g[key] || false}
+                                  onCheckedChange={(v) =>
+                                    group(edit.index, { [key]: v === true })
+                                  }
+                                />
+                                {tr(["sameRack", "separateRacks"][i])}
+                              </label>
+                            ),
+                          )}
+                        </>
+                      );
+                    })()}
+              </div>
+            )}
+          </SheetContent>
+        </Sheet>
+        <Dialog
+          open={paste !== null}
+          onOpenChange={(v) => {
+            if (!v) setPaste(null);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{tr("paste")}</DialogTitle>
+              <DialogDescription>{tr("pasteHint")}</DialogDescription>
+            </DialogHeader>
+            <Textarea
+              className="min-h-56 font-mono text-xs"
+              value={paste || ""}
+              onChange={(e) => setPaste(e.target.value)}
+            />
+            <Button
+              disabled={!paste || upload.isPending}
+              onClick={() =>
+                upload.mutate(
+                  new File([paste || ""], "pasted-resources.csv", {
+                    type: "text/csv",
+                  }),
+                )
+              }
+            >
+              {tr("import")}
+            </Button>
+          </DialogContent>
+        </Dialog>
+        <Dialog
+          open={!!upload.data}
+          onOpenChange={(v) => {
+            if (!v) upload.reset();
+          }}
+        >
+          <DialogContent className="max-h-[85vh] overflow-auto sm:max-w-3xl">
+            <DialogHeader>
+              <DialogTitle>{tr("mapping")}</DialogTitle>
+              <DialogDescription>{upload.data?.filename}</DialogDescription>
+            </DialogHeader>
+            {upload.data?.sheets.map((sheet, n) => (
+              <section
+                key={sheet.sheet}
+                className="space-y-3 rounded-lg border p-4"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <b className="text-sm">
+                    {sheet.sheet} · {sheet.row_count}
+                  </b>
+                  <Choice
+                    label={tr("dataset")}
+                    value={mappings[n]?.dataset || "racks"}
+                    onChange={(v) =>
+                      setMappings((m) =>
+                        m.map((x, i) =>
+                          i === n
+                            ? {
+                                ...x,
+                                dataset: v as typeof x.dataset,
+                                columns: {},
+                              }
+                            : x,
+                        ),
+                      )
+                    }
+                    options={datasets.map((d) => [d, tr(d)])}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                  {(fields[mappings[n]?.dataset || "racks"] || []).map(
+                    (target) => (
+                      <Field key={target} label={fieldNames[target]}>
+                        <Choice
+                          label={fieldNames[target]}
+                          value={mappings[n]?.columns[target] || "_"}
+                          options={[
+                            ["_", tr("ignore")],
+                            ...sheet.headers
+                              .filter(Boolean)
+                              .map((h) => [h, h] as [string, string]),
+                          ]}
+                          onChange={(v) =>
+                            setMappings((m) =>
+                              m.map((x, i) =>
+                                i === n
+                                  ? {
+                                      ...x,
+                                      columns: {
+                                        ...x.columns,
+                                        [target]: v === "_" ? "" : v,
+                                      },
+                                    }
+                                  : x,
+                              ),
+                            )
+                          }
+                        />
+                      </Field>
+                    ),
+                  )}
+                </div>
+                <details className="text-xs text-muted-foreground">
+                  <summary className="cursor-pointer">{tr("source")}</summary>
+                  <div className="mt-2 overflow-auto">
+                    <table>
+                      <thead>
+                        <tr>
+                          {sheet.headers.map((h, i) => (
+                            <th className="border p-2" key={i}>
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sheet.sample.slice(0, 3).map((r, i) => (
+                          <tr key={i}>
+                            {r.map((c, j) => (
+                              <td
+                                className="whitespace-nowrap border p-2"
+                                key={j}
+                              >
+                                {c}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </section>
+            ))}
+            {mapped.data?.issues.map((i, n) => (
+              <p key={n} className="text-sm text-destructive">
+                {i.subject}: {i.message}
+              </p>
+            ))}
+            <ErrorNotice error={mapped.error} />
+            <Button disabled={mapped.isPending} onClick={() => mapped.mutate()}>
+              {tr("apply")}
+            </Button>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={catalog} onOpenChange={setCatalog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{tr("existingRacks")}</DialogTitle>
+              <DialogDescription>{tr("resourceHint")}</DialogDescription>
+            </DialogHeader>
+            <div className="max-h-96 overflow-auto">
+              {existing.data?.pages
+                .flatMap((p) => p.items)
+                .map((r) => (
+                  <button
+                    key={r.asset_id}
+                    className="flex w-full justify-between border-b p-3 text-left text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => {
+                      change({
+                        ...value,
+                        resources: [
+                          ...value.resources,
+                          {
+                            resource_key: r.display_name,
+                            rack_ci_id: r.asset_id,
+                            available_u: [],
+                          },
+                        ],
+                      });
+                      setCatalog(false);
+                    }}
+                  >
+                    {r.display_name}
+                    <Plus className="size-4" />
+                  </button>
+                ))}
+            </div>
+            {existing.hasNextPage && (
+              <Button
+                variant="outline"
+                onClick={() => void existing.fetchNextPage()}
+              >
+                {tr("loadMore")}
+              </Button>
+            )}
+            <ErrorNotice error={existing.error} />
+          </DialogContent>
+        </Dialog>
+      </fieldset>
+    </form>
+  );
+}

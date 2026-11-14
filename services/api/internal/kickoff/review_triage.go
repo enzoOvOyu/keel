@@ -16,6 +16,11 @@ const reviewLaneSQL = `CASE
  WHEN c.review_state<>'needs_input' THEN 'attention'
  WHEN c.issue_type='SCENARIO_INPUT_REQUIRED' AND c.content->>'entity_type'='material_summary'
   AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(c.rule_results) r WHERE r->>'rule_id' NOT IN ('SCENARIO_INPUT_REQUIRED','unmapped_fields')) THEN 'reference'
+ WHEN c.planning_generation_id IS NOT NULL AND c.issue_type='ENDPOINT_OWNER_REQUIRED'
+  AND c.content->>'entity_type' IN ('port','interface')
+  AND coalesce(btrim(c.content->'attributes'->>'display_name'),'')<>''
+  AND coalesce(btrim(c.content->'attributes'->>'port_name'),'')<>''
+  AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(c.rule_results) r WHERE r->>'rule_id'<>'ENDPOINT_OWNER_REQUIRED') THEN 'dependency'
  WHEN EXISTS(SELECT 1 FROM jsonb_array_elements(c.rule_results) r WHERE r->>'rule_id' NOT IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED','CONNECTION_ENDPOINTS_REQUIRED','PLACEMENT_IDENTITIES_REQUIRED','SCENARIO_INPUT_REQUIRED')) THEN 'attention'
  WHEN c.issue_type='SCENARIO_INPUT_REQUIRED' AND c.content->>'entity_type'='material_summary' THEN 'reference'
  WHEN c.issue_type IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED') THEN 'dependency'

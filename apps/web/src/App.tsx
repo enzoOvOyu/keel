@@ -29,6 +29,11 @@ const KickoffWorkspace = lazy(() =>
     default: m.KickoffWorkspace,
   })),
 );
+const InteractiveKickoff = lazy(() =>
+  import("./features/kickoff/Interactive").then((m) => ({
+    default: m.InteractiveKickoff,
+  })),
+);
 const KickoffEntry = lazy(() =>
   import("./features/kickoff/Entry").then((m) => ({ default: m.KickoffEntry })),
 );
@@ -170,7 +175,7 @@ export function App() {
           />
           <Route
             path="/projects/:workspaceProjectId/kickoff/interactive"
-            element={<KickoffEntry interactive />}
+            element={<InteractiveKickoff />}
           />
           <Route
             path="/projects/:workspaceProjectId/kickoff/sources"

@@ -20,6 +20,7 @@ import (
 type reviewCandidate struct {
 	Enrichment                      json.RawMessage
 	TemplateModel                   *uuid.UUID
+	Generation                      *uuid.UUID
 	Identity                        *cm.CmdbIdentityKey
 	Plan                            *ports.ImportRelationPlan
 	Choices                         []map[string]any
@@ -37,10 +38,10 @@ type reviewCandidate struct {
 	Committed                       bool
 }
 
-const reviewColumns = `candidate_id,import_id,source_document_id,chunk_id,revision,review_state,change_kind,issue_type,risk,content,resolution,target_ci_id,model_revision_id,target_revision,coalesce(planning_key,''),identity_plan,domain_plan,diff,choices,rule_results,decision_id,committed_at IS NOT NULL,model_enrichment`
+const reviewColumns = `candidate_id,import_id,source_document_id,chunk_id,revision,review_state,change_kind,issue_type,risk,content,resolution,target_ci_id,model_revision_id,target_revision,coalesce(planning_key,''),identity_plan,domain_plan,diff,choices,rule_results,decision_id,committed_at IS NOT NULL,model_enrichment,planning_generation_id`
 
 func scanReview(row pgx.Row) (v reviewCandidate, e error) {
-	e = row.Scan(&v.ID, &v.ImportID, &v.SourceID, &v.ChunkID, &v.Revision, &v.State, &v.Kind, &v.Issue, &v.Risk, &v.Content, &v.Resolution, &v.Target, &v.Model, &v.TargetRevision, &v.PlanningKey, &v.Identity, &v.Plan, &v.Diff, &v.Choices, &v.Rules, &v.Decision, &v.Committed, &v.Enrichment)
+	e = row.Scan(&v.ID, &v.ImportID, &v.SourceID, &v.ChunkID, &v.Revision, &v.State, &v.Kind, &v.Issue, &v.Risk, &v.Content, &v.Resolution, &v.Target, &v.Model, &v.TargetRevision, &v.PlanningKey, &v.Identity, &v.Plan, &v.Diff, &v.Choices, &v.Rules, &v.Decision, &v.Committed, &v.Enrichment, &v.Generation)
 	return
 }
 func textField(attrs map[string]any, key string) string {
