@@ -1,13 +1,16 @@
 # Keel 当前交接
 
-## Kickoff 开局方式入口聚合 — 2026-11-14
+## Kickoff 开局方式入口与项目互斥 — 2026-11-14
 
-- 用户授权范围：现有“智能资料导入开局”聚合，加“交互式工程开局”独立入口；具体工程开局流程等待后续任务书，不提前实现。项目内 `/kickoff` 现为同级二选一入口，默认无预选，选择只导航，不锁定模式、不重置项目、不影响持续后台任务。
-- 原KickoffOverview复用到 `/projects/:projectId/kickoff/sources`，保留真实批次、设备方案、型号匹配和继续处理；原`imports/results/scenarios/tasks`及识别详情、Topology准备路由均保留。旧`/kickoff?import=...&view=...`继续跳转同一任务。`/kickoff/interactive`明确“待接入”并可返回选择，没有伪造开始任务/工程表单。
-- Entry/Layout共享全局tokens、项目Link适配器和中英文；选择页不显示资料处理导航，不读取导入列表。资料分支保留既有导航和操作，分支顶端可返回开局方式。没有新API、生成客户端或数据库变更，没有改Skill、识别/候选/采用/入库主体流程。
-- 当前设计增量追加到原`05-kickoff/06-ux/UX-INTERACTION-STANDARDS.md`，仅提交本次追加，不夹带该文件中用户原有未提交修订。
-- 验证：TypeScript/Vite生产构建、定向ESLint及diff检查通过；真实test-b300只读浏览器核查1440×900/1920×1080，两个入口/回退/刷新、中英文、四个既有页面和旧任务深链通过，无pageerror/失败API/业务写请求。证据`docs/qa/kickoff-entry/`，截图和`browser.json`；临时验收会话已清理。不重复识别、采用、入库测试，未扩展工程开局业务。
+**当前基线：一个项目只能确认一种开局模式，持久保存且不可切换。** 用户明确修订上一版入口语义；本节取代`ecef3d2`中“仅导航/可自由切换”的记录。不是浏览器状态，也不是部署/导入任务的initial/incremental选择。
 
+- `/projects/:projectId/kickoff`二选一：智能资料导入`source_import`，交互式工程`interactive_engineering`。首次点击有一次明确确认；已选入口可继续，另一卡片显示“已冻结”与原因。交互式流程仍待用户任务书，确认前明确提示尚未接入；不提前建设其业务。原资料概览聚合在`/kickoff/sources`，上传、识别、场景、任务及旧import/view深链保留，未清理既有工程数据。
+- 正式Kickoff OpenAPI **1.2.0**：新增`GET/PUT /kickoff/mode`，使用会话＋X-Project-ID和既有import.read/create；项目原子选择，同模式重复请求保持原选择人/时间，异模式409 `KICKOFF_MODE_CONFLICT`。没有模式切换/解锁API；已有项目读/写授权、归档只读及审计保留。已同步聚合契约、Kickoff Go Client、HTTP服务类型和TS，未修改Flows、CMDB、Topology正式契约。
+- 迁移**00053**增加`kickoff.project_mode`（project_id主键、mode受控值、selected_by/at）。已有source_document/import_job的项目按最早资料记录自动归属资料开局，历史任务不重跑。兼容旧资料客户端首次授权资料写操作原子选择source_import；已选交互式后，直接调用上传/导入/审核写接口也被服务端拒绝，不能仅靠前端disabled。未来交互式写路径必须复用同一模式约束，不能绕开模式域服务。
+- Layout在错误/未选模式时把分支深链带回入口；共用场景/任务页不复制。mode查询按项目隔离，409重新读取服务端结果，项目切换重新挂载选择组件。交互/状态映射追加在原`05-kickoff/06-ux/UX-INTERACTION-STANDARDS.md`，只提交本次追加，保留用户既有未提交内容。
+- 验证：独立空库goose至53；`TestProjectModeChoice`真实HTTP与数据库并发20请求通过（两个模式各10次，10成功/10冲突），包含同模式不改时间、相反模式拒绝、上传API绕过、未知项目及归档只读。定向Go测试、TS、Vite生产构建、ESLint和Kickoff OpenAPI lint通过（14条原有warning保留）。生成客户端由正式OpenAPI生成；非本任务路径/原Schema语义保持。
+- 真实浏览器1440×900/1920×1080证据`docs/qa/kickoff-mode/`：test-b300历史资料归属、冻结卡片/路由拦截、新QA项目确认交互式、刷新持久、另一模式/上传API409、同模式重放和中英文通过，无pageerror。QA项目`28bda322-9182-4ea9-9acb-1976e0812bb0`保留，仅选择模式，无资料识别/CMDB写入；临时会话清理。
+- 部署：确认无queued/running Kickoff任务后当前开发库迁移至53，backend重启成功、Vite生效。不解冻Topology，不增加型号/事实门禁，不把本次必要的双流程互斥扩展为其他防御规则。
 
 ## Flows 功能收口交接 — 2026-11-14
 

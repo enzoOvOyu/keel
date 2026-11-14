@@ -48,7 +48,14 @@ func (s *Service) scope(r *http.Request, db database.DBTX, p uuid.UUID, d *uuid.
 		return iam.Denied
 	}
 	iam.EngineeringAudit(r, &p, d)
-	return s.Projects.CheckEngineeringScope(r.Context(), db, iam.Current(r), p, d, permission, r.Method != "GET")
+	if err := s.Projects.CheckEngineeringScope(r.Context(), db, iam.Current(r), p, d, permission, r.Method != "GET"); err != nil {
+		return err
+	}
+	if r.Method != "GET" && (permission == "kickoff.import.create" || permission == "kickoff.review.approve") {
+		_, err := claimProjectMode(r.Context(), db, p, iam.Current(r).UserID, "source_import")
+		return err
+	}
+	return nil
 }
 func (s *Service) resource(r *http.Request, table, col, path, permission string) (uuid.UUID, uuid.UUID, *uuid.UUID, error) {
 	id, e := iam.ID(r, path)
@@ -88,6 +95,8 @@ func (s *Service) showJob(w http.ResponseWriter, r *http.Request, id uuid.UUID) 
 }
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
+		"GET /kickoff/mode": s.projectMode,
+		"PUT /kickoff/mode": s.projectMode,
 		"GET /kickoff/scenarios/{scenarioKey}/preparation-tasks":  s.preparationTasks,
 		"POST /kickoff/scenarios/{scenarioKey}/preparation-tasks": s.preparationTasks,
 		"GET /kickoff/scenarios/{scenarioKey}":                    s.topologyScenario,

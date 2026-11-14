@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
-import { Link, useLocation } from "@/routing";
+import { Link, Navigate, useLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Layers3 } from "lucide-react";
+import { useKickoffMode } from "./mode";
+import { Skeleton } from "@keel/ui/components/skeleton";
+import { ErrorNotice } from "../admin/common";
 
 export function KickoffLayout({
   title,
@@ -16,7 +19,36 @@ export function KickoffLayout({
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const { pathname } = useLocation();
+  const mode = useKickoffMode();
   const entry = pathname === "/kickoff";
+  const sourcePage = /^\/kickoff\/(sources|imports|results)(\/|$)/.test(
+    pathname,
+  );
+  if (!entry) {
+    if (mode.scope.error || mode.query.error)
+      return (
+        <ErrorNotice
+          error={mode.scope.error || mode.query.error}
+          retry={() => void mode.query.refetch()}
+        />
+      );
+    if (mode.scope.isPending || (mode.canRead && mode.query.isPending))
+      return <Skeleton className="h-80 rounded-xl" />;
+    if (!mode.canRead)
+      return (
+        <p className="text-sm text-muted-foreground">
+          {t("kickoffEntry.noReadPermission")}
+        </p>
+      );
+    const selected = mode.query.data?.mode;
+    if (
+      !selected ||
+      (sourcePage && selected !== "source_import") ||
+      (pathname === "/kickoff/interactive" &&
+        selected !== "interactive_engineering")
+    )
+      return <Navigate to="/kickoff" replace />;
+  }
   const interactive = pathname === "/kickoff/interactive";
   const links = [
     ["/kickoff/sources", w("资料开局概览", "Source kickoff overview")],

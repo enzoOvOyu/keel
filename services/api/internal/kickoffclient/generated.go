@@ -862,6 +862,24 @@ func (e KickoffPreparationTaskState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffProjectModeValue.
+const (
+	InteractiveEngineering KickoffProjectModeValue = "interactive_engineering"
+	SourceImport           KickoffProjectModeValue = "source_import"
+)
+
+// Valid indicates whether the value is a known member of the KickoffProjectModeValue enum.
+func (e KickoffProjectModeValue) Valid() bool {
+	switch e {
+	case InteractiveEngineering:
+		return true
+	case SourceImport:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffProvisionPreparationScenarioKey.
 const (
 	KickoffProvisionPreparationScenarioKeyProvisioning KickoffProvisionPreparationScenarioKey = "provisioning"
@@ -2582,6 +2600,17 @@ type KickoffProfileBinding struct {
 	ProfileRevisionId openapi_types.UUID `json:"profile_revision_id"`
 }
 
+// KickoffProjectMode defines model for KickoffProjectMode.
+type KickoffProjectMode struct {
+	Mode       *KickoffProjectModeValue `json:"mode"`
+	ProjectId  openapi_types.UUID       `json:"project_id"`
+	SelectedAt *time.Time               `json:"selected_at"`
+	SelectedBy *openapi_types.UUID      `json:"selected_by"`
+}
+
+// KickoffProjectModeValue defines model for KickoffProjectModeValue.
+type KickoffProjectModeValue string
+
 // KickoffProvisionPreparation defines model for KickoffProvisionPreparation.
 type KickoffProvisionPreparation struct {
 	DeviceIds                   []openapi_types.UUID                   `json:"device_ids"`
@@ -3454,6 +3483,22 @@ type KickoffCreateMappingRevisionParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffGetProjectModeParams defines parameters for KickoffGetProjectMode.
+type KickoffGetProjectModeParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffSelectProjectModeJSONBody defines parameters for KickoffSelectProjectMode.
+type KickoffSelectProjectModeJSONBody struct {
+	Mode KickoffProjectModeValue `json:"mode"`
+}
+
+// KickoffSelectProjectModeParams defines parameters for KickoffSelectProjectMode.
+type KickoffSelectProjectModeParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken string             `json:"X-CSRF-Token"`
+}
+
 // KickoffGetOverviewParams defines parameters for KickoffGetOverview.
 type KickoffGetOverviewParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -3655,6 +3700,9 @@ type KickoffCreateMappingProfileJSONRequestBody = KickoffMappingCreate
 
 // KickoffCreateMappingRevisionJSONRequestBody defines body for KickoffCreateMappingRevision for application/json ContentType.
 type KickoffCreateMappingRevisionJSONRequestBody = KickoffMappingRevisionCreate
+
+// KickoffSelectProjectModeJSONRequestBody defines body for KickoffSelectProjectMode for application/json ContentType.
+type KickoffSelectProjectModeJSONRequestBody KickoffSelectProjectModeJSONBody
 
 // KickoffRunReviewTaskJSONRequestBody defines body for KickoffRunReviewTask for application/json ContentType.
 type KickoffRunReviewTaskJSONRequestBody KickoffRunReviewTaskJSONBody
@@ -4626,6 +4674,31 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /kickoff/mapping-profiles/{profileId}/revisions/{revisionId} (the `KickoffGetMappingRevision` operationId).
 	KickoffGetMappingRevision(ctx context.Context, profileId openapi_types.UUID, revisionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffGetProjectMode 查询项目开局模式 / Read project kickoff mode
+	//
+	// 项目级持久选择，与部署无关；未选择时mode为null。 / Project-wide choice; null before selection.
+	//
+	// Corresponds with GET /kickoff/mode (the `KickoffGetProjectMode` operationId).
+	KickoffGetProjectMode(ctx context.Context, params *KickoffGetProjectModeParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffSelectProjectModeWithBody 确认项目开局模式 / Select project kickoff mode
+	//
+	// 原子选择，首次选择后不可切换；同模式重放返回原选择，异模式返回409 KICKOFF_MODE_CONFLICT。 已有资料的项目在迁移时归属source_import。兼容旧调用方，首次授权资料写操作也原子选用source_import。 / Atomic immutable choice; same-mode replay is idempotent, opposite mode conflicts. Existing sources retain source mode.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /kickoff/mode (the `KickoffSelectProjectMode` operationId).
+	KickoffSelectProjectModeWithBody(ctx context.Context, params *KickoffSelectProjectModeParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffSelectProjectMode 确认项目开局模式 / Select project kickoff mode
+	//
+	// 原子选择，首次选择后不可切换；同模式重放返回原选择，异模式返回409 KICKOFF_MODE_CONFLICT。 已有资料的项目在迁移时归属source_import。兼容旧调用方，首次授权资料写操作也原子选用source_import。 / Atomic immutable choice; same-mode replay is idempotent, opposite mode conflicts. Existing sources retain source mode.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /kickoff/mode (the `KickoffSelectProjectMode` operationId).
+	KickoffSelectProjectMode(ctx context.Context, params *KickoffSelectProjectModeParams, body KickoffSelectProjectModeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffGetOverview kickoffGetOverview / 查询
 	//
@@ -5872,6 +5945,61 @@ func (c *Client) KickoffCreateMappingRevision(ctx context.Context, profileId ope
 // Corresponds with GET /kickoff/mapping-profiles/{profileId}/revisions/{revisionId} (the `KickoffGetMappingRevision` operationId).
 func (c *Client) KickoffGetMappingRevision(ctx context.Context, profileId openapi_types.UUID, revisionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffGetMappingRevisionRequest(c.Server, profileId, revisionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffGetProjectMode 查询项目开局模式 / Read project kickoff mode
+//
+// 项目级持久选择，与部署无关；未选择时mode为null。 / Project-wide choice; null before selection.
+//
+// Corresponds with GET /kickoff/mode (the `KickoffGetProjectMode` operationId).
+func (c *Client) KickoffGetProjectMode(ctx context.Context, params *KickoffGetProjectModeParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffGetProjectModeRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffSelectProjectModeWithBody 确认项目开局模式 / Select project kickoff mode
+//
+// 原子选择，首次选择后不可切换；同模式重放返回原选择，异模式返回409 KICKOFF_MODE_CONFLICT。 已有资料的项目在迁移时归属source_import。兼容旧调用方，首次授权资料写操作也原子选用source_import。 / Atomic immutable choice; same-mode replay is idempotent, opposite mode conflicts. Existing sources retain source mode.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /kickoff/mode (the `KickoffSelectProjectMode` operationId).
+func (c *Client) KickoffSelectProjectModeWithBody(ctx context.Context, params *KickoffSelectProjectModeParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffSelectProjectModeRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffSelectProjectMode 确认项目开局模式 / Select project kickoff mode
+//
+// 原子选择，首次选择后不可切换；同模式重放返回原选择，异模式返回409 KICKOFF_MODE_CONFLICT。 已有资料的项目在迁移时归属source_import。兼容旧调用方，首次授权资料写操作也原子选用source_import。 / Atomic immutable choice; same-mode replay is idempotent, opposite mode conflicts. Existing sources retain source mode.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /kickoff/mode (the `KickoffSelectProjectMode` operationId).
+func (c *Client) KickoffSelectProjectMode(ctx context.Context, params *KickoffSelectProjectModeParams, body KickoffSelectProjectModeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffSelectProjectModeRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8898,6 +9026,108 @@ func NewKickoffGetMappingRevisionRequest(server string, profileId openapi_types.
 	return req, nil
 }
 
+// NewKickoffGetProjectModeRequest constructs an http.Request for the KickoffGetProjectMode method
+func NewKickoffGetProjectModeRequest(server string, params *KickoffGetProjectModeParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/mode")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffSelectProjectModeRequest calls the generic KickoffSelectProjectMode builder with application/json body
+func NewKickoffSelectProjectModeRequest(server string, params *KickoffSelectProjectModeParams, body KickoffSelectProjectModeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffSelectProjectModeRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffSelectProjectModeRequestWithBody constructs an http.Request for the KickoffSelectProjectMode method, with any body, and a specified content type
+func NewKickoffSelectProjectModeRequestWithBody(server string, params *KickoffSelectProjectModeParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/mode")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffGetOverviewRequest constructs an http.Request for the KickoffGetOverview method
 func NewKickoffGetOverviewRequest(server string, params *KickoffGetOverviewParams) (*http.Request, error) {
 	var err error
@@ -10961,6 +11191,33 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /kickoff/mapping-profiles/{profileId}/revisions/{revisionId} (the `KickoffGetMappingRevision` operationId).
 	KickoffGetMappingRevisionWithResponse(ctx context.Context, profileId openapi_types.UUID, revisionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*KickoffGetMappingRevisionResponse, error)
+
+	// KickoffGetProjectModeWithResponse 查询项目开局模式 / Read project kickoff mode
+	//
+	// 项目级持久选择，与部署无关；未选择时mode为null。 / Project-wide choice; null before selection.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/mode (the `KickoffGetProjectMode` operationId).
+	KickoffGetProjectModeWithResponse(ctx context.Context, params *KickoffGetProjectModeParams, reqEditors ...RequestEditorFn) (*KickoffGetProjectModeResponse, error)
+
+	// KickoffSelectProjectModeWithBodyWithResponse 确认项目开局模式 / Select project kickoff mode
+	//
+	// 原子选择，首次选择后不可切换；同模式重放返回原选择，异模式返回409 KICKOFF_MODE_CONFLICT。 已有资料的项目在迁移时归属source_import。兼容旧调用方，首次授权资料写操作也原子选用source_import。 / Atomic immutable choice; same-mode replay is idempotent, opposite mode conflicts. Existing sources retain source mode.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /kickoff/mode (the `KickoffSelectProjectMode` operationId).
+	KickoffSelectProjectModeWithBodyWithResponse(ctx context.Context, params *KickoffSelectProjectModeParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffSelectProjectModeResponse, error)
+
+	// KickoffSelectProjectModeWithResponse 确认项目开局模式 / Select project kickoff mode
+	//
+	// 原子选择，首次选择后不可切换；同模式重放返回原选择，异模式返回409 KICKOFF_MODE_CONFLICT。 已有资料的项目在迁移时归属source_import。兼容旧调用方，首次授权资料写操作也原子选用source_import。 / Atomic immutable choice; same-mode replay is idempotent, opposite mode conflicts. Existing sources retain source mode.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /kickoff/mode (the `KickoffSelectProjectMode` operationId).
+	KickoffSelectProjectModeWithResponse(ctx context.Context, params *KickoffSelectProjectModeParams, body KickoffSelectProjectModeJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffSelectProjectModeResponse, error)
 
 	// KickoffGetOverviewWithResponse kickoffGetOverview / 查询
 	//
@@ -14751,6 +15008,151 @@ func (r KickoffGetMappingRevisionResponse) ContentType() string {
 	return ""
 }
 
+type KickoffGetProjectModeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffProjectMode
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffGetProjectModeResponse) GetJSON200() *KickoffProjectMode {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffGetProjectModeResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffGetProjectModeResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffGetProjectModeResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffGetProjectModeResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffGetProjectModeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffGetProjectModeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffGetProjectModeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffGetProjectModeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffSelectProjectModeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffProjectMode
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffSelectProjectModeResponse) GetJSON200() *KickoffProjectMode {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffSelectProjectModeResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r KickoffSelectProjectModeResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffSelectProjectModeResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffSelectProjectModeResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffSelectProjectModeResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffSelectProjectModeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffSelectProjectModeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffSelectProjectModeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffSelectProjectModeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffGetOverviewResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -17285,6 +17687,51 @@ func (c *ClientWithResponses) KickoffGetMappingRevisionWithResponse(ctx context.
 		return nil, err
 	}
 	return ParseKickoffGetMappingRevisionResponse(rsp)
+}
+
+// KickoffGetProjectModeWithResponse 查询项目开局模式 / Read project kickoff mode
+//
+// 项目级持久选择，与部署无关；未选择时mode为null。 / Project-wide choice; null before selection.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/mode (the `KickoffGetProjectMode` operationId).
+func (c *ClientWithResponses) KickoffGetProjectModeWithResponse(ctx context.Context, params *KickoffGetProjectModeParams, reqEditors ...RequestEditorFn) (*KickoffGetProjectModeResponse, error) {
+	rsp, err := c.KickoffGetProjectMode(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffGetProjectModeResponse(rsp)
+}
+
+// KickoffSelectProjectModeWithBodyWithResponse 确认项目开局模式 / Select project kickoff mode
+//
+// 原子选择，首次选择后不可切换；同模式重放返回原选择，异模式返回409 KICKOFF_MODE_CONFLICT。 已有资料的项目在迁移时归属source_import。兼容旧调用方，首次授权资料写操作也原子选用source_import。 / Atomic immutable choice; same-mode replay is idempotent, opposite mode conflicts. Existing sources retain source mode.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /kickoff/mode (the `KickoffSelectProjectMode` operationId).
+func (c *ClientWithResponses) KickoffSelectProjectModeWithBodyWithResponse(ctx context.Context, params *KickoffSelectProjectModeParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffSelectProjectModeResponse, error) {
+	rsp, err := c.KickoffSelectProjectModeWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffSelectProjectModeResponse(rsp)
+}
+
+// KickoffSelectProjectModeWithResponse 确认项目开局模式 / Select project kickoff mode
+//
+// 原子选择，首次选择后不可切换；同模式重放返回原选择，异模式返回409 KICKOFF_MODE_CONFLICT。 已有资料的项目在迁移时归属source_import。兼容旧调用方，首次授权资料写操作也原子选用source_import。 / Atomic immutable choice; same-mode replay is idempotent, opposite mode conflicts. Existing sources retain source mode.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /kickoff/mode (the `KickoffSelectProjectMode` operationId).
+func (c *ClientWithResponses) KickoffSelectProjectModeWithResponse(ctx context.Context, params *KickoffSelectProjectModeParams, body KickoffSelectProjectModeJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffSelectProjectModeResponse, error) {
+	rsp, err := c.KickoffSelectProjectMode(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffSelectProjectModeResponse(rsp)
 }
 
 // KickoffGetOverviewWithResponse kickoffGetOverview / 查询
@@ -20631,6 +21078,121 @@ func ParseKickoffGetMappingRevisionResponse(rsp *http.Response) (*KickoffGetMapp
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffGetProjectModeResponse parses an HTTP response from a KickoffGetProjectModeWithResponse call
+func ParseKickoffGetProjectModeResponse(rsp *http.Response) (*KickoffGetProjectModeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffGetProjectModeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffProjectMode
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffSelectProjectModeResponse parses an HTTP response from a KickoffSelectProjectModeWithResponse call
+func ParseKickoffSelectProjectModeResponse(rsp *http.Response) (*KickoffSelectProjectModeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffSelectProjectModeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffProjectMode
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 

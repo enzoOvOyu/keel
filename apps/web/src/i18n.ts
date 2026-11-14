@@ -15,8 +15,25 @@ const resources = {
       cmdb: "CMDB",
       kickoff: "开局",
       kickoffEntry: {
+        locked: "已冻结",
+        selected: "已选用",
+        selectedProject: "本项目已选择：{{mode}}",
+        lockedDescription:
+          "本项目已选择{{mode}}。为避免两种开局同时写入工程数据，此入口已冻结，不能切换。",
+        unavailable: "当前项目不可使用",
+        continue: "继续开局",
+        select: "选择此方式",
+        confirmTitle: "确认项目开局方式",
+        confirmDescription:
+          "确认选用“{{mode}}”后，本项目将仅能使用此方式，另一种开局将被冻结。已有工程数据不会被清空。",
+        confirm: "确认选用",
+        cancel: "取消",
+        noReadPermission: "你没有查看本项目开局的权限。",
+        noSelectPermission: "需要资料导入权限才能选择开局方式",
+        pendingWarning:
+          "交互式工程开局的具体流程尚待接入。现在选用后，资料导入开局也会被冻结。",
         title: "选择开局方式",
-        description: "选择本次工程准备的起点。",
+        description: "每个项目只能确认一种开局方式，确认后另一种方式将被冻结。",
         sourcesTitle: "智能资料导入开局",
         sourcesDescription:
           "从设备清单、落位表和端接资料开始，智能识别工程信息，完成核对、采用、入库与场景准备。",
@@ -32,7 +49,7 @@ const resources = {
           "具体交互流程将在后续任务中接入。当前项目和已有资料不受影响。",
         back: "返回选择开局方式",
         changeMode: "开局方式",
-        switchHint: "选择只切换工作入口，不会清空资料或重置项目。",
+        switchHint: "开局模式在项目内持久保存，确认后不可切换。",
       },
 
       topology: "拓扑",
@@ -82,9 +99,28 @@ const resources = {
       cmdb: "CMDB",
       kickoff: "Kickoff",
       kickoffEntry: {
+        locked: "Locked",
+        selected: "Selected",
+        selectedProject: "Project kickoff mode: {{mode}}",
+        lockedDescription:
+          "This project uses {{mode}}. This entry is locked to prevent both kickoff workflows from writing engineering data.",
+        unavailable: "Unavailable for this project",
+        continue: "Continue kickoff",
+        select: "Select this mode",
+        confirmTitle: "Confirm project kickoff mode",
+        confirmDescription:
+          "Choosing “{{mode}}” permanently selects it for this project and locks the other kickoff mode. Existing engineering data is preserved.",
+        confirm: "Confirm selection",
+        cancel: "Cancel",
+        noReadPermission:
+          "You do not have permission to view kickoff for this project.",
+        noSelectPermission:
+          "Source import permission is required to select a mode",
+        pendingWarning:
+          "The interactive workflow is not yet available. Selecting it now will also lock source kickoff.",
         title: "Choose how to start",
         description:
-          "Choose a starting point for your engineering preparation.",
+          "Each project uses one kickoff mode. Confirming a mode locks the other option.",
         sourcesTitle: "Intelligent source kickoff",
         sourcesDescription:
           "Start with inventories, rack plans and connection schedules. Recognize engineering information, then review, adopt, commit and prepare scenarios.",
@@ -102,7 +138,7 @@ const resources = {
         back: "Back to kickoff options",
         changeMode: "Kickoff options",
         switchHint:
-          "Choosing an entry does not clear sources or reset your project.",
+          "Your confirmed choice is saved for this project and cannot be changed.",
       },
 
       topology: "Topology",

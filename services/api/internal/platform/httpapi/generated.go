@@ -4432,6 +4432,24 @@ func (e KickoffPreparationTaskState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffProjectModeValue.
+const (
+	InteractiveEngineering KickoffProjectModeValue = "interactive_engineering"
+	SourceImport           KickoffProjectModeValue = "source_import"
+)
+
+// Valid indicates whether the value is a known member of the KickoffProjectModeValue enum.
+func (e KickoffProjectModeValue) Valid() bool {
+	switch e {
+	case InteractiveEngineering:
+		return true
+	case SourceImport:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffProvisionPreparationScenarioKey.
 const (
 	KickoffProvisionPreparationScenarioKeyProvisioning KickoffProvisionPreparationScenarioKey = "provisioning"
@@ -12345,6 +12363,17 @@ type KickoffProfileBinding struct {
 	ProfileRevisionId openapi_types.UUID `json:"profile_revision_id"`
 }
 
+// KickoffProjectMode defines model for KickoffProjectMode.
+type KickoffProjectMode struct {
+	Mode       *KickoffProjectModeValue `json:"mode"`
+	ProjectId  openapi_types.UUID       `json:"project_id"`
+	SelectedAt *time.Time               `json:"selected_at"`
+	SelectedBy *openapi_types.UUID      `json:"selected_by"`
+}
+
+// KickoffProjectModeValue defines model for KickoffProjectModeValue.
+type KickoffProjectModeValue string
+
 // KickoffProvisionPreparation defines model for KickoffProvisionPreparation.
 type KickoffProvisionPreparation struct {
 	DeviceIds                   []openapi_types.UUID                   `json:"device_ids"`
@@ -16561,6 +16590,22 @@ type KickoffCreateMappingRevisionParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffGetProjectModeParams defines parameters for KickoffGetProjectMode.
+type KickoffGetProjectModeParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffSelectProjectModeJSONBody defines parameters for KickoffSelectProjectMode.
+type KickoffSelectProjectModeJSONBody struct {
+	Mode KickoffProjectModeValue `json:"mode"`
+}
+
+// KickoffSelectProjectModeParams defines parameters for KickoffSelectProjectMode.
+type KickoffSelectProjectModeParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken string             `json:"X-CSRF-Token"`
+}
+
 // KickoffGetOverviewParams defines parameters for KickoffGetOverview.
 type KickoffGetOverviewParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -17598,6 +17643,9 @@ type KickoffCreateMappingProfileJSONRequestBody = KickoffMappingCreate
 
 // KickoffCreateMappingRevisionJSONRequestBody defines body for KickoffCreateMappingRevision for application/json ContentType.
 type KickoffCreateMappingRevisionJSONRequestBody = KickoffMappingRevisionCreate
+
+// KickoffSelectProjectModeJSONRequestBody defines body for KickoffSelectProjectMode for application/json ContentType.
+type KickoffSelectProjectModeJSONRequestBody KickoffSelectProjectModeJSONBody
 
 // KickoffRunReviewTaskJSONRequestBody defines body for KickoffRunReviewTask for application/json ContentType.
 type KickoffRunReviewTaskJSONRequestBody KickoffRunReviewTaskJSONBody
@@ -20725,6 +20773,12 @@ type ServerInterface interface {
 	// KickoffGetMappingRevision kickoffGetMappingRevision / 查询
 	// (GET /kickoff/mapping-profiles/{profileId}/revisions/{revisionId})
 	KickoffGetMappingRevision(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID, revisionId openapi_types.UUID)
+	// KickoffGetProjectMode 查询项目开局模式 / Read project kickoff mode
+	// (GET /kickoff/mode)
+	KickoffGetProjectMode(w http.ResponseWriter, r *http.Request, params KickoffGetProjectModeParams)
+	// KickoffSelectProjectMode 确认项目开局模式 / Select project kickoff mode
+	// (PUT /kickoff/mode)
+	KickoffSelectProjectMode(w http.ResponseWriter, r *http.Request, params KickoffSelectProjectModeParams)
 	// KickoffGetOverview kickoffGetOverview / 查询
 	// (GET /kickoff/overview)
 	KickoffGetOverview(w http.ResponseWriter, r *http.Request, params KickoffGetOverviewParams)
@@ -40552,6 +40606,119 @@ func (siw *ServerInterfaceWrapper) KickoffGetMappingRevision(w http.ResponseWrit
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffGetProjectMode operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetProjectMode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGetProjectModeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetProjectMode(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffSelectProjectMode operation middleware
+func (siw *ServerInterfaceWrapper) KickoffSelectProjectMode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffSelectProjectModeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffSelectProjectMode(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffGetOverview operation middleware
 func (siw *ServerInterfaceWrapper) KickoffGetOverview(w http.ResponseWriter, r *http.Request) {
 
@@ -46196,6 +46363,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles/{profileId}/revisions", wrapper.KickoffListMappingRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/mapping-profiles/{profileId}/revisions", wrapper.KickoffCreateMappingRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mapping-profiles/{profileId}/revisions/{revisionId}", wrapper.KickoffGetMappingRevision)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/mode", wrapper.KickoffGetProjectMode)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/kickoff/mode", wrapper.KickoffSelectProjectMode)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/overview", wrapper.KickoffGetOverview)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/releases/{releaseId}", wrapper.KickoffGetRelease)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/releases/{releaseId}/consumers", wrapper.KickoffListConsumers)

@@ -3812,6 +3812,138 @@
         }
       }
     },
+    "/kickoff/mode": {
+      "get": {
+        "operationId": "kickoffGetProjectMode",
+        "summary": "查询项目开局模式 / Read project kickoff mode",
+        "description": "项目级持久选择，与部署无关；未选择时mode为null。 / Project-wide choice; null before selection.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "kickoff.import.read",
+        "x-implementation-status": "implemented",
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "当前模式 / Current mode",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffProjectMode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "kickoffSelectProjectMode",
+        "summary": "确认项目开局模式 / Select project kickoff mode",
+        "description": "原子选择，首次选择后不可切换；同模式重放返回原选择，异模式返回409 KICKOFF_MODE_CONFLICT。 已有资料的项目在迁移时归属source_import。兼容旧调用方，首次授权资料写操作也原子选用source_import。 / Atomic immutable choice; same-mode replay is idempotent, opposite mode conflicts. Existing sources retain source mode.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "mode"
+                ],
+                "properties": {
+                  "mode": {
+                    "$ref": "#/components/schemas/KickoffProjectModeValue"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已选定；后续只能使用这一模式 / Selected; the other mode is unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffProjectMode"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/kickoff/overview": {
       "get": {
         "operationId": "kickoffGetOverview",
@@ -34440,6 +34572,53 @@
           "next_cursor",
           "has_more"
         ]
+      },
+      "KickoffProjectModeValue": {
+        "type": "string",
+        "enum": [
+          "source_import",
+          "interactive_engineering"
+        ]
+      },
+      "KickoffProjectMode": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "mode",
+          "selected_by",
+          "selected_at"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KickoffProjectModeValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selected_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "selected_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
       },
       "KickoffScope": {
         "type": "object",

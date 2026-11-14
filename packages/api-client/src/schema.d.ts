@@ -378,6 +378,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询项目开局模式 / Read project kickoff mode
+         * @description 项目级持久选择，与部署无关；未选择时mode为null。 / Project-wide choice; null before selection.
+         */
+        get: operations["kickoffGetProjectMode"];
+        /**
+         * 确认项目开局模式 / Select project kickoff mode
+         * @description 原子选择，首次选择后不可切换；同模式重放返回原选择，异模式返回409 KICKOFF_MODE_CONFLICT。 已有资料的项目在迁移时归属source_import。兼容旧调用方，首次授权资料写操作也原子选用source_import。 / Atomic immutable choice; same-mode replay is idempotent, opposite mode conflicts. Existing sources retain source mode.
+         */
+        put: operations["kickoffSelectProjectMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/overview": {
         parameters: {
             query?: never;
@@ -6561,6 +6585,17 @@ export interface components {
             items: components["schemas"]["KickoffKnowledgeChunk"][];
             next_cursor: string | null;
             has_more: boolean;
+        };
+        /** @enum {string} */
+        KickoffProjectModeValue: "source_import" | "interactive_engineering";
+        KickoffProjectMode: {
+            /** Format: uuid */
+            project_id: string;
+            mode: components["schemas"]["KickoffProjectModeValue"] | null;
+            /** Format: uuid */
+            selected_by: string | null;
+            /** Format: date-time */
+            selected_at: string | null;
         };
         KickoffScope: {
             /** Format: uuid */
@@ -13235,6 +13270,66 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetProjectMode: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前模式 / Current mode */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffProjectMode"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    kickoffSelectProjectMode: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mode: components["schemas"]["KickoffProjectModeValue"];
+                };
+            };
+        };
+        responses: {
+            /** @description 已选定；后续只能使用这一模式 / Selected; the other mode is unavailable */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffProjectMode"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
         };
     };
     kickoffGetOverview: {
