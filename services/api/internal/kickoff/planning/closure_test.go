@@ -173,7 +173,7 @@ func TestBatchCableProcurementScale(t *testing.T) {
 		start := time.Now()
 		records, bom, _, total, _, issues := planCables(ds, rs, pairs, catalog, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), "balanced", catalogTypes(catalog, "cable"))
 		runtime.ReadMemStats(&after)
-		if len(records) != count*3 || len(bom) != 1 || value(bom[0].Quantity) != count || total == nil || len(issues) != 0 {
+		if len(records) != count*5 || len(bom) != 1 || value(bom[0].Quantity) != count || total == nil || len(issues) != 0 {
 			t.Fatal("batch lost data", count, len(records), bom, issues)
 		}
 		t.Logf("%d planning connections: %s; allocated %d bytes", count, time.Since(start), after.TotalAlloc-before.TotalAlloc)

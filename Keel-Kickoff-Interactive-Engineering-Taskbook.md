@@ -788,3 +788,27 @@ Kickoff原OpenAPI增量至1.6.0，生成Go/TS类型与客户端同步。供电�
 官方资料/目录补充均通过已有服务：新Knowledge Pack保留原来源并增加Cable Management Guidelines及HGX B300 Physical Network Topologies；B300双400G和SN5610管理网口作为新发布配置，旧Revision不改。真实长距离管理网线缺项补入Eaton N201-050-BL（15.24m）和N201-100-BL（100ft=30.48m）已发布规格，来源及Payload见docs/qa/kickoff-planning-generation/。其他模块旧绑定不变。
 
 交互式架构任务使用任务Profile的独立timeout_seconds，避免被Provider默认30秒截断；其余AI任务超时行为不变。生成进度反映实际network/placement/cables阶段与策略。代表性隔离项目的真实API/AI、页面、数据与性能验证见同目录README；它不是生产容量或现场验收声明。
+
+
+## 规划输出与确认入库整改（2026-11-15，后端交付基线）
+
+本节落实§0.3–§0.6、§7–§9，不调整前端、AI工作机制、原Review/Commit/Release边界或冻结CMDB/Topology契约。算法版本planning-2026-11-15.6。Kickoff原OpenAPI1.8.0仅为PlanningRecord.kind增加interface，原操作不变，Go/TS按原工具生成。
+
+| 规划输出 | 既有正式对象/写入入口 | 固定Revision消费 | 状态 |
+| --- | --- | --- | --- |
+| 机柜、设备、精确Model Revision | 原ImportChange/ApplyImport和型号绑定 | Assets/Model/Expected模板、Global/Rack | SUPPORTED |
+| 设备U位/Face/机柜稳定ID | 原ImportRelationPlan.Placement | Placements、Rack/Matrix | SUPPORTED |
+| 规划Port及网络用途 | Port和独立Interface，Interface.PortId绑定同设备的准确Port ID | Ports/Interfaces，Network用途分组 | SUPPORTED |
+| 完整双端端接、选中Cable SKU | 原SourceConnection及ApplyImportDetails | Connections/Cables，Cabling/Trace | SUPPORTED |
+| 标准规格线长、介质、连接器和目录速率能力 | 既有cable.length/media_type/connector/speed及型号绑定 | Cable.length_mm等既有字段 | SUPPORTED |
+| 已声明的机房/行序/容量/供电条件、原生笼口模块选型 | 既有reviewed_import工程来源详情；只保留最终声明/选型，不成为新类型的领域对象 | 原Source Details读取；不声称专用投影已实现 | SUPPORTED（资料保留）；专用投影沿原缺项 |
+| 正式Fabric Membership、真实Room坐标系、Feed/PDU电力连接、选中模块的类型化实现映射 | 冻结契约未提供完整当前写入/消费链；不得伪造 | Rack契约§12及原Topology交付缺项 | CONTRACT_GAP |
+| 求解策略/预留比例、模板/通道映射、路径估算范围/安装余量、采购计算过程 | Kickoff输入/结果/对象存储快照 | 不写CMDB事实 | DRAFT_ONLY |
+
+- 网络用途保留明确的roce/ethernet/infiniband/oob/storage等语义，不把任意设备组名拼进network_purpose冒充网络类型或Fabric ID。network.group仅保留用户明确的分组声明，不能替代正式Fabric Membership。OOB最终设备角色使用冻结消费者可识别的oob-switch。
+- 接口生成与Port独立。候选阶段允许同批设备/端口尚未建立；原提交顺序为设备→Port→Interface→其他关系。Go通过既有授权批量端口查询绑定准确Port ID，不猜ID、不创建CMDB适配字段；同批依赖不变成人工核查门禁，真实冲突仍按原规则处理。明确双端字段不会被设备名中的斜线错误拆分。
+- Cable只提交选中目录SKU的标称长度，既有CMDB写入转换为length_mm；路径估算/余量仅用于选型，既不作为测量长度，也不作为Cable事实写入。被动光纤不凭端口目标速率伪造Cable速率。SKU合并/替换同时更新型号、长度、介质和连接器。
+- 模块选型按原生物理笼口去重保留所选Revision；这是Expected配置声明，不生成Physical Component、SN、MAC或安装/发现事实。绑定设备型号产生的原Expected模板保持。仅线缆重算时更新接口用途及模块选型并移除旧选型，不重新落位、不追加旧接口。
+- 明确的现场供电/空间声明保留在原工程来源资料中；不把这些资料字段当作正式Feed对象、实测坐标或供电连接，不修改§9冻结边界。不存在的上游数据不靠生成器填造。
+
+真实后端验收记录：docs/qa/kickoff-planning-backend/README.md及acceptance.json。新规划经正式生成→候选准备→确认→入库700/700；固定Revision的RoCE/OOB消费分别128/8条连接。已存在的测试项目历史轨迹不作为生成正确性的判断依据。本轮无前端开发或浏览器视觉验收。

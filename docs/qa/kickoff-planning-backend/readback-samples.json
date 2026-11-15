@@ -1,0 +1,502 @@
+{
+  "device": {
+    "asset_id": "c69512c2-b453-477c-8139-1e43264e116e",
+    "asset_type": "server",
+    "ci_id": "c69512c2-b453-477c-8139-1e43264e116e",
+    "created_at": "2026-11-15T15:24:57.459508Z",
+    "device_role": "gpu_compute",
+    "display_name": "FINAL-GPU-00001",
+    "expected_component_count": 44,
+    "fact_state": "planned",
+    "identity_status": "unknown",
+    "lifecycle_state": "planned",
+    "locations": [
+      {
+        "fact_state": "planned",
+        "rack_id": "cfac2635-0de2-450f-ad3e-81f17bf304da",
+        "rack_name": "Final-R1",
+        "u_height": 10,
+        "u_start": 10
+      }
+    ],
+    "manufacturer_id": "8f8b27d8-b932-5bce-961f-06302b9c1ce2",
+    "model_name": "NVIDIA DGX B300 System",
+    "model_revision_id": "f3eeca4a-5f09-4b90-a66b-40a5927ecb37",
+    "project_assignments": [
+      "3c753ec3-9b42-4afe-88fb-adeded848ff3"
+    ],
+    "provenance": [
+      {
+        "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+        "evidence_ref": "65945b4b-eecf-53a0-876d-ac2f75b6eb39",
+        "observed_at": "2026-11-15T15:24:57.459508Z",
+        "received_at": "2026-11-15T15:24:57.459508Z",
+        "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/dd87467e-ed58-552f-8aad-83315de39b76/1f606449-207e-41b7-83cc-2d05e276d703",
+        "source_revision_id": "a4c0e4b2-8ef4-5e22-8d5a-d61d7bfd136b",
+        "source_system": "kickoff"
+      },
+      {
+        "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+        "evidence_ref": "65945b4b-eecf-53a0-876d-ac2f75b6eb39",
+        "observed_at": "2026-11-15T15:24:57.927519337Z",
+        "received_at": "2026-11-15T15:24:57.927519337Z",
+        "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/dd87467e-ed58-552f-8aad-83315de39b76/1f606449-207e-41b7-83cc-2d05e276d703",
+        "source_revision_id": "a4c0e4b2-8ef4-5e22-8d5a-d61d7bfd136b",
+        "source_system": "kickoff"
+      }
+    ],
+    "registered_component_count": 0,
+    "revision": 39,
+    "source_details": {
+      "device_role": "gpu_compute",
+      "engineering": {
+        "expected.optic.Cluster OSFP 1.model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+        "expected.optic.Cluster OSFP 2.model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+        "expected.optic.Cluster OSFP 3.model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+        "expected.optic.Cluster OSFP 4.model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+        "expected.optic.Cluster OSFP 5.model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+        "expected.optic.Cluster OSFP 6.model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+        "expected.optic.Cluster OSFP 7.model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+        "expected.optic.Cluster OSFP 8.model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+        "network.group": "net-A"
+      },
+      "entity_type": "device",
+      "model_name": "GPU",
+      "units": {}
+    },
+    "tenant_id": "1d513e0e-087a-4b20-b8c4-5e89087c8eee",
+    "updated_at": "2026-11-15T15:25:06.766088Z",
+    "variant_name": "AC PSU reference configuration"
+  },
+  "rack": {
+    "asset_id": "cfac2635-0de2-450f-ad3e-81f17bf304da",
+    "asset_type": "rack",
+    "ci_id": "cfac2635-0de2-450f-ad3e-81f17bf304da",
+    "created_at": "2026-11-15T15:24:57.459508Z",
+    "display_name": "Final-R1",
+    "expected_component_count": 0,
+    "fact_state": "planned",
+    "identity_status": "unknown",
+    "lifecycle_state": "planned",
+    "locations": [],
+    "manufacturer_id": "baf45336-90f0-52c1-b8a3-1082571f5bbc",
+    "model_name": "Eaton Tripp Lite SR52UBDP",
+    "model_revision_id": "562d9f4f-ef0f-4327-9937-2b17693ff3ec",
+    "project_assignments": [
+      "32bee5b5-46fb-4303-828e-9a5a740eb6e0"
+    ],
+    "provenance": [
+      {
+        "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+        "evidence_ref": "41123e72-cf98-5c2b-9e6f-62007628c357",
+        "observed_at": "2026-11-15T15:24:57.459508Z",
+        "received_at": "2026-11-15T15:24:57.459508Z",
+        "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/dd87467e-ed58-552f-8aad-83315de39b76/dc921a29-a2cf-47f0-8a0e-37c9c3f3a030",
+        "source_revision_id": "a4c0e4b2-8ef4-5e22-8d5a-d61d7bfd136b",
+        "source_system": "kickoff"
+      },
+      {
+        "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+        "evidence_ref": "41123e72-cf98-5c2b-9e6f-62007628c357",
+        "observed_at": "2026-11-15T15:24:57.749328427Z",
+        "received_at": "2026-11-15T15:24:57.749328427Z",
+        "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/dd87467e-ed58-552f-8aad-83315de39b76/dc921a29-a2cf-47f0-8a0e-37c9c3f3a030",
+        "source_revision_id": "a4c0e4b2-8ef4-5e22-8d5a-d61d7bfd136b",
+        "source_system": "kickoff"
+      }
+    ],
+    "registered_component_count": 0,
+    "revision": 13,
+    "source_details": {
+      "engineering": {
+        "facility.available_u": "[{\"height\":52,\"start\":1}]",
+        "location.cold_aisle_m": "1.8",
+        "location.hot_aisle_m": "1.2",
+        "location.planning_coordinate_basis": "kickoff_room_layout",
+        "location.planning_facing": "positive_y",
+        "location.planning_layout_id": "2b4fbaba-a46c-4337-af26-ff207b4fb220",
+        "location.planning_x_m": "0",
+        "location.planning_y_m": "0",
+        "location.rack_gap_m": "0.1",
+        "location.room": "QA Room",
+        "location.room_depth_m": "6",
+        "location.room_width_m": "10",
+        "location.row": "A",
+        "location.row_order": "1",
+        "location.service_aisle_m": "1",
+        "location.site": "QA Site",
+        "power.available_power_w": "100000",
+        "power.declared_feeds": "[{\"capacity_w\":100000,\"existing_load_w\":0,\"failure_domain\":\"A\",\"feed_key\":\"A\",\"reserved_w\":0},{\"capacity_w\":100000,\"existing_load_w\":0,\"failure_domain\":\"B\",\"feed_key\":\"B\",\"reserved_w\":0}]",
+        "power.dual_feed_declared": "true",
+        "power.existing_load_w": "0",
+        "power.failure_domain": "rack-1",
+        "power.input_voltage_v": "400",
+        "power.reserved_power_w": "0",
+        "power.supply_type": "three_phase_ac"
+      },
+      "entity_type": "device",
+      "units": {}
+    },
+    "tenant_id": "1d513e0e-087a-4b20-b8c4-5e89087c8eee",
+    "updated_at": "2026-11-15T15:25:06.887462Z",
+    "variant_name": "Official exact planning specification"
+  },
+  "interface": {
+    "name": "planned:roce:Cluster OSFP 7[2x400G:1]",
+    "ci_id": "0ceda8ec-e0d3-4ad7-94ed-bb9919a5aded",
+    "port_id": "788ab5ad-a59c-4d76-acd9-0e5d6cf28fd6",
+    "revision": 1,
+    "valid_to": null,
+    "port_name": "Cluster OSFP 7[2x400G:1]",
+    "fact_state": "planned",
+    "provenance": [
+      {
+        "observed_at": "2026-11-15T15:25:03.628727Z",
+        "received_at": "2026-11-15T15:25:03.628727254Z",
+        "evidence_ref": "a29f5633-122b-5ead-9b0c-9427f49b379d",
+        "source_system": "kickoff",
+        "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/639eee7f-fd25-510b-a211-88c4ca032614/3c0ec3bc-b5ed-4380-9e88-184944623e2b",
+        "source_revision_id": "7419ec94-9c30-5cb0-95b0-c7fde70e31b6",
+        "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260"
+      }
+    ],
+    "valid_from": "2026-11-15T15:25:03.628727+00:00",
+    "mac_address": null,
+    "recorded_to": null,
+    "component_id": null,
+    "interface_id": "0ceda8ec-e0d3-4ad7-94ed-bb9919a5aded",
+    "recorded_from": "2026-11-15T15:25:03.628727+00:00",
+    "interface_kind": "ethernet",
+    "owner_asset_id": "c69512c2-b453-477c-8139-1e43264e116e",
+    "network_purpose": "roce",
+    "component_display_name": null
+  },
+  "oob_interface": {
+    "name": "planned:oob:BMC out-of-band management",
+    "ci_id": "09052e9a-c2d6-4a3c-8b20-28ea2b3fc31e",
+    "port_id": "a8254c72-d07c-4729-87a3-f20e620d3c28",
+    "revision": 1,
+    "valid_to": null,
+    "port_name": "BMC out-of-band management",
+    "fact_state": "planned",
+    "provenance": [
+      {
+        "observed_at": "2026-11-15T15:25:03.391076Z",
+        "received_at": "2026-11-15T15:25:03.391076026Z",
+        "evidence_ref": "4dbf15cc-8b4f-5305-baf0-20d275be3a80",
+        "source_system": "kickoff",
+        "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/639eee7f-fd25-510b-a211-88c4ca032614/f12d70c3-c154-44fe-b9b0-108c1ce46848",
+        "source_revision_id": "7419ec94-9c30-5cb0-95b0-c7fde70e31b6",
+        "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260"
+      }
+    ],
+    "valid_from": "2026-11-15T15:25:03.391076+00:00",
+    "mac_address": null,
+    "recorded_to": null,
+    "component_id": null,
+    "interface_id": "09052e9a-c2d6-4a3c-8b20-28ea2b3fc31e",
+    "recorded_from": "2026-11-15T15:25:03.391076+00:00",
+    "interface_kind": "ethernet",
+    "owner_asset_id": "c69512c2-b453-477c-8139-1e43264e116e",
+    "network_purpose": "oob",
+    "component_display_name": null
+  },
+  "cable_connection": {
+    "asset_a": {
+      "asset_id": "d2ae4c2e-7d39-44a1-93a4-aa52be9b1830",
+      "asset_type": "switch",
+      "ci_id": "d2ae4c2e-7d39-44a1-93a4-aa52be9b1830",
+      "created_at": "2026-11-15T15:24:57.459508Z",
+      "device_role": "leaf",
+      "display_name": "FINAL-LEAF-00001",
+      "fact_state": "planned",
+      "lifecycle_state": "planned",
+      "model_name": "NVIDIA SN5610",
+      "model_revision_id": "bdc3070d-e7ff-43bd-b0d2-d7b3fd0cf513",
+      "provenance": [
+        {
+          "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+          "evidence_ref": "e302b9d4-4de3-5ed1-a564-d3adb82901f1",
+          "observed_at": "2026-11-15T15:24:57.459508Z",
+          "received_at": "2026-11-15T15:24:57.459508Z",
+          "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/dd87467e-ed58-552f-8aad-83315de39b76/c1da7845-6fac-4a96-ae98-2d8054f87563",
+          "source_revision_id": "a4c0e4b2-8ef4-5e22-8d5a-d61d7bfd136b",
+          "source_system": "kickoff"
+        },
+        {
+          "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+          "evidence_ref": "e302b9d4-4de3-5ed1-a564-d3adb82901f1",
+          "observed_at": "2026-11-15T15:24:57.863916062Z",
+          "received_at": "2026-11-15T15:24:57.863916062Z",
+          "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/dd87467e-ed58-552f-8aad-83315de39b76/c1da7845-6fac-4a96-ae98-2d8054f87563",
+          "source_revision_id": "a4c0e4b2-8ef4-5e22-8d5a-d61d7bfd136b",
+          "source_system": "kickoff"
+        }
+      ],
+      "revision": 135,
+      "source_details": {
+        "device_role": "leaf",
+        "engineering": {
+          "expected.optic.Port 1.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 10.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 11.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 12.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 13.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 14.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 15.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 16.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 17.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 18.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 19.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 2.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 20.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 21.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 22.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 23.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 24.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 25.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 26.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 27.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 28.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 29.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 3.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 30.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 31.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 32.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 4.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 5.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 6.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 7.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 8.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 9.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "network.group": "net-A"
+        },
+        "entity_type": "device",
+        "model_name": "LEAF",
+        "units": {}
+      },
+      "tenant_id": "1d513e0e-087a-4b20-b8c4-5e89087c8eee",
+      "updated_at": "2026-11-15T15:25:06.721348Z"
+    },
+    "asset_b": {
+      "asset_id": "c648e434-0ba4-416c-9cb2-7e7fc8a6704d",
+      "asset_type": "switch",
+      "ci_id": "c648e434-0ba4-416c-9cb2-7e7fc8a6704d",
+      "created_at": "2026-11-15T15:24:57.459508Z",
+      "device_role": "spine",
+      "display_name": "FINAL-SPINE-00001",
+      "fact_state": "planned",
+      "lifecycle_state": "planned",
+      "model_name": "NVIDIA SN5610",
+      "model_revision_id": "bdc3070d-e7ff-43bd-b0d2-d7b3fd0cf513",
+      "provenance": [
+        {
+          "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+          "evidence_ref": "1207f554-87f0-53af-ba35-4c233957b755",
+          "observed_at": "2026-11-15T15:24:57.459508Z",
+          "received_at": "2026-11-15T15:24:57.459508Z",
+          "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/dd87467e-ed58-552f-8aad-83315de39b76/7e28ace7-f7c6-42e8-9047-e8d92939aabb",
+          "source_revision_id": "a4c0e4b2-8ef4-5e22-8d5a-d61d7bfd136b",
+          "source_system": "kickoff"
+        },
+        {
+          "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+          "evidence_ref": "1207f554-87f0-53af-ba35-4c233957b755",
+          "observed_at": "2026-11-15T15:24:57.719218192Z",
+          "received_at": "2026-11-15T15:24:57.719218192Z",
+          "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/dd87467e-ed58-552f-8aad-83315de39b76/7e28ace7-f7c6-42e8-9047-e8d92939aabb",
+          "source_revision_id": "a4c0e4b2-8ef4-5e22-8d5a-d61d7bfd136b",
+          "source_system": "kickoff"
+        }
+      ],
+      "revision": 71,
+      "source_details": {
+        "device_role": "spine",
+        "engineering": {
+          "expected.optic.Port 1.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 10.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 11.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 12.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 13.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 14.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 15.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 16.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 2.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 3.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 4.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 5.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 6.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 7.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 8.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "expected.optic.Port 9.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+          "network.group": "net-A"
+        },
+        "entity_type": "device",
+        "model_name": "SPINE",
+        "units": {}
+      },
+      "tenant_id": "1d513e0e-087a-4b20-b8c4-5e89087c8eee",
+      "updated_at": "2026-11-15T15:25:06.845545Z"
+    },
+    "cable": {
+      "cable_id": "f863b1c4-7a97-4f8e-bd1d-1f81c619b466",
+      "cable_type": "passive_fiber",
+      "ci_id": "f863b1c4-7a97-4f8e-bd1d-1f81c619b466",
+      "connector_a_type": "MPO-12/APC",
+      "connector_b_type": "MPO-12/APC",
+      "fact_state": "planned",
+      "length_mm": 5000,
+      "media_type": "fiber",
+      "part_number": "MFP7E30-N005",
+      "provenance": [
+        {
+          "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+          "evidence_ref": "ecec479f-7c1b-5729-ad68-78fc6a714007",
+          "observed_at": "2026-11-15T15:25:22.428686Z",
+          "received_at": "2026-11-15T15:25:22.42960319Z",
+          "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/a501e5c2-7e17-5598-b9ad-7558be19c442/88c4e43d-27f1-42cc-8c0b-f0ab17937fb7",
+          "source_revision_id": "5f4a913a-dbbf-5185-90ed-0a4546f0f5bf",
+          "source_system": "kickoff"
+        }
+      ],
+      "rated_speed_bps": null,
+      "recorded_from": "2026-11-15T15:25:22.429603Z",
+      "revision": 3,
+      "valid_from": "2026-11-15T15:25:22.428686Z"
+    },
+    "connection": {
+      "asset_a_name": "FINAL-LEAF-00001",
+      "asset_b_name": "FINAL-SPINE-00001",
+      "cable_id": "f863b1c4-7a97-4f8e-bd1d-1f81c619b466",
+      "connection_id": "0221cf1b-38b9-458c-a049-7513c764b7b0",
+      "connection_kind": "physical",
+      "endpoint_a_id": "0983e969-11c4-4d2a-8eaa-4d74e0aa3aba",
+      "endpoint_a_name": "Port 19[2x400G:1]",
+      "endpoint_b_id": "3faf9e3e-c8ea-4fe3-87be-d3018f4c11c4",
+      "endpoint_b_name": "Port 3[2x400G:1]",
+      "fact_state": "planned",
+      "owner_asset_a_id": "d2ae4c2e-7d39-44a1-93a4-aa52be9b1830",
+      "owner_asset_b_id": "c648e434-0ba4-416c-9cb2-7e7fc8a6704d",
+      "physical_port_a_id": "0983e969-11c4-4d2a-8eaa-4d74e0aa3aba",
+      "physical_port_b_id": "3faf9e3e-c8ea-4fe3-87be-d3018f4c11c4",
+      "provenance": [
+        {
+          "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+          "evidence_ref": "ecec479f-7c1b-5729-ad68-78fc6a714007",
+          "observed_at": "2026-11-15T15:25:22.36044Z",
+          "received_at": "2026-11-15T15:25:22.38294Z",
+          "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/a501e5c2-7e17-5598-b9ad-7558be19c442/88c4e43d-27f1-42cc-8c0b-f0ab17937fb7",
+          "source_revision_id": "5f4a913a-dbbf-5185-90ed-0a4546f0f5bf",
+          "source_system": "kickoff"
+        }
+      ],
+      "recorded_from": "2026-11-15T15:25:22.38294Z",
+      "recorded_to": null,
+      "revision": 1,
+      "valid_from": "2026-11-15T15:25:22.36044Z",
+      "valid_to": null,
+      "verification_state": "unverified"
+    },
+    "details_deferred": false,
+    "endpoint_a": {
+      "ci_id": "0983e969-11c4-4d2a-8eaa-4d74e0aa3aba",
+      "component_id": null,
+      "configured_speed_bps": null,
+      "fact_state": "planned",
+      "name": "Port 19[2x400G:1]",
+      "oper_speed_bps": null,
+      "owner_asset_id": "d2ae4c2e-7d39-44a1-93a4-aa52be9b1830",
+      "port_id": "0983e969-11c4-4d2a-8eaa-4d74e0aa3aba",
+      "port_kind": "ethernet",
+      "provenance": [
+        {
+          "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+          "evidence_ref": "41873191-5834-5407-a5f0-31bbaa35ec7d",
+          "observed_at": "2026-11-15T15:24:59.357572Z",
+          "received_at": "2026-11-15T15:24:59.357572831Z",
+          "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/2a8bfd71-cdd2-5833-a69e-324b078a9225/a66322c6-6343-4f54-aaa1-4716c8bd6c08",
+          "source_revision_id": "a4c0e4b2-8ef4-5e22-8d5a-d61d7bfd136b",
+          "source_system": "kickoff"
+        }
+      ],
+      "recorded_from": "2026-11-15T15:24:59.357572Z",
+      "revision": 1,
+      "supported_speed_bps": [
+        400000000000
+      ],
+      "valid_from": "2026-11-15T15:24:59.357572Z"
+    },
+    "endpoint_b": {
+      "ci_id": "3faf9e3e-c8ea-4fe3-87be-d3018f4c11c4",
+      "component_id": null,
+      "configured_speed_bps": null,
+      "fact_state": "planned",
+      "name": "Port 3[2x400G:1]",
+      "oper_speed_bps": null,
+      "owner_asset_id": "c648e434-0ba4-416c-9cb2-7e7fc8a6704d",
+      "port_id": "3faf9e3e-c8ea-4fe3-87be-d3018f4c11c4",
+      "port_kind": "ethernet",
+      "provenance": [
+        {
+          "authority_policy_revision": "14ec8826-7a61-5f34-8d75-d6847ed5d260",
+          "evidence_ref": "7f98f588-c42c-54e4-a421-ca28edd5261e",
+          "observed_at": "2026-11-15T15:25:01.611042Z",
+          "received_at": "2026-11-15T15:25:01.611042282Z",
+          "source_object_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef/6edff4c3-249e-52ea-85e1-4dc50602d53b/1173890b-900c-4345-bcae-f08ba46dc845",
+          "source_revision_id": "7419ec94-9c30-5cb0-95b0-c7fde70e31b6",
+          "source_system": "kickoff"
+        }
+      ],
+      "recorded_from": "2026-11-15T15:25:01.611042Z",
+      "revision": 1,
+      "supported_speed_bps": [
+        400000000000
+      ],
+      "valid_from": "2026-11-15T15:25:01.611042Z"
+    },
+    "integrity": "complete",
+    "location_a": {
+      "asset_id": "d2ae4c2e-7d39-44a1-93a4-aa52be9b1830",
+      "mounting_face": "both",
+      "rack_id": "cfac2635-0de2-450f-ad3e-81f17bf304da",
+      "rack_name": "Final-R1",
+      "u_height": 2,
+      "u_start": 1
+    },
+    "location_b": {
+      "asset_id": "c648e434-0ba4-416c-9cb2-7e7fc8a6704d",
+      "mounting_face": "both",
+      "rack_id": "cfac2635-0de2-450f-ad3e-81f17bf304da",
+      "rack_name": "Final-R1",
+      "u_height": 2,
+      "u_start": 6
+    },
+    "network_scope": "purpose:roce"
+  },
+  "network_scope_readback": [
+    {
+      "network_scope": "purpose:roce",
+      "support_state": "available",
+      "connection_coverage": {
+        "excluded": 0,
+        "included": 128,
+        "partial": false,
+        "total": 128,
+        "unit": "connection",
+        "visible": 128
+      }
+    },
+    {
+      "network_scope": "purpose:oob",
+      "support_state": "available",
+      "connection_coverage": {
+        "excluded": 0,
+        "included": 8,
+        "partial": false,
+        "total": 8,
+        "unit": "connection",
+        "visible": 8
+      }
+    }
+  ]
+}

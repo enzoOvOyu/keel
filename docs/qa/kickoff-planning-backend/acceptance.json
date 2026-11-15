@@ -1,0 +1,111 @@
+{
+  "run": {
+    "project_id": "4593bf2a-8cd5-4815-86a7-b73527b01820",
+    "plan_id": "b64b4884-c25c-4acb-8ee5-616382071995",
+    "generation_id": "01a1dfcf-7c04-73d4-9463-9f70456b529d",
+    "import_id": "09b7b0b3-9136-44ba-8ca9-e8f1e276dcef",
+    "task_id": "01a1dfcf-9876-7633-9bcf-49429910227e",
+    "solution_key": "balanced"
+  },
+  "import_state": "completed",
+  "candidate_count": 700,
+  "planned_device_and_rack_count": 11,
+  "port_count": 272,
+  "interface_count": 272,
+  "network_purposes": [
+    "oob",
+    "roce"
+  ],
+  "all_interfaces_bound_to_exact_same_owner_port": true,
+  "revision_id": "1f0c9ee8-da7b-433b-8030-d0e4316c22eb",
+  "metrics": {
+    "context": {
+      "elapsed_ms": 240.9,
+      "response_bytes": 4757
+    },
+    "global": {
+      "elapsed_ms": 25.9,
+      "response_bytes": 4570
+    },
+    "network": {
+      "elapsed_ms": 234.7,
+      "response_bytes": 11865
+    },
+    "matrix": {
+      "elapsed_ms": 251.4,
+      "response_bytes": 26787
+    },
+    "connections": {
+      "elapsed_ms": 322.1,
+      "response_bytes": 521437
+    }
+  },
+  "all_cable_nominal_lengths_and_revision_bindings_match_selected_sku": true,
+  "connection_count": 136,
+  "all_connections_have_catalog_bound_cables": true,
+  "selected_cable_lengths_mm": [
+    4570,
+    5000,
+    7000,
+    7620
+  ],
+  "network_scope_types": [
+    {
+      "key": "purpose:compute:net-A",
+      "plane_type": "other"
+    },
+    {
+      "key": "purpose:oob",
+      "plane_type": "out_of_band_management"
+    },
+    {
+      "key": "purpose:oob:net-A",
+      "plane_type": "other"
+    },
+    {
+      "key": "purpose:roce",
+      "plane_type": "ethernet",
+      "protocol": "roce"
+    },
+    {
+      "key": "role:oob",
+      "plane_type": "out_of_band_management"
+    },
+    {
+      "key": "technology:ethernet",
+      "plane_type": "ethernet"
+    },
+    {
+      "key": "unclassified",
+      "plane_type": "unknown"
+    }
+  ],
+  "network_scope_readback": [
+    {
+      "network_scope": "purpose:roce",
+      "support_state": "available",
+      "connection_coverage": {
+        "excluded": 0,
+        "included": 128,
+        "partial": false,
+        "total": 128,
+        "unit": "connection",
+        "visible": 128
+      }
+    },
+    {
+      "network_scope": "purpose:oob",
+      "support_state": "available",
+      "connection_coverage": {
+        "excluded": 0,
+        "included": 8,
+        "partial": false,
+        "total": 8,
+        "unit": "connection",
+        "visible": 8
+      }
+    }
+  ],
+  "native_cage_optic_selection_retained": 8,
+  "declared_power_capacity_w": "100000"
+}

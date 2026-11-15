@@ -17,7 +17,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-15.5"
+const Version = "planning-2026-11-15.6"
 
 func ptr[T any](v T) *T { return &v }
 func value[T any](p *T) (v T) {
@@ -83,8 +83,8 @@ type rack struct {
 	feedBaselineUnknown     bool
 }
 type pair struct {
-	a, b, pa, pb, plane, technology string
-	ap, bp                          cm.CmdbPortTemplate
+	a, b, pa, pb, plane, technology, group string
+	ap, bp                                 cm.CmdbPortTemplate
 }
 
 func Policy(in c.KickoffInteractiveInput) c.KickoffPlanningPolicy {
@@ -373,12 +373,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			if r.input.RackCiId != nil {
 				attrs["asset_id"] = r.input.RackCiId
 			}
-			eng := map[string]string{}
-			for k, v := range map[string]*string{"location.site": r.input.Site, "location.room": r.input.Room, "location.row": r.input.Row} {
-				if v != nil {
-					eng[k] = *v
-				}
-			}
+			eng := rackEngineering(r)
 			if len(eng) > 0 {
 				attrs["engineering"] = eng
 			}
@@ -455,7 +450,10 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			}
 		}
 		for _, d := range ds {
-			attrs := map[string]interface{}{"display_name": d.key, "asset_type": d.kind, "device_role": d.role, "model_name": d.groupInput.ModelDescription}
+			attrs := map[string]interface{}{"display_name": d.key, "asset_type": d.kind, "device_role": outputDeviceRole(d.role), "model_name": d.groupInput.ModelDescription}
+			if group := value(d.groupInput.NetworkGroup); group != "" {
+				attrs["engineering"] = map[string]string{"network.group": group}
+			}
 			model := d.groupInput.ModelRevisionId
 			records = append(records, c.KickoffPlanningRecord{RecordKey: "10-device:" + d.key, Kind: "device", AssetType: ptr(d.kind), DeviceRole: ptr(d.role), ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(string(policy.PowerBasis)), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), Status: "planned", ModelRevisionId: model, Item: item("device:"+d.key, "device", attrs, model)})
 			solution.DeviceCount++
@@ -503,6 +501,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		}
 		cableStart := time.Now()
 		connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, in, policy, strategy, kinds)
+		retainOpticSelections(records, connections)
 		records = append(records, connections...)
 		records = append(records, bom...)
 		solution.ConnectionCount = len(pairs)
@@ -1004,18 +1003,16 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			}
 			portRecords[portKey] = true
 			out = append(out, c.KickoffPlanningRecord{RecordKey: "30-port:" + portKey, Kind: "port", Label: portKey, Status: "planned_port", Plane: ptr(e.plane), Item: portItem("port:"+portKey, ep.d.key, e.technology, e.plane, ep.p)})
+			logical := plannedInterface("interface:"+portKey, ep.d.key, e.technology, interfacePurpose(e.plane, e.technology, string(in.NetworkTechnology)), ep.p)
+			out = append(out, c.KickoffPlanningRecord{RecordKey: "31-interface:" + portKey, Kind: "interface", Label: ep.d.key + "/" + value(logical.Attributes.InterfaceName), Status: "planned", Plane: ptr(e.plane), Item: logical})
 		}
-		attrs := map[string]interface{}{"endpoint_a_device": e.a, "endpoint_a_port": e.pa, "endpoint_b_device": e.b, "endpoint_b_port": e.pb, "engineering": map[string]string{"network.technology": e.technology, "network.purpose": e.plane}}
+		attrs := map[string]interface{}{"endpoint_a_device": e.a, "endpoint_a_port": e.pa, "endpoint_b_device": e.b, "endpoint_b_port": e.pb, "engineering": map[string]string{"network.technology": e.technology, "network.purpose": interfacePurpose(e.plane, e.technology, string(in.NetworkTechnology)), "network.group": e.group}}
 		record.Item = connectionItem(key, e, attrs["engineering"].(map[string]string))
 		minL, maxL, basis := cableRouteRange(a, b, ar, br, graph, cache, p)
 		if ar != nil && br != nil && (value(ar.input.Site) != value(br.input.Site) || value(ar.input.Room) != value(br.input.Room) || value(ar.input.Row) != value(br.input.Row)) {
 			cross++
 		}
 		if basis != "unknown" {
-			eng := attrs["engineering"].(map[string]string)
-			eng["cable.route_length_min_m"] = fmt.Sprint(minL)
-			eng["cable.route_length_max_m"] = fmt.Sprint(maxL)
-			eng["cable.installation_allowance_m"] = fmt.Sprint(p.ServiceSlackM)
 			minL += p.ServiceSlackM
 			maxL += p.ServiceSlackM
 			record.LengthMinM = &minL
@@ -1139,6 +1136,9 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				addOpticBOM(opticRows, opticSeen, opticPhysicalKey(e.a, e.ap), option.a, e.plane, option.knownA, catalog)
 				addOpticBOM(opticRows, opticSeen, opticPhysicalKey(e.b, e.bp), option.b, e.plane, option.knownB, catalog)
 				opticalModuleRefs(attrs["engineering"].(map[string]string), option)
+				eng := attrs["engineering"].(map[string]string)
+				eng["optics.a.port_name"], _ = modeParent(e.ap)
+				eng["optics.b.port_name"], _ = modeParent(e.bp)
 				record.Status = opticCompatibleStatus(option.knownA && option.knownB && option.fiberKnown)
 				record.Message = ptr("按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted")
 				choices := []cm.CmdbModelRevision{}
@@ -1170,11 +1170,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				waste += length - maxL
 			}
 			eng := attrs["engineering"].(map[string]string)
-			eng["cable.type"] = str(Ext(selected), "cable_construction")
-			eng["cable.model_revision_id"] = selected.ModelRevisionId.String()
-			eng["cable.model"] = str(Ext(selected), "manufacturer_part_number")
-			eng["cable.connector_a_type"] = str(Ext(selected), "connector_a")
-			eng["cable.connector_b_type"] = str(Ext(selected), "connector_b")
+			selectedCableFacts(eng, selected, labelFor(selected.ModelRevisionId))
 			record.Item = connectionItem(key, e, attrs["engineering"].(map[string]string))
 		} else {
 			missing++
@@ -1243,8 +1239,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				r.LengthM = &length
 				if r.Item != nil && r.Item.Attributes.Engineering != nil {
 					eng := *r.Item.Attributes.Engineering
-					eng["cable.model_revision_id"] = chosen.String()
-					eng["cable.model"] = str(Ext(model), "manufacturer_part_number")
+					selectedCableFacts(eng, model, labelFor(model.ModelRevisionId))
 				}
 				delete(remaining, n)
 			}
@@ -1817,10 +1812,11 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 					bp = port
 				}
 			}
-			pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), technology: value(r.Technology), ap: ap, bp: bp})
+			pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: value(groupInputs[ds[ai].group].NetworkGroup), technology: value(r.Technology), ap: ap, bp: bp})
 		}
 		rs, _ := makeRacks(in, models, Policy(in))
 		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, Policy(in), solution.SolutionKey, kinds)
+		retainOpticSelections(kept, connections)
 		kept = append(kept, connections...)
 		kept = append(kept, bom...)
 		remaining := []c.KickoffPlanningIssue{}

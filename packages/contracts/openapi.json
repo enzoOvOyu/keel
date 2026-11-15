@@ -32604,6 +32604,7 @@
               "resource",
               "demand",
               "port",
+              "interface",
               "device",
               "placement",
               "connection",

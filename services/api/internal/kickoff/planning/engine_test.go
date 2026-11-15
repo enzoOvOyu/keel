@@ -251,8 +251,11 @@ func TestCableSpatialEnvelopeAndCatalogQuantity(t *testing.T) {
 	}
 	for _, v := range records {
 		if v.Kind == "connection" && v.Item != nil && v.Item.Attributes.Engineering != nil {
-			if _, exists := (*v.Item.Attributes.Engineering)["cable.length"]; exists {
-				t.Fatal("nominal SKU length copied into actual instance length")
+			if length := (*v.Item.Attributes.Engineering)["cable.length"]; length != "5m" {
+				t.Fatal("selected nominal SKU length missing from planned cable payload", length)
+			}
+			if _, exists := (*v.Item.Attributes.Engineering)["cable.route_length_max_m"]; exists {
+				t.Fatal("calculated route leaked into CMDB instance payload")
 			}
 		}
 	}

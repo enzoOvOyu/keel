@@ -174,7 +174,7 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 	}
 	relationPlans := map[string]ports.ImportRelationPlan{}
 	if len(relationInputs) > 0 {
-		if e = s.resolveSourceEndpointAliases(ctx, p, project, dep, relationInputs); e != nil {
+		if e = s.resolveSourceEndpointAliases(ctx, p, project, dep, relationInputs, vs); e != nil {
 			return e
 		}
 		adapter, ok := s.CMDB.(ports.CMDBImportRelations)
@@ -183,6 +183,9 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		}
 		relationPlans, e = adapter.PlanImportRelations(ctx, p, project, dep, relationInputs)
 		if e != nil {
+			return e
+		}
+		if e = s.linkPlanningInterfaces(ctx, p, project, dep, vs, relationPlans); e != nil {
 			return e
 		}
 	}

@@ -1342,6 +1342,7 @@ const (
 	KickoffPlanningRecordKindConnection KickoffPlanningRecordKind = "connection"
 	KickoffPlanningRecordKindDemand     KickoffPlanningRecordKind = "demand"
 	KickoffPlanningRecordKindDevice     KickoffPlanningRecordKind = "device"
+	KickoffPlanningRecordKindInterface  KickoffPlanningRecordKind = "interface"
 	KickoffPlanningRecordKindIssue      KickoffPlanningRecordKind = "issue"
 	KickoffPlanningRecordKindPlacement  KickoffPlanningRecordKind = "placement"
 	KickoffPlanningRecordKindPort       KickoffPlanningRecordKind = "port"
@@ -1358,6 +1359,8 @@ func (e KickoffPlanningRecordKind) Valid() bool {
 	case KickoffPlanningRecordKindDemand:
 		return true
 	case KickoffPlanningRecordKindDevice:
+		return true
+	case KickoffPlanningRecordKindInterface:
 		return true
 	case KickoffPlanningRecordKindIssue:
 		return true

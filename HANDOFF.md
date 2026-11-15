@@ -1,5 +1,14 @@
 # Keel 当前交接
 
+## 交互式规划生成 → 确认 → CMDB 入库后端收口 — 2026-11-15
+
+- 当前用户范围仅后端；前端留待后续统一优化。依据原交互式任务书§0.3–§0.6/§7–§9、现有CMDB写入契约及冻结Topology消费§12–§17整改，未改CMDB/Topology核心模型、HTTP契约、数据库或前端。模板、映射、求解过程仍留Kickoff。
+- planning-2026-11-15.6生成独立规划Interface并绑定精确Port ID，按设备→Port→Interface→关系提交。复用原授权批量关系查询，修复仅传OwnerID但未传可查询端口引用导致Interface找不到Port的问题。同批依赖可在原提交编排中重解，不新增人工门禁。显式双端字段支持名称中有斜线的设备；既有候选身份映射回稳定ID。
+- 规范网络用途为roce/ethernet/infiniband/oob/storage等，不拼任意组名；组声明独立保留，OOB最终角色为oob-switch。Cable正式写入所选SKU标称长度/介质/连接器及适用目录速率，SKU优化整体更新属性；路径测算、余量、策略不写Cable事实。原生笼口的选中模块Revision保留为Expected配置声明，不虚构Physical Components。仅线缆重算同步更新接口/模块配置并去掉旧选型。
+- 已知机柜空间/容量/供电声明在原工程来源资料中保留；不能当成已实现的正式Feed/电力连接/实测Room坐标。正式Fabric Membership、类型化模块实现映射及原Room/电力专用投影缺项沿冻结契约，不绕过、不扩展。本任务书末节记录SUPPORTED/DRAFT_ONLY/CONTRACT_GAP映射。
+- Kickoff原OpenAPI1.8.0仅增PlanningRecord.kind=interface，现有操作不变；Go/TS生成产物同步，无手写DTO。生成/接口绑定/同批依赖及长度断言的Go测试通过，服务构建通过；定向OpenAPI lint通过（原14条warning）、TS契约编译通过。
+- 新建隔离QA项目4593bf2a-8cd5-4815-86a7-b73527b01820，最终Plan b64b4884-c25c-4acb-8ee5-616382071995，Generation 01a1dfcf-7c04-73d4-9463-9f70456b529d，Import09b7b0b3-9136-44ba-8ca9-e8f1e276dcef：700/700入库，11设备/柜、9落位、272 Port、272同Owner精确关联Interface、136连接/目录线缆。固定Revision1f0c9ee8-da7b-433b-8030-d0e4316c22eb下原Topology真实接口读取成功，RoCE128/OOB8；所有线缆的标称长度和绑定Revision与选中SKU一致。记录docs/qa/kickoff-planning-backend/，含历史排错痕迹的QA项目保留；正式业务项目未改。本轮不重跑AI、不宣称正式Release或生产SLO验收、不做浏览器/前端优化。
+
 ## 型号库光模块资料与双端匹配整改 — 2026-11-15
 
 - 当前光模块基线取代下方“设备散热要求缺失/全2048个FLT”的旧结论。沿CMDB现有受控扩展注册catalog Schema1.2.0：精确父端口路径对应模块壳型、光纤等级/分级距离、保守规划距离上限；原HTTP/OpenAPI/生成客户端、核心模型和数据库无变化。权威字段语义见04-cmdb/07-model-catalog-governance.md末节。

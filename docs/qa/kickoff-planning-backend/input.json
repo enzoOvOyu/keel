@@ -1,0 +1,197 @@
+{
+  "display_name": "新生成规划 → 确认 → CMDB 入库（隔离核验）",
+  "equipment_profiles": [
+    "b300"
+  ],
+  "network_technology": "roce",
+  "include_oob": true,
+  "include_storage": false,
+  "objectives": [],
+  "constraints": [],
+  "policy": {
+    "reserve_u": 0,
+    "power_basis": "maximum",
+    "power_reserve_ratio": 0.3,
+    "service_slack_m": 1,
+    "maximum_extra_slack_m": 3,
+    "require_n_minus_one": false
+  },
+  "resources": [
+    {
+      "resource_key": "Final-R1",
+      "model_revision_id": "562d9f4f-ef0f-4327-9937-2b17693ff3ec",
+      "site": "QA Site",
+      "room": "QA Room",
+      "row": "A",
+      "row_order": 1,
+      "available_u": [
+        {
+          "start": 1,
+          "height": 52
+        }
+      ],
+      "available_power_w": 100000,
+      "existing_load_w": 0,
+      "reserved_power_w": 0,
+      "dual_feed": true,
+      "input_voltage_v": 400,
+      "power_supply_type": "three_phase_ac",
+      "failure_domain": "rack-1",
+      "cable_exit": "top",
+      "feeds": [
+        {
+          "feed_key": "A",
+          "capacity_w": 100000,
+          "existing_load_w": 0,
+          "reserved_w": 0,
+          "failure_domain": "A"
+        },
+        {
+          "feed_key": "B",
+          "capacity_w": 100000,
+          "existing_load_w": 0,
+          "reserved_w": 0,
+          "failure_domain": "B"
+        }
+      ]
+    },
+    {
+      "resource_key": "Final-R2",
+      "model_revision_id": "562d9f4f-ef0f-4327-9937-2b17693ff3ec",
+      "site": "QA Site",
+      "room": "QA Room",
+      "row": "A",
+      "row_order": 2,
+      "available_u": [
+        {
+          "start": 1,
+          "height": 52
+        }
+      ],
+      "available_power_w": 100000,
+      "existing_load_w": 0,
+      "reserved_power_w": 0,
+      "dual_feed": true,
+      "input_voltage_v": 400,
+      "power_supply_type": "three_phase_ac",
+      "failure_domain": "rack-2",
+      "cable_exit": "top",
+      "feeds": [
+        {
+          "feed_key": "A",
+          "capacity_w": 100000,
+          "existing_load_w": 0,
+          "reserved_w": 0,
+          "failure_domain": "A"
+        },
+        {
+          "feed_key": "B",
+          "capacity_w": 100000,
+          "existing_load_w": 0,
+          "reserved_w": 0,
+          "failure_domain": "B"
+        }
+      ]
+    }
+  ],
+  "room_layouts": [
+    {
+      "layout_id": "2b4fbaba-a46c-4337-af26-ff207b4fb220",
+      "site": "QA Site",
+      "room": "QA Room",
+      "model_revision_id": "562d9f4f-ef0f-4327-9937-2b17693ff3ec",
+      "row_counts": [
+        2
+      ],
+      "row_names": [
+        "A"
+      ],
+      "rack_gap_m": 0.1,
+      "alternating": false,
+      "first_row_facing": "positive_y",
+      "cold_aisle_m": 1.8,
+      "hot_aisle_m": 1.2,
+      "service_aisle_m": 1.0,
+      "room_width_m": 10,
+      "room_depth_m": 6,
+      "routing_kind": "overhead",
+      "routing_offset_m": 3.2,
+      "cross_row_at": "row_end"
+    }
+  ],
+  "device_groups": [
+    {
+      "group_key": "FINAL-GPU",
+      "asset_type": "server",
+      "quantity": 4,
+      "model_revision_id": "f3eeca4a-5f09-4b90-a66b-40a5927ecb37",
+      "model_description": "GPU",
+      "purpose": "compute",
+      "network_group": "net-A",
+      "port_modes": [
+        {
+          "template_path": "cluster/OSFP1",
+          "mode_name": "2x400G"
+        },
+        {
+          "template_path": "cluster/OSFP2",
+          "mode_name": "2x400G"
+        },
+        {
+          "template_path": "cluster/OSFP3",
+          "mode_name": "2x400G"
+        },
+        {
+          "template_path": "cluster/OSFP4",
+          "mode_name": "2x400G"
+        },
+        {
+          "template_path": "cluster/OSFP5",
+          "mode_name": "2x400G"
+        },
+        {
+          "template_path": "cluster/OSFP6",
+          "mode_name": "2x400G"
+        },
+        {
+          "template_path": "cluster/OSFP7",
+          "mode_name": "2x400G"
+        },
+        {
+          "template_path": "cluster/OSFP8",
+          "mode_name": "2x400G"
+        }
+      ]
+    },
+    {
+      "group_key": "FINAL-LEAF",
+      "asset_type": "switch",
+      "quantity": 2,
+      "model_revision_id": "bdc3070d-e7ff-43bd-b0d2-d7b3fd0cf513",
+      "model_description": "LEAF",
+      "purpose": "compute",
+      "network_group": "net-A",
+      "role": "leaf"
+    },
+    {
+      "group_key": "FINAL-SPINE",
+      "asset_type": "switch",
+      "quantity": 2,
+      "model_revision_id": "bdc3070d-e7ff-43bd-b0d2-d7b3fd0cf513",
+      "model_description": "SPINE",
+      "purpose": "compute",
+      "network_group": "net-A",
+      "role": "spine"
+    },
+    {
+      "group_key": "FINAL-OOB",
+      "asset_type": "switch",
+      "quantity": 1,
+      "model_revision_id": "3427cace-975f-45e3-a808-c601b5e577b7",
+      "model_description": "OOB",
+      "purpose": "oob",
+      "network_group": "net-A",
+      "role": "oob_switch"
+    }
+  ]
+}

@@ -6149,7 +6149,7 @@ export interface components {
         KickoffPlanningRecord: {
             record_key: string;
             /** @enum {string} */
-            kind: "resource" | "demand" | "port" | "device" | "placement" | "connection" | "bom" | "issue";
+            kind: "resource" | "demand" | "port" | "interface" | "device" | "placement" | "connection" | "bom" | "issue";
             label: string;
             group_key?: string;
             rack_key?: string;

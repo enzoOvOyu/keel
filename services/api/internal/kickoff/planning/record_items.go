@@ -11,7 +11,6 @@ func portItem(key, device, technology, plane string, port cm.CmdbPortTemplate) *
 	out.Attributes.DisplayName = ptr(device)
 	out.Attributes.PortName = ptr(port.Name)
 	out.Attributes.PortKind = ptr(technology)
-	out.Attributes.NetworkPurpose = ptr(plane)
 	if port.SupportedSpeedBps != nil {
 		out.Attributes.SupportedSpeedBps = &port.SupportedSpeedBps
 	}
@@ -26,5 +25,18 @@ func connectionItem(key string, e pair, engineering map[string]string) *c.Kickof
 	out.Attributes.EndpointBDevice = ptr(e.b)
 	out.Attributes.EndpointBPort = ptr(e.pb)
 	out.Attributes.Engineering = &engineering
+	return out
+}
+
+// 独立的规划网络接口绑定规划Port，不编造OS接口名、MAC或实施配置。
+func plannedInterface(key, device, technology, purpose string, port cm.CmdbPortTemplate) *c.KickoffInteractiveItem {
+	out := &c.KickoffInteractiveItem{ItemKey: key, EntityType: "interface"}
+	out.Attributes.DisplayName = ptr(device)
+	out.Attributes.InterfaceName = ptr("planned:" + purpose + ":" + port.Name)
+	out.Attributes.InterfaceKind = ptr(technology)
+	out.Attributes.NetworkPurpose = ptr(purpose)
+	out.Attributes.PortName = ptr(port.Name)
+	out.Attributes.PortKind = ptr(technology)
+	out.Attributes.SupportedSpeedBps = &port.SupportedSpeedBps
 	return out
 }

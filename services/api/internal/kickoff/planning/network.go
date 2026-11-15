@@ -137,7 +137,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				}
 				used[ak] = true
 				used[bk] = true
-				out = append(out, pair{a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp, plane: plane, technology: technology})
+				out = append(out, pair{a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp, plane: plane, technology: technology, group: group})
 				return true
 			}
 			for _, d := range endpoints {

@@ -623,6 +623,9 @@ func planningDependency(v reviewCandidate) bool {
 	if (kind == "port" || kind == "interface") && textField(a, "display_name") != "" && textField(a, "port_name") != "" {
 		expected = "ENDPOINT_OWNER_REQUIRED"
 	}
+	if kind == "interface" && v.Issue == "INTERFACE_PORT_DEPENDENCY" && textField(a, "display_name") != "" && textField(a, "port_name") != "" && textField(a, "interface_name") != "" {
+		expected = "INTERFACE_PORT_DEPENDENCY"
+	}
 	if kind == "rack_placement" && textField(a, "display_name") != "" && (textField(a, "rack_name") != "" || idField(a, "rack_id") != nil) && a["u_start"] != nil && a["u_height"] != nil {
 		expected = "PLACEMENT_IDENTITIES_REQUIRED"
 	}

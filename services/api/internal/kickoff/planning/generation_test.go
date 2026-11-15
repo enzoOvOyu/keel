@@ -89,6 +89,18 @@ func TestGenerationOpticFiberSkuAndPhysicalModuleCounts(t *testing.T) {
 			t.Fatal("installation allowance omitted or wrong fiber", r)
 		}
 	}
+	for _, r := range records {
+		if r.Kind != "connection" {
+			continue
+		}
+		eng := value(r.Item.Attributes.Engineering)
+		if eng["cable.length"] != "10m" || eng["cable.media_type"] != "fiber" || eng["cable.speed"] != "" {
+			t.Fatal("selected cable SKU facts are not a valid planned instance", eng)
+		}
+		if eng["cable.route_length_max_m"] != "" {
+			t.Fatal("route solver output leaked to CMDB")
+		}
+	}
 	counts := map[uuid.UUID]int{}
 	for _, r := range bom {
 		if r.ModelRevisionId != nil {
@@ -245,5 +257,48 @@ func TestGenerationRepairsSmallDeviceFragmentationBeforeCost(t *testing.T) {
 	}
 	if _, ok := rebuildRacks(ds, in, models, p); !ok {
 		t.Fatal("repair created overlap or capacity violation")
+	}
+}
+
+func TestFinalEngineeringOutputSeparatesInterfaceAndCableFacts(t *testing.T) {
+	p := cm.CmdbPortTemplate{Name: "cage1[2x400G:1]", TemplatePath: "cluster/cage1/planning-mode/2x400G/1", Connector: ptr("OSFP"), SupportedSpeedBps: []int{400000000000}}
+	i := plannedInterface("i", "owner", "ethernet", interfacePurpose("compute", "ethernet", "roce"), p)
+	if value(i.Attributes.NetworkPurpose) != "roce" || value(i.Attributes.PortName) != p.Name || value(i.Attributes.InterfaceName) == p.Name {
+		t.Fatal("network plane or explicit port binding lost", i)
+	}
+	physical := portItem("p", "owner", "ethernet", "compute", p)
+	if physical.Attributes.NetworkPurpose != nil {
+		t.Fatal("interface-only purpose put into port request")
+	}
+	if outputDeviceRole("oob_switch") != "oob-switch" {
+		t.Fatal("OOB role incompatible with frozen consumer")
+	}
+	in, models := fixture(1, 1)
+	in.Resources[0].InputVoltageV = ptr(float32(400))
+	in.Resources[0].DualFeed = ptr(true)
+	racks, _ := makeRacks(in, models, Policy(in))
+	eng := rackEngineering(racks[0])
+	if eng["power.available_power_w"] != "90000" || eng["power.input_voltage_v"] != "400" || eng["power.dual_feed_declared"] != "true" {
+		t.Fatal("declared facility facts lost", eng)
+	}
+	if _, ok := eng["power.planning_reserve_ratio"]; ok {
+		t.Fatal("optimizer policy leaked into CMDB payload")
+	}
+}
+
+func TestOpticSelectionsReplacePriorExpectedConfiguration(t *testing.T) {
+	old := map[string]string{"expected.optic.old.model_revision_id": "old", "location.site": "site"}
+	d := c.KickoffPlanningRecord{Kind: "device", Label: "server", Item: item("d", "device", map[string]any{"engineering": old}, nil)}
+	eng := map[string]string{"optics.a.model_revision_id": "new", "optics.a.port_name": "OSFP1"}
+	e := pair{a: "server", pa: "OSFP1[2x400G:1]", b: "switch", pb: "p1"}
+	records := []c.KickoffPlanningRecord{d}
+	retainOpticSelections(records, []c.KickoffPlanningRecord{{Kind: "connection", Item: connectionItem("c", e, eng)}})
+	got := value(d.Item.Attributes.Engineering)
+	if got["expected.optic.OSFP1.model_revision_id"] != "new" || got["expected.optic.old.model_revision_id"] != "" || got["location.site"] != "site" {
+		t.Fatal("cable recalculation retained stale module selection or lost independent facts", got)
+	}
+	retainOpticSelections(records, nil)
+	if got["expected.optic.OSFP1.model_revision_id"] != "" {
+		t.Fatal("removed optical assembly left a stale selection")
 	}
 }
