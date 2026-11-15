@@ -3,7 +3,7 @@ import { TopologyNavigation } from "../topology/Navigation";
 import { CMDBNavigation } from "../cmdb/Navigation";
 import { EngineeringSelectors } from "../project/context";
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "@/routing";
+import { Link, useLocation, useNavigate, projectFromURL } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -97,6 +97,11 @@ function Navigation() {
   const { pathname } = useLocation();
   const can = useCan();
   const { state, isMobile, setOpenMobile } = useSidebar();
+  const projectId = projectFromURL();
+  const { i18n } = useTranslation();
+  const dashboardLabel = i18n.language.startsWith("zh")
+    ? "工程驾驶舱"
+    : "Engineering cockpit";
   const links = adminPages.filter((x) => can(x[2]));
   return (
     <Sidebar collapsible="icon">
@@ -110,53 +115,63 @@ function Navigation() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                isActive={pathname === "/"}
-                tooltip={t("p1.overview")}
+                isActive={
+                  pathname === "/" ||
+                  pathname === `/projects/${projectId}/overview`
+                }
+                tooltip={dashboardLabel}
               >
-                <Link to="/" onClick={() => setOpenMobile(false)}>
+                <Link
+                  to={projectId ? `/projects/${projectId}/overview` : "/"}
+                  onClick={() => setOpenMobile(false)}
+                >
                   <Activity />
-                  <span>{t("p1.overview")}</span>
+                  <span>{dashboardLabel}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            {planned.map(([key, path, Icon]) =>
-              key === "cmdb" ? (
-                <CMDBNavigation key={path} />
-              ) : key === "flows" ? (
-                <FlowsNavigation key={path} />
-              ) : key === "topology" ? (
-                <TopologyNavigation key={path} />
-              ) : (
-                <SidebarMenuItem key={path}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={
-                      pathname === path ||
-                      (["/projects", "/kickoff", "/topology"].includes(path) &&
-                        pathname.startsWith(path + "/"))
-                    }
-                    tooltip={{
-                      children: ["/projects", "/kickoff", "/topology"].includes(
-                        path,
-                      )
-                        ? t(key)
-                        : t(key) + " · " + t("p1.phaseLater"),
-                      hidden: isMobile,
-                    }}
-                  >
-                    <Link to={path} onClick={() => setOpenMobile(false)}>
-                      <Icon />
-                      <span>{t(key)}</span>
-                      {!["/projects", "/kickoff", "/topology"].includes(
-                        path,
-                      ) && (
-                        <Clock3 className="ml-auto size-3! text-sidebar-muted group-data-[collapsible=icon]:hidden" />
-                      )}
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ),
-            )}
+            {planned
+              .filter(([key]) => !!projectId && key !== "projects")
+              .map(([key, path, Icon]) =>
+                key === "cmdb" ? (
+                  <CMDBNavigation key={path} />
+                ) : key === "flows" ? (
+                  <FlowsNavigation key={path} />
+                ) : key === "topology" ? (
+                  <TopologyNavigation key={path} />
+                ) : (
+                  <SidebarMenuItem key={path}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={
+                        pathname === path ||
+                        (["/kickoff", "/topology"].includes(path) &&
+                          pathname.startsWith(path + "/"))
+                      }
+                      tooltip={{
+                        children: [
+                          "/projects",
+                          "/kickoff",
+                          "/topology",
+                        ].includes(path)
+                          ? t(key)
+                          : t(key) + " · " + t("p1.phaseLater"),
+                        hidden: isMobile,
+                      }}
+                    >
+                      <Link to={path} onClick={() => setOpenMobile(false)}>
+                        <Icon />
+                        <span>{t(key)}</span>
+                        {!["/projects", "/kickoff", "/topology"].includes(
+                          path,
+                        ) && (
+                          <Clock3 className="ml-auto size-3! text-sidebar-muted group-data-[collapsible=icon]:hidden" />
+                        )}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ),
+              )}
           </SidebarMenu>
         </SidebarGroup>
         {[
@@ -228,7 +243,14 @@ function Topbar() {
         <div className="flex min-w-0 items-center gap-2 md:gap-4">
           <SidebarTrigger aria-label={t("navigation")} />
           <div className="hidden border-l pl-4 xl:block">
-            <EngineeringSelectors />
+            {projectFromURL() &&
+            !/^\/projects\/[^/]+\/overview$/.test(window.location.pathname) ? (
+              <EngineeringSelectors />
+            ) : (
+              <span className="text-sm font-medium text-muted-foreground">
+                Keel Workspace
+              </span>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">

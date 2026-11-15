@@ -52,6 +52,21 @@ const Assets = lazy(() =>
 const AssetDetail = lazy(() =>
   import("./features/cmdb/Detail").then((m) => ({ default: m.AssetDetail })),
 );
+const EngineeringHome = lazy(() =>
+  import("./features/project/Dashboard").then((m) => ({
+    default: m.EngineeringHome,
+  })),
+);
+const ProjectDashboard = lazy(() =>
+  import("./features/project/Dashboard").then((m) => ({
+    default: m.ProjectDashboard,
+  })),
+);
+const ProjectLanding = lazy(() =>
+  import("./features/project/Dashboard").then((m) => ({
+    default: m.ProjectLanding,
+  })),
+);
 import { Projects, ProjectDetail } from "./features/project/Projects";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Navigate } from "./routing";
@@ -122,7 +137,7 @@ export function App() {
     <Workspace>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <Routes>
-          <Route path="/" element={<Navigate to="/projects" replace />} />
+          <Route path="/" element={<EngineeringHome />} />
           <Route path="/admin/overview" element={<Overview />} />
           <Route
             path="/projects/:workspaceProjectId/cmdb"
@@ -205,7 +220,15 @@ export function App() {
             element={<FlowsWorkspace />}
           />
           <Route path="/projects" element={<Projects />} />
-          <Route path="/projects/:projectId" element={<ProjectDetail />} />
+          <Route path="/projects/:projectId" element={<ProjectLanding />} />
+          <Route
+            path="/projects/:projectId/overview"
+            element={<ProjectDashboard />}
+          />
+          <Route
+            path="/projects/:projectId/manage"
+            element={<ProjectDetail />}
+          />
           <Route path="/admin" element={<Navigate to={first} replace />} />
           <Route
             path="/admin/tenants"

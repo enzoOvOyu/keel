@@ -12,12 +12,7 @@ export function useEngineering() {
   const project = projectFromURL();
   const deployment = new URLSearchParams(location.search).get("deployment_id");
   return useQuery({
-    queryKey: [
-      "engineering-context",
-      session?.tenant_id,
-      project,
-      deployment,
-    ],
+    queryKey: ["engineering-context", session?.tenant_id, project, deployment],
     queryFn: async () => unwrap(await api.GET("/auth/engineering-context")),
     enabled: !!session,
     retry: false,
@@ -32,7 +27,7 @@ export function useSwitchEngineering() {
     }) => {
       navigate(
         v.project_id
-          ? `/projects/${v.project_id}${v.deployment_id ? `?deployment_id=${v.deployment_id}` : ""}`
+          ? `/projects/${v.project_id}/overview${v.deployment_id ? `?deployment_id=${v.deployment_id}` : ""}`
           : "/projects",
       );
       return v;
@@ -43,7 +38,6 @@ export function EngineeringSelectors() {
   const { t } = useTranslation();
   const context = useEngineering();
   const change = useSwitchEngineering();
-  const navigate = useNavigate();
   const id = context.data?.project_id;
   const dep = context.data?.deployment_id;
   const project = useQuery({
@@ -77,10 +71,7 @@ export function EngineeringSelectors() {
           label={project.data?.name || t("p2.selectProject")}
           disabled={context.isPending || change.isPending}
           onChange={(project_id) =>
-            change.mutate(
-              { project_id, deployment_id: null },
-              { onSuccess: () => navigate("/projects/" + project_id) },
-            )
+            change.mutate({ project_id, deployment_id: null })
           }
         />
       </div>
@@ -94,10 +85,7 @@ export function EngineeringSelectors() {
               label={deployment.data?.name || t("p2.selectDeployment")}
               disabled={change.isPending}
               onChange={(deployment_id) =>
-                change.mutate(
-                  { project_id: id, deployment_id },
-                  { onSuccess: () => navigate("/projects/" + id) },
-                )
+                change.mutate({ project_id: id, deployment_id })
               }
             />
           </div>
