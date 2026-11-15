@@ -1,6 +1,12 @@
 # Keel 当前交接
 
 
+## Sidebar 图标语义收口 — 2026-11-15
+
+- 仅按现有名称/路由调整Lucide映射：驾驶舱Gauge、CMDB Database、开局Sparkles、Topology Waypoints、Flows Workflow、网络实施EthernetPort、装机HardDriveDownload；CMDB子项区分ChartPie/Boxes/LibraryBig，Topology区分Map/Network/Cable/Route/Server，Flows区分SquareCode/History/BookOpen/ListTodo，运行日志Logs。展开与折叠导航共用同一映射，状态/展开箭头保持。
+- 仅查导航映射，未审查业务实现。图标导出存在、修改前后路由字符串一致及diff检查通过；未跑业务测试/浏览器截图。路由、名称、权限、API和页面功能均未改。
+
+
 ## 工程驾驶舱与轻量项目抽屉最终收口 — 2026-11-15
 
 - 最新用户确认：只保留一个“工程驾驶舱”，项目不是首页主角。登录`/`按最近可访问项目直接进入`/projects/:projectId/overview`；不再跳项目列表，不另造控制台。Sidebar保留一个驾驶舱入口及工程模块，项目收为右上角按钮：Sheet内搜索/8项分页选择、创建项目（名称/编码，所有者默认登录用户）。

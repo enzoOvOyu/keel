@@ -7,20 +7,21 @@ import { Link, useLocation, useNavigate, projectFromURL } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Activity,
+  Gauge,
   Users,
   ShieldCheck,
   KeyRound,
   ScrollText,
-  Terminal,
+  Logs,
   Settings,
   HardDrive,
   BrainCircuit,
   Folder,
-  Box,
-  Network,
-  Server,
-  Upload,
+  Waypoints,
+  Workflow,
+  EthernetPort,
+  HardDriveDownload,
+  Sparkles,
   Clock3,
   Search,
   Bell,
@@ -81,16 +82,16 @@ export const adminPages = [
   ["storage", "/admin/storage", "platform.storage.read", HardDrive],
   ["settings", "/admin/settings", "platform.settings.read", Settings],
   ["audit", "/admin/audit", "platform.audit.read", ScrollText],
-  ["logs", "/admin/logs", "platform.logs.read", Terminal],
+  ["logs", "/admin/logs", "platform.logs.read", Logs],
 ] as const;
 const planned = [
   ["projects", "/projects", Folder],
-  ["cmdb", "/cmdb", Box],
-  ["kickoff", "/kickoff", Upload],
-  ["topology", "/topology", Network],
-  ["flows", "/flows", Network],
-  ["fabric", "/fabric", Network],
-  ["provision", "/provision", Server],
+  ["cmdb", "/cmdb", Database],
+  ["kickoff", "/kickoff", Sparkles],
+  ["topology", "/topology", Waypoints],
+  ["flows", "/flows", Workflow],
+  ["fabric", "/fabric", EthernetPort],
+  ["provision", "/provision", HardDriveDownload],
 ] as const;
 function Navigation() {
   const { t } = useTranslation();
@@ -125,7 +126,7 @@ function Navigation() {
                   to={projectId ? `/projects/${projectId}/overview` : "/"}
                   onClick={() => setOpenMobile(false)}
                 >
-                  <Activity />
+                  <Gauge />
                   <span>{dashboardLabel}</span>
                 </Link>
               </SidebarMenuButton>

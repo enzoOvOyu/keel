@@ -3,12 +3,13 @@ import { Link, useLocation, projectFromURL } from "@/routing";
 import { safeTopologyReturnTo } from "./state-model";
 import { useTranslation } from "react-i18next";
 import {
-  Box,
+  Waypoints,
+  Server,
   ChevronRight,
-  LayoutDashboard,
-  List,
-  Library,
-  GitBranch,
+  Map,
+  Cable,
+  Route,
+  Network,
 } from "lucide-react";
 import {
   SidebarMenuItem,
@@ -32,11 +33,11 @@ import {
   DropdownMenuSeparator,
 } from "@keel/ui/components/dropdown-menu";
 export const topologyPages = [
-  ["global", "/topology/global", LayoutDashboard],
-  ["fabric", "/topology/fabric", GitBranch],
-  ["cabling", "/topology/cabling", List],
-  ["trace", "/topology/trace", Library],
-  ["racks", "/topology/racks", Box],
+  ["global", "/topology/global", Map],
+  ["fabric", "/topology/fabric", Network],
+  ["cabling", "/topology/cabling", Cable],
+  ["trace", "/topology/trace", Route],
+  ["racks", "/topology/racks", Server],
 ] as const;
 export function TopologyNavigation() {
   const { t } = useTranslation();
@@ -160,7 +161,7 @@ export function TopologyNavigation() {
               isActive={active}
               aria-label="Topology"
             >
-              <Box />
+              <Waypoints />
               <span>Topology</span>
             </SidebarMenuButton>
           </DropdownMenuTrigger>
@@ -197,7 +198,7 @@ export function TopologyNavigation() {
             tooltip={t("topo.preview")}
             aria-label="Topology"
           >
-            <Box />
+            <Waypoints />
             <span>Topology</span>
             <ChevronRight className="ml-auto size-4 transition-transform group-data-[state=open]/topology:rotate-90" />
           </SidebarMenuButton>

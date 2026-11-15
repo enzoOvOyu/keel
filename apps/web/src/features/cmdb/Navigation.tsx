@@ -2,11 +2,11 @@ import "./workspace-i18n";
 import { Link, useLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
 import {
-  Box,
+  Database,
   ChevronRight,
-  LayoutDashboard,
-  List,
-  Library,
+  ChartPie,
+  Boxes,
+  LibraryBig,
 } from "lucide-react";
 import {
   SidebarMenuItem,
@@ -30,9 +30,9 @@ import {
   DropdownMenuSeparator,
 } from "@keel/ui/components/dropdown-menu";
 export const cmdbPages = [
-  ["overview", "/cmdb/overview", LayoutDashboard],
-  ["assets", "/cmdb/assets", List],
-  ["models", "/cmdb/models", Library],
+  ["overview", "/cmdb/overview", ChartPie],
+  ["assets", "/cmdb/assets", Boxes],
+  ["models", "/cmdb/models", LibraryBig],
 ] as const;
 export function CMDBNavigation() {
   const { t } = useTranslation();
@@ -52,7 +52,7 @@ export function CMDBNavigation() {
               isActive={active}
               aria-label="CMDB"
             >
-              <Box />
+              <Database />
               <span>CMDB</span>
             </SidebarMenuButton>
           </DropdownMenuTrigger>
@@ -89,7 +89,7 @@ export function CMDBNavigation() {
             tooltip={t("cmw.moduleStage")}
             aria-label="CMDB"
           >
-            <Box />
+            <Database />
             <span>CMDB</span>
             <ChevronRight className="ml-auto size-4 transition-transform group-data-[state=open]/cmdb:rotate-90" />
           </SidebarMenuButton>

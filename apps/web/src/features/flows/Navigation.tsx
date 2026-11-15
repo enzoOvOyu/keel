@@ -2,7 +2,14 @@ import "./i18n";
 import "./workbenchI18n";
 import { Link, useLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
-import { Box, ChevronRight, List, Library, GitBranch } from "lucide-react";
+import {
+  Workflow,
+  ChevronRight,
+  History,
+  BookOpen,
+  SquareCode,
+  ListTodo,
+} from "lucide-react";
 import {
   SidebarMenuItem,
   SidebarMenuButton,
@@ -25,10 +32,10 @@ import {
   DropdownMenuSeparator,
 } from "@keel/ui/components/dropdown-menu";
 export const flowsPages = [
-  ["studio", "/flows/studio", GitBranch],
-  ["center", "/flows/runs", List],
-  ["library", "/flows/library", Library],
-  ["jobs", "/flows/jobs", Library],
+  ["studio", "/flows/studio", SquareCode],
+  ["center", "/flows/runs", History],
+  ["library", "/flows/library", BookOpen],
+  ["jobs", "/flows/jobs", ListTodo],
 ] as const;
 export function FlowsNavigation() {
   const { t } = useTranslation();
@@ -50,7 +57,7 @@ export function FlowsNavigation() {
               isActive={active}
               aria-label="Flows"
             >
-              <Box />
+              <Workflow />
               <span>Flows</span>
             </SidebarMenuButton>
           </DropdownMenuTrigger>
@@ -89,7 +96,7 @@ export function FlowsNavigation() {
             tooltip={t("flows.title")}
             aria-label="Flows"
           >
-            <Box />
+            <Workflow />
             <span>Flows</span>
             <ChevronRight className="ml-auto size-4 transition-transform group-data-[state=open]/flows:rotate-90" />
           </SidebarMenuButton>
@@ -107,7 +114,9 @@ export function FlowsNavigation() {
                     aria-current={selected(path) ? "page" : undefined}
                   >
                     <Icon />
-                    <span>{t(key === "jobs" ? "flows.jobs" : "wb." + key)}</span>
+                    <span>
+                      {t(key === "jobs" ? "flows.jobs" : "wb." + key)}
+                    </span>
                   </Link>
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>
