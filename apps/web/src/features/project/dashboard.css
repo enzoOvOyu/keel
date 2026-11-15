@@ -164,3 +164,71 @@
     display: none;
   }
 }
+
+/* Panels react to their actual actions; informational and future-stage panels stay passive. */
+.engineering-dashboard :is(.dashboard-foundation, .dashboard-module) {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.engineering-dashboard a svg:is(.lucide-arrow-right, .lucide-arrow-up-right) {
+  transition:
+    transform 180ms ease,
+    color 180ms ease;
+}
+.dashboard-view-index a {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+.engineering-dashboard a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.engineering-dashboard
+  :is(.dashboard-foundation, .dashboard-module):has(a:focus-visible) {
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+  box-shadow: 0 6px 18px -12px
+    color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.dashboard-stage-current .dashboard-stage-icon {
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.dashboard-stage-current:has(a:focus-visible) .dashboard-stage-icon {
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--sidebar-foreground) 10%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .engineering-dashboard
+    :is(.dashboard-foundation, .dashboard-module):has(a:hover) {
+    border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+    box-shadow: 0 6px 18px -12px
+      color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+  .engineering-dashboard a:hover svg.lucide-arrow-right {
+    transform: translateX(2px);
+  }
+  .engineering-dashboard a:hover svg.lucide-arrow-up-right {
+    transform: translate(2px, -2px);
+  }
+  .dashboard-view-index a:hover {
+    transform: translateX(2px);
+  }
+  .dashboard-stage-current:has(a:hover) .dashboard-stage-icon {
+    background-color: color-mix(in srgb, var(--primary) 40%, transparent);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--sidebar-foreground) 10%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .engineering-dashboard
+    a:hover
+    svg:is(.lucide-arrow-right, .lucide-arrow-up-right),
+  .dashboard-view-index a:hover {
+    transform: none;
+  }
+}

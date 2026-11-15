@@ -1,6 +1,12 @@
 # Keel 当前交接
 
 
+## 工程驾驶舱 Hover 最终收口 — 2026-11-15
+
+- 仅改dashboard.css：实际入口悬停时所在模块边框/阴影轻增强，方向箭头微移，Topology入口轻移，开局图标联动；键盘focus同等可见。无操作的信息区/未来阶段不伪装可点击，触屏不触发hover位移，reduced-motion关闭位移；只用现有主题Token，路由/数据/API/业务不变。
+- 真实浏览器1440×900检查hover、箭头、focus和reduced-motion通过；截图`docs/qa/engineering-dashboard/cockpit-hover-1440.png`。纯CSS未重跑构建/业务测试；前述驾驶舱、项目抽屉、改名/状态显式保存基线保持。本轮收口，等待用户下一步指令。
+
+
 ## Sidebar 图标语义收口 — 2026-11-15
 
 - 仅按现有名称/路由调整Lucide映射：驾驶舱Gauge、CMDB Database、开局Sparkles、Topology Waypoints、Flows Workflow、网络实施EthernetPort、装机HardDriveDownload；CMDB子项区分ChartPie/Boxes/LibraryBig，Topology区分Map/Network/Cable/Route/Server，Flows区分SquareCode/History/BookOpen/ListTodo，运行日志Logs。展开与折叠导航共用同一映射，状态/展开箭头保持。
