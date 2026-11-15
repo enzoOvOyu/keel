@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/cmdb/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 项目资产画像 / Project asset overview
+         * @description Read-only current authorized project aggregate, computed before pagination in one database statement. Counts are distinct asset CIs, not ports/components/connections. Equipment means non-cable assets, including racks and facilities. Model ranking covers non-cable assets, grouped by stable model ID across configurations, top five with explicit remainder. Coverage is registration, never readiness, health or acceptance. Physical GPU count includes only current observed/verified component CIs under visible project assets; no template inference. Asset fact distribution is not Kickoff/Fabric/ Provision workflow progress. No capture, Release creation, latest-snapshot substitution or CMDB write. Location coverage applies only to server/switch/router/storage_appliance/compute_tray/switch_tray/ storage/network_device/management_server, and counts only currently visible rack placements. Serial coverage counts cover non-cable assets; absent serials are not failures. All aggregates share generated_at and current valid/known cut. Archived/replaced assets remain included consistently with the unfiltered asset inventory; this is an inventory, not live capacity.
+         */
+        get: operations["cmdbProjectOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/interactive/resources/reuse": {
         parameters: {
             query?: never;
@@ -5703,6 +5723,85 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CmdbOverviewTypeCount: {
+            asset_type: string;
+            count: number;
+        };
+        /** @enum {string} */
+        CmdbFactState: "planned" | "expected" | "observed" | "verified";
+        CmdbOverviewFactCount: {
+            fact_state: components["schemas"]["CmdbFactState"];
+            count: number;
+        };
+        CmdbOverviewModelCount: {
+            /** Format: uuid */
+            model_id: string;
+            model_name: string;
+            count: number;
+        };
+        CmdbOverviewCoverage: {
+            model_eligible: number;
+            model_bound: number;
+            location_eligible: number;
+            location_recorded: number;
+            serial_eligible: number;
+            serial_recorded: number;
+        };
+        CmdbProjectOverview: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            deployment_id: string | null;
+            /** Format: date-time */
+            generated_at: string;
+            total_assets: number;
+            equipment_assets: number;
+            cable_assets: number;
+            physical_gpu_count: number;
+            type_counts: components["schemas"]["CmdbOverviewTypeCount"][];
+            fact_counts: components["schemas"]["CmdbOverviewFactCount"][];
+            model_counts: components["schemas"]["CmdbOverviewModelCount"][];
+            model_other_count: number;
+            coverage: components["schemas"]["CmdbOverviewCoverage"];
+        };
+        CmdbIPAMConflict: {
+            code: string;
+            message: string;
+            /** Format: uuid */
+            assignment_id?: string;
+            /** Format: uuid */
+            conflicting_assignment_id?: string;
+            ip_address: string;
+            /** Format: uuid */
+            address_domain_id: string;
+            /** Format: uuid */
+            interface_ci_id?: string;
+            /** Format: uuid */
+            conflicting_interface_ci_id?: string;
+            item_id: string;
+        };
+        CmdbErrorDetails: {
+            field_errors?: {
+                field: string;
+                code: string;
+                message: string;
+            }[];
+            conflict_refs?: string[];
+            ipam_conflicts?: components["schemas"]["CmdbIPAMConflict"][];
+            expected_revision?: number;
+            actual_revision?: number;
+            /** Format: uuid */
+            policy_revision?: string;
+            conflict_count?: number;
+            truncated?: boolean;
+        };
+        CmdbErrorEnvelope: {
+            /** @description Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes. */
+            code: string;
+            message: string;
+            details: components["schemas"]["CmdbErrorDetails"];
+            request_id: string;
+        };
         KickoffPlanningRackReuseRequest: {
             rack_ids: string[];
             /** @description Explicitly use model U capacity minus authorized registered placements as a planning projection. It is not a site availability measurement. */
@@ -6559,44 +6658,6 @@ export interface components {
             network_scopes?: components["schemas"]["TopologyNetworkScope"][];
             gaps?: components["schemas"]["TopologyRequirementGap"][];
         };
-        CmdbIPAMConflict: {
-            code: string;
-            message: string;
-            /** Format: uuid */
-            assignment_id?: string;
-            /** Format: uuid */
-            conflicting_assignment_id?: string;
-            ip_address: string;
-            /** Format: uuid */
-            address_domain_id: string;
-            /** Format: uuid */
-            interface_ci_id?: string;
-            /** Format: uuid */
-            conflicting_interface_ci_id?: string;
-            item_id: string;
-        };
-        CmdbErrorDetails: {
-            field_errors?: {
-                field: string;
-                code: string;
-                message: string;
-            }[];
-            conflict_refs?: string[];
-            ipam_conflicts?: components["schemas"]["CmdbIPAMConflict"][];
-            expected_revision?: number;
-            actual_revision?: number;
-            /** Format: uuid */
-            policy_revision?: string;
-            conflict_count?: number;
-            truncated?: boolean;
-        };
-        CmdbErrorEnvelope: {
-            /** @description Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes. */
-            code: string;
-            message: string;
-            details: components["schemas"]["CmdbErrorDetails"];
-            request_id: string;
-        };
         /** @description Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts. */
         TopologyCoverage: {
             total: number;
@@ -6632,8 +6693,6 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** @enum {string} */
-        CmdbFactState: "planned" | "expected" | "observed" | "verified";
         /** @enum {string} */
         CmdbLifecycleState: "planned" | "ordered" | "received" | "inventoried" | "installed" | "commissioned" | "operational" | "maintenance" | "retired" | "replaced";
         /** @enum {string} */
@@ -12253,15 +12312,6 @@ export interface components {
         };
     };
     responses: {
-        /** @description 服务错误 / Service error */
-        Error: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
         /** @description Invalid request */
         Error400: {
             headers: {
@@ -12307,8 +12357,8 @@ export interface components {
                 "application/json": components["schemas"]["CmdbErrorEnvelope"];
             };
         };
-        /** @description Domain validation failed */
-        Error422: {
+        /** @description Internal server error */
+        Error500: {
             headers: {
                 [name: string]: unknown;
             };
@@ -12316,8 +12366,17 @@ export interface components {
                 "application/json": components["schemas"]["CmdbErrorEnvelope"];
             };
         };
-        /** @description Internal server error */
-        Error500: {
+        /** @description 服务错误 / Service error */
+        Error: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Domain validation failed */
+        Error422: {
             headers: {
                 [name: string]: unknown;
             };
@@ -12345,10 +12404,10 @@ export interface components {
         };
     };
     parameters: {
-        Cursor: string;
-        Limit: number;
         /** @description Correlation/request ID; server generates one if omitted. */
         XRequestId: string;
+        Cursor: string;
+        Limit: number;
         IdempotencyKey: string;
         /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
         CSRF: string;
@@ -12369,6 +12428,38 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cmdbProjectOverview: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header?: {
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 当前授权范围汇总 / Current authorized scope totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbProjectOverview"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
     kickoffReuseProjectRacks: {
         parameters: {
             query?: never;

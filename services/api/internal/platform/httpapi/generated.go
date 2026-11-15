@@ -10748,6 +10748,35 @@ type CmdbObservedSoftwareFactFactState string
 // CmdbObservedSoftwareFactSoftwareFamily defines model for CmdbObservedSoftwareFact.SoftwareFamily.
 type CmdbObservedSoftwareFactSoftwareFamily string
 
+// CmdbOverviewCoverage defines model for CmdbOverviewCoverage.
+type CmdbOverviewCoverage struct {
+	LocationEligible int `json:"location_eligible"`
+	LocationRecorded int `json:"location_recorded"`
+	ModelBound       int `json:"model_bound"`
+	ModelEligible    int `json:"model_eligible"`
+	SerialEligible   int `json:"serial_eligible"`
+	SerialRecorded   int `json:"serial_recorded"`
+}
+
+// CmdbOverviewFactCount defines model for CmdbOverviewFactCount.
+type CmdbOverviewFactCount struct {
+	Count     int           `json:"count"`
+	FactState CmdbFactState `json:"fact_state"`
+}
+
+// CmdbOverviewModelCount defines model for CmdbOverviewModelCount.
+type CmdbOverviewModelCount struct {
+	Count     int                `json:"count"`
+	ModelId   openapi_types.UUID `json:"model_id"`
+	ModelName string             `json:"model_name"`
+}
+
+// CmdbOverviewTypeCount defines model for CmdbOverviewTypeCount.
+type CmdbOverviewTypeCount struct {
+	AssetType string `json:"asset_type"`
+	Count     int    `json:"count"`
+}
+
 // CmdbPhysicalSlot defines model for CmdbPhysicalSlot.
 type CmdbPhysicalSlot struct {
 	Capacity                CmdbPhysicalSlotCapacity `json:"capacity"`
@@ -11071,6 +11100,22 @@ type CmdbProjectCIAssignmentCreate struct {
 // CmdbProjectCIAssignmentResponse defines model for CmdbProjectCIAssignmentResponse.
 type CmdbProjectCIAssignmentResponse struct {
 	Data CmdbProjectCIAssignment `json:"data"`
+}
+
+// CmdbProjectOverview defines model for CmdbProjectOverview.
+type CmdbProjectOverview struct {
+	CableAssets      int                      `json:"cable_assets"`
+	Coverage         CmdbOverviewCoverage     `json:"coverage"`
+	DeploymentId     *openapi_types.UUID      `json:"deployment_id"`
+	EquipmentAssets  int                      `json:"equipment_assets"`
+	FactCounts       []CmdbOverviewFactCount  `json:"fact_counts"`
+	GeneratedAt      time.Time                `json:"generated_at"`
+	ModelCounts      []CmdbOverviewModelCount `json:"model_counts"`
+	ModelOtherCount  int                      `json:"model_other_count"`
+	PhysicalGpuCount int                      `json:"physical_gpu_count"`
+	ProjectId        openapi_types.UUID       `json:"project_id"`
+	TotalAssets      int                      `json:"total_assets"`
+	TypeCounts       []CmdbOverviewTypeCount  `json:"type_counts"`
 }
 
 // CmdbProvenanceRef defines model for CmdbProvenanceRef.
@@ -17225,6 +17270,15 @@ type CmdbIngestObservationsParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbProjectOverviewParams defines parameters for CmdbProjectOverview.
+type CmdbProjectOverviewParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbCreatePlacementParams defines parameters for CmdbCreatePlacement.
 type CmdbCreatePlacementParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
@@ -22043,6 +22097,9 @@ type ServerInterface interface {
 	// CmdbIngestObservations 批量接收观测 / Ingest observations
 	// (POST /cmdb/observations/bulk)
 	CmdbIngestObservations(w http.ResponseWriter, r *http.Request, params CmdbIngestObservationsParams)
+	// CmdbProjectOverview 项目资产画像 / Project asset overview
+	// (GET /cmdb/overview)
+	CmdbProjectOverview(w http.ResponseWriter, r *http.Request, params CmdbProjectOverviewParams)
 	// CmdbCreatePlacement 创建机柜位置 / Create placement
 	// (POST /cmdb/placements)
 	CmdbCreatePlacement(w http.ResponseWriter, r *http.Request, params CmdbCreatePlacementParams)
@@ -34241,6 +34298,73 @@ func (siw *ServerInterfaceWrapper) CmdbIngestObservations(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CmdbIngestObservations(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CmdbProjectOverview operation middleware
+func (siw *ServerInterfaceWrapper) CmdbProjectOverview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbProjectOverviewParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Request-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Request-ID", Err: err})
+			return
+		}
+
+		params.XRequestID = &XRequestID
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbProjectOverview(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -49372,6 +49496,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/observation-producers", wrapper.CmdbListObservationProducers)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/observation-producers", wrapper.CmdbRegisterManualObservationProducer)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/observations/bulk", wrapper.CmdbIngestObservations)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/overview", wrapper.CmdbProjectOverview)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/placements", wrapper.CmdbCreatePlacement)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/cmdb/placements/{id}", wrapper.CmdbUpdatePlacement)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/placements/{id}/close", wrapper.CmdbClosePlacement)

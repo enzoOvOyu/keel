@@ -115,6 +115,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		"GET /cmdb/models/{modelId}":                                                 s.getModel,
 		"POST /cmdb/models":                                                          s.createModel,
 		"GET /cmdb/authority-policy":                                                 s.authorityPolicy,
+		"GET /cmdb/overview":                                                         s.projectOverview,
 		"GET /cmdb/assets":                                                           s.listAssets, "POST /cmdb/assets": s.createAsset,
 		"GET /cmdb/assets/{assetId}": s.getAsset, "PATCH /cmdb/assets/{assetId}": s.updateAsset,
 		"GET /projects/{projectId}/cmdb/assets": s.listAssets,

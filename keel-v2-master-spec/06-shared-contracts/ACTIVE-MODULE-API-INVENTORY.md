@@ -376,3 +376,8 @@ Flows HTTP authority is now `contracts/openapi/flows.yaml` 1.1.0. `POST /flows/a
 ### Interactive room resource reuse (2026-11-14)
 
 Kickoff HTTP authority: repository `contracts/openapi/kickoff.yaml` **1.4.2**. `POST /kickoff/interactive/resources/reuse` is consumed by the interactive room resource workspace. It reads selected current-project rack identities, exact model bindings and authorized occupancy through the CMDB-owned batch adapter, returning typed planning resources with CI revision/read time and explicit availability basis. It requires project `kickoff.import.create` plus CMDB read authorization; no CMDB writes, parallel asset API or installed-availability assertion. File/paste continue using the existing resource upload/map operations. Go/TypeScript clients and HTTP types are generated.
+
+
+### CMDB live project overview — additive API1.3.0 (2026-11-15)
+
+- `GET /api/v1/cmdb/overview` (`cmdbProjectOverview`): required authorized project, optional intersected deployment; live asset/type/fact counts, distinct actual GPU count, stable-model Top5 and neutral registration denominators. Read-only consumer: project CMDB overview. Existing fixed-Revision consumer projections and prior operations remain unchanged. Exact request/response is in the original CMDB OpenAPI; no new asset store or migration.

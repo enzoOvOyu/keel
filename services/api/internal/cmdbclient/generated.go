@@ -5906,6 +5906,35 @@ type CmdbObservedSoftwareFactFactState string
 // CmdbObservedSoftwareFactSoftwareFamily defines model for CmdbObservedSoftwareFact.SoftwareFamily.
 type CmdbObservedSoftwareFactSoftwareFamily string
 
+// CmdbOverviewCoverage defines model for CmdbOverviewCoverage.
+type CmdbOverviewCoverage struct {
+	LocationEligible int `json:"location_eligible"`
+	LocationRecorded int `json:"location_recorded"`
+	ModelBound       int `json:"model_bound"`
+	ModelEligible    int `json:"model_eligible"`
+	SerialEligible   int `json:"serial_eligible"`
+	SerialRecorded   int `json:"serial_recorded"`
+}
+
+// CmdbOverviewFactCount defines model for CmdbOverviewFactCount.
+type CmdbOverviewFactCount struct {
+	Count     int           `json:"count"`
+	FactState CmdbFactState `json:"fact_state"`
+}
+
+// CmdbOverviewModelCount defines model for CmdbOverviewModelCount.
+type CmdbOverviewModelCount struct {
+	Count     int                `json:"count"`
+	ModelId   openapi_types.UUID `json:"model_id"`
+	ModelName string             `json:"model_name"`
+}
+
+// CmdbOverviewTypeCount defines model for CmdbOverviewTypeCount.
+type CmdbOverviewTypeCount struct {
+	AssetType string `json:"asset_type"`
+	Count     int    `json:"count"`
+}
+
 // CmdbPhysicalSlot defines model for CmdbPhysicalSlot.
 type CmdbPhysicalSlot struct {
 	Capacity                CmdbPhysicalSlotCapacity `json:"capacity"`
@@ -6229,6 +6258,22 @@ type CmdbProjectCIAssignmentCreate struct {
 // CmdbProjectCIAssignmentResponse defines model for CmdbProjectCIAssignmentResponse.
 type CmdbProjectCIAssignmentResponse struct {
 	Data CmdbProjectCIAssignment `json:"data"`
+}
+
+// CmdbProjectOverview defines model for CmdbProjectOverview.
+type CmdbProjectOverview struct {
+	CableAssets      int                      `json:"cable_assets"`
+	Coverage         CmdbOverviewCoverage     `json:"coverage"`
+	DeploymentId     *openapi_types.UUID      `json:"deployment_id"`
+	EquipmentAssets  int                      `json:"equipment_assets"`
+	FactCounts       []CmdbOverviewFactCount  `json:"fact_counts"`
+	GeneratedAt      time.Time                `json:"generated_at"`
+	ModelCounts      []CmdbOverviewModelCount `json:"model_counts"`
+	ModelOtherCount  int                      `json:"model_other_count"`
+	PhysicalGpuCount int                      `json:"physical_gpu_count"`
+	ProjectId        openapi_types.UUID       `json:"project_id"`
+	TotalAssets      int                      `json:"total_assets"`
+	TypeCounts       []CmdbOverviewTypeCount  `json:"type_counts"`
 }
 
 // CmdbProvenanceRef defines model for CmdbProvenanceRef.
@@ -8082,6 +8127,15 @@ type CmdbIngestObservationsParams struct {
 
 	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
 	XCSRFToken CSRF `json:"X-CSRF-Token"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbProjectOverviewParams defines parameters for CmdbProjectOverview.
+type CmdbProjectOverviewParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -11307,6 +11361,13 @@ type ClientInterface interface {
 	// Corresponds with POST /cmdb/observations/bulk (the `CmdbIngestObservations` operationId).
 	CmdbIngestObservations(ctx context.Context, params *CmdbIngestObservationsParams, body CmdbIngestObservationsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbProjectOverview 项目资产画像 / Project asset overview
+	//
+	// Read-only current authorized project aggregate, computed before pagination in one database statement. Counts are distinct asset CIs, not ports/components/connections. Equipment means non-cable assets, including racks and facilities. Model ranking covers non-cable assets, grouped by stable model ID across configurations, top five with explicit remainder. Coverage is registration, never readiness, health or acceptance. Physical GPU count includes only current observed/verified component CIs under visible project assets; no template inference. Asset fact distribution is not Kickoff/Fabric/ Provision workflow progress. No capture, Release creation, latest-snapshot substitution or CMDB write. Location coverage applies only to server/switch/router/storage_appliance/compute_tray/switch_tray/ storage/network_device/management_server, and counts only currently visible rack placements. Serial coverage counts cover non-cable assets; absent serials are not failures. All aggregates share generated_at and current valid/known cut. Archived/replaced assets remain included consistently with the unfiltered asset inventory; this is an inventory, not live capacity.
+	//
+	// Corresponds with GET /cmdb/overview (the `CmdbProjectOverview` operationId).
+	CmdbProjectOverview(ctx context.Context, params *CmdbProjectOverviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbCreatePlacementWithBody 创建机柜位置 / Create placement
 	//
 	// Takes any type of body and a specified content type.
@@ -13490,6 +13551,23 @@ func (c *Client) CmdbIngestObservationsWithBody(ctx context.Context, params *Cmd
 // Corresponds with POST /cmdb/observations/bulk (the `CmdbIngestObservations` operationId).
 func (c *Client) CmdbIngestObservations(ctx context.Context, params *CmdbIngestObservationsParams, body CmdbIngestObservationsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbIngestObservationsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbProjectOverview 项目资产画像 / Project asset overview
+//
+// Read-only current authorized project aggregate, computed before pagination in one database statement. Counts are distinct asset CIs, not ports/components/connections. Equipment means non-cable assets, including racks and facilities. Model ranking covers non-cable assets, grouped by stable model ID across configurations, top five with explicit remainder. Coverage is registration, never readiness, health or acceptance. Physical GPU count includes only current observed/verified component CIs under visible project assets; no template inference. Asset fact distribution is not Kickoff/Fabric/ Provision workflow progress. No capture, Release creation, latest-snapshot substitution or CMDB write. Location coverage applies only to server/switch/router/storage_appliance/compute_tray/switch_tray/ storage/network_device/management_server, and counts only currently visible rack placements. Serial coverage counts cover non-cable assets; absent serials are not failures. All aggregates share generated_at and current valid/known cut. Archived/replaced assets remain included consistently with the unfiltered asset inventory; this is an inventory, not live capacity.
+//
+// Corresponds with GET /cmdb/overview (the `CmdbProjectOverview` operationId).
+func (c *Client) CmdbProjectOverview(ctx context.Context, params *CmdbProjectOverviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbProjectOverviewRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -20654,6 +20732,83 @@ func NewCmdbIngestObservationsRequestWithBody(server string, params *CmdbIngestO
 	return req, nil
 }
 
+// NewCmdbProjectOverviewRequest constructs an http.Request for the CmdbProjectOverview method
+func NewCmdbProjectOverviewRequest(server string, params *CmdbProjectOverviewParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/overview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XRequestID != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewCmdbCreatePlacementRequest calls the generic CmdbCreatePlacement builder with application/json body
 func NewCmdbCreatePlacementRequest(server string, params *CmdbCreatePlacementParams, body CmdbCreatePlacementJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -24514,6 +24669,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /cmdb/observations/bulk (the `CmdbIngestObservations` operationId).
 	CmdbIngestObservationsWithResponse(ctx context.Context, params *CmdbIngestObservationsParams, body CmdbIngestObservationsJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbIngestObservationsResponse, error)
+
+	// CmdbProjectOverviewWithResponse 项目资产画像 / Project asset overview
+	//
+	// Read-only current authorized project aggregate, computed before pagination in one database statement. Counts are distinct asset CIs, not ports/components/connections. Equipment means non-cable assets, including racks and facilities. Model ranking covers non-cable assets, grouped by stable model ID across configurations, top five with explicit remainder. Coverage is registration, never readiness, health or acceptance. Physical GPU count includes only current observed/verified component CIs under visible project assets; no template inference. Asset fact distribution is not Kickoff/Fabric/ Provision workflow progress. No capture, Release creation, latest-snapshot substitution or CMDB write. Location coverage applies only to server/switch/router/storage_appliance/compute_tray/switch_tray/ storage/network_device/management_server, and counts only currently visible rack placements. Serial coverage counts cover non-cable assets; absent serials are not failures. All aggregates share generated_at and current valid/known cut. Archived/replaced assets remain included consistently with the unfiltered asset inventory; this is an inventory, not live capacity.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/overview (the `CmdbProjectOverview` operationId).
+	CmdbProjectOverviewWithResponse(ctx context.Context, params *CmdbProjectOverviewParams, reqEditors ...RequestEditorFn) (*CmdbProjectOverviewResponse, error)
 
 	// CmdbCreatePlacementWithBodyWithResponse 创建机柜位置 / Create placement
 	//
@@ -32099,6 +32263,89 @@ func (r CmdbIngestObservationsResponse) ContentType() string {
 	return ""
 }
 
+type CmdbProjectOverviewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbProjectOverview
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbProjectOverviewResponse) GetJSON200() *CmdbProjectOverview {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbProjectOverviewResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbProjectOverviewResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbProjectOverviewResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbProjectOverviewResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbProjectOverviewResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbProjectOverviewResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbProjectOverviewResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbProjectOverviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbProjectOverviewResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbProjectOverviewResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbCreatePlacementResponse201Headers the declared response headers of an HTTP 201 response for CmdbCreatePlacement
 type CmdbCreatePlacementResponse201Headers struct {
 	ETag       *string
@@ -37048,6 +37295,21 @@ func (c *ClientWithResponses) CmdbIngestObservationsWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseCmdbIngestObservationsResponse(rsp)
+}
+
+// CmdbProjectOverviewWithResponse 项目资产画像 / Project asset overview
+//
+// Read-only current authorized project aggregate, computed before pagination in one database statement. Counts are distinct asset CIs, not ports/components/connections. Equipment means non-cable assets, including racks and facilities. Model ranking covers non-cable assets, grouped by stable model ID across configurations, top five with explicit remainder. Coverage is registration, never readiness, health or acceptance. Physical GPU count includes only current observed/verified component CIs under visible project assets; no template inference. Asset fact distribution is not Kickoff/Fabric/ Provision workflow progress. No capture, Release creation, latest-snapshot substitution or CMDB write. Location coverage applies only to server/switch/router/storage_appliance/compute_tray/switch_tray/ storage/network_device/management_server, and counts only currently visible rack placements. Serial coverage counts cover non-cable assets; absent serials are not failures. All aggregates share generated_at and current valid/known cut. Archived/replaced assets remain included consistently with the unfiltered asset inventory; this is an inventory, not live capacity.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/overview (the `CmdbProjectOverview` operationId).
+func (c *ClientWithResponses) CmdbProjectOverviewWithResponse(ctx context.Context, params *CmdbProjectOverviewParams, reqEditors ...RequestEditorFn) (*CmdbProjectOverviewResponse, error) {
+	rsp, err := c.CmdbProjectOverview(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbProjectOverviewResponse(rsp)
 }
 
 // CmdbCreatePlacementWithBodyWithResponse 创建机柜位置 / Create placement
@@ -44373,6 +44635,74 @@ func ParseCmdbIngestObservationsResponse(rsp *http.Response) (*CmdbIngestObserva
 			headers.XRequestID = &value
 		}
 		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbProjectOverviewResponse parses an HTTP response from a CmdbProjectOverviewWithResponse call
+func ParseCmdbProjectOverviewResponse(rsp *http.Response) (*CmdbProjectOverviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbProjectOverviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbProjectOverview
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil

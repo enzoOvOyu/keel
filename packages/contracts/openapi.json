@@ -70,6 +70,70 @@
     }
   ],
   "paths": {
+    "/cmdb/overview": {
+      "get": {
+        "operationId": "cmdbProjectOverview",
+        "summary": "项目资产画像 / Project asset overview",
+        "tags": [
+          "Queries"
+        ],
+        "x-permission-code": "cmdb.assets.read",
+        "x-scope": "authorized project/deployment intersection",
+        "description": "Read-only current authorized project aggregate, computed before pagination in one database statement. Counts are distinct asset CIs, not ports/components/connections. Equipment means non-cable assets, including racks and facilities. Model ranking covers non-cable assets, grouped by stable model ID across configurations, top five with explicit remainder. Coverage is registration, never readiness, health or acceptance. Physical GPU count includes only current observed/verified component CIs under visible project assets; no template inference. Asset fact distribution is not Kickoff/Fabric/ Provision workflow progress. No capture, Release creation, latest-snapshot substitution or CMDB write. Location coverage applies only to server/switch/router/storage_appliance/compute_tray/switch_tray/ storage/network_device/management_server, and counts only currently visible rack placements. Serial coverage counts cover non-cable assets; absent serials are not failures. All aggregates share generated_at and current valid/known cut. Archived/replaced assets remain included consistently with the unfiltered asset inventory; this is an inventory, not live capacity.",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/XRequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "当前授权范围汇总 / Current authorized scope totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbProjectOverview"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
     "/kickoff/interactive/resources/reuse": {
       "post": {
         "operationId": "kickoffReuseProjectRacks",
@@ -30753,7 +30817,445 @@
         "name": "keel_session"
       }
     },
+    "parameters": {
+      "XRequestId": {
+        "name": "X-Request-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Correlation/request ID; server generates one if omitted."
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        }
+      },
+      "CSRF": {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "会话 CSRF token / Required for cookie-authenticated writes."
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "description": "当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "WorkbenchProject": {
+        "name": "X-Project-ID",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "WorkbenchCursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "WorkbenchLimit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "WorkbenchQuery": {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "WorkbenchCSRF": {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "WorkbenchIdempotency": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "WorkbenchIfNoneMatch": {
+        "name": "If-None-Match",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "WorkbenchIfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
     "schemas": {
+      "CmdbOverviewTypeCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_type",
+          "count"
+        ],
+        "properties": {
+          "asset_type": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "CmdbFactState": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "expected",
+          "observed",
+          "verified"
+        ]
+      },
+      "CmdbOverviewFactCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fact_state",
+          "count"
+        ],
+        "properties": {
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "CmdbOverviewModelCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model_id",
+          "model_name",
+          "count"
+        ],
+        "properties": {
+          "model_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "CmdbOverviewCoverage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model_eligible",
+          "model_bound",
+          "location_eligible",
+          "location_recorded",
+          "serial_eligible",
+          "serial_recorded"
+        ],
+        "properties": {
+          "model_eligible": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "model_bound": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "location_eligible": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "location_recorded": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "serial_eligible": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "serial_recorded": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "CmdbProjectOverview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_id",
+          "deployment_id",
+          "generated_at",
+          "total_assets",
+          "equipment_assets",
+          "cable_assets",
+          "physical_gpu_count",
+          "type_counts",
+          "fact_counts",
+          "model_counts",
+          "model_other_count",
+          "coverage"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "total_assets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "equipment_assets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cable_assets": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "physical_gpu_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type_counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbOverviewTypeCount"
+            }
+          },
+          "fact_counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbOverviewFactCount"
+            }
+          },
+          "model_counts": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/components/schemas/CmdbOverviewModelCount"
+            }
+          },
+          "model_other_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/CmdbOverviewCoverage"
+          }
+        }
+      },
+      "CmdbIPAMConflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "address_domain_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "code",
+          "message",
+          "address_domain_id",
+          "ip_address"
+        ]
+      },
+      "CmdbErrorDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field_errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "code",
+                "message"
+              ]
+            }
+          },
+          "conflict_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "ipam_conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbIPAMConflict"
+            },
+            "maxItems": 200
+          },
+          "expected_revision": {
+            "type": "integer"
+          },
+          "actual_revision": {
+            "type": "integer"
+          },
+          "policy_revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflict_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "CmdbErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/CmdbErrorDetails"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ]
+      },
       "KickoffPlanningRackReuseRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -34312,137 +34814,6 @@
         },
         "description": "Authorized fixed-Revision context. Data queries carry this lightweight metadata; network_scopes are supplied by /topology/context and may be omitted elsewhere. No latest fallback."
       },
-      "CmdbIPAMConflict": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ip_address": {
-            "type": "string"
-          },
-          "address_domain_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "item_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "item_id",
-          "code",
-          "message",
-          "address_domain_id",
-          "ip_address"
-        ]
-      },
-      "CmdbErrorDetails": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "field_errors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "field": {
-                  "type": "string"
-                },
-                "code": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "field",
-                "code",
-                "message"
-              ]
-            }
-          },
-          "conflict_refs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "ipam_conflicts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbIPAMConflict"
-            },
-            "maxItems": 200
-          },
-          "expected_revision": {
-            "type": "integer"
-          },
-          "actual_revision": {
-            "type": "integer"
-          },
-          "policy_revision": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflict_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "truncated": {
-            "type": "boolean"
-          }
-        },
-        "required": []
-      },
-      "CmdbErrorEnvelope": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "$ref": "#/components/schemas/CmdbErrorDetails"
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
-        ]
-      },
       "TopologyCoverage": {
         "type": "object",
         "additionalProperties": false,
@@ -34571,15 +34942,6 @@
             }
           }
         }
-      },
-      "CmdbFactState": {
-        "type": "string",
-        "enum": [
-          "planned",
-          "expected",
-          "observed",
-          "verified"
-        ]
       },
       "CmdbLifecycleState": {
         "type": "string",
@@ -60598,16 +60960,6 @@
       }
     },
     "responses": {
-      "Error": {
-        "description": "服务错误 / Service error",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
-            }
-          }
-        }
-      },
       "Error400": {
         "description": "Invalid request",
         "content": {
@@ -60658,8 +61010,8 @@
           }
         }
       },
-      "Error422": {
-        "description": "Domain validation failed",
+      "Error500": {
+        "description": "Internal server error",
         "content": {
           "application/json": {
             "schema": {
@@ -60668,8 +61020,18 @@
           }
         }
       },
-      "Error500": {
-        "description": "Internal server error",
+      "Error": {
+        "description": "服务错误 / Service error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error422": {
+        "description": "Domain validation failed",
         "content": {
           "application/json": {
             "schema": {
@@ -60696,133 +61058,6 @@
               "$ref": "#/components/schemas/FlowError"
             }
           }
-        }
-      }
-    },
-    "parameters": {
-      "Cursor": {
-        "name": "cursor",
-        "in": "query",
-        "required": false,
-        "schema": {
-          "type": "string"
-        }
-      },
-      "Limit": {
-        "name": "limit",
-        "in": "query",
-        "required": false,
-        "schema": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 200,
-          "default": 50
-        }
-      },
-      "XRequestId": {
-        "name": "X-Request-ID",
-        "in": "header",
-        "required": false,
-        "schema": {
-          "type": "string"
-        },
-        "description": "Correlation/request ID; server generates one if omitted."
-      },
-      "IdempotencyKey": {
-        "name": "Idempotency-Key",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 128
-        }
-      },
-      "CSRF": {
-        "name": "X-CSRF-Token",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string"
-        },
-        "description": "会话 CSRF token / Required for cookie-authenticated writes."
-      },
-      "IfMatch": {
-        "name": "If-Match",
-        "in": "header",
-        "required": true,
-        "description": "当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag",
-        "schema": {
-          "type": "string"
-        }
-      },
-      "WorkbenchProject": {
-        "name": "X-Project-ID",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string",
-          "format": "uuid"
-        }
-      },
-      "WorkbenchCursor": {
-        "name": "cursor",
-        "in": "query",
-        "required": false,
-        "schema": {
-          "type": "string"
-        }
-      },
-      "WorkbenchLimit": {
-        "name": "limit",
-        "in": "query",
-        "required": false,
-        "schema": {
-          "type": "integer",
-          "default": 50,
-          "minimum": 1,
-          "maximum": 200
-        }
-      },
-      "WorkbenchQuery": {
-        "name": "q",
-        "in": "query",
-        "required": false,
-        "schema": {
-          "type": "string"
-        }
-      },
-      "WorkbenchCSRF": {
-        "name": "X-CSRF-Token",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string"
-        }
-      },
-      "WorkbenchIdempotency": {
-        "name": "Idempotency-Key",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string",
-          "minLength": 1
-        }
-      },
-      "WorkbenchIfNoneMatch": {
-        "name": "If-None-Match",
-        "in": "header",
-        "required": false,
-        "schema": {
-          "type": "string"
-        }
-      },
-      "WorkbenchIfMatch": {
-        "name": "If-Match",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string"
         }
       }
     }

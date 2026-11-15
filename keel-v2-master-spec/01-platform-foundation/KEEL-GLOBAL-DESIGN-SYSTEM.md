@@ -293,3 +293,8 @@ This section incorporates the uploaded `KEEL-GLOBAL-UIUX-IMPLEMENTATION-STANDARD
 - At narrow widths the engineering selectors move into the project workspace, while the global topbar remains compact. Tables scroll internally and dialogs fit the viewport.
 - Delivery Overview uses compact source rows with actual status, revision, freshness and source link; no repeated large empty cards. Show one explanation for unavailable source modules. Recent activity uses readable action names; technical IDs are not the headline.
 - Save, archive, member removal and context selection are real operations. Archive/remove dialogs explain impact; owner removal requires transfer. Source aggregation is read-only and never fabricates release, blocker or readiness data.
+
+
+### Shared categorical chart palette — 2026-11-15
+
+Approved ECharts statistical visualizations consume shared CSS variables `--chart-1` through `--chart-6` from `packages/ui/src/styles.css` (blue, light blue, indigo, teal and neutral tones). These encode categories only, never health, acceptance or lifecycle status. Use labels, exact values, keyboard-accessible equivalent links and progressive tooltips. Charts remain in the existing light workspace/card hierarchy; no second theme or handcrafted chart renderer. CMDB overview uses at most two charts, with explicit denominators and real project aggregates.

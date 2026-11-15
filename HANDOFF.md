@@ -1,5 +1,13 @@
 # Keel 当前交接
 
+
+## 项目资产总览动态展示闭环 — 2026-11-15
+
+- 按CMDB UX §3及全局Design System/Component Stack重做Overview：项目规模与事实条、ECharts类型构成/主力型号、适用范围登记比例、最多8条近期资产、稳定ID下钻。设备与设施/全部资产可切分母，随项目真实资产组成变化；不把列表页长度当总数，不展示伪造趋势/健康/验收分数。型号按稳定Model ID合并配置；物理GPU仅数observed/verified实际组件，型号Expected不代替实际。规划缺SN保持中性，Cable/Rack容器不计入设备落位缺口。
+- 用户授权新增只读`GET /cmdb/overview`，CMDB OpenAPI1.3.0；一次SQL语句先构造授权项目/部署资产集合，再做聚合，返回生成类型。现有所有CMDB path/schema逐项结构比较不变；不改冻结Topology、核心模型、迁移或工程事实。Project服务/IAM复用，项目必传，部署不可扩大；客户端项目/部署隔离及旧请求取消。首屏仅1个聚合+recent8，代表项目返回1084字节（非生产SLO）。
+- 工程事实版本保持次级内联区域及原捕获Sheet、精确Revision读取/成员分页；实时统计不伪装固定快照，也不自动保存版本。ECharts按组件栈要求新增，按需加载，仅用共享分类色CSS变量，无第二套图表库；本地前端容器依赖安装并重启Vite后已生效。
+- 验证：隔离数据库迁移至59，`TestProjectOverviewScopeAndCounts`覆盖空项目、跨项目/部署拒绝、计数/分母和生成Go Client真实HTTP调用；CMDB/生成客户端/httpapi包通过。TypeScript/Vite、定向ESLint通过，原chunk/Flows及OpenAPI组合Schema14条warning保留。OpenAPI lint0error，Go/TS实际重生成无漂移；历史path/schema结构不变。真实浏览器1440/1920、中英文、ECharts实际渲染、切分母、类型下钻及原版本入口通过，无pageerror/CMDB写入。证据`docs/qa/cmdb-overview/`；未重跑Skill/导入/全库关系审查，无业务数据写入。现有缺项（未来Fabric/Provision、生产SLO）不冒充完成。
+
 ## 资产清单前端整改（冻结契约不变）— 2026-11-15
 
 - 按CMDB UX §4/§11.1和全局Design System/Component Stack收口Assets.tsx及AssetListControls.tsx。头部合并，GPU身份查询/型号目录/新建均保留；真实类型图标、角色及CI缩写辅助区分同名资产，SN直接显示。按类型显隐适用列：Cable不套组件/落位，Rack不套上级机柜；只展示现有API字段，来源规格不伪装实际配置。
