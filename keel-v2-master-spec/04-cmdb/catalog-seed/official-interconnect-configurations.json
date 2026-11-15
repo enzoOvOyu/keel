@@ -2,7 +2,7 @@
   {
     "key": "mms4x00-nm-t",
     "model_name": "MMS4X00-NM-T",
-    "model_type": "other",
+    "model_type": "optic",
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
     "other_source_urls": [
@@ -269,7 +269,7 @@
   {
     "key": "mms4x00-nm-flt",
     "model_name": "MMS4X00-NM-FLT",
-    "model_type": "other",
+    "model_type": "optic",
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
     "other_source_urls": [
@@ -501,7 +501,7 @@
   {
     "key": "mms1x00-ns400",
     "model_name": "MMS1X00-NS400",
-    "model_type": "other",
+    "model_type": "optic",
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
     "other_source_urls": [
@@ -760,7 +760,7 @@
   {
     "key": "mms1v00-wm",
     "model_name": "MMS1V00-WM",
-    "model_type": "other",
+    "model_type": "optic",
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
     "other_source_urls": [
@@ -971,7 +971,7 @@
   {
     "key": "mma1b00-c100d",
     "model_name": "MMA1B00-C100D",
-    "model_type": "other",
+    "model_type": "optic",
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
     "other_source_urls": [],
@@ -1180,7 +1180,7 @@
   {
     "key": "mfm1t02a-lr",
     "model_name": "MFM1T02A-LR",
-    "model_type": "other",
+    "model_type": "optic",
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
     "other_source_urls": [],
@@ -1325,7 +1325,7 @@
   {
     "key": "mam1q00a-qsa",
     "model_name": "MAM1Q00A-QSA",
-    "model_type": "other",
+    "model_type": "adapter",
     "variant_name": "MAM1Q00A-QSA — 接口转接器",
     "entity_scope": "adapter",
     "manufacturer_name": "NVIDIA",
@@ -1458,7 +1458,7 @@
   {
     "key": "mfm1t02a-lr-f",
     "model_name": "MFM1T02A-LR-F",
-    "model_type": "other",
+    "model_type": "optic",
     "variant_name": "MFM1T02A-LR-F — 光模块",
     "entity_scope": "optic",
     "manufacturer_name": "NVIDIA",
@@ -1630,7 +1630,7 @@
   {
     "key": "mfp7e30-n001",
     "model_name": "MFP7E30-N001",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "1m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -1845,7 +1845,7 @@
   {
     "key": "mfp7e30-n002",
     "model_name": "MFP7E30-N002",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "2m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -2060,7 +2060,7 @@
   {
     "key": "mfp7e30-n003",
     "model_name": "MFP7E30-N003",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "3m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -2275,7 +2275,7 @@
   {
     "key": "mfp7e30-n005",
     "model_name": "MFP7E30-N005",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "5m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -2491,7 +2491,7 @@
   {
     "key": "mfp7e30-n007",
     "model_name": "MFP7E30-N007",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "7m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -2706,7 +2706,7 @@
   {
     "key": "mfp7e30-n010",
     "model_name": "MFP7E30-N010",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "10m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -2922,7 +2922,7 @@
   {
     "key": "mfp7e30-n015",
     "model_name": "MFP7E30-N015",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "15m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -3138,7 +3138,7 @@
   {
     "key": "mfp7e30-n020",
     "model_name": "MFP7E30-N020",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "20m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -3354,7 +3354,7 @@
   {
     "key": "mfp7e30-n030",
     "model_name": "MFP7E30-N030",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "30m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -3570,7 +3570,7 @@
   {
     "key": "mfp7e30-n050",
     "model_name": "MFP7E30-N050",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "50m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -3785,7 +3785,7 @@
   {
     "key": "mfp7e30-n060",
     "model_name": "MFP7E30-N060",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "60m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -4000,7 +4000,7 @@
   {
     "key": "mfp7e30-n070",
     "model_name": "MFP7E30-N070",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "70m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -4215,7 +4215,7 @@
   {
     "key": "mfp7e30-n100",
     "model_name": "MFP7E30-N100",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "100m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -4430,7 +4430,7 @@
   {
     "key": "mfp7e30-n150",
     "model_name": "MFP7E30-N150",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "150m exact listed SKU",
     "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
     "other_source_urls": [
@@ -4645,7 +4645,7 @@
   {
     "key": "eaton-n370-01m",
     "model_name": "N370-01M",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "N370-01M — 1m",
     "entity_scope": "cable",
     "manufacturer_name": "Eaton",
@@ -4843,7 +4843,7 @@
   {
     "key": "eaton-n370-02m",
     "model_name": "N370-02M",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "N370-02M — 2m",
     "entity_scope": "cable",
     "manufacturer_name": "Eaton",
@@ -5041,7 +5041,7 @@
   {
     "key": "eaton-n370-03m",
     "model_name": "N370-03M",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "N370-03M — 3m",
     "entity_scope": "cable",
     "manufacturer_name": "Eaton",
@@ -5239,7 +5239,7 @@
   {
     "key": "eaton-n370-05m",
     "model_name": "N370-05M",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "N370-05M — 5m",
     "entity_scope": "cable",
     "manufacturer_name": "Eaton",
@@ -5437,7 +5437,7 @@
   {
     "key": "eaton-n370-10m",
     "model_name": "N370-10M",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "N370-10M — 10m",
     "entity_scope": "cable",
     "manufacturer_name": "Eaton",
@@ -5635,7 +5635,7 @@
   {
     "key": "eaton-n370-15m",
     "model_name": "N370-15M",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "N370-15M — 15m",
     "entity_scope": "cable",
     "manufacturer_name": "Eaton",
@@ -5833,7 +5833,7 @@
   {
     "key": "eaton-n370-20m",
     "model_name": "N370-20M",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "N370-20M — 20m",
     "entity_scope": "cable",
     "manufacturer_name": "Eaton",
@@ -6031,7 +6031,7 @@
   {
     "key": "fs-68017",
     "model_name": "FS 68017",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "FS 68017 — 1m",
     "entity_scope": "cable",
     "manufacturer_name": "FS",
@@ -6229,7 +6229,7 @@
   {
     "key": "fs-68023",
     "model_name": "FS 68023",
-    "model_type": "other",
+    "model_type": "cable",
     "variant_name": "FS 68023 — 5m",
     "entity_scope": "cable",
     "manufacturer_name": "FS",

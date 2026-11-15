@@ -89,7 +89,11 @@ func (s *Service) listModels(w http.ResponseWriter, r *http.Request) error {
 	if scope != "" && scope != "global" && scope != "tenant" {
 		return iam.Invalid
 	}
-	filter, _ := json.Marshal([]string{scope, q.Get("q"), q.Get("manufacturer_id"), q.Get("product_family_id")})
+	resource := q.Get("model_type")
+	if resource != "" && !contract.CmdbModelType(resource).Valid() {
+		return iam.Invalid
+	}
+	filter, _ := json.Marshal([]string{resource, scope, q.Get("q"), q.Get("manufacturer_id"), q.Get("product_family_id")})
 	cursor, binding, limit, e := catalogCursor(r, "models:"+string(filter))
 	if e != nil {
 		return e
@@ -107,7 +111,7 @@ func (s *Service) listModels(w http.ResponseWriter, r *http.Request) error {
 	rows, e := s.IAM.Pool.Query(r.Context(), `SELECT `+modelJSON+` FROM cmdb.product_model m LEFT JOIN cmdb.product_family f USING(family_id)
  WHERE (m.tenant_id IS NULL OR (m.tenant_id=$1 AND $9::boolean)) AND (m.model_name,m.model_id)>($2,$3)
  AND ($4='' OR m.model_name ILIKE '%'||$4||'%' OR f.name ILIKE '%'||$4||'%') AND ($5='' OR m.catalog_scope=$5)
- AND ($6::uuid IS NULL OR m.manufacturer_id=$6) AND ($7::uuid IS NULL OR m.family_id=$7) ORDER BY m.model_name,m.model_id LIMIT $8`, iam.Current(r).TenantID, cursor.Key, cursor.ID, q.Get("q"), scope, manufacturer, family, limit+1, canReadTenant)
+ AND ($10='' OR m.model_type=$10) AND ($6::uuid IS NULL OR m.manufacturer_id=$6) AND ($7::uuid IS NULL OR m.family_id=$7) ORDER BY m.model_name,m.model_id LIMIT $8`, iam.Current(r).TenantID, cursor.Key, cursor.ID, q.Get("q"), scope, manufacturer, family, limit+1, canReadTenant, resource)
 	if e != nil {
 		return e
 	}

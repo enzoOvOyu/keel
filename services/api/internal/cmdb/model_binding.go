@@ -92,11 +92,11 @@ func (s *Service) applyModelBinding(r *http.Request, tx pgx.Tx, assetID uuid.UUI
 			return commandResult{}, failure(422, "MODEL_CATEGORY_MISMATCH", "Choose a model matching the asset category")
 		}
 	}
-	var modelType, assetType string
-	if err = tx.QueryRow(r.Context(), `SELECT m.model_type,a.asset_type FROM cmdb.product_model m JOIN cmdb.asset a ON a.ci_id=$2 WHERE m.model_id=$1`, model.ModelId, assetID).Scan(&modelType, &assetType); err != nil {
+	var modelType, assetType, subtype string
+	if err = tx.QueryRow(r.Context(), `SELECT m.model_type,a.asset_type,coalesce(a.device_subtype,'') FROM cmdb.product_model m JOIN cmdb.asset a ON a.ci_id=$2 WHERE m.model_id=$1`, model.ModelId, assetID).Scan(&modelType, &assetType, &subtype); err != nil {
 		return commandResult{}, err
 	}
-	if modelType != "other" && modelType != assetType {
+	if !modelMatchesAsset(modelType, assetType, subtype) {
 		return commandResult{}, failure(422, "MODEL_CATEGORY_MISMATCH", "Model and asset must share the same category")
 	}
 

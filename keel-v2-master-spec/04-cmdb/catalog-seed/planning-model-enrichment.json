@@ -7031,7 +7031,7 @@
   {
     "key": "bf3-b3240-cn-ab0",
     "model_name": "NVIDIA BlueField-3 B3240",
-    "model_type": "other",
+    "model_type": "dpu",
     "manufacturer_name": "NVIDIA",
     "source_url": "https://networking-docs.nvidia.com/bf3dpu",
     "other_source_urls": [
@@ -8051,7 +8051,7 @@
   {
     "key": "eaton-n201-003-bl",
     "model_name": "Eaton Tripp Lite N201-003-BL",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "Eaton",
     "source_url": "https://www.eaton.com/us/en-us/skuPage.N201-003-BL.html",
     "other_source_urls": [],
@@ -8196,7 +8196,7 @@
   {
     "key": "eaton-n201-005-bl",
     "model_name": "Eaton Tripp Lite N201-005-BL",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "Eaton",
     "source_url": "https://www.eaton.com/us/en-us/skuPage.N201-005-BL.html",
     "other_source_urls": [],
@@ -8341,7 +8341,7 @@
   {
     "key": "eaton-n201-010-bl",
     "model_name": "Eaton Tripp Lite N201-010-BL",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "Eaton",
     "source_url": "https://www.eaton.com/us/en-us/skuPage.N201-010-BL.html",
     "other_source_urls": [],
@@ -8486,7 +8486,7 @@
   {
     "key": "eaton-n201-015-bl",
     "model_name": "Eaton Tripp Lite N201-015-BL",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "Eaton",
     "source_url": "https://www.eaton.com/us/en-us/skuPage.N201-015-BL.html",
     "other_source_urls": [],
@@ -8631,7 +8631,7 @@
   {
     "key": "eaton-n201-025-bl",
     "model_name": "Eaton Tripp Lite N201-025-BL",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "Eaton",
     "source_url": "https://www.eaton.com/us/en-us/skuPage.N201-025-BL.html",
     "other_source_urls": [],
@@ -8776,7 +8776,7 @@
   {
     "key": "mfs1s00-h005v",
     "model_name": "MFS1S00-H005V",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "NVIDIA",
     "source_url": "https://networking-docs.nvidia.com/doca/archive/3-5-0/bluefield-3-validated-and-supported-cables-and-modules",
     "other_source_urls": [],
@@ -8951,7 +8951,7 @@
   {
     "key": "mfs1s00-h010v",
     "model_name": "MFS1S00-H010V",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "NVIDIA",
     "source_url": "https://networking-docs.nvidia.com/doca/archive/3-5-0/bluefield-3-validated-and-supported-cables-and-modules",
     "other_source_urls": [],
@@ -9126,7 +9126,7 @@
   {
     "key": "mfs1s00-h020v",
     "model_name": "MFS1S00-H020V",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "NVIDIA",
     "source_url": "https://networking-docs.nvidia.com/doca/archive/3-5-0/bluefield-3-validated-and-supported-cables-and-modules",
     "other_source_urls": [],
@@ -9301,7 +9301,7 @@
   {
     "key": "mcp7y10-n001",
     "model_name": "MCP7Y10-N001",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "NVIDIA",
     "source_url": "https://docs.nvidia.com/networking/display/nvidia-connectx-8-supernic-firmware-release-notes-v40-48-1000-february-2026-ga-release.pdf",
     "other_source_urls": [],
@@ -9509,7 +9509,7 @@
   {
     "key": "mcp7y10-n003",
     "model_name": "MCP7Y10-N003",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "NVIDIA",
     "source_url": "https://docs.nvidia.com/networking/display/nvidia-connectx-8-supernic-firmware-release-notes-v40-48-1000-february-2026-ga-release.pdf",
     "other_source_urls": [],
@@ -9717,7 +9717,7 @@
   {
     "key": "mcp4y10-n001-ftf",
     "model_name": "MCP4Y10-N001-FTF",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "NVIDIA",
     "source_url": "https://networking-docs.nvidia.com/connectx7fwrn/28471088lts/validated-and-supported-cables-and-switches",
     "other_source_urls": [],
@@ -9884,7 +9884,7 @@
   {
     "key": "mcp4y10-n01a-flt",
     "model_name": "MCP4Y10-N01A-FLT",
-    "model_type": "other",
+    "model_type": "cable",
     "manufacturer_name": "NVIDIA",
     "source_url": "https://networking-docs.nvidia.com/connectx8fwrn/40.49.1014/validated-and-supported-cables-and-switches",
     "other_source_urls": [],
@@ -10051,7 +10051,7 @@
   {
     "key": "mms1x00-ns400",
     "model_name": "MMS1X00-NS400",
-    "model_type": "other",
+    "model_type": "optic",
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
     "other_source_urls": [],

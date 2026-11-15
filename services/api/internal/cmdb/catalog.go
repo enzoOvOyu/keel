@@ -124,6 +124,11 @@ func (s *Service) createModel(w http.ResponseWriter, r *http.Request) error {
 	if !in.ModelType.Valid() || in.ManufacturerId == uuid.Nil || in.ModelName == "" || (in.CatalogScope != "tenant" && in.CatalogScope != "global") {
 		return iam.Invalid
 	}
+	if in.InitialConfiguration != nil {
+		if e := validateVariantCategory(in.ModelType, *in.InitialConfiguration); e != nil {
+			return e
+		}
+	}
 	if e := s.catalogAccess(r, string(in.CatalogScope), true); e != nil {
 		return e
 	}
@@ -168,7 +173,15 @@ func (s *Service) createModel(w http.ResponseWriter, r *http.Request) error {
 		if e != nil {
 			return commandResult{}, e
 		}
-		raw, _ := json.Marshal(contract.CmdbModelResponse{Data: model})
+		response := contract.CmdbModelResponse{Data: model}
+		if v := in.InitialConfiguration; v != nil {
+			variantID := uuid.New()
+			if _, e = tx.Exec(r.Context(), `INSERT INTO cmdb.model_variant(variant_id,model_id,name,form_factor,configuration_key,entity_scope,catalog_scope,tenant_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, variantID, id, strings.TrimSpace(v.Name), v.FormFactor, strings.TrimSpace(valueOrEmpty(v.ConfigurationKey)), strings.TrimSpace(v.EntityScope), in.CatalogScope, tenant); e != nil {
+				return commandResult{}, e
+			}
+			response.InitialVariantId = &variantID
+		}
+		raw, _ := json.Marshal(response)
 		return commandResult{ID: id, Body: raw, Status: 201}, nil
 	})
 	if e != nil {

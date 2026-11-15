@@ -20,7 +20,7 @@ func sliceOrEmpty[T any](v *[]T) []T {
 	return *v
 }
 func validateRevision(in contract.CmdbModelRevisionCreate) error {
-	if strings.TrimSpace(in.RevisionLabel) == "" || in.VariantId == uuid.Nil || len(in.SourceEvidence) == 0 {
+	if strings.TrimSpace(in.RevisionLabel) == "" || in.VariantId == uuid.Nil {
 		return iam.Invalid
 	}
 	spec := in.Specification
@@ -141,18 +141,8 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 	if e = s.catalogAccess(r, string(model.CatalogScope), true); e != nil {
 		return e
 	}
-	if p := in.Specification.Infrastructure; p != nil && model.ModelType != "other" && string(p.Category) != string(model.ModelType) {
-		return failure(422, "MODEL_CATEGORY_MISMATCH", "Specification must inherit model type")
-	}
-	if model.ModelType != "gpu" && model.ModelType != "other" && (in.Specification.GpuMemoryBytes != nil || in.Specification.GpuFormFactor != nil || in.Specification.MigCapable != nil) {
-		return failure(422, "MODEL_CATEGORY_MISMATCH", "Per-GPU specifications belong to a GPU component model")
-	}
-	if model.ModelType == "switch" || model.ModelType == "rack" || model.ModelType == "pdu" || model.ModelType == "ups" {
-		for _, c := range sliceOrEmpty(in.ComponentTemplates) {
-			if c.ComponentType == "gpu" || c.ComponentType == "cpu" || c.ComponentType == "memory" {
-				return failure(422, "MODEL_CATEGORY_MISMATCH", "Compute components cannot be inserted into this model category")
-			}
-		}
+	if e = validateModelCategory(model, in); e != nil {
+		return e
 	}
 	var tenant *uuid.UUID
 	if model.CatalogScope == "tenant" {

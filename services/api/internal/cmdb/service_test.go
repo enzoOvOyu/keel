@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	contract "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/project"
 )
@@ -2103,6 +2104,56 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		duplicate := call(owner, "POST", "/cmdb/assets/project-assignments/bulk", input, "batch-assign-duplicate", 0, 200)
 		if duplicate["failed_count"] != float64(1) {
 			t.Fatal("overlapping assignment was duplicated", duplicate)
+		}
+	})
+	t.Run("CatalogResourceTypes", func(t *testing.T) {
+		for _, kind := range []string{"server", "switch", "rack", "gpu", "baseboard", "rack_scale_system", "pdu", "ups", "storage", "cable", "optic", "adapter", "power_shelf", "patch_panel", "cpu", "memory", "nic", "hca", "dpu", "nvswitch", "pcie_switch", "drive", "storage_controller", "psu", "fan", "board", "tray_module", "other"} {
+			base := kind
+			input := map[string]any{"model_name": "Resource QA " + kind, "manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_type": base, "catalog_scope": "tenant", "initial_configuration": map[string]any{"name": "Reference", "entity_scope": modelEntityScope(contract.CmdbModelType(kind))}}
+			created := call(owner, "POST", "/cmdb/models", input, "resource-"+kind, 0, 201)
+			data := created["data"].(map[string]any)
+			if data["model_type"] != kind || created["initial_variant_id"] == nil {
+				t.Fatal("missing category/atomic configuration", created)
+			}
+			replay := call(owner, "POST", "/cmdb/models", input, "resource-"+kind, 0, 201)
+			if replay["initial_variant_id"] != created["initial_variant_id"] {
+				t.Fatal("idempotent retry duplicated configuration")
+			}
+			page := call(owner, "GET", "/cmdb/catalog?model_type="+kind+"&model_id="+data["model_id"].(string), nil, "", 0, 200)
+			if len(page["items"].([]any)) != 1 {
+				t.Fatal("type-filtered model disappeared", page)
+			}
+			call(owner, "GET", "/cmdb/models?model_type="+kind, nil, "", 0, 200)
+			revisionInput := map[string]any{"variant_id": created["initial_variant_id"], "revision_label": "Draft", "specification": map[string]any{}, "source_evidence": []any{}}
+			saved := call(owner, "POST", "/cmdb/models/"+data["model_id"].(string)+"/revisions", revisionInput, "draft-"+kind, 0, 201)["data"].(map[string]any)
+			detail := call(owner, "GET", "/cmdb/models/"+data["model_id"].(string)+"/revisions/"+saved["model_revision_id"].(string), nil, "", 0, 200)
+			if detail["data"].(map[string]any)["state"] != "draft" {
+				t.Fatal("unknown specs should be saved as draft")
+			}
+			publish := map[string]any{"action": "publish", "confirmed": true, "approve_evidence": true}
+			call(owner, "POST", "/cmdb/models/"+data["model_id"].(string)+"/revisions/"+saved["model_revision_id"].(string)+"/transitions", publish, "publish-empty-"+kind, lastETag, 422)
+			typed := call(owner, "GET", "/cmdb/catalog?model_id="+data["model_id"].(string), nil, "", 0, 200)
+			summary := typed["items"].([]any)[0].(map[string]any)["revision"].(map[string]any)
+			if summary["model_revision_id"] != saved["model_revision_id"] || summary["specification"] == nil {
+				t.Fatal("catalog summary mixes revisions", summary)
+			}
+
+			if kind == "cable" {
+				call(owner, "POST", "/cmdb/models/"+data["model_id"].(string)+"/variants", map[string]any{"name": "Wrong", "entity_scope": "optic"}, "wrong-resource", 0, 422)
+			}
+		}
+		call(owner, "GET", "/cmdb/catalog?model_type=imaginary", nil, "", 0, 400)
+		call(owner, "GET", "/cmdb/catalog?manufacturer_id=not-a-uuid", nil, "", 0, 400)
+		bad := map[string]any{"model_name": "Atomic rollback", "manufacturer_id": "49c601c7-f2f0-510f-93e5-1c9fe9cf184c", "model_type": "cable", "catalog_scope": "tenant", "initial_configuration": map[string]any{"name": "Wrong", "entity_scope": "server_system"}}
+		call(owner, "POST", "/cmdb/models", bad, "atomic-wrong", 0, 422)
+		var n int
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.product_model WHERE model_name='Atomic rollback' AND tenant_id=$1`, tenant).Scan(&n); err != nil || n != 0 {
+			t.Fatal("failed atomic creation left model", err, n)
+		}
+		// Use the actual catalog query to catch invalid SQL/scope parentheses and exact revision summaries.
+		page := call(owner, "GET", "/cmdb/catalog?limit=1", nil, "", 0, 200)
+		if cursor, ok := page["next_cursor"].(string); ok && cursor != "" {
+			call(owner, "GET", "/cmdb/catalog?limit=1&cursor="+url.QueryEscape(cursor)+"&model_type=cable", nil, "", 0, 409)
 		}
 	})
 	t.Run("PinnedCatalog", func(t *testing.T) {

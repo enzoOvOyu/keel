@@ -373,3 +373,54 @@ POST /cmdb/assets/retire/bulk and /project-assignments/bulk accept 1–200 asset
 - GET `/api/v1/cmdb/assets/{assetId}/relationships` uses the same authorized typed relationship query as the CI endpoint.
 - GET `/api/v1/cmdb/revisions/{revisionId}/engineering` exposes pinned typed components, realizations, slots, interfaces, ports, placements, cables, connections, supported relationships and expected-component status. This is an authoring read, not a substitute for the three Release-bound consumer operations. The latter still require Kickoff published Release verification. Components in older manifests without captured labels fail explicitly instead of reading mutable names.
 - Asset list optional summaries include model/configuration names, non-ambiguous current SN/verification state, registered/expected counts and authorized placement facts. Missing model means expected quantity unknown. These live summaries are not silently attached to fixed historical asset responses.
+
+## Model Catalog API 1.2.0 — frozen backend baseline (2026-11-15)
+
+This section records the completed catalog backend review and supersedes the earlier nine-value classification description. The authority is still `contracts/openapi/cmdb.yaml` (which references the existing design-package OpenAPI); no parallel catalog API, classification field or asset store is introduced. Model Catalog is the owner; other consumers must regenerate their clients and handle the expanded **existing `model_type`** enum.
+
+### Type and field mapping
+
+`Manufacturer → ProductModel(model_type) → ModelVariant(entity_scope) → ModelRevision` stays unchanged. The finite vocabulary is the existing device categories plus the Canonical Model's actual component/interconnect categories. Classification is never inferred from names, GPU marketing names or network roles.
+
+| model_type | Configuration scope | Principal specification / structure | Consumer semantics |
+|---|---|---|---|
+| server | server_system | System dimensions/U/power; CPU/GPU/DIMM/NIC/HCA/etc Expected templates and interfaces | Complete server, not a GPU product |
+| switch | switch_system | ASIC, switching capacity, power/airflow; real expected port names, cage connectors, speed sets and conditional Breakout | Role and project network settings remain project facts; documented control CPU/DIMM are allowed |
+| rack | rack | Usable U, external dimensions, mounting/rail geometry, depth/load limits | Capacity-only generic templates remain explicitly incomplete for physical geometry |
+| gpu | gpu_component | Per-GPU memory/form factor/MIG capability and documented extensions | Never use whole-system totals as per-GPU values |
+| baseboard | baseboard | Exact board configuration and Expected composition | HGX/baseboard is not a DGX system |
+| rack_scale_system | rack_scale_system | Exact reference composition, power/cooling specifications and source scope | NVL72 counts are model-scoped Expected references, not discovered components or inferred nesting |
+| storage | storage | Enclosure specifications, disk/controller/NIC and port templates | No storage protocol inferred from cable or name |
+| pdu / ups | same as type | Existing typed voltage/phase/outlets/VA/W profile and applicable conditions | Rated capability is not measured consumption |
+| power_shelf / patch_panel | same as type | Documented power shelf/outlet extensions or expected port templates | A declared subtype of generic infrastructure can be matched explicitly; no name matching |
+| cable | cable | Governed connector A/B, length in m, construction/topology, fiber mode/count/polarity/jacket and exact SKU | Passive fiber does not acquire a negotiated speed or actual route length; splitter is not point-to-point |
+| optic | optic | Electrical form factor, optical connector, aggregate and per-optical-port rate in bps, port count, wavelength nm, reach m and conditions, protocols/cooling | 2×400G is not native single-port800G; UPC/APC and MM/SM remain distinct |
+| adapter | adapter | Exact form-factor/connector conversion and documented lane/rate restrictions | QSA is not an optic, cable or multi-lane breakout |
+| cpu / memory / nic / hca / dpu / nvswitch / pcie_switch / drive / storage_controller / psu / fan / board / tray_module | same as type | Component-specific documented specifications under an immutable extension schema; applicable Expected interfaces/ports | Stable component model category; no fabricated BOM or mandatory GPU properties |
+| other | caller's explicit scope | Existing controlled extension mechanism for genuinely unclassified/custom products | Not the default bin for a known cable/optic/adapter |
+
+All specifications remain sparse. Missing means unknown, not zero or unsupported. Core dimensions, GPU and infrastructure fields remain their existing typed fields; low-frequency/product-specific details use the existing immutable `model_extension_schema`. `infrastructure.category=other` is a legacy neutral profile for the newly classified component/interconnect products, not an alternative product classification. `product_kind=adapter` in an existing versioned extension can describe a NIC/HCA/DPU adapter family; **model_type** is the authoritative product category. Do not reinterpret BlueField as a QSA. Existing published engineering values/evidence are not edited to rename extension keys.
+
+### Operation contract and review decisions
+
+- `GET /cmdb/catalog`: one Model/Variant with its **exact latest** Revision, including the existing typed `specification`, four template counts and authorized asset count. New filters `model_type` and `manufacturer_id` intersect with `catalog_scope`, `q`, `state`, `model_id`; all filters and authorization context bind the cursor. State continues to filter the latest Revision, not silently pick an older published one. No full templates/asset lists or per-row HTTP enrichment.
+- `GET /cmdb/models`: the same `model_type` filter for existing pickers/consumers; it is not a second classification API.
+- `POST /cmdb/models`: existing requests remain accepted. Optional `initial_configuration` uses **CmdbModelVariantCreate**; Model and first Variant commit in one transaction. `initial_variant_id` is returned only for this creation convenience. Invalid scope rolls back creation; idempotent replay returns the same IDs.
+- Variant POST, Revision POST/PUT, exact Revision GET, preview and transition endpoints remain the sole write/read operations. The configuration inherits model_type; contradictory extension product kinds and per-GPU properties in unrelated types are rejected. Documented switch control CPU/memory are not forbidden.
+- A sparse draft/candidate may have `source_evidence: []`; it can be saved and enriched. Review/publication retain exact field/template evidence coverage, explicit approval, immutable published values and referenced-model availability. No extra completeness gate is added for missing optional specifications.
+- Binding/preview use the same category compatibility: exact asset type, explicitly declared auxiliary-infrastructure subtype, or legacy generic `other`. Expected is never Physical; existing project bindings and fixed Revision manifests are not upgraded.
+- Manufacturer remains the current readable registry. This revision does not add a tenant-owned manufacturer administration product or pretend that a registry POST exists.
+
+### Existing-data review and correction
+
+Migration00058 expands the same model_type constraint and corrects only unambiguous explicit configuration scopes/product kinds; no name heuristics, CI changes, new Revision identities or implicit binding upgrades. Curated seed replay inputs use the same corrected model_type so rerunning publication cannot duplicate the old products. Normal category immutability remains after this one-time approved correction.
+
+Actual authorized global API review: **84 configurations**, **76 exact curated Revision snapshots** compared, populated fields/templates checked against approved evidence. **9 historical P4 Lab synthetic revisions** had no source evidence and were deprecated through the existing lifecycle API, retaining engineering contents and historical bindings. After correction, the audit reports zero identified issues in the current published configurations. This is the scope of the audit, not a claim that every possible product specification is known. Original115 Revisions retain engineering contents; all567 model bindings remain unchanged.
+
+Known coverage boundaries remain explicit: generic48U/52U are capacity-only references; some rack usable-depth/board/assembly geometries are unknown; the exact bare MFM1T02A-LR optical details remain unverified; MMS1X00-NS400's official100m/500m conflict remains unresolved; different official MFP7E30 lists have different length scopes. Do not manufacture dimensions, reach or compatibility to satisfy a UI form. The per-configuration coverage fields, exact IDs and before/after fixture states are in `docs/qa/cmdb-catalog/catalog-data-audit*.json`, `catalog-fixture-retirement.json` and `catalog-preservation.json`. `scripts/audit-model-catalog.py` is a read-only repeatable review tool, not a new runtime gate.
+
+### Acceptance and change discipline
+
+Isolated empty-database goose migration and authenticated HTTP checks cover all28 types, atomic first configuration, category mismatch, sparse draft save, publication rejection without evidence, exact summary/Revision consistency, typed list filters, invalid enum/UUID and cursor/filter mismatch. Existing catalog scope/count, binding, revision/Expected and publication checks execute in the same fixture. Focused CMDB/Kickoff/HTTP tests pass. Go/TypeScript outputs are actually generated from the same OpenAPI; the TypeScript enum registry/form compatibility follows that generated enum. The old Topology1.5.0 HTTP/visual baseline remains untouched.
+
+Further catalog changes must version this original OpenAPI and update this section plus HANDOFF. Consumers (Kickoff model matching/planning, CMDB selection/binding, Topology model display, future Fabric/Provision) must use the new existing-field enum and stable IDs rather than maintain nine-value allowlists or reinterpret component models as servers. UI work follows this frozen backend baseline; it cannot silently change classifications, units, lifecycle or publication meaning.

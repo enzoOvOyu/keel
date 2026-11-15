@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.1.0
+  version: 1.2.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -337,6 +337,15 @@ paths:
         '500':
           $ref: '#/components/responses/Error500'
       parameters:
+      - name: model_type
+        in: query
+        schema:
+          $ref: '#/components/schemas/CmdbModelType'
+      - name: manufacturer_id
+        in: query
+        schema:
+          type: string
+          format: uuid
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
       - name: q
@@ -842,6 +851,10 @@ paths:
         "500":
           $ref: "#/components/responses/Error500"
       parameters:
+        - name: model_type
+          in: query
+          schema:
+            $ref: '#/components/schemas/CmdbModelType'
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/Limit"
         - name: manufacturer_id
@@ -7538,6 +7551,8 @@ components:
       type: object
       additionalProperties: false
       properties:
+        initial_configuration:
+          $ref: '#/components/schemas/CmdbModelVariantCreate'
         manufacturer_id:
           type: string
           format: uuid
@@ -7789,6 +7804,8 @@ components:
       type: object
       additionalProperties: false
       properties:
+        specification:
+          $ref: '#/components/schemas/CmdbModelSpecification'
         model_revision_id:
           type: string
           format: uuid
@@ -7822,6 +7839,7 @@ components:
           type: integer
           minimum: 0
       required:
+      - specification
       - model_revision_id
       - revision_label
       - state
@@ -7952,7 +7970,7 @@ components:
         - model_revision_id
     CmdbModelType:
       type: string
-      enum: [server, switch, rack, gpu, baseboard, rack_scale_system, pdu, ups, other]
+      enum: [server, switch, rack, gpu, baseboard, rack_scale_system, pdu, ups, storage, cable, optic, adapter, power_shelf, patch_panel, cpu, memory, nic, hca, dpu, nvswitch, pcie_switch, drive, storage_controller, psu, fan, board, tray_module, other]
       description: Stable engineering category inherited by every configuration and revision.
     CmdbModel:
       type: object
@@ -7991,6 +8009,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        initial_variant_id:
+          type: string
+          format: uuid
+          description: Present only when create included initial_configuration; the Model and initial Variant are committed atomically.
         data:
           $ref: "#/components/schemas/CmdbModel"
       required:

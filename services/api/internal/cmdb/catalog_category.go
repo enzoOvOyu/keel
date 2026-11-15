@@ -1,0 +1,74 @@
+package cmdb
+
+import (
+	contract "keel/services/api/internal/cmdbclient"
+	"strings"
+)
+
+// Model type is the shared catalog classification used by all consumers.
+// Infrastructure has its own existing profile vocabulary; interconnect-specific
+// facts remain validated by their governed extension schema.
+func modelInfrastructureCategory(kind contract.CmdbModelType) string {
+	switch kind {
+	case "storage", "cable", "optic", "adapter", "power_shelf", "patch_panel", "cpu", "memory", "nic", "hca", "dpu", "nvswitch", "pcie_switch", "drive", "storage_controller", "psu", "fan", "board", "tray_module":
+		return "other"
+	default:
+		return string(kind)
+	}
+}
+func modelEntityScope(resource contract.CmdbModelType) string {
+	switch resource {
+	case "server":
+		return "server_system"
+	case "switch":
+		return "switch_system"
+	case "gpu":
+		return "gpu_component"
+	default:
+		return string(resource)
+	}
+}
+func valueOrEmpty(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+func validateVariantCategory(resource contract.CmdbModelType, in contract.CmdbModelVariantCreate) error {
+	if strings.TrimSpace(in.Name) == "" || strings.TrimSpace(in.EntityScope) == "" || (in.FormFactor != nil && strings.TrimSpace(*in.FormFactor) == "") {
+		return failure(422, "MODEL_CONFIGURATION_INVALID", "Configuration name and applicability must be non-empty")
+	}
+	if resource != "other" && strings.TrimSpace(in.EntityScope) != modelEntityScope(resource) {
+		return failure(422, "MODEL_CATEGORY_MISMATCH", "Configuration must inherit its model resource type")
+	}
+	return nil
+}
+func validateModelCategory(model contract.CmdbModel, in contract.CmdbModelRevisionCreate) error {
+	if p := in.Specification.Infrastructure; p != nil && model.ModelType != "other" && string(p.Category) != modelInfrastructureCategory(model.ModelType) {
+		return failure(422, "MODEL_CATEGORY_MISMATCH", "Infrastructure category must match the parent model")
+	}
+	// Unknown fields remain optional; reject contradictory facts rather than adding
+	// completeness gates to draft creation or model reuse.
+	if model.ModelType != "other" && model.ModelType != "gpu" && (in.Specification.GpuMemoryBytes != nil || in.Specification.GpuFormFactor != nil || in.Specification.MigCapable != nil) {
+		return failure(422, "MODEL_CATEGORY_MISMATCH", "Per-GPU attributes belong to a GPU component model")
+	}
+	if ext := in.Specification.Extensions; ext != nil {
+		if kind, ok := (*ext)["product_kind"].(string); ok && model.ModelType != "other" && kind != string(model.ModelType) && !((model.ModelType == "dpu" || model.ModelType == "nic" || model.ModelType == "hca") && kind == "adapter") {
+			return failure(422, "MODEL_CATEGORY_MISMATCH", "Product kind must match the parent resource type")
+		}
+	}
+	return nil
+}
+
+func modelMatchesAsset(kind, assetType, subtype string) bool {
+	if kind == "other" || kind == assetType {
+		return true
+	}
+	// Auxiliary infrastructure may be an explicitly typed subtype of the existing
+	// generic Asset category; this does not turn it into a new CI identity type.
+	switch kind {
+	case "power_shelf", "patch_panel", "adapter", "optic":
+		return assetType == "other" && subtype == kind
+	}
+	return false
+}

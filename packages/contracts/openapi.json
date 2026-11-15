@@ -10707,6 +10707,21 @@
         },
         "parameters": [
           {
+            "name": "model_type",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CmdbModelType"
+            }
+          },
+          {
+            "name": "manufacturer_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "$ref": "#/components/parameters/Cursor"
           },
           {
@@ -19347,6 +19362,13 @@
           }
         },
         "parameters": [
+          {
+            "name": "model_type",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CmdbModelType"
+            }
+          },
           {
             "$ref": "#/components/parameters/Cursor"
           },
@@ -44550,6 +44572,25 @@
           "rack_scale_system",
           "pdu",
           "ups",
+          "storage",
+          "cable",
+          "optic",
+          "adapter",
+          "power_shelf",
+          "patch_panel",
+          "cpu",
+          "memory",
+          "nic",
+          "hca",
+          "dpu",
+          "nvswitch",
+          "pcie_switch",
+          "drive",
+          "storage_controller",
+          "psu",
+          "fan",
+          "board",
+          "tray_module",
           "other"
         ],
         "description": "Stable engineering category inherited by every configuration and revision."
@@ -44641,6 +44682,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "specification": {
+            "$ref": "#/components/schemas/CmdbModelSpecification"
+          },
           "model_revision_id": {
             "type": "string",
             "format": "uuid"
@@ -44690,6 +44734,7 @@
           }
         },
         "required": [
+          "specification",
           "model_revision_id",
           "revision_label",
           "state",
@@ -47859,10 +47904,40 @@
           "has_more"
         ]
       },
+      "CmdbModelVariantCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "form_factor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "configuration_key": {
+            "type": "string",
+            "default": ""
+          },
+          "entity_scope": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product."
+          }
+        },
+        "required": [
+          "name",
+          "entity_scope"
+        ]
+      },
       "CmdbModelCreate": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "initial_configuration": {
+            "$ref": "#/components/schemas/CmdbModelVariantCreate"
+          },
           "manufacturer_id": {
             "type": "string",
             "format": "uuid"
@@ -47902,6 +47977,11 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "initial_variant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Present only when create included initial_configuration; the Model and initial Variant are committed atomically."
+          },
           "data": {
             "$ref": "#/components/schemas/CmdbModel"
           }
@@ -47934,33 +48014,6 @@
           "items",
           "next_cursor",
           "has_more"
-        ]
-      },
-      "CmdbModelVariantCreate": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "form_factor": {
-            "type": "string",
-            "minLength": 1
-          },
-          "configuration_key": {
-            "type": "string",
-            "default": ""
-          },
-          "entity_scope": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product."
-          }
-        },
-        "required": [
-          "name",
-          "entity_scope"
         ]
       },
       "CmdbModelVariantResponse": {

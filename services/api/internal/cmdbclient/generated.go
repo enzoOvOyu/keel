@@ -1710,27 +1710,78 @@ func (e CmdbModelSpecificationGpuFormFactor) Valid() bool {
 
 // Defines values for CmdbModelType.
 const (
-	CmdbModelTypeBaseboard       CmdbModelType = "baseboard"
-	CmdbModelTypeGpu             CmdbModelType = "gpu"
-	CmdbModelTypeOther           CmdbModelType = "other"
-	CmdbModelTypePdu             CmdbModelType = "pdu"
-	CmdbModelTypeRack            CmdbModelType = "rack"
-	CmdbModelTypeRackScaleSystem CmdbModelType = "rack_scale_system"
-	CmdbModelTypeServer          CmdbModelType = "server"
-	CmdbModelTypeSwitch          CmdbModelType = "switch"
-	CmdbModelTypeUps             CmdbModelType = "ups"
+	CmdbModelTypeAdapter           CmdbModelType = "adapter"
+	CmdbModelTypeBaseboard         CmdbModelType = "baseboard"
+	CmdbModelTypeBoard             CmdbModelType = "board"
+	CmdbModelTypeCable             CmdbModelType = "cable"
+	CmdbModelTypeCpu               CmdbModelType = "cpu"
+	CmdbModelTypeDpu               CmdbModelType = "dpu"
+	CmdbModelTypeDrive             CmdbModelType = "drive"
+	CmdbModelTypeFan               CmdbModelType = "fan"
+	CmdbModelTypeGpu               CmdbModelType = "gpu"
+	CmdbModelTypeHca               CmdbModelType = "hca"
+	CmdbModelTypeMemory            CmdbModelType = "memory"
+	CmdbModelTypeNic               CmdbModelType = "nic"
+	CmdbModelTypeNvswitch          CmdbModelType = "nvswitch"
+	CmdbModelTypeOptic             CmdbModelType = "optic"
+	CmdbModelTypeOther             CmdbModelType = "other"
+	CmdbModelTypePatchPanel        CmdbModelType = "patch_panel"
+	CmdbModelTypePcieSwitch        CmdbModelType = "pcie_switch"
+	CmdbModelTypePdu               CmdbModelType = "pdu"
+	CmdbModelTypePowerShelf        CmdbModelType = "power_shelf"
+	CmdbModelTypePsu               CmdbModelType = "psu"
+	CmdbModelTypeRack              CmdbModelType = "rack"
+	CmdbModelTypeRackScaleSystem   CmdbModelType = "rack_scale_system"
+	CmdbModelTypeServer            CmdbModelType = "server"
+	CmdbModelTypeStorage           CmdbModelType = "storage"
+	CmdbModelTypeStorageController CmdbModelType = "storage_controller"
+	CmdbModelTypeSwitch            CmdbModelType = "switch"
+	CmdbModelTypeTrayModule        CmdbModelType = "tray_module"
+	CmdbModelTypeUps               CmdbModelType = "ups"
 )
 
 // Valid indicates whether the value is a known member of the CmdbModelType enum.
 func (e CmdbModelType) Valid() bool {
 	switch e {
+	case CmdbModelTypeAdapter:
+		return true
 	case CmdbModelTypeBaseboard:
+		return true
+	case CmdbModelTypeBoard:
+		return true
+	case CmdbModelTypeCable:
+		return true
+	case CmdbModelTypeCpu:
+		return true
+	case CmdbModelTypeDpu:
+		return true
+	case CmdbModelTypeDrive:
+		return true
+	case CmdbModelTypeFan:
 		return true
 	case CmdbModelTypeGpu:
 		return true
+	case CmdbModelTypeHca:
+		return true
+	case CmdbModelTypeMemory:
+		return true
+	case CmdbModelTypeNic:
+		return true
+	case CmdbModelTypeNvswitch:
+		return true
+	case CmdbModelTypeOptic:
+		return true
 	case CmdbModelTypeOther:
 		return true
+	case CmdbModelTypePatchPanel:
+		return true
+	case CmdbModelTypePcieSwitch:
+		return true
 	case CmdbModelTypePdu:
+		return true
+	case CmdbModelTypePowerShelf:
+		return true
+	case CmdbModelTypePsu:
 		return true
 	case CmdbModelTypeRack:
 		return true
@@ -1738,7 +1789,13 @@ func (e CmdbModelType) Valid() bool {
 		return true
 	case CmdbModelTypeServer:
 		return true
+	case CmdbModelTypeStorage:
+		return true
+	case CmdbModelTypeStorageController:
+		return true
 	case CmdbModelTypeSwitch:
+		return true
+	case CmdbModelTypeTrayModule:
 		return true
 	case CmdbModelTypeUps:
 		return true
@@ -4293,6 +4350,7 @@ type CmdbCatalogRevisionSummary struct {
 	SlotTemplates      int                             `json:"slot_templates"`
 	SourceCount        int                             `json:"source_count"`
 	SourceTitle        *string                         `json:"source_title"`
+	Specification      CmdbModelSpecification          `json:"specification"`
 	State              CmdbCatalogRevisionSummaryState `json:"state"`
 }
 
@@ -5474,10 +5532,11 @@ type CmdbModelBindingResponse struct {
 
 // CmdbModelCreate defines model for CmdbModelCreate.
 type CmdbModelCreate struct {
-	CatalogScope   CmdbModelCreateCatalogScope `json:"catalog_scope"`
-	Description    *string                     `json:"description,omitempty"`
-	ManufacturerId openapi_types.UUID          `json:"manufacturer_id"`
-	ModelName      string                      `json:"model_name"`
+	CatalogScope         CmdbModelCreateCatalogScope `json:"catalog_scope"`
+	Description          *string                     `json:"description,omitempty"`
+	InitialConfiguration *CmdbModelVariantCreate     `json:"initial_configuration,omitempty"`
+	ManufacturerId       openapi_types.UUID          `json:"manufacturer_id"`
+	ModelName            string                      `json:"model_name"`
 
 	// ModelType Stable engineering category inherited by every configuration and revision.
 	ModelType     CmdbModelType       `json:"model_type"`
@@ -5585,6 +5644,9 @@ type CmdbModelPreviewResponseFactState string
 // CmdbModelResponse defines model for CmdbModelResponse.
 type CmdbModelResponse struct {
 	Data CmdbModel `json:"data"`
+
+	// InitialVariantId Present only when create included initial_configuration; the Model and initial Variant are committed atomically.
+	InitialVariantId *openapi_types.UUID `json:"initial_variant_id,omitempty"`
 }
 
 // CmdbModelRevision defines model for CmdbModelRevision.
@@ -7659,12 +7721,14 @@ type CmdbRecordCableParams struct {
 
 // CmdbListCatalogParams defines parameters for CmdbListCatalog.
 type CmdbListCatalogParams struct {
-	Cursor       *Cursor                            `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit        *Limit                             `form:"limit,omitempty" json:"limit,omitempty"`
-	Q            *string                            `form:"q,omitempty" json:"q,omitempty"`
-	CatalogScope *CmdbListCatalogParamsCatalogScope `form:"catalog_scope,omitempty" json:"catalog_scope,omitempty"`
-	State        *CmdbListCatalogParamsState        `form:"state,omitempty" json:"state,omitempty"`
-	ModelId      *openapi_types.UUID                `form:"model_id,omitempty" json:"model_id,omitempty"`
+	ModelType      *CmdbModelType                     `form:"model_type,omitempty" json:"model_type,omitempty"`
+	ManufacturerId *openapi_types.UUID                `form:"manufacturer_id,omitempty" json:"manufacturer_id,omitempty"`
+	Cursor         *Cursor                            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *Limit                             `form:"limit,omitempty" json:"limit,omitempty"`
+	Q              *string                            `form:"q,omitempty" json:"q,omitempty"`
+	CatalogScope   *CmdbListCatalogParamsCatalogScope `form:"catalog_scope,omitempty" json:"catalog_scope,omitempty"`
+	State          *CmdbListCatalogParamsState        `form:"state,omitempty" json:"state,omitempty"`
+	ModelId        *openapi_types.UUID                `form:"model_id,omitempty" json:"model_id,omitempty"`
 }
 
 // CmdbListCatalogParamsCatalogScope defines parameters for CmdbListCatalog.
@@ -7894,6 +7958,7 @@ type CmdbCreateModelExtensionSchemaParams struct {
 
 // CmdbListModelsParams defines parameters for CmdbListModels.
 type CmdbListModelsParams struct {
+	ModelType       *CmdbModelType                    `form:"model_type,omitempty" json:"model_type,omitempty"`
 	Cursor          *Cursor                           `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit           *Limit                            `form:"limit,omitempty" json:"limit,omitempty"`
 	ManufacturerId  *openapi_types.UUID               `form:"manufacturer_id,omitempty" json:"manufacturer_id,omitempty"`
@@ -17479,6 +17544,30 @@ func NewCmdbListCatalogRequest(server string, params *CmdbListCatalogParams) (*h
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
+		if params.ModelType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "model_type", *params.ModelType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ManufacturerId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "manufacturer_id", *params.ManufacturerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Cursor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -19464,6 +19553,18 @@ func NewCmdbListModelsRequest(server string, params *CmdbListModelsParams) (*htt
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
+
+		if params.ModelType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "model_type", *params.ModelType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
 
 		if params.Cursor != nil {
 

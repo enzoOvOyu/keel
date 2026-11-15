@@ -1,6 +1,7 @@
 import officialConfigurations from "../../../../../keel-v2-master-spec/04-cmdb/catalog-seed/official-model-configurations.json";
 import {
   modelTypes,
+  infrastructureCategory,
   modelScope,
   modelTypeLabel,
   type ModelType,
@@ -60,17 +61,7 @@ function useCommandKey() {
   };
 }
 const identitySchema = z.object({
-  model_type: z.enum([
-    "server",
-    "switch",
-    "rack",
-    "gpu",
-    "baseboard",
-    "rack_scale_system",
-    "pdu",
-    "ups",
-    "other",
-  ]),
+  model_type: z.enum(modelTypes),
   name: z.string().trim().min(1),
   family: z.string(),
   manufacturer: z.string(),
@@ -484,7 +475,7 @@ export function CatalogRevisionForm({
   >(
     base?.specification.infrastructure || {
       schema_version: "cmdb.infrastructure.v1",
-      category: modelType,
+      category: infrastructureCategory(modelType),
     },
   );
   const [extensionSchema, setExtensionSchema] = useState(
@@ -961,7 +952,7 @@ export function CatalogRevisionForm({
             />
             <InfrastructureProfile
               value={infrastructure}
-              lockedCategory={modelType}
+              lockedCategory={infrastructureCategory(modelType)}
               onChange={setInfrastructure}
             />
             <section className="grid gap-4 sm:grid-cols-2">

@@ -1,0 +1,65 @@
+[
+  {
+    "model_id": "87e88cee-b4de-4bc9-85cc-13f3b5d65f6e",
+    "revision_id": "71ef9013-9a84-4b2d-a776-c50044667cac",
+    "manufacturer": "P4-Lab-69a81a10-53e5-42e1-9624-f4d7ba1aa999",
+    "state": "deprecated",
+    "engineering_content_unchanged": true
+  },
+  {
+    "model_id": "13dd55c7-ba26-4ff0-90e1-72c1d9338d7a",
+    "revision_id": "761dca3e-d1ed-47c2-8e73-e102a037adb4",
+    "manufacturer": "P4-Lab-c08401e1-d3d0-4977-ad5a-9d6d0e089a83",
+    "state": "deprecated",
+    "engineering_content_unchanged": true
+  },
+  {
+    "model_id": "53a5a64c-7353-4a8d-86ae-c3bac056b3b8",
+    "revision_id": "ae0d3fa9-ab97-4719-b5fa-a5d6008834b4",
+    "manufacturer": "P4-Lab-40e9e802-213b-4a1a-b4d2-2fa379a1350a",
+    "state": "deprecated",
+    "engineering_content_unchanged": true
+  },
+  {
+    "model_id": "ed8de5d2-ee39-4c1b-a327-283a924c5904",
+    "revision_id": "23fd79ef-3a3d-41f7-a270-a63bb0e80a17",
+    "manufacturer": "P4-Lab-3c6ed8ad-2910-452c-a2a3-14c1c7c0f3ab",
+    "state": "deprecated",
+    "engineering_content_unchanged": true
+  },
+  {
+    "model_id": "76bace22-cdbc-4104-8e0b-2116736b143b",
+    "revision_id": "3a9e14af-89e4-4b0e-b423-0098293382fc",
+    "manufacturer": "P4-Lab-cccf4cf5-dce6-4b7f-b848-9b0b1e8bcb00",
+    "state": "deprecated",
+    "engineering_content_unchanged": true
+  },
+  {
+    "model_id": "76bace22-cdbc-4104-8e0b-2116736b143b",
+    "revision_id": "82088152-5fb2-4055-b7e0-d506e2464b97",
+    "manufacturer": "P4-Lab-cccf4cf5-dce6-4b7f-b848-9b0b1e8bcb00",
+    "state": "deprecated",
+    "engineering_content_unchanged": true
+  },
+  {
+    "model_id": "540ddb92-94e0-41b0-8a26-40f405a3642c",
+    "revision_id": "ab68b741-1596-46d1-a2a3-09085a30b6e1",
+    "manufacturer": "P4-Lab-d1fd6762-803e-41c6-9451-bb55b949d0f1",
+    "state": "deprecated",
+    "engineering_content_unchanged": true
+  },
+  {
+    "model_id": "540ddb92-94e0-41b0-8a26-40f405a3642c",
+    "revision_id": "15eefeba-e6b2-493f-945d-4af9098faee0",
+    "manufacturer": "P4-Lab-d1fd6762-803e-41c6-9451-bb55b949d0f1",
+    "state": "deprecated",
+    "engineering_content_unchanged": true
+  },
+  {
+    "model_id": "540ddb92-94e0-41b0-8a26-40f405a3642c",
+    "revision_id": "6bc63d0b-e397-42fc-8c2e-ba82b0fa7696",
+    "manufacturer": "P4-Lab-d1fd6762-803e-41c6-9451-bb55b949d0f1",
+    "state": "deprecated",
+    "engineering_content_unchanged": true
+  }
+]

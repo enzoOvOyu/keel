@@ -8832,7 +8832,7 @@ export interface components {
          * @description Stable engineering category inherited by every configuration and revision.
          * @enum {string}
          */
-        CmdbModelType: "server" | "switch" | "rack" | "gpu" | "baseboard" | "rack_scale_system" | "pdu" | "ups" | "other";
+        CmdbModelType: "server" | "switch" | "rack" | "gpu" | "baseboard" | "rack_scale_system" | "pdu" | "ups" | "storage" | "cable" | "optic" | "adapter" | "power_shelf" | "patch_panel" | "cpu" | "memory" | "nic" | "hca" | "dpu" | "nvswitch" | "pcie_switch" | "drive" | "storage_controller" | "psu" | "fan" | "board" | "tray_module" | "other";
         CmdbModel: {
             /** Format: uuid */
             model_id: string;
@@ -8861,6 +8861,7 @@ export interface components {
             model_id: string;
         };
         CmdbCatalogRevisionSummary: {
+            specification: components["schemas"]["CmdbModelSpecification"];
             /** Format: uuid */
             model_revision_id: string;
             revision_label: string;
@@ -9653,7 +9654,16 @@ export interface components {
             next_cursor: string | null;
             has_more: boolean;
         };
+        CmdbModelVariantCreate: {
+            name: string;
+            form_factor?: string;
+            /** @default  */
+            configuration_key: string;
+            /** @description Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product. */
+            entity_scope: string;
+        };
         CmdbModelCreate: {
+            initial_configuration?: components["schemas"]["CmdbModelVariantCreate"];
             /** Format: uuid */
             manufacturer_id: string;
             product_family?: string;
@@ -9666,20 +9676,17 @@ export interface components {
             model_type: components["schemas"]["CmdbModelType"];
         };
         CmdbModelResponse: {
+            /**
+             * Format: uuid
+             * @description Present only when create included initial_configuration; the Model and initial Variant are committed atomically.
+             */
+            initial_variant_id?: string;
             data: components["schemas"]["CmdbModel"];
         };
         CmdbModelVariantListResponse: {
             items: components["schemas"]["CmdbModelVariant"][];
             next_cursor: string | null;
             has_more: boolean;
-        };
-        CmdbModelVariantCreate: {
-            name: string;
-            form_factor?: string;
-            /** @default  */
-            configuration_key: string;
-            /** @description Exact template applicability, e.g. gpu_component, baseboard, server_system, rack_scale; never infer server BOM from a GPU product. */
-            entity_scope: string;
         };
         CmdbModelVariantResponse: {
             data: components["schemas"]["CmdbModelVariant"];
@@ -16903,6 +16910,8 @@ export interface operations {
     cmdbListCatalog: {
         parameters: {
             query?: {
+                model_type?: components["schemas"]["CmdbModelType"];
+                manufacturer_id?: string;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
                 q?: string;
@@ -20728,6 +20737,7 @@ export interface operations {
     cmdbListModels: {
         parameters: {
             query?: {
+                model_type?: components["schemas"]["CmdbModelType"];
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
                 manufacturer_id?: string;

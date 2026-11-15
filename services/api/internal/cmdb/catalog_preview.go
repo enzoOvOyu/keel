@@ -110,7 +110,7 @@ func (s *Service) previewRevision(w http.ResponseWriter, r *http.Request) error 
 		if p := data.Specification.Infrastructure; p != nil && p.Category != "other" && string(p.Category) != asset.AssetType {
 			out.Issues = append(out.Issues, contract.CmdbModelPreviewIssue{Code: "MODEL_CATEGORY_MISMATCH", FieldPath: "specification.infrastructure.category", Message: "Model category does not match asset", Blocking: true})
 		}
-		if model.ModelType != "other" && string(model.ModelType) != asset.AssetType {
+		if !modelMatchesAsset(string(model.ModelType), asset.AssetType, valueOrEmpty(asset.DeviceSubtype)) {
 			out.Issues = append(out.Issues, contract.CmdbModelPreviewIssue{Code: "MODEL_CATEGORY_MISMATCH", FieldPath: "model_type", Message: "Model category does not match asset", Blocking: true})
 		}
 		out.AssetId = &assetID

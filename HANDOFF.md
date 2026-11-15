@@ -1,6 +1,13 @@
 # Keel 当前交接
 
 
+## 型号库后端与录入数据审查：API 1.2.0 基线 — 2026-11-15
+
+- 按用户纠正直接扩展既有`model_type`至28个Canonical设备/组件/线缆/光模块/转接器类型；**没有resource_type等重复分类字段**。原路径/operationId/ID/Revision/绑定保持；目录及型号查询新增同字段类型筛选，目录含精确版本的规格摘要。初始配置可与型号原子创建；草稿可先无来源保存，审核/发布证据要求保留。取消交换机CPU/DIMM一刀切禁止，并修正目录授权计数的OR括号。
+- 冻结依据和逐类型字段/消费者映射维护在原`04-cmdb/04-api/API-CONTRACTS.md`“Model Catalog API1.2.0”及原OpenAPI；迁移00058只扩展枚举并按明确scope/受控规格修正存量分类。种子输入同步分类，不能按旧other重放出重复型号。旧profile/extension中立类别不替代model_type；BlueField DPU不可因旧adapter描述被当QSA。
+- 冻结前已核查真实全局84配置、76条精确资料快照和发布字段来源。停用9条无来源历史P4-Lab合成Revision，事实不改；115条Revision工程内容及567条绑定保留。当前published审查未发现错误，未知几何/容量模板边界和光模块距离冲突明确记录。证据：`docs/qa/cmdb-catalog/`；只读工具`scripts/audit-model-catalog.py`。
+- 空库迁移、28类型真实HTTP创建/筛选/配置/草稿/发布证据/游标检查及受影响CMDB/Kickoff/HTTP包通过。生成客户端同步；前端仅先调整枚举兼容，信息展示、筛选与录入交互仍待本任务下一阶段，不宣称UI完成。其他模块需感知新model_type枚举，具体注意项见冻结章节。
+
 ## 官方模块与多长度光纤目录补齐 — 2026-11-15
 
 - 按用户清单完成官方逐料号审核，复用 `04-cmdb/07-model-catalog-governance.md` 与原型号 Revision 候选→审核→发布 API；当前环境发布 **31 个配置**：7个光模块（含独立LR-F）、1个QSA转接器、14档MFP7E30、7档Eaton LC-LC单模、2档FS多模UPC。完整判定、官方URL、精确ID、发布回读在 `04-cmdb/catalog-seed/official-interconnect-{review,configurations,publication}.json`；重放方式见review。
