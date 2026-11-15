@@ -1,0 +1,29 @@
+{
+  "pageerrors": [],
+  "cmdbWrites": [],
+  "checks": [
+    "Type-aware columns",
+    "Keyboard preview, no extra requests, Escape focus restore",
+    "Explicit current-page selection",
+    "Readable selected-row CSV export",
+    "Existing batch assignment/retirement menu",
+    "Server-side manufacturer/model filtering",
+    "URL refresh restoration",
+    "English display"
+  ],
+  "cableColumns": [
+    "",
+    "资产名称",
+    "型号 / 配置",
+    "来源规格",
+    "生命周期",
+    "事实状态",
+    "最近更新",
+    ""
+  ],
+  "exportRows": 50,
+  "scope": "Existing real CMDB APIs, read-only browser acceptance; no contract changes",
+  "frozenArtifactsUnchanged": true,
+  "build": "TypeScript/Vite passed",
+  "lint": "0 errors; existing TanStack incompatible-library warning retained"
+}

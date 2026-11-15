@@ -1,4 +1,6 @@
-import { ModelCatalog } from "./Catalog";
+import { AssetModelFilter, AssetQuickPreview } from "./AssetListControls";
+import { AssetTypeIcon } from "./AssetOverview";
+import { useCatalogScope } from "./catalog-api";
 import "./asset-workbench-i18n";
 import { AssetPicker } from "./RelationshipControls";
 import { AssetBatchEdit } from "./AssetBatchEdit";
@@ -8,10 +10,10 @@ import { Checkbox } from "@keel/ui/components/checkbox";
 import { GPUIdentitySearch } from "./Hardware";
 import "./catalog-i18n";
 import "./cable-i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import {
   useReactTable,
   getCoreRowModel,
@@ -21,7 +23,8 @@ import {
 import {
   Search,
   Plus,
-  Server,
+  MoreHorizontal,
+  X,
   ArrowUpRight,
   SlidersHorizontal,
   Inbox,
@@ -29,6 +32,12 @@ import {
 } from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
 import { PageHeader } from "@keel/ui/app-shell";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@keel/ui/components/dropdown-menu";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Badge } from "@keel/ui/components/badge";
@@ -60,9 +69,20 @@ import { useEngineering } from "../project/context";
 import { useSession } from "../auth/session";
 import { assetTypes, type Asset } from "./api";
 import { AssetForm } from "./AssetForm";
-import { AssetSummary } from "./Detail";
+
 export function Assets() {
-  const { t } = useTranslation();
+  const scope = useEngineering();
+  return (
+    <AssetList
+      key={`${scope.data?.project_id || ""}:${scope.data?.deployment_id || ""}`}
+    />
+  );
+}
+function AssetList() {
+  const { t, i18n } = useTranslation();
+  const w = (zh: string, en: string) =>
+    i18n.language.startsWith("zh") ? zh : en;
+  const catalogScope = useCatalogScope();
   const scope = useEngineering();
   const { session } = useSession();
   const navigate = useNavigate();
@@ -74,6 +94,7 @@ export function Assets() {
   const [batchRetire, setBatchRetire] = useState<Asset[]>();
   const [batchAssign, setBatchAssign] = useState<Asset[]>();
   const [preview, setPreview] = useState<Asset | null>(null);
+  const previewTrigger = useRef<HTMLElement | null>(null);
   const project = scope.data?.project_id;
   const selectionScope = [
     session?.tenant_id,
@@ -134,9 +155,10 @@ export function Assets() {
     ],
     enabled: !!project,
     retry: false,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/cmdb/assets", {
+          signal,
           params: {
             query: {
               project_id: project!,
@@ -157,12 +179,97 @@ export function Assets() {
         }),
       ),
   });
+  const manufacturers = useInfiniteQuery({
+    queryKey: ["cmdb", ...catalogScope, "catalog-manufacturers"],
+    enabled: !!project && (advanced || !!params.get("manufacturer_id")),
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) =>
+      unwrap(
+        await api.GET("/cmdb/manufacturers", {
+          signal,
+          params: { query: { limit: 100, cursor: pageParam } },
+        }),
+      ),
+    getNextPageParam: (page) => page.next_cursor || undefined,
+  });
+  const modelLabel = useQuery({
+    queryKey: [
+      "cmdb",
+      ...catalogScope,
+      "asset-filter-model",
+      params.get("model_id"),
+    ],
+    enabled: !!project && !!params.get("model_id"),
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/cmdb/models/{modelId}", {
+          signal,
+          params: { path: { modelId: params.get("model_id")! } },
+        }),
+      ).data.model_name,
+  });
+  const rackLabel = useQuery({
+    queryKey: [
+      "cmdb",
+      ...catalogScope,
+      "asset-filter-rack",
+      params.get("rack_id"),
+    ],
+    enabled: !!project && !!params.get("rack_id"),
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/cmdb/assets/{assetId}", {
+          signal,
+          params: { path: { assetId: params.get("rack_id")! } },
+        }),
+      ).data.display_name,
+  });
+  const vendorItems =
+    manufacturers.data?.pages.flatMap((page) => page.items) || [];
+  const filters = [
+    ["q", queryText],
+    ["asset_type", type ? t("cm." + type, { defaultValue: type }) : ""],
+    ["lifecycle_state", state ? t("cm." + state, { defaultValue: state }) : ""],
+    [
+      "fact_state",
+      params.get("fact_state")
+        ? t(
+            params.get("fact_state") === "observed"
+              ? "cm.observedFact"
+              : "cm." + params.get("fact_state"),
+          )
+        : "",
+    ],
+    [
+      "model_id",
+      params.get("model_id")
+        ? modelLabel.data || w("已选型号", "Selected model")
+        : "",
+    ],
+    [
+      "rack_id",
+      params.get("rack_id")
+        ? rackLabel.data || w("已选机柜", "Selected rack")
+        : "",
+    ],
+    [
+      "manufacturer_id",
+      params.get("manufacturer_id")
+        ? vendorItems.find(
+            (v) => v.manufacturer_id === params.get("manufacturer_id"),
+          )?.name || w("已选厂商", "Selected manufacturer")
+        : "",
+    ],
+  ].filter(([, label]) => !!label);
+  const visibleChosen = (query.data?.items || []).filter(
+    (a) => !!selected[a.asset_id],
+  ).length;
   const columns: ColumnDef<Asset>[] = [
     {
       id: "selection",
       header: ({ table }) => (
         <Checkbox
-          aria-label={t("bulk.selectAll")}
+          aria-label={w("选择本页资产", "Select assets on this page")}
           checked={
             table.getIsAllPageRowsSelected()
               ? true
@@ -199,9 +306,26 @@ export function Assets() {
           className="inline-flex items-center gap-3 font-medium hover:text-primary"
         >
           <span className="rounded-md border bg-muted/40 p-2 text-muted-foreground">
-            <Server className="size-4" />
+            <AssetTypeIcon type={row.original.asset_type} className="size-4" />
           </span>
-          <span className="max-w-64 truncate">{row.original.display_name}</span>
+          <span className="min-w-0">
+            <span
+              className="block max-w-64 truncate"
+              title={row.original.display_name}
+            >
+              {row.original.display_name}
+            </span>
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">
+              {t("cm." + row.original.asset_type, {
+                defaultValue: row.original.asset_type,
+              })}
+              {row.original.device_role &&
+                ` · ${row.original.device_role.replaceAll("_", " ")}`}
+              <span className="ml-2 font-mono">
+                {row.original.ci_id.slice(0, 8)}
+              </span>
+            </span>
+          </span>
         </Link>
       ),
     },
@@ -234,16 +358,23 @@ export function Assets() {
       cell: ({ row }) => (
         <div onClick={(e) => e.stopPropagation()}>
           {row.original.primary_serial ? (
-            <CopyValue value={row.original.primary_serial} />
+            <span className="inline-flex items-center gap-1">
+              <code className="text-xs">{row.original.primary_serial}</code>
+              <CopyValue value={row.original.primary_serial} />
+            </span>
+          ) : row.original.asset_type === "cable" ? (
+            "—"
           ) : (
             t("assetWork.unknown")
           )}
-          <div className="mt-1 text-xs text-muted-foreground">
-            {t(
-              "assetWork.identity_" +
-                (row.original.identity_status || "unknown"),
-            )}
-          </div>
+          {row.original.asset_type !== "cable" && (
+            <div className="mt-1 text-xs text-muted-foreground">
+              {t(
+                "assetWork.identity_" +
+                  (row.original.identity_status || "unknown"),
+              )}
+            </div>
+          )}
         </div>
       ),
     },
@@ -287,9 +418,29 @@ export function Assets() {
                   )}
                 </div>
               ))
-            : t("assetWork.unknown")}
+            : ["cable", "rack"].includes(row.original.asset_type)
+              ? "—"
+              : t("assetWork.unknown")}
         </div>
       ),
+    },
+    {
+      id: "sourceSpecs",
+      header: w("来源规格", "Source specifications"),
+      cell: ({ row }) => {
+        const source = row.original.source_details;
+        const fields = source?.engineering || {};
+        const values = [
+          fields["cable.type"],
+          fields["cable.length"]
+            ? fields["cable.length"] +
+              (source?.units?.["cable.length"]
+                ? " " + source.units["cable.length"]
+                : "")
+            : "",
+        ].filter(Boolean);
+        return <span className="text-sm">{values.join(" · ") || "—"}</span>;
+      },
     },
     {
       accessorKey: "lifecycle_state",
@@ -329,6 +480,7 @@ export function Assets() {
           aria-label={t("cm.preview")}
           onClick={(e) => {
             e.stopPropagation();
+            previewTrigger.current = e.currentTarget;
             setPreview(row.original);
           }}
         >
@@ -342,6 +494,19 @@ export function Assets() {
     columns,
     getRowId: (row) => row.asset_id,
     state: {
+      columnVisibility: {
+        asset_type: false,
+        components: [
+          "server",
+          "compute_tray",
+          "rack_scale_system",
+          "switch",
+          "storage_appliance",
+        ].includes(type),
+        serial: type !== "cable",
+        location: type !== "cable" && type !== "rack",
+        sourceSpecs: type === "cable",
+      },
       rowSelection: Object.fromEntries(
         Object.keys(selected).map((id) => [id, true]),
       ),
@@ -373,27 +538,37 @@ export function Assets() {
   });
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap justify-end gap-2">
-        <GPUIdentitySearch />
-        <Button variant="ghost" asChild>
-          <Link to="/cmdb/models">
-            {t("catalog.title")}
-            <ArrowUpRight />
-          </Link>
-        </Button>
-      </div>
       <PageHeader
         title={t("cm.assets")}
         description={t("cm.subtitle")}
         action={
-          <Button
-            disabled={!project || !permitted}
-            title={!permitted ? t("cm.createDenied") : undefined}
-            onClick={() => setCreate(true)}
-          >
-            <Plus />
-            {t("cm.create")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <GPUIdentitySearch />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={w("资产工具", "Asset tools")}
+                >
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link to="/cmdb/models">{t("catalog.title")}</Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button
+              disabled={!project || !permitted}
+              title={!permitted ? t("cm.createDenied") : undefined}
+              onClick={() => setCreate(true)}
+            >
+              <Plus />
+              {t("cm.create")}
+            </Button>
+          </div>
         }
       />
       {!project ? (
@@ -416,7 +591,10 @@ export function Assets() {
               <Input
                 className="pl-9"
                 aria-label={t("cm.search")}
-                placeholder={t("cm.search")}
+                placeholder={w(
+                  "搜索名称、CI ID、SN、MAC 或型号",
+                  "Search name, CI ID, serial, MAC or model",
+                )}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -459,20 +637,73 @@ export function Assets() {
               state ||
               params.get("rack_id") ||
               params.get("fact_state") ||
-              params.get("model_id")) && (
+              params.get("model_id") ||
+              params.get("manufacturer_id")) && (
               <Button
                 variant="ghost"
                 onClick={() => {
                   setSearch("");
-                  setParams({});
+                  setParams((p) => {
+                    const next = new URLSearchParams(p);
+                    [
+                      "q",
+                      "asset_type",
+                      "lifecycle_state",
+                      "fact_state",
+                      "model_id",
+                      "manufacturer_id",
+                      "rack_id",
+                      "cursor",
+                    ].forEach((key) => next.delete(key));
+                    return next;
+                  });
                 }}
               >
                 {t("cm.clear")}
               </Button>
             )}
           </div>
+          {filters.length > 0 && (
+            <div
+              className="flex flex-wrap gap-2"
+              aria-label={w("已应用筛选", "Applied filters")}
+            >
+              {filters.map(([key, label]) => (
+                <Button
+                  key={key}
+                  variant="secondary"
+                  size="sm"
+                  className="h-7 gap-2 text-xs"
+                  aria-label={w(
+                    `移除筛选：${label}`,
+                    `Remove filter: ${label}`,
+                  )}
+                  onClick={() => {
+                    if (key === "q") setSearch("");
+                    update(key, "");
+                  }}
+                >
+                  {
+                    (
+                      {
+                        q: w("搜索", "Search"),
+                        asset_type: w("类型", "Type"),
+                        lifecycle_state: w("生命周期", "Lifecycle"),
+                        fact_state: w("事实", "Fact"),
+                        model_id: w("型号", "Model"),
+                        rack_id: w("机柜", "Rack"),
+                        manufacturer_id: w("厂商", "Manufacturer"),
+                      } as Record<string, string>
+                    )[key]
+                  }
+                  : {label}
+                  <X className="size-3" />
+                </Button>
+              ))}
+            </div>
+          )}
           <Sheet open={filterModel} onOpenChange={setFilterModel}>
-            <SheetContent className="w-full overflow-y-auto sm:max-w-5xl">
+            <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
               <SheetHeader>
                 <SheetTitle>{t("assetWork.modelFilter")}</SheetTitle>
                 <SheetDescription>
@@ -480,7 +711,9 @@ export function Assets() {
                 </SheetDescription>
               </SheetHeader>
               <div className="p-4">
-                <ModelCatalog
+                <AssetModelFilter
+                  assetType={type}
+                  manufacturer={params.get("manufacturer_id") || undefined}
                   onSelect={(m) => {
                     update("model_id", m.model_id);
                     setFilterModel(false);
@@ -513,6 +746,55 @@ export function Assets() {
                     </Button>
                   )}
                 </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm">{w("厂商", "Manufacturer")}</label>
+                <Select
+                  value={params.get("manufacturer_id") || "all"}
+                  onValueChange={(v) =>
+                    update("manufacturer_id", v === "all" ? "" : v)
+                  }
+                >
+                  <SelectTrigger aria-label={w("厂商", "Manufacturer")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">
+                      {w("全部厂商", "All manufacturers")}
+                    </SelectItem>
+                    {params.get("manufacturer_id") &&
+                      !vendorItems.some(
+                        (v) =>
+                          v.manufacturer_id === params.get("manufacturer_id"),
+                      ) && (
+                        <SelectItem value={params.get("manufacturer_id")!}>
+                          {w("已选厂商", "Selected manufacturer")}
+                        </SelectItem>
+                      )}
+                    {vendorItems.map((v) => (
+                      <SelectItem
+                        value={v.manufacturer_id}
+                        key={v.manufacturer_id}
+                      >
+                        {v.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <ErrorNotice
+                  error={manufacturers.error}
+                  retry={() => void manufacturers.refetch()}
+                />
+                {manufacturers.hasNextPage && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={manufacturers.isFetchingNextPage}
+                    onClick={() => void manufacturers.fetchNextPage()}
+                  >
+                    {w("加载更多厂商", "Load more manufacturers")}
+                  </Button>
+                )}
               </div>
               <div className="space-y-2">
                 <label className="text-sm">{t("cm.lifecycle")}</label>
@@ -584,6 +866,12 @@ export function Assets() {
             <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-surface p-3">
               <span className="mr-auto text-sm font-medium">
                 {t("bulk.selected", { count: chosen.length })}
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                  {w(
+                    `本页 ${visibleChosen} 项，其余 ${chosen.length - visibleChosen} 项来自其他页或筛选范围`,
+                    `${visibleChosen} on this page; ${chosen.length - visibleChosen} from other pages or filters`,
+                  )}
+                </span>
               </span>
               <Button
                 size="sm"
@@ -615,28 +903,34 @@ export function Assets() {
               >
                 {t("assetWork.batchEdit")}
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={
-                  !scope.data?.permissions.includes("cmdb.assets.update") ||
-                  chosen.length > 200
-                }
-                onClick={() => setBatchAssign(chosen)}
-              >
-                {t("retirement.assignTitle")}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={
-                  !scope.data?.permissions.includes("cmdb.assets.retire") ||
-                  chosen.length > 200
-                }
-                onClick={() => setBatchRetire(chosen)}
-              >
-                {t("retirement.batchTitle")}
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline">
+                    {w("更多操作", "More actions")}
+                    <MoreHorizontal className="size-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    disabled={
+                      !scope.data?.permissions.includes("cmdb.assets.update") ||
+                      chosen.length > 200
+                    }
+                    onSelect={() => setBatchAssign(chosen)}
+                  >
+                    {t("retirement.assignTitle")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={
+                      !scope.data?.permissions.includes("cmdb.assets.retire") ||
+                      chosen.length > 200
+                    }
+                    onSelect={() => setBatchRetire(chosen)}
+                  >
+                    {t("retirement.batchTitle")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button
                 size="sm"
                 variant="outline"
@@ -647,8 +941,13 @@ export function Assets() {
                     "asset_type",
                     "fact_state",
                     "lifecycle_state",
+                    "model_name",
+                    "variant_name",
+                    "primary_serial",
+                    "device_role",
                     "model_revision_id",
                     "revision",
+                    "location",
                   ] as const;
                   const escape = (v: unknown) => {
                     let value = String(v ?? "");
@@ -660,7 +959,20 @@ export function Assets() {
                     [
                       fields.join(","),
                       ...chosen.map((a) =>
-                        fields.map((k) => escape(a[k])).join(","),
+                        fields
+                          .map((k) =>
+                            escape(
+                              k === "location"
+                                ? a.locations
+                                    ?.map(
+                                      (p) =>
+                                        `${p.rack_name} / U${p.u_start} / ${p.fact_state}`,
+                                    )
+                                    .join("; ")
+                                : a[k],
+                            ),
+                          )
+                          .join(","),
                       ),
                     ].join("\r\n");
                   const url = URL.createObjectURL(
@@ -701,7 +1013,12 @@ export function Assets() {
                       {g.headers.map((h) => (
                         <TableHead
                           key={h.id}
-                          className="h-11 whitespace-nowrap bg-muted/40 text-xs first:sticky first:left-0 first:z-10 first:bg-surface [&:nth-child(2)]:sticky [&:nth-child(2)]:left-10 [&:nth-child(2)]:z-10 [&:nth-child(2)]:bg-surface"
+                          style={
+                            h.column.id === "selection"
+                              ? { width: 40, minWidth: 40, maxWidth: 40 }
+                              : undefined
+                          }
+                          className="h-11 whitespace-nowrap bg-muted/40 text-xs first:sticky first:left-0 first:z-10 first:bg-surface group-hover:first:bg-muted group-data-[state=selected]:first:bg-muted [&:nth-child(2)]:sticky [&:nth-child(2)]:left-10 [&:nth-child(2)]:z-10 [&:nth-child(2)]:bg-surface group-hover:[&:nth-child(2)]:bg-muted group-data-[state=selected]:[&:nth-child(2)]:bg-muted"
                         >
                           {flexRender(
                             h.column.columnDef.header,
@@ -716,13 +1033,37 @@ export function Assets() {
                   {table.getRowModel().rows.map((row) => (
                     <TableRow
                       key={row.original.ci_id}
-                      onClick={() => setPreview(row.original)}
-                      className="cursor-pointer"
+                      onClick={(e) => {
+                        previewTrigger.current = e.currentTarget;
+                        setPreview(row.original);
+                      }}
+                      tabIndex={0}
+                      aria-label={w(
+                        `预览资产：${row.original.display_name}`,
+                        `Preview asset: ${row.original.display_name}`,
+                      )}
+                      data-state={row.getIsSelected() ? "selected" : undefined}
+                      onKeyDown={(e) => {
+                        if (
+                          e.target === e.currentTarget &&
+                          (e.key === "Enter" || e.key === " ")
+                        ) {
+                          e.preventDefault();
+                          previewTrigger.current = e.currentTarget;
+                          setPreview(row.original);
+                        }
+                      }}
+                      className="group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
                           key={cell.id}
-                          className="whitespace-nowrap py-2.5 text-[13px] first:sticky first:left-0 first:z-10 first:bg-surface [&:nth-child(2)]:sticky [&:nth-child(2)]:left-10 [&:nth-child(2)]:z-10 [&:nth-child(2)]:bg-surface"
+                          style={
+                            cell.column.id === "selection"
+                              ? { width: 40, minWidth: 40, maxWidth: 40 }
+                              : undefined
+                          }
+                          className="whitespace-nowrap py-2.5 text-[13px] first:sticky first:left-0 first:z-10 first:bg-surface group-hover:first:bg-muted group-data-[state=selected]:first:bg-muted [&:nth-child(2)]:sticky [&:nth-child(2)]:left-10 [&:nth-child(2)]:z-10 [&:nth-child(2)]:bg-surface group-hover:[&:nth-child(2)]:bg-muted group-data-[state=selected]:[&:nth-child(2)]:bg-muted"
                         >
                           {flexRender(
                             cell.column.columnDef.cell,
@@ -739,11 +1080,30 @@ export function Assets() {
             <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed bg-surface p-8 text-center">
               <Inbox className="mb-4 size-7 text-muted-foreground" />
               <h2 className="font-semibold">
-                {t(queryText || type || state ? "cm.noResults" : "cm.empty")}
+                {t(filters.length ? "cm.noResults" : "cm.empty")}
               </h2>
               <p className="mt-2 max-w-lg text-sm leading-6 text-muted-foreground">
-                {t("cm.emptyHelp")}
+                {filters.length
+                  ? w(
+                      "调整或清除筛选，查看当前项目中的其他资产。",
+                      "Adjust or clear filters to view other project assets.",
+                    )
+                  : t("cm.emptyHelp")}
               </p>
+              <div className="mt-4 flex gap-2">
+                <Button
+                  variant="outline"
+                  disabled={!permitted}
+                  onClick={() => setCreate(true)}
+                >
+                  {t("cm.create")}
+                </Button>
+                <Button asChild variant="ghost">
+                  <Link to="/kickoff">
+                    {w("从工程开局导入", "Open Kickoff")}
+                  </Link>
+                </Button>
+              </div>
             </div>
           ) : null}
           {query.data && (
@@ -833,14 +1193,20 @@ export function Assets() {
           if (!v) setPreview(null);
         }}
       >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        <SheetContent
+          className="w-full overflow-y-auto sm:max-w-lg"
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            previewTrigger.current?.focus();
+          }}
+        >
           <SheetHeader>
             <SheetTitle>{preview?.display_name}</SheetTitle>
             <SheetDescription>{t("cm.preview")}</SheetDescription>
           </SheetHeader>
           {preview && (
             <div className="space-y-6 p-6">
-              <AssetSummary asset={preview} />
+              <AssetQuickPreview asset={preview} />
               <Button asChild variant="outline">
                 <Link
                   to={
