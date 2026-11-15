@@ -1,0 +1,277 @@
+{
+  "reviewed_at": "2026-11-15",
+  "scope": "Official interconnect catalog enrichment; no planning algorithm, frozen Topology or asset binding change",
+  "authority": "04-cmdb/07-model-catalog-governance.md §§2–3; existing CMDB model revision API",
+  "family_name_rule": "MMS4 / MAM / MFM are product-family prefixes, not exact interchangeable products; only listed exact OPNs are matched.",
+  "reviews": [
+    {
+      "input": "MMS4X00-NM-T",
+      "judgement": "VALID_EXACT_SKU",
+      "notes": "Ethernet OSFP finned-top, aggregate800G=2x400G DR4, 2xMPO12 APC, SM1310nm500m. Not a single native800G optical port; compatibility depends on exact cage/cooling/firmware.",
+      "catalog_configurations": [
+        {
+          "key": "mms4x00-nm-t",
+          "model_name": "MMS4X00-NM-T",
+          "model_revision_id": "b4ff6df4-91b4-4acd-bc70-affc44888177"
+        }
+      ],
+      "official_sources": [
+        "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "https://networking-docs.nvidia.com/mms4x00nmt800g/ordering-information"
+      ]
+    },
+    {
+      "input": "MMS4X00-NM-FLT",
+      "judgement": "VALID_EXACT_SKU",
+      "notes": "Flat-top 2x400G DR4, IB/Ethernet dual-protocol family, exact980-9I301-00NM00. Corrects old catalog IB-only protocol claim; no finned-top power copied.",
+      "catalog_configurations": [
+        {
+          "key": "mms4x00-nm-flt",
+          "model_name": "MMS4X00-NM-FLT",
+          "model_revision_id": "7884d9e4-b7bb-4c19-9505-e84bd73c8da0"
+        }
+      ],
+      "official_sources": [
+        "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "https://networking-docs.nvidia.com/mms4x00nm800g500m/ordering-information"
+      ]
+    },
+    {
+      "input": "MMS1X00-NS400",
+      "judgement": "VALID_WITH_OFFICIAL_SOURCE_CONFLICT",
+      "notes": "QSFP112400G DR4 SM MPO12 APC. Specifications state500m but same-OPN ordering says100m; retain both sources and BlueField-3 qualified context, no universal reach inferred.",
+      "catalog_configurations": [
+        {
+          "key": "mms1x00-ns400",
+          "model_name": "MMS1X00-NS400",
+          "model_revision_id": "257a038b-6f23-4088-8700-ffba2b612600"
+        }
+      ],
+      "official_sources": [
+        "https://networking-docs.nvidia.com/mms1x00ns400",
+        "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information"
+      ]
+    },
+    {
+      "input": "MMS1V00-WM",
+      "judgement": "VALID_EXACT_SKU",
+      "notes": "400GbE QSFP-DD DR4 SM MPO12 APC1310nm500m; not QSFP112. Exact MPN sourced from ConnectX-7 validated table.",
+      "catalog_configurations": [
+        {
+          "key": "mms1v00-wm",
+          "model_name": "MMS1V00-WM",
+          "model_revision_id": "24c5d801-364e-4d0e-be63-92ff519c0868"
+        }
+      ],
+      "official_sources": [
+        "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "https://networking-docs.nvidia.com/connectx7fwrn/28471088lts/validated-and-supported-cables-and-switches"
+      ]
+    },
+    {
+      "input": "MMA1B00-C100D",
+      "judgement": "VALID_EXACT_SKU",
+      "notes": "100GbE QSFP28 SR4 MM850nm MPO/UPC; OM4 up to100m, OM3 up to70m at100G. Retiming also supports40GbE; does not use SM APC cable.",
+      "catalog_configurations": [
+        {
+          "key": "mma1b00-c100d",
+          "model_name": "MMA1B00-C100D",
+          "model_revision_id": "bcd2a670-df84-40c6-8143-14ad5b8824a7"
+        }
+      ],
+      "official_sources": [
+        "https://networking-docs.nvidia.com/mma1b00c100dspec"
+      ]
+    },
+    {
+      "input": "MAM1Q00A-QSA",
+      "judgement": "VALID_ADAPTER_NOT_OPTIC",
+      "notes": "QSFP+ to SFP+/SFP lane1 adapter for10GbE/1GbE. No optical transmitter, reach or cable length; not QSA28 and no 25G assertion.",
+      "catalog_configurations": [
+        {
+          "key": "mam1q00a-qsa",
+          "model_name": "MAM1Q00A-QSA",
+          "model_revision_id": "407dee95-9570-4b0d-9452-cde8dd435313"
+        }
+      ],
+      "official_sources": [
+        "https://networking-docs.nvidia.com/mam1q00aqsadnmx",
+        "https://networking-docs.nvidia.com/mam1q00aqsadnmx/ordering-information"
+      ]
+    },
+    {
+      "input": "MFM1T02A-LR",
+      "judgement": "VALID_DISTINCT_SUFFIXES",
+      "notes": "Bare-LR exact10GBASE-LR SFP+ retained; official exact-LR optical connector/wavelength/reach remain unknown. Separate-LR-F explicitly lists LC-LC1310nm10km. Do not merge suffixes or replace project bindings.",
+      "catalog_configurations": [
+        {
+          "key": "mfm1t02a-lr",
+          "model_name": "MFM1T02A-LR",
+          "model_revision_id": "73540e0c-a272-4855-b642-b319de93cfac"
+        },
+        {
+          "key": "mfm1t02a-lr-f",
+          "model_name": "MFM1T02A-LR-F",
+          "model_revision_id": "21137252-07f6-46a5-8515-9b9a19ade398"
+        }
+      ],
+      "official_sources": [
+        "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ]
+    },
+    {
+      "input": "MFP7E30",
+      "judgement": "VALID_FAMILY_REQUIRES_LENGTH_SKU",
+      "notes": "Passive single-mode MPO12/APC female/female, TypeB,12fibers/8active. Official listed lengths1,2,3,5,7,10,15,20,30,50,60,70,100,150m;1/2/60/70m from switch-recommended table,150m from cable ordering only. No25m SKU invented. Switch-recommended table stops100m;150m is not asserted as switch recommendation.",
+      "catalog_configurations": [
+        {
+          "key": "mfp7e30-n001",
+          "model_name": "MFP7E30-N001",
+          "model_revision_id": "e99e3424-c1ac-4d21-a83d-67af39a015c9"
+        },
+        {
+          "key": "mfp7e30-n002",
+          "model_name": "MFP7E30-N002",
+          "model_revision_id": "5026c475-c9a8-491b-bda5-67cc12a902af"
+        },
+        {
+          "key": "mfp7e30-n003",
+          "model_name": "MFP7E30-N003",
+          "model_revision_id": "8a891afa-452b-4e14-901f-16eb1309492d"
+        },
+        {
+          "key": "mfp7e30-n005",
+          "model_name": "MFP7E30-N005",
+          "model_revision_id": "af7afb99-6bcc-4e8c-b2e8-da570f14e35c"
+        },
+        {
+          "key": "mfp7e30-n007",
+          "model_name": "MFP7E30-N007",
+          "model_revision_id": "69c5907e-d451-43d1-bd50-a3dccbce8847"
+        },
+        {
+          "key": "mfp7e30-n010",
+          "model_name": "MFP7E30-N010",
+          "model_revision_id": "39cedaa8-32e2-4258-b707-7c2d67d9e000"
+        },
+        {
+          "key": "mfp7e30-n015",
+          "model_name": "MFP7E30-N015",
+          "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+        },
+        {
+          "key": "mfp7e30-n020",
+          "model_name": "MFP7E30-N020",
+          "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+        },
+        {
+          "key": "mfp7e30-n030",
+          "model_name": "MFP7E30-N030",
+          "model_revision_id": "71d8f16c-efa5-4491-a2da-530d51cac580"
+        },
+        {
+          "key": "mfp7e30-n050",
+          "model_name": "MFP7E30-N050",
+          "model_revision_id": "fbc5f719-56b8-4d2c-bd2d-768abbf6c490"
+        },
+        {
+          "key": "mfp7e30-n060",
+          "model_name": "MFP7E30-N060",
+          "model_revision_id": "ce9e40c9-888d-4ad3-a55a-2bae6104e799"
+        },
+        {
+          "key": "mfp7e30-n070",
+          "model_name": "MFP7E30-N070",
+          "model_revision_id": "ca8908f7-02d9-49ed-9356-7b57a539225d"
+        },
+        {
+          "key": "mfp7e30-n100",
+          "model_name": "MFP7E30-N100",
+          "model_revision_id": "b51f511a-272f-4797-8d2b-12b52af286b5"
+        },
+        {
+          "key": "mfp7e30-n150",
+          "model_name": "MFP7E30-N150",
+          "model_revision_id": "3aab8b58-e231-4294-9e5d-3d7a5f865df9"
+        }
+      ],
+      "official_sources": [
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/ordering-information",
+        "https://networking-docs.nvidia.com/mms4x00nmt800g/recommended-nvidia-supplied-crossover-fiber-cables-part-numbers"
+      ]
+    },
+    {
+      "input": "MPO12 MM UPC",
+      "judgement": "VALID_SPECIFICATION_NOT_NVIDIA_SKU",
+      "notes": "Generic description omits OM grade, polarity, pin gender and length. Add explicit FS68017(1m),68023(5m),OM4 MTP12UPC female/female TypeB. FS official reference products, not NVIDIA-qualified combinations. Eaton N845 was examined but specifies PC, so not relabelled as UPC.",
+      "catalog_configurations": [
+        {
+          "key": "fs-68017",
+          "model_name": "FS 68017",
+          "model_revision_id": "f29b66c8-d650-4546-b200-1a796265e64e"
+        },
+        {
+          "key": "fs-68023",
+          "model_name": "FS 68023",
+          "model_revision_id": "04d4db86-6d87-4e68-bdce-2b48ddcb3e11"
+        }
+      ],
+      "official_sources": [
+        "https://resource.fs.com/mall/resource/mtp-mpo-jumpers-datasheet.pdf",
+        "https://resource.fs.com/mall/resource/fhd-mtp-splice-cassette-datasheet.pdf"
+      ]
+    },
+    {
+      "input": "LC-LC SM",
+      "judgement": "VALID_SPECIFICATION_NOT_NVIDIA_SKU",
+      "notes": "Add Eaton N370 exact LC/LC UPC duplex OS2 9/125 at1,2,3,5,10,15,20m. Generic input alone does not identify polish, duplex or manufacturer. Cable product verification is not a claim of NVIDIA system qualification.",
+      "catalog_configurations": [
+        {
+          "key": "eaton-n370-01m",
+          "model_name": "N370-01M",
+          "model_revision_id": "c2ba71e4-e96e-46aa-b137-87b5cfb5b512"
+        },
+        {
+          "key": "eaton-n370-02m",
+          "model_name": "N370-02M",
+          "model_revision_id": "8618f162-f78c-4f83-89d3-e846c92fb943"
+        },
+        {
+          "key": "eaton-n370-03m",
+          "model_name": "N370-03M",
+          "model_revision_id": "51febba1-2114-4d5b-a052-27c310bbe785"
+        },
+        {
+          "key": "eaton-n370-05m",
+          "model_name": "N370-05M",
+          "model_revision_id": "9ba3881a-ff4e-476e-9cbf-26da618b0944"
+        },
+        {
+          "key": "eaton-n370-10m",
+          "model_name": "N370-10M",
+          "model_revision_id": "5e75ecb5-b5d4-4fe1-8143-547accee78ed"
+        },
+        {
+          "key": "eaton-n370-15m",
+          "model_name": "N370-15M",
+          "model_revision_id": "566a0507-7f4b-4bc9-8808-bdc906d74743"
+        },
+        {
+          "key": "eaton-n370-20m",
+          "model_name": "N370-20M",
+          "model_revision_id": "af561c4a-f90e-4f31-9129-4f2d3731446c"
+        }
+      ],
+      "official_sources": [
+        "https://www.eaton.com/content/dam/eaton/markets/data-center/documents/eaton-it-infrastructure-solutions-catalogue.pdf"
+      ]
+    }
+  ],
+  "publication_file": "official-interconnect-publication.json",
+  "extension_schema": "Existing Keel reviewed model planning facts 1.0.0 reused unchanged",
+  "manufacturer_seed": "FS registry only; existing manufacturer API supports GET only. Idempotent official-interconnect-manufacturer.sql; no database structure change.",
+  "replay": "Apply manufacturer reference seed, then use publish-implementation-models.py with --configurations official-interconnect-configurations.json --extensions planning-model-extensions.json --publication official-interconnect-publication.json --session-file <mode0600-session.json> --project-id <authorized-project> --execute"
+}

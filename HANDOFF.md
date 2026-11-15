@@ -1,5 +1,14 @@
 # Keel 当前交接
 
+
+## 官方模块与多长度光纤目录补齐 — 2026-11-15
+
+- 按用户清单完成官方逐料号审核，复用 `04-cmdb/07-model-catalog-governance.md` 与原型号 Revision 候选→审核→发布 API；当前环境发布 **31 个配置**：7个光模块（含独立LR-F）、1个QSA转接器、14档MFP7E30、7档Eaton LC-LC单模、2档FS多模UPC。完整判定、官方URL、精确ID、发布回读在 `04-cmdb/catalog-seed/official-interconnect-{review,configurations,publication}.json`；重放方式见review。
+- 关键区别：MMS4X00-NM-T/FLT是800G聚合的2×400G DR4，不能当单口原生800G；FLT官方家族支持IB/Ethernet，修正旧IB-only值。MMS1X00-NS400官方规格500m/订货100m仍冲突，保存双证据与已验证平台上下文，不填无条件reach。QSA是QSFP+→SFP+/SFP转接器；LR与LR-F分开；MPO12 MM UPC、LC-LC SM是通用规格，不自动当NVIDIA SKU或已验证系统组合。
+- MFP长度：1/2/3/5/7/10/15/20/30/50/60/70/100/150m；150m出自光纤产品订货表，交换机推荐表仅至100m，不能混称全部为交换机推荐。LC-LC UPC双工OS2：1/2/3/5/10/15/20m；FS OM4 MTP12 UPC母头TypeB：1/5m。无源光纤不虚填固定协议速率，UPC/APC、多模/单模不得混配。
+- 扩展Schema复用现有planning-facts1.0.0，无新API/迁移/前端/Skill/规划算法修改。厂商只读API不提供创建，FS登记用幂等reference seed `official-interconnect-manufacturer.sql`，所有型号配置及审核发布走正式CMDB API。
+- 验证：31/31发布内容、已批准证据、展开preview和正式Catalog projection可见性通过；原84条Revision及567条绑定逐记录摘要未变化，新增绑定0。只做本次目录发布的必要回读，未重跑识别或全流程测试。现有项目不会被静默升级到新Revision；官网兼容列表有设备/固件范围，未声称所有型号适用所有GPU系统。
+
 ## 交互式开局：生成缺项、空间驱动线缆与真实入库闭环 — 2026-11-15
 
 **当前开发入口以本节及原任务书v1.6.3 §0.10为准。用户已授权恢复§0.7端接整改；本轮代码缺口已修复并完成独立QA的生成→采用→入库→固定Revision Topology消费。目录/冻结契约缺项仍明确保留，不声称现场可施工、万级生产SLO或完整NVL72内部域完成。** 冻结Topology视觉、API1.5.0与CMDB核心模型不变；资料导入Skill机制/已有业务不重写。
