@@ -197,7 +197,7 @@ export function PlanningInputs({
   const tr = (key: string) => t("interactive." + key);
   const [history, setHistory] = useState<PlanningInput[]>([]);
   const [edit, setEdit] = useState<{
-    kind: "rack" | "group";
+    kind: "rack" | "group" | "constraints";
     index: number;
   } | null>(null);
   const [catalog, setCatalog] = useState(false);
@@ -209,7 +209,7 @@ export function PlanningInputs({
   const reuseTriggerRef = useRef<HTMLButtonElement>(null);
   const editorTriggerRef = useRef<HTMLElement | null>(null);
   const openEditor = (
-    kind: "rack" | "group",
+    kind: "rack" | "group" | "constraints",
     index: number,
     trigger?: HTMLElement,
   ) => {
@@ -1084,7 +1084,7 @@ export function PlanningInputs({
         <NetworkPlanningInputs
           value={value}
           change={change}
-          editGroup={(index) => openEditor("group", index)}
+          editGroup={(index) => openEditor("constraints", index)}
         />
         <Sheet
           open={!!edit}
@@ -1101,54 +1101,67 @@ export function PlanningInputs({
           >
             <SheetHeader>
               <SheetTitle>
-                {edit?.kind === "rack" ? tr("details") : tr("model")}
+                {edit?.kind === "rack"
+                  ? tr("details")
+                  : edit?.kind === "constraints"
+                    ? w("已知落位限制", "Known placement constraints")
+                    : tr("model")}
               </SheetTitle>
               <SheetDescription>
                 {edit?.kind === "rack"
                   ? tr("fullDepthNotice")
-                  : w(
-                      "选择型号库中的已发布配置，按需补充设备来源和落位限制。",
-                      "Choose a published catalog configuration; add equipment source and placement constraints if known.",
-                    )}
+                  : edit?.kind === "constraints"
+                    ? w(
+                        "仅填写客户已经确定的限制；留空由规划生成安排落位。",
+                        "Enter only confirmed customer constraints; leave blank for automatic placement.",
+                      )
+                    : w(
+                        "从型号库选择型号及已发布配置版本。",
+                        "Choose a catalog model and published configuration revision.",
+                      )}
               </SheetDescription>
             </SheetHeader>
             {edit && (
               <div className="space-y-5 p-5">
-                <ModelConfigurationPicker
-                  key={edit.kind + edit.index}
-                  modelType={
-                    edit.kind === "rack"
-                      ? "rack"
-                      : value.device_groups[edit.index].asset_type
-                  }
-                  initialSearch={
-                    edit.kind === "group" &&
-                    !value.device_groups[edit.index].model_revision_id
-                      ? value.device_groups[edit.index].model_description
-                      : ""
-                  }
-                  value={
-                    (edit.kind === "rack"
-                      ? value.resources[edit.index]
-                      : value.device_groups[edit.index]
-                    ).model_revision_id || ""
-                  }
-                  onSelect={(id, label) => {
-                    if (edit.kind === "rack")
-                      rack(edit.index, { model_revision_id: id });
-                    else
-                      group(edit.index, {
-                        model_revision_id: id,
-                        model_description: label,
-                      });
-                  }}
-                  onChange={(v) => {
-                    if (edit.kind === "rack")
-                      rack(edit.index, { model_revision_id: v || undefined });
-                    else
-                      group(edit.index, { model_revision_id: v || undefined });
-                  }}
-                />
+                {edit.kind !== "constraints" && (
+                  <ModelConfigurationPicker
+                    key={edit.kind + edit.index}
+                    modelType={
+                      edit.kind === "rack"
+                        ? "rack"
+                        : value.device_groups[edit.index].asset_type
+                    }
+                    initialSearch={
+                      edit.kind === "group" &&
+                      !value.device_groups[edit.index].model_revision_id
+                        ? value.device_groups[edit.index].model_description
+                        : ""
+                    }
+                    value={
+                      (edit.kind === "rack"
+                        ? value.resources[edit.index]
+                        : value.device_groups[edit.index]
+                      ).model_revision_id || ""
+                    }
+                    onSelect={(id, label) => {
+                      if (edit.kind === "rack")
+                        rack(edit.index, { model_revision_id: id });
+                      else
+                        group(edit.index, {
+                          model_revision_id: id,
+                          model_description: label,
+                        });
+                    }}
+                    onChange={(v) => {
+                      if (edit.kind === "rack")
+                        rack(edit.index, { model_revision_id: v || undefined });
+                      else
+                        group(edit.index, {
+                          model_revision_id: v || undefined,
+                        });
+                    }}
+                  />
+                )}
                 {edit.kind === "rack"
                   ? (() => {
                       const r = value.resources[edit.index];
@@ -1247,93 +1260,91 @@ export function PlanningInputs({
                         </>
                       );
                     })()
-                  : (() => {
-                      const g = value.device_groups[edit.index];
-                      return (
-                        <>
-                          <Field label={w("设备来源", "Equipment source")}>
-                            <Choice
-                              label={w("设备来源", "Equipment source")}
-                              value={g.procurement || "purchase"}
-                              onChange={(v) =>
-                                group(edit.index, {
-                                  procurement: v as Group["procurement"],
-                                })
-                              }
-                              options={[
-                                ["purchase", w("需要采购", "To purchase")],
-                                [
-                                  "existing",
-                                  w("已有设备", "Existing equipment"),
-                                ],
-                              ]}
-                            />
-                          </Field>
-                          <Field label={tr("fixedRack")}>
-                            <Choice
-                              value={g.fixed_rack || "any"}
-                              onChange={(v) =>
-                                group(edit.index, {
-                                  fixed_rack: v === "any" ? undefined : v,
-                                })
-                              }
-                              options={[
-                                ["any", tr("all")],
-                                ...value.resources.map(
-                                  (r) =>
-                                    [r.resource_key, r.resource_key] as [
-                                      string,
-                                      string,
-                                    ],
-                                ),
-                              ]}
-                              label={tr("fixedRack")}
-                            />
-                          </Field>
-                          <Field label={tr("fixedRow")}>
-                            <Input
-                              value={g.fixed_row || ""}
-                              onChange={(e) =>
-                                group(edit.index, {
-                                  fixed_row: e.target.value || undefined,
-                                })
-                              }
-                            />
-                          </Field>
-                          <Field label={tr("face")}>
-                            <Choice
-                              value={g.mounting_face || "both"}
-                              onChange={(v) =>
-                                group(edit.index, {
-                                  mounting_face: v as Group["mounting_face"],
-                                })
-                              }
-                              options={["both", "front", "rear"].map((v) => [
-                                v,
-                                tr(v),
-                              ])}
-                              label={tr("face")}
-                            />
-                          </Field>
-                          {(["same_rack", "separate_racks"] as const).map(
-                            (key, i) => (
-                              <label
-                                key={key}
-                                className="flex items-center gap-2 text-sm"
-                              >
-                                <Checkbox
-                                  checked={g[key] || false}
-                                  onCheckedChange={(v) =>
-                                    group(edit.index, { [key]: v === true })
+                  : edit.kind === "constraints"
+                    ? (() => {
+                        const g = value.device_groups[edit.index];
+                        return (
+                          <>
+                            <Field label={tr("fixedRack")}>
+                              <Choice
+                                value={g.fixed_rack || "any"}
+                                onChange={(v) =>
+                                  group(edit.index, {
+                                    fixed_rack: v === "any" ? undefined : v,
+                                  })
+                                }
+                                options={[
+                                  [
+                                    "any",
+                                    w("由规划安排", "Automatic placement"),
+                                  ],
+                                  ...value.resources.map(
+                                    (r) =>
+                                      [r.resource_key, r.resource_key] as [
+                                        string,
+                                        string,
+                                      ],
+                                  ),
+                                ]}
+                                label={tr("fixedRack")}
+                              />
+                            </Field>
+                            <Field label={tr("fixedRow")}>
+                              <Input
+                                value={g.fixed_row || ""}
+                                onChange={(e) =>
+                                  group(edit.index, {
+                                    fixed_row: e.target.value || undefined,
+                                  })
+                                }
+                              />
+                            </Field>
+                            {(g.same_rack || g.separate_racks) && (
+                              <div className="space-y-2 rounded-lg border p-3 text-sm">
+                                <p>
+                                  {w(
+                                    "已有落位限制",
+                                    "Existing placement constraints",
+                                  )}
+                                  :{" "}
+                                  {[
+                                    g.same_rack
+                                      ? w(
+                                          "整组同柜",
+                                          "Entire group in one rack",
+                                        )
+                                      : null,
+                                    g.separate_racks
+                                      ? w(
+                                          "每台使用不同机柜",
+                                          "One device per rack",
+                                        )
+                                      : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </p>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() =>
+                                    group(edit.index, {
+                                      same_rack: false,
+                                      separate_racks: false,
+                                    })
                                   }
-                                />
-                                {tr(["sameRack", "separateRacks"][i])}
-                              </label>
-                            ),
-                          )}
-                        </>
-                      );
-                    })()}
+                                >
+                                  {w(
+                                    "移除这些限制",
+                                    "Remove these constraints",
+                                  )}
+                                </Button>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()
+                    : null}
               </div>
             )}
           </SheetContent>

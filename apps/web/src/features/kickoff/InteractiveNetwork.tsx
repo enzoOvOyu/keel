@@ -270,18 +270,26 @@ export function NetworkPlanningInputs({
             rows={3}
           />
         </Field>
-        <div className="flex flex-wrap gap-2">
-          {value.device_groups.map((g, index) => (
-            <Button
-              key={g.group_key}
-              variant="outline"
-              size="sm"
-              onClick={() => editGroup(index)}
-            >
-              {g.group_key} · {w("落位限制", "Placement constraints")}
-            </Button>
-          ))}
-        </div>
+        <details className="rounded-lg border p-3">
+          <summary className="cursor-pointer text-sm">
+            {w(
+              "客户已确定的落位限制（可选）",
+              "Confirmed placement constraints (optional)",
+            )}
+          </summary>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {value.device_groups.map((g, index) => (
+              <Button
+                key={g.group_key}
+                variant="outline"
+                size="sm"
+                onClick={() => editGroup(index)}
+              >
+                {g.group_key} · {w("落位限制", "Placement constraints")}
+              </Button>
+            ))}
+          </div>
+        </details>
         <div className="mt-5 rounded-lg bg-muted/35 p-4">
           <label className="flex items-center gap-2 text-sm font-medium">
             <Checkbox
