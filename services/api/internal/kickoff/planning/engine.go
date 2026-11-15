@@ -259,7 +259,7 @@ func ValidateResources(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 	return issues
 }
 
-func Compute(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision) Result {
+func Compute(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds) Result {
 	start := time.Now()
 	var memoryBefore runtime.MemStats
 	runtime.ReadMemStats(&memoryBefore)
@@ -453,7 +453,7 @@ func Compute(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal
 		}
 		out.Metrics["allocation_ms"] += float32(time.Since(placeStart).Microseconds()) / 1000
 		cableStart := time.Now()
-		connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, in, policy, strategy)
+		connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, in, policy, strategy, kinds)
 		records = append(records, connections...)
 		records = append(records, bom...)
 		solution.ConnectionCount = len(pairs)
@@ -848,7 +848,7 @@ func distances(graph map[string][]pathEdge, source, medium string) map[string]fl
 	}
 	return dist
 }
-func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRevision, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy, strategy string) ([]c.KickoffPlanningRecord, []c.KickoffPlanningRecord, int, *float32, *float32, []c.KickoffPlanningIssue) {
+func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRevision, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy, strategy string, kinds ModelKinds) ([]c.KickoffPlanningRecord, []c.KickoffPlanningRecord, int, *float32, *float32, []c.KickoffPlanningIssue) {
 	byDevice := map[string]device{}
 	byRack := map[string]*rack{}
 	for _, d := range ds {
@@ -924,7 +924,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		candidates := []cm.CmdbModelRevision{}
 		for _, m := range catalog {
 			x := Ext(m)
-			if str(x, "product_kind") != "cable" || str(x, "cable_topology") == "splitter" || strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") {
+			if modelKind(m, kinds) != "cable" || str(x, "cable_topology") == "splitter" || strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") {
 				continue
 			}
 			if !((strings.EqualFold(str(x, "connector_a"), value(e.ap.Connector)) && strings.EqualFold(str(x, "connector_b"), value(e.bp.Connector))) || (strings.EqualFold(str(x, "connector_b"), value(e.ap.Connector)) && strings.EqualFold(str(x, "connector_a"), value(e.bp.Connector)))) {
@@ -1138,7 +1138,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	for _, demand := range pending {
 		bom = append(bom, *demand)
 	}
-	bom = append(bom, opticRequirements(pairs, out, catalog)...)
+	bom = append(bom, opticRequirements(pairs, out, catalog, kinds)...)
 	sort.Slice(bom, func(i, j int) bool { return bom[i].RecordKey < bom[j].RecordKey })
 	if missing > 0 {
 		issues = append(issues, issue("cable", "CABLE_QUALIFICATION_REQUIRED", "cables", "部分连接待选标准线缆或光模块组合；连接数量已保留在采购需求中 / Cable specification or assembly pending", missing))
@@ -1543,7 +1543,7 @@ func SamePlacementInputs(a, b c.KickoffInteractiveInput) bool {
 	}
 	return string(normalize(a)) == string(normalize(b))
 }
-func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, catalog []cm.CmdbModelRevision, prior []c.KickoffPlanningSolution, records map[string][]c.KickoffPlanningRecord) Result {
+func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, catalog []cm.CmdbModelRevision, prior []c.KickoffPlanningSolution, records map[string][]c.KickoffPlanningRecord, kinds ModelKinds) Result {
 	result := Result{Solutions: []c.KickoffPlanningSolution{}, Records: map[string][]c.KickoffPlanningRecord{}, Metrics: map[string]float32{}}
 	start := time.Now()
 	for _, solution := range prior {
@@ -1596,7 +1596,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), technology: value(r.Technology), ap: ap, bp: bp})
 		}
 		rs, _ := makeRacks(in, models, Policy(in))
-		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, Policy(in), solution.SolutionKey)
+		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, Policy(in), solution.SolutionKey, kinds)
 		kept = append(kept, connections...)
 		kept = append(kept, bom...)
 		remaining := []c.KickoffPlanningIssue{}

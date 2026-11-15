@@ -62,3 +62,27 @@ func (s *Service) PlanningCatalog(ctx context.Context, p iam.Principal) ([]c.Cmd
 	}
 	return out, rows.Err()
 }
+
+// ImportModelTypes exposes the authoritative classification without adding fields
+// to a Revision DTO or relying on legacy extension metadata.
+func (s *Service) ImportModelTypes(ctx context.Context, p iam.Principal, ids []uuid.UUID) (map[uuid.UUID]c.CmdbModelType, error) {
+	canRead, err := s.tenantCatalogRead(importContext(ctx, &p))
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT r.model_revision_id,m.model_type FROM cmdb.model_revision r JOIN cmdb.product_model m USING(model_id) WHERE r.model_revision_id=ANY($1::uuid[]) AND (r.tenant_id IS NULL OR (r.tenant_id=$2 AND $3))`, ids, p.TenantID, canRead)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := map[uuid.UUID]c.CmdbModelType{}
+	for rows.Next() {
+		var id uuid.UUID
+		var kind c.CmdbModelType
+		if err := rows.Scan(&id, &kind); err != nil {
+			return nil, err
+		}
+		result[id] = kind
+	}
+	return result, rows.Err()
+}

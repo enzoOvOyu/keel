@@ -66,6 +66,7 @@ type ImportLookup struct {
 	AssetID         *uuid.UUID `json:"asset_id"`
 	Name            string     `json:"name"`
 	AssetType       string     `json:"asset_type"`
+	AssetSubtype    string     `json:"asset_subtype"`
 	Serial          string     `json:"serial"`
 	Manufacturer    string     `json:"manufacturer"`
 	ModelName       string     `json:"model_name"`
@@ -92,9 +93,10 @@ type ImportChange struct {
 	Assign           bool
 }
 type ImportResult struct {
-	Revisions map[string]int64
-	CIID      uuid.UUID
-	Revision  int64
+	SkippedModelRevisionID *uuid.UUID
+	Revisions              map[string]int64
+	CIID                   uuid.UUID
+	Revision               int64
 }
 type CMDBImports interface {
 	LookupImports(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []ImportLookup) ([]ImportMatch, error)

@@ -50,7 +50,7 @@ func TestRoomDimensionsDriveCableEstimateAndGeneratedResources(t *testing.T) {
 	if _, _, basis = cableRouteRange(a, b, unknown[0], unknown[2], nil, map[string]map[string]float32{}, Policy(in)); basis != "unknown" {
 		t.Fatal("invented cross-row route")
 	}
-	result := Compute(in, c.KickoffEngineeringProposal{}, models, nil)
+	result := Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
 	count := 0
 	for _, r := range result.Records["balanced"] {
 		if r.Kind == "resource" {
@@ -111,7 +111,7 @@ func TestProcurementPreservesOpticDemandAndDoesNotChooseUnknownLength(t *testing
 	pairs := []pair{{a: "a", b: "b", pa: "1", pb: "1", ap: port, bp: port, technology: "ethernet", plane: "compute"}}
 	x := map[string]interface{}{"product_kind": "optic", "electrical_connector": "OSFP", "optical_connector": "MPO-16/APC", "optical_port_count": float64(1), "aggregate_speed_bps": float64(800000000000), "protocols": []interface{}{"Ethernet"}}
 	m := cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &x}}
-	records, bom, _, _, _, _ := planCables([]device{{key: "a"}, {key: "b"}}, nil, pairs, []cm.CmdbModelRevision{m}, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), "balanced")
+	records, bom, _, _, _, _ := planCables([]device{{key: "a"}, {key: "b"}}, nil, pairs, []cm.CmdbModelRevision{m}, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), "balanced", ModelKinds{m.ModelRevisionId: "optic"})
 	links, requirements, opticEndpoints := 0, 0, 0
 	for _, r := range records {
 		if r.Kind == "connection" {
@@ -137,7 +137,7 @@ func TestProcurementPreservesOpticDemandAndDoesNotChooseUnknownLength(t *testing
 	// A sole direct SKU with an unknown path still needs an explicit length decision.
 	x = map[string]interface{}{"product_kind": "cable", "connector_a": "OSFP", "connector_b": "OSFP", "length_m": float64(1), "aggregate_speed_bps": float64(800000000000), "protocols": []interface{}{"Ethernet"}}
 	m.Specification.Extensions = &x
-	records, _, _, _, _, _ = planCables([]device{{key: "a"}, {key: "b"}}, nil, pairs, []cm.CmdbModelRevision{m}, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), "balanced")
+	records, _, _, _, _, _ = planCables([]device{{key: "a"}, {key: "b"}}, nil, pairs, []cm.CmdbModelRevision{m}, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), "balanced", ModelKinds{m.ModelRevisionId: "cable"})
 	for _, r := range records {
 		if r.Kind == "connection" && r.ModelRevisionId != nil {
 			t.Fatal("selected length with unknown path")
@@ -171,7 +171,7 @@ func TestBatchCableProcurementScale(t *testing.T) {
 		var before, after runtime.MemStats
 		runtime.ReadMemStats(&before)
 		start := time.Now()
-		records, bom, _, total, _, issues := planCables(ds, rs, pairs, catalog, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), "balanced")
+		records, bom, _, total, _, issues := planCables(ds, rs, pairs, catalog, c.KickoffInteractiveInput{}, Policy(c.KickoffInteractiveInput{}), "balanced", catalogTypes(catalog, "cable"))
 		runtime.ReadMemStats(&after)
 		if len(records) != count*3 || len(bom) != 1 || value(bom[0].Quantity) != count || total == nil || len(issues) != 0 {
 			t.Fatal("batch lost data", count, len(records), bom, issues)
@@ -184,7 +184,7 @@ func TestExplicitPduResourcesBecomeAssetsWithoutInvented0UPlacement(t *testing.T
 	in, models := fixture(1, 1)
 	pdu := c.KickoffPlanningPDU{ResourceKey: "PDU-A", FeedKey: "A"}
 	in.Resources[0].Pdus = ptr([]c.KickoffPlanningPDU{pdu, pdu})
-	r := Compute(in, c.KickoffEngineeringProposal{}, models, nil)
+	r := Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
 	count := 0
 	for _, v := range r.Records["balanced"] {
 		if value(v.AssetType) == "pdu" && v.Kind == "device" {

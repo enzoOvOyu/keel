@@ -41,7 +41,7 @@ func opticalCage(connector string) bool {
 // Missing direct cables become explicit procurement requirements. Optic candidates
 // are not chosen or installed from an electrical connector alone: cooling, branch
 // mode, fiber and reach remain distinct from a device's native port capability.
-func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, catalog []cm.CmdbModelRevision) []c.KickoffPlanningRecord {
+func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, catalog []cm.CmdbModelRevision, kinds ModelKinds) []c.KickoffPlanningRecord {
 	unmatched := map[string]bool{}
 	for _, r := range records {
 		if r.Kind == "connection" && r.ModelRevisionId == nil {
@@ -64,7 +64,7 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, catalog 
 				seen := map[uuid.UUID]bool{}
 				for _, m := range catalog {
 					x := Ext(m)
-					if seen[m.ModelRevisionId] || str(x, "product_kind") != "optic" || !strings.EqualFold(str(x, "electrical_connector"), value(connector)) || int64Number(x, "aggregate_speed_bps") != int64(rate) || !supportsProtocol(m, e.technology) {
+					if seen[m.ModelRevisionId] || modelKind(m, kinds) != "optic" || !strings.EqualFold(str(x, "electrical_connector"), value(connector)) || int64Number(x, "aggregate_speed_bps") != int64(rate) || !supportsProtocol(m, e.technology) {
 						continue
 					}
 					if number(x, "optical_port_count") > 1 && (number(x, "per_optical_port_speed_bps") == 0 || number(x, "per_optical_port_speed_bps") < float32(rate)) {

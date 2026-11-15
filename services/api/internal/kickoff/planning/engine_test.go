@@ -28,7 +28,7 @@ func TestSpacePowerAndDeterminism(t *testing.T) {
 	for _, v := range [][2]int{{64, 16}, {128, 32}} {
 		in, models := fixture(v[0], v[1])
 		p := c.KickoffEngineeringProposal{PatternIds: []string{}}
-		a, b := Compute(in, p, models, nil), Compute(in, p, models, nil)
+		a, b := Compute(in, p, models, nil, nil), Compute(in, p, models, nil, nil)
 		aa, _ := json.Marshal(a.Records)
 		bb, _ := json.Marshal(b.Records)
 		if string(aa) != string(bb) {
@@ -71,7 +71,7 @@ func TestFragmentedIntervalsAndNMinusOne(t *testing.T) {
 			Start  float32 `json:"start"`
 		}{v[1], v[0]})
 	}
-	r := Compute(in, c.KickoffEngineeringProposal{}, models, nil)
+	r := Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
 	if r.Solutions[0].UnplacedCount != 2 {
 		t.Fatal("fragmented free U incorrectly combined")
 	}
@@ -79,7 +79,7 @@ func TestFragmentedIntervalsAndNMinusOne(t *testing.T) {
 	in.Policy.RequireNMinusOne = true
 	feeds := []c.KickoffPlanningFeed{{FeedKey: "A", CapacityW: 20000, ExistingLoadW: ptr(float32(5000)), ReservedW: ptr(float32(0))}, {FeedKey: "B", CapacityW: 20000, ExistingLoadW: ptr(float32(5000)), ReservedW: ptr(float32(0))}}
 	in.Resources[0].Feeds = &feeds
-	r = Compute(in, c.KickoffEngineeringProposal{}, models, nil)
+	r = Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
 	if r.Solutions[0].UnplacedCount != 1 {
 		t.Fatal("N-1 ignored transferred existing load")
 	}
@@ -87,7 +87,7 @@ func TestFragmentedIntervalsAndNMinusOne(t *testing.T) {
 	model := models[*in.DeviceGroups[0].ModelRevisionId]
 	model.Specification.Infrastructure.MaximumPowerW = nil
 	models[model.ModelRevisionId] = model
-	r = Compute(in, c.KickoffEngineeringProposal{}, models, nil)
+	r = Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
 	if r.Solutions[0].UnplacedCount != 0 || r.Solutions[0].Racks[0].PlanningPowerW != nil {
 		t.Fatal("unknown power must remain unknown and not block placement")
 	}
@@ -101,7 +101,7 @@ func TestHalfUAndFaceIsolation(t *testing.T) {
 	in.DeviceGroups[0].MountingFace = ptr(c.KickoffInteractiveDeviceGroupMountingFace("front"))
 	occupied := []c.KickoffPlanningInterval{{Start: 1, Height: 1, Face: ptr(c.KickoffPlanningIntervalFace("rear"))}}
 	in.Resources[0].OccupiedU = &occupied
-	r := Compute(in, c.KickoffEngineeringProposal{}, models, nil)
+	r := Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
 	if r.Solutions[0].UnplacedCount != 0 {
 		t.Fatal("rear occupancy incorrectly blocks independent front placement")
 	}
@@ -177,8 +177,8 @@ func TestCableSkuConsolidationAndPinnedRecalculation(t *testing.T) {
 		catalog = append(catalog, cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &ext}})
 	}
 	racks, _ := makeRacks(in, models, policy)
-	_, small, _, length, _, issues := planCables(ds, racks, pairs, catalog, in, policy, "balanced")
-	_, consolidated, _, other, _, _ := planCables(ds, racks, pairs, catalog, in, policy, "cable_optimized")
+	_, small, _, length, _, issues := planCables(ds, racks, pairs, catalog, in, policy, "balanced", catalogTypes(catalog, "cable"))
+	_, consolidated, _, other, _, _ := planCables(ds, racks, pairs, catalog, in, policy, "cable_optimized", catalogTypes(catalog, "cable"))
 	if len(small) != 2 || len(consolidated) != 1 || length == nil || other == nil {
 		t.Fatal("SKU cover", small, consolidated, issues)
 	}
@@ -245,7 +245,7 @@ func TestCableSpatialEnvelopeAndCatalogQuantity(t *testing.T) {
 	pairs := []pair{{a: "server", b: "switch", pa: "eth1", pb: "eth1", ap: port, bp: port, plane: "oob", technology: "ethernet"}}
 	ds := []device{a, b}
 	catalog := []cm.CmdbModelRevision{mk(2), mk(5)}
-	records, bom, _, _, _, _ := planCables(ds, []*rack{r}, pairs, catalog, c.KickoffInteractiveInput{}, p, "balanced")
+	records, bom, _, _, _, _ := planCables(ds, []*rack{r}, pairs, catalog, c.KickoffInteractiveInput{}, p, "balanced", catalogTypes(catalog, "cable"))
 	if len(bom) != 1 || value(bom[0].LengthM) != 5 || value(bom[0].Quantity) != 1 {
 		t.Fatal("spatial bound did not select the fitting catalog SKU", bom)
 	}
@@ -259,7 +259,7 @@ func TestCableSpatialEnvelopeAndCatalogQuantity(t *testing.T) {
 	// Unknown route retains all specification options and the complete demand count.
 	ds[1].rack = "R2"
 	r2 := &rack{input: c.KickoffInteractiveRackResource{ResourceKey: "R2"}, heightU: 52, depthM: 1, widthM: 0.6}
-	_, bom, _, total, _, _ := planCables(ds, []*rack{r, r2}, pairs, catalog, c.KickoffInteractiveInput{}, p, "balanced")
+	_, bom, _, total, _, _ := planCables(ds, []*rack{r, r2}, pairs, catalog, c.KickoffInteractiveInput{}, p, "balanced", catalogTypes(catalog, "cable"))
 	if len(bom) != 1 || bom[0].ModelRevisionId != nil || value(bom[0].Quantity) != 1 || len(value(bom[0].CableCandidates)) != 2 || total != nil {
 		t.Fatal("unknown path lost demand or silently chose shortest SKU", bom)
 	}

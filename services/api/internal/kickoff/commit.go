@@ -326,6 +326,9 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			if v.Kind == "create" {
 				a := attributes(v)
 				change.Asset = &cm.CmdbAssetCreate{DisplayName: textField(a, "display_name"), AssetType: textField(a, "asset_type"), FactState: "planned", PlannedAssetKey: &v.PlanningKey}
+				if subtype := textField(a, "device_subtype"); subtype != "" {
+					change.Asset.DeviceSubtype = &subtype
+				}
 			} else if v.Kind != "bind" && v.Kind != "enrich" && v.Kind != "update" && v.Kind != "no_change" {
 				return failure("DOMAIN_RESOLUTION_REQUIRED")
 			}
@@ -352,7 +355,12 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		for id, revision := range applied.Revisions {
 			advanced[id] = revision
 		}
-		result = append(result, map[string]any{"candidate_id": v.ID, "decision_id": v.Decision, "ci_id": applied.CIID, "revision": applied.Revision, "change_kind": v.Kind})
+		entry := map[string]any{"candidate_id": v.ID, "decision_id": v.Decision, "ci_id": applied.CIID, "revision": applied.Revision, "change_kind": v.Kind}
+		if applied.SkippedModelRevisionID != nil {
+			entry["unavailable_model_revision_id"] = applied.SkippedModelRevisionID
+			entry["model_binding_status"] = "unavailable_source_preserved"
+		}
+		result = append(result, entry)
 		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET committed_at=now(),result_ci_id=$2,materialization_version=1,revision=revision+1 WHERE candidate_id=$1`, v.ID, applied.CIID); e != nil {
 			return e
 		}

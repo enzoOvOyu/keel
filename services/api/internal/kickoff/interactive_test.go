@@ -209,6 +209,45 @@ func TestInteractiveSharedCommitAndRelease(t *testing.T) {
 		t.Fatal("no partial solution")
 	}
 	call("GET", wbBase+"/generations/"+gid+"/records?solution=balanced&limit=1", nil, "", 200)
+	t.Run("cable recalculation keeps prior catalog snapshot", func(t *testing.T) {
+		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &projectID}
+		prior, err := svc.readPlanningModels(ctx, principal, uuid.MustParse(wbID), uuid.MustParse(gid))
+		if err != nil {
+			t.Fatal(err)
+		}
+		// An unrelated, newly published type must not silently enter the pinned catalog.
+		manufacturer, model, variant, rev := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		exec(`INSERT INTO cmdb.manufacturer(manufacturer_id,name,normalized_name) VALUES($1,$2,$2)`, manufacturer, manufacturer.String())
+		exec(`INSERT INTO cmdb.product_model(model_id,manufacturer_id,model_name,catalog_scope,model_type) VALUES($1,$2,'new catalog cable','global','cable')`, model, manufacturer)
+		exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'new cable','cable','global')`, variant, model)
+		exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,created_by) VALUES($1,$2,$3,'new','global',$4)`, rev, model, variant, user)
+		exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, rev, user)
+		next := call("POST", wbBase+"/generations", map[string]any{"expected_input_version": 1, "expected_proposal_revision": generation["proposal_revision"], "mode": "existing", "recalculate": "cables"}, "workbench-cable-recalculate", 202)
+		nextID := next["generation_id"].(string)
+		until := time.Now().Add(15 * time.Second)
+		for {
+			next = call("GET", wbBase+"/generations/"+nextID, nil, "", 200)
+			if next["state"] == "succeeded" {
+				break
+			}
+			if next["state"] == "failed" || time.Now().After(until) {
+				t.Fatal(next)
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		pinned, err := svc.readPlanningModels(ctx, principal, uuid.MustParse(wbID), uuid.MustParse(nextID))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(prior.Cables) != len(pinned.Cables) {
+			t.Fatal("catalog changed during cable recalculation")
+		}
+		for _, m := range pinned.Cables {
+			if m.ModelRevisionId == rev {
+				t.Fatal("latest catalog leaked into pinned generation")
+			}
+		}
+	})
 
 	stagedRun := call("POST", wbBase+"/generations/"+gid+"/select", map[string]any{"solution_key": "balanced", "expected_input_version": 1}, "workbench-stage", 202)
 	deadline = time.Now().Add(15 * time.Second)

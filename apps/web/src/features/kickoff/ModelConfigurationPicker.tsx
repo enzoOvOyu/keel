@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "@/routing";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import type { components } from "@keel/api-client/schema";
 import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
@@ -45,13 +46,18 @@ export function ModelConfigurationPicker({
     context.data?.project_id,
   ];
   const models = useInfiniteQuery({
-    queryKey: [...key, query],
+    queryKey: [...key, modelType, query],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
       unwrap(
         await api.GET("/cmdb/models", {
           params: {
-            query: { q: query || undefined, limit: 50, cursor: pageParam },
+            query: {
+              q: query || undefined,
+              model_type: modelType as components["schemas"]["CmdbModelType"],
+              limit: 50,
+              cursor: pageParam,
+            },
           },
         }),
       ),
@@ -87,10 +93,7 @@ export function ModelConfigurationPicker({
       ),
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
-  const matching =
-    models.data?.pages
-      .flatMap((p) => p.items)
-      .filter((m) => m.model_type === modelType) || [];
+  const matching = models.data?.pages.flatMap((p) => p.items) || [];
   return (
     <div className={compact ? "space-y-3" : "space-y-3 rounded-lg border p-4"}>
       {!compact && (

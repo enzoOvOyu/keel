@@ -101,7 +101,7 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		if target == nil {
 			target = idField(a, "asset_id")
 		}
-		inputs = append(inputs, ports.ImportLookup{ItemID: v.ID.String(), Name: textField(a, "display_name"), AssetType: textField(a, "asset_type"), Serial: textField(a, "serial_number"), Manufacturer: textField(a, "manufacturer"), ModelName: textField(a, "model_name"), ModelRevisionID: idField(v.Resolution, "model_revision_id"), AssetID: target, PlanningKey: v.PlanningKey})
+		inputs = append(inputs, ports.ImportLookup{ItemID: v.ID.String(), Name: textField(a, "display_name"), AssetType: textField(a, "asset_type"), AssetSubtype: textField(a, "device_subtype"), Serial: textField(a, "serial_number"), Manufacturer: textField(a, "manufacturer"), ModelName: textField(a, "model_name"), ModelRevisionID: idField(v.Resolution, "model_revision_id"), AssetID: target, PlanningKey: v.PlanningKey})
 	}
 	var e error
 	matches := []ports.ImportMatch{}

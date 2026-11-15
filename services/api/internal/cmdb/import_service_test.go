@@ -193,6 +193,42 @@ func TestImportDomainTransaction(t *testing.T) {
 				t.Fatal("different variants silently collapsed", found, err)
 			}
 		})
+		t.Run("retired optional template preserves imported facts", func(t *testing.T) {
+			retired := uuid.New()
+			exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,created_by) VALUES($1,$2,$3,'retired-import-template','global',$4)`, retired, model, variant, user)
+			exec(`UPDATE cmdb.model_revision SET state='deprecated' WHERE model_revision_id=$1`, retired)
+			imported := create("untemplated-rack", "rack", &retired)
+			if imported.SkippedModelRevisionID == nil || *imported.SkippedModelRevisionID != retired {
+				t.Fatal("missing binding outcome", imported)
+			}
+			var bindings int
+			if err := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.model_binding WHERE asset_id=$1`, imported.CIID).Scan(&bindings); err != nil || bindings != 0 {
+				t.Fatal("retired template bound", err, bindings)
+			}
+		})
+		t.Run("auxiliary model lookup matches final binding compatibility", func(t *testing.T) {
+			optic, variantID, rev := uuid.New(), uuid.New(), uuid.New()
+			exec(`INSERT INTO cmdb.product_model(model_id,manufacturer_id,model_name,catalog_scope,model_type) VALUES($1,$2,'Typed auxiliary fixture','global','optic')`, optic, manufacturer)
+			exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'Optic','optic','global')`, variantID, optic)
+			exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope,created_by) VALUES($1,$2,$3,'aux-v1','global',$4)`, rev, optic, variantID, user)
+			exec(`UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, rev, user)
+			found, err := svc.LookupImports(ctx, p, pr, nil, []ports.ImportLookup{{ItemID: "optic", AssetType: "other", AssetSubtype: "optic", ModelName: "Typed auxiliary fixture"}, {ItemID: "wrong", AssetType: "server", ModelRevisionID: &rev}})
+			if err != nil || len(found) != 2 {
+				t.Fatal(found, err)
+			}
+			for _, match := range found {
+				if match.ItemID == "optic" && (len(match.Models) != 1 || match.Models[0] != rev) {
+					t.Fatal("auxiliary omitted", match)
+				}
+				if match.ItemID == "wrong" && len(match.Models) != 0 {
+					t.Fatal("incompatible explicit template matched", match)
+				}
+			}
+			kinds, err := svc.ImportModelTypes(ctx, p, []uuid.UUID{rev})
+			if err != nil || kinds[rev] != "optic" {
+				t.Fatal("classification requires legacy metadata", kinds, err)
+			}
+		})
 		rack := create("rack-a", "rack", &modelRevision)
 		applyRelation := func(q ports.ImportRelationQuery) ports.ImportResult {
 			t.Helper()

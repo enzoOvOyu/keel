@@ -66,13 +66,25 @@ func modelMatchesAsset(kind, assetType, subtype string) bool {
 	}
 	// Auxiliary infrastructure may be an explicitly typed subtype of the existing
 	// generic Asset category; this does not turn it into a new CI identity type.
-	switch kind {
-	case "power_shelf", "patch_panel", "adapter", "optic":
-		return assetType == "other" && subtype == kind
+	for _, auxiliary := range auxiliaryModelTypes {
+		if kind == auxiliary {
+			return assetType == "other" && subtype == kind
+		}
 	}
 	return false
 }
 
 func componentModelCompatible(component, model string) bool {
 	return component == model || model == "other" || component == "other" || (component == "board" && model == "baseboard") || (component == "tray_module" && model == "server")
+}
+
+var auxiliaryModelTypes = []string{"power_shelf", "patch_panel", "adapter", "optic"}
+
+// Keep import discovery and final binding on the same compatibility definition.
+func importModelCompatibilitySQL() string {
+	quoted := make([]string, len(auxiliaryModelTypes))
+	for i, kind := range auxiliaryModelTypes {
+		quoted[i] = "'" + kind + "'"
+	}
+	return "(m.model_type=i.asset_type OR m.model_type='other' OR (i.asset_type='other' AND m.model_type=i.asset_subtype AND m.model_type IN(" + strings.Join(quoted, ",") + ")))"
 }

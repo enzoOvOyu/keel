@@ -209,6 +209,36 @@ func (s *Service) enrichImportedConnection(r *http.Request, tx pgx.Tx, evidence 
 			return out, err
 		}
 	}
+
+	if exact := fields["cable.model_revision_id"]; exact != "" {
+		modelID, e := uuid.Parse(exact)
+		if e != nil {
+			return out, iam.Invalid
+		}
+		var existing *uuid.UUID
+		e = tx.QueryRow(r.Context(), `SELECT (SELECT model_revision_id FROM cmdb.model_binding_period WHERE tenant_id=$1 AND asset_id=$2 AND recorded_to IS NULL AND valid_to IS NULL LIMIT 1)`, iam.Current(r).TenantID, cable).Scan(&existing)
+		if e != nil {
+			return out, e
+		}
+		// An existing instance binding wins; a planning suggestion never overwrites it.
+		if existing == nil {
+			var revision int64
+			if e = tx.QueryRow(r.Context(), `SELECT revision FROM cmdb.ci WHERE ci_id=$1`, cable).Scan(&revision); e != nil {
+				return out, e
+			}
+			canRead, e := s.tenantCatalogRead(r)
+			if e != nil {
+				return out, e
+			}
+			bound, e := s.applyOptionalImportModel(r, tx, *cable, revision, c.CmdbModelBindingCreate{ModelRevisionId: modelID}, canRead)
+			if e != nil {
+				return out, e
+			}
+			if !bound {
+				out.SkippedModelRevisionID = &modelID
+			}
+		}
+	}
 	rev, err := s.recordImportDetails(r, tx, *cable, in, evidence)
 	out.Revisions[cable.String()] = rev
 	return out, err

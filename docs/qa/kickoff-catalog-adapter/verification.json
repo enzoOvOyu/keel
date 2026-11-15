@@ -1,0 +1,9 @@
+{
+  "scope": "Minimal Kickoff Model Catalog consumption adaptation",
+  "basis": "Authoritative contracts and independent fixtures, no rules derived from development project contents",
+  "database": "Independent temporary PostgreSQL database, migrated through 59 and removed",
+  "integration": ["TestImportDomainTransaction", "TestInteractiveSharedCommitAndRelease including cable recalculation snapshot reuse after catalog publication"],
+  "regression": ["Go cmdb/kickoff/planning packages", "TypeScript", "Vite production build", "Targeted ESLint"],
+  "browser": "browser.json and typed-model-picker-1440.png; real API, read-only",
+  "unchanged": ["External HTTP schemas", "Skill mechanism", "Primary import/generation/adoption/commit flow", "Frozen Topology", "Existing engineering project facts"]
+}

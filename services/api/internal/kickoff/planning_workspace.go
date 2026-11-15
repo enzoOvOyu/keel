@@ -285,6 +285,40 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	_ = json.Unmarshal(inputRaw, &input)
 	_ = json.Unmarshal(requestRaw, &req)
+	var pinnedCatalog *planningModelsSnapshot
+	if deref(req.Recalculate) == "cables" {
+		var previous uuid.UUID
+		var originalRaw []byte
+		err := s.IAM.Pool.QueryRow(ctx, `SELECT g.generation_id,v.input FROM kickoff.planning_run g JOIN kickoff.planning_input_version v ON v.plan_id=g.plan_id AND v.version=g.input_version WHERE g.plan_id=$1 AND g.state='succeeded' AND g.generation_id<>$2 ORDER BY g.created_at DESC,g.generation_id DESC LIMIT 1`, payload.ImportID, payload.GenerationID).Scan(&previous, &originalRaw)
+		if err != nil && err != pgx.ErrNoRows {
+			return err
+		}
+		var original c.KickoffInteractiveInput
+		if err == nil {
+			if err = json.Unmarshal(originalRaw, &original); err != nil {
+				return err
+			}
+			if planning.SamePlacementInputs(original, input) {
+				saved, err := s.readPlanningModels(ctx, *principal, payload.ImportID, previous)
+				if err != nil {
+					return err
+				}
+				pinnedCatalog = &saved
+				// Preserve automatic model decisions from this exact generation.
+				for i := range input.DeviceGroups {
+					if input.DeviceGroups[i].ModelRevisionId != nil {
+						continue
+					}
+					for _, group := range saved.Input.DeviceGroups {
+						if group.GroupKey == input.DeviceGroups[i].GroupKey {
+							input.DeviceGroups[i].ModelRevisionId = group.ModelRevisionId
+							break
+						}
+					}
+				}
+			}
+		}
+	}
 	// One bounded lookup per group, then one exact template batch; never per device.
 	lookups := []ports.ImportLookup{}
 	for _, g := range input.DeviceGroups {
@@ -332,6 +366,12 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if e != nil {
 		return e
 	}
+	if pinnedCatalog != nil {
+		// Only matching, explicitly requested revisions may extend a pinned snapshot.
+		for id, m := range pinnedCatalog.Models {
+			models[id] = m
+		}
+	}
 	// Model matches feed the exact same Skill input, without changing the immutable user snapshot.
 	if _, e = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET matched_input=$2 WHERE generation_id=$1`, payload.GenerationID, marsh(input)); e != nil {
 		return e
@@ -341,16 +381,35 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if catalog, ok := s.CMDB.(interface {
 		PlanningCatalog(context.Context, iam.Principal) ([]cm.CmdbModelRevision, error)
 	}); ok {
-		planningCatalog, e = catalog.PlanningCatalog(ctx, *principal)
-		if e != nil {
-			return e
+		if pinnedCatalog != nil {
+			planningCatalog = append(planningCatalog, pinnedCatalog.Cables...)
+			for _, m := range pinnedCatalog.Models {
+				planningCatalog = append(planningCatalog, m)
+			}
+		} else {
+			planningCatalog, e = catalog.PlanningCatalog(ctx, *principal)
+			if e != nil {
+				return e
+			}
 		}
 	}
+	catalogIDs := make([]uuid.UUID, 0, len(models)+len(planningCatalog))
+	for id := range models {
+		catalogIDs = append(catalogIDs, id)
+	}
+	for _, m := range planningCatalog {
+		catalogIDs = append(catalogIDs, m.ModelRevisionId)
+	}
+	modelTypes, e := s.planningModelTypes(ctx, *principal, catalogIDs)
+	if e != nil {
+		return e
+	}
 	for _, choice := range deref(input.CableChoices) {
-		if model, exists := models[choice.ModelRevisionId]; exists && planning.Ext(model)["product_kind"] == "cable" {
+		if model, exists := models[choice.ModelRevisionId]; exists && modelTypes[model.ModelRevisionId] == "cable" {
 			planningCatalog = append(planningCatalog, model)
 		}
 	}
+	planningCatalog = uniquePlanningModels(planningCatalog)
 	if e = stage("proposal"); e != nil {
 		return e
 	}
@@ -379,7 +438,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	var cables []cm.CmdbModelRevision
 	for _, m := range planningCatalog {
-		if planning.Ext(m)["product_kind"] == "cable" || planning.Ext(m)["product_kind"] == "optic" {
+		if modelTypes[m.ModelRevisionId] == "cable" || modelTypes[m.ModelRevisionId] == "optic" {
 			cables = append(cables, m)
 		} else {
 			models[m.ModelRevisionId] = m
@@ -428,9 +487,37 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		if e != nil {
 			return e
 		}
-		result = planning.RecalculateCables(input, models, cables, priorSolutions, priorRecords)
+		// Recalculating cables reuses the prior generation's exact catalog;
+		// only an explicit user SKU choice may extend it. Full regeneration refreshes it.
+		var pinned planningModelsSnapshot
+		if pinnedCatalog != nil {
+			pinned = *pinnedCatalog
+		} else {
+			pinned, e = s.readPlanningModels(ctx, *principal, payload.ImportID, *priorID)
+			if e != nil {
+				return e
+			}
+		}
+		for _, choice := range deref(input.CableChoices) {
+			if m, ok := models[choice.ModelRevisionId]; ok {
+				pinned.Cables = append(pinned.Cables, m)
+			}
+		}
+		pinnedIDs := make([]uuid.UUID, 0, len(pinned.Models)+len(pinned.Cables))
+		for id := range pinned.Models {
+			pinnedIDs = append(pinnedIDs, id)
+		}
+		for _, m := range pinned.Cables {
+			pinnedIDs = append(pinnedIDs, m.ModelRevisionId)
+		}
+		modelTypes, e = s.planningModelTypes(ctx, *principal, pinnedIDs)
+		if e != nil {
+			return e
+		}
+		models, cables = pinned.Models, uniquePlanningModels(pinned.Cables)
+		result = planning.RecalculateCables(input, models, cables, priorSolutions, priorRecords, modelTypes)
 	} else {
-		result = planning.Compute(input, proposal, models, cables)
+		result = planning.Compute(input, proposal, models, cables, modelTypes)
 	}
 
 	if e = stage("cables"); e != nil {
@@ -444,7 +531,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if e = fence(ctx, tx, j); e != nil {
 		return e
 	}
-	snapshot := map[string]any{"generation_id": payload.GenerationID, "input_version": req.ExpectedInputVersion, "proposal_revision": proposalRev, "input": input, "proposal": proposal, "algorithm_version": planning.Version, "engineering_catalog": skill.EngineeringCatalog(), "models": models, "cable_model_revisions": cables, "solutions": result.Solutions, "records": result.Records, "metrics": result.Metrics}
+	snapshot := map[string]any{"generation_id": payload.GenerationID, "input_version": req.ExpectedInputVersion, "proposal_revision": proposalRev, "input": input, "proposal": proposal, "algorithm_version": planning.Version, "engineering_catalog": skill.EngineeringCatalog(), "models": models, "cable_model_revisions": cables, "model_types": modelTypes, "solutions": result.Solutions, "records": result.Records, "metrics": result.Metrics}
 	source, e := s.planningSnapshot(r, tx, j.ProjectID, payload.ImportID, snapshot)
 	if e != nil {
 		return e

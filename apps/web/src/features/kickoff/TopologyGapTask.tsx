@@ -152,12 +152,17 @@ export function TopologyGapTask({
       do {
         const page = unwrap(
           await api.GET("/cmdb/catalog", {
-            params: { query: { state: "published", limit: 200, cursor } },
+            params: {
+              query: {
+                model_type: "rack",
+                state: "published",
+                limit: 200,
+                cursor,
+              },
+            },
           }),
         );
-        entries.push(
-          ...page.items.filter((e) => e.model.model_type === "rack"),
-        );
+        entries.push(...page.items);
         cursor = page.next_cursor || undefined;
       } while (cursor);
       return entries;
