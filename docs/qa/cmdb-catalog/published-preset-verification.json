@@ -1,0 +1,13 @@
+{
+  "pageerrors": [],
+  "sourceModelId": "539c94cc-356b-5a09-958c-0b7ad1ca719f",
+  "sourceRevisionId": "3e4a1dfa-550f-4949-bd90-c3b04d6a19d1",
+  "asic": "NVIDIA Spectrum-4",
+  "portTemplates": 66,
+  "componentTemplates": 2,
+  "slotTemplates": 0,
+  "interfaceTemplates": 0,
+  "sourceEvidence": 81,
+  "loadedThrough": "GET exact generated CMDB revision API",
+  "writePerformed": false
+}

@@ -318,3 +318,26 @@ Asset 360 offers permission-controlled retirement in the existing shared Sheet. 
 ### Delivered asset list bulk interactions
 
 Selected assets expose export, model binding, ordinary field editing, project/deployment assignment and retirement. Assignment and retirement reuse the shared result Sheet with read-only asset rows, appropriate explanation/confirmation, real scope names and per-item conflict results. Refresh and retry failures only, retaining explanation and target selection. Never edit scoped identity through the ordinary batch field form. Selection and an open batch dialog are bound to the current tenant/project/deployment context.
+
+
+## 型号目录：类型驱动工作台（API 1.2.0，2026-11-15）
+
+本节约束列表、详情、新建型号与配置录入；继承全局 Design System 和 Component Stack，不创建第二套视觉或分类体系。HTTP、分类与写入以原 CMDB OpenAPI1.2.0、原 API-CONTRACTS.md 冻结章节为准。
+
+| 页面／动作 | 数据与组件 | 必须保持的行为 |
+|---|---|---|
+| 目录列表 | `GET /cmdb/catalog` + 生成Client；共享Collection/Table、Select、Input | 服务端按既有model_type、厂商、状态、目录及搜索组合筛选；变更筛选清游标。平台默认已发布，自定义目录默认全部；显式“全部状态”保留。不得取一页再浏览器伪筛选，不逐行请求完整模板。 |
+| 目录关键参数 | 所选精确Revision的specification；CatalogKeySpecs | 线缆优先长度／两端接头／构造；光模块优先封装／总标称速率／光接口与独立光口；设备和组件各展示对应参数。类型不得从型号名称推断。 |
+| 型号详情 | ModelSpecification + 原精确Revision/来源/结构/兼容性/绑定接口 | 主区展示本类型关键信息；其他已登记规格渐进展开，不打印JSON对象。服务器和NVL72的预期组成按原模板明确呈现，绝不当已发现硬件，也不把扁平计数擅自乘成嵌套BOM。 |
+| 新建型号 | 小型共享Sheet；CmdbModelCreate.initial_configuration | 先选真实类型，再选厂商、型号、首个配置名称。型号与首配置原子创建，随后进入规格工作区，不再弹出第二个重复身份表单。 |
+| 配置编辑 | 独立内容工作区 `?edit=1`，沿用项目路由/AppShell | 不把完整规格／四类模板塞进巨大Drawer。新建、编辑草稿、复制发布版本仍使用原Revision命令；已发布版本不覆盖。返回、刷新和版本选择保持精确ID及站内return_to。 |
+| 类型化规格录入 | ModelProfileEditor；受控规格模板1.1.0 | 只提供相应类型字段；GHz/Gb/s/GB等显示单位转成API的Hz/bps/bytes；未知删除对应值，不填零。CPU/DIMM/NIC/HCA/DPU/NVSwitch/存储/电源等按各自规格，不套GPU或机柜表单。 |
+| 模板／资料／扩展 | 原组件/槽位/接口/端口编辑与来源功能；共享控件、渐进展开 | 功能保留；组件引用按兼容类型选择，改变组件类型清除旧引用。受控低频扩展与逐字段来源放高级区域；正常录入不要求用户写JSON。空草稿可保存，来源和完整度在审核／发布核查，不提前加采用／入库门禁。 |
+
+线缆、光模块、转接器在列表、筛选和录入中独立。无源光纤不填写协商速率／现场路径长度；双路2×400G与单路原生800G区分；QSA不是光模块；额定功率不等于实测负载。机柜容量、外形尺寸、可用深度与安装导轨分别表达。既有中立infrastructure profile及旧扩展字段不构成第二分类，唯一目录分类仍为model_type。
+
+Scope只来自现有项目路由／共享适配器；目录内部所有权继续使用既有规则，前台称“平台目录／自定义目录”，不新增租户选择。权限由后端执行，只读用户不打开可写配置工作区。加载、空结果、失败重试、保存中、审核／发布状态、未知值、错误与过期版本沿用共享组件，所有类型标签和参数保持中英双语。
+
+实现映射：Catalog.tsx负责查询、筛选、版本与路由；CatalogForms.tsx负责原API录入；ModelProfile.tsx只负责类型化标签／单位／展示映射，不是第二套DTO或数据模型；CatalogDetails.tsx保留结构、兼容性和绑定。真实浏览器1440×900／1920×1080及单位回读、草稿、返回上下文证据见docs/qa/cmdb-catalog/。既有Topology冻结视图与工程事实不改。
+
+预置配置复用也必须走真实API：按类型查询平台当前已发布配置，用户选定稳定Revision ID后仅按需GET该精确版本，完整保留组件、槽位、接口、端口与证据；新复制记录based_on来源。不得重新引入前端catalog-seed JSON作为运行时资料源，不得在复制时清空槽位／接口或编造资料版本。无当前类型预置时不显示无效入口；读取失败保留现有输入。

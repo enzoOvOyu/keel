@@ -1,10 +1,8 @@
-import { modelTypeLabel, modelScope } from "./model-types";
+import { CatalogKeySpecs, ModelSpecification } from "./ModelProfile";
+import { modelTypes, modelTypeLabel, modelScope } from "./model-types";
 import { Input } from "@keel/ui/components/input";
 import "./infrastructure-i18n";
-import {
-  InfrastructureProfile,
-  BreakoutDetails,
-} from "./InfrastructureProfile";
+import { BreakoutDetails } from "./InfrastructureProfile";
 import { CatalogRows, CatalogStatus } from "./CatalogTables";
 import {
   TemplateDetails,
@@ -15,14 +13,14 @@ import {
 import { CatalogIdentityForm, CatalogRevisionForm } from "./CatalogForms";
 import "./catalog-i18n";
 import { useState, useRef } from "react";
-import {
-  Link,
-  useParams,
-  useSearchParams,
-  useNavigate,
-} from "@/routing";
+import { Link, useParams, useSearchParams, useNavigate } from "@/routing";
 import { useTranslation } from "react-i18next";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, ArrowUpRight, Layers, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -80,6 +78,8 @@ export function ModelCatalog({
   );
   const [params, setParams] = useSearchParams();
   const catalog = params.get("catalog") === "tenant" ? "tenant" : "global";
+  const activeState =
+    params.get("state") || (catalog === "global" ? "published" : "all");
   const mayCreate =
     catalog === "global"
       ? can("platform.cmdb.models.manage")
@@ -93,19 +93,25 @@ export function ModelCatalog({
       catalog,
       list.q,
       list.cursor,
-      params.get("state"),
+      activeState,
+      params.get("model_type"),
+      params.get("manufacturer_id"),
     ],
     retry: false,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/cmdb/catalog", {
+          signal,
           params: {
             query: {
               catalog_scope: catalog,
+              model_type: (params.get("model_type") || undefined) as
+                components["schemas"]["CmdbModelType"] | undefined,
+              manufacturer_id: params.get("manufacturer_id") || undefined,
               q: list.q,
               cursor: list.cursor,
               limit: 50,
-              state: (params.get("state") || undefined) as
+              state: (activeState === "all" ? undefined : activeState) as
                 | "draft"
                 | "candidate"
                 | "pending_review"
@@ -117,6 +123,25 @@ export function ModelCatalog({
         }),
       ),
   });
+  const manufacturers = useInfiniteQuery({
+    queryKey: ["cmdb", ...scope, "catalog-manufacturers"],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ signal, pageParam }) =>
+      unwrap(
+        await api.GET("/cmdb/manufacturers", {
+          signal,
+          params: { query: { limit: 100, cursor: pageParam } },
+        }),
+      ),
+    getNextPageParam: (p) => p.next_cursor || undefined,
+  });
+  const setFilter = (key: string, value: string) =>
+    setParams((p) => {
+      if (value === "all") p.delete(key);
+      else p.set(key, value);
+      p.delete("models_cursor");
+      return p;
+    });
   type Entry = components["schemas"]["CmdbCatalogEntry"];
   const columns: ColumnDef<Entry>[] = [
     {
@@ -135,7 +160,7 @@ export function ModelCatalog({
         ) : (
           <Link
             className="font-medium text-primary hover:underline"
-            to={`/cmdb/models/${row.original.model.model_id}${row.original.revision ? "?revision=" + row.original.revision.model_revision_id : ""}`}
+            to={`/cmdb/models/${row.original.model.model_id}?${new URLSearchParams({ ...(row.original.revision ? { revision: row.original.revision.model_revision_id } : {}), return_to: "/cmdb/models?" + params.toString() })}`}
           >
             {row.original.model.model_name}
           </Link>
@@ -151,10 +176,14 @@ export function ModelCatalog({
     },
     { accessorKey: "manufacturer_name", header: t("catalog.manufacturer") },
     {
-      id: "family",
-      header: t("catalog.family"),
-      cell: ({ row }) =>
-        row.original.model.product_family || t("catalog.unknown"),
+      id: "specs",
+      header: t("modelProfile.specifications"),
+      cell: ({ row }) => (
+        <CatalogKeySpecs
+          type={row.original.model.model_type}
+          spec={row.original.revision?.specification}
+        />
+      ),
     },
     {
       id: "variant",
@@ -169,12 +198,6 @@ export function ModelCatalog({
           )}
         </div>
       ),
-    },
-    {
-      id: "revision",
-      header: t("catalog.revision"),
-      cell: ({ row }) =>
-        row.original.revision?.revision_label || t("catalog.noRevision"),
     },
     {
       id: "assets",
@@ -202,24 +225,6 @@ export function ModelCatalog({
             {t("catalog.noRevision")}
           </span>
         ),
-    },
-    {
-      id: "source",
-      header: t("catalog.sources"),
-      cell: ({ row }) => (
-        <div className="max-w-48">
-          <span className="line-clamp-2 text-xs">
-            {row.original.revision?.source_title || t("catalog.unknown")}
-          </span>
-          {!!row.original.revision?.source_count && (
-            <span className="text-xs text-muted-foreground">
-              {t("catalog.evidenceCount", {
-                count: row.original.revision.source_count,
-              })}
-            </span>
-          )}
-        </div>
-      ),
     },
   ];
   return (
@@ -267,35 +272,89 @@ export function ModelCatalog({
               (query.data?.asset_count_scope || "no_tenant_context"),
           )}
         </p>
-        <Select
-          value={params.get("state") || "all"}
-          onValueChange={(v) =>
-            setParams((p) => {
-              if (v === "all") p.delete("state");
-              else p.set("state", v);
-              p.delete("models_cursor");
-              return p;
-            })
-          }
-        >
-          <SelectTrigger className="w-40" aria-label={t("catalog.status")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {[
-              "all",
-              "draft",
-              "candidate",
-              "pending_review",
-              "published",
-              "deprecated",
-            ].map((v) => (
-              <SelectItem value={v} key={v}>
-                {t("catalog." + v)}
+        <div className="flex flex-wrap gap-2">
+          <Select
+            value={params.get("model_type") || "all"}
+            onValueChange={(v) => setFilter("model_type", v)}
+          >
+            <SelectTrigger className="w-44" aria-label={t("catalog.modelType")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("modelProfile.allTypes")}</SelectItem>
+              {modelTypes.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {
+                    modelTypeLabel[type][
+                      t("catalog.languageIndex") === "en" ? 1 : 0
+                    ]
+                  }
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={params.get("manufacturer_id") || "all"}
+            onValueChange={(v) => setFilter("manufacturer_id", v)}
+          >
+            <SelectTrigger
+              className="w-40"
+              aria-label={t("catalog.manufacturer")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {t("modelProfile.allManufacturers")}
               </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+              {manufacturers.data?.pages
+                .flatMap((p) => p.items)
+                .map((v) => (
+                  <SelectItem key={v.manufacturer_id} value={v.manufacturer_id}>
+                    {v.name}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+          {manufacturers.hasNextPage && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={manufacturers.isFetchingNextPage}
+              onClick={() => void manufacturers.fetchNextPage()}
+            >
+              {t("catalog.loadMore")} · {t("catalog.manufacturer")}
+            </Button>
+          )}
+          <Select
+            value={activeState}
+            onValueChange={(v) =>
+              setParams((p) => {
+                p.set("state", v);
+                p.delete("models_cursor");
+                return p;
+              })
+            }
+          >
+            <SelectTrigger className="w-40" aria-label={t("catalog.status")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[
+                "all",
+                "draft",
+                "candidate",
+                "pending_review",
+                "published",
+                "deprecated",
+              ].map((v) => (
+                <SelectItem value={v} key={v}>
+                  {t("catalog." + v)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       <Collection query={query} columns={columns} filter={list} />
       {creating && mayCreate && (
@@ -303,16 +362,22 @@ export function ModelCatalog({
           catalogScope={catalog}
           initialName={params.get("source_model") || undefined}
           modelType={
-            ["server", "switch", "rack", "storage", "pdu", "ups"].includes(
-              params.get("source_type") || "",
+            modelTypes.includes(
+              (params.get("model_type") ||
+                params.get("source_type") ||
+                "") as components["schemas"]["CmdbModelType"],
             )
               ? (params.get(
-                  "source_type",
+                  params.has("model_type") ? "model_type" : "source_type",
                 ) as components["schemas"]["CmdbModelType"])
               : undefined
           }
           onClose={() => setCreating(false)}
-          onCreated={(id) => navigate(`/cmdb/models/${id}?configure=1`)}
+          onCreated={(id, variantId) =>
+            navigate(
+              `/cmdb/models/${id}?edit=1${variantId ? "&variant=" + variantId : ""}&return_to=${encodeURIComponent("/cmdb/models?" + params.toString())}`,
+            )
+          }
         />
       )}
     </div>
@@ -408,9 +473,15 @@ export function ModelDetail() {
     etag: string;
   } | null>(null);
   const [form, setForm] = useState<"variant" | "revision" | null>(
-    params.get("configure") === "1" ? "variant" : null,
+    params.get("edit") === "1"
+      ? "revision"
+      : params.get("configure") === "1"
+        ? "variant"
+        : null,
   );
-  const [newVariantId, setNewVariantId] = useState<string>();
+  const [newVariantId, setNewVariantId] = useState<string | undefined>(
+    params.get("variant") || undefined,
+  );
   const model = useQuery({
     queryKey: ["cmdb", ...scope, "model", modelId],
     enabled: !!modelId,
@@ -605,10 +676,48 @@ export function ModelDetail() {
   });
   const data = revision.data?.data;
   const blocked = preview.data?.pages[0].issues.some((i) => i.blocking);
+  if (model.data && allowed && form === "revision")
+    return (
+      <CatalogRevisionForm
+        key={newVariantId || revisionId || "new"}
+        modelId={modelId!}
+        modelType={model.data.model_type}
+        variantId={newVariantId}
+        editETag={
+          !newVariantId &&
+          (data?.state === "draft" || data?.state === "candidate")
+            ? revision.data?.etag
+            : undefined
+        }
+        base={newVariantId ? undefined : revision.data?.data}
+        onClose={() => {
+          setForm(null);
+          setParams((p) => {
+            p.delete("edit");
+            p.delete("variant");
+            p.delete("configure");
+            return p;
+          });
+        }}
+        onCreated={(id) =>
+          setParams((p) => {
+            p.delete("edit");
+            p.delete("variant");
+            p.delete("configure");
+            p.set("revision", id);
+            return p;
+          })
+        }
+      />
+    );
   return (
     <div className="space-y-6">
       <Link
-        to="/cmdb/models"
+        to={
+          params.get("return_to")?.startsWith("/cmdb/models?")
+            ? params.get("return_to")!
+            : "/cmdb/models"
+        }
         className="inline-flex items-center gap-2 text-sm text-muted-foreground"
       >
         <ArrowLeft className="size-4" />
@@ -620,20 +729,67 @@ export function ModelDetail() {
       ) : (
         <PageHeader
           title={model.data?.model_name || t("catalog.model")}
-          description={model.data?.product_family}
+          description={
+            model.data
+              ? [
+                  metadata.data?.manufacturer_name,
+                  modelTypeLabel[model.data.model_type][
+                    t("catalog.languageIndex") === "en" ? 1 : 0
+                  ],
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : undefined
+          }
           action={
-            <Button variant="outline" asChild>
-              <Link
-                to={`/cmdb/models/${modelId}?${new URLSearchParams({ ...Object.fromEntries(params), tab: "assets" })}`}
-              >
-                {t("catalog.assets")}
-                <ArrowUpRight />
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {allowed && (
+                <>
+                  {" "}
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setNewVariantId(undefined);
+                      setForm("variant");
+                    }}
+                  >
+                    {t("catalog.newVariant")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setNewVariantId(undefined);
+                      setForm("revision");
+                      setParams((p) => {
+                        p.set("edit", "1");
+                        p.delete("variant");
+                        return p;
+                      });
+                    }}
+                  >
+                    {t(
+                      !data
+                        ? "catalog.newRevision"
+                        : data.state === "draft" || data.state === "candidate"
+                          ? "catalog.editConfiguration"
+                          : "catalog.copyRevision",
+                    )}
+                  </Button>
+                </>
+              )}
+              <Button variant="outline" asChild>
+                <Link
+                  to={`/cmdb/models/${modelId}?${new URLSearchParams({ ...Object.fromEntries(params), tab: "assets" })}`}
+                >
+                  {t("catalog.assets")}
+                  <ArrowUpRight />
+                </Link>
+              </Button>
+            </div>
           }
         />
       )}
-      {model.data && form === "variant" && (
+      {model.data && allowed && form === "variant" && (
         <CatalogIdentityForm
           modelId={modelId!}
           catalogScope={model.data.catalog_scope}
@@ -642,28 +798,12 @@ export function ModelDetail() {
           onCreated={(id) => {
             setNewVariantId(id);
             setForm("revision");
-          }}
-        />
-      )}
-      {model.data && form === "revision" && (
-        <CatalogRevisionForm
-          modelId={modelId!}
-          modelType={model.data.model_type}
-          variantId={newVariantId}
-          editETag={
-            !newVariantId &&
-            (data?.state === "draft" || data?.state === "candidate")
-              ? revision.data?.etag
-              : undefined
-          }
-          base={newVariantId ? undefined : revision.data?.data}
-          onClose={() => setForm(null)}
-          onCreated={(id) =>
             setParams((p) => {
-              p.set("revision", id);
+              p.set("edit", "1");
+              p.set("variant", id);
               return p;
-            })
-          }
+            });
+          }}
         />
       )}
       {!allowed && model.data && (
@@ -686,39 +826,17 @@ export function ModelDetail() {
           <ErrorNotice error={fork.error} />
         </div>
       )}
-      {allowed && (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              setNewVariantId(undefined);
-              setForm("variant");
-            }}
-          >
-            {t("catalog.newVariant")}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setNewVariantId(undefined);
-              setForm("revision");
-            }}
-          >
-            {t(
-              !data
-                ? "catalog.newRevision"
-                : data.state === "draft" || data.state === "candidate"
-                  ? "catalog.editConfiguration"
-                  : "catalog.copyRevision",
-            )}
-          </Button>
-        </div>
-      )}
+
       {model.data && (
         <dl className="grid gap-x-8 gap-y-3 border-b pb-5 text-sm sm:grid-cols-3 lg:grid-cols-5">
           {[
             ["manufacturer", metadata.data?.manufacturer_name],
-            ["family", model.data.product_family],
+            [
+              "modelType",
+              modelTypeLabel[model.data.model_type][
+                t("catalog.languageIndex") === "en" ? 1 : 0
+              ],
+            ],
             [
               "variant",
               variants.data?.pages
@@ -732,16 +850,18 @@ export function ModelDetail() {
                 .find((v) => v.variant_id === data?.variant_id)?.form_factor,
             ],
             ["scope", t("catalog." + model.data.catalog_scope)],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-muted-foreground">
-                {t("catalog." + label)}
-              </dt>
-              <dd className="mt-1 font-medium">
-                {value || t("catalog.unknown")}
-              </dd>
-            </div>
-          ))}
+          ]
+            .filter(([label, value]) => label !== "formFactor" || !!value)
+            .map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-xs text-muted-foreground">
+                  {t("catalog." + label)}
+                </dt>
+                <dd className="mt-1 font-medium">
+                  {value || t("catalog.unknown")}
+                </dd>
+              </div>
+            ))}
         </dl>
       )}
       <div className="flex flex-wrap items-center gap-3 border-b pb-5">
@@ -941,96 +1061,29 @@ export function ModelDetail() {
         >
           <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="specs">{t("catalog.specs")}</TabsTrigger>
-            <TabsTrigger value="templates">
-              {t("catalog.templates")}
-            </TabsTrigger>
+            {(!!data.component_templates?.length ||
+              !!data.slot_templates?.length ||
+              !!data.interface_templates?.length ||
+              !!data.port_templates?.length) && (
+              <TabsTrigger value="templates">
+                {t("catalog.templates")}
+              </TabsTrigger>
+            )}
             <TabsTrigger value="sources">{t("catalog.sources")}</TabsTrigger>
-            <TabsTrigger value="capabilities">
-              {t("catalog.capabilities")}
-            </TabsTrigger>
+            {["server", "gpu", "baseboard", "rack_scale_system"].includes(
+              model.data?.model_type || "",
+            ) && (
+              <TabsTrigger value="capabilities">
+                {t("catalog.capabilities")}
+              </TabsTrigger>
+            )}
             <TabsTrigger value="compatibility">
               {t("catalog.compatibility")}
             </TabsTrigger>
             <TabsTrigger value="assets">{t("catalog.assets")}</TabsTrigger>
           </TabsList>
           <TabsContent value="specs" className="mt-6">
-            <InfrastructureProfile value={data.specification.infrastructure} />
-            {data.specification.extensions &&
-              Object.keys(data.specification.extensions).length > 0 && (
-                <section className="my-5 space-y-3">
-                  <h3 className="font-semibold">{t("infra.extensions")}</h3>
-                  <dl className="grid gap-4 rounded-lg border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {Object.entries(data.specification.extensions).map(
-                      ([key, value]) => (
-                        <div key={key}>
-                          <dt className="text-xs text-muted-foreground">
-                            {t("catalog.ext_" + key, { defaultValue: key })}
-                          </dt>
-                          <dd className="mt-1 text-sm font-medium break-words">
-                            {typeof value === "object"
-                              ? JSON.stringify(value)
-                              : typeof value === "number"
-                                ? (key.endsWith("_bytes")
-                                    ? value / 1e9
-                                    : key ===
-                                        "memory_bandwidth_bytes_per_second"
-                                      ? value / 1e12
-                                      : value
-                                  ).toLocaleString()
-                                : String(value)}
-                          </dd>
-                        </div>
-                      ),
-                    )}
-                  </dl>
-                </section>
-              )}
-
-            <dl className="grid gap-x-12 gap-y-5 rounded-lg border bg-surface p-6 sm:grid-cols-2 lg:grid-cols-3">
-              {(
-                [
-                  "u_height",
-                  "width_mm",
-                  "height_mm",
-                  "depth_mm",
-                  "weight_kg",
-                  "power_w",
-                  "gpu_memory_bytes",
-                  "gpu_form_factor",
-                  "mig_capable",
-                ] as const
-              )
-                .filter((k) => {
-                  const type = model.data?.model_type;
-                  if (k.startsWith("gpu_") || k === "mig_capable")
-                    return type === "gpu" || type === "other";
-                  if (
-                    type === "gpu" ||
-                    type === "baseboard" ||
-                    type === "rack_scale_system"
-                  )
-                    return data.specification[k] != null;
-                  return k !== "u_height" || type !== "rack";
-                })
-                .map((k) => (
-                  <div key={k}>
-                    <dt className="text-xs text-muted-foreground">
-                      {t("catalog." + k)}
-                    </dt>
-                    <dd className="mt-1.5 text-sm font-medium tabular-nums">
-                      {data.specification[k] == null
-                        ? t("catalog.unknown")
-                        : typeof data.specification[k] === "boolean"
-                          ? t(
-                              data.specification[k]
-                                ? "catalog.yes"
-                                : "catalog.no",
-                            )
-                          : String(data.specification[k])}
-                    </dd>
-                  </div>
-                ))}
-            </dl>
+            <ModelSpecification type={model.data!.model_type} data={data} />
           </TabsContent>
           <TabsContent value="templates" className="mt-6">
             <TemplateDetails data={data} />

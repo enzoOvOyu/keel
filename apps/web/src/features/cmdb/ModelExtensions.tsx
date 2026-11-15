@@ -96,7 +96,7 @@ export function ModelExtensions({
           {en ? "Versioned specification extensions" : "版本化扩展规格"}
         </h3>
         <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-          {en ? "Register tenant schema" : "注册租户扩展 Schema"}
+          {en ? "Register custom schema" : "注册自定义规格模板"}
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
@@ -155,7 +155,9 @@ export function ModelExtensions({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {en ? "Register tenant extension schema" : "注册租户扩展 Schema"}
+              {en
+                ? "Register custom specification schema"
+                : "注册自定义规格模板"}
             </DialogTitle>
             <DialogDescription>
               {en

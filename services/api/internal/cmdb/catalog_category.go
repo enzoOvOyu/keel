@@ -72,3 +72,7 @@ func modelMatchesAsset(kind, assetType, subtype string) bool {
 	}
 	return false
 }
+
+func componentModelCompatible(component, model string) bool {
+	return component == model || model == "other" || component == "other" || (component == "board" && model == "baseboard") || (component == "tray_module" && model == "server")
+}

@@ -23,61 +23,57 @@ test("type-first model, B300 configuration editing and global reuse", async ({
   await page.getByRole("option", { name: "NVIDIA", exact: true }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "新建型号", exact: true })
-    .click();
-  await expect(
-    page
-      .getByRole("dialog")
-      .getByRole("heading", { name: "新增配置", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("combobox", { name: "型号类型", exact: true }),
-  ).toBeDisabled();
-  await page
-    .getByRole("dialog")
-    .getByLabel("配置", { exact: true })
+    .getByLabel("首个配置名称", { exact: true })
     .fill("AC reference");
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "新增配置", exact: true })
+    .getByRole("button", { name: "新建型号", exact: true })
     .click();
-  let editor = page.getByRole("dialog");
+  let editor = page.getByRole("region", {
+    name: "型号配置编辑器",
+    exact: true,
+  });
   await expect(
     editor.getByRole("heading", { name: "完善规格与结构", exact: true }),
   ).toBeVisible();
-  await expect(
-    editor.getByRole("button", { name: "NVIDIA SN5610", exact: true }),
-  ).toBeDisabled();
-  await editor.getByRole("button", { name: "DGX B300", exact: true }).click();
-  await expect(editor.getByLabel("占用高度（U）", { exact: true })).toHaveValue(
-    "10",
-  );
-  await expect(
-    editor.getByLabel("预期数量", { exact: true }).first(),
-  ).toHaveValue("8");
-  await editor.getByLabel("版本", { exact: true }).fill("R1");
   await editor
-    .getByRole("checkbox", {
-      name: "我已核对这些来源适用于本次选择的配置与模板",
-    })
-    .check();
+    .locator("summary")
+    .filter({ hasText: "从平台已发布型号复制配置" })
+    .click();
+  await editor
+    .getByRole("combobox", { name: "从平台已发布型号复制配置", exact: true })
+    .click();
+  await page
+    .getByRole("option")
+    .filter({ hasText: "DGX B300" })
+    .first()
+    .click();
+  await expect(
+    editor.getByLabel("设备占用高度 (U)", { exact: true }),
+  ).toHaveValue("10");
+  const quantities = await editor
+    .getByLabel("预期数量", { exact: true })
+    .evaluateAll((inputs) =>
+      inputs.map((input) => (input as HTMLInputElement).value),
+    );
+  expect(quantities).toContain("8");
+  await editor.getByLabel("版本", { exact: true }).fill("R1");
   await editor.getByRole("button", { name: "保存草稿", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "型号配置编辑器", exact: true }),
+  ).toHaveCount(0);
   const originalURL = page.url();
   const revisionId = new URL(originalURL).searchParams.get("revision");
   await page.getByRole("button", { name: "编辑配置", exact: true }).click();
-  editor = page.getByRole("dialog");
-  await expect(editor.getByLabel("占用高度（U）", { exact: true })).toHaveValue(
-    "10",
-  );
+  editor = page.getByRole("region", { name: "型号配置编辑器", exact: true });
+  await expect(
+    editor.getByLabel("设备占用高度 (U)", { exact: true }),
+  ).toHaveValue("10");
   await editor.getByLabel("版本", { exact: true }).fill("R1-reviewed");
-  await editor
-    .getByRole("checkbox", {
-      name: "我已核对这些来源适用于本次选择的配置与模板",
-    })
-    .check();
   await editor.getByRole("button", { name: "保存草稿", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "型号配置编辑器", exact: true }),
+  ).toHaveCount(0);
   expect(new URL(page.url()).searchParams.get("revision")).toBe(revisionId);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
@@ -103,7 +99,7 @@ test("type-first model, B300 configuration editing and global reuse", async ({
     page.getByText("Intel Xeon Platinum 6776P", { exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "复制到租户并完善", exact: true })
+    .getByRole("button", { name: "复制为自定义配置", exact: true })
     .click();
   await expect(
     page.getByRole("button", { name: "编辑配置", exact: true }),

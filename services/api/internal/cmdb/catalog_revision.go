@@ -115,9 +115,12 @@ func validateRevision(in contract.CmdbModelRevisionCreate) error {
 		}
 	}
 	for _, issue := range infrastructureIssues(contract.CmdbModelRevision{Specification: in.Specification, PortTemplates: in.PortTemplates}) {
-		if !strings.Contains(issue.Message, "required") {
-			return failure(422, issue.Code, issue.FieldPath+": "+issue.Message)
-		}
+		profile := in.Specification.Infrastructure
+		incomplete := profile != nil && ((profile.Category == "rack" && profile.RackHeightU == nil && issue.FieldPath == "specification.infrastructure.rack_height_u") || (profile.Category == "switch" && len(sliceOrEmpty(in.PortTemplates)) == 0 && issue.FieldPath == "port_templates"))
+		if incomplete {
+			continue
+		} // Completeness belongs to preview/review, not draft persistence.
+		return failure(422, issue.Code, issue.FieldPath+": "+issue.Message)
 	}
 	return nil
 }
@@ -184,16 +187,37 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 				refs = append(refs, *c.ModelRevisionId)
 			}
 		}
-		var count int
-		if e := tx.QueryRow(r.Context(), `SELECT count(DISTINCT model_revision_id) FROM cmdb.model_revision WHERE model_revision_id=ANY($1::uuid[]) AND state='published' AND (tenant_id IS NULL OR tenant_id=$2)`, refs, tenant).Scan(&count); e != nil {
-			return commandResult{}, e
+		// Resolve each distinct model once for the complete template batch.
+		rows, err := tx.Query(r.Context(), `SELECT r.model_revision_id,m.model_type FROM cmdb.model_revision r JOIN cmdb.product_model m USING(model_id) WHERE r.model_revision_id=ANY($1::uuid[]) AND r.state='published' AND (r.tenant_id IS NULL OR r.tenant_id=$2)`, refs, tenant)
+		if err != nil {
+			return commandResult{}, err
 		}
-		unique := map[uuid.UUID]bool{}
-		for _, id := range refs {
-			unique[id] = true
+		modelTypes := map[uuid.UUID]string{}
+		for rows.Next() {
+			var id uuid.UUID
+			var kind string
+			if err = rows.Scan(&id, &kind); err != nil {
+				rows.Close()
+				return commandResult{}, err
+			}
+			modelTypes[id] = kind
 		}
-		if count != len(unique) {
-			return commandResult{}, failure(422, "MODEL_REVISION_UNAVAILABLE", "Component models must be published and visible in this catalog scope")
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return commandResult{}, err
+		}
+		for _, component := range sliceOrEmpty(in.ComponentTemplates) {
+			if component.ModelRevisionId == nil {
+				continue
+			}
+			kind, ok := modelTypes[*component.ModelRevisionId]
+			if !ok {
+				return commandResult{}, failure(422, "MODEL_REVISION_UNAVAILABLE", "Component models must be published and visible in this catalog scope")
+			}
+			if !componentModelCompatible(string(component.ComponentType), kind) {
+				return commandResult{}, failure(422, "MODEL_CATEGORY_MISMATCH", "Component template must reference a compatible component model")
+			}
 		}
 		if e = s.validateModelExtensions(r, tx, in, tenant); e != nil {
 			return commandResult{}, e

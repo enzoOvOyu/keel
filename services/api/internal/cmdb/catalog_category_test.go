@@ -1,6 +1,7 @@
 package cmdb
 
 import (
+	"github.com/google/uuid"
 	contract "keel/services/api/internal/cmdbclient"
 	"testing"
 )
@@ -51,6 +52,29 @@ func TestModelAssetConsumerCompatibility(t *testing.T) {
 	} {
 		if modelMatchesAsset(v.model, v.asset, v.subtype) != v.want {
 			t.Fatalf("incompatible mapping: %+v", v)
+		}
+	}
+}
+
+func TestReferencedComponentModelCategories(t *testing.T) {
+	for _, c := range []struct {
+		component, model string
+		want             bool
+	}{{"gpu", "gpu", true}, {"board", "baseboard", true}, {"tray_module", "server", true}, {"gpu", "server", false}, {"cpu", "gpu", false}, {"optic", "cable", false}, {"nic", "other", true}} {
+		if componentModelCompatible(c.component, c.model) != c.want {
+			t.Fatalf("wrong reference compatibility: %+v", c)
+		}
+	}
+}
+
+func TestSparseInfrastructureDraft(t *testing.T) {
+	for _, category := range []contract.CmdbInfrastructureProfileCategory{"switch", "rack"} {
+		in := contract.CmdbModelRevisionCreate{VariantId: uuid.New(), RevisionLabel: "Draft", Specification: contract.CmdbModelSpecification{Infrastructure: &contract.CmdbInfrastructureProfile{SchemaVersion: "cmdb.infrastructure.v1", Category: category}}}
+		if err := validateRevision(in); err != nil {
+			t.Fatalf("partial %s draft rejected: %v", category, err)
+		}
+		if len(modelEvidenceIssues(contract.CmdbModelRevision{Specification: in.Specification}, false)) == 0 {
+			t.Fatal("draft allowance bypassed publication issues")
 		}
 	}
 }

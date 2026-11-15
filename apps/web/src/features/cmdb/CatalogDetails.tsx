@@ -165,29 +165,40 @@ export function CapabilityDetails({ data }: { data: Revision }) {
           { accessorKey: "quantity", header: t("catalog.quantity") },
         ]}
       />
-      <dl className="grid gap-4 rounded-lg border bg-surface p-5 sm:grid-cols-3">
-        {(["gpu_memory_bytes", "gpu_form_factor", "mig_capable"] as const).map(
-          (k) => (
-            <div key={k}>
-              <dt className="text-xs text-muted-foreground">
-                {t("catalog." + k)}
-              </dt>
-              <dd className="mt-2 text-sm">
-                {data.specification[k] == null
-                  ? t("catalog.unknown")
-                  : typeof data.specification[k] === "boolean"
-                    ? t(data.specification[k] ? "catalog.yes" : "catalog.no")
-                    : String(data.specification[k])}
-              </dd>
-            </div>
-          ),
-        )}
-      </dl>
+      {["gpu_memory_bytes", "gpu_form_factor", "mig_capable"].some(
+        (k) => data.specification[k as keyof typeof data.specification] != null,
+      ) && (
+        <dl className="grid gap-4 rounded-lg border bg-surface p-5 sm:grid-cols-3">
+          {(["gpu_memory_bytes", "gpu_form_factor", "mig_capable"] as const)
+            .filter((k) => data.specification[k] != null)
+            .map((k) => (
+              <div key={k}>
+                <dt className="text-xs text-muted-foreground">
+                  {t("catalog." + k)}
+                </dt>
+                <dd className="mt-2 text-sm">
+                  {data.specification[k] == null
+                    ? t("catalog.unknown")
+                    : typeof data.specification[k] === "boolean"
+                      ? t(data.specification[k] ? "catalog.yes" : "catalog.no")
+                      : String(data.specification[k])}
+                </dd>
+              </div>
+            ))}
+        </dl>
+      )}
     </section>
   );
 }
 export function CompatibilityDetails({ data }: { data: Revision }) {
   const { t } = useTranslation();
+  const qualified = data.specification.extensions?.qualified_compatibility;
+  const qualifications = Array.isArray(qualified)
+    ? qualified.filter(
+        (v): v is Record<string, unknown> =>
+          !!v && typeof v === "object" && !Array.isArray(v),
+      )
+    : [];
   const refs = data.source_evidence.filter((e) =>
     e.field_path.startsWith("compatibility."),
   );
@@ -196,7 +207,29 @@ export function CompatibilityDetails({ data }: { data: Revision }) {
       <p className="text-sm text-muted-foreground">
         {t("catalog.compatibilityHelp")}
       </p>
-      {!refs.length ? (
+      {qualifications.length > 0 && (
+        <CatalogRows
+          items={qualifications}
+          columns={[
+            { accessorKey: "device_family", header: t("catalog.model") },
+            {
+              accessorKey: "software_context",
+              header: t("catalog.compatibility"),
+            },
+            { accessorKey: "restriction", header: t("catalog.specs") },
+            {
+              accessorKey: "source_url",
+              header: t("catalog.sources"),
+              cell: ({ row }) => (
+                <span className="break-all text-xs">
+                  {String(row.original.source_url || "")}
+                </span>
+              ),
+            },
+          ]}
+        />
+      )}
+      {!refs.length && !qualifications.length ? (
         <p className="rounded-lg border bg-surface p-5 text-sm text-muted-foreground">
           {t("catalog.noCompatibility")}
         </p>
@@ -240,7 +273,7 @@ export function BoundModelAssets({ modelId }: { modelId: string }) {
       list.q,
       list.cursor,
     ],
-    enabled: !!session?.tenant_id,
+    enabled: !!(session?.tenant_id || engineering.data?.project_id),
     retry: false,
     queryFn: async () =>
       unwrap(
@@ -257,7 +290,7 @@ export function BoundModelAssets({ modelId }: { modelId: string }) {
         }),
       ),
   });
-  if (!session?.tenant_id)
+  if (!session?.tenant_id && !engineering.data?.project_id)
     return (
       <p className="text-sm text-muted-foreground">
         {t("catalog.selectTenant")}

@@ -1,0 +1,17 @@
+{
+  "pageerrors": [],
+  "createdURL": "http://127.0.0.1:5174/projects/6fe868d2-b290-43df-a160-9870d58ab0ff/cmdb/models/a32a69ba-564b-405b-b43d-e206eb8c8718?revision=bc059522-e2dc-418d-9dcc-2365a2ad98cd",
+  "checks": [
+    "real typed cable list",
+    "cable has nominal length and endpoints, no GPU fields",
+    "optic twin-port specs",
+    "atomic model and first configuration",
+    "structured cable entry",
+    "draft saved without invented source",
+    "refresh restores exact revision"
+  ],
+  "viewports": [
+    "1440x900",
+    "1920x1080"
+  ]
+}

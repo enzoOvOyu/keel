@@ -8,6 +8,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--session-file',type=pathlib.Path,required=True)
 parser.add_argument('--project-id',required=True)
 parser.add_argument('--base-url',default='http://127.0.0.1:8082')
+parser.add_argument('--catalog-scope',choices=['global','tenant'],default='global')
 parser.add_argument('--output',type=pathlib.Path,required=True)
 a=parser.parse_args();session=json.loads(a.session_file.read_text())
 def get(path):
@@ -17,7 +18,7 @@ def get(path):
 def collect(path):
  out=[];cursor=None
  while True:
-  q={'limit':100,'catalog_scope':'global'}
+  q={'limit':100,'catalog_scope':a.catalog_scope}
   if cursor:q['cursor']=cursor
   p=get(path+'?'+urllib.parse.urlencode(q));out+=p['items'];cursor=p.get('next_cursor')
   if not cursor:return out
@@ -98,7 +99,7 @@ def audit(e):
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:records=list(pool.map(audit,entries))
 counts={}
 for r in records:counts[r['model_type']]=counts.get(r['model_type'],0)+1
-result=dict(read_only=True,api_version='CMDB 1.2.0',scope='authorized global catalog; one row per configuration and exact latest revision',configurations=len(records),type_counts=counts,records_with_issues=sum(bool(r['issues']) for r in records),published_with_issues=sum(bool(r['issues']) and r['state']=='published' for r in records),curated_snapshots_checked=sum(r.get('curated_snapshot_checked',False) for r in records),unknown_semantics='Unknown key fields are documented coverage gaps, not proof of erroneous data, not a new admission gate. Future producer enrichment remains separate.',records=records)
+result=dict(read_only=True,api_version='CMDB 1.2.0',scope='authorized '+a.catalog_scope+' catalog; one row per configuration and exact latest revision',configurations=len(records),type_counts=counts,records_with_issues=sum(bool(r['issues']) for r in records),published_with_issues=sum(bool(r['issues']) and r['state']=='published' for r in records),curated_snapshots_checked=sum(r.get('curated_snapshot_checked',False) for r in records),unknown_semantics='Unknown key fields are documented coverage gaps, not proof of erroneous data, not a new admission gate. Future producer enrichment remains separate.',records=records)
 a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
 print(json.dumps({k:v for k,v in result.items() if k not in ['records','unknown_semantics']}))
 for r in records:

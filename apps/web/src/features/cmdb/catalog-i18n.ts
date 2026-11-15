@@ -1,7 +1,7 @@
 import i18n from "i18next";
 const words: Record<string, [string, string]> = {
   completeEditorHelp: [
-    "按身份、规格、四类模板和来源分区录入；复制后必须重新选择适用配置。未知值留空。",
+    "填写本类型的关键规格，按需完善模板和来源；未知值可留空保存草稿。",
     "Edit identity, specifications, four template types and evidence. Explicitly select the applicable variant when copying. Leave unknown values empty.",
   ],
   removeRow: ["移除本行", "Remove row"],
@@ -74,8 +74,8 @@ const words: Record<string, [string, string]> = {
   ],
   viewBoundRevision: ["查看精确绑定版本", "View exact bound revision"],
   selectTenant: [
-    "请先选择租户后查看有权访问的资产。",
-    "Select a tenant to view authorized assets.",
+    "请先进入项目工作空间查看关联资产。",
+    "Open a project workspace to view authorized assets.",
   ],
   templateName: ["模板名称", "Template name"],
   componentKind: ["组件类型", "Component type"],
@@ -133,7 +133,7 @@ const words: Record<string, [string, string]> = {
     "此型号属于全局目录，当前权限可查看和复用；完善全局规格需要目录管理权限。",
     "Global catalog: view and reuse are available. Editing requires catalog management permission.",
   ],
-  forkConfiguration: ["复制到租户并完善", "Copy to tenant and edit"],
+  forkConfiguration: ["复制为自定义配置", "Copy to tenant and edit"],
   newModel: ["新建型号", "New model"],
   newVariant: ["新增配置", "Add configuration"],
   newRevision: ["完善规格与结构", "Complete specifications and structure"],
@@ -168,11 +168,11 @@ const words: Record<string, [string, string]> = {
 
   title: ["型号目录", "Model catalog"],
   subtitle: [
-    "核对型号、版本与来源，为工程资产选择明确的预期结构。",
+    "按资源类型管理设备、组件、线缆与光模块的标准配置。",
     "Review models, revisions and evidence before applying expected structure to assets.",
   ],
   global: ["全局目录", "Global catalog"],
-  tenant: ["租户目录", "Tenant catalog"],
+  tenant: ["自定义目录", "Custom catalog"],
   model: ["型号", "Model"],
   family: ["产品系列", "Product family"],
   manufacturer: ["厂商", "Manufacturer"],

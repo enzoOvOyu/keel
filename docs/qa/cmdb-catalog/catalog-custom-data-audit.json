@@ -1,0 +1,66 @@
+{
+  "read_only": true,
+  "api_version": "CMDB 1.2.0",
+  "scope": "authorized tenant catalog; one row per configuration and exact latest revision",
+  "configurations": 3,
+  "type_counts": {
+    "cpu": 1,
+    "switch": 1,
+    "cable": 1
+  },
+  "records_with_issues": 0,
+  "published_with_issues": 0,
+  "curated_snapshots_checked": 0,
+  "unknown_semantics": "Unknown key fields are documented coverage gaps, not proof of erroneous data, not a new admission gate. Future producer enrichment remains separate.",
+  "records": [
+    {
+      "model_name": "QA 型号目录 20261115 CPU",
+      "model_id": "be06beab-4ffc-4782-82c7-00eef8c43a4c",
+      "model_type": "cpu",
+      "manufacturer": "Generic",
+      "configuration": "标准配置",
+      "revision_id": "3c0f35d1-ac4a-434e-b9c5-de64c70fb398",
+      "state": "draft",
+      "issues": [],
+      "unknown_key_fields": [],
+      "expected_components": {},
+      "expected_ports": 0,
+      "source_evidence_count": 0
+    },
+    {
+      "model_name": "QA 型号目录 20261115 交换机草稿",
+      "model_id": "3b818595-3ba5-40cb-a5c4-1b54362d4670",
+      "model_type": "switch",
+      "manufacturer": "Generic",
+      "configuration": "标准配置",
+      "revision_id": "655aeed0-f6ea-4b3c-80bd-f00a796950c9",
+      "state": "draft",
+      "issues": [],
+      "unknown_key_fields": [
+        "u_height",
+        "infrastructure.switch_asic",
+        "infrastructure.switch_capacity_bps",
+        "infrastructure.airflow|extensions.airflow"
+      ],
+      "expected_components": {},
+      "expected_ports": 0,
+      "source_evidence_count": 0
+    },
+    {
+      "model_name": "QA 型号目录 20261115 线缆",
+      "model_id": "a32a69ba-564b-405b-b43d-e206eb8c8718",
+      "model_type": "cable",
+      "manufacturer": "Generic",
+      "configuration": "自定义15m配置",
+      "revision_id": "bc059522-e2dc-418d-9dcc-2365a2ad98cd",
+      "state": "draft",
+      "issues": [],
+      "unknown_key_fields": [
+        "extensions.cable_construction"
+      ],
+      "expected_components": {},
+      "expected_ports": 0,
+      "source_evidence_count": 0
+    }
+  ]
+}
