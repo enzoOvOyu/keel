@@ -341,3 +341,20 @@ Scope只来自现有项目路由／共享适配器；目录内部所有权继续
 实现映射：Catalog.tsx负责查询、筛选、版本与路由；CatalogForms.tsx负责原API录入；ModelProfile.tsx只负责类型化标签／单位／展示映射，不是第二套DTO或数据模型；CatalogDetails.tsx保留结构、兼容性和绑定。真实浏览器1440×900／1920×1080及单位回读、草稿、返回上下文证据见docs/qa/cmdb-catalog/。既有Topology冻结视图与工程事实不改。
 
 预置配置复用也必须走真实API：按类型查询平台当前已发布配置，用户选定稳定Revision ID后仅按需GET该精确版本，完整保留组件、槽位、接口、端口与证据；新复制记录based_on来源。不得重新引入前端catalog-seed JSON作为运行时资料源，不得在复制时清空槽位／接口或编造资料版本。无当前类型预置时不显示无效入口；读取失败保留现有输入。
+
+
+## Asset 360 presentation closure — 2026-11-15
+
+This UI implementation inherits §5 and §11.2–11.6 plus the existing global Design System/Component Stack. It changes no frozen CMDB/Topology HTTP contract, consumer contract, generated type, database model or fact. CMDB APIs remain the only production data source.
+
+| Design requirement | Delivered UI / existing API mapping |
+|---|---|
+| Canonical identity header and useful overview | AssetDetail + AssetOverview: actual type icon, readable name/model/configuration, lifecycle, copyable CI; separate identity, recorded placement, exact-bound model expectations and source engineering fields. No template creates an installed fact. |
+| Progressive, type-aware information | Overview default; identifiers/time controls, actual hardware, endpoints, connections, placements and history remain accessible. Rack reads its existing geometry API; Cable retains the specification editor and links by stable Cable ID to frozen Cabling, with no rack-placement requirement or irrelevant component KPI strip. |
+| Existing API precision | Single-asset API is authoritative; optional readable list-projection fields are used only after exact CI+object-revision equality. Model identity resolves uniquely from exact canonical name/manufacturer, then reads the bound Revision ID, never latest. Failure/ambiguity preserves unknown and does not block other sections. |
+| Facts and scopes | Source text/units, model Expected, observed components, lifecycle and verification remain distinct. Identifier families retain provider, producer generation, scope CI, last seen, evidence and dual-time history; missing epoch is not mislabeled as missing scope. |
+| Hardware hierarchy | Physical inventory follows returned parent_ci_id with expandable rows and existing actions; pagination remains server-side. Parent context outside the current page remains explicit. Expected-realization, installation, MIG, interconnect and observation workflows are retained. |
+| Actions/navigation | Basic edit shows changed-field old/new values, uses the existing patch API and preserves revision-error handling; role editing is limited to planned assets. Retirement is in More actions. Project/CI change resets local selections. Asset-list return retains filters; existing Topology links use owner/selected/rack/cable and stable IDs, with no unknown-location fallback to an arbitrary rack. |
+| Bounded requests | External aliases load only when selected. Connection rows use returned endpoint labels and stable Cable links instead of an automatic CI request per cable. Summary/model/dictionary requests are scope-keyed, cancellable and cached; no full inventory or relationship download is introduced. |
+
+Known boundaries: configuration_refs/runtime allocation/baseline remain unavailable in the existing API where their authoritative producer projection is not connected; no empty control product is added. The current CMDB connection-list contract cannot filter directly by Cable ID, so exact cable endpoint exploration uses the already frozen Topology entry instead of scanning all connections or extending an API. Scope-restricted or ambiguous model metadata remains unknown; actual hardware and field completeness follow gradual producer enrichment. Real/API-backed screenshots, request counts and explicit UI-only hierarchy fixture verification are recorded in `docs/qa/cmdb-asset360/`; fixtures are not added to production paths or CMDB facts.

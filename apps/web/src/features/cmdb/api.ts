@@ -33,11 +33,12 @@ export function useAsset(id?: string) {
       "asset",
       id,
     ],
-    enabled: !!id && !!session?.tenant_id,
+    enabled: !!id && (!!scope.data?.project_id || !!session?.tenant_id),
     retry: false,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/cmdb/assets/{assetId}", {
+          signal,
           params: { path: { assetId: id! } },
         }),
       ).data,

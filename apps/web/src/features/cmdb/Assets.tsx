@@ -188,7 +188,14 @@ export function Assets() {
       cell: ({ row }) => (
         <Link
           onClick={(e) => e.stopPropagation()}
-          to={"/cmdb/assets/" + row.original.asset_id}
+          to={
+            "/cmdb/assets/" +
+            row.original.asset_id +
+            "?" +
+            new URLSearchParams({
+              return_to: window.location.pathname + window.location.search,
+            })
+          }
           className="inline-flex items-center gap-3 font-medium hover:text-primary"
         >
           <span className="rounded-md border bg-muted/40 p-2 text-muted-foreground">
@@ -836,7 +843,15 @@ export function Assets() {
               <AssetSummary asset={preview} />
               <Button asChild variant="outline">
                 <Link
-                  to={"/cmdb/assets/" + preview.asset_id}
+                  to={
+                    "/cmdb/assets/" +
+                    preview.asset_id +
+                    "?" +
+                    new URLSearchParams({
+                      return_to:
+                        window.location.pathname + window.location.search,
+                    })
+                  }
                   onClick={() => setPreview(null)}
                 >
                   {t("cm.detail")}

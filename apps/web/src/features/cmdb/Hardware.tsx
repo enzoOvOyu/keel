@@ -1,15 +1,16 @@
+import "./asset360-i18n";
 import { HardwareRelations } from "./HardwareRelations";
 import { MIGHierarchy } from "./MIGHierarchy";
 import { Installations } from "./Installations";
 import { ComponentExpectations } from "./ComponentExpectations";
 import "./hardware-i18n";
 import { ObservationReview } from "./ObservationReview";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { Search, Cpu, Loader2 } from "lucide-react";
+import { Search, Cpu, Loader2, ChevronRight, ChevronDown } from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
@@ -43,6 +44,30 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
         }),
       ),
   });
+  const [view, setView] = useState<"tree" | "table">("tree");
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const hierarchy = useMemo(() => {
+    const items = query.data?.items || [];
+    const byId = new Map(items.map((item) => [item.ci_id, item]));
+    const children = new Map<string, typeof items>();
+    for (const item of items) {
+      const parent = item.parent_ci_id;
+      const siblings = children.get(parent) || [];
+      siblings.push(item);
+      children.set(parent, siblings);
+    }
+    const depth = new Map<string, number>();
+    const ordered: typeof items = [];
+    const walk = (item: (typeof items)[number], level: number) => {
+      depth.set(item.ci_id, level);
+      ordered.push(item);
+      if (!collapsed.has(item.ci_id))
+        for (const child of children.get(item.ci_id) || [])
+          walk(child, level + 1);
+    };
+    for (const item of items) if (!byId.has(item.parent_ci_id)) walk(item, 0);
+    return { ordered, depth, children };
+  }, [query.data, collapsed]);
   return (
     <section className="space-y-4">
       <ComponentExpectations assetId={assetId} />
@@ -50,21 +75,80 @@ export function HardwareInventory({ assetId }: { assetId: string }) {
         <Cpu className="size-4 text-muted-foreground" />
         <h2 className="font-semibold">{t("hw.inventory")}</h2>
       </div>
-      <p className="text-sm text-muted-foreground">{t("hw.distinction")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">{t("hw.distinction")}</p>
+        <div className="flex gap-1">
+          <Button
+            size="sm"
+            variant={view === "tree" ? "secondary" : "ghost"}
+            onClick={() => setView("tree")}
+          >
+            {t("cm360.tree")}
+          </Button>
+          <Button
+            size="sm"
+            variant={view === "table" ? "secondary" : "ghost"}
+            onClick={() => setView("table")}
+          >
+            {t("cm360.table")}
+          </Button>
+        </div>
+      </div>
+      {view === "tree" && (
+        <p className="text-xs text-muted-foreground">{t("cm360.treePage")}</p>
+      )}
       <ErrorNotice error={query.error} retry={() => void query.refetch()} />
       {query.isPending ? (
         <Skeleton className="h-24" />
       ) : query.data?.items.length ? (
         <CatalogRows
-          items={query.data.items}
+          items={view === "tree" ? hierarchy.ordered : query.data.items}
           columns={[
             {
               accessorKey: "display_name",
               header: t("cm.name"),
               cell: ({ row }) => (
-                <span className="block min-w-48 max-w-64 whitespace-normal break-all font-medium">
-                  {row.original.display_name}
-                </span>
+                <div
+                  className="flex min-w-48 max-w-72 items-start gap-1"
+                  style={{
+                    paddingLeft:
+                      view === "tree"
+                        ? (hierarchy.depth.get(row.original.ci_id) || 0) * 18
+                        : 0,
+                  }}
+                >
+                  {view === "tree" &&
+                    hierarchy.children.has(row.original.ci_id) && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="size-6 shrink-0"
+                        aria-label={t(
+                          collapsed.has(row.original.ci_id)
+                            ? "cm360.expand"
+                            : "cm360.collapse",
+                        )}
+                        onClick={() =>
+                          setCollapsed((old) => {
+                            const next = new Set(old);
+                            if (next.has(row.original.ci_id))
+                              next.delete(row.original.ci_id);
+                            else next.add(row.original.ci_id);
+                            return next;
+                          })
+                        }
+                      >
+                        {collapsed.has(row.original.ci_id) ? (
+                          <ChevronRight className="size-3.5" />
+                        ) : (
+                          <ChevronDown className="size-3.5" />
+                        )}
+                      </Button>
+                    )}
+                  <span className="whitespace-normal break-words font-medium">
+                    {row.original.display_name}
+                  </span>
+                </div>
               ),
             },
             {

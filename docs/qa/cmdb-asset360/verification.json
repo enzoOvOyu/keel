@@ -1,0 +1,29 @@
+{
+  "scope": "Asset 360 frontend presentation and consumption adapter only",
+  "authorities": [
+    "CMDB-UI-UX-SPEC.md §5 and §11.2–11.6",
+    "Asset and Model Rules",
+    "Global Design System",
+    "Component Stack"
+  ],
+  "productionDataSource": "Existing generated CMDB API client only",
+  "frozenArtifactsUnchanged": true,
+  "backendOrMigrationChanges": false,
+  "checks": {
+    "TypeScript": "passed",
+    "Vite": "passed; existing chunk/Flows warnings retained",
+    "ESLint": "0 errors; existing TanStack compatibility warning retained",
+    "browser": "1920x1080 and 1440x900 real API-backed Server/Switch/Rack/Cable pages; no pageerrors",
+    "projectOnlySession": "tenant_id=null; successful authorized asset display",
+    "connections": "1 list request, no per-row CI label requests",
+    "interactions": "edit preview, identifier/history tabs, saved list filter return, stable rack navigation, bilingual display",
+    "hardwareHierarchy": "Explicit UI-only API fixture for expand/collapse; not CMDB data or production evidence"
+  },
+  "mutationsPerformed": "None to engineering data; only an ephemeral review session was created and removed",
+  "knownBoundaries": [
+    "Unavailable authoritative configuration references are not fabricated",
+    "CMDB has no direct Cable-ID connection-list filter; existing stable-ID Topology navigation is reused",
+    "Exact bound model metadata is displayed only when readable and uniquely resolvable; no latest fallback",
+    "Hardware hierarchy is server-page scoped, not a full-inventory tree"
+  ]
+}

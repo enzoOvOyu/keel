@@ -1,8 +1,13 @@
+import "./asset360-i18n";
 import { RetireAsset } from "./RetireAsset";
 import { AssetHistory } from "./AssetHistory";
-import { AssetMetrics } from "./AssetMetrics";
+import {
+  AssetOverview,
+  AssetTypeIcon,
+  useAssetPresentation,
+} from "./AssetOverview";
 import "./identity-history-i18n";
-import { CableProfile } from "./CableProfile";
+
 import { Placements } from "./Placements";
 import { Connections } from "./Connections";
 import { NetworkEndpoints } from "./NetworkEndpoints";
@@ -17,14 +22,26 @@ import { ModelBinding } from "./ModelBinding";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Pencil, Server, Loader2, Link2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Pencil,
+  Loader2,
+  Link2,
+  MoreHorizontal,
+} from "lucide-react";
 import { toast } from "sonner";
 import { api, unwrap, csrfHeaders, APIError } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
 import { Input } from "@keel/ui/components/input";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@keel/ui/components/dropdown-menu";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
   Sheet,
@@ -93,16 +110,30 @@ export function AssetSummary({ asset }: { asset: Asset }) {
 function EditAsset({ asset, onClose }: { asset: Asset; onClose: () => void }) {
   const { t } = useTranslation();
   const cache = useQueryClient();
-  const form = useForm({ defaultValues: { display_name: asset.display_name } });
+  const defaults = {
+    display_name: asset.display_name,
+    device_subtype: asset.device_subtype || "",
+    device_role: asset.device_role || "",
+  };
+  const form = useForm({ defaultValues: defaults });
+  const values = useWatch({ control: form.control });
+  const { i18n } = useTranslation();
+  const w = (zh: string, en: string) =>
+    i18n.language.startsWith("zh") ? zh : en;
+  const changes = (Object.keys(defaults) as (keyof typeof defaults)[]).filter(
+    (key) =>
+      values[key] !== defaults[key] &&
+      (key !== "device_role" || asset.fact_state === "planned"),
+  );
   const save = useMutation({
-    mutationFn: async (v: { display_name: string }) =>
+    mutationFn: async (v: typeof defaults) =>
       unwrap(
         await api.PATCH("/cmdb/assets/{assetId}", {
           params: {
             path: { assetId: asset.asset_id },
             header: { ...csrfHeaders(), "If-Match": String(asset.revision) },
           },
-          body: v,
+          body: Object.fromEntries(changes.map((key) => [key, v[key].trim()])),
         }),
       ),
     onSuccess: async () => {
@@ -155,6 +186,40 @@ function EditAsset({ asset, onClose }: { asset: Asset; onClose: () => void }) {
               })}
             />
           </Field>
+          <Field label={w("设备子类", "Device subtype")}>
+            <Input {...form.register("device_subtype")} />
+          </Field>
+          {asset.fact_state === "planned" && (
+            <Field label={w("工程角色", "Engineering role")}>
+              <Input {...form.register("device_role")} />
+            </Field>
+          )}
+          {changes.length > 0 && (
+            <section className="rounded-lg border bg-muted/30 p-4">
+              <h3 className="text-sm font-medium">
+                {w("本次变更", "Changes to save")}
+              </h3>
+              <dl className="mt-3 space-y-3 text-sm">
+                {changes.map((key) => (
+                  <div key={key}>
+                    <dt className="text-xs text-muted-foreground">
+                      {key === "display_name"
+                        ? t("cm.name")
+                        : key === "device_role"
+                          ? w("工程角色", "Engineering role")
+                          : w("设备子类", "Device subtype")}
+                    </dt>
+                    <dd className="mt-1 break-words">
+                      <span className="text-muted-foreground">
+                        {defaults[key] || "—"}
+                      </span>{" "}
+                      → {values[key] || "—"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
           <div className="flex justify-end gap-2">
             <Button
               type="button"
@@ -164,7 +229,7 @@ function EditAsset({ asset, onClose }: { asset: Asset; onClose: () => void }) {
             >
               {t("cm.cancel")}
             </Button>
-            <Button disabled={save.isPending || !form.formState.isDirty}>
+            <Button disabled={save.isPending || !changes.length}>
               {save.isPending && <Loader2 className="animate-spin" />}
               {t("cm.save")}
             </Button>
@@ -176,10 +241,20 @@ function EditAsset({ asset, onClose }: { asset: Asset; onClose: () => void }) {
 }
 export function AssetDetail() {
   const { assetId } = useParams();
+  const scope = useEngineering();
+  return (
+    <AssetDetailContent key={`${scope.data?.project_id || ""}:${assetId}`} />
+  );
+}
+function AssetDetailContent() {
+  const { assetId } = useParams();
   const [params, setParams] = useSearchParams();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const w = (zh: string, en: string) =>
+    i18n.language.startsWith("zh") ? zh : en;
   const scope = useEngineering();
   const query = useAsset(assetId);
+  const presentation = useAssetPresentation(query.data);
   const cache = useQueryClient();
   const [edit, setEdit] = useState(false);
   const [binding, setBinding] = useState(false);
@@ -209,7 +284,7 @@ export function AssetDetail() {
       identityValid,
       identityKnown,
     ],
-    enabled: !!query.data,
+    enabled: !!query.data && params.get("tab") === "identity",
     retry: false,
     queryFn: async () =>
       unwrap(
@@ -248,12 +323,20 @@ export function AssetDetail() {
       toast.success(t("cm.created"));
     },
   });
-  const a = query.data;
+  const a = presentation.asset;
+  const requestedReturn = params.get("return_to");
+  const listPath = `/projects/${scope.data?.project_id}/cmdb/assets`;
+  const returnTo =
+    requestedReturn &&
+    (requestedReturn === listPath || requestedReturn.startsWith(listPath + "?"))
+      ? requestedReturn
+      : "/cmdb/assets";
+
   const canEdit = scope.data?.permissions.includes("cmdb.assets.update");
   return (
     <div className="space-y-6">
       <Link
-        to="/cmdb/assets"
+        to={returnTo}
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" />
@@ -268,7 +351,7 @@ export function AssetDetail() {
             <header className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex min-w-0 items-center gap-4">
                 <span className="rounded-xl border bg-surface p-3 text-primary">
-                  <Server className="size-6" />
+                  <AssetTypeIcon type={a.asset_type} className="size-6" />
                 </span>
                 <div className="min-w-0">
                   <h1 className="truncate text-2xl font-semibold tracking-tight">
@@ -284,25 +367,21 @@ export function AssetDetail() {
                     </Badge>
                     <span>·</span>
                     <span>
-                      {t("cm.revision")} {a.revision}
+                      {a.model_name ||
+                        a.source_details?.model_name ||
+                        w("型号未登记", "Model not recorded")}
                     </span>
+                    {a.variant_name && <span>· {a.variant_name}</span>}
+                    <CopyValue value={a.ci_id} />
                   </div>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                {a.lifecycle_state !== "retired" &&
-                  a.lifecycle_state !== "replaced" && (
-                    <Button
-                      variant="ghost"
-                      disabled={
-                        !scope.data?.permissions.includes("cmdb.assets.retire")
-                      }
-                      onClick={() => setRetiring(true)}
-                    >
-                      {t("retirement.title")}
-                    </Button>
-                  )}
-                <Button disabled={!canEdit} onClick={() => setBinding(true)}>
+                <Button
+                  variant="outline"
+                  disabled={!canEdit}
+                  onClick={() => setBinding(true)}
+                >
                   <Link2 />
                   {t("catalog.bind")}
                 </Button>
@@ -314,6 +393,32 @@ export function AssetDetail() {
                   <Pencil />
                   {t("cm.editing")}
                 </Button>
+                {a.lifecycle_state !== "retired" &&
+                  a.lifecycle_state !== "replaced" && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={w("更多操作", "More actions")}
+                        >
+                          <MoreHorizontal className="size-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          disabled={
+                            !scope.data?.permissions.includes(
+                              "cmdb.assets.retire",
+                            )
+                          }
+                          onSelect={() => setRetiring(true)}
+                        >
+                          {t("retirement.title")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
               </div>
             </header>
             {retiring && (
@@ -340,9 +445,14 @@ export function AssetDetail() {
                 <ErrorNotice error={associate.error} />
               </div>
             )}
-            <AssetMetrics id={a.asset_id} />
+            <ErrorNotice
+              error={presentation.projection.error}
+              retry={() => void presentation.projection.refetch()}
+            />
             <Tabs
               value={
+                params.get("tab") === "overview" ||
+                params.get("tab") === "identity" ||
                 params.get("tab") === "history" ||
                 (params.get("tab") === "placements" && a.asset_type !== "cable")
                   ? params.get("tab")!
@@ -365,7 +475,7 @@ export function AssetDetail() {
                           "power_shelf",
                         ].includes(a.asset_type)
                       ? "hardware"
-                      : "identity"
+                      : "overview"
               }
               onValueChange={(tab) =>
                 setParams((p) => {
@@ -379,7 +489,12 @@ export function AssetDetail() {
                 variant="line"
                 className="max-w-full justify-start overflow-x-auto [&_[data-slot=tabs-trigger]]:flex-none"
               >
-                <TabsTrigger value="identity">{t("cm.identity")}</TabsTrigger>
+                <TabsTrigger value="overview">
+                  {w("概览", "Overview")}
+                </TabsTrigger>
+                <TabsTrigger value="identity">
+                  {w("身份标识", "Identifiers")}
+                </TabsTrigger>
                 {[
                   "server",
                   "compute_tray",
@@ -411,6 +526,13 @@ export function AssetDetail() {
                 )}
                 <TabsTrigger value="history">{t("activity.title")}</TabsTrigger>
               </TabsList>
+              <TabsContent value="overview">
+                <AssetOverview
+                  key={a.ci_id}
+                  asset={a}
+                  onBind={canEdit ? () => setBinding(true) : undefined}
+                />
+              </TabsContent>
               <TabsContent value="history">
                 <AssetHistory key={a.asset_id} id={a.asset_id} />
               </TabsContent>
@@ -423,7 +545,6 @@ export function AssetDetail() {
                 </TabsContent>
               )}
               <TabsContent value="identity" className="space-y-6">
-                {a.asset_type === "cable" && <CableProfile asset={a} />}
                 <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                   <section className="rounded-xl border bg-surface p-6">
                     <h2 className="mb-6 text-base font-semibold">
@@ -431,11 +552,11 @@ export function AssetDetail() {
                     </h2>
                     <AssetSummary asset={a} />
                   </section>
-                  <section className="rounded-xl border bg-surface p-6">
-                    <h2 className="mb-5 text-base font-semibold">
+                  <details className="rounded-xl border bg-surface p-6">
+                    <summary className="cursor-pointer text-base font-semibold">
                       {t("cm.evidence")}
-                    </h2>
-                    <div className="space-y-5">
+                    </summary>
+                    <div className="mt-5 space-y-5">
                       {a.provenance.map((p, i) => (
                         <div
                           key={i}
@@ -456,7 +577,7 @@ export function AssetDetail() {
                         </div>
                       ))}
                     </div>
-                  </section>
+                  </details>
                 </div>
                 <section className="space-y-4">
                   <h2 className="text-base font-semibold">{t("cm.alias")}</h2>
@@ -574,49 +695,133 @@ export function AssetDetail() {
                     <Skeleton className="h-16" />
                   ) : aliases.data?.items.length ? (
                     <div className="divide-y rounded-xl border bg-surface">
-                      {aliases.data.items.map((v) => (
-                        <div
-                          key={v.external_ref_id}
-                          className="grid gap-3 p-4 md:grid-cols-3"
-                        >
-                          <div>
-                            <p className="text-xs text-muted-foreground">
-                              {v.identifier_type}
-                            </p>
-                            <code className="break-all text-sm">
-                              {v.identifier_value}
-                            </code>
-                          </div>
-                          <div className="text-xs leading-6 text-muted-foreground">
-                            {v.provider} · {v.entity_family}
-                            <br />
-                            {v.generation || t("cm.noScope")}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            <p>
-                              {t("identityHistory.valid")}:{" "}
-                              <DateValue value={v.valid_from} /> —{" "}
-                              {v.valid_to ? (
-                                <DateValue value={v.valid_to} />
-                              ) : (
-                                t("identityHistory.open")
-                              )}
-                            </p>
-                            <p>
-                              {t("identityHistory.known")}:{" "}
-                              <DateValue value={v.recorded_from} /> —{" "}
-                              {v.recorded_to ? (
-                                <DateValue value={v.recorded_to} />
-                              ) : (
-                                t("identityHistory.open")
-                              )}
-                            </p>
-                            <Badge variant="outline">
-                              {t("identityHistory." + v.verification_state)}
-                            </Badge>
-                            <CopyValue value={v.identifier_value} />
-                          </div>
-                        </div>
+                      {Array.from(
+                        new Set(
+                          aliases.data.items.map((v) => v.identifier_type),
+                        ),
+                      ).map((family) => (
+                        <section key={family} className="space-y-2 p-4">
+                          <h3 className="text-sm font-semibold">
+                            {t("cm360.alias_" + family, {
+                              defaultValue: family.replaceAll("_", " "),
+                            })}
+                          </h3>
+                          {aliases
+                            .data!.items.filter(
+                              (v) => v.identifier_type === family,
+                            )
+                            .map((v) => (
+                              <div
+                                key={v.external_ref_id}
+                                className="grid gap-3 p-4 md:grid-cols-3"
+                              >
+                                <div>
+                                  <p className="text-xs text-muted-foreground">
+                                    {v.identifier_type}
+                                  </p>
+                                  <code className="break-all text-sm">
+                                    {v.identifier_value}
+                                  </code>
+                                </div>
+                                <div className="text-xs leading-6 text-muted-foreground">
+                                  {v.provider} · {v.entity_family}
+                                  <br />
+                                  <span>
+                                    {w("生产者代际", "Producer generation")}:{" "}
+                                    {v.generation ||
+                                      w("未提供", "Not supplied")}
+                                  </span>
+                                  <details className="mt-2">
+                                    <summary className="cursor-pointer">
+                                      {w(
+                                        "作用域与来源详情",
+                                        "Scope and source details",
+                                      )}
+                                    </summary>
+                                    <dl className="mt-2 space-y-2">
+                                      <div>
+                                        <dt>
+                                          {w("来源实例", "Provider instance")}
+                                        </dt>
+                                        <dd className="break-all">
+                                          {v.provider_instance ||
+                                            w("未提供", "Not supplied")}
+                                        </dd>
+                                      </div>
+                                      {v.scope_ci_id && (
+                                        <div>
+                                          <dt>{w("作用域 CI", "Scope CI")}</dt>
+                                          <dd className="break-all">
+                                            {v.scope_ci_id}
+                                            <CopyValue value={v.scope_ci_id} />
+                                          </dd>
+                                        </div>
+                                      )}
+                                      <div>
+                                        <dt>{w("最近发现", "Last seen")}</dt>
+                                        <dd>
+                                          <DateValue value={v.last_seen_at} />
+                                        </dd>
+                                      </div>
+                                      {v.evidence_ref && (
+                                        <div>
+                                          <dt>
+                                            {w(
+                                              "证据引用",
+                                              "Evidence reference",
+                                            )}
+                                          </dt>
+                                          <dd className="break-all">
+                                            {v.evidence_ref}
+                                            <CopyValue value={v.evidence_ref} />
+                                          </dd>
+                                        </div>
+                                      )}
+                                    </dl>
+                                  </details>
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  <p>
+                                    {t("identityHistory.valid")}:{" "}
+                                    <DateValue value={v.valid_from} /> —{" "}
+                                    {v.valid_to ? (
+                                      <DateValue value={v.valid_to} />
+                                    ) : (
+                                      t("identityHistory.open")
+                                    )}
+                                  </p>
+                                  <p>
+                                    {t("identityHistory.known")}:{" "}
+                                    <DateValue value={v.recorded_from} /> —{" "}
+                                    {v.recorded_to ? (
+                                      <DateValue value={v.recorded_to} />
+                                    ) : (
+                                      t("identityHistory.open")
+                                    )}
+                                  </p>
+                                  <Badge variant="outline">
+                                    {v.verification_state
+                                      ? t(
+                                          "identityHistory." +
+                                            v.verification_state,
+                                          {
+                                            defaultValue:
+                                              v.verification_state.replaceAll(
+                                                "_",
+                                                " ",
+                                              ),
+                                          },
+                                        )
+                                      : w(
+                                          "核实状态未知",
+                                          "Verification unknown",
+                                        )}
+                                  </Badge>
+                                  <CopyValue value={v.identifier_value} />
+                                </div>
+                              </div>
+                            ))}
+                        </section>
                       ))}
                     </div>
                   ) : (

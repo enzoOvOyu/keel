@@ -1,6 +1,7 @@
+import "./asset360-i18n";
 import "./connection-i18n";
 import { useState } from "react";
-import { useSearchParams } from "@/routing";
+import { Link, useSearchParams } from "@/routing";
 import { useForm } from "react-hook-form";
 import {
   useQuery,
@@ -36,7 +37,7 @@ import { useEngineering } from "../project/context";
 import { useCatalogScope } from "./catalog-api";
 import { useCommandHeaders } from "./api";
 import { CatalogRows } from "./CatalogTables";
-import { AssetPicker, CIName, RelationshipTime } from "./RelationshipControls";
+import { AssetPicker, RelationshipTime } from "./RelationshipControls";
 type Connection = components["schemas"]["CmdbConnection"];
 function localNow() {
   return new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
@@ -99,6 +100,13 @@ export function Connections({ assetId }: { assetId: string }) {
     });
   return (
     <section className="space-y-5" aria-label={t("conn.title")}>
+      <Button asChild variant="outline" size="sm">
+        <Link
+          to={`/topology/cabling?owner=${assetId}&selected=${assetId}&selected_kind=asset`}
+        >
+          {t("cm360.openTopology", { defaultValue: "在 Topology 中查看" })}
+        </Link>
+      </Button>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-3xl text-sm text-muted-foreground">
           {t("conn.help")}
@@ -156,7 +164,18 @@ export function Connections({ assetId }: { assetId: string }) {
               header: t("conn.a"),
               cell: ({ row }) => (
                 <div className="min-w-40 max-w-56 whitespace-normal break-words">
-                  <p className="font-medium">{row.original.asset_a_name}</p>
+                  {row.original.owner_asset_a_id ? (
+                    <Link
+                      className="font-medium hover:text-primary hover:underline"
+                      to={`/cmdb/assets/${row.original.owner_asset_a_id}`}
+                    >
+                      {row.original.asset_a_name || t("cm360.unknownDevice")}
+                    </Link>
+                  ) : (
+                    <p className="font-medium">
+                      {row.original.asset_a_name || t("cm360.unknownDevice")}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">
                     {row.original.endpoint_a_name}
                   </p>
@@ -168,7 +187,18 @@ export function Connections({ assetId }: { assetId: string }) {
               header: t("conn.b"),
               cell: ({ row }) => (
                 <div className="min-w-40 max-w-56 whitespace-normal break-words">
-                  <p className="font-medium">{row.original.asset_b_name}</p>
+                  {row.original.owner_asset_b_id ? (
+                    <Link
+                      className="font-medium hover:text-primary hover:underline"
+                      to={`/cmdb/assets/${row.original.owner_asset_b_id}`}
+                    >
+                      {row.original.asset_b_name || t("cm360.unknownDevice")}
+                    </Link>
+                  ) : (
+                    <p className="font-medium">
+                      {row.original.asset_b_name || t("cm360.unknownDevice")}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">
                     {row.original.endpoint_b_name}
                   </p>
@@ -184,7 +214,12 @@ export function Connections({ assetId }: { assetId: string }) {
                     {t("ep." + row.original.fact_state)}
                   </Badge>
                   <p className="text-xs text-muted-foreground">
-                    {t("conn.unverified")}
+                    {t("cm360.connection_" + row.original.verification_state, {
+                      defaultValue: row.original.verification_state.replaceAll(
+                        "_",
+                        " ",
+                      ),
+                    })}
                   </p>
                 </div>
               ),
@@ -194,7 +229,12 @@ export function Connections({ assetId }: { assetId: string }) {
               header: t("conn.cable"),
               cell: ({ row }) =>
                 row.original.cable_id ? (
-                  <CIName id={row.original.cable_id} />
+                  <Link
+                    className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                    to={`/cmdb/assets/${row.original.cable_id}`}
+                  >
+                    {t("cm360.openCable", { defaultValue: "查看线缆" })}
+                  </Link>
                 ) : (
                   t("conn.unknownCable")
                 ),
@@ -459,7 +499,8 @@ function ConnectionForm({
         />
       </Field>
       <p className="text-xs text-muted-foreground">
-        {t("conn.unknownCable")} · {t("conn.unverified")}
+        {t("conn.unknownCable")} ·{" "}
+        {t("conn.unverified")}
       </p>
       <ErrorNotice error={mutation.error} />
       <Button disabled={!a || !b || a === b || mutation.isPending}>

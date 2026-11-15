@@ -1,5 +1,14 @@
 # Keel 当前交接
 
+## 资产 360 全面展示整改（仅现有 CMDB API）— 2026-11-15
+
+- 依CMDB UX §5/§11及全局Design System/Component Stack重组前端。默认工程概览展示身份/型号配置/位置/精确绑定Expected规格/来源工程字段；类型图标与内容区分Server/Switch/Rack/Cable。原身份时态、型号绑定、组件预期/实现、实际硬件、MIG、互联、观测审核、接口、连接、落位、历史和退役功能保留。
+- CMDB为唯一生产数据源。详情与列表投影仅在CI及对象Revision一致时组合；配置按目录精确名称/厂商唯一解析后读取已绑定Revision，不取latest、不猜规格。Rack读取原Geometry API；Cable不再展示无关组件指标或要求落位，端接按稳定Cable ID跳冻结Topology。
+- 修正useAsset依赖登录tenant_id导致项目会话无法读取的问题；查询按项目隔离，旧请求可取消。连接列表移除逐条CI名称查询；真实代表页从1+9请求变为1个列表请求，无生产SLO宣称。身份页按需读取并按别名族展示scope/provider/generation/evidence，来源技术细节渐进展开。
+- 实际硬件以API父子关系展开当前分页层级，保留原全部动作；编辑增加字段变更摘要/子类/规划角色，Observed硬件事实不被普通表单覆盖；退役移至更多操作。跨资产/项目重置本地状态；资产清单筛选返回及Topology稳定ID/站内return_to保持。
+- 无后端修改、迁移、API/消费/数据契约变更或客户端重生成。原CMDB UX追加实现映射与缺项：配置引用等生产者未接入不冒充完成；原API无Cable直接过滤时不扫描全量连接，以既有Topology入口呈现。
+- 验证：TS/Vite及定向ESLint通过（保留原TanStack React Compiler兼容警告及既有构建chunk/Flows提示）。1920/1440真实浏览器覆盖Server/Switch/Rack/Cable、身份/历史/连接、编辑预览、中英文、筛选返回、稳定机柜链接及tenant_id=null项目会话，无pageerror；层级展开折叠另用明确的UI-only API fixture检验，未写入CI。证据docs/qa/cmdb-asset360/。未重跑Skill、导入或全库一致性检查，未改现有工程事实。
+
 ## Kickoff → 型号辅助富化 → CMDB 消费适配收口 — 2026-11-15
 
 - 按用户要求做局部适配，不重写Skill、两种开局、采用/入库流程或冻结Topology。CMDB内部适配器批量返回正式model_type，规划显式传递类型上下文；生产算法不再依赖旧product_kind。前端型号/机柜选择走原API服务端类型筛选，不遍历无关目录。
