@@ -199,6 +199,8 @@ function InteractiveProject() {
       );
   const save = useMutation({
     mutationFn: async () => {
+      // 介质由规划按型号与路径选择，重新保存时不沿用旧版人工类别限制。
+      const submittedInput = { ...input, cabling_method: undefined };
       if (id) {
         return unwrap(
           await api.PUT("/kickoff/interactive/plans/{planId}", {
@@ -206,7 +208,7 @@ function InteractiveProject() {
             params: { header: planningHeaders(), path: { planId: id } },
             body: {
               expected_input_version: selected?.input_version || 1,
-              input,
+              input: submittedInput,
             },
           }),
         );
@@ -215,7 +217,7 @@ function InteractiveProject() {
         await api.POST("/kickoff/interactive/plans", {
           params: { header: planningHeaders() },
           headers: headers(),
-          body: input,
+          body: submittedInput,
         }),
       );
     },

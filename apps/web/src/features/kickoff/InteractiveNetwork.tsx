@@ -161,41 +161,6 @@ export function NetworkPlanningInputs({
                   </span>
                 </Field>
               )}
-              <Field
-                label={w(
-                  "已指定的线缆类别（可选）",
-                  "Required cable category (optional)",
-                )}
-              >
-                <Choice
-                  label={w("已指定的线缆类别", "Required cable category")}
-                  value={value.cabling_method || "recommend"}
-                  onChange={(v) =>
-                    change({
-                      ...value,
-                      cabling_method:
-                        v === "recommend"
-                          ? undefined
-                          : (v as InputModel["cabling_method"]),
-                    })
-                  }
-                  options={[
-                    [
-                      "recommend",
-                      w(
-                        "未指定，由规划选型",
-                        "Not specified; select during planning",
-                      ),
-                    ],
-                    ["dac", "DAC"],
-                    ["aoc", "AOC"],
-                    [
-                      "optical_transceiver",
-                      w("光模块 + 光纤", "Transceivers + fiber"),
-                    ],
-                  ]}
-                />
-              </Field>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
