@@ -505,36 +505,47 @@ function InteractiveProject() {
                 </p>
               )}
               <div className="mt-6 space-y-4">
-                {["matching", "proposal", "placement", "cables", "review"].map(
-                  (s, n) => {
-                    const index = [
-                      "matching",
-                      "proposal",
-                      "placement",
-                      "cables",
-                      "review",
-                    ].indexOf(run.data?.stage || "");
-                    return (
-                      <div
-                        key={s}
-                        className={`flex items-center gap-3 text-sm ${n > index ? "text-muted-foreground" : ""}`}
+                {[
+                  "matching",
+                  "proposal",
+                  "network",
+                  "placement",
+                  "cables",
+                  "review",
+                ].map((s, n) => {
+                  const index = [
+                    "matching",
+                    "proposal",
+                    "network",
+                    "placement",
+                    "cables",
+                    "review",
+                  ].indexOf((run.data?.stage || "").split("/")[0]);
+                  return (
+                    <div
+                      key={s}
+                      className={`flex items-center gap-3 text-sm ${n > index ? "text-muted-foreground" : ""}`}
+                    >
+                      <span
+                        className={`flex size-7 items-center justify-center rounded-full border ${n < index ? "border-primary/20 bg-primary/10 text-primary" : ""}`}
                       >
-                        <span
-                          className={`flex size-7 items-center justify-center rounded-full border ${n < index ? "border-primary/20 bg-primary/10 text-primary" : ""}`}
-                        >
-                          {n < index ? (
-                            <Check className="size-3.5" />
-                          ) : n === index && busy(run.data) ? (
-                            <Loader2 className="size-3.5 animate-spin" />
-                          ) : (
-                            n + 1
-                          )}
+                        {n < index ? (
+                          <Check className="size-3.5" />
+                        ) : n === index && busy(run.data) ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          n + 1
+                        )}
+                      </span>
+                      {tr(s === "review" ? "reviewStage" : s)}
+                      {n === index && run.data?.stage.includes("/") && (
+                        <span className="text-xs text-muted-foreground">
+                          {tr(run.data.stage.split("/")[1])}
                         </span>
-                        {tr(s === "review" ? "reviewStage" : s)}
-                      </div>
-                    );
-                  },
-                )}
+                      )}
+                    </div>
+                  );
+                })}
               </div>
               {run.data?.state === "succeeded" && (
                 <Button
@@ -831,9 +842,11 @@ function PlanningReview({
       )
         return (
           <div className="max-w-80 text-xs text-muted-foreground">
-            {options.length
-              ? options.map((m) => m.label).join(" / ")
-              : tr("noOpticMatch")}
+            {r.model_revision_id
+              ? statusText("conditional_sku")
+              : options.length
+                ? options.map((m) => m.label).join(" / ")
+                : tr("noOpticMatch")}
           </div>
         );
       if (!options.length || !key)
@@ -1273,7 +1286,10 @@ function PlanningReview({
               {solution.issues.map((i, n) => (
                 <details key={n} className="text-xs">
                   <summary className="cursor-pointer text-foreground">
-                    {i.subject} · {i.count}
+                    {t("interactive.issueTitle." + i.code, {
+                      defaultValue: i.subject || i.code,
+                    })}{" "}
+                    · {i.count}
                   </summary>
                   <p className="mt-2 leading-5 text-muted-foreground">
                     {i.message}

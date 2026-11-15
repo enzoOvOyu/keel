@@ -6047,6 +6047,14 @@ export interface components {
             assumptions: string[];
             warnings: string[];
             knowledge_evidence_refs: string[];
+            /** @description Candidate port modes selected from exact supplied catalog template paths. Go validates and expands them; never installed breakout state. */
+            group_port_modes?: {
+                group_key: string;
+                port_modes: {
+                    template_path: string;
+                    mode_name: string;
+                }[];
+            }[];
             /** @description 从当前授权目录选择的候选交换机，不是新增事实。 / Switch choices from the supplied authorized catalog. */
             switch_models?: {
                 /** @enum {string} */

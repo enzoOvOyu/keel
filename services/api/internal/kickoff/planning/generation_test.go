@@ -1,0 +1,249 @@
+package planning
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
+	c "keel/services/api/internal/kickoffclient"
+	"testing"
+)
+
+func TestGenerationPowerReserveAndPhaseCallbacks(t *testing.T) {
+	in, models := fixture(64, 64)
+	for i := range in.Resources {
+		in.Resources[i].AvailablePowerW = ptr(float32(25000))
+	}
+	in.Policy.PowerReserveRatio = ptr(float32(.30))
+	phases := []string{}
+	result, err := ComputeWithProgress(in, c.KickoffEngineeringProposal{}, models, nil, nil, func(stage string) error { phases = append(phases, stage); return nil })
+	if err != nil || len(result.Solutions) == 0 {
+		t.Fatal(err)
+	}
+	for _, solution := range result.Solutions {
+		if solution.UnplacedCount != 0 || solution.RackCount != 64 {
+			t.Fatalf("64 high-power servers must use 64 racks at this declared capacity: %+v", solution)
+		}
+		for _, r := range solution.Racks {
+			if value(r.PlanningPowerW) > 17500 || r.DeviceCount != 1 {
+				t.Fatal("reserve exceeded", r)
+			}
+		}
+	}
+	if len(phases) == 0 || phases[0] != "placement/balanced" {
+		t.Fatal(phases)
+	}
+	_, err = ComputeWithProgress(in, c.KickoffEngineeringProposal{}, models, nil, nil, func(stage string) error { return fmt.Errorf("cancelled generation") })
+	if err == nil {
+		t.Fatal("phase cancellation swallowed")
+	}
+}
+func TestGenerationRebindsManagementToNearbySwitch(t *testing.T) {
+	in, models := fixture(1, 2)
+	p := Policy(in)
+	rs, _ := makeRacks(in, models, p)
+	hostPorts := []cm.CmdbPortTemplate{{Name: "BMC", TemplatePath: "management/bmc", PortKind: "ethernet", Connector: ptr("RJ45"), SupportedSpeedBps: []int{1000000000}}}
+	switchPorts := []cm.CmdbPortTemplate{{Name: "1", TemplatePath: "data/1", PortKind: "ethernet", Connector: ptr("RJ45"), SupportedSpeedBps: []int{1000000000}}}
+	ds := []device{{key: "host", kind: "server", rack: in.Resources[1].ResourceKey, model: cm.CmdbModelRevision{PortTemplates: &hostPorts}},
+		{key: "a-far", kind: "switch", role: "oob_switch", rack: in.Resources[0].ResourceKey, model: cm.CmdbModelRevision{PortTemplates: &switchPorts}},
+		{key: "z-near", kind: "switch", role: "oob_switch", rack: in.Resources[1].ResourceKey, model: cm.CmdbModelRevision{PortTemplates: &switchPorts}}}
+	pairs, _ := network(ds, c.KickoffEngineeringProposal{PatternIds: []string{"oob-fanout"}}, routingForPlacement(rs, in, p))
+	if len(pairs) != 1 || pairs[0].b != "z-near" {
+		t.Fatalf("layout ignored: %+v", pairs)
+	}
+}
+func TestGenerationOpticFiberSkuAndPhysicalModuleCounts(t *testing.T) {
+	in, models := fixture(1, 1)
+	p := Policy(in)
+	p.InternalLengthMinM = ptr(float32(1))
+	p.InternalLengthMaxM = ptr(float32(1))
+	p.ServiceSlackM = 2
+	racks, _ := makeRacks(in, models, p)
+	g, m := channelFixture()
+	planned, _ := planningModel(g, m)
+	ports := Slots(planned, "compute")
+	remote := cm.CmdbPortTemplate{Name: "p", Connector: ptr("QSFP112"), SupportedSpeedBps: []int{400000000000}}
+	pairs := []pair{}
+	for i, port := range ports {
+		pairs = append(pairs, pair{a: "host", b: fmt.Sprintf("leaf%d", i), pa: port.Name, pb: "p", ap: port, bp: remote, plane: "compute", technology: "ethernet"})
+	}
+	ds := []device{{key: "host", rack: in.Resources[0].ResourceKey, start: 1, height: 1}, {key: "leaf0", rack: in.Resources[0].ResourceKey, start: 2, height: 1}, {key: "leaf1", rack: in.Resources[0].ResourceKey, start: 3, height: 1}}
+	catalog := []cm.CmdbModelRevision{}
+	kinds := ModelKinds{}
+	add := func(kind cm.CmdbModelType, ext map[string]interface{}) uuid.UUID {
+		id := uuid.New()
+		catalog = append(catalog, cm.CmdbModelRevision{ModelRevisionId: id, Specification: cm.CmdbModelSpecification{Extensions: &ext}})
+		kinds[id] = kind
+		return id
+	}
+	hostOptic := add("optic", map[string]interface{}{"electrical_connector": "OSFP", "optical_connector": "2x MPO-12/APC", "optical_port_count": 2, "per_optical_port_speed_bps": int64(400000000000), "aggregate_speed_bps": int64(800000000000), "fiber_mode": "single_mode", "wavelength_nm": 1310, "reach_m": 500, "protocols": []string{"Ethernet"}})
+	remoteOptic := add("optic", map[string]interface{}{"electrical_connector": "QSFP112", "optical_connector": "MPO-12/APC", "optical_port_count": 1, "aggregate_speed_bps": int64(400000000000), "fiber_mode": "single_mode", "wavelength_nm": 1310, "reach_m": 500, "protocols": []string{"Ethernet"}})
+	add("cable", map[string]interface{}{"connector_a": "MPO-12/APC", "connector_b": "MPO-12/APC", "cable_construction": "passive_fiber", "fiber_mode": "single_mode", "length_m": 1})
+	fiber := add("cable", map[string]interface{}{"connector_a": "MPO-12/APC", "connector_b": "MPO-12/APC", "cable_construction": "passive_fiber", "fiber_mode": "single_mode", "length_m": 10})
+	records, bom, _, length, _, issues := planCables(ds, racks, pairs, catalog, in, p, "balanced", kinds)
+	if length == nil || *length != 20 {
+		t.Fatalf("fiber plan missing: length=%v issues=%+v", length, issues)
+	}
+	for _, r := range records {
+		if r.Kind == "connection" && (value(r.ModelRevisionId) != fiber || value(r.LengthMaxM) < 4 || value(r.LengthM) < value(r.LengthMaxM)) {
+			t.Fatal("installation allowance omitted or wrong fiber", r)
+		}
+	}
+	counts := map[uuid.UUID]int{}
+	for _, r := range bom {
+		if r.ModelRevisionId != nil {
+			counts[*r.ModelRevisionId] += value(r.Quantity)
+		}
+	}
+	if counts[hostOptic] != 1 || counts[remoteOptic] != 2 || counts[fiber] != 2 {
+		t.Fatal("logical lanes double-counted physical modules", counts)
+	}
+	if physicalCableCount(bom) != 2 {
+		t.Fatal("optic mixed into cable count")
+	}
+}
+func TestGenerationCandidateModesCannotReplaceExplicitCatalogBinding(t *testing.T) {
+	g, m := channelFixture()
+	g.ModelRevisionId = &m.ModelRevisionId
+	in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{g}}
+	var proposal c.KickoffEngineeringProposal
+	if err := json.Unmarshal([]byte(`{"group_port_modes":[{"group_key":"compute","port_modes":[{"template_path":"invented","mode_name":"fake"}]}]}`), &proposal); err != nil {
+		t.Fatal(err)
+	}
+	actual, _ := ApplyProposalModes(in, proposal, map[uuid.UUID]cm.CmdbModelRevision{m.ModelRevisionId: m})
+	if value(actual.DeviceGroups[0].PortModes)[0].TemplatePath != "cluster/cage1" {
+		t.Fatal("explicit mode overwritten")
+	}
+	in.DeviceGroups[0].PortModes = nil
+	actual, issues := ApplyProposalModes(in, proposal, map[uuid.UUID]cm.CmdbModelRevision{m.ModelRevisionId: m})
+	if len(value(actual.DeviceGroups[0].PortModes)) != 0 || len(issues) != 1 {
+		t.Fatal("invented mode accepted")
+	}
+}
+
+func TestGenerationCompletesOnlyUniqueCompatibleSwitchModes(t *testing.T) {
+	g, m := channelFixture()
+	g.ModelRevisionId = &m.ModelRevisionId
+	switchModel := m
+	switchModel.ModelRevisionId = uuid.New()
+	ports := append([]cm.CmdbPortTemplate{}, *m.PortTemplates...)
+	ports[0].TemplatePath = "ports/1"
+	ports[0].SupportedSpeedBps = []int{400000000000, 800000000000}
+	switchModel.PortTemplates = &ports
+	in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{g, {GroupKey: "switches", AssetType: "switch", Purpose: "compute", Quantity: 2, ModelRevisionId: &switchModel.ModelRevisionId}}}
+	out, _ := ApplyProposalModes(in, c.KickoffEngineeringProposal{}, map[uuid.UUID]cm.CmdbModelRevision{m.ModelRevisionId: m, switchModel.ModelRevisionId: switchModel})
+	if len(value(out.DeviceGroups[1].PortModes)) != 1 || value(out.DeviceGroups[1].PortModes)[0].ModeName != "2x400G" {
+		t.Fatal("known compatible switch mode not consumed", out.DeviceGroups[1])
+	}
+	if len(*switchModel.PortTemplates) != 1 {
+		t.Fatal("catalog changed")
+	}
+}
+func TestGenerationDualPlanesHaveIndependentSpineUplinks(t *testing.T) {
+	port := func(n int) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{TemplatePath: fmt.Sprintf("ports/%d", n), Name: fmt.Sprint(n), PortKind: "ethernet", SupportedSpeedBps: []int{400000000000}}
+	}
+	host := cm.CmdbModelRevision{}
+	for n := 0; n < 4; n++ {
+		if host.PortTemplates == nil {
+			host.PortTemplates = &[]cm.CmdbPortTemplate{}
+		}
+		p := port(n)
+		p.TemplatePath = fmt.Sprintf("cluster/%d", n)
+		*host.PortTemplates = append(*host.PortTemplates, p)
+	}
+	leaf := cm.CmdbModelRevision{PortTemplates: &[]cm.CmdbPortTemplate{port(0), port(1), port(2), port(3)}}
+	spine := leaf
+	spinePorts := []cm.CmdbPortTemplate{}
+	for n := 0; n < 8; n++ {
+		spinePorts = append(spinePorts, port(n))
+	}
+	spine.PortTemplates = &spinePorts
+	ds := []device{{key: "server0", kind: "server", model: host}, {key: "server1", kind: "server", model: host}}
+	for n := 0; n < 4; n++ {
+		ds = append(ds, device{key: fmt.Sprintf("leaf%d", n), kind: "switch", role: "leaf", model: leaf})
+	}
+	for n := 0; n < 2; n++ {
+		ds = append(ds, device{key: fmt.Sprintf("spine%d", n), kind: "switch", role: "spine", model: spine})
+	}
+	pairs, issues := network(ds, c.KickoffEngineeringProposal{PatternIds: []string{"ethernet-dual-plane"}})
+	uplinks := 0
+	for _, p := range pairs {
+		if len(p.a) > 4 && p.a[:4] == "leaf" {
+			uplinks++
+			if (p.a == "leaf0" || p.a == "leaf2") != (p.b == "spine0") {
+				t.Fatal("planes crossed", p)
+			}
+		}
+	}
+	if uplinks != 8 {
+		t.Fatalf("dual plane reduced to disconnected fanout: %d %+v", uplinks, issues)
+	}
+}
+
+func TestSizingConsumesPreparedModesBeforeAddingPurchases(t *testing.T) {
+	g, server := channelFixture()
+	g.Quantity = 64
+	g.ModelRevisionId = &server.ModelRevisionId
+	g.Purpose = "compute"
+	serverPorts := []cm.CmdbPortTemplate{}
+	serverModes := []c.KickoffPlanningPortMode{}
+	for n := 1; n <= 8; n++ {
+		p := (*server.PortTemplates)[0]
+		p.TemplatePath = fmt.Sprintf("cluster/%d", n)
+		p.Name = fmt.Sprint(n)
+		serverPorts = append(serverPorts, p)
+		serverModes = append(serverModes, c.KickoffPlanningPortMode{TemplatePath: p.TemplatePath, ModeName: "2x400G"})
+	}
+	server.PortTemplates = &serverPorts
+	g.PortModes = &serverModes
+	switchModel := cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Infrastructure: &cm.CmdbInfrastructureProfile{Category: "switch"}}}
+	switchPorts := []cm.CmdbPortTemplate{}
+	for n := 1; n <= 64; n++ {
+		p := serverPorts[0]
+		p.TemplatePath = fmt.Sprintf("ports/%d", n)
+		p.Name = fmt.Sprint(n)
+		switchPorts = append(switchPorts, p)
+	}
+	switchModel.PortTemplates = &switchPorts
+	models := map[uuid.UUID]cm.CmdbModelRevision{server.ModelRevisionId: server, switchModel.ModelRevisionId: switchModel}
+	in := c.KickoffInteractiveInput{DeviceGroups: []c.KickoffInteractiveDeviceGroup{g, {GroupKey: "switches", AssetType: "switch", Purpose: "compute", Quantity: 24, ModelRevisionId: &switchModel.ModelRevisionId}}}
+	proposal := c.KickoffEngineeringProposal{PatternIds: []string{"ethernet-dual-plane"}}
+	prepared, _ := ApplyProposalModes(in, proposal, models)
+	assigned := AssignSwitches(prepared, proposal, models)
+	counts := map[string]int{}
+	for _, g := range assigned.DeviceGroups {
+		if g.AssetType == "switch" {
+			counts[value(g.Role)] += g.Quantity
+			if len(value(g.PortModes)) != 64 {
+				t.Fatal("mode decision lost during role split")
+			}
+		}
+	}
+	if counts["leaf"] != 16 || counts["spine"] != 8 || len(assigned.DeviceGroups) != 3 {
+		t.Fatal("raw cage count invented extra purchases", counts, len(assigned.DeviceGroups))
+	}
+}
+
+func TestGenerationRepairsSmallDeviceFragmentationBeforeCost(t *testing.T) {
+	in, models := fixture(1, 2)
+	p := Policy(in)
+	host := models[*in.DeviceGroups[0].ModelRevisionId]
+	small := host
+	small.Specification.UHeight = ptr(float32(2))
+	small.Specification.Infrastructure = nil
+	ds := []device{{key: "host", kind: "server", height: 10, model: host, power: ptr(float32(15000))}}
+	// R00 has 44U occupied, while R01 has room for the displaced switches.
+	for i := 0; i < 22; i++ {
+		ds = append(ds, device{key: fmt.Sprintf("s%d", i), kind: "switch", rack: in.Resources[0].ResourceKey, start: float32(1 + i*2), height: 2, model: small})
+	}
+	// Force the pending host's rack, while permitting small devices to relocate.
+	ds[0].groupInput.FixedRack = &in.Resources[0].ResourceKey
+	repairPlacement(ds, in, models, p)
+	if ds[0].rack != in.Resources[0].ResourceKey {
+		t.Fatal("feasible host left unplaced")
+	}
+	if _, ok := rebuildRacks(ds, in, models, p); !ok {
+		t.Fatal("repair created overlap or capacity violation")
+	}
+}

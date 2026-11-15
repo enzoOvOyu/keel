@@ -32210,6 +32210,45 @@
               "format": "uuid"
             }
           },
+          "group_port_modes": {
+            "description": "Candidate port modes selected from exact supplied catalog template paths. Go validates and expands them; never installed breakout state.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "group_key",
+                "port_modes"
+              ],
+              "properties": {
+                "group_key": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "port_modes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "template_path",
+                      "mode_name"
+                    ],
+                    "properties": {
+                      "template_path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mode_name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "switch_models": {
             "type": "array",
             "description": "从当前授权目录选择的候选交换机，不是新增事实。 / Switch choices from the supplied authorized catalog.",

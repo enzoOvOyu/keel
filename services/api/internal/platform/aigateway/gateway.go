@@ -118,7 +118,7 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
  AND ARRAY['project_evidence','canonical_rules']::text[] <@ t.allowed_data_classes
  AND EXISTS(SELECT 1 FROM project.project WHERE project_id=$1 AND tenant_id=$3 AND status<>'archived')`, r.ProjectID, fallback, r.TenantID).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.Mode, &m.Tokens, &m.Timeout, &m.Concurrency, &m.ContextLimit, &m.Budget, &m.ProviderRevision, &m.ModelRevision, &m.ProfileRevision)
 	} else {
-		e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),LEAST(t.timeout_seconds,p.timeout_seconds),p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
+		e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),CASE WHEN t.task_profile='kickoff.interactive_engineering_plan' THEN t.timeout_seconds ELSE LEAST(t.timeout_seconds,p.timeout_seconds) END,p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
  FROM platform.ai_task_profile t JOIN platform.ai_model m ON m.model_id=CASE WHEN $5 THEN t.fallback_model_id ELSE t.primary_model_id END
  JOIN platform.ai_provider p USING(provider_id)
  JOIN kickoff.import_job i ON i.import_id=$2 AND i.tenant_id=$1 AND i.project_id=$3

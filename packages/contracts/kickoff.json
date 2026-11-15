@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -11143,6 +11143,39 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          "group_port_modes": {
+            "description": "Candidate port modes selected from exact supplied catalog template paths. Go validates and expands them; never installed breakout state.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["group_key", "port_modes"],
+              "properties": {
+                "group_key": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "port_modes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["template_path", "mode_name"],
+                    "properties": {
+                      "template_path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mode_name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
             }
           },
           "switch_models": {

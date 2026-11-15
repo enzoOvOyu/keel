@@ -20,7 +20,6 @@ import (
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/kickoff/planning"
-	"keel/services/api/internal/kickoff/ports"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
@@ -336,31 +335,13 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			}
 		}
 	}
-	// One bounded lookup per group, then one exact template batch; never per device.
-	lookups := []ports.ImportLookup{}
-	for _, g := range input.DeviceGroups {
-		lookups = append(lookups, ports.ImportLookup{ItemID: g.GroupKey, AssetType: g.AssetType, ModelName: g.ModelDescription, ModelRevisionID: g.ModelRevisionId})
-	}
-	matches, e := s.CMDB.LookupImports(ctx, *principal, j.ProjectID, dep, lookups)
-	if e != nil {
-		return e
-	}
-	byGroup := map[string]ports.ImportMatch{}
-	for _, m := range matches {
-		byGroup[m.ItemID] = m
-	}
+	// 交互式输入已经选择精确配置；资料导入仍沿原LookupImports流程，本入口不再模糊猜型号。
 	ids := []uuid.UUID{}
-	for n := range input.DeviceGroups {
-		g := &input.DeviceGroups[n]
+	for _, g := range input.DeviceGroups {
 		if g.ModelRevisionId == nil {
-			m := byGroup[g.GroupKey]
-			if len(m.Models) == 1 {
-				g.ModelRevisionId = &m.Models[0]
-			}
+			return planningError("MODEL_REVISION_REQUIRED", g.GroupKey+": 请从型号库选择已发布配置 / Select a published catalog revision")
 		}
-		if g.ModelRevisionId != nil {
-			ids = append(ids, *g.ModelRevisionId)
-		}
+		ids = append(ids, *g.ModelRevisionId)
 	}
 	for _, rack := range input.Resources {
 		if rack.ModelRevisionId != nil {
@@ -436,7 +417,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		r.Body = ioBody(marsh(proposalReq))
 		r.Header.Set("Idempotency-Key", "planning-proposal:"+payload.GenerationID.String())
 		// Pass matched templates through an internal request-scoped value for this generation only.
-		r = r.WithContext(context.WithValue(context.WithValue(r.Context(), planningCatalogKey{}, planningCatalog), planningModelsKey{}, input))
+		r = r.WithContext(context.WithValue(context.WithValue(context.WithValue(r.Context(), planningCatalogKey{}, planningCatalog), planningModelsKey{}, input), planningTemplatesKey{}, models))
 		if e = s.proposeInteractive(&planningCapture{}, r); e != nil {
 			return e
 		}
@@ -450,7 +431,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if e = json.Unmarshal(pRaw, &proposal); e != nil {
 		return planningError("PROPOSAL_REQUIRED", "请选择参考方案 / Select a reference pattern")
 	}
-	if e = stage("placement"); e != nil {
+	if e = stage("network"); e != nil {
 		return e
 	}
 	var cables []cm.CmdbModelRevision
@@ -461,6 +442,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			models[m.ModelRevisionId] = m
 		}
 	}
+	input, modeIssues := planning.ApplyProposalModes(input, proposal, models)
 	input = planning.AssignSwitches(input, proposal, models)
 	if _, e = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET matched_input=$2 WHERE generation_id=$1`, payload.GenerationID, marsh(input)); e != nil {
 		return e
@@ -532,13 +514,24 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			return e
 		}
 		models, cables = pinned.Models, uniquePlanningModels(pinned.Cables)
+		if e = stage("cables"); e != nil {
+			return e
+		}
 		result = planning.RecalculateCables(input, models, cables, priorSolutions, priorRecords, modelTypes)
 	} else {
-		result = planning.Compute(input, proposal, models, cables, modelTypes)
+		result, e = planning.ComputeWithProgress(input, proposal, models, cables, modelTypes, stage)
+		if e != nil {
+			return e
+		}
 	}
 
-	if e = stage("cables"); e != nil {
-		return e
+	for i := range result.Solutions {
+		result.Solutions[i].Issues = append(result.Solutions[i].Issues, modeIssues...)
+		key := result.Solutions[i].SolutionKey
+		for n, issue := range modeIssues {
+			message, count := issue.Code+": "+issue.Message, issue.Count
+			result.Records[key] = append(result.Records[key], c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-mode:%05d", n), Kind: "issue", Label: issue.Subject, Status: string(issue.Severity), Message: &message, Quantity: &count})
+		}
 	}
 	tx, e := s.IAM.Pool.Begin(ctx)
 	if e != nil {
@@ -572,6 +565,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 }
 
 type planningModelsKey struct{}
+type planningTemplatesKey struct{}
 type planningCatalogKey struct{}
 
 func ioBody(b []byte) *planningReader { return &planningReader{bytes.NewReader(b)} }

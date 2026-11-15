@@ -274,7 +274,7 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	for _, f := range input.EquipmentProfiles {
 		families = append(families, string(f))
 	}
-	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": "interactive-plan-v3", "mode": in.Mode}
+	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": "interactive-plan-v4", "mode": in.Mode}
 	proposal := c.KickoffEngineeringProposal{Assumptions: []string{}, Warnings: []string{}, KnowledgeEvidenceRefs: []uuid.UUID{}, NetworkPlanes: []string{}}
 	if in.Mode == "manual" {
 		if in.ReferenceId == nil || in.PatternIds == nil {
@@ -314,7 +314,13 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 				}
 			}
 		}
-		if len(modelIDs) > 0 {
+		if cached, ok := r.Context().Value(planningTemplatesKey{}).(map[uuid.UUID]cm.CmdbModelRevision); ok {
+			for _, id := range modelIDs {
+				if model, ok := cached[id]; ok {
+					modelContext[id.String()] = model
+				}
+			}
+		} else if len(modelIDs) > 0 {
 			reader, ok := s.CMDB.(importModelTemplates)
 			if !ok {
 				return iam.Unavailable

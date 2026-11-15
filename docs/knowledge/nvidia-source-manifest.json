@@ -1292,6 +1292,55 @@
       "review_reason": "Explicit user-authorized NVIDIA implementation reference review: exact official URLs and original SHA256 verified; ClamAV and text extraction completed; applicability and document version reviewed. BlueField BSP 4.5.2; snapshot 2026-11-12. Representative extracted facts: MFM1T02A-LR, 930-9O000-0000-343, MFM1T02A-LR-F. Internal NVIDIA-platform engineering reference use only; original notices apply; not blanket model, cable, OS or firmware compatibility certification. Bare -LR and -LR-F are distinct table entries, not aliases; do not copy -LR-F reach/wavelength into bare -LR.",
       "scan_engine": "Development ClamAV before source extraction; exact backend scan timestamp not exposed by source API",
       "extracted_chunk_count": 101
+    },
+    {
+      "key": "nvidia-cable-management",
+      "title": "NVIDIA Cable Management Guidelines and FAQ",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/nvidia-cable-management-guidelines-and-faq.pdf",
+      "document_version": "Exported 2023-11-06; retrieved 2026-11-15",
+      "applicability": "General cabling installation, bending, service allowance, connector and fiber handling; not an 800G device qualification list",
+      "domain_tags": [
+        "cabling",
+        "installation",
+        "fiber",
+        "service allowance"
+      ],
+      "license_note": "Official NVIDIA documentation; internal engineering reference; preserve source attribution.",
+      "local_path": "var/knowledge-sources/nvidia/nvidia-cable-management-92a9d9f72311.pdf",
+      "original_path": "var/knowledge-sources/nvidia/nvidia-cable-management-92a9d9f72311.pdf",
+      "original_checksum": "92a9d9f7231115884afa3cf60f32206b7df7ef8df1a8d1f9f67d14f00cbf2897",
+      "checksum": "92a9d9f7231115884afa3cf60f32206b7df7ef8df1a8d1f9f67d14f00cbf2897",
+      "size_bytes": 8373084,
+      "state": "approved_in_development_library",
+      "source_id": "01a1defe-39fa-71e8-b1ab-a91ae73210c7",
+      "source_revision_id": "2e2f5eff-9662-41fb-8225-a30e8325efc6",
+      "acquired_at": "2026-11-15T11:36:09.525605+00:00"
+    },
+    {
+      "key": "hgx-b300-physical-topologies",
+      "title": "NVIDIA HGX B300 AI Factory Networking Physical Topologies",
+      "publisher": "NVIDIA",
+      "canonical_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/networking-physical-topologies.html",
+      "document_version": "Latest page snapshot retrieved 2026-11-15",
+      "applicability": "HGX B300 reference architecture; rail-optimized and dual-plane compute fabric, server rack variability",
+      "domain_tags": [
+        "b300",
+        "network",
+        "rail",
+        "dual-plane",
+        "placement"
+      ],
+      "license_note": "Official NVIDIA documentation; internal engineering reference; preserve source attribution.",
+      "local_path": "var/knowledge-sources/nvidia/hgx-b300-physical-topologies-7e03602a894c.txt",
+      "original_path": "var/knowledge-sources/nvidia/hgx-b300-physical-topologies-7e03602a894c.html",
+      "original_checksum": "7e03602a894c9462103c7c5df243e87b1751380d0f47aeb5af7b57667b454d3c",
+      "checksum": "a87e5ef931d8c5a447973dce5a59ae15b48ad14fc9297631534e75277e9d683c",
+      "size_bytes": 8062,
+      "state": "approved_in_development_library",
+      "source_id": "01a1defe-4a78-79a0-8ffd-54d8bdcad3ac",
+      "source_revision_id": "63d09f7b-dfa5-4c33-953c-7cdb5b21610d",
+      "acquired_at": "2026-11-15T11:36:10.621247+00:00"
     }
   ],
   "active_publication": {

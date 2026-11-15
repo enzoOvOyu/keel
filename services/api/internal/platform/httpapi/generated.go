@@ -12837,7 +12837,16 @@ type KickoffEngineeringPlanRegionsKind string
 
 // KickoffEngineeringProposal defines model for KickoffEngineeringProposal.
 type KickoffEngineeringProposal struct {
-	Assumptions           []string             `json:"assumptions"`
+	Assumptions []string `json:"assumptions"`
+
+	// GroupPortModes Candidate port modes selected from exact supplied catalog template paths. Go validates and expands them; never installed breakout state.
+	GroupPortModes *[]struct {
+		GroupKey  string `json:"group_key"`
+		PortModes []struct {
+			ModeName     string `json:"mode_name"`
+			TemplatePath string `json:"template_path"`
+		} `json:"port_modes"`
+	} `json:"group_port_modes,omitempty"`
 	KnowledgeEvidenceRefs []openapi_types.UUID `json:"knowledge_evidence_refs"`
 	NetworkPlanes         []string             `json:"network_planes"`
 	PatternIds            []string             `json:"pattern_ids"`

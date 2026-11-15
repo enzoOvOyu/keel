@@ -1,0 +1,22 @@
+{
+  "source_revision": "834bf614-f23d-4fdc-909f-9668bb3578dc",
+  "published_revision": "559e2929-180d-4fc3-b6ae-836b5e307402",
+  "model_id": "22d2d008-7f9a-53a9-be9d-9c204bb69193",
+  "revision_label": "official-2026-11-15-dgx-b300-dual400-planning",
+  "added_mode": "2x400G",
+  "template_paths": [
+    "cluster/OSFP1",
+    "cluster/OSFP2",
+    "cluster/OSFP3",
+    "cluster/OSFP4",
+    "cluster/OSFP5",
+    "cluster/OSFP6",
+    "cluster/OSFP7",
+    "cluster/OSFP8"
+  ],
+  "previous_bindings_changed": false,
+  "source_urls": [
+    "https://docs.nvidia.com/dgx/dgxb300-user-guide/introduction-to-dgxb300.html",
+    "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/networking-physical-topologies.html"
+  ]
+}

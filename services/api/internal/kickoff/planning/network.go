@@ -25,7 +25,7 @@ func networkPort(p cm.CmdbPortTemplate, technology string) bool {
 // Each finite pattern creates a demand, not a wiring of every spare port. A rail
 // uplink carries at least the sum of its planned downlink capabilities (1:1 pattern).
 // These are planned pairings, never installed hardware or configured throughput.
-func network(ds []device, p c.KickoffEngineeringProposal) ([]pair, []c.KickoffPlanningIssue) {
+func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRouting) ([]pair, []c.KickoffPlanningIssue) {
 	out, issues := []pair{}, []c.KickoffPlanningIssue{}
 	used := map[string]bool{}
 	planned := map[string]bool{}
@@ -93,6 +93,9 @@ func network(ds []device, p c.KickoffEngineeringProposal) ([]pair, []c.KickoffPl
 				if d.kind == "switch" && plane != "oob" {
 					continue
 				}
+				if plane == "compute" && (d.role == "management_server" || d.role == "storage_server" || d.kind == "storage") {
+					continue
+				}
 				endpoints = append(endpoints, d)
 				ports[d.key] = Slots(d.model, plane)
 				if plane == "compute" {
@@ -103,6 +106,30 @@ func network(ds []device, p c.KickoffEngineeringProposal) ([]pair, []c.KickoffPl
 			leafLoad := map[string]int64{}
 			leafStart := map[string]int{}
 			portStart := map[string]int{}
+			orders := map[string][]int{}
+			leafIndices := func(d device, key string) []int {
+				if order, ok := orders[key]; ok {
+					return order
+				}
+				order := make([]int, len(leaves))
+				for n := range order {
+					order[n] = n
+				}
+				if len(routes) > 0 {
+					sort.SliceStable(order, func(i, j int) bool {
+						a, b := routes[0](d, leaves[order[i]]), routes[0](d, leaves[order[j]])
+						if lexLess(a, b) {
+							return true
+						}
+						if lexLess(b, a) {
+							return false
+						}
+						return leaves[order[i]].key < leaves[order[j]].key
+					})
+				}
+				orders[key] = order
+				return order
+			}
 			add := func(a, b device, ap, bp cm.CmdbPortTemplate) bool {
 				ak, bk := a.key+"/"+ap.Name, b.key+"/"+bp.Name
 				if used[ak] || used[bk] || !networkPort(ap, technology) || !networkPort(bp, technology) || !compatible(ap, bp) {
@@ -125,7 +152,12 @@ func network(ds []device, p c.KickoffEngineeringProposal) ([]pair, []c.KickoffPl
 					}
 					found := false
 					capacityKey := fmt.Sprintf("%d|%s|%v", pn%rails, ap.PortKind, ap.SupportedSpeedBps)
-					for li := leafStart[capacityKey]; li < len(leaves); li++ {
+					if len(routes) > 0 {
+						capacityKey += "|" + d.rack
+					}
+					order := leafIndices(d, capacityKey)
+					for oi := leafStart[capacityKey]; oi < len(order); oi++ {
+						li := order[oi]
 						leaf := leaves[li]
 						if rail && li%rails != pn%rails {
 							continue
@@ -140,7 +172,7 @@ func network(ds []device, p c.KickoffEngineeringProposal) ([]pair, []c.KickoffPl
 							if used[leaf.key+"/"+bp.Name] || !compatible(ap, bp) {
 								continue
 							}
-							if rail && len(spines) > 0 {
+							if (rail || dual) && len(spines) > 0 {
 								reserve := int64(0)
 								for _, up := range ports[leaf.key] {
 									if up.Name != bp.Name && !used[leaf.key+"/"+up.Name] && networkPort(up, technology) {
@@ -158,18 +190,18 @@ func network(ds []device, p c.KickoffEngineeringProposal) ([]pair, []c.KickoffPl
 							}
 						}
 						if found {
-							leafStart[capacityKey] = li
+							leafStart[capacityKey] = oi
 							break
 						}
 						// For this capability demand, used/reserved capacity only shrinks.
-						leafStart[capacityKey] = li + 1
+						leafStart[capacityKey] = oi + 1
 					}
 					if !found {
 						missing++
 					}
 				}
 			}
-			if rail {
+			if rail || dual {
 				for li, leaf := range leaves {
 					needed := leafLoad[leaf.key]
 					if needed == 0 {
@@ -184,8 +216,20 @@ func network(ds []device, p c.KickoffEngineeringProposal) ([]pair, []c.KickoffPl
 							continue
 						}
 						connected := false
-						for off := 0; off < len(spines); off++ {
-							spine := spines[(li+n+off)%len(spines)]
+						order := make([]int, len(spines))
+						for off := range order {
+							order[off] = (li + n + off) % len(spines)
+						}
+						if len(routes) > 0 {
+							sort.SliceStable(order, func(i, j int) bool {
+								return lexLess(routes[0](leaf, spines[order[i]]), routes[0](leaf, spines[order[j]]))
+							})
+						}
+						for _, si := range order {
+							if dual && li%2 != si%2 {
+								continue
+							}
+							spine := spines[si]
 							for _, bp := range ports[spine.key] {
 								if add(leaf, spine, ap, bp) {
 									needed -= int64(commonSpeed(ap, bp))
@@ -202,7 +246,7 @@ func network(ds []device, p c.KickoffEngineeringProposal) ([]pair, []c.KickoffPl
 						issues = append(issues, issue("network", "UPLINK_CAPACITY_GAP", leaf.key, "下联已保留；Spine上联容量不足 / Downlinks retained; uplink capacity incomplete", 1))
 					}
 				}
-				if len(spines) == 0 {
+				if len(spines) == 0 && (rail || len(leaves) > 2) {
 					issues = append(issues, issue("network", "SPINE_GROUP_REQUIRED", plane, "缺少Spine设备组，未伪造上联 / No spine group; no invented uplinks", 1))
 				}
 			}
@@ -221,4 +265,36 @@ func network(ds []device, p c.KickoffEngineeringProposal) ([]pair, []c.KickoffPl
 // guessed from the project. Sorting by the declared path keeps assignments stable.
 func isManagementPath(path string) bool {
 	return strings.HasPrefix(path, "management/") || strings.HasPrefix(path, "oob/")
+}
+
+// 端口编号按数字段排列，使p2在p10之前；仅改变展示/分配顺序，不解析资产身份。
+func naturalPortLess(a, b string) bool {
+	for len(a) > 0 && len(b) > 0 {
+		if a[0] >= '0' && a[0] <= '9' && b[0] >= '0' && b[0] <= '9' {
+			i, j := 0, 0
+			for i < len(a) && a[i] >= '0' && a[i] <= '9' {
+				i++
+			}
+			for j < len(b) && b[j] >= '0' && b[j] <= '9' {
+				j++
+			}
+			x, y := strings.TrimLeft(a[:i], "0"), strings.TrimLeft(b[:j], "0")
+			if len(x) != len(y) {
+				return len(x) < len(y)
+			}
+			if x != y {
+				return x < y
+			}
+			if i != j {
+				return i < j
+			}
+			a, b = a[i:], b[j:]
+			continue
+		}
+		if a[0] != b[0] {
+			return a[0] < b[0]
+		}
+		a, b = a[1:], b[1:]
+	}
+	return len(a) < len(b)
 }
