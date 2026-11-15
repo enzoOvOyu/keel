@@ -1,6 +1,15 @@
 # Keel 当前交接
 
 
+## 交互式开局网络输入与计算整改 — 2026-11-15
+
+- 用户批准审阅整改：移除无实际作用的工作负载/客户上联控件（旧字段deprecated保留快照）；功率口径回资源核算，旧design系数可见。网络区为技术/介质/精确型号端口模式；冗余与扩容独立区域；位置限制沿原组编辑器；补充说明不再一填就生成PROJECT_CONSTRAINT_REVIEW。全局三阶段/资料开局/原Review-Commit-Release不重写。
+- Kickoff OpenAPI1.5.0原文件加compute_pattern/cabling_method/group.port_modes；GET patterns加精确Revision批量能力参数/响应，复用CMDB只读Adapter，无平行型号库/新路由/迁移。Go/TS已实际生成/编译。模式按catalog child_count/速率/互斥模板展开临时规划通道，原模板路径与channel path分开，型号/实际Breakout不变。Go严格应用显式OOB/Storage/计算模式；混速上联按能力预算，模式进入匹配/架构失效/固定重算链路。
+- DAC/AOC/光方案偏好驱动高速网络候选；OOB独立。模块按物理笼口、分支/双口组件按实体需求去重，不能把双400当原生800或重复买两套。physical_endpoint_requirement与逻辑connection_requirement/SKU数量分开。多端实物尚未完整核验时保留组合采购候选和正确规划通道/连接，不虚构两端Cable或增加全项目门禁。机柜路径/标准长度/介质及原型号兼容规则保持。
+- 已知资料差异：真实QA项目旧DGX B300绑定Revision无breakout_modes，SN5610有64份；UI按精确版本展示，无其他模式时只读，不硬编码或自动latest替换。固定twin硬件是否存在原生单通道仍以正式型号能力为准；不凭总速率/名字猜测。完整多端实物表达与光学组件终验沿原契约范围，不冒充完成。
+- 受影响Go包及新port_modes/Skill上下文测试通过：通道速率/源型号不变/互斥笼口、混速容量、模块/组件物理计数、显式网络勾选、介质选择、备注无假任务、局部重算。TS/Vite通过，定向ESLint0error保留原TanStack兼容warning。真实1440中英UI/能力查询/整组模式/位置限制通过，无pageerror；仅既有POST layout纯预览，无AI/规划/CMDB写入。证据docs/qa/kickoff-network-input/。原任务书/API/交互规范追加当前基线，CMDB/冻结Topology未改。
+
+
 ## 工程驾驶舱 Hover 最终收口 — 2026-11-15
 
 - 仅改dashboard.css：实际入口悬停时所在模块边框/阴影轻增强，方向箭头微移，Topology入口轻移，开局图标联动；键盘focus同等可见。无操作的信息区/未来阶段不伪装可点击，触屏不触发hover位移，reduced-motion关闭位移；只用现有主题Token，路由/数据/API/业务不变。

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.4.3
+  version: 1.5.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -25,6 +25,15 @@ paths:
       security:
       - sessionCookie: []
       parameters:
+      - name: model_revision_id
+        in: query
+        description: Exact authorized model revisions needed by the input capability selector; no catalog-wide scan.
+        schema:
+          type: array
+          maxItems: 200
+          items: {type: string, format: uuid}
+        style: form
+        explode: true
       - name: X-Project-ID
         in: header
         required: true
@@ -7462,6 +7471,13 @@ components:
         type: string
         enum: [h100, h200, b200, b300, gb200, gb300]
 
+    KickoffPlanningPortMode:
+      type: object
+      additionalProperties: false
+      required: [template_path, mode_name]
+      properties:
+        template_path: {type: string, minLength: 1}
+        mode_name: {type: string, minLength: 1}
     KickoffInteractiveInput:
       type: object
       additionalProperties: false
@@ -7538,7 +7554,17 @@ components:
           items:
             type: string
             format: uuid
+        compute_pattern:
+          description: Explicit finite compute redundancy/architecture pattern; omitted retains evidence-based recommendation. Not a health or acceptance claim.
+          type: string
+          enum: [roce-rail-leaf-spine, ib-rail-leaf-spine, ethernet-dual-plane]
+        cabling_method:
+          description: Project procurement preference applied to compatible catalog candidates; never invents port modes or a SKU.
+          type: string
+          enum: [recommend, dac, aoc, optical_transceiver]
         workload:
+          deprecated: true
+          description: Legacy informational field; not a network sizing input.
           type: string
           enum:
           - training
@@ -7549,6 +7575,8 @@ components:
         include_storage:
           type: boolean
         customer_uplink:
+          deprecated: true
+          description: Legacy unsupported flag, retained for replay only; no upstream connectivity is generated.
           type: boolean
       required:
       - display_name
@@ -7574,6 +7602,11 @@ components:
         model_revision_id:
           type: string
           format: uuid
+        port_modes:
+          description: Explicit alternative from the bound model Revision. Applies to an exact template path across this device group; omitted templates stay native. Expected planning channels, not installed breakout configuration.
+          type: array
+          items:
+            $ref: '#/components/schemas/KickoffPlanningPortMode'
         quantity:
           type: integer
           minimum: 1
@@ -7823,6 +7856,12 @@ components:
       type: object
       additionalProperties: false
       properties:
+        model_capabilities:
+          description: Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here.
+          type: array
+          items:
+            $ref: '../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbModelRevision'
+
         version:
           type: string
         references:
@@ -8586,7 +8625,8 @@ components:
           description: Optic requirements are an alternative optical assembly's endpoint demand, never additive selected hardware or inferred physical components.
         quantity_basis:
           type: string
-          enum: [catalog_sku, connection_requirement]
+          enum: [catalog_sku, connection_requirement, physical_endpoint_requirement]
+          description: catalog_sku counts selected SKU units; connection_requirement counts logical pairs; physical_endpoint_requirement counts unique optic cages or branch/twin-port assemblies, not installed hardware.
         connector_a:
           type: string
         connector_b:

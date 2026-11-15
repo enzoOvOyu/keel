@@ -6001,12 +6001,18 @@ export interface components {
             issues: components["schemas"]["KickoffPlanningIssue"][];
             algorithm_version: string;
         };
+        KickoffPlanningPortMode: {
+            template_path: string;
+            mode_name: string;
+        };
         KickoffInteractiveDeviceGroup: {
             group_key: string;
             asset_type: string;
             model_description: string;
             /** Format: uuid */
             model_revision_id?: string;
+            /** @description Explicit alternative from the bound model Revision. Applies to an exact template path across this device group; omitted templates stay native. Expected planning channels, not installed breakout configuration. */
+            port_modes?: components["schemas"]["KickoffPlanningPortMode"][];
             quantity: number;
             purpose: string;
             role?: string;
@@ -6169,8 +6175,11 @@ export interface components {
              * @enum {string}
              */
             procurement_kind?: "cable" | "connection_requirement" | "optic_requirement";
-            /** @enum {string} */
-            quantity_basis?: "catalog_sku" | "connection_requirement";
+            /**
+             * @description catalog_sku counts selected SKU units; connection_requirement counts logical pairs; physical_endpoint_requirement counts unique optic cages or branch/twin-port assemblies, not installed hardware.
+             * @enum {string}
+             */
+            quantity_basis?: "catalog_sku" | "connection_requirement" | "physical_endpoint_requirement";
             connector_a?: string;
             connector_b?: string;
             /** Format: int64 */
@@ -6241,6 +6250,147 @@ export interface components {
             filename: string;
             sheets: components["schemas"]["KickoffPlanningSheet"][];
         };
+        CmdbInfrastructureProfile: {
+            /** @enum {string} */
+            schema_version: "cmdb.infrastructure.v1";
+            /** @enum {string} */
+            category: "server" | "gpu" | "switch" | "rack" | "pdu" | "ups" | "other" | "baseboard" | "rack_scale_system";
+            switch_asic?: string;
+            airflow?: string;
+            power_condition?: string;
+            outlet_type?: string;
+            switch_capacity_bps?: number;
+            rack_height_u?: number;
+            /** @enum {integer} */
+            phase_count?: 1 | 3;
+            outlet_count?: number;
+            /** @description inches */
+            mounting_width_inches?: number;
+            /** @description mm */
+            usable_depth_mm?: number;
+            /** @description mm */
+            rail_depth_min_mm?: number;
+            /** @description mm */
+            rail_depth_max_mm?: number;
+            /** @description kg */
+            static_load_kg?: number;
+            /** @description kg */
+            dynamic_load_kg?: number;
+            /** @description v */
+            input_voltage_min_v?: number;
+            /** @description v */
+            input_voltage_max_v?: number;
+            /** @description va */
+            rated_power_va?: number;
+            /** @description w */
+            output_power_w?: number;
+            /** @description w */
+            typical_power_w?: number;
+            /** @description w */
+            maximum_power_w?: number;
+        } & (unknown & unknown & unknown);
+        CmdbModelSpecification: {
+            u_height?: number | null;
+            width_mm?: number | null;
+            height_mm?: number | null;
+            depth_mm?: number | null;
+            weight_kg?: number | null;
+            power_w?: number | null;
+            gpu_memory_bytes?: number | null;
+            gpu_form_factor?: ("sxm" | "pcie" | "other") | null;
+            mig_capable?: boolean | null;
+            extensions?: {
+                [key: string]: unknown;
+            };
+            infrastructure?: components["schemas"]["CmdbInfrastructureProfile"];
+            /** Format: uuid */
+            extension_schema_id?: string;
+        };
+        CmdbModelSourceEvidence: {
+            field_path: string;
+            /** Format: uri */
+            source_url: string;
+            source_title: string;
+            source_revision: string;
+            /** Format: uuid */
+            applicable_variant_id: string;
+            /** Format: date-time */
+            captured_at: string;
+            /** @enum {string} */
+            review_state: "draft" | "pending_review" | "approved" | "rejected";
+            unit: string | null;
+        };
+        CmdbComponentTemplate: {
+            template_path: string;
+            /** @enum {string} */
+            component_type: "cpu" | "gpu" | "memory" | "nic" | "hca" | "dpu" | "nvswitch" | "pcie_switch" | "drive" | "storage_controller" | "psu" | "fan" | "optic" | "board" | "tray_module" | "other";
+            model_revision_id: string | null;
+            quantity: number;
+            slot_template_ref: string | null;
+        };
+        CmdbSlotTemplate: {
+            template_path: string;
+            slot_type: string;
+            slot_name: string;
+            capacity: number;
+            supported_component_types: string[];
+        };
+        CmdbInterfaceTemplate: {
+            template_path: string;
+            component_template_ref: string | null;
+            name: string;
+            interface_kind: string;
+            network_purpose: string;
+        };
+        CmdbBreakoutMode: {
+            mode_name: string;
+            child_count: number;
+            child_speed_bps: number;
+            source_software: string;
+            requires_disabled_template_paths: string[];
+        };
+        CmdbPortTemplate: {
+            template_path: string;
+            component_template_ref: string | null;
+            name: string;
+            port_kind: string;
+            supported_speed_bps: number[];
+            connector?: string;
+            /** @description Supported capability alternatives, never configured state. Binding generates physical expected cages only, not all alternatives simultaneously. */
+            breakout_modes?: components["schemas"]["CmdbBreakoutMode"][];
+        };
+        CmdbModelRevision: {
+            /** Format: uuid */
+            model_revision_id: string;
+            /** Format: uuid */
+            model_id: string;
+            /** Format: uuid */
+            variant_id: string;
+            revision_label: string;
+            /** @enum {string} */
+            catalog_scope: "global" | "tenant";
+            tenant_id: string | null;
+            /** @enum {string} */
+            state: "draft" | "candidate" | "pending_review" | "published" | "deprecated";
+            specification: components["schemas"]["CmdbModelSpecification"];
+            source_evidence: components["schemas"]["CmdbModelSourceEvidence"][];
+            /** Format: date-time */
+            created_at: string;
+            component_templates?: components["schemas"]["CmdbComponentTemplate"][];
+            slot_templates?: components["schemas"]["CmdbSlotTemplate"][];
+            interface_templates?: components["schemas"]["CmdbInterfaceTemplate"][];
+            port_templates?: components["schemas"]["CmdbPortTemplate"][];
+            /**
+             * Format: uuid
+             * @description Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
+             */
+            origin_project_id?: string;
+            /**
+             * Format: uuid
+             * @description Readable source revision explicitly copied; no automatic updates.
+             */
+            based_on_revision_id?: string;
+        };
         KickoffEngineeringReference: {
             reference_id: string;
             version: string;
@@ -6261,6 +6411,8 @@ export interface components {
             required_capabilities: string[];
         };
         KickoffEngineeringCatalog: {
+            /** @description Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here. */
+            model_capabilities?: components["schemas"]["CmdbModelRevision"][];
             version: string;
             references: components["schemas"]["KickoffEngineeringReference"][];
             patterns: components["schemas"]["KickoffEngineeringPattern"][];
@@ -6303,10 +6455,28 @@ export interface components {
             path_segments?: components["schemas"]["KickoffPlanningPath"][];
             policy?: components["schemas"]["KickoffPlanningPolicy"];
             resource_source_ids?: string[];
-            /** @enum {string} */
+            /**
+             * @description Explicit finite compute redundancy/architecture pattern; omitted retains evidence-based recommendation. Not a health or acceptance claim.
+             * @enum {string}
+             */
+            compute_pattern?: "roce-rail-leaf-spine" | "ib-rail-leaf-spine" | "ethernet-dual-plane";
+            /**
+             * @description Project procurement preference applied to compatible catalog candidates; never invents port modes or a SKU.
+             * @enum {string}
+             */
+            cabling_method?: "recommend" | "dac" | "aoc" | "optical_transceiver";
+            /**
+             * @deprecated
+             * @description Legacy informational field; not a network sizing input.
+             * @enum {string}
+             */
             workload?: "training" | "inference" | "mixed";
             include_oob?: boolean;
             include_storage?: boolean;
+            /**
+             * @deprecated
+             * @description Legacy unsupported flag, retained for replay only; no upstream connectivity is generated.
+             */
             customer_uplink?: boolean;
         };
         KickoffInteractivePlan: {
@@ -6783,115 +6953,6 @@ export interface components {
             dimension_evaluation?: "not_evaluable";
             /** @enum {string} */
             u_validation?: "passed" | "not_evaluable";
-        };
-        CmdbInfrastructureProfile: {
-            /** @enum {string} */
-            schema_version: "cmdb.infrastructure.v1";
-            /** @enum {string} */
-            category: "server" | "gpu" | "switch" | "rack" | "pdu" | "ups" | "other" | "baseboard" | "rack_scale_system";
-            switch_asic?: string;
-            airflow?: string;
-            power_condition?: string;
-            outlet_type?: string;
-            switch_capacity_bps?: number;
-            rack_height_u?: number;
-            /** @enum {integer} */
-            phase_count?: 1 | 3;
-            outlet_count?: number;
-            /** @description inches */
-            mounting_width_inches?: number;
-            /** @description mm */
-            usable_depth_mm?: number;
-            /** @description mm */
-            rail_depth_min_mm?: number;
-            /** @description mm */
-            rail_depth_max_mm?: number;
-            /** @description kg */
-            static_load_kg?: number;
-            /** @description kg */
-            dynamic_load_kg?: number;
-            /** @description v */
-            input_voltage_min_v?: number;
-            /** @description v */
-            input_voltage_max_v?: number;
-            /** @description va */
-            rated_power_va?: number;
-            /** @description w */
-            output_power_w?: number;
-            /** @description w */
-            typical_power_w?: number;
-            /** @description w */
-            maximum_power_w?: number;
-        } & (unknown & unknown & unknown);
-        CmdbModelSpecification: {
-            u_height?: number | null;
-            width_mm?: number | null;
-            height_mm?: number | null;
-            depth_mm?: number | null;
-            weight_kg?: number | null;
-            power_w?: number | null;
-            gpu_memory_bytes?: number | null;
-            gpu_form_factor?: ("sxm" | "pcie" | "other") | null;
-            mig_capable?: boolean | null;
-            extensions?: {
-                [key: string]: unknown;
-            };
-            infrastructure?: components["schemas"]["CmdbInfrastructureProfile"];
-            /** Format: uuid */
-            extension_schema_id?: string;
-        };
-        CmdbModelSourceEvidence: {
-            field_path: string;
-            /** Format: uri */
-            source_url: string;
-            source_title: string;
-            source_revision: string;
-            /** Format: uuid */
-            applicable_variant_id: string;
-            /** Format: date-time */
-            captured_at: string;
-            /** @enum {string} */
-            review_state: "draft" | "pending_review" | "approved" | "rejected";
-            unit: string | null;
-        };
-        CmdbComponentTemplate: {
-            template_path: string;
-            /** @enum {string} */
-            component_type: "cpu" | "gpu" | "memory" | "nic" | "hca" | "dpu" | "nvswitch" | "pcie_switch" | "drive" | "storage_controller" | "psu" | "fan" | "optic" | "board" | "tray_module" | "other";
-            model_revision_id: string | null;
-            quantity: number;
-            slot_template_ref: string | null;
-        };
-        CmdbSlotTemplate: {
-            template_path: string;
-            slot_type: string;
-            slot_name: string;
-            capacity: number;
-            supported_component_types: string[];
-        };
-        CmdbInterfaceTemplate: {
-            template_path: string;
-            component_template_ref: string | null;
-            name: string;
-            interface_kind: string;
-            network_purpose: string;
-        };
-        CmdbBreakoutMode: {
-            mode_name: string;
-            child_count: number;
-            child_speed_bps: number;
-            source_software: string;
-            requires_disabled_template_paths: string[];
-        };
-        CmdbPortTemplate: {
-            template_path: string;
-            component_template_ref: string | null;
-            name: string;
-            port_kind: string;
-            supported_speed_bps: number[];
-            connector?: string;
-            /** @description Supported capability alternatives, never configured state. Binding generates physical expected cages only, not all alternatives simultaneously. */
-            breakout_modes?: components["schemas"]["CmdbBreakoutMode"][];
         };
         /** @description Exact immutable model engineering contents and templates. Mutable catalog lifecycle state is excluded. */
         CmdbPinnedModelRevision: {
@@ -7724,38 +7785,6 @@ export interface components {
          * @enum {string}
          */
         KickoffReviewLane: "attention" | "dependency" | "reference" | "ready" | "closed" | "processing";
-        CmdbModelRevision: {
-            /** Format: uuid */
-            model_revision_id: string;
-            /** Format: uuid */
-            model_id: string;
-            /** Format: uuid */
-            variant_id: string;
-            revision_label: string;
-            /** @enum {string} */
-            catalog_scope: "global" | "tenant";
-            tenant_id: string | null;
-            /** @enum {string} */
-            state: "draft" | "candidate" | "pending_review" | "published" | "deprecated";
-            specification: components["schemas"]["CmdbModelSpecification"];
-            source_evidence: components["schemas"]["CmdbModelSourceEvidence"][];
-            /** Format: date-time */
-            created_at: string;
-            component_templates?: components["schemas"]["CmdbComponentTemplate"][];
-            slot_templates?: components["schemas"]["CmdbSlotTemplate"][];
-            interface_templates?: components["schemas"]["CmdbInterfaceTemplate"][];
-            port_templates?: components["schemas"]["CmdbPortTemplate"][];
-            /**
-             * Format: uuid
-             * @description Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
-             */
-            origin_project_id?: string;
-            /**
-             * Format: uuid
-             * @description Readable source revision explicitly copied; no automatic updates.
-             */
-            based_on_revision_id?: string;
-        };
         KickoffResolutionChoice: {
             /** Format: uuid */
             id: string;
@@ -12818,7 +12847,10 @@ export interface operations {
     };
     kickoffEngineeringPatterns: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Exact authorized model revisions needed by the input capability selector; no catalog-wide scan. */
+                model_revision_id?: string[];
+            };
             header: {
                 "X-Project-ID": string;
             };

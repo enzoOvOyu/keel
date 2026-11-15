@@ -107,6 +107,9 @@ func (s *Service) updateInteractivePlan(w http.ResponseWriter, r *http.Request) 
 	return nil
 }
 func validatePlanningInput(in c.KickoffInteractiveInput) error {
+	if in.ComputePattern != nil && !in.ComputePattern.Valid() || in.CablingMethod != nil && !in.CablingMethod.Valid() {
+		return iam.Invalid
+	}
 	if strings.TrimSpace(in.DisplayName) == "" || len(in.DeviceGroups) < 1 || len(in.DeviceGroups) > 200 || len(in.Resources) > 2000 {
 		return iam.Invalid
 	}
@@ -912,7 +915,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 }
 
 func sameArchitecture(a, b c.KickoffInteractiveInput) bool {
-	return bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) && bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) && a.NetworkTechnology == b.NetworkTechnology && bytes.Equal(marsh(a.Constraints), marsh(b.Constraints)) && deref(a.IncludeOob) == deref(b.IncludeOob) && deref(a.IncludeStorage) == deref(b.IncludeStorage)
+	return bytes.Equal(marsh(a.DeviceGroups), marsh(b.DeviceGroups)) && bytes.Equal(marsh(a.EquipmentProfiles), marsh(b.EquipmentProfiles)) && a.NetworkTechnology == b.NetworkTechnology && deref(a.ComputePattern) == deref(b.ComputePattern) && bytes.Equal(marsh(a.Constraints), marsh(b.Constraints)) && deref(a.IncludeOob) == deref(b.IncludeOob) && deref(a.IncludeStorage) == deref(b.IncludeStorage)
 }
 
 func excelOptional[T any](v *T) any {

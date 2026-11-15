@@ -176,6 +176,8 @@ function InteractiveProject() {
     catalog.data?.references.find(
       (r) =>
         input.equipment_profiles.every((p) => r.platforms.includes(p)) &&
+        (!input.compute_pattern ||
+          r.pattern_ids.includes(input.compute_pattern)) &&
         (input.network_technology !== "infiniband" ||
           r.pattern_ids.includes("ib-rail-leaf-spine")),
     )?.reference_id ||
@@ -187,9 +189,11 @@ function InteractiveProject() {
     ? patterns
     : (ref?.pattern_ids || []).filter(
         (p) =>
-          p.startsWith(
-            input.network_technology === "infiniband" ? "ib-" : "roce-",
-          ) ||
+          (input.compute_pattern
+            ? p === input.compute_pattern
+            : p.startsWith(
+                input.network_technology === "infiniband" ? "ib-" : "roce-",
+              )) ||
           (input.include_oob && p === "oob-fanout") ||
           (input.include_storage && p === "storage-fanout"),
       );
@@ -806,7 +810,10 @@ function PlanningReview({
       const r = row.original,
         options = r.cable_candidates || [],
         key = r.compatibility_key || "";
-      if (r.procurement_kind === "optic_requirement")
+      if (
+        r.procurement_kind === "optic_requirement" ||
+        r.status === "assembly_qualification_required"
+      )
         return (
           <div className="max-w-80 text-xs text-muted-foreground">
             {options.length
@@ -870,11 +877,16 @@ function PlanningReview({
               header: tr("countBasis"),
               cell: ({ row }) =>
                 tr(
-                  row.original.procurement_kind === "optic_requirement"
-                    ? "opticQuantity"
-                    : row.original.quantity_basis === "catalog_sku"
-                      ? "skuQuantity"
-                      : "connectionQuantity",
+                  row.original.quantity_basis ===
+                    "physical_endpoint_requirement"
+                    ? row.original.procurement_kind === "optic_requirement"
+                      ? "physicalOpticQuantity"
+                      : "physicalAssemblyQuantity"
+                    : row.original.procurement_kind === "optic_requirement"
+                      ? "opticQuantity"
+                      : row.original.quantity_basis === "catalog_sku"
+                        ? "skuQuantity"
+                        : "connectionQuantity",
                 ),
             },
             status,

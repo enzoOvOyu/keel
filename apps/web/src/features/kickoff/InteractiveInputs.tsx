@@ -46,6 +46,10 @@ import {
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
+import {
+  NetworkPlanningInputs,
+  ResourcePowerSettings,
+} from "./InteractiveNetwork";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
 export { Field, Choice } from "./InteractiveFields";
 import {
@@ -73,7 +77,6 @@ export const initialPlanningInput = (): PlanningInput => ({
   network_technology: "recommend",
   include_oob: true,
   include_storage: false,
-  workload: "training",
   policy: {
     power_basis: "maximum",
     require_n_minus_one: false,
@@ -206,7 +209,16 @@ export function PlanningInputs({
     change({
       ...value,
       resources: value.resources.map((r, i) =>
-        i === n ? { ...r, ...patch } : r,
+        i === n
+          ? {
+              ...r,
+              ...patch,
+              ...("model_revision_id" in patch &&
+              patch.model_revision_id !== r.model_revision_id
+                ? { port_modes: undefined }
+                : {}),
+            }
+          : r,
       ),
     });
   const group = (n: number, patch: Partial<Group>) =>
@@ -689,6 +701,7 @@ export function PlanningInputs({
             )}
           </details>
         </section>
+        <ResourcePowerSettings value={value} change={change} />
         <section className="overflow-hidden rounded-xl border bg-card">
           <div className="flex items-center justify-between border-b p-5">
             <h2 className="flex items-center gap-2 font-semibold">
@@ -956,150 +969,11 @@ export function PlanningInputs({
             </table>
           </div>
         </section>
-        <section className="rounded-xl border bg-card p-5">
-          <h2 className="mb-5 flex items-center gap-2 font-semibold">
-            <span className="flex size-6 items-center justify-center rounded bg-primary/10 text-xs text-primary">
-              3
-            </span>
-            {tr("constraints")}
-          </h2>
-          <div className="grid gap-5 md:grid-cols-3">
-            <Field label={tr("technology")}>
-              <Choice
-                value={value.network_technology}
-                onChange={(v) =>
-                  change({
-                    ...value,
-                    network_technology:
-                      v as PlanningInput["network_technology"],
-                  })
-                }
-                options={["recommend", "roce", "infiniband", "ethernet"].map(
-                  (v) => [v, v === "recommend" ? tr(v) : v.toUpperCase()],
-                )}
-                label={tr("technology")}
-              />
-            </Field>
-            <Field label={tr("workload")}>
-              <Choice
-                value={value.workload || "training"}
-                onChange={(v) =>
-                  change({ ...value, workload: v as PlanningInput["workload"] })
-                }
-                options={["training", "inference", "mixed"].map((v) => [
-                  v,
-                  tr(v),
-                ])}
-                label={tr("workload")}
-              />
-            </Field>
-            <Field label={tr("powerBasis")}>
-              <Choice
-                value={value.policy!.power_basis}
-                onChange={(v) =>
-                  change({
-                    ...value,
-                    policy: {
-                      ...value.policy!,
-                      power_basis: v as "maximum" | "typical" | "design",
-                    },
-                  })
-                }
-                options={["maximum", "typical", "design"].map((v) => [
-                  v,
-                  tr(v),
-                ])}
-                label={tr("powerBasis")}
-              />
-            </Field>
-          </div>
-          <div className="mt-5 flex flex-wrap gap-6">
-            {(
-              ["include_oob", "include_storage", "customer_uplink"] as const
-            ).map((k, i) => (
-              <label key={k} className="flex items-center gap-2 text-sm">
-                <Checkbox
-                  checked={value[k] || false}
-                  onCheckedChange={(v) => change({ ...value, [k]: v === true })}
-                />
-                {tr(["oob", "storage", "uplink"][i])}
-              </label>
-            ))}
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={value.policy!.require_n_minus_one}
-                onCheckedChange={(v) =>
-                  change({
-                    ...value,
-                    policy: {
-                      ...value.policy!,
-                      require_n_minus_one: v === true,
-                    },
-                  })
-                }
-              />
-              {tr("nMinusOne")}
-            </label>
-          </div>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <Field label={tr("notes")}>
-              <Textarea
-                value={value.constraints.join("\n")}
-                onChange={(e) =>
-                  change({ ...value, constraints: e.target.value.split("\n") })
-                }
-              />
-            </Field>
-            <details className="rounded-lg border p-3 text-sm">
-              <summary className="cursor-pointer font-medium">
-                {tr("policy")}
-              </summary>
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                {(
-                  [
-                    "service_slack_m",
-                    "maximum_extra_slack_m",
-                    "reserve_u",
-                    "internal_length_min_m",
-                    "internal_length_max_m",
-                  ] as const
-                ).map((key, i) => (
-                  <Field
-                    key={key}
-                    label={tr(
-                      [
-                        "serviceSlack",
-                        "extraSlack",
-                        "reserveU",
-                        "internalMin",
-                        "internalMax",
-                      ][i],
-                    )}
-                  >
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      value={value.policy?.[key] ?? ""}
-                      onChange={(e) =>
-                        change({
-                          ...value,
-                          policy: {
-                            ...value.policy!,
-                            [key]:
-                              e.target.value === ""
-                                ? undefined
-                                : Number(e.target.value),
-                          },
-                        })
-                      }
-                    />
-                  </Field>
-                ))}
-              </div>
-            </details>
-          </div>
-        </section>
+        <NetworkPlanningInputs
+          value={value}
+          change={change}
+          editGroup={(index) => openEditor("group", index)}
+        />
         <Sheet
           open={!!edit}
           onOpenChange={(v) => {

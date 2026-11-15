@@ -24,14 +24,17 @@ export function Choice({
   onChange,
   options,
   label,
+  disabled = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   options: [string, string][];
   label: string;
+  disabled?: boolean;
 }) {
   return (
     <Select
+      disabled={disabled}
       value={value || "_"}
       onValueChange={(v) => onChange(v === "_" ? "" : v)}
     >

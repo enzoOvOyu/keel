@@ -17,7 +17,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-15.1"
+const Version = "planning-2026-11-15.2"
 
 func ptr[T any](v T) *T { return &v }
 func value[T any](p *T) (v T) {
@@ -167,6 +167,11 @@ func switchSlots(m cm.CmdbModelRevision, plane ...string) []cm.CmdbPortTemplate 
 	}
 	out = dataPorts
 
+	for _, port := range out {
+		if isPlannedChannel(port) {
+			return out
+		}
+	}
 	max := 0
 	for _, p := range out {
 		if speed(p) > max {
@@ -264,21 +269,19 @@ func Compute(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal
 	var memoryBefore runtime.MemStats
 	runtime.ReadMemStats(&memoryBefore)
 	out := Result{Records: map[string][]c.KickoffPlanningRecord{}, Solutions: []c.KickoffPlanningSolution{}, Metrics: map[string]float32{}}
+	proposal = ApplyNetworkIntent(in, proposal)
 	policy := Policy(in)
 	validationStart := time.Now()
 	baseIssues := ValidateResources(in, models)
 	out.Metrics["validation_ms"] = float32(time.Since(validationStart).Microseconds()) / 1000
-	for _, constraint := range in.Constraints {
-		if strings.TrimSpace(constraint) != "" {
-			baseIssues = append(baseIssues, issue("input", "PROJECT_CONSTRAINT_REVIEW", "constraints", "自然语言限制需在核查中对应固定机柜/同柜/分柜等结构化条件；未声称自动满足 / Review unstructured constraints", 1))
-			break
-		}
-	}
 	devices := []device{}
 	for _, g := range in.DeviceGroups {
 		var m cm.CmdbModelRevision
 		if g.ModelRevisionId != nil {
 			m = models[*g.ModelRevisionId]
+			var modeIssues []c.KickoffPlanningIssue
+			m, modeIssues = planningModel(g, m)
+			baseIssues = append(baseIssues, modeIssues...)
 		}
 		if m.ModelRevisionId == uuid.Nil {
 			baseIssues = append(baseIssues, issue("model", "MODEL_REQUIRED", g.GroupKey, "请选择已发布型号配置；已知设备仍可形成资产候选 / Select an exact published configuration", g.Quantity))
@@ -902,7 +905,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				continue
 			}
 			portRecords[portKey] = true
-			out = append(out, c.KickoffPlanningRecord{RecordKey: "30-port:" + portKey, Kind: "port", Label: portKey, Status: "planned_port", Plane: ptr(e.plane), Item: item("port:"+portKey, "port", map[string]interface{}{"display_name": ep.d.key, "port_name": ep.p.Name, "port_kind": e.technology, "network_purpose": e.plane, "supported_speed_bps": ep.p.SupportedSpeedBps}, nil)})
+			out = append(out, c.KickoffPlanningRecord{RecordKey: "30-port:" + portKey, Kind: "port", Label: portKey, Status: "planned_port", Plane: ptr(e.plane), Item: item("port:"+portKey, "port", map[string]interface{}{"display_name": ep.d.key, "port_name": ep.p.Name, "port_kind": e.technology, "network_purpose": e.plane, "supported_speed_bps": ep.p.SupportedSpeedBps, "engineering": portPlanningMetadata(ep.p)}, nil)})
 		}
 		attrs := map[string]interface{}{"endpoint_a_device": e.a, "endpoint_a_port": e.pa, "endpoint_b_device": e.b, "endpoint_b_port": e.pb, "engineering": map[string]string{"network.technology": e.technology, "network.purpose": e.plane}}
 		record.Item = item(key, "physical_connection", attrs, nil)
@@ -924,7 +927,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		candidates := []cm.CmdbModelRevision{}
 		for _, m := range catalog {
 			x := Ext(m)
-			if modelKind(m, kinds) != "cable" || str(x, "cable_topology") == "splitter" || strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") {
+			if modelKind(m, kinds) != "cable" || (!methodAllows(m, in) && e.plane != "oob") || isPlannedChannel(e.ap) || isPlannedChannel(e.bp) || str(x, "cable_topology") == "splitter" || strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") {
 				continue
 			}
 			if !((strings.EqualFold(str(x, "connector_a"), value(e.ap.Connector)) && strings.EqualFold(str(x, "connector_b"), value(e.bp.Connector))) || (strings.EqualFold(str(x, "connector_b"), value(e.ap.Connector)) && strings.EqualFold(str(x, "connector_a"), value(e.bp.Connector)))) {
@@ -1046,6 +1049,11 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				record.Status = "choose_catalog_sku"
 			}
 			pendingKey := compatibilityKey + "|" + record.Status
+			if isPlannedChannel(e.ap) || isPlannedChannel(e.bp) {
+				record.Status = "assembly_required"
+				out = append(out, record)
+				continue
+			}
 			if pending[pendingKey] == nil {
 				pending[pendingKey] = &c.KickoffPlanningRecord{RecordKey: "50-requirement:" + pendingKey, Kind: "bom", Label: value(e.ap.Connector) + " ↔ " + value(e.bp.Connector), Plane: ptr(e.plane), Technology: ptr(e.technology), ConnectorA: e.ap.Connector, ConnectorB: e.bp.Connector, TargetSpeedBps: record.TargetSpeedBps, CompatibilityKey: ptr(compatibilityKey), Quantity: ptr(0), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisConnectionRequirement), Status: record.Status, CableCandidates: &options, ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("connection_requirement"))}
 			}
@@ -1138,7 +1146,8 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	for _, demand := range pending {
 		bom = append(bom, *demand)
 	}
-	bom = append(bom, opticRequirements(pairs, out, catalog, kinds)...)
+	bom = append(bom, opticRequirements(pairs, out, catalog, kinds, string(value(in.CablingMethod)))...)
+	bom = append(bom, channelAssemblies(pairs, catalog, kinds, in)...)
 	sort.Slice(bom, func(i, j int) bool { return bom[i].RecordKey < bom[j].RecordKey })
 	if missing > 0 {
 		issues = append(issues, issue("cable", "CABLE_QUALIFICATION_REQUIRED", "cables", "部分连接待选标准线缆或光模块组合；连接数量已保留在采购需求中 / Cable specification or assembly pending", missing))
@@ -1368,6 +1377,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 // Network groups are independent demands; automatic recommendations never borrow
 // an explicitly assigned switch from another group.
 func AssignSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) c.KickoffInteractiveInput {
+	p = ApplyNetworkIntent(in, p)
 	groups := map[string][]c.KickoffInteractiveDeviceGroup{}
 	keys := []string{}
 	for _, g := range in.DeviceGroups {
@@ -1400,12 +1410,19 @@ func AssignSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal
 func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) c.KickoffInteractiveInput {
 	groups := append([]c.KickoffInteractiveDeviceGroup{}, in.DeviceGroups...)
 	computeEndpoints, rails := 0, 1
+	var computeBps int64
+	endpointRate := 0
 	for _, g := range groups {
 		if g.AssetType == "switch" || g.ModelRevisionId == nil {
 			continue
 		}
-		ports := Slots(models[*g.ModelRevisionId], "compute")
+		model, _ := planningModel(g, models[*g.ModelRevisionId])
+		ports := Slots(model, "compute")
 		computeEndpoints += g.Quantity * len(ports)
+		for _, port := range ports {
+			computeBps += int64(g.Quantity) * int64(speed(port))
+			endpointRate = max(endpointRate, speed(port))
+		}
 		rails = max(rails, len(ports))
 	}
 	choices := map[string]uuid.UUID{}
@@ -1463,14 +1480,30 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			selectedModel["spine"] = *unassigned[0].ModelRevisionId
 		}
 	}
-	leafPorts := len(switchSlots(models[selectedModel["leaf"]]))
+	rolePorts := func(role, plane string) []cm.CmdbPortTemplate {
+		model := models[selectedModel[role]]
+		for _, g := range out {
+			if value(g.Role) == role && g.ModelRevisionId != nil && *g.ModelRevisionId == selectedModel[role] {
+				model, _ = planningModel(g, model)
+				break
+			}
+		}
+		return switchSlots(model, plane)
+	}
+	leafPorts := len(rolePorts("leaf", "compute"))
 	need := map[string]int{}
 	if computeEndpoints > 0 && leafPorts > 1 && (patterns["roce-rail-leaf-spine"] || patterns["ib-rail-leaf-spine"]) {
 		perRail := (computeEndpoints + rails - 1) / rails
-		need["leaf"] = ((perRail + leafPorts/2 - 1) / (leafPorts / 2)) * rails
-		spinePorts := len(switchSlots(models[selectedModel["spine"]]))
-		if spinePorts > 0 {
-			need["spine"] = (computeEndpoints + spinePorts - 1) / spinePorts
+		downlinks := downlinkCapacity(rolePorts("leaf", "compute"), endpointRate)
+		if downlinks > 0 {
+			need["leaf"] = ((perRail + downlinks - 1) / downlinks) * rails
+		}
+		var capacity int64
+		for _, port := range rolePorts("spine", "compute") {
+			capacity += int64(speed(port))
+		}
+		if capacity > 0 {
+			need["spine"] = int((computeBps + capacity - 1) / capacity)
 		}
 	}
 	if patterns["ethernet-dual-plane"] && leafPorts > 0 {
@@ -1480,14 +1513,15 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		if !patterns[plane.pattern] {
 			continue
 		}
-		ports := len(switchSlots(models[selectedModel[plane.role]], plane.purpose))
+		ports := len(rolePorts(plane.role, plane.purpose))
 		if ports == 0 {
 			continue
 		}
 		endpoints := 0
 		for _, g := range groups {
 			if g.AssetType != "switch" && g.ModelRevisionId != nil {
-				endpoints += g.Quantity * len(Slots(models[*g.ModelRevisionId], plane.purpose))
+				model, _ := planningModel(g, models[*g.ModelRevisionId])
+				endpoints += g.Quantity * len(Slots(model, plane.purpose))
 			}
 		}
 		need[plane.role] = (endpoints + ports - 1) / ports
@@ -1529,6 +1563,7 @@ func SamePlacementInputs(a, b c.KickoffInteractiveInput) bool {
 	normalize := func(v c.KickoffInteractiveInput) []byte {
 		v.PathSegments = nil
 		v.CableChoices = nil
+		v.CablingMethod = nil
 		v.ResourceSourceIds = nil
 		v.DisplayName = ""
 		p := Policy(v)
@@ -1546,6 +1581,14 @@ func SamePlacementInputs(a, b c.KickoffInteractiveInput) bool {
 func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, catalog []cm.CmdbModelRevision, prior []c.KickoffPlanningSolution, records map[string][]c.KickoffPlanningRecord, kinds ModelKinds) Result {
 	result := Result{Solutions: []c.KickoffPlanningSolution{}, Records: map[string][]c.KickoffPlanningRecord{}, Metrics: map[string]float32{}}
 	start := time.Now()
+	groupModels := map[string]cm.CmdbModelRevision{}
+	groupInputs := map[string]c.KickoffInteractiveDeviceGroup{}
+	for _, g := range in.DeviceGroups {
+		if g.ModelRevisionId != nil {
+			groupModels[g.GroupKey], _ = planningModel(g, models[*g.ModelRevisionId])
+			groupInputs[g.GroupKey] = g
+		}
+	}
 	for _, solution := range prior {
 		ds := []device{}
 		byKey := map[string]int{}
@@ -1554,6 +1597,10 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		for _, r := range records[solution.SolutionKey] {
 			if r.Kind == "device" {
 				d := device{key: r.Label, group: value(r.GroupKey), model: models[value(r.ModelRevisionId)], height: value(models[value(r.ModelRevisionId)].Specification.UHeight)}
+				if model, ok := groupModels[d.group]; ok {
+					d.model = model
+					d.groupInput = groupInputs[d.group]
+				}
 				ds = append(ds, d)
 				byKey[d.key] = len(ds) - 1
 			}

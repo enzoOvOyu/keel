@@ -769,6 +769,51 @@ func (e KickoffInteractiveDeviceGroupProcurement) Valid() bool {
 	}
 }
 
+// Defines values for KickoffInteractiveInputCablingMethod.
+const (
+	KickoffInteractiveInputCablingMethodAoc                KickoffInteractiveInputCablingMethod = "aoc"
+	KickoffInteractiveInputCablingMethodDac                KickoffInteractiveInputCablingMethod = "dac"
+	KickoffInteractiveInputCablingMethodOpticalTransceiver KickoffInteractiveInputCablingMethod = "optical_transceiver"
+	KickoffInteractiveInputCablingMethodRecommend          KickoffInteractiveInputCablingMethod = "recommend"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveInputCablingMethod enum.
+func (e KickoffInteractiveInputCablingMethod) Valid() bool {
+	switch e {
+	case KickoffInteractiveInputCablingMethodAoc:
+		return true
+	case KickoffInteractiveInputCablingMethodDac:
+		return true
+	case KickoffInteractiveInputCablingMethodOpticalTransceiver:
+		return true
+	case KickoffInteractiveInputCablingMethodRecommend:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffInteractiveInputComputePattern.
+const (
+	EthernetDualPlane KickoffInteractiveInputComputePattern = "ethernet-dual-plane"
+	IbRailLeafSpine   KickoffInteractiveInputComputePattern = "ib-rail-leaf-spine"
+	RoceRailLeafSpine KickoffInteractiveInputComputePattern = "roce-rail-leaf-spine"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveInputComputePattern enum.
+func (e KickoffInteractiveInputComputePattern) Valid() bool {
+	switch e {
+	case EthernetDualPlane:
+		return true
+	case IbRailLeafSpine:
+		return true
+	case RoceRailLeafSpine:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffInteractiveInputEquipmentProfiles.
 const (
 	B200  KickoffInteractiveInputEquipmentProfiles = "b200"
@@ -801,22 +846,22 @@ func (e KickoffInteractiveInputEquipmentProfiles) Valid() bool {
 
 // Defines values for KickoffInteractiveInputNetworkTechnology.
 const (
-	Ethernet   KickoffInteractiveInputNetworkTechnology = "ethernet"
-	Infiniband KickoffInteractiveInputNetworkTechnology = "infiniband"
-	Recommend  KickoffInteractiveInputNetworkTechnology = "recommend"
-	Roce       KickoffInteractiveInputNetworkTechnology = "roce"
+	KickoffInteractiveInputNetworkTechnologyEthernet   KickoffInteractiveInputNetworkTechnology = "ethernet"
+	KickoffInteractiveInputNetworkTechnologyInfiniband KickoffInteractiveInputNetworkTechnology = "infiniband"
+	KickoffInteractiveInputNetworkTechnologyRecommend  KickoffInteractiveInputNetworkTechnology = "recommend"
+	KickoffInteractiveInputNetworkTechnologyRoce       KickoffInteractiveInputNetworkTechnology = "roce"
 )
 
 // Valid indicates whether the value is a known member of the KickoffInteractiveInputNetworkTechnology enum.
 func (e KickoffInteractiveInputNetworkTechnology) Valid() bool {
 	switch e {
-	case Ethernet:
+	case KickoffInteractiveInputNetworkTechnologyEthernet:
 		return true
-	case Infiniband:
+	case KickoffInteractiveInputNetworkTechnologyInfiniband:
 		return true
-	case Recommend:
+	case KickoffInteractiveInputNetworkTechnologyRecommend:
 		return true
-	case Roce:
+	case KickoffInteractiveInputNetworkTechnologyRoce:
 		return true
 	default:
 		return false
@@ -1329,8 +1374,9 @@ func (e KickoffPlanningRecordProcurementKind) Valid() bool {
 
 // Defines values for KickoffPlanningRecordQuantityBasis.
 const (
-	KickoffPlanningRecordQuantityBasisCatalogSku            KickoffPlanningRecordQuantityBasis = "catalog_sku"
-	KickoffPlanningRecordQuantityBasisConnectionRequirement KickoffPlanningRecordQuantityBasis = "connection_requirement"
+	KickoffPlanningRecordQuantityBasisCatalogSku                  KickoffPlanningRecordQuantityBasis = "catalog_sku"
+	KickoffPlanningRecordQuantityBasisConnectionRequirement       KickoffPlanningRecordQuantityBasis = "connection_requirement"
+	KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement KickoffPlanningRecordQuantityBasis = "physical_endpoint_requirement"
 )
 
 // Valid indicates whether the value is a known member of the KickoffPlanningRecordQuantityBasis enum.
@@ -1339,6 +1385,8 @@ func (e KickoffPlanningRecordQuantityBasis) Valid() bool {
 	case KickoffPlanningRecordQuantityBasisCatalogSku:
 		return true
 	case KickoffPlanningRecordQuantityBasisConnectionRequirement:
+		return true
+	case KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement:
 		return true
 	default:
 		return false
@@ -2853,9 +2901,11 @@ type KickoffCounts struct {
 
 // KickoffEngineeringCatalog defines model for KickoffEngineeringCatalog.
 type KickoffEngineeringCatalog struct {
-	Patterns   []KickoffEngineeringPattern   `json:"patterns"`
-	References []KickoffEngineeringReference `json:"references"`
-	Version    string                        `json:"version"`
+	// ModelCapabilities Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here.
+	ModelCapabilities *[]CmdbModelRevision          `json:"model_capabilities,omitempty"`
+	Patterns          []KickoffEngineeringPattern   `json:"patterns"`
+	References        []KickoffEngineeringReference `json:"references"`
+	Version           string                        `json:"version"`
 }
 
 // KickoffEngineeringPattern defines model for KickoffEngineeringPattern.
@@ -3088,12 +3138,15 @@ type KickoffInteractiveDeviceGroup struct {
 	ModelRevisionId  *openapi_types.UUID                        `json:"model_revision_id,omitempty"`
 	MountingFace     *KickoffInteractiveDeviceGroupMountingFace `json:"mounting_face,omitempty"`
 	NetworkGroup     *string                                    `json:"network_group,omitempty"`
-	Procurement      *KickoffInteractiveDeviceGroupProcurement  `json:"procurement,omitempty"`
-	Purpose          string                                     `json:"purpose"`
-	Quantity         int                                        `json:"quantity"`
-	Role             *string                                    `json:"role,omitempty"`
-	SameRack         *bool                                      `json:"same_rack,omitempty"`
-	SeparateRacks    *bool                                      `json:"separate_racks,omitempty"`
+
+	// PortModes Explicit alternative from the bound model Revision. Applies to an exact template path across this device group; omitted templates stay native. Expected planning channels, not installed breakout configuration.
+	PortModes     *[]KickoffPlanningPortMode                `json:"port_modes,omitempty"`
+	Procurement   *KickoffInteractiveDeviceGroupProcurement `json:"procurement,omitempty"`
+	Purpose       string                                    `json:"purpose"`
+	Quantity      int                                       `json:"quantity"`
+	Role          *string                                   `json:"role,omitempty"`
+	SameRack      *bool                                     `json:"same_rack,omitempty"`
+	SeparateRacks *bool                                     `json:"separate_racks,omitempty"`
 }
 
 // KickoffInteractiveDeviceGroupMountingFace defines model for KickoffInteractiveDeviceGroup.MountingFace.
@@ -3109,7 +3162,16 @@ type KickoffInteractiveInput struct {
 		CompatibilityKey string             `json:"compatibility_key"`
 		ModelRevisionId  openapi_types.UUID `json:"model_revision_id"`
 	} `json:"cable_choices,omitempty"`
-	Constraints       []string                                   `json:"constraints"`
+
+	// CablingMethod Project procurement preference applied to compatible catalog candidates; never invents port modes or a SKU.
+	CablingMethod *KickoffInteractiveInputCablingMethod `json:"cabling_method,omitempty"`
+
+	// ComputePattern Explicit finite compute redundancy/architecture pattern; omitted retains evidence-based recommendation. Not a health or acceptance claim.
+	ComputePattern *KickoffInteractiveInputComputePattern `json:"compute_pattern,omitempty"`
+	Constraints    []string                               `json:"constraints"`
+
+	// CustomerUplink Legacy unsupported flag, retained for replay only; no upstream connectivity is generated.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	CustomerUplink    *bool                                      `json:"customer_uplink,omitempty"`
 	DeviceGroups      []KickoffInteractiveDeviceGroup            `json:"device_groups"`
 	DisplayName       string                                     `json:"display_name"`
@@ -3125,8 +3187,17 @@ type KickoffInteractiveInput struct {
 
 	// RoomLayouts Versioned project planning layouts. Model dimensions are resolved from exact catalog revisions; these are not installed coordinates or CMDB facts.
 	RoomLayouts *[]KickoffRoomLayoutSpecification `json:"room_layouts,omitempty"`
-	Workload    *KickoffInteractiveInputWorkload  `json:"workload,omitempty"`
+
+	// Workload Legacy informational field; not a network sizing input.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	Workload *KickoffInteractiveInputWorkload `json:"workload,omitempty"`
 }
+
+// KickoffInteractiveInputCablingMethod Project procurement preference applied to compatible catalog candidates; never invents port modes or a SKU.
+type KickoffInteractiveInputCablingMethod string
+
+// KickoffInteractiveInputComputePattern Explicit finite compute redundancy/architecture pattern; omitted retains evidence-based recommendation. Not a health or acceptance claim.
+type KickoffInteractiveInputComputePattern string
 
 // KickoffInteractiveInputEquipmentProfiles defines model for KickoffInteractiveInput.EquipmentProfiles.
 type KickoffInteractiveInputEquipmentProfiles string
@@ -3134,7 +3205,9 @@ type KickoffInteractiveInputEquipmentProfiles string
 // KickoffInteractiveInputNetworkTechnology defines model for KickoffInteractiveInput.NetworkTechnology.
 type KickoffInteractiveInputNetworkTechnology string
 
-// KickoffInteractiveInputWorkload defines model for KickoffInteractiveInput.Workload.
+// KickoffInteractiveInputWorkload Legacy informational field; not a network sizing input.
+//
+// Deprecated: this type has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 type KickoffInteractiveInputWorkload string
 
 // KickoffInteractiveItem defines model for KickoffInteractiveItem.
@@ -3678,6 +3751,12 @@ type KickoffPlanningPolicy struct {
 // KickoffPlanningPolicyPowerBasis defines model for KickoffPlanningPolicy.PowerBasis.
 type KickoffPlanningPolicyPowerBasis string
 
+// KickoffPlanningPortMode defines model for KickoffPlanningPortMode.
+type KickoffPlanningPortMode struct {
+	ModeName     string `json:"mode_name"`
+	TemplatePath string `json:"template_path"`
+}
+
 // KickoffPlanningRackReuseRequest defines model for KickoffPlanningRackReuseRequest.
 type KickoffPlanningRackReuseRequest struct {
 	// PlanRegisteredCapacity Explicitly use model U capacity minus authorized registered placements as a planning projection. It is not a site availability measurement.
@@ -3724,12 +3803,14 @@ type KickoffPlanningRecord struct {
 	ProcurementKind *KickoffPlanningRecordProcurementKind `json:"procurement_kind,omitempty"`
 	Purpose         *string                               `json:"purpose,omitempty"`
 	Quantity        *int                                  `json:"quantity,omitempty"`
-	QuantityBasis   *KickoffPlanningRecordQuantityBasis   `json:"quantity_basis,omitempty"`
-	RackCapacityU   *float32                              `json:"rack_capacity_u,omitempty"`
-	RackKey         *string                               `json:"rack_key,omitempty"`
-	RackLayout      *KickoffRoomLayoutRack                `json:"rack_layout,omitempty"`
-	RecordKey       string                                `json:"record_key"`
-	Resource        *KickoffInteractiveRackResource       `json:"resource,omitempty"`
+
+	// QuantityBasis catalog_sku counts selected SKU units; connection_requirement counts logical pairs; physical_endpoint_requirement counts unique optic cages or branch/twin-port assemblies, not installed hardware.
+	QuantityBasis *KickoffPlanningRecordQuantityBasis `json:"quantity_basis,omitempty"`
+	RackCapacityU *float32                            `json:"rack_capacity_u,omitempty"`
+	RackKey       *string                             `json:"rack_key,omitempty"`
+	RackLayout    *KickoffRoomLayoutRack              `json:"rack_layout,omitempty"`
+	RecordKey     string                              `json:"record_key"`
+	Resource      *KickoffInteractiveRackResource     `json:"resource,omitempty"`
 
 	// RoomLayoutId Planning-only room geometry context; never a surveyed CMDB coordinate frame.
 	RoomLayoutId     *openapi_types.UUID `json:"room_layout_id,omitempty"`
@@ -3747,7 +3828,7 @@ type KickoffPlanningRecordKind string
 // KickoffPlanningRecordProcurementKind Optic requirements are an alternative optical assembly's endpoint demand, never additive selected hardware or inferred physical components.
 type KickoffPlanningRecordProcurementKind string
 
-// KickoffPlanningRecordQuantityBasis defines model for KickoffPlanningRecord.QuantityBasis.
+// KickoffPlanningRecordQuantityBasis catalog_sku counts selected SKU units; connection_requirement counts logical pairs; physical_endpoint_requirement counts unique optic cages or branch/twin-port assemblies, not installed hardware.
 type KickoffPlanningRecordQuantityBasis string
 
 // KickoffPlanningRecordList defines model for KickoffPlanningRecordList.
@@ -4837,7 +4918,9 @@ type KickoffStartImportParams struct {
 
 // KickoffEngineeringPatternsParams defines parameters for KickoffEngineeringPatterns.
 type KickoffEngineeringPatternsParams struct {
-	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+	// ModelRevisionId Exact authorized model revisions needed by the input capability selector; no catalog-wide scan.
+	ModelRevisionId *[]openapi_types.UUID `form:"model_revision_id,omitempty" json:"model_revision_id,omitempty"`
+	XProjectID      openapi_types.UUID    `json:"X-Project-ID"`
 }
 
 // KickoffListInteractivePlansParams defines parameters for KickoffListInteractivePlans.
@@ -10872,6 +10955,33 @@ func NewKickoffEngineeringPatternsRequest(server string, params *KickoffEngineer
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ModelRevisionId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "model_revision_id", *params.ModelRevisionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)

@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/planning"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 	"keel/services/api/internal/platform/database"
@@ -58,7 +59,46 @@ func (s *Service) patterns(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.interactiveScope(r, s.IAM.Pool, "kickoff.import.read"); err != nil {
 		return err
 	}
-	iam.JSON(w, 200, skill.EngineeringCatalog())
+	cat := skill.EngineeringCatalog()
+	ids := []uuid.UUID{}
+	seen := map[uuid.UUID]bool{}
+	for _, raw := range r.URL.Query()["model_revision_id"] {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return iam.Invalid
+		}
+		if !seen[id] {
+			ids = append(ids, id)
+			seen[id] = true
+		}
+	}
+	if len(ids) == 0 {
+		iam.JSON(w, 200, cat)
+		return nil
+	}
+	if len(ids) > 200 {
+		return iam.Invalid
+	}
+	reader, ok := s.CMDB.(importModelTemplates)
+	if !ok {
+		return iam.Unavailable
+	}
+	models, err := reader.ImportModelTemplates(r.Context(), *iam.Current(r), ids)
+	if err != nil {
+		return err
+	}
+	var out map[string]any
+	if err = json.Unmarshal(marsh(cat), &out); err != nil {
+		return err
+	}
+	caps := []cm.CmdbModelRevision{}
+	for _, id := range ids {
+		if model, ok := models[id]; ok {
+			caps = append(caps, model)
+		}
+	}
+	out["model_capabilities"] = caps
+	iam.JSON(w, 200, out)
 	return nil
 }
 func (s *Service) interactivePlanAccess(r *http.Request, permission string) (uuid.UUID, uuid.UUID, error) {
@@ -299,6 +339,10 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 		return iam.Invalid
 	}
 	// A preferred network technology is input intent, not a hint the model may discard.
+	proposal = planning.ApplyNetworkIntent(input, proposal)
+	if err = skill.ValidateProposal(proposal, families); err != nil {
+		return &iam.Failure{Status: 422, Code: "ENGINEERING_REFERENCE_NOT_APPLICABLE", Message: err.Error()}
+	}
 	if input.NetworkTechnology != "recommend" {
 		for _, rule := range skill.EngineeringCatalog().Patterns {
 			if rule.NetworkPlane != "compute" {

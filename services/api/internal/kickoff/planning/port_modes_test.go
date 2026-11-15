@@ -1,0 +1,129 @@
+package planning
+
+import (
+	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
+	c "keel/services/api/internal/kickoffclient"
+	"testing"
+)
+
+func channelFixture() (c.KickoffInteractiveDeviceGroup, cm.CmdbModelRevision) {
+	mode := cm.CmdbBreakoutMode{ModeName: "2x400G", ChildCount: 2, ChildSpeedBps: 400000000000, SourceSoftware: "reviewed fixture"}
+	ports := []cm.CmdbPortTemplate{{TemplatePath: "cluster/cage1", Name: "cage1", PortKind: "physical", Connector: ptr("OSFP"), SupportedSpeedBps: []int{800000000000}, BreakoutModes: &[]cm.CmdbBreakoutMode{mode}}}
+	return c.KickoffInteractiveDeviceGroup{GroupKey: "compute", AssetType: "server", Quantity: 64, PortModes: &[]c.KickoffPlanningPortMode{{TemplatePath: "cluster/cage1", ModeName: "2x400G"}}}, cm.CmdbModelRevision{ModelRevisionId: uuid.New(), PortTemplates: &ports}
+}
+func TestPlanningPortModesPreserveCatalogAndExcludedCages(t *testing.T) {
+	g, m := channelFixture()
+	planned, issues := planningModel(g, m)
+	if len(issues) != 0 || len(Slots(planned, "compute")) != 2 {
+		t.Fatalf("channel expansion failed: %+v", issues)
+	}
+	if len(*m.PortTemplates) != 1 || (*m.PortTemplates)[0].Name != "cage1" {
+		t.Fatal("mutated model")
+	}
+	for _, port := range Slots(planned, "compute") {
+		if speed(port) != 400000000000 {
+			t.Fatal("aggregate mistaken for per-channel rate")
+		}
+		if portPlanningMetadata(port)["network.template_path"] != "cluster/cage1" {
+			t.Fatal("planning channel masquerades as a catalog template")
+		}
+		parent, mode := modeParent(port)
+		if parent != "cage1" || mode != "2x400G" {
+			t.Fatal("lost stable parent/mode")
+		}
+	}
+	first := (*m.PortTemplates)[0]
+	second := first
+	second.TemplatePath = "cluster/cage2"
+	second.Name = "cage2"
+	mode := (*first.BreakoutModes)[0]
+	mode.RequiresDisabledTemplatePaths = []string{second.TemplatePath}
+	first.BreakoutModes = &[]cm.CmdbBreakoutMode{mode}
+	reverse := mode
+	reverse.RequiresDisabledTemplatePaths = []string{first.TemplatePath}
+	second.BreakoutModes = &[]cm.CmdbBreakoutMode{reverse}
+	m.PortTemplates = &[]cm.CmdbPortTemplate{second, first}
+	*g.PortModes = append(*g.PortModes, c.KickoffPlanningPortMode{TemplatePath: second.TemplatePath, ModeName: mode.ModeName})
+	result, _ := planningModel(g, m)
+	if len(Slots(result, "compute")) != 2 {
+		t.Fatal("bulk mode ignored mutually exclusive catalog cages")
+	}
+}
+func TestMixedRateUplinkCapacityAndCableMethod(t *testing.T) {
+	ports := []cm.CmdbPortTemplate{{SupportedSpeedBps: []int{400000000000}}, {SupportedSpeedBps: []int{400000000000}}, {SupportedSpeedBps: []int{800000000000}}}
+	if downlinkCapacity(ports, 400000000000) != 2 {
+		t.Fatal("mixed 400/800 uplink capacity counted as equal cages")
+	}
+	m := cm.CmdbModelRevision{Specification: cm.CmdbModelSpecification{Extensions: &map[string]interface{}{"cable_construction": "passive_copper"}}}
+	in := c.KickoffInteractiveInput{CablingMethod: ptr(c.KickoffInteractiveInputCablingMethodDac)}
+	if !methodAllows(m, in) {
+		t.Fatal("DAC request excluded copper")
+	}
+	in.CablingMethod = ptr(c.KickoffInteractiveInputCablingMethodAoc)
+	if methodAllows(m, in) {
+		t.Fatal("AOC request silently chose copper")
+	}
+}
+func TestOpticModesAndPhysicalAssemblyCounts(t *testing.T) {
+	g, m := channelFixture()
+	model, _ := planningModel(g, m)
+	ports := Slots(model, "compute")
+	remote := cm.CmdbPortTemplate{Name: "p", Connector: ptr("QSFP112"), SupportedSpeedBps: []int{400000000000}}
+	pairs := []pair{{a: "host", b: "leaf1", pa: ports[0].Name, pb: "p", ap: ports[0], bp: remote, plane: "compute", technology: "ethernet"}, {a: "host", b: "leaf2", pa: ports[1].Name, pb: "p", ap: ports[1], bp: remote, plane: "compute", technology: "ethernet"}}
+	records := []c.KickoffPlanningRecord{}
+	for _, p := range pairs {
+		records = append(records, c.KickoffPlanningRecord{Kind: "connection", EndpointA: ptr(p.a + "/" + p.pa), EndpointB: ptr(p.b + "/" + p.pb)})
+	}
+	dual := cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &map[string]interface{}{"electrical_connector": "OSFP", "optical_connector": "MPO", "aggregate_speed_bps": float64(800000000000), "optical_port_count": float64(2), "per_optical_port_speed_bps": float64(400000000000), "protocols": []interface{}{"Ethernet"}}}}
+	native := dual
+	native.ModelRevisionId = uuid.New()
+	native.Specification.Extensions = &map[string]interface{}{"electrical_connector": "OSFP", "aggregate_speed_bps": float64(800000000000), "optical_port_count": float64(1), "per_optical_port_speed_bps": float64(800000000000), "protocols": []interface{}{"Ethernet"}}
+	requirements := opticRequirements(pairs, records, []cm.CmdbModelRevision{dual, native}, catalogTypes([]cm.CmdbModelRevision{dual, native}, "optic"))
+	found := false
+	for _, r := range requirements {
+		if value(r.ConnectorA) == "OSFP" {
+			found = true
+			if value(r.Quantity) != 1 || len(value(r.CableCandidates)) != 1 || value(r.CableCandidates)[0].ModelRevisionId != dual.ModelRevisionId {
+				t.Fatalf("dual 400 modules miscounted or treated as native 800: %+v", r)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no physical cage requirement")
+	}
+	cable := cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &map[string]interface{}{"cable_topology": "splitter", "aggregate_speed_bps": float64(800000000000), "connector_a": "OSFP", "protocols": []interface{}{"Ethernet"}}}}
+	assemblies := channelAssemblies(pairs, []cm.CmdbModelRevision{cable}, catalogTypes([]cm.CmdbModelRevision{cable}, "cable"), c.KickoffInteractiveInput{})
+	if len(assemblies) != 1 || value(assemblies[0].Quantity) != 1 {
+		t.Fatal("two channel links counted as two split cables")
+	}
+}
+func TestNetworkIntentAndInformationalNotes(t *testing.T) {
+	in, models := fixture(2, 1)
+	in.Constraints = []string{"Use the approved customer implementation standard"}
+	in.ComputePattern = ptr(c.EthernetDualPlane)
+	p := ApplyNetworkIntent(in, c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine", "oob-fanout"}})
+	if len(p.PatternIds) != 2 || p.PatternIds[0] != "ethernet-dual-plane" || p.PatternIds[1] != "oob-fanout" {
+		t.Fatal("explicit pattern ignored")
+	}
+	for _, solution := range Compute(in, p, models, nil, nil).Solutions {
+		for _, i := range solution.Issues {
+			if i.Code == "PROJECT_CONSTRAINT_REVIEW" {
+				t.Fatal("every note became a manual task")
+			}
+		}
+	}
+	other := in
+	other.CablingMethod = ptr(c.KickoffInteractiveInputCablingMethodDac)
+	if !SamePlacementInputs(in, other) {
+		t.Fatal("cable method invalidated fixed placements")
+	}
+}
+
+func TestPlaneCheckboxesControlActualPatternExpansion(t *testing.T) {
+	in := c.KickoffInteractiveInput{IncludeOob: ptr(false), IncludeStorage: ptr(true)}
+	p := ApplyNetworkIntent(in, c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine", "oob-fanout"}, NetworkPlanes: []string{"compute", "oob"}})
+	if len(p.PatternIds) != 2 || p.PatternIds[1] != "storage-fanout" || len(p.NetworkPlanes) != 2 || p.NetworkPlanes[1] != "storage" {
+		t.Fatal("network scope checkbox did not control generated planes")
+	}
+}

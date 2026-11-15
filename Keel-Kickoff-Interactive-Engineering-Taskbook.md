@@ -742,3 +742,16 @@ GB200/GB300 NVL72 若当前契约不能表达 Rack Scale、Tray、内部 NVLink 
   https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html
 
 官方参考架构只在其适用平台、硬件形态、网络技术和规模范围内使用。AI 负责检索、解释和方案组合；结构化规则和代码负责计算。
+
+
+## 网络工程输入整改基线（2026-11-15，用户批准）
+
+本节更新§3.1C的交互与执行映射，保留§1.1三大阶段：工程输入内依次为机房资源/电力核算、设备需求、网络连接方案、独立冗余与扩容区域；不是新增人工补表阶段。工作负载和未实现的客户上联不再作为可执行选项，旧wire字段保留并标deprecated；功率口径回资源核算，typical/maximum语义不变，旧design系数显式保留。普通备注仅作AI背景，不再自动生成PROJECT_CONSTRAINT_REVIEW；固定Rack/Row、同柜/分柜沿现有设备组结构化字段执行。
+
+Kickoff API1.5.0新增可选compute_pattern/cabling_method及设备组port_modes（精确template_path/mode_name）。端口模式只读绑定CMDB Revision的breakout_modes；按设备组批量选择，原型号、Expected笼口和实际Breakout状态均不修改。物理笼口与规划通道分开：模式明确的child_count/child_speed_bps及requires_disabled_template_paths驱动通道展开、端点、交换机容量及采购需求；混合速率上联按剩余真实能力预算，不再一律把端口数对半。显式网络平面勾选和compute_pattern经Go应用到有限工程模式，不能只依赖AI遵从。Source模板引用保留原路径，虚拟规划channel_path另记元数据。
+
+布线偏好对计算/存储选择兼容DAC/AOC或可插拔光方案，OOB仍按独立管理端点匹配。线缆长度继续来自现有空间/路径估算和标准SKU，不让端口模式绕过介质、速率或距离。原生800G与双400G分别核算；光模块按唯一物理笼口计数，分支/双口组件不按逻辑连接条数重复采购。多头组件尚未具备全套对端/长度核验时输出明确采购候选，不把它伪造为已选的两端实物Cable；其余正确Planning设备/端口/连接保留，不新增全项目入库门禁。
+
+工程能力接口GET /kickoff/interactive/patterns可携带model_revision_id重复查询参数，批量返回授权精确CMDB修订，不另建型号库或扫描全目录。真实样例项目的旧DGX B300修订未登记breakout_modes、SN5610修订有64份模式模板；这是版本数据差异，不通过硬编码型号或改取latest修复。当前未改型号库/CMDB/冻结Topology契约，完整多端实物组装关系仍需原消费能力允许后再落事实；不宣称自动完成光学兼容认证/现场冗余验收。
+
+验收见docs/qa/kickoff-network-input/及planning/port_modes_test.go、skill/planning_context_test.go：原生/双400物理计数、互斥笼口、混速上联、介质偏好、网络勾选、备注不制造任务、局部线缆重算、真实中英文UI和精确能力查询。未调用外部AI或改写现有规划/CMDB样例数据。

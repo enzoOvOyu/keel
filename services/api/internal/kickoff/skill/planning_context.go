@@ -1,6 +1,7 @@
 package skill
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -28,9 +29,10 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 				if p.Connector != nil {
 					connector = *p.Connector
 				}
-				key := fmt.Sprintf("%s|%s|%s|%v", purpose, p.PortKind, connector, speeds)
+				modes, _ := json.Marshal(p.BreakoutModes)
+				key := fmt.Sprintf("%s|%s|%s|%v|%s", purpose, p.PortKind, connector, speeds, modes)
 				if ports[key] == nil {
-					ports[key] = map[string]any{"purpose": purpose, "port_kind": p.PortKind, "connector": connector, "supported_speed_bps": speeds, "count": 0}
+					ports[key] = map[string]any{"purpose": purpose, "port_kind": p.PortKind, "connector": connector, "supported_speed_bps": speeds, "breakout_modes": p.BreakoutModes, "count": 0}
 				}
 				ports[key]["count"] = ports[key]["count"].(int) + 1
 			}
@@ -63,5 +65,5 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		}
 		rooms[site+"/"+room+"/"+row]++
 	}
-	return map[string]any{"input": map[string]any{"display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "include_oob": input.IncludeOob, "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "rack_count": len(input.Resources), "racks_by_room_row": rooms}, "matched_model_revisions": summaries}
+	return map[string]any{"input": map[string]any{"display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "rack_count": len(input.Resources), "racks_by_room_row": rooms}, "matched_model_revisions": summaries}
 }

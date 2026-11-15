@@ -116,3 +116,10 @@
 Kickoff V1 只实现四个一级入口：开局总览、资料导入、场景准备（拓扑/网络/装机三个 Tab）、数据发布。不要将基础数据、型号库、数据质量、变更、Skill 对话拆成独立复杂页面。
 
 “补录”必须表现为聚合任务，而不是逐设备详情表单：同类缺失项合并、一次输入批量应用、只有例外项单独展开。任何需要用户填写的字段都必须显示缺失原因、消费场景和来源/继承状态。
+
+
+### Interactive network input closure — 2026-11-15
+
+The user-approved Taskbook network-input appendix replaces the ambiguous combined Network goals/constraints card. Keep the three macro phases. Inside Engineering Input, power basis belongs to resources; Network Connections shows actual technology, high-speed cabling preference and group-level native/declared channel alternatives; Redundancy/Expansion is an independent section with finite network separation patterns, power single-feed-loss capacity and reserved U. Workload and inactive customer-uplink controls are removed without deleting old input snapshots.
+
+Read exact model capability data in one batch, aggregate equivalent port families, expose a mode choice only when the model provides alternatives, and apply it to that group rather than every device individually. Show physical ports versus planning channels/rates. Location constraints open the existing group editor. Optional notes are AI context, not an automatic human review task. Original resource/room geometry, model binding, review/commit/Release and source-import workflows remain. Do not invent modes for a bound old Revision or silently switch to latest. Physical optic/assembly demand is labeled distinctly from cable SKU quantities and logical links. Real screenshots: docs/qa/kickoff-network-input/.
