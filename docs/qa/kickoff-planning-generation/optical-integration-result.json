@@ -1,0 +1,2342 @@
+{
+  "project_id": "31efe9d5-b3ab-4b84-8dfa-5072221708a0",
+  "plan_id": "3a503179-d865-4af7-bb82-9741a979bfd5",
+  "generation_id": "01a1df66-2da9-7d0c-8460-ab2088ec2bce",
+  "source_is_labelled_test_input": true,
+  "reused_prior_ai_pattern_ids": [
+    "ethernet-dual-plane",
+    "oob-fanout"
+  ],
+  "proposal_selection_mode": "Existing manual selection API reuses the previous successful AI architecture; exact new device configurations and prior AI port modes explicitly selected in QA only; no additional AI call",
+  "stages": [
+    "matching",
+    "placement/balanced",
+    "placement/cable_optimized",
+    "cables/cable_optimized",
+    "placement/power_balanced",
+    "cables/power_balanced",
+    "review"
+  ],
+  "run": {
+    "error": null,
+    "stage": "review",
+    "state": "succeeded",
+    "metrics": {
+      "devices": 92,
+      "cable_ms": 759.972,
+      "total_ms": 4048.254,
+      "connections": 2136,
+      "allocation_ms": 2632.093,
+      "validation_ms": 0.161,
+      "process_heap_bytes": 89180160,
+      "candidate_solutions": 3,
+      "process_allocated_bytes_delta": 1641115900
+    },
+    "plan_id": "3a503179-d865-4af7-bb82-9741a979bfd5",
+    "proposal": {
+      "warnings": [],
+      "rationale": "工程师选择已有参考与规则；具体能力由型号修订和确定性计算提供。",
+      "assumptions": [],
+      "pattern_ids": [
+        "ethernet-dual-plane",
+        "oob-fanout"
+      ],
+      "reference_id": "hgx-b300",
+      "network_planes": [
+        "compute",
+        "oob"
+      ],
+      "knowledge_evidence_refs": []
+    },
+    "solutions": [
+      {
+        "racks": [
+          {
+            "used_u": 51,
+            "rack_key": "Closure-R01",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 10,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R02",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R03",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R04",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R05",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R06",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 47,
+            "rack_key": "Closure-R07",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 9,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R08",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R09",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R10",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R11",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R12",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R13",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R14",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 50,
+            "rack_key": "Closure-R15",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 9,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R16",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          }
+        ],
+        "title": "balanced",
+        "issues": [
+          {
+            "code": "FAILURE_DOMAIN_UNEVALUATED",
+            "count": 1,
+            "scope": "network",
+            "message": "规划端口已分配到不同交换机；未以序号冒充现场故障域 / Distinct switches do not assert field failure domains",
+            "subject": "",
+            "severity": "warning"
+          },
+          {
+            "code": "POWER_UNKNOWN",
+            "count": 28,
+            "scope": "power",
+            "message": "所选功率口径缺失，负载不是零 / Unknown selected power basis",
+            "subject": "Closure-R01 / Closure-R02 / Closure-R03 / Closure-R05 / Closure-R07 / Closure-R09 / Closure-R11 / Closure-R13 / Closure-R15",
+            "severity": "warning"
+          }
+        ],
+        "slack_m": 5221.5537,
+        "objective": [
+          0,
+          427,
+          28143.064,
+          16
+        ],
+        "sku_count": 9,
+        "rack_count": 16,
+        "cable_count": 2136,
+        "device_count": 92,
+        "solution_key": "balanced",
+        "unplaced_count": 0,
+        "cross_row_count": 427,
+        "connection_count": 2136,
+        "algorithm_version": "planning-2026-11-15.5",
+        "procurement_length_m": 28143.064
+      },
+      {
+        "racks": [
+          {
+            "used_u": 51,
+            "rack_key": "Closure-R01",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 10,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 45,
+            "rack_key": "Closure-R02",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 7,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R03",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 41,
+            "rack_key": "Closure-R04",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 5,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R05",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R06",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 45,
+            "rack_key": "Closure-R07",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 7,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R08",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R09",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R10",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R11",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R12",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R13",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R14",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 50,
+            "rack_key": "Closure-R15",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 9,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R16",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          }
+        ],
+        "title": "cable_optimized",
+        "issues": [
+          {
+            "code": "FAILURE_DOMAIN_UNEVALUATED",
+            "count": 1,
+            "scope": "network",
+            "message": "规划端口已分配到不同交换机；未以序号冒充现场故障域 / Distinct switches do not assert field failure domains",
+            "subject": "",
+            "severity": "warning"
+          },
+          {
+            "code": "POWER_UNKNOWN",
+            "count": 28,
+            "scope": "power",
+            "message": "所选功率口径缺失，负载不是零 / Unknown selected power basis",
+            "subject": "Closure-R01 / Closure-R02 / Closure-R03 / Closure-R04 / Closure-R05 / Closure-R07 / Closure-R09 / Closure-R11 / Closure-R13 / Closure-R15",
+            "severity": "warning"
+          }
+        ],
+        "slack_m": 5467.4224,
+        "objective": [
+          0,
+          427,
+          28373.15,
+          16
+        ],
+        "sku_count": 8,
+        "rack_count": 16,
+        "cable_count": 2136,
+        "device_count": 92,
+        "solution_key": "cable_optimized",
+        "unplaced_count": 0,
+        "cross_row_count": 427,
+        "connection_count": 2136,
+        "algorithm_version": "planning-2026-11-15.5",
+        "procurement_length_m": 28373.15
+      },
+      {
+        "racks": [
+          {
+            "used_u": 51,
+            "rack_key": "Closure-R01",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 10,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 45,
+            "rack_key": "Closure-R02",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 7,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R03",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 41,
+            "rack_key": "Closure-R04",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 5,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R05",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R06",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 45,
+            "rack_key": "Closure-R07",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 7,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R08",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R09",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R10",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R11",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R12",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 44,
+            "rack_key": "Closure-R13",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 6,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R14",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          },
+          {
+            "used_u": 50,
+            "rack_key": "Closure-R15",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 9,
+            "power_coverage": "partial",
+            "planning_power_w": null
+          },
+          {
+            "used_u": 40,
+            "rack_key": "Closure-R16",
+            "feed_loads": {},
+            "power_basis": "maximum",
+            "device_count": 4,
+            "power_coverage": "rack_total_only",
+            "planning_power_w": 60000
+          }
+        ],
+        "title": "power_balanced",
+        "issues": [
+          {
+            "code": "FAILURE_DOMAIN_UNEVALUATED",
+            "count": 1,
+            "scope": "network",
+            "message": "规划端口已分配到不同交换机；未以序号冒充现场故障域 / Distinct switches do not assert field failure domains",
+            "subject": "",
+            "severity": "warning"
+          },
+          {
+            "code": "POWER_UNKNOWN",
+            "count": 28,
+            "scope": "power",
+            "message": "所选功率口径缺失，负载不是零 / Unknown selected power basis",
+            "subject": "Closure-R01 / Closure-R02 / Closure-R03 / Closure-R04 / Closure-R05 / Closure-R07 / Closure-R09 / Closure-R11 / Closure-R13 / Closure-R15",
+            "severity": "warning"
+          }
+        ],
+        "slack_m": 5243.4224,
+        "objective": [
+          0,
+          427,
+          28149.15,
+          16
+        ],
+        "sku_count": 9,
+        "rack_count": 16,
+        "cable_count": 2136,
+        "device_count": 92,
+        "solution_key": "power_balanced",
+        "unplaced_count": 0,
+        "cross_row_count": 427,
+        "connection_count": 2136,
+        "algorithm_version": "planning-2026-11-15.5",
+        "procurement_length_m": 28149.15
+      }
+    ],
+    "created_at": "2026-11-15T13:29:37.961408+00:00",
+    "stage_error": null,
+    "record_count": 19874,
+    "staged_count": 0,
+    "generation_id": "01a1df66-2da9-7d0c-8460-ab2088ec2bce",
+    "input_version": 4,
+    "staging_state": null,
+    "matched_groups": [
+      {
+        "purpose": "compute",
+        "quantity": 64,
+        "group_key": "CLOSURE-GPU",
+        "asset_type": "server",
+        "port_modes": [
+          {
+            "mode_name": "2x400G",
+            "template_path": "cluster/OSFP1"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "cluster/OSFP2"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "cluster/OSFP3"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "cluster/OSFP4"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "cluster/OSFP5"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "cluster/OSFP6"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "cluster/OSFP7"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "cluster/OSFP8"
+          }
+        ],
+        "model_description": "NVIDIA DGX B300 System · official-2026-11-15-optical-compatibility-v3",
+        "model_revision_id": "f3eeca4a-5f09-4b90-a66b-40a5927ecb37"
+      },
+      {
+        "role": "oob_switch",
+        "purpose": "oob",
+        "quantity": 4,
+        "group_key": "CLOSURE-OOB",
+        "asset_type": "switch",
+        "model_description": "NVIDIA SN2201",
+        "model_revision_id": "3427cace-975f-45e3-a808-c601b5e577b7"
+      },
+      {
+        "role": "leaf",
+        "purpose": "compute",
+        "quantity": 16,
+        "group_key": "CLOSURE-NET-leaf",
+        "asset_type": "switch",
+        "port_modes": [
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/1"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/10"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/11"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/12"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/13"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/14"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/15"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/16"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/17"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/18"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/19"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/2"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/20"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/21"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/22"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/23"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/24"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/25"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/26"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/27"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/28"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/29"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/3"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/30"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/31"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/32"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/33"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/34"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/35"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/36"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/37"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/38"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/39"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/4"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/40"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/41"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/42"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/43"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/44"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/45"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/46"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/47"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/48"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/49"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/5"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/50"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/51"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/52"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/53"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/54"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/55"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/56"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/57"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/58"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/59"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/6"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/60"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/61"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/62"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/63"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/64"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/7"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/8"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/9"
+          }
+        ],
+        "model_description": "NVIDIA SN5610 · official-2026-11-15-optical-compatibility-v3",
+        "model_revision_id": "bdc3070d-e7ff-43bd-b0d2-d7b3fd0cf513"
+      },
+      {
+        "role": "spine",
+        "purpose": "compute",
+        "quantity": 8,
+        "group_key": "CLOSURE-NET-spine",
+        "asset_type": "switch",
+        "port_modes": [
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/1"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/10"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/11"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/12"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/13"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/14"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/15"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/16"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/17"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/18"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/19"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/2"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/20"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/21"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/22"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/23"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/24"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/25"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/26"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/27"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/28"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/29"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/3"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/30"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/31"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/32"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/33"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/34"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/35"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/36"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/37"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/38"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/39"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/4"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/40"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/41"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/42"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/43"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/44"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/45"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/46"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/47"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/48"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/49"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/5"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/50"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/51"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/52"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/53"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/54"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/55"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/56"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/57"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/58"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/59"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/6"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/60"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/61"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/62"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/63"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/64"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/7"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/8"
+          },
+          {
+            "mode_name": "2x400G",
+            "template_path": "ports/9"
+          }
+        ],
+        "model_description": "NVIDIA SN5610 · official-2026-11-15-optical-compatibility-v3",
+        "model_revision_id": "bdc3070d-e7ff-43bd-b0d2-d7b3fd0cf513"
+      }
+    ],
+    "staged_solution": null,
+    "proposal_revision": 5,
+    "staging_import_id": null
+  },
+  "proposal": {
+    "warnings": [],
+    "rationale": "工程师选择已有参考与规则；具体能力由型号修订和确定性计算提供。",
+    "assumptions": [],
+    "pattern_ids": [
+      "ethernet-dual-plane",
+      "oob-fanout"
+    ],
+    "reference_id": "hgx-b300",
+    "network_planes": [
+      "compute",
+      "oob"
+    ],
+    "knowledge_evidence_refs": []
+  },
+  "record_counts": {
+    "resource": 16,
+    "demand": 4,
+    "device": 92,
+    "placement": 92,
+    "port": 4272,
+    "connection": 2136,
+    "bom": 11,
+    "issue": 2
+  },
+  "bom": [
+    {
+      "kind": "bom",
+      "label": "MFP7E30-N015",
+      "medium": "passive_fiber",
+      "status": "catalog_sku",
+      "length_m": 15,
+      "quantity": 920,
+      "record_key": "50-bom:032d4ef5-78de-4537-a660-3f832ebcf0bd",
+      "connector_a": "MPO-12/APC",
+      "connector_b": "MPO-12/APC",
+      "quantity_basis": "catalog_sku",
+      "procurement_kind": "cable",
+      "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+    },
+    {
+      "kind": "bom",
+      "label": "N201-050-BL",
+      "medium": "Cat6 UTP copper",
+      "status": "catalog_sku",
+      "length_m": 15.24,
+      "quantity": 43,
+      "record_key": "50-bom:05205f2e-2604-4bd6-a2f6-87381e5b5508",
+      "connector_a": "RJ45",
+      "connector_b": "RJ45",
+      "quantity_basis": "catalog_sku",
+      "procurement_kind": "cable",
+      "target_speed_bps": 1000000000,
+      "model_revision_id": "05205f2e-2604-4bd6-a2f6-87381e5b5508"
+    },
+    {
+      "kind": "bom",
+      "label": "MFP7E30-N010",
+      "medium": "passive_fiber",
+      "status": "catalog_sku",
+      "length_m": 10,
+      "quantity": 296,
+      "record_key": "50-bom:39cedaa8-32e2-4258-b707-7c2d67d9e000",
+      "connector_a": "MPO-12/APC",
+      "connector_b": "MPO-12/APC",
+      "quantity_basis": "catalog_sku",
+      "procurement_kind": "cable",
+      "model_revision_id": "39cedaa8-32e2-4258-b707-7c2d67d9e000"
+    },
+    {
+      "kind": "bom",
+      "label": "MFP7E30-N007",
+      "medium": "passive_fiber",
+      "status": "catalog_sku",
+      "length_m": 7,
+      "quantity": 400,
+      "record_key": "50-bom:69c5907e-d451-43d1-bd50-a3dccbce8847",
+      "connector_a": "MPO-12/APC",
+      "connector_b": "MPO-12/APC",
+      "quantity_basis": "catalog_sku",
+      "procurement_kind": "cable",
+      "model_revision_id": "69c5907e-d451-43d1-bd50-a3dccbce8847"
+    },
+    {
+      "kind": "bom",
+      "label": "N201-100-BL",
+      "medium": "Cat6 UTP copper",
+      "status": "catalog_sku",
+      "length_m": 30.48,
+      "quantity": 28,
+      "record_key": "50-bom:764c59c8-1786-42f9-ae96-0c4204af10cd",
+      "connector_a": "RJ45",
+      "connector_b": "RJ45",
+      "quantity_basis": "catalog_sku",
+      "procurement_kind": "cable",
+      "target_speed_bps": 1000000000,
+      "model_revision_id": "764c59c8-1786-42f9-ae96-0c4204af10cd"
+    },
+    {
+      "kind": "bom",
+      "label": "MFP7E30-N005",
+      "medium": "passive_fiber",
+      "status": "catalog_sku",
+      "length_m": 5,
+      "quantity": 112,
+      "record_key": "50-bom:af7afb99-6bcc-4e8c-b2e8-da570f14e35c",
+      "connector_a": "MPO-12/APC",
+      "connector_b": "MPO-12/APC",
+      "quantity_basis": "catalog_sku",
+      "procurement_kind": "cable",
+      "model_revision_id": "af7afb99-6bcc-4e8c-b2e8-da570f14e35c"
+    },
+    {
+      "kind": "bom",
+      "label": "MFP7E30-N020",
+      "medium": "passive_fiber",
+      "status": "catalog_sku",
+      "length_m": 20,
+      "quantity": 320,
+      "record_key": "50-bom:c9a3dab5-b1e1-402a-889c-0aceb2be2340",
+      "connector_a": "MPO-12/APC",
+      "connector_b": "MPO-12/APC",
+      "quantity_basis": "catalog_sku",
+      "procurement_kind": "cable",
+      "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+    },
+    {
+      "kind": "bom",
+      "label": "N201-015-BL",
+      "medium": "Cat6 UTP copper",
+      "status": "catalog_sku",
+      "length_m": 4.57,
+      "quantity": 5,
+      "record_key": "50-bom:df104cf9-a916-4090-94ce-829ae5676df7",
+      "connector_a": "RJ45",
+      "connector_b": "RJ45",
+      "quantity_basis": "catalog_sku",
+      "procurement_kind": "cable",
+      "target_speed_bps": 1000000000,
+      "model_revision_id": "df104cf9-a916-4090-94ce-829ae5676df7"
+    },
+    {
+      "kind": "bom",
+      "label": "N201-025-BL",
+      "medium": "Cat6 UTP copper",
+      "status": "catalog_sku",
+      "length_m": 7.62,
+      "quantity": 12,
+      "record_key": "50-bom:df57e706-f673-4e05-974d-9c29c448dd37",
+      "connector_a": "RJ45",
+      "connector_b": "RJ45",
+      "quantity_basis": "catalog_sku",
+      "procurement_kind": "cable",
+      "target_speed_bps": 1000000000,
+      "model_revision_id": "df57e706-f673-4e05-974d-9c29c448dd37"
+    },
+    {
+      "kind": "bom",
+      "label": "MMS4X00-NM-T",
+      "plane": "compute",
+      "status": "catalog_sku",
+      "message": "",
+      "quantity": 1536,
+      "record_key": "51-optic-sku:77868cf3-5502-49aa-a9f7-edef64cd8be1",
+      "quantity_basis": "physical_endpoint_requirement",
+      "procurement_kind": "optic_requirement",
+      "model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1"
+    },
+    {
+      "kind": "bom",
+      "label": "MMS4X00-NM-FLT",
+      "plane": "compute",
+      "status": "catalog_sku",
+      "message": "",
+      "quantity": 512,
+      "record_key": "51-optic-sku:d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+      "quantity_basis": "physical_endpoint_requirement",
+      "procurement_kind": "optic_requirement",
+      "model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f"
+    }
+  ],
+  "issues": [
+    {
+      "kind": "issue",
+      "label": "",
+      "status": "warning",
+      "message": "FAILURE_DOMAIN_UNEVALUATED: 规划端口已分配到不同交换机；未以序号冒充现场故障域 / Distinct switches do not assert field failure domains",
+      "quantity": 1,
+      "record_key": "90-issue:00000"
+    },
+    {
+      "kind": "issue",
+      "label": "Closure-R01 / Closure-R02 / Closure-R03 / Closure-R05 / Closure-R07 / Closure-R09 / Closure-R11 / Closure-R13 / Closure-R15",
+      "status": "warning",
+      "message": "POWER_UNKNOWN: 所选功率口径缺失，负载不是零 / Unknown selected power basis",
+      "quantity": 28,
+      "record_key": "90-issue:00001"
+    }
+  ],
+  "sample_connections": [
+    {
+      "item": {
+        "item_key": "link:0005c73d9383201224cc1d4b35bba32434af2ba5814c31c281e49e3087266a48",
+        "attributes": {
+          "engineering": {
+            "cable.type": "passive_fiber",
+            "cable.model": "",
+            "network.purpose": "compute",
+            "network.technology": "ethernet",
+            "optics.match_basis": "catalog_specification",
+            "optics.a.match_status": "catalog_sku",
+            "optics.b.match_status": "catalog_sku",
+            "cable.connector_a_type": "MPO-12/APC",
+            "cable.connector_b_type": "MPO-12/APC",
+            "cable.model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340",
+            "cable.route_length_max_m": "14.93255",
+            "cable.route_length_min_m": "8.666749",
+            "optics.a.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "optics.b.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "cable.installation_allowance_m": "1"
+          },
+          "endpoint_a_port": "Port 50[2x400G:1]",
+          "endpoint_b_port": "Port 5[2x400G:2]",
+          "endpoint_a_device": "CLOSURE-NET-leaf-00006",
+          "endpoint_b_device": "CLOSURE-NET-spine-00008"
+        },
+        "entity_type": "physical_connection"
+      },
+      "kind": "connection",
+      "label": "CLOSURE-NET-leaf-00006/Port 50[2x400G:1] ↔ CLOSURE-NET-spine-00008/Port 5[2x400G:2]",
+      "plane": "compute",
+      "status": "catalog_sku",
+      "message": "按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted",
+      "length_m": 20,
+      "endpoint_a": "CLOSURE-NET-leaf-00006/Port 50[2x400G:1]",
+      "endpoint_b": "CLOSURE-NET-spine-00008/Port 5[2x400G:2]",
+      "record_key": "40-link:0005c73d9383201224cc1d4b35bba32434af2ba5814c31c281e49e3087266a48",
+      "technology": "ethernet",
+      "connector_a": "OSFP",
+      "connector_b": "OSFP",
+      "length_basis": "planning_room_orthogonal_envelope",
+      "length_max_m": 15.93255,
+      "length_min_m": 9.666749,
+      "cable_candidates": [
+        {
+          "label": "MFP7E30-N020",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 20,
+          "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+        },
+        {
+          "label": "MFP7E30-N030",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 30,
+          "model_revision_id": "71d8f16c-efa5-4491-a2da-530d51cac580"
+        },
+        {
+          "label": "MFP7E30-N050",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 50,
+          "model_revision_id": "fbc5f719-56b8-4d2c-bd2d-768abbf6c490"
+        },
+        {
+          "label": "MFP7E30-N060",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 60,
+          "model_revision_id": "ce9e40c9-888d-4ad3-a55a-2bae6104e799"
+        },
+        {
+          "label": "MFP7E30-N070",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 70,
+          "model_revision_id": "ca8908f7-02d9-49ed-9356-7b57a539225d"
+        },
+        {
+          "label": "MFP7E30-N100",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 100,
+          "model_revision_id": "b51f511a-272f-4797-8d2b-12b52af286b5"
+        },
+        {
+          "label": "MFP7E30-N150",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 150,
+          "model_revision_id": "3aab8b58-e231-4294-9e5d-3d7a5f865df9"
+        }
+      ],
+      "target_speed_bps": 400000000000,
+      "compatibility_key": "compute|ethernet|OSFP|OSFP|400000000000",
+      "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+    },
+    {
+      "item": {
+        "item_key": "link:0010a971b082fcee3cc361de1527f9c3f84e233a47040d9cc6aee24936b37c23",
+        "attributes": {
+          "engineering": {
+            "cable.type": "passive_fiber",
+            "cable.model": "",
+            "network.purpose": "compute",
+            "network.technology": "ethernet",
+            "optics.match_basis": "catalog_specification",
+            "optics.a.match_status": "catalog_sku",
+            "optics.b.match_status": "catalog_sku",
+            "cable.connector_a_type": "MPO-12/APC",
+            "cable.connector_b_type": "MPO-12/APC",
+            "cable.model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd",
+            "cable.route_length_max_m": "10.08835",
+            "cable.route_length_min_m": "5.46655",
+            "optics.a.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "optics.b.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "cable.installation_allowance_m": "1"
+          },
+          "endpoint_a_port": "Port 57[2x400G:1]",
+          "endpoint_b_port": "Port 51[2x400G:1]",
+          "endpoint_a_device": "CLOSURE-NET-leaf-00014",
+          "endpoint_b_device": "CLOSURE-NET-spine-00006"
+        },
+        "entity_type": "physical_connection"
+      },
+      "kind": "connection",
+      "label": "CLOSURE-NET-leaf-00014/Port 57[2x400G:1] ↔ CLOSURE-NET-spine-00006/Port 51[2x400G:1]",
+      "plane": "compute",
+      "status": "catalog_sku",
+      "message": "按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted",
+      "length_m": 15,
+      "endpoint_a": "CLOSURE-NET-leaf-00014/Port 57[2x400G:1]",
+      "endpoint_b": "CLOSURE-NET-spine-00006/Port 51[2x400G:1]",
+      "record_key": "40-link:0010a971b082fcee3cc361de1527f9c3f84e233a47040d9cc6aee24936b37c23",
+      "technology": "ethernet",
+      "connector_a": "OSFP",
+      "connector_b": "OSFP",
+      "length_basis": "planning_room_orthogonal_envelope",
+      "length_max_m": 11.08835,
+      "length_min_m": 6.46655,
+      "cable_candidates": [
+        {
+          "label": "MFP7E30-N015",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 15,
+          "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+        },
+        {
+          "label": "MFP7E30-N020",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 20,
+          "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+        },
+        {
+          "label": "MFP7E30-N030",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 30,
+          "model_revision_id": "71d8f16c-efa5-4491-a2da-530d51cac580"
+        },
+        {
+          "label": "MFP7E30-N050",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 50,
+          "model_revision_id": "fbc5f719-56b8-4d2c-bd2d-768abbf6c490"
+        },
+        {
+          "label": "MFP7E30-N060",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 60,
+          "model_revision_id": "ce9e40c9-888d-4ad3-a55a-2bae6104e799"
+        },
+        {
+          "label": "MFP7E30-N070",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 70,
+          "model_revision_id": "ca8908f7-02d9-49ed-9356-7b57a539225d"
+        },
+        {
+          "label": "MFP7E30-N100",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 100,
+          "model_revision_id": "b51f511a-272f-4797-8d2b-12b52af286b5"
+        },
+        {
+          "label": "MFP7E30-N150",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 150,
+          "model_revision_id": "3aab8b58-e231-4294-9e5d-3d7a5f865df9"
+        }
+      ],
+      "target_speed_bps": 400000000000,
+      "compatibility_key": "compute|ethernet|OSFP|OSFP|400000000000",
+      "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+    },
+    {
+      "item": {
+        "item_key": "link:004bd35ba0bbd4c50a50fac714a753dafcd0d5ea73285fabcc92cefe29308ab8",
+        "attributes": {
+          "engineering": {
+            "cable.type": "passive_fiber",
+            "cable.model": "",
+            "network.purpose": "compute",
+            "network.technology": "ethernet",
+            "optics.match_basis": "catalog_specification",
+            "optics.a.match_status": "catalog_sku",
+            "optics.b.match_status": "catalog_sku",
+            "cable.connector_a_type": "MPO-12/APC",
+            "cable.connector_b_type": "MPO-12/APC",
+            "cable.model_revision_id": "69c5907e-d451-43d1-bd50-a3dccbce8847",
+            "cable.route_length_max_m": "4.9998",
+            "cable.route_length_min_m": "1.4224",
+            "optics.a.model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+            "optics.b.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "cable.installation_allowance_m": "1"
+          },
+          "endpoint_a_port": "Cluster OSFP 2[2x400G:1]",
+          "endpoint_b_port": "Port 13[2x400G:2]",
+          "endpoint_a_device": "CLOSURE-GPU-00036",
+          "endpoint_b_device": "CLOSURE-NET-leaf-00009"
+        },
+        "entity_type": "physical_connection"
+      },
+      "kind": "connection",
+      "label": "CLOSURE-GPU-00036/Cluster OSFP 2[2x400G:1] ↔ CLOSURE-NET-leaf-00009/Port 13[2x400G:2]",
+      "plane": "compute",
+      "status": "catalog_sku",
+      "message": "按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted",
+      "length_m": 7,
+      "endpoint_a": "CLOSURE-GPU-00036/Cluster OSFP 2[2x400G:1]",
+      "endpoint_b": "CLOSURE-NET-leaf-00009/Port 13[2x400G:2]",
+      "record_key": "40-link:004bd35ba0bbd4c50a50fac714a753dafcd0d5ea73285fabcc92cefe29308ab8",
+      "technology": "ethernet",
+      "connector_a": "OSFP",
+      "connector_b": "OSFP",
+      "length_basis": "u_placement_and_cabinet_routing_envelope",
+      "length_max_m": 5.9998,
+      "length_min_m": 2.4224,
+      "cable_candidates": [
+        {
+          "label": "MFP7E30-N007",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 7,
+          "model_revision_id": "69c5907e-d451-43d1-bd50-a3dccbce8847"
+        },
+        {
+          "label": "MFP7E30-N010",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 10,
+          "model_revision_id": "39cedaa8-32e2-4258-b707-7c2d67d9e000"
+        },
+        {
+          "label": "MFP7E30-N015",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 15,
+          "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+        },
+        {
+          "label": "MFP7E30-N020",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 20,
+          "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+        },
+        {
+          "label": "MFP7E30-N030",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 30,
+          "model_revision_id": "71d8f16c-efa5-4491-a2da-530d51cac580"
+        },
+        {
+          "label": "MFP7E30-N050",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 50,
+          "model_revision_id": "fbc5f719-56b8-4d2c-bd2d-768abbf6c490"
+        },
+        {
+          "label": "MFP7E30-N060",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 60,
+          "model_revision_id": "ce9e40c9-888d-4ad3-a55a-2bae6104e799"
+        },
+        {
+          "label": "MFP7E30-N070",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 70,
+          "model_revision_id": "ca8908f7-02d9-49ed-9356-7b57a539225d"
+        },
+        {
+          "label": "MFP7E30-N100",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 100,
+          "model_revision_id": "b51f511a-272f-4797-8d2b-12b52af286b5"
+        },
+        {
+          "label": "MFP7E30-N150",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 150,
+          "model_revision_id": "3aab8b58-e231-4294-9e5d-3d7a5f865df9"
+        }
+      ],
+      "target_speed_bps": 400000000000,
+      "compatibility_key": "compute|ethernet|OSFP|OSFP|400000000000",
+      "model_revision_id": "69c5907e-d451-43d1-bd50-a3dccbce8847"
+    },
+    {
+      "item": {
+        "item_key": "link:0065bfb9c6ddd73f9313bd4e5d4164f253f92031718c5f34816812ef9e0a29d3",
+        "attributes": {
+          "engineering": {
+            "cable.type": "passive_fiber",
+            "cable.model": "",
+            "network.purpose": "compute",
+            "network.technology": "ethernet",
+            "optics.match_basis": "catalog_specification",
+            "optics.a.match_status": "catalog_sku",
+            "optics.b.match_status": "catalog_sku",
+            "cable.connector_a_type": "MPO-12/APC",
+            "cable.connector_b_type": "MPO-12/APC",
+            "cable.model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd",
+            "cable.route_length_max_m": "9.6771",
+            "cable.route_length_min_m": "4.3553",
+            "optics.a.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "optics.b.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "cable.installation_allowance_m": "1"
+          },
+          "endpoint_a_port": "Port 59[2x400G:2]",
+          "endpoint_b_port": "Port 59[2x400G:2]",
+          "endpoint_a_device": "CLOSURE-NET-leaf-00005",
+          "endpoint_b_device": "CLOSURE-NET-spine-00003"
+        },
+        "entity_type": "physical_connection"
+      },
+      "kind": "connection",
+      "label": "CLOSURE-NET-leaf-00005/Port 59[2x400G:2] ↔ CLOSURE-NET-spine-00003/Port 59[2x400G:2]",
+      "plane": "compute",
+      "status": "catalog_sku",
+      "message": "按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted",
+      "length_m": 15,
+      "endpoint_a": "CLOSURE-NET-leaf-00005/Port 59[2x400G:2]",
+      "endpoint_b": "CLOSURE-NET-spine-00003/Port 59[2x400G:2]",
+      "record_key": "40-link:0065bfb9c6ddd73f9313bd4e5d4164f253f92031718c5f34816812ef9e0a29d3",
+      "technology": "ethernet",
+      "connector_a": "OSFP",
+      "connector_b": "OSFP",
+      "length_basis": "planning_room_orthogonal_envelope",
+      "length_max_m": 10.6771,
+      "length_min_m": 5.3553,
+      "cable_candidates": [
+        {
+          "label": "MFP7E30-N015",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 15,
+          "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+        },
+        {
+          "label": "MFP7E30-N020",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 20,
+          "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+        },
+        {
+          "label": "MFP7E30-N030",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 30,
+          "model_revision_id": "71d8f16c-efa5-4491-a2da-530d51cac580"
+        },
+        {
+          "label": "MFP7E30-N050",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 50,
+          "model_revision_id": "fbc5f719-56b8-4d2c-bd2d-768abbf6c490"
+        },
+        {
+          "label": "MFP7E30-N060",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 60,
+          "model_revision_id": "ce9e40c9-888d-4ad3-a55a-2bae6104e799"
+        },
+        {
+          "label": "MFP7E30-N070",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 70,
+          "model_revision_id": "ca8908f7-02d9-49ed-9356-7b57a539225d"
+        },
+        {
+          "label": "MFP7E30-N100",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 100,
+          "model_revision_id": "b51f511a-272f-4797-8d2b-12b52af286b5"
+        },
+        {
+          "label": "MFP7E30-N150",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 150,
+          "model_revision_id": "3aab8b58-e231-4294-9e5d-3d7a5f865df9"
+        }
+      ],
+      "target_speed_bps": 400000000000,
+      "compatibility_key": "compute|ethernet|OSFP|OSFP|400000000000",
+      "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+    },
+    {
+      "item": {
+        "item_key": "link:008085fe9856ec0d91decdd94bc1257c8a2ab199b6ea9e12d9bcad4428e5be54",
+        "attributes": {
+          "engineering": {
+            "cable.type": "passive_fiber",
+            "cable.model": "",
+            "network.purpose": "compute",
+            "network.technology": "ethernet",
+            "optics.match_basis": "catalog_specification",
+            "optics.a.match_status": "catalog_sku",
+            "optics.b.match_status": "catalog_sku",
+            "cable.connector_a_type": "MPO-12/APC",
+            "cable.connector_b_type": "MPO-12/APC",
+            "cable.model_revision_id": "af7afb99-6bcc-4e8c-b2e8-da570f14e35c",
+            "cable.route_length_max_m": "3.6663",
+            "cable.route_length_min_m": "0.0889",
+            "optics.a.model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+            "optics.b.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "cable.installation_allowance_m": "1"
+          },
+          "endpoint_a_port": "Cluster OSFP 6[2x400G:1]",
+          "endpoint_b_port": "Port 3[2x400G:2]",
+          "endpoint_a_device": "CLOSURE-GPU-00017",
+          "endpoint_b_device": "CLOSURE-NET-leaf-00005"
+        },
+        "entity_type": "physical_connection"
+      },
+      "kind": "connection",
+      "label": "CLOSURE-GPU-00017/Cluster OSFP 6[2x400G:1] ↔ CLOSURE-NET-leaf-00005/Port 3[2x400G:2]",
+      "plane": "compute",
+      "status": "catalog_sku",
+      "message": "按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted",
+      "length_m": 5,
+      "endpoint_a": "CLOSURE-GPU-00017/Cluster OSFP 6[2x400G:1]",
+      "endpoint_b": "CLOSURE-NET-leaf-00005/Port 3[2x400G:2]",
+      "record_key": "40-link:008085fe9856ec0d91decdd94bc1257c8a2ab199b6ea9e12d9bcad4428e5be54",
+      "technology": "ethernet",
+      "connector_a": "OSFP",
+      "connector_b": "OSFP",
+      "length_basis": "u_placement_and_cabinet_routing_envelope",
+      "length_max_m": 4.6663,
+      "length_min_m": 1.0889,
+      "cable_candidates": [
+        {
+          "label": "MFP7E30-N005",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 5,
+          "model_revision_id": "af7afb99-6bcc-4e8c-b2e8-da570f14e35c"
+        },
+        {
+          "label": "MFP7E30-N007",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 7,
+          "model_revision_id": "69c5907e-d451-43d1-bd50-a3dccbce8847"
+        },
+        {
+          "label": "MFP7E30-N010",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 10,
+          "model_revision_id": "39cedaa8-32e2-4258-b707-7c2d67d9e000"
+        },
+        {
+          "label": "MFP7E30-N015",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 15,
+          "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+        },
+        {
+          "label": "MFP7E30-N020",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 20,
+          "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+        },
+        {
+          "label": "MFP7E30-N030",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 30,
+          "model_revision_id": "71d8f16c-efa5-4491-a2da-530d51cac580"
+        },
+        {
+          "label": "MFP7E30-N050",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 50,
+          "model_revision_id": "fbc5f719-56b8-4d2c-bd2d-768abbf6c490"
+        },
+        {
+          "label": "MFP7E30-N060",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 60,
+          "model_revision_id": "ce9e40c9-888d-4ad3-a55a-2bae6104e799"
+        },
+        {
+          "label": "MFP7E30-N070",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 70,
+          "model_revision_id": "ca8908f7-02d9-49ed-9356-7b57a539225d"
+        },
+        {
+          "label": "MFP7E30-N100",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 100,
+          "model_revision_id": "b51f511a-272f-4797-8d2b-12b52af286b5"
+        },
+        {
+          "label": "MFP7E30-N150",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 150,
+          "model_revision_id": "3aab8b58-e231-4294-9e5d-3d7a5f865df9"
+        }
+      ],
+      "target_speed_bps": 400000000000,
+      "compatibility_key": "compute|ethernet|OSFP|OSFP|400000000000",
+      "model_revision_id": "af7afb99-6bcc-4e8c-b2e8-da570f14e35c"
+    },
+    {
+      "item": {
+        "item_key": "link:00ba76d9faf3ec19c4541bbd3c1e5dd146ce9030a80f27be728de2205eb03cd3",
+        "attributes": {
+          "engineering": {
+            "cable.type": "passive_fiber",
+            "cable.model": "",
+            "network.purpose": "compute",
+            "network.technology": "ethernet",
+            "optics.match_basis": "catalog_specification",
+            "optics.a.match_status": "catalog_sku",
+            "optics.b.match_status": "catalog_sku",
+            "cable.connector_a_type": "MPO-12/APC",
+            "cable.connector_b_type": "MPO-12/APC",
+            "cable.model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd",
+            "cable.route_length_max_m": "11.666149",
+            "cable.route_length_min_m": "5.64435",
+            "optics.a.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "optics.b.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "cable.installation_allowance_m": "1"
+          },
+          "endpoint_a_port": "Port 45[2x400G:1]",
+          "endpoint_b_port": "Port 34[2x400G:1]",
+          "endpoint_a_device": "CLOSURE-NET-leaf-00011",
+          "endpoint_b_device": "CLOSURE-NET-spine-00005"
+        },
+        "entity_type": "physical_connection"
+      },
+      "kind": "connection",
+      "label": "CLOSURE-NET-leaf-00011/Port 45[2x400G:1] ↔ CLOSURE-NET-spine-00005/Port 34[2x400G:1]",
+      "plane": "compute",
+      "status": "catalog_sku",
+      "message": "按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted",
+      "length_m": 15,
+      "endpoint_a": "CLOSURE-NET-leaf-00011/Port 45[2x400G:1]",
+      "endpoint_b": "CLOSURE-NET-spine-00005/Port 34[2x400G:1]",
+      "record_key": "40-link:00ba76d9faf3ec19c4541bbd3c1e5dd146ce9030a80f27be728de2205eb03cd3",
+      "technology": "ethernet",
+      "connector_a": "OSFP",
+      "connector_b": "OSFP",
+      "length_basis": "planning_room_orthogonal_envelope",
+      "length_max_m": 12.666149,
+      "length_min_m": 6.64435,
+      "cable_candidates": [
+        {
+          "label": "MFP7E30-N015",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 15,
+          "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+        },
+        {
+          "label": "MFP7E30-N020",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 20,
+          "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+        },
+        {
+          "label": "MFP7E30-N030",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 30,
+          "model_revision_id": "71d8f16c-efa5-4491-a2da-530d51cac580"
+        },
+        {
+          "label": "MFP7E30-N050",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 50,
+          "model_revision_id": "fbc5f719-56b8-4d2c-bd2d-768abbf6c490"
+        },
+        {
+          "label": "MFP7E30-N060",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 60,
+          "model_revision_id": "ce9e40c9-888d-4ad3-a55a-2bae6104e799"
+        },
+        {
+          "label": "MFP7E30-N070",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 70,
+          "model_revision_id": "ca8908f7-02d9-49ed-9356-7b57a539225d"
+        },
+        {
+          "label": "MFP7E30-N100",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 100,
+          "model_revision_id": "b51f511a-272f-4797-8d2b-12b52af286b5"
+        },
+        {
+          "label": "MFP7E30-N150",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 150,
+          "model_revision_id": "3aab8b58-e231-4294-9e5d-3d7a5f865df9"
+        }
+      ],
+      "target_speed_bps": 400000000000,
+      "compatibility_key": "compute|ethernet|OSFP|OSFP|400000000000",
+      "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+    },
+    {
+      "item": {
+        "item_key": "link:00d47a7448fff6911f26afa8e66ce6789ed95272d3ef651a9f12109b8e2ede0e",
+        "attributes": {
+          "engineering": {
+            "cable.type": "passive_fiber",
+            "cable.model": "",
+            "network.purpose": "compute",
+            "network.technology": "ethernet",
+            "optics.match_basis": "catalog_specification",
+            "optics.a.match_status": "catalog_sku",
+            "optics.b.match_status": "catalog_sku",
+            "cable.connector_a_type": "MPO-12/APC",
+            "cable.connector_b_type": "MPO-12/APC",
+            "cable.model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340",
+            "cable.route_length_max_m": "15.776749",
+            "cable.route_length_min_m": "9.510948",
+            "optics.a.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "optics.b.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "cable.installation_allowance_m": "1"
+          },
+          "endpoint_a_port": "Port 64[2x400G:1]",
+          "endpoint_b_port": "Port 64[2x400G:1]",
+          "endpoint_a_device": "CLOSURE-NET-leaf-00016",
+          "endpoint_b_device": "CLOSURE-NET-spine-00008"
+        },
+        "entity_type": "physical_connection"
+      },
+      "kind": "connection",
+      "label": "CLOSURE-NET-leaf-00016/Port 64[2x400G:1] ↔ CLOSURE-NET-spine-00008/Port 64[2x400G:1]",
+      "plane": "compute",
+      "status": "catalog_sku",
+      "message": "按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted",
+      "length_m": 20,
+      "endpoint_a": "CLOSURE-NET-leaf-00016/Port 64[2x400G:1]",
+      "endpoint_b": "CLOSURE-NET-spine-00008/Port 64[2x400G:1]",
+      "record_key": "40-link:00d47a7448fff6911f26afa8e66ce6789ed95272d3ef651a9f12109b8e2ede0e",
+      "technology": "ethernet",
+      "connector_a": "OSFP",
+      "connector_b": "OSFP",
+      "length_basis": "planning_room_orthogonal_envelope",
+      "length_max_m": 16.776749,
+      "length_min_m": 10.510948,
+      "cable_candidates": [
+        {
+          "label": "MFP7E30-N020",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 20,
+          "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+        },
+        {
+          "label": "MFP7E30-N030",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 30,
+          "model_revision_id": "71d8f16c-efa5-4491-a2da-530d51cac580"
+        },
+        {
+          "label": "MFP7E30-N050",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 50,
+          "model_revision_id": "fbc5f719-56b8-4d2c-bd2d-768abbf6c490"
+        },
+        {
+          "label": "MFP7E30-N060",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 60,
+          "model_revision_id": "ce9e40c9-888d-4ad3-a55a-2bae6104e799"
+        },
+        {
+          "label": "MFP7E30-N070",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 70,
+          "model_revision_id": "ca8908f7-02d9-49ed-9356-7b57a539225d"
+        },
+        {
+          "label": "MFP7E30-N100",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 100,
+          "model_revision_id": "b51f511a-272f-4797-8d2b-12b52af286b5"
+        },
+        {
+          "label": "MFP7E30-N150",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 150,
+          "model_revision_id": "3aab8b58-e231-4294-9e5d-3d7a5f865df9"
+        }
+      ],
+      "target_speed_bps": 400000000000,
+      "compatibility_key": "compute|ethernet|OSFP|OSFP|400000000000",
+      "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+    },
+    {
+      "item": {
+        "item_key": "link:00de7d1819c92ab823bbe3f39add3d47d251c47c8dbd44ff724b526804eeb5c8",
+        "attributes": {
+          "engineering": {
+            "cable.type": "passive_fiber",
+            "cable.model": "",
+            "network.purpose": "compute",
+            "network.technology": "ethernet",
+            "optics.match_basis": "catalog_specification",
+            "optics.a.match_status": "catalog_sku",
+            "optics.b.match_status": "catalog_sku",
+            "cable.connector_a_type": "MPO-12/APC",
+            "cable.connector_b_type": "MPO-12/APC",
+            "cable.model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd",
+            "cable.route_length_max_m": "9.6771",
+            "cable.route_length_min_m": "4.3553",
+            "optics.a.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "optics.b.model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+            "cable.installation_allowance_m": "1"
+          },
+          "endpoint_a_port": "Port 63[2x400G:1]",
+          "endpoint_b_port": "Port 63[2x400G:1]",
+          "endpoint_a_device": "CLOSURE-NET-leaf-00005",
+          "endpoint_b_device": "CLOSURE-NET-spine-00003"
+        },
+        "entity_type": "physical_connection"
+      },
+      "kind": "connection",
+      "label": "CLOSURE-NET-leaf-00005/Port 63[2x400G:1] ↔ CLOSURE-NET-spine-00003/Port 63[2x400G:1]",
+      "plane": "compute",
+      "status": "catalog_sku",
+      "message": "按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted",
+      "length_m": 15,
+      "endpoint_a": "CLOSURE-NET-leaf-00005/Port 63[2x400G:1]",
+      "endpoint_b": "CLOSURE-NET-spine-00003/Port 63[2x400G:1]",
+      "record_key": "40-link:00de7d1819c92ab823bbe3f39add3d47d251c47c8dbd44ff724b526804eeb5c8",
+      "technology": "ethernet",
+      "connector_a": "OSFP",
+      "connector_b": "OSFP",
+      "length_basis": "planning_room_orthogonal_envelope",
+      "length_max_m": 10.6771,
+      "length_min_m": 5.3553,
+      "cable_candidates": [
+        {
+          "label": "MFP7E30-N015",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 15,
+          "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+        },
+        {
+          "label": "MFP7E30-N020",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 20,
+          "model_revision_id": "c9a3dab5-b1e1-402a-889c-0aceb2be2340"
+        },
+        {
+          "label": "MFP7E30-N030",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 30,
+          "model_revision_id": "71d8f16c-efa5-4491-a2da-530d51cac580"
+        },
+        {
+          "label": "MFP7E30-N050",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 50,
+          "model_revision_id": "fbc5f719-56b8-4d2c-bd2d-768abbf6c490"
+        },
+        {
+          "label": "MFP7E30-N060",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 60,
+          "model_revision_id": "ce9e40c9-888d-4ad3-a55a-2bae6104e799"
+        },
+        {
+          "label": "MFP7E30-N070",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 70,
+          "model_revision_id": "ca8908f7-02d9-49ed-9356-7b57a539225d"
+        },
+        {
+          "label": "MFP7E30-N100",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 100,
+          "model_revision_id": "b51f511a-272f-4797-8d2b-12b52af286b5"
+        },
+        {
+          "label": "MFP7E30-N150",
+          "medium": "passive_fiber",
+          "connector_a": "MPO-12/APC",
+          "connector_b": "MPO-12/APC",
+          "nominal_length_m": 150,
+          "model_revision_id": "3aab8b58-e231-4294-9e5d-3d7a5f865df9"
+        }
+      ],
+      "target_speed_bps": 400000000000,
+      "compatibility_key": "compute|ethernet|OSFP|OSFP|400000000000",
+      "model_revision_id": "032d4ef5-78de-4537-a660-3f832ebcf0bd"
+    }
+  ],
+  "optical_endpoint_checks": 4096,
+  "wrong_optical_endpoints": [],
+  "verification": {
+    "all_92_devices_placed": true,
+    "all_connections_have_catalog_cable": true,
+    "all_selected_cables_cover_required_length": true,
+    "no_duplicate_connections": true,
+    "endpoint_shell_matches_exact_device_revision": true,
+    "generation_did_not_write_cmdb": true
+  }
+}

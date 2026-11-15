@@ -439,5 +439,523 @@
       }
     },
     "schema_id": "79087e0b-6468-491f-bd87-a87bfc0713c7"
+  },
+  {
+    "key": "catalog-optical-compatibility-v1-2",
+    "name": "Keel reviewed model planning facts",
+    "version": "1.2.0",
+    "catalog_scope": "global",
+    "source_ref": "04-cmdb/07-model-catalog-governance.md — Optical compatibility specification enrichment (2026-11-15)",
+    "definition": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "product_kind": {
+          "type": "string",
+          "enum": [
+            "server",
+            "switch",
+            "rack",
+            "gpu",
+            "baseboard",
+            "rack_scale_system",
+            "pdu",
+            "ups",
+            "storage",
+            "cable",
+            "optic",
+            "adapter",
+            "power_shelf",
+            "patch_panel",
+            "cpu",
+            "memory",
+            "nic",
+            "hca",
+            "dpu",
+            "nvswitch",
+            "pcie_switch",
+            "drive",
+            "storage_controller",
+            "psu",
+            "fan",
+            "board",
+            "tray_module",
+            "other"
+          ]
+        },
+        "manufacturer_part_number": {
+          "type": "string",
+          "minLength": 1
+        },
+        "airflow": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supply_kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lifecycle_phase": {
+          "type": "string",
+          "minLength": 1
+        },
+        "legacy_opn": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input_voltage_ranges_v": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "min_v": {
+                "type": "number",
+                "minimum": 0
+              },
+              "max_v": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "min_v",
+              "max_v"
+            ]
+          }
+        },
+        "data_cage_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "logical_link_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "electrical_connector": {
+          "type": "string",
+          "minLength": 1
+        },
+        "optical_connector": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aggregate_speed_bps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "optical_port_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "per_optical_port_speed_bps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fiber_mode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wavelength_nm": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reach_m": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cooling_shell": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protocols": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "Ethernet",
+              "InfiniBand"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "reach_condition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "standard": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connector_a": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connector_b": {
+          "type": "string",
+          "minLength": 1
+        },
+        "length_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "active_fiber_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Active fibers per optical connector for an optic; used active fibers for a cable. Does not sum across twin optical ports."
+        },
+        "fiber_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "polarity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jacket": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cooling": {
+          "type": "string"
+        },
+        "cpu_model": {
+          "type": "string"
+        },
+        "power_redundancy": {
+          "type": "string"
+        },
+        "memory_technology": {
+          "type": "string"
+        },
+        "system_memory_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gpu_memory_total_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "memory_bandwidth_bytes_per_second": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "power_supply_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "redundancy_required_supply_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "redundancy_spare_supply_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "power_shelf_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "power_shelf_supply_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "branch_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "power_supply_rated_output_w": {
+          "type": "number",
+          "minimum": 0
+        },
+        "power_shelf_rated_output_w": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maximum_device_depth_mm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "branch_speed_bps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "power_supply_rating_note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mounting_geometry_notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signaling_family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cable_construction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "port_capability_notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "power_supply_rating_status": {
+          "type": "string",
+          "enum": [
+            "documented",
+            "conflicting",
+            "unspecified"
+          ]
+        },
+        "cable_topology": {
+          "type": "string",
+          "enum": [
+            "point_to_point",
+            "splitter"
+          ]
+        },
+        "outlet_counts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "connector",
+              "quantity"
+            ],
+            "properties": {
+              "connector": {
+                "type": "string",
+                "minLength": 1
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "max_current_a": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "power_profiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "condition",
+              "power_w",
+              "basis"
+            ],
+            "properties": {
+              "condition": {
+                "type": "string",
+                "minLength": 1
+              },
+              "power_w": {
+                "type": "number",
+                "minimum": 0
+              },
+              "basis": {
+                "type": "string",
+                "enum": [
+                  "typical",
+                  "approximate",
+                  "maximum",
+                  "rated"
+                ]
+              }
+            }
+          }
+        },
+        "qualified_compatibility": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "device_family",
+              "software_context",
+              "source_url",
+              "restriction"
+            ],
+            "properties": {
+              "device_family": {
+                "type": "string",
+                "minLength": 1
+              },
+              "software_context": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_url": {
+                "type": "string",
+                "minLength": 1
+              },
+              "restriction": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "cpu_core_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Model specification; unit count; absent means unknown. Never an observed instance value."
+        },
+        "cpu_thread_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Model specification; unit count; absent means unknown. Never an observed instance value."
+        },
+        "cpu_base_clock_hz": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Model specification; unit Hz; absent means unknown. Never an observed instance value."
+        },
+        "tdp_w": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Model specification; unit W; absent means unknown. Never an observed instance value."
+        },
+        "storage_capacity_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Model specification; unit bytes; absent means unknown. Never an observed instance value."
+        },
+        "pcie_generation": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Model specification; unit generation; absent means unknown. Never an observed instance value."
+        },
+        "pcie_lane_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Model specification; unit count; absent means unknown. Never an observed instance value."
+        },
+        "fan_rpm": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Model specification; unit rpm; absent means unknown. Never an observed instance value."
+        },
+        "airflow_cfm": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Model specification; unit CFM; absent means unknown. Never an observed instance value."
+        },
+        "memory_capacity_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Model specification; unit bytes; absent means unknown. Never an observed instance value."
+        },
+        "memory_speed_mts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Model specification; unit MT/s; absent means unknown. Never an observed instance value."
+        },
+        "cpu_socket": {
+          "type": "string",
+          "minLength": 1
+        },
+        "drive_media": {
+          "type": "string",
+          "minLength": 1
+        },
+        "storage_interface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "form_factor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "interconnect_generation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "port_module_requirements": {
+          "type": "array",
+          "description": "Model-native optical cage requirements, keyed by exact parent PortTemplate paths; never configured port state or installed module facts. Absent means unknown.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "template_paths",
+              "cooling_shell"
+            ],
+            "properties": {
+              "template_paths": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "cooling_shell": {
+                "type": "string",
+                "enum": [
+                  "flat_top",
+                  "finned_top"
+                ]
+              }
+            }
+          }
+        },
+        "planning_reach_limit_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Conservative planning-only distance cap supported by cited sources; not a universal vendor maximum. Absent does not assert any reach."
+        },
+        "fiber_grade": {
+          "type": "string",
+          "enum": [
+            "OM1",
+            "OM2",
+            "OM3",
+            "OM4",
+            "OM5",
+            "OS1",
+            "OS2"
+          ]
+        },
+        "fiber_reach_profiles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fiber_grade",
+              "reach_m"
+            ],
+            "properties": {
+              "fiber_grade": {
+                "type": "string",
+                "enum": [
+                  "OM1",
+                  "OM2",
+                  "OM3",
+                  "OM4",
+                  "OM5",
+                  "OS1",
+                  "OS2"
+                ]
+              },
+              "reach_m": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "schema_id": "d09aa3ce-c046-4b5d-9788-1bf7d83ffa2e"
   }
 ]

@@ -17,7 +17,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-15.4"
+const Version = "planning-2026-11-15.5"
 
 func ptr[T any](v T) *T { return &v }
 func value[T any](p *T) (v T) {
@@ -1024,12 +1024,11 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		} else {
 			unknown++
 		}
-		// A connector/length match alone is insufficient qualification. SKU suggestions
-		// require matching protocol plus an explicit device-family validation scope.
+		// 两端型号/父端口分别选模块，目录规格匹配不冒充实际固件认证或现场验收。
 		opticalByID := map[uuid.UUID]opticalAssembly{}
 		pool := append([]cm.CmdbModelRevision{}, index.direct[connectorKey(value(e.ap.Connector), value(e.bp.Connector))]...)
 		if e.plane == "oob" || (string(value(in.CablingMethod)) != "dac" && string(value(in.CablingMethod)) != "aoc") {
-			for _, option := range index.optical(e) {
+			for _, option := range index.optical(e, a.model, b.model) {
 				pa, pb := opticPhysicalKey(e.a, e.ap), opticPhysicalKey(e.b, e.bp)
 				if (opticSeen[pa] != uuid.Nil && opticSeen[pa] != option.a.ModelRevisionId) || (opticSeen[pb] != uuid.Nil && opticSeen[pb] != option.b.ModelRevisionId) {
 					continue
@@ -1137,9 +1136,11 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			choicesByRecord[record.RecordKey] = candidates
 			selected := candidates[chosen]
 			if option, ok := opticalByID[selected.ModelRevisionId]; ok {
-				addOpticBOM(opticRows, opticSeen, opticPhysicalKey(e.a, e.ap), option.a, e.plane, catalog)
-				addOpticBOM(opticRows, opticSeen, opticPhysicalKey(e.b, e.bp), option.b, e.plane, catalog)
-				record.Message = ptr("光模块与纤缆为规划采购组合；壳型/设备兼容条件沿型号资料核查 / Planned optic/fiber assembly; device and cooling qualifications remain catalog conditions")
+				addOpticBOM(opticRows, opticSeen, opticPhysicalKey(e.a, e.ap), option.a, e.plane, option.knownA, catalog)
+				addOpticBOM(opticRows, opticSeen, opticPhysicalKey(e.b, e.bp), option.b, e.plane, option.knownB, catalog)
+				opticalModuleRefs(attrs["engineering"].(map[string]string), option)
+				record.Status = opticCompatibleStatus(option.knownA && option.knownB && option.fiberKnown)
+				record.Message = ptr("按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted")
 				choices := []cm.CmdbModelRevision{}
 				for _, candidate := range candidates {
 					if other, ok := opticalByID[candidate.ModelRevisionId]; ok && other.a.ModelRevisionId == option.a.ModelRevisionId && other.b.ModelRevisionId == option.b.ModelRevisionId {
@@ -1158,8 +1159,8 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			}
 			length := number(Ext(selected), "length_m")
 			record.ModelRevisionId = &selected.ModelRevisionId
-			if e.plane != "oob" {
-				record.Status = "conditional_sku"
+			if _, optical := opticalByID[selected.ModelRevisionId]; !optical {
+				record.Status = "catalog_sku"
 			}
 			record.LengthM = &length
 			counts[selected.ModelRevisionId]++
@@ -1292,7 +1293,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	}
 	bom = append(bom, channelAssemblies(unmatched, catalog, kinds, in)...)
 	for id, row := range opticRows {
-		bom = append(bom, c.KickoffPlanningRecord{RecordKey: "51-optic-sku:" + id.String(), Kind: "bom", Label: row.label, ModelRevisionId: ptr(id), Plane: ptr(row.plane), Quantity: ptr(row.count), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")), Status: "conditional_sku"})
+		bom = append(bom, c.KickoffPlanningRecord{RecordKey: "51-optic-sku:" + id.String(), Kind: "bom", Label: row.label, ModelRevisionId: ptr(id), Plane: ptr(row.plane), Quantity: ptr(row.count), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")), Status: opticCompatibleStatus(row.known), Message: ptr(qualificationConditions(row.model))})
 	}
 	sort.Slice(bom, func(i, j int) bool { return bom[i].RecordKey < bom[j].RecordKey })
 	if missing > 0 {

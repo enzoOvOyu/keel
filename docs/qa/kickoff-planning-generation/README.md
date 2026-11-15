@@ -2,7 +2,21 @@
 
 依据：根目录 `Keel-Kickoff-Interactive-Engineering-Taskbook.md` §4–§8及末尾当前实施基线；原Kickoff契约1.7.0、全局Design System/Component Stack。未改冻结CMDB/Topology及资料导入工作流。
 
-## 真实运行
+## 光模块与型号资料补齐后的当前结论
+
+本节取代下方首轮记录中“2048个统一FLT/设备散热要求缺失”的结论。`optical-catalog-completion.json`记录9个正确的新发布配置和既有API验证；新配置从明确接受的基线Revision复制，逐项比较保留原端口、模式、组件、接口和非修改规格。任务中错误复制旧基线的10个试发布版本已通过正式API停用，历史保留；原接受版本/项目绑定未批量改写。
+
+- B300计算端口登记平顶要求，SN5610 OSFP端口登记鳍片顶要求。NM-T/FLT的光口标准、芯数、极性与已有壳型用于两端独立选型。MFM1T02A-LR/-LR-F、MMS1V00-WM、MMA1B00-C100D、MMS1X00-NS400补入官方支持的缺项；对应7条原种子资料同步更新。
+- NS400官方规格/订货文字仍分别500m/100m，保留冲突，以明确的`planning_reach_limit_m=100`支持保守规划，不编造通用最大值。MMA1B00按OM3/OM4分别70m/100m，光纤等级未知时使用较短范围。已有BlueField/DOCA资格条件不自动推广到任意设备/软件。
+- 沿原受控扩展机制注册Schema1.2.0（见catalog-component-extensions.json）；新增端口模块要求、纤芯等级及距离条件。HTTP/OpenAPI/生成客户端、数据库结构、资料导入、CMDB事实模型和冻结Topology消费契约不变。
+- `optical-integration-result.json`：同一隔离QA项目，显式选择新B300/SN5610配置，使用既有手动选方案接口复用此前成功AI给出的双平面/OOB架构及端口模式，最终重算没有再次调用AI。过程中的错误基线/不同AI试运行记录不作为本次成功证据。
+- 最终Generation `01a1df66-2da9-7d0c-8460-ab2088ec2bce`：92/92落位，4272端口、2136唯一双端连接且全部线缆匹配；4096个光学端点逐端核对符合设备精确Revision。BOM为**512个MMS4X00-NM-FLT＋1536个MMS4X00-NM-T**，按物理父笼口去重，光纤仍为独立采购数量。生成未写CMDB。
+- 匹配结果为`catalog_sku`只表示登记规格适配，不代表已安装、任意固件认证或现场验收。端点真实缺条件时保留`conditional_sku`，不新增整批规划门禁。规划记录携带A/B各自模块Revision引用，布局/端接生成不依赖当前样例命名。
+- Go规划/Skill测试、服务编译、前端构建通过；定向Lint0error/1条已有TanStack warning。真实1440×900及1920×1080浏览器无脚本错误/失败API，刷新恢复及两种模块展示通过，见optical-browser-check.json和optical-*.png。只检查本次受影响消费。
+
+官方依据：[NM-T产品规格](https://networking-docs.nvidia.com/mms4x00nmt800g/)、[B300参考组件](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/dgx-superpod-components.html)、[MFP7E30极性](https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications)、[MFM1T02A-LR官方产品简报](https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf)、[NS400订货表](https://networking-docs.nvidia.com/mms1x00ns400/ordering-information)。其余字段来源在完成记录和正式型号Source Evidence中。
+
+## 首轮生成历史记录
 
 隔离项目 `31efe9d5-b3ab-4b84-8dfa-5072221708a0`，计划 `3a503179-d865-4af7-bb82-9741a979bfd5`。明确标注测试输入：16个52U机柜、各100kW现场可用上限及30%预留；64台DGX B300、24台SN5610、4台SN2201。真实AI经配置Provider选择官方双平面/OOB参考方案，后续修复仅复用该AI候选重算。最终generation及模式/引用证据见generation-result.json。
 

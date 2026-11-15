@@ -843,7 +843,7 @@ function PlanningReview({
         return (
           <div className="max-w-80 text-xs text-muted-foreground">
             {r.model_revision_id
-              ? statusText("conditional_sku")
+              ? statusText(r.status)
               : options.length
                 ? options.map((m) => m.label).join(" / ")
                 : tr("noOpticMatch")}

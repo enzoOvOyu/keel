@@ -6,48 +6,53 @@
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
     "other_source_urls": [
-      "https://networking-docs.nvidia.com/mms4x00nmt800g/ordering-information"
+      "https://networking-docs.nvidia.com/mms4x00nmt800g/ordering-information",
+      "https://networking-docs.nvidia.com/mms4x00nmt800g/",
+      "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
     ],
     "specification": {
-      "infrastructure": {
-        "schema_version": "cmdb.infrastructure.v1",
-        "category": "other",
-        "maximum_power_w": 17,
-        "power_condition": "Vendor module maximum power, not host system power"
-      },
+      "extension_schema_id": "d09aa3ce-c046-4b5d-9788-1bf7d83ffa2e",
       "extensions": {
-        "product_kind": "optic",
+        "active_fiber_count": 8,
+        "aggregate_speed_bps": 800000000000,
+        "cooling_shell": "finned_top",
+        "electrical_connector": "OSFP",
+        "fiber_mode": "single_mode",
         "legacy_opn": "MMS4X00-NM-T",
         "manufacturer_part_number": "980-9I30G-F4NM00",
-        "electrical_connector": "OSFP",
         "optical_connector": "2x MPO-12/APC",
-        "aggregate_speed_bps": 800000000000,
         "optical_port_count": 2,
         "per_optical_port_speed_bps": 400000000000,
-        "fiber_mode": "single_mode",
-        "wavelength_nm": 1310,
-        "reach_m": 500,
-        "cooling_shell": "finned_top",
+        "polarity": "Type-B crossover",
+        "port_capability_notes": "800G aggregate electrical interface; two independent 400G DR4 optical ports, not one native 800G optical port.",
+        "product_kind": "optic",
         "protocols": [
           "Ethernet"
         ],
-        "port_capability_notes": "800G aggregate electrical interface; two independent 400G DR4 optical ports, not one native 800G optical port."
+        "reach_m": 500,
+        "standard": "400GBASE-DR4",
+        "wavelength_nm": 1310
       },
-      "extension_schema_id": "a06424ca-375f-4216-8d5b-bd54fc7adae7"
+      "infrastructure": {
+        "category": "other",
+        "maximum_power_w": 17,
+        "power_condition": "Vendor module maximum power, not host system power",
+        "schema_version": "cmdb.infrastructure.v1"
+      }
     },
     "component_templates": [],
     "limitations": "Ethernet-specific -T SKU; do not infer InfiniBand compatibility.",
     "port_templates": [],
-    "extension_schema_key": "planning-facts-v1",
-    "revision_label": "official-2026-11-15-interconnect-v1",
+    "extension_schema_key": "catalog-optical-compatibility-v1-2",
+    "revision_label": "official-2026-11-15-optical-compatibility-v3",
     "slot_templates": [],
     "interface_templates": [],
     "entity_scope": "optic",
     "captured_at": "2026-11-15T00:00:00Z",
     "model_id": "4213ed0e-84dc-4581-86d4-dd627d8b0d11",
     "variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-    "based_on_revision_id": "b2156123-0de3-4502-ab17-10b15e1eafb0",
-    "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+    "based_on_revision_id": "b4ff6df4-91b4-4acd-bc70-affc44888177",
+    "source_revision": "retrieved-2026-11-15; optical compatibility completion, exact accepted base preserved",
     "field_sources": {
       "specification.extensions.product_kind": [
         "https://networking-docs.nvidia.com/mms4x00nmt800g"
@@ -90,181 +95,253 @@
       ],
       "specification.extensions.port_capability_notes": [
         "https://networking-docs.nvidia.com/mms4x00nmt800g"
+      ],
+      "specification.extensions.standard": [
+        "https://networking-docs.nvidia.com/mms4x00nmt800g/",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ],
+      "specification.extensions.active_fiber_count": [
+        "https://networking-docs.nvidia.com/mms4x00nmt800g/",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ],
+      "specification.extensions.polarity": [
+        "https://networking-docs.nvidia.com/mms4x00nmt800g/",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
       ]
     },
     "source_evidence": [
       {
-        "field_path": "specification.infrastructure.category",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.178305Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-T official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
         "unit": null
       },
       {
-        "field_path": "specification.infrastructure.maximum_power_w",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.178303Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-T official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g/",
         "unit": null
       },
       {
-        "field_path": "specification.infrastructure.power_condition",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.product_kind",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
         "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.legacy_opn",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.manufacturer_part_number",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.electrical_connector",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.optical_connector",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
         "field_path": "specification.extensions.aggregate_speed_bps",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.optical_port_count",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.per_optical_port_speed_bps",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
         "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.fiber_mode",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.wavelength_nm",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.reach_m",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
         "field_path": "specification.extensions.cooling_shell",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.protocols",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.electrical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
         "unit": null
       },
       {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.fiber_mode",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.legacy_opn",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.manufacturer_part_number",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.optical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T13:28:43.178311Z",
+        "field_path": "specification.extensions.polarity",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-T official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T13:28:43.178308Z",
+        "field_path": "specification.extensions.polarity",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-T official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
         "field_path": "specification.extensions.port_capability_notes",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
-        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
         "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.product_kind",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.protocols",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.reach_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T13:28:43.178281Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-T official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T13:28:43.178299Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-T official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.wavelength_nm",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.category",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "3e12c557-f741-41d3-8853-3115bf96eb02",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.power_condition",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-T official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nmt800g",
         "unit": null
       }
     ],
-    "model_revision_id": "b4ff6df4-91b4-4acd-bc70-affc44888177"
+    "model_revision_id": "77868cf3-5502-49aa-a9f7-edef64cd8be1"
   },
   {
     "key": "mms4x00-nm-flt",
@@ -273,46 +350,51 @@
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
     "other_source_urls": [
-      "https://networking-docs.nvidia.com/mms4x00nm800g500m/ordering-information"
+      "https://networking-docs.nvidia.com/mms4x00nm800g500m/ordering-information",
+      "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+      "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
     ],
     "specification": {
-      "infrastructure": {
-        "schema_version": "cmdb.infrastructure.v1",
-        "category": "other"
-      },
+      "extension_schema_id": "d09aa3ce-c046-4b5d-9788-1bf7d83ffa2e",
       "extensions": {
-        "product_kind": "optic",
+        "active_fiber_count": 8,
+        "aggregate_speed_bps": 800000000000,
+        "cooling_shell": "flat_top",
+        "electrical_connector": "OSFP",
+        "fiber_mode": "single_mode",
         "legacy_opn": "MMS4X00-NM-FLT",
         "manufacturer_part_number": "980-9I301-00NM00",
-        "electrical_connector": "OSFP",
         "optical_connector": "2x MPO-12/APC",
-        "aggregate_speed_bps": 800000000000,
         "optical_port_count": 2,
         "per_optical_port_speed_bps": 400000000000,
-        "fiber_mode": "single_mode",
-        "wavelength_nm": 1310,
-        "reach_m": 500,
-        "cooling_shell": "flat_top",
+        "polarity": "Type-B crossover",
+        "product_kind": "optic",
         "protocols": [
           "Ethernet",
           "InfiniBand"
-        ]
+        ],
+        "reach_m": 500,
+        "standard": "400GBASE-DR4",
+        "wavelength_nm": 1310
       },
-      "extension_schema_id": "a06424ca-375f-4216-8d5b-bd54fc7adae7"
+      "infrastructure": {
+        "category": "other",
+        "schema_version": "cmdb.infrastructure.v1"
+      }
     },
     "component_templates": [],
     "limitations": "800G aggregate = 2x400G DR4, flat-top for DGX-H100; exact host/firmware qualification must be checked. Not a native single-port 800G optical interface; finned-top cooling/power must not be copied.",
     "port_templates": [],
-    "extension_schema_key": "planning-facts-v1",
-    "revision_label": "official-2026-11-15-interconnect-v1",
+    "extension_schema_key": "catalog-optical-compatibility-v1-2",
+    "revision_label": "official-2026-11-15-optical-compatibility-v3",
     "slot_templates": [],
     "interface_templates": [],
     "entity_scope": "optic",
     "captured_at": "2026-11-15T00:00:00Z",
     "model_id": "b8122444-e31f-4f93-9720-e2ceb991ea99",
     "variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-    "based_on_revision_id": "a0bff594-3e5e-435a-8654-342a5151eb6e",
-    "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+    "based_on_revision_id": "7884d9e4-b7bb-4c19-9505-e84bd73c8da0",
+    "source_revision": "retrieved-2026-11-15; optical compatibility completion, exact accepted base preserved",
     "field_sources": {
       "specification.extensions.product_kind": [
         "https://networking-docs.nvidia.com/mms4x00nm800g500m"
@@ -352,151 +434,223 @@
       ],
       "specification.extensions.protocols": [
         "https://networking-docs.nvidia.com/mms4x00nm800g500m"
+      ],
+      "specification.extensions.standard": [
+        "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ],
+      "specification.extensions.active_fiber_count": [
+        "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ],
+      "specification.extensions.polarity": [
+        "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
       ]
     },
     "source_evidence": [
       {
-        "field_path": "specification.infrastructure.category",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.258288Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-FLT official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.product_kind",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.258285Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-FLT official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.legacy_opn",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.manufacturer_part_number",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m/ordering-information",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
         "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.electrical_connector",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.optical_connector",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
         "field_path": "specification.extensions.aggregate_speed_bps",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.optical_port_count",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.per_optical_port_speed_bps",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
         "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.fiber_mode",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.wavelength_nm",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.reach_m",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
         "field_path": "specification.extensions.cooling_shell",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.protocols",
-        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
-        "source_title": "MMS4X00-NM-FLT official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.electrical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.fiber_mode",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.legacy_opn",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.manufacturer_part_number",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m/ordering-information",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.optical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T13:28:43.258294Z",
+        "field_path": "specification.extensions.polarity",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-FLT official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T13:28:43.258291Z",
+        "field_path": "specification.extensions.polarity",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-FLT official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.product_kind",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.protocols",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.reach_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T13:28:43.258262Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-FLT official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T13:28:43.25828Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS4X00-NM-FLT official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.wavelength_nm",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "02b6c606-2572-41c6-8b80-23076147913c",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.category",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS4X00-NM-FLT official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms4x00nm800g500m",
         "unit": null
       }
     ],
-    "model_revision_id": "7884d9e4-b7bb-4c19-9505-e84bd73c8da0"
+    "model_revision_id": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f"
   },
   {
     "key": "mms1x00-ns400",
@@ -506,25 +660,25 @@
     "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
     "other_source_urls": [
       "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
-      "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information"
+      "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+      "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
     ],
     "specification": {
-      "infrastructure": {
-        "schema_version": "cmdb.infrastructure.v1",
-        "category": "other",
-        "maximum_power_w": 9.5,
-        "power_condition": "Vendor module maximum power, not host system power"
-      },
+      "extension_schema_id": "d09aa3ce-c046-4b5d-9788-1bf7d83ffa2e",
       "extensions": {
-        "product_kind": "optic",
+        "active_fiber_count": 8,
+        "aggregate_speed_bps": 400000000000,
+        "cooling_shell": "flat_top",
+        "electrical_connector": "QSFP112",
+        "fiber_mode": "single_mode",
         "legacy_opn": "MMS1X00-NS400",
         "manufacturer_part_number": "980-9I068-00NM00",
-        "electrical_connector": "QSFP112",
         "optical_connector": "MPO-12/APC",
-        "aggregate_speed_bps": 400000000000,
-        "fiber_mode": "single_mode",
-        "wavelength_nm": 1310,
-        "cooling_shell": "flat_top",
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 400000000000,
+        "planning_reach_limit_m": 100,
+        "polarity": "Type-B crossover",
+        "product_kind": "optic",
         "protocols": [
           "Ethernet",
           "InfiniBand"
@@ -532,28 +686,35 @@
         "qualified_compatibility": [
           {
             "device_family": "BlueField-3",
+            "restriction": "400G NDR/400GE entry; listed reach500m belongs to this qualification scope, not a universal product reach override.",
             "software_context": "DOCA3.5.0 validated list",
-            "source_url": "https://networking-docs.nvidia.com/doca/archive/3-5-0/bluefield-3-validated-and-supported-cables-and-modules",
-            "restriction": "400G NDR/400GE entry; listed reach500m belongs to this qualification scope, not a universal product reach override."
+            "source_url": "https://networking-docs.nvidia.com/doca/archive/3-5-0/bluefield-3-validated-and-supported-cables-and-modules"
           }
         ],
-        "reach_condition": "Official specifications Operating Distance: 500m; same-OPN ordering text: up to 100m. Universal reach remains unresolved; qualified platform evidence is retained."
+        "reach_condition": "Official specifications list500m while ordering lists100m for the same OPN; universal maximum is not resolved. Planner uses100m conservative cap only; BlueField3/DOCA qualification scope remains separate.",
+        "standard": "400GBASE-DR4",
+        "wavelength_nm": 1310
       },
-      "extension_schema_id": "a06424ca-375f-4216-8d5b-bd54fc7adae7"
+      "infrastructure": {
+        "category": "other",
+        "maximum_power_w": 9.5,
+        "power_condition": "Vendor module maximum power, not host system power",
+        "schema_version": "cmdb.infrastructure.v1"
+      }
     },
     "component_templates": [],
     "limitations": "Preserve existing exact optic facts; conflicting product reach remains unasserted as a universal maximum. Firmware-family-specific validation is explicit.",
     "port_templates": [],
-    "extension_schema_key": "planning-facts-v1",
-    "revision_label": "official-2026-11-15-interconnect-v1",
+    "extension_schema_key": "catalog-optical-compatibility-v1-2",
+    "revision_label": "official-2026-11-15-optical-compatibility-v3",
     "slot_templates": [],
     "interface_templates": [],
     "entity_scope": "optic",
     "captured_at": "2026-11-15T00:00:00Z",
     "model_id": "50479577-0dc3-4540-aa8f-1ba9a98df95c",
     "variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-    "based_on_revision_id": "d461652a-cfdc-4c49-9897-a3bf348170e2",
-    "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+    "based_on_revision_id": "257a038b-6f23-4088-8700-ffba2b612600",
+    "source_revision": "retrieved-2026-11-15; optical compatibility completion, exact accepted base preserved",
     "field_sources": {
       "specification.extensions.qualified_compatibility": [
         "https://networking-docs.nvidia.com/doca/archive/3-5-0/bluefield-3-validated-and-supported-cables-and-modules"
@@ -590,172 +751,413 @@
       ],
       "specification.extensions.reach_condition": [
         "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
-        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information"
+        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ],
+      "specification.extensions.standard": [
+        "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ],
+      "specification.extensions.optical_port_count": [
+        "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ],
+      "specification.extensions.per_optical_port_speed_bps": [
+        "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ],
+      "specification.extensions.active_fiber_count": [
+        "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ],
+      "specification.extensions.polarity": [
+        "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ],
+      "specification.extensions.planning_reach_limit_m": [
+        "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
       ]
     },
     "source_evidence": [
       {
-        "field_path": "specification.infrastructure.category",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.68575Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
         "unit": null
       },
       {
-        "field_path": "specification.infrastructure.maximum_power_w",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.infrastructure.power_condition",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.product_kind",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.legacy_opn",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.manufacturer_part_number",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.electrical_connector",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.optical_connector",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.aggregate_speed_bps",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.fiber_mode",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.wavelength_nm",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.cooling_shell",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.protocols",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.qualified_compatibility",
-        "source_url": "https://networking-docs.nvidia.com/doca/archive/3-5-0/bluefield-3-validated-and-supported-cables-and-modules",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.reach_condition",
+        "captured_at": "2026-11-15T13:28:43.685745Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
         "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.reach_condition",
-        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
-        "source_title": "MMS1X00-NS400 official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.685747Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.aggregate_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.cooling_shell",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.electrical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.fiber_mode",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.legacy_opn",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.manufacturer_part_number",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.optical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685734Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685729Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685732Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685742Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685737Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.68574Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685765Z",
+        "field_path": "specification.extensions.planning_reach_limit_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "unit": "m"
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685762Z",
+        "field_path": "specification.extensions.planning_reach_limit_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "unit": "m"
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685759Z",
+        "field_path": "specification.extensions.planning_reach_limit_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "unit": "m"
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685755Z",
+        "field_path": "specification.extensions.polarity",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685757Z",
+        "field_path": "specification.extensions.polarity",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685753Z",
+        "field_path": "specification.extensions.polarity",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.product_kind",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.protocols",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.qualified_compatibility",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/doca/archive/3-5-0/bluefield-3-validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685769Z",
+        "field_path": "specification.extensions.reach_condition",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685767Z",
+        "field_path": "specification.extensions.reach_condition",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685772Z",
+        "field_path": "specification.extensions.reach_condition",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.reach_condition",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.reach_condition",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685702Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685722Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T13:28:43.685726Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1X00-NS400 official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.wavelength_nm",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.category",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "837145de-0874-467b-8c54-6b962c76d482",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.power_condition",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1X00-NS400 official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1x00ns400",
         "unit": null
       }
     ],
-    "model_revision_id": "257a038b-6f23-4088-8700-ffba2b612600"
+    "model_revision_id": "cd94b17a-8094-4127-a0d9-4ad65159cdb1"
   },
   {
     "key": "mms1v00-wm",
@@ -764,44 +1166,49 @@
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
     "other_source_urls": [
-      "https://networking-docs.nvidia.com/connectx7fwrn/28471088lts/validated-and-supported-cables-and-switches"
+      "https://networking-docs.nvidia.com/connectx7fwrn/28471088lts/validated-and-supported-cables-and-switches",
+      "https://networking-docs.nvidia.com/mms1v00wm10/"
     ],
     "specification": {
-      "infrastructure": {
-        "schema_version": "cmdb.infrastructure.v1",
-        "category": "other",
-        "maximum_power_w": 12,
-        "power_condition": "Vendor module maximum power, not host system power"
-      },
+      "extension_schema_id": "d09aa3ce-c046-4b5d-9788-1bf7d83ffa2e",
       "extensions": {
-        "product_kind": "optic",
-        "legacy_opn": "MMS1V00-WM",
-        "electrical_connector": "QSFP-DD",
-        "optical_connector": "MPO-12/APC",
+        "active_fiber_count": 8,
         "aggregate_speed_bps": 400000000000,
+        "electrical_connector": "QSFP-DD",
         "fiber_mode": "single_mode",
-        "wavelength_nm": 1310,
-        "reach_m": 500,
+        "legacy_opn": "MMS1V00-WM",
+        "manufacturer_part_number": "980-9I16Y-00W000",
+        "optical_connector": "MPO-12/APC",
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 400000000000,
+        "product_kind": "optic",
         "protocols": [
           "Ethernet"
         ],
-        "manufacturer_part_number": "980-9I16Y-00W000"
+        "reach_m": 500,
+        "standard": "400GBASE-DR4",
+        "wavelength_nm": 1310
       },
-      "extension_schema_id": "a06424ca-375f-4216-8d5b-bd54fc7adae7"
+      "infrastructure": {
+        "category": "other",
+        "maximum_power_w": 12,
+        "power_condition": "Vendor module maximum power, not host system power",
+        "schema_version": "cmdb.infrastructure.v1"
+      }
     },
     "component_templates": [],
     "limitations": "QSFP-DD DR4; do not substitute QSFP112 or assert InfiniBand support.",
     "port_templates": [],
-    "extension_schema_key": "planning-facts-v1",
-    "revision_label": "official-2026-11-15-interconnect-v1",
+    "extension_schema_key": "catalog-optical-compatibility-v1-2",
+    "revision_label": "official-2026-11-15-optical-compatibility-v3",
     "slot_templates": [],
     "interface_templates": [],
     "entity_scope": "optic",
     "captured_at": "2026-11-15T00:00:00Z",
     "model_id": "db91c133-0b2e-4bbc-9eb3-93c2710a280f",
     "variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-    "based_on_revision_id": "55df5ec8-683b-41b2-a47b-7a008cfe6ff9",
-    "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+    "based_on_revision_id": "24c5d801-364e-4d0e-be63-92ff519c0868",
+    "source_revision": "retrieved-2026-11-15; optical compatibility completion, exact accepted base preserved",
     "field_sources": {
       "specification.extensions.manufacturer_part_number": [
         "https://networking-docs.nvidia.com/connectx7fwrn/28471088lts/validated-and-supported-cables-and-switches"
@@ -832,141 +1239,193 @@
       ],
       "specification.extensions.protocols": [
         "https://networking-docs.nvidia.com/mms1v00wm10/"
+      ],
+      "specification.extensions.standard": [
+        "https://networking-docs.nvidia.com/mms1v00wm10/"
+      ],
+      "specification.extensions.optical_port_count": [
+        "https://networking-docs.nvidia.com/mms1v00wm10/"
+      ],
+      "specification.extensions.per_optical_port_speed_bps": [
+        "https://networking-docs.nvidia.com/mms1v00wm10/"
+      ],
+      "specification.extensions.active_fiber_count": [
+        "https://networking-docs.nvidia.com/mms1v00wm10/"
       ]
     },
     "source_evidence": [
       {
-        "field_path": "specification.infrastructure.category",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.512921Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1V00-WM official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
         "unit": null
       },
       {
-        "field_path": "specification.infrastructure.maximum_power_w",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.infrastructure.power_condition",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
         "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.product_kind",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.legacy_opn",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.electrical_connector",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.optical_connector",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
         "field_path": "specification.extensions.aggregate_speed_bps",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
         "unit": null
       },
       {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.electrical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T00:00:00Z",
         "field_path": "specification.extensions.fiber_mode",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.wavelength_nm",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.legacy_opn",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.reach_m",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.protocols",
-        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
-        "source_title": "MMS1V00-WM official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
         "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
         "field_path": "specification.extensions.manufacturer_part_number",
-        "source_url": "https://networking-docs.nvidia.com/connectx7fwrn/28471088lts/validated-and-supported-cables-and-switches",
-        "source_title": "MMS1V00-WM official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/connectx7fwrn/28471088lts/validated-and-supported-cables-and-switches",
+        "unit": null
+      },
+      {
         "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.optical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T13:28:43.51291Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1V00-WM official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T13:28:43.512916Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1V00-WM official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.product_kind",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.protocols",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.reach_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T13:28:43.512887Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMS1V00-WM official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.wavelength_nm",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.category",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "13fe2657-4318-4d8d-aaa5-5b2cffdbbcd5",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.power_condition",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMS1V00-WM official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mms1v00wm10/",
         "unit": null
       }
     ],
-    "model_revision_id": "24c5d801-364e-4d0e-be63-92ff519c0868"
+    "model_revision_id": "fa487135-8a71-434d-938b-885db49abc81"
   },
   {
     "key": "mma1b00-c100d",
@@ -974,43 +1433,59 @@
     "model_type": "optic",
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-    "other_source_urls": [],
+    "other_source_urls": [
+      "https://networking-docs.nvidia.com/mma1b00c100dspec"
+    ],
     "specification": {
-      "infrastructure": {
-        "schema_version": "cmdb.infrastructure.v1",
-        "category": "other",
-        "maximum_power_w": 2.5,
-        "power_condition": "Vendor module maximum power, not host system power"
-      },
+      "extension_schema_id": "d09aa3ce-c046-4b5d-9788-1bf7d83ffa2e",
       "extensions": {
-        "product_kind": "optic",
-        "legacy_opn": "MMA1B00-C100D",
-        "electrical_connector": "QSFP28",
-        "optical_connector": "MPO/UPC",
+        "active_fiber_count": 8,
         "aggregate_speed_bps": 100000000000,
+        "electrical_connector": "QSFP28",
         "fiber_mode": "multimode",
-        "wavelength_nm": 850,
-        "reach_m": 100,
-        "reach_condition": "100Gb/s:100m onOM4,70m onOM3;40Gb/s:100m onOM3",
+        "fiber_reach_profiles": [
+          {
+            "fiber_grade": "OM3",
+            "reach_m": 70
+          },
+          {
+            "fiber_grade": "OM4",
+            "reach_m": 100
+          }
+        ],
+        "legacy_opn": "MMA1B00-C100D",
+        "optical_connector": "MPO/UPC",
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 100000000000,
+        "product_kind": "optic",
         "protocols": [
           "Ethernet"
-        ]
+        ],
+        "reach_condition": "100Gb/s:100m onOM4,70m onOM3;40Gb/s:100m onOM3",
+        "reach_m": 100,
+        "standard": "100GBASE-SR4",
+        "wavelength_nm": 850
       },
-      "extension_schema_id": "a06424ca-375f-4216-8d5b-bd54fc7adae7"
+      "infrastructure": {
+        "category": "other",
+        "maximum_power_w": 2.5,
+        "power_condition": "Vendor module maximum power, not host system power",
+        "schema_version": "cmdb.infrastructure.v1"
+      }
     },
     "component_templates": [],
     "limitations": "2.2W typical retiming,2.5W maximum; UPC is not APC. Preserve OM3/OM4 reach conditions.",
     "port_templates": [],
-    "extension_schema_key": "planning-facts-v1",
-    "revision_label": "official-2026-11-15-interconnect-v1",
+    "extension_schema_key": "catalog-optical-compatibility-v1-2",
+    "revision_label": "official-2026-11-15-optical-compatibility-v3",
     "slot_templates": [],
     "interface_templates": [],
     "entity_scope": "optic",
     "captured_at": "2026-11-15T00:00:00Z",
     "model_id": "b9bcc30c-f237-44b5-a768-2ebc42e9a54c",
     "variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-    "based_on_revision_id": "6d91215b-9e8e-4001-87e0-6c953a844b97",
-    "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+    "based_on_revision_id": "bcd2a670-df84-40c6-8143-14ad5b8824a7",
+    "source_revision": "retrieved-2026-11-15; optical compatibility completion, exact accepted base preserved",
     "field_sources": {
       "specification.extensions.product_kind": [
         "https://networking-docs.nvidia.com/mma1b00c100dspec"
@@ -1041,141 +1516,206 @@
       ],
       "specification.extensions.protocols": [
         "https://networking-docs.nvidia.com/mma1b00c100dspec"
+      ],
+      "specification.extensions.standard": [
+        "https://networking-docs.nvidia.com/mma1b00c100dspec"
+      ],
+      "specification.extensions.optical_port_count": [
+        "https://networking-docs.nvidia.com/mma1b00c100dspec"
+      ],
+      "specification.extensions.per_optical_port_speed_bps": [
+        "https://networking-docs.nvidia.com/mma1b00c100dspec"
+      ],
+      "specification.extensions.active_fiber_count": [
+        "https://networking-docs.nvidia.com/mma1b00c100dspec"
+      ],
+      "specification.extensions.fiber_reach_profiles": [
+        "https://networking-docs.nvidia.com/mma1b00c100dspec"
       ]
     },
     "source_evidence": [
       {
-        "field_path": "specification.infrastructure.category",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.589934Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMA1B00-C100D official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
         "unit": null
       },
       {
-        "field_path": "specification.infrastructure.maximum_power_w",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.infrastructure.power_condition",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
         "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.product_kind",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.legacy_opn",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.electrical_connector",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.optical_connector",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
         "field_path": "specification.extensions.aggregate_speed_bps",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
         "unit": null
       },
       {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.electrical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T00:00:00Z",
         "field_path": "specification.extensions.fiber_mode",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.wavelength_nm",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.589937Z",
+        "field_path": "specification.extensions.fiber_reach_profiles",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMA1B00-C100D official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.reach_m",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.legacy_opn",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.reach_condition",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.optical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
         "unit": null
       },
       {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T13:28:43.589927Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMA1B00-C100D official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T13:28:43.589931Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMA1B00-C100D official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.product_kind",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T00:00:00Z",
         "field_path": "specification.extensions.protocols",
-        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
-        "source_title": "MMA1B00-C100D official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
         "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.reach_condition",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.reach_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T13:28:43.589909Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MMA1B00-C100D official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.wavelength_nm",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.category",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.maximum_power_w",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "253c1a61-dd85-4809-93c9-b59d1d29816b",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.power_condition",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MMA1B00-C100D official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/mma1b00c100dspec",
         "unit": null
       }
     ],
-    "model_revision_id": "bcd2a670-df84-40c6-8143-14ad5b8824a7"
+    "model_revision_id": "015f96e8-ea0a-4cb1-a5f3-55e8cdfee1d6"
   },
   {
     "key": "mfm1t02a-lr",
@@ -1183,38 +1723,48 @@
     "model_type": "optic",
     "variant_name": "Exact legacy OPN reference",
     "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
-    "other_source_urls": [],
+    "other_source_urls": [
+      "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+      "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+    ],
     "specification": {
-      "infrastructure": {
-        "schema_version": "cmdb.infrastructure.v1",
-        "category": "other"
-      },
+      "extension_schema_id": "d09aa3ce-c046-4b5d-9788-1bf7d83ffa2e",
       "extensions": {
-        "product_kind": "optic",
+        "active_fiber_count": 2,
+        "aggregate_speed_bps": 10000000000,
+        "electrical_connector": "SFP+",
+        "fiber_mode": "single_mode",
         "legacy_opn": "MFM1T02A-LR",
         "manufacturer_part_number": "930-9O000-0000-343",
-        "electrical_connector": "SFP+",
-        "aggregate_speed_bps": 10000000000,
-        "standard": "10GBASE-LR",
+        "optical_connector": "LC",
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 10000000000,
+        "product_kind": "optic",
         "protocols": [
           "Ethernet"
-        ]
+        ],
+        "reach_m": 10000,
+        "standard": "10GBASE-LR",
+        "wavelength_nm": 1310
       },
-      "extension_schema_id": "a06424ca-375f-4216-8d5b-bd54fc7adae7"
+      "infrastructure": {
+        "category": "other",
+        "schema_version": "cmdb.infrastructure.v1"
+      }
     },
     "component_templates": [],
     "limitations": "Bare -LR is distinct from -LR-F. Only identifier/SFP+/10GBASE-LR known in exact table; do not copy -F wavelength/reach/connector details.",
     "port_templates": [],
-    "extension_schema_key": "planning-facts-v1",
-    "revision_label": "official-2026-11-15-interconnect-v1",
+    "extension_schema_key": "catalog-optical-compatibility-v1-2",
+    "revision_label": "official-2026-11-15-optical-compatibility-v3",
     "slot_templates": [],
     "interface_templates": [],
     "entity_scope": "optic",
     "captured_at": "2026-11-15T00:00:00Z",
     "model_id": "e00fa425-f2c7-4d9c-af25-0d4727b68963",
     "variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
-    "based_on_revision_id": "12d231e8-173f-47e2-bc27-e0a4fe33a31a",
-    "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+    "based_on_revision_id": "73540e0c-a272-4855-b642-b319de93cfac",
+    "source_revision": "retrieved-2026-11-15; optical compatibility completion, exact accepted base preserved",
     "field_sources": {
       "specification.extensions.product_kind": [
         "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules"
@@ -1232,95 +1782,284 @@
         "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules"
       ],
       "specification.extensions.standard": [
-        "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules"
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
       ],
       "specification.extensions.protocols": [
         "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.optical_connector": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.optical_port_count": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.per_optical_port_speed_bps": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.fiber_mode": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.wavelength_nm": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.reach_m": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.active_fiber_count": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
       ]
     },
     "source_evidence": [
       {
-        "field_path": "specification.infrastructure.category",
-        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.350966Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.product_kind",
-        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.350964Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.legacy_opn",
-        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.manufacturer_part_number",
-        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
         "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.electrical_connector",
-        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
         "field_path": "specification.extensions.aggregate_speed_bps",
-        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
-        "review_state": "pending_review",
+        "source_title": "MFM1T02A-LR official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.standard",
-        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.electrical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
         "unit": null
       },
       {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.350947Z",
+        "field_path": "specification.extensions.fiber_mode",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.35095Z",
+        "field_path": "specification.extensions.fiber_mode",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.legacy_opn",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.manufacturer_part_number",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.35093Z",
+        "field_path": "specification.extensions.optical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.350934Z",
+        "field_path": "specification.extensions.optical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.350939Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.350936Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.350945Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.350942Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.product_kind",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T00:00:00Z",
         "field_path": "specification.extensions.protocols",
-        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
+        "source_title": "MFM1T02A-LR official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
         "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.350961Z",
+        "field_path": "specification.extensions.reach_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": "m"
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.350958Z",
+        "field_path": "specification.extensions.reach_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": "m"
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.350927Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.35091Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.350952Z",
+        "field_path": "specification.extensions.wavelength_nm",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T13:28:43.350956Z",
+        "field_path": "specification.extensions.wavelength_nm",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "f7e50451-7b82-4a47-bf8c-72718c19cdfd",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.category",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/452/validated-and-supported-cables-and-modules",
         "unit": null
       }
     ],
-    "model_revision_id": "73540e0c-a272-4855-b642-b319de93cfac"
+    "model_revision_id": "69bafd97-15d4-4278-9987-68b391590305"
   },
   {
     "key": "mam1q00a-qsa",
@@ -1465,29 +2204,34 @@
     "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
     "limitations": "Separate exact -LR-F SKU; does not enrich or substitute -LR. Official list specifies LC-LC/1310nm/up to10km; connector polish is not asserted.",
     "specification": {
-      "infrastructure": {
-        "schema_version": "cmdb.infrastructure.v1",
-        "category": "other"
-      },
+      "extension_schema_id": "d09aa3ce-c046-4b5d-9788-1bf7d83ffa2e",
       "extensions": {
-        "product_kind": "optic",
+        "active_fiber_count": 2,
+        "aggregate_speed_bps": 10000000000,
+        "electrical_connector": "SFP+",
+        "fiber_mode": "single_mode",
         "legacy_opn": "MFM1T02A-LR-F",
         "manufacturer_part_number": "MFM1T02A-LR-F",
-        "electrical_connector": "SFP+",
-        "optical_connector": "LC-LC",
-        "aggregate_speed_bps": 10000000000,
-        "wavelength_nm": 1310,
-        "reach_m": 10000,
+        "optical_connector": "LC",
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 10000000000,
+        "product_kind": "optic",
         "protocols": [
           "Ethernet"
-        ]
+        ],
+        "reach_m": 10000,
+        "standard": "10GBASE-LR",
+        "wavelength_nm": 1310
       },
-      "extension_schema_id": "a06424ca-375f-4216-8d5b-bd54fc7adae7"
+      "infrastructure": {
+        "category": "other",
+        "schema_version": "cmdb.infrastructure.v1"
+      }
     },
-    "revision_label": "official-2026-11-15-interconnect-v1",
+    "revision_label": "official-2026-11-15-optical-compatibility-v3",
     "captured_at": "2026-11-15T00:00:00Z",
-    "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-    "extension_schema_key": "planning-facts-v1",
+    "source_revision": "retrieved-2026-11-15; optical compatibility completion, exact accepted base preserved",
+    "extension_schema_key": "catalog-optical-compatibility-v1-2",
     "component_templates": [],
     "port_templates": [],
     "slot_templates": [],
@@ -1506,18 +2250,41 @@
         "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
       ],
       "specification.extensions.optical_connector": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
         "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
       ],
       "specification.extensions.aggregate_speed_bps": [
         "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
       ],
       "specification.extensions.wavelength_nm": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
         "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
       ],
       "specification.extensions.reach_m": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
         "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
       ],
       "specification.extensions.protocols": [
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.standard": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.optical_port_count": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.per_optical_port_speed_bps": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.fiber_mode": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ],
+      "specification.extensions.active_fiber_count": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
         "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
       ]
     },
@@ -1525,107 +2292,272 @@
     "variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
     "source_evidence": [
       {
-        "field_path": "specification.infrastructure.category",
-        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR-F official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.429646Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.product_kind",
-        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR-F official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.429648Z",
+        "field_path": "specification.extensions.active_fiber_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.legacy_opn",
-        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR-F official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.manufacturer_part_number",
-        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR-F official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
         "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.electrical_connector",
-        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR-F official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
-        "field_path": "specification.extensions.optical_connector",
-        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR-F official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
-        "review_state": "pending_review",
-        "unit": null
-      },
-      {
         "field_path": "specification.extensions.aggregate_speed_bps",
-        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
-        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
-        "review_state": "pending_review",
+        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.wavelength_nm",
-        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR-F official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.electrical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
         "unit": null
       },
       {
-        "field_path": "specification.extensions.reach_m",
-        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR-F official exact reference facts",
-        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
         "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.429632Z",
+        "field_path": "specification.extensions.fiber_mode",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
         "unit": null
       },
       {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.42963Z",
+        "field_path": "specification.extensions.fiber_mode",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.legacy_opn",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.manufacturer_part_number",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.429616Z",
+        "field_path": "specification.extensions.optical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.429614Z",
+        "field_path": "specification.extensions.optical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.optical_connector",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.429622Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.429619Z",
+        "field_path": "specification.extensions.optical_port_count",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.429627Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.429624Z",
+        "field_path": "specification.extensions.per_optical_port_speed_bps",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.product_kind",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T00:00:00Z",
         "field_path": "specification.extensions.protocols",
-        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
-        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "review_state": "approved",
         "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
-        "captured_at": "2026-11-15T00:00:00Z",
+        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
         "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
-        "review_state": "pending_review",
+        "captured_at": "2026-11-15T13:28:43.429641Z",
+        "field_path": "specification.extensions.reach_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": "m"
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.reach_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.429643Z",
+        "field_path": "specification.extensions.reach_m",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": "m"
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.42961Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.429591Z",
+        "field_path": "specification.extensions.standard",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.extensions.wavelength_nm",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.429638Z",
+        "field_path": "specification.extensions.wavelength_nm",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T13:28:43.429635Z",
+        "field_path": "specification.extensions.wavelength_nm",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact optical specification or parent-port cooling condition; not proof of installed state or project firmware qualification",
+        "source_title": "MFM1T02A-LR-F official optical interface and compatibility requirements",
+        "source_url": "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "unit": null
+      },
+      {
+        "applicable_variant_id": "5ac0f429-296a-4b30-bb44-61a19de489ef",
+        "captured_at": "2026-11-15T00:00:00Z",
+        "field_path": "specification.infrastructure.category",
+        "review_state": "approved",
+        "source_revision": "retrieved-2026-11-15; exact official SKU and field-level source review",
+        "source_title": "MFM1T02A-LR-F official exact reference facts",
+        "source_url": "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules",
         "unit": null
       }
     ],
-    "model_revision_id": "21137252-07f6-46a5-8515-9b9a19ade398"
+    "model_revision_id": "3750d775-7705-4f75-b258-dee1951c2c23",
+    "based_on_revision_id": "21137252-07f6-46a5-8515-9b9a19ade398",
+    "other_source_urls": [
+      "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+      "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+    ]
   },
   {
     "key": "mfp7e30-n001",

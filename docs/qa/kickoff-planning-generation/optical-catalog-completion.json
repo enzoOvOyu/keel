@@ -1,0 +1,260 @@
+{
+  "schema_id": "d09aa3ce-c046-4b5d-9788-1bf7d83ffa2e",
+  "schema_version": "1.2.0",
+  "entries": [
+    {
+      "model_name": "NVIDIA DGX B300 System",
+      "model_id": "22d2d008-7f9a-53a9-be9d-9c204bb69193",
+      "source_revision": "559e2929-180d-4fc3-b6ae-836b5e307402",
+      "published_revision": "f3eeca4a-5f09-4b90-a66b-40a5927ecb37",
+      "updates": {
+        "port_module_requirements": [
+          {
+            "template_paths": [
+              "cluster/OSFP1",
+              "cluster/OSFP2",
+              "cluster/OSFP3",
+              "cluster/OSFP4",
+              "cluster/OSFP5",
+              "cluster/OSFP6",
+              "cluster/OSFP7",
+              "cluster/OSFP8"
+            ],
+            "cooling_shell": "flat_top"
+          }
+        ]
+      },
+      "sources": [
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/dgx-superpod-components.html",
+        "https://docs.nvidia.com/dgx-pdf/data-center-best-practices-with-dgx-b300-v1.pdf"
+      ]
+    },
+    {
+      "model_name": "NVIDIA SN5610",
+      "model_id": "539c94cc-356b-5a09-958c-0b7ad1ca719f",
+      "source_revision": "9a418821-e98d-4347-b162-c79000a3583c",
+      "published_revision": "bdc3070d-e7ff-43bd-b0d2-d7b3fd0cf513",
+      "updates": {
+        "port_module_requirements": [
+          {
+            "template_paths": [
+              "ports/1",
+              "ports/10",
+              "ports/11",
+              "ports/12",
+              "ports/13",
+              "ports/14",
+              "ports/15",
+              "ports/16",
+              "ports/17",
+              "ports/18",
+              "ports/19",
+              "ports/2",
+              "ports/20",
+              "ports/21",
+              "ports/22",
+              "ports/23",
+              "ports/24",
+              "ports/25",
+              "ports/26",
+              "ports/27",
+              "ports/28",
+              "ports/29",
+              "ports/3",
+              "ports/30",
+              "ports/31",
+              "ports/32",
+              "ports/33",
+              "ports/34",
+              "ports/35",
+              "ports/36",
+              "ports/37",
+              "ports/38",
+              "ports/39",
+              "ports/4",
+              "ports/40",
+              "ports/41",
+              "ports/42",
+              "ports/43",
+              "ports/44",
+              "ports/45",
+              "ports/46",
+              "ports/47",
+              "ports/48",
+              "ports/49",
+              "ports/5",
+              "ports/50",
+              "ports/51",
+              "ports/52",
+              "ports/53",
+              "ports/54",
+              "ports/55",
+              "ports/56",
+              "ports/57",
+              "ports/58",
+              "ports/59",
+              "ports/6",
+              "ports/60",
+              "ports/61",
+              "ports/62",
+              "ports/63",
+              "ports/64",
+              "ports/7",
+              "ports/8",
+              "ports/9"
+            ],
+            "cooling_shell": "finned_top"
+          }
+        ]
+      },
+      "sources": [
+        "https://networking-docs.nvidia.com/mms4x00nmt800g/"
+      ]
+    },
+    {
+      "model_name": "MMS4X00-NM-T",
+      "model_id": "4213ed0e-84dc-4581-86d4-dd627d8b0d11",
+      "source_revision": "b4ff6df4-91b4-4acd-bc70-affc44888177",
+      "published_revision": "77868cf3-5502-49aa-a9f7-edef64cd8be1",
+      "updates": {
+        "standard": "400GBASE-DR4",
+        "active_fiber_count": 8,
+        "polarity": "Type-B crossover"
+      },
+      "sources": [
+        "https://networking-docs.nvidia.com/mms4x00nmt800g/",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ]
+    },
+    {
+      "model_name": "MMS4X00-NM-FLT",
+      "model_id": "b8122444-e31f-4f93-9720-e2ceb991ea99",
+      "source_revision": "7884d9e4-b7bb-4c19-9505-e84bd73c8da0",
+      "published_revision": "d7c9ef6a-0a4a-41a2-b6ad-4eddf034991f",
+      "updates": {
+        "standard": "400GBASE-DR4",
+        "active_fiber_count": 8,
+        "polarity": "Type-B crossover"
+      },
+      "sources": [
+        "https://networking-docs.nvidia.com/mms4x00nm800g500m/",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ]
+    },
+    {
+      "model_name": "MFM1T02A-LR",
+      "model_id": "e00fa425-f2c7-4d9c-af25-0d4727b68963",
+      "source_revision": "73540e0c-a272-4855-b642-b319de93cfac",
+      "published_revision": "69bafd97-15d4-4278-9987-68b391590305",
+      "updates": {
+        "standard": "10GBASE-LR",
+        "optical_connector": "LC",
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 10000000000,
+        "fiber_mode": "single_mode",
+        "wavelength_nm": 1310,
+        "reach_m": 10000,
+        "active_fiber_count": 2
+      },
+      "sources": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ]
+    },
+    {
+      "model_name": "MFM1T02A-LR-F",
+      "model_id": "cb70c66c-5820-4c48-992a-9856a473db64",
+      "source_revision": "21137252-07f6-46a5-8515-9b9a19ade398",
+      "published_revision": "3750d775-7705-4f75-b258-dee1951c2c23",
+      "updates": {
+        "standard": "10GBASE-LR",
+        "optical_connector": "LC",
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 10000000000,
+        "fiber_mode": "single_mode",
+        "wavelength_nm": 1310,
+        "reach_m": 10000,
+        "active_fiber_count": 2
+      },
+      "sources": [
+        "https://network.nvidia.com/related-docs/prod_cables/PB_MFM1T02A-LR_10GbE_SFP+_LR_Transceiver.pdf",
+        "https://networking-docs.nvidia.com/bsp/4.13.3/validated-and-supported-cables-and-modules"
+      ]
+    },
+    {
+      "model_name": "MMS1V00-WM",
+      "model_id": "db91c133-0b2e-4bbc-9eb3-93c2710a280f",
+      "source_revision": "24c5d801-364e-4d0e-be63-92ff519c0868",
+      "published_revision": "fa487135-8a71-434d-938b-885db49abc81",
+      "updates": {
+        "standard": "400GBASE-DR4",
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 400000000000,
+        "active_fiber_count": 8
+      },
+      "sources": [
+        "https://networking-docs.nvidia.com/mms1v00wm10/"
+      ]
+    },
+    {
+      "model_name": "MMA1B00-C100D",
+      "model_id": "b9bcc30c-f237-44b5-a768-2ebc42e9a54c",
+      "source_revision": "bcd2a670-df84-40c6-8143-14ad5b8824a7",
+      "published_revision": "015f96e8-ea0a-4cb1-a5f3-55e8cdfee1d6",
+      "updates": {
+        "standard": "100GBASE-SR4",
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 100000000000,
+        "active_fiber_count": 8,
+        "fiber_reach_profiles": [
+          {
+            "fiber_grade": "OM3",
+            "reach_m": 70
+          },
+          {
+            "fiber_grade": "OM4",
+            "reach_m": 100
+          }
+        ]
+      },
+      "sources": [
+        "https://networking-docs.nvidia.com/mma1b00c100dspec"
+      ]
+    },
+    {
+      "model_name": "MMS1X00-NS400",
+      "model_id": "50479577-0dc3-4540-aa8f-1ba9a98df95c",
+      "source_revision": "257a038b-6f23-4088-8700-ffba2b612600",
+      "published_revision": "cd94b17a-8094-4127-a0d9-4ad65159cdb1",
+      "updates": {
+        "standard": "400GBASE-DR4",
+        "optical_port_count": 1,
+        "per_optical_port_speed_bps": 400000000000,
+        "active_fiber_count": 8,
+        "polarity": "Type-B crossover",
+        "planning_reach_limit_m": 100,
+        "reach_condition": "Official specifications list500m while ordering lists100m for the same OPN; universal maximum is not resolved. Planner uses100m conservative cap only; BlueField3/DOCA qualification scope remains separate."
+      },
+      "sources": [
+        "https://networking-docs.nvidia.com/mms1x00ns400/specifications",
+        "https://networking-docs.nvidia.com/mms1x00ns400/ordering-information",
+        "https://networking-docs.nvidia.com/mfp7e30nxxxpub/specifications"
+      ]
+    }
+  ],
+  "previous_accepted_bindings_changed": false,
+  "native_capabilities_preserved": true,
+  "superseded_task_local_trial_revisions": [
+    "5b8563e2-d349-474b-bd25-be37abcebc87",
+    "7ca0f8fc-6f9d-4c60-a177-dad493b6a08e",
+    "cbd62594-2aca-4baa-bb2c-47b6bb987a84",
+    "81eaa3aa-36f8-49b2-bb95-bf8f53b5f83a",
+    "3ac4facf-25fb-4d46-9636-6aa9cb2c6a7b",
+    "43ec8a91-521a-4d02-9e69-3d5c9eb48f9b",
+    "597fd9cc-f367-48e9-a352-559f490e9d0f",
+    "a2143f29-b389-4b08-ae65-48250659573f",
+    "d66995c1-24cb-46f4-8e40-05e903b57f72",
+    "cfca3cca-4939-4854-a84f-b28ee1974dd1"
+  ],
+  "catalog_match_means": "Compatibility with recorded model/port specifications, not installed state or unconditional vendor certification."
+}
