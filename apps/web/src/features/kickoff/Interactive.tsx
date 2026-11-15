@@ -60,7 +60,7 @@ export function InteractiveKickoff() {
   return <InteractiveProject key={workspaceProjectId} />;
 }
 function InteractiveProject() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tr = (key: string) => t("interactive." + key);
   const scope = useEngineering();
   const cache = useQueryClient();
@@ -439,13 +439,26 @@ function InteractiveProject() {
             onChange={setDraft}
             disabled={!canWrite || busy(run.data)}
           />
-          <div className="flex justify-end gap-3 border-t pt-5">
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-5">
+            {input.resources.some(
+              (r) => !r.available_power_w || r.available_power_w <= 0,
+            ) && (
+              <p className="text-sm text-destructive">
+                {i18n.language.startsWith("zh")
+                  ? "请在机房资源的电力信息中填写各柜可用功率上限。"
+                  : "Enter each rack's available power limit under room power information."}
+              </p>
+            )}
+
             <Button
               disabled={
                 !canWrite ||
                 busy(run.data) ||
                 save.isPending ||
                 !input.resources.length ||
+                input.resources.some(
+                  (r) => !r.available_power_w || r.available_power_w <= 0,
+                ) ||
                 !input.device_groups.length ||
                 !input.display_name
               }

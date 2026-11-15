@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.5.0
+  version: 1.6.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -7691,8 +7691,20 @@ components:
             - start
             - height
         available_power_w:
+          description: Site-declared cabinet power ceiling available to this project, in W, before the planning power reserve ratio. Does not imply independent feed capacity.
           type: number
           minimum: 0
+        power_supply_type:
+          description: Optional site-declared supply type; absent means unknown, not inferred from a rack model.
+          type: string
+          enum: [single_phase_ac, three_phase_ac, dc]
+        input_voltage_v:
+          description: Nominal supply voltage in V; for three-phase AC this is line-to-line. Not used to infer current or capacity.
+          type: number
+          exclusiveMinimum: 0
+        dual_feed:
+          description: Site declaration of A/B feeds. Does not supply per-feed capacities or certify N-1.
+          type: boolean
         site:
           type: string
         row_order:
@@ -8190,6 +8202,12 @@ components:
           type: number
           minimum: 0.1
           maximum: 2
+        power_reserve_ratio:
+          description: Fraction of site-declared available cabinet power kept unused by this plan. New planning load must be <= available_power_w * (1 - ratio); independent from A/B N-1 checks. Omitted uses 0.30.
+          type: number
+          minimum: 0.25
+          exclusiveMaximum: 1
+          default: 0.30
         require_n_minus_one:
           type: boolean
         service_slack_m:

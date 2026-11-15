@@ -4600,6 +4600,27 @@ func (e KickoffInteractiveRackResourceCableExit) Valid() bool {
 	}
 }
 
+// Defines values for KickoffInteractiveRackResourcePowerSupplyType.
+const (
+	Dc            KickoffInteractiveRackResourcePowerSupplyType = "dc"
+	SinglePhaseAc KickoffInteractiveRackResourcePowerSupplyType = "single_phase_ac"
+	ThreePhaseAc  KickoffInteractiveRackResourcePowerSupplyType = "three_phase_ac"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveRackResourcePowerSupplyType enum.
+func (e KickoffInteractiveRackResourcePowerSupplyType) Valid() bool {
+	switch e {
+	case Dc:
+		return true
+	case SinglePhaseAc:
+		return true
+	case ThreePhaseAc:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffItemResultStatus.
 const (
 	KickoffItemResultStatusFailed    KickoffItemResultStatus = "failed"
@@ -13168,31 +13189,42 @@ type KickoffInteractiveRackResource struct {
 
 	// AvailabilityBasis Registered-capacity projection is planning space based on catalog capacity minus visible registered occupancy, never verified field availability.
 	AvailabilityBasis *KickoffInteractiveRackResourceAvailabilityBasis `json:"availability_basis,omitempty"`
-	AvailablePowerW   *float32                                         `json:"available_power_w,omitempty"`
-	AvailableU        []struct {
+
+	// AvailablePowerW Site-declared cabinet power ceiling available to this project, in W, before the planning power reserve ratio. Does not imply independent feed capacity.
+	AvailablePowerW *float32 `json:"available_power_w,omitempty"`
+	AvailableU      []struct {
 		Height float32 `json:"height"`
 		Start  float32 `json:"start"`
 	} `json:"available_u"`
 
 	// CableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
-	CableExit        *KickoffInteractiveRackResourceCableExit `json:"cable_exit,omitempty"`
-	ExistingLoadW    *float32                                 `json:"existing_load_w,omitempty"`
-	FailureDomain    *string                                  `json:"failure_domain,omitempty"`
-	Feeds            *[]KickoffPlanningFeed                   `json:"feeds,omitempty"`
-	ModelRevisionId  *openapi_types.UUID                      `json:"model_revision_id,omitempty"`
-	OccupiedU        *[]KickoffPlanningInterval               `json:"occupied_u,omitempty"`
-	PathNode         *string                                  `json:"path_node,omitempty"`
-	Pdus             *[]KickoffPlanningPDU                    `json:"pdus,omitempty"`
-	RackCiId         *openapi_types.UUID                      `json:"rack_ci_id,omitempty"`
-	ReservedPowerW   *float32                                 `json:"reserved_power_w,omitempty"`
-	ReservedU        *[]KickoffPlanningInterval               `json:"reserved_u,omitempty"`
-	ResourceKey      string                                   `json:"resource_key"`
-	Room             *string                                  `json:"room,omitempty"`
-	Row              *string                                  `json:"row,omitempty"`
-	RowOrder         *int                                     `json:"row_order,omitempty"`
-	Site             *string                                  `json:"site,omitempty"`
-	SourceCiRevision *int                                     `json:"source_ci_revision,omitempty"`
-	SourceReadAt     *time.Time                               `json:"source_read_at,omitempty"`
+	CableExit *KickoffInteractiveRackResourceCableExit `json:"cable_exit,omitempty"`
+
+	// DualFeed Site declaration of A/B feeds. Does not supply per-feed capacities or certify N-1.
+	DualFeed      *bool                  `json:"dual_feed,omitempty"`
+	ExistingLoadW *float32               `json:"existing_load_w,omitempty"`
+	FailureDomain *string                `json:"failure_domain,omitempty"`
+	Feeds         *[]KickoffPlanningFeed `json:"feeds,omitempty"`
+
+	// InputVoltageV Nominal supply voltage in V; for three-phase AC this is line-to-line. Not used to infer current or capacity.
+	InputVoltageV   *float32                   `json:"input_voltage_v,omitempty"`
+	ModelRevisionId *openapi_types.UUID        `json:"model_revision_id,omitempty"`
+	OccupiedU       *[]KickoffPlanningInterval `json:"occupied_u,omitempty"`
+	PathNode        *string                    `json:"path_node,omitempty"`
+	Pdus            *[]KickoffPlanningPDU      `json:"pdus,omitempty"`
+
+	// PowerSupplyType Optional site-declared supply type; absent means unknown, not inferred from a rack model.
+	PowerSupplyType  *KickoffInteractiveRackResourcePowerSupplyType `json:"power_supply_type,omitempty"`
+	RackCiId         *openapi_types.UUID                            `json:"rack_ci_id,omitempty"`
+	ReservedPowerW   *float32                                       `json:"reserved_power_w,omitempty"`
+	ReservedU        *[]KickoffPlanningInterval                     `json:"reserved_u,omitempty"`
+	ResourceKey      string                                         `json:"resource_key"`
+	Room             *string                                        `json:"room,omitempty"`
+	Row              *string                                        `json:"row,omitempty"`
+	RowOrder         *int                                           `json:"row_order,omitempty"`
+	Site             *string                                        `json:"site,omitempty"`
+	SourceCiRevision *int                                           `json:"source_ci_revision,omitempty"`
+	SourceReadAt     *time.Time                                     `json:"source_read_at,omitempty"`
 }
 
 // KickoffInteractiveRackResourceAvailabilityBasis Registered-capacity projection is planning space based on catalog capacity minus visible registered occupancy, never verified field availability.
@@ -13200,6 +13232,9 @@ type KickoffInteractiveRackResourceAvailabilityBasis string
 
 // KickoffInteractiveRackResourceCableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
 type KickoffInteractiveRackResourceCableExit string
+
+// KickoffInteractiveRackResourcePowerSupplyType Optional site-declared supply type; absent means unknown, not inferred from a rack model.
+type KickoffInteractiveRackResourcePowerSupplyType string
 
 // KickoffInteractiveStage defines model for KickoffInteractiveStage.
 type KickoffInteractiveStage struct {
@@ -13612,10 +13647,13 @@ type KickoffPlanningPolicy struct {
 	InternalLengthMinM *float32                        `json:"internal_length_min_m,omitempty"`
 	MaximumExtraSlackM float32                         `json:"maximum_extra_slack_m"`
 	PowerBasis         KickoffPlanningPolicyPowerBasis `json:"power_basis"`
-	RequireNMinusOne   bool                            `json:"require_n_minus_one"`
-	ReserveU           float32                         `json:"reserve_u"`
-	RoomSpacingM       *float32                        `json:"room_spacing_m,omitempty"`
-	ServiceSlackM      float32                         `json:"service_slack_m"`
+
+	// PowerReserveRatio Fraction of site-declared available cabinet power kept unused by this plan. New planning load must be <= available_power_w * (1 - ratio); independent from A/B N-1 checks. Omitted uses 0.30.
+	PowerReserveRatio *float32 `json:"power_reserve_ratio,omitempty"`
+	RequireNMinusOne  bool     `json:"require_n_minus_one"`
+	ReserveU          float32  `json:"reserve_u"`
+	RoomSpacingM      *float32 `json:"room_spacing_m,omitempty"`
+	ServiceSlackM     float32  `json:"service_slack_m"`
 }
 
 // KickoffPlanningPolicyPowerBasis defines model for KickoffPlanningPolicy.PowerBasis.

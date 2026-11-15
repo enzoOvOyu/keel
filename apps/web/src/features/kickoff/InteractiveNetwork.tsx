@@ -219,6 +219,39 @@ export function NetworkPlanningInputs({
         </p>
         <Field
           label={w(
+            "电力预留比例（%，最低25%）",
+            "Power reserve (%, minimum 25%)",
+          )}
+        >
+          <Input
+            type="number"
+            min="25"
+            max="99.99"
+            step="0.01"
+            required
+            aria-label={w("电力预留比例", "Power reserve percentage")}
+            value={Number(
+              ((policy.power_reserve_ratio ?? 0.3) * 100).toFixed(2),
+            )}
+            onChange={(e) =>
+              change({
+                ...value,
+                policy: {
+                  ...policy,
+                  power_reserve_ratio: Number(e.target.value) / 100,
+                },
+              })
+            }
+          />
+          <span className="font-normal">
+            {w(
+              "预留30%表示设备规划负载最多使用单柜可用功率的70%；不等同于A/B路冗余。",
+              "A 30% reserve permits planning loads up to 70% of the rack's available power; distinct from A/B redundancy.",
+            )}
+          </span>
+        </Field>
+        <Field
+          label={w(
             "已知要求（可选，每行一项）",
             "Known requirements (optional, one per line)",
           )}

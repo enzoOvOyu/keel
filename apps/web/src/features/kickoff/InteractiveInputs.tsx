@@ -80,6 +80,7 @@ export const initialPlanningInput = (): PlanningInput => ({
   include_storage: false,
   policy: {
     power_basis: "maximum",
+    power_reserve_ratio: 0.3,
     require_n_minus_one: false,
     service_slack_m: 1,
     maximum_extra_slack_m: 3,

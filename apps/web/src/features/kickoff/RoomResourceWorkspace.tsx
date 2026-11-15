@@ -10,6 +10,7 @@ import { Badge } from "@keel/ui/components/badge";
 import { Plus, Check, Loader2, LayoutGrid } from "lucide-react";
 import { Field, Choice } from "./InteractiveFields";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
+import { RoomPowerSettings } from "./RoomPowerSettings";
 import { RoomDimensionCanvas } from "./RoomDimensionCanvas";
 import { ErrorNotice } from "../admin/common";
 import { planningHeaders } from "./interactive-api";
@@ -480,6 +481,19 @@ export function RoomResourceWorkspace({
               )}
             </div>
           </details>
+          <RoomPowerSettings
+            key={JSON.stringify(target)}
+            resources={members}
+            onApply={(keys, patch) => {
+              const selected = new Set(keys);
+              onChange({
+                ...value,
+                resources: value.resources.map((r) =>
+                  selected.has(r.resource_key) ? { ...r, ...patch } : r,
+                ),
+              });
+            }}
+          />
           <ErrorNotice error={preview.error || applyError} />
           <Button
             type="button"

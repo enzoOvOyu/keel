@@ -17,7 +17,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-15.2"
+const Version = "planning-2026-11-15.3"
 
 func ptr[T any](v T) *T { return &v }
 func value[T any](p *T) (v T) {
@@ -88,10 +88,26 @@ type pair struct {
 }
 
 func Policy(in c.KickoffInteractiveInput) c.KickoffPlanningPolicy {
+	p := c.KickoffPlanningPolicy{PowerBasis: "maximum", ServiceSlackM: 1, MaximumExtraSlackM: 3}
 	if in.Policy != nil {
-		return *in.Policy
+		p = *in.Policy
 	}
-	return c.KickoffPlanningPolicy{PowerBasis: "maximum", ServiceSlackM: 1, MaximumExtraSlackM: 3}
+	if p.PowerReserveRatio == nil {
+		p.PowerReserveRatio = ptr(float32(0.30))
+	}
+	return p
+}
+
+// 预留以现场声明的项目可用上限为基数；不扣减两次，也不代替Feed/N-1检查。
+func planningPowerLimit(r c.KickoffInteractiveRackResource, p c.KickoffPlanningPolicy) *float32 {
+	if r.AvailablePowerW == nil {
+		return nil
+	}
+	ratio := float32(0.30)
+	if p.PowerReserveRatio != nil {
+		ratio = *p.PowerReserveRatio
+	}
+	return ptr(*r.AvailablePowerW * (1 - ratio))
 }
 func Power(m cm.CmdbModelRevision, p c.KickoffPlanningPolicy) *float32 {
 	i := m.Specification.Infrastructure
@@ -610,7 +626,7 @@ func feasible(r *rack, d device, p c.KickoffPlanningPolicy) (float32, int) {
 	}
 	if d.power != nil {
 		load := r.power + *d.power
-		if r.input.AvailablePowerW != nil && load > *r.input.AvailablePowerW {
+		if limit := planningPowerLimit(r.input, p); limit != nil && load > *limit {
 			return 0, 0
 		}
 		if len(r.feedLimits) > 0 {
@@ -761,8 +777,8 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 				load += *d.power
 			}
 			balance := load
-			if r.input.AvailablePowerW != nil && *r.input.AvailablePowerW > 0 {
-				balance = load / *r.input.AvailablePowerW
+			if limit := planningPowerLimit(r.input, p); limit != nil && *limit > 0 {
+				balance = load / *limit
 			}
 			candidate := []float32{networkCost, float32(waste), r.used, balance}
 			if strategy == "cable_optimized" {
@@ -1273,7 +1289,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 
 		}
 		for r, load := range loads {
-			cap := byRack[r].AvailablePowerW
+			cap := planningPowerLimit(byRack[r], p)
 			if cap != nil && *cap > 0 {
 				peak = max(peak, load / *cap)
 			}

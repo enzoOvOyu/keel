@@ -5848,7 +5848,17 @@ export interface components {
                 start: number;
                 height: number;
             }[];
+            /** @description Site-declared cabinet power ceiling available to this project, in W, before the planning power reserve ratio. Does not imply independent feed capacity. */
             available_power_w?: number;
+            /**
+             * @description Optional site-declared supply type; absent means unknown, not inferred from a rack model.
+             * @enum {string}
+             */
+            power_supply_type?: "single_phase_ac" | "three_phase_ac" | "dc";
+            /** @description Nominal supply voltage in V; for three-phase AC this is line-to-line. Not used to infer current or capacity. */
+            input_voltage_v?: number;
+            /** @description Site declaration of A/B feeds. Does not supply per-feed capacities or certify N-1. */
+            dual_feed?: boolean;
             site?: string;
             row_order?: number;
             /**
@@ -6427,6 +6437,11 @@ export interface components {
             /** @enum {string} */
             power_basis: "typical" | "maximum" | "design";
             design_power_factor?: number;
+            /**
+             * @description Fraction of site-declared available cabinet power kept unused by this plan. New planning load must be <= available_power_w * (1 - ratio); independent from A/B N-1 checks. Omitted uses 0.30.
+             * @default 0.3
+             */
+            power_reserve_ratio: number;
             require_n_minus_one: boolean;
             service_slack_m: number;
             maximum_extra_slack_m: number;

@@ -113,6 +113,17 @@ func validatePlanningInput(in c.KickoffInteractiveInput) error {
 	if strings.TrimSpace(in.DisplayName) == "" || len(in.DeviceGroups) < 1 || len(in.DeviceGroups) > 200 || len(in.Resources) > 2000 {
 		return iam.Invalid
 	}
+	for _, r := range in.Resources {
+		if r.AvailablePowerW == nil || *r.AvailablePowerW <= 0 {
+			return planningError("RACK_POWER_REQUIRED", r.ResourceKey+": 请填写单柜可用功率上限 / Enter the available rack power limit")
+		}
+		if r.InputVoltageV != nil && *r.InputVoltageV <= 0 {
+			return planningError("INVALID_INPUT_VOLTAGE", "输入电压必须大于零 / Voltage must be positive")
+		}
+		if r.PowerSupplyType != nil && !r.PowerSupplyType.Valid() {
+			return planningError("INVALID_POWER_SUPPLY", "供电方式无效 / Invalid supply type")
+		}
+	}
 	keys := map[string]bool{}
 	for _, g := range in.DeviceGroups {
 		if strings.TrimSpace(g.GroupKey) == "" || keys[g.GroupKey] || g.Quantity < 1 || g.Quantity > 100000 {
@@ -130,6 +141,9 @@ func validatePlanningInput(in c.KickoffInteractiveInput) error {
 	}
 	if in.Policy != nil {
 		p := in.Policy
+		if p.PowerReserveRatio != nil && (*p.PowerReserveRatio < 0.25 || *p.PowerReserveRatio >= 1) {
+			return planningError("INVALID_POWER_RESERVE", "电力预留比例不能低于25%且必须小于100% / Power reserve must be at least 25% and less than 100%")
+		}
 		if p.InternalLengthMinM != nil && p.InternalLengthMaxM != nil && *p.InternalLengthMinM > *p.InternalLengthMaxM {
 			return iam.Invalid
 		}
