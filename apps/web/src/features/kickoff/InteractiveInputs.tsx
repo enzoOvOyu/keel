@@ -145,28 +145,40 @@ export function PlanningInputs({
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const purposes: [string, string][] = [
-    ["compute", w("计算", "Compute")],
-    ["training", w("训练", "Training")],
-    ["inference", w("推理", "Inference")],
-    ["storage", w("存储", "Storage")],
-    ["management", w("管理", "Management")],
-    ["oob", w("带外管理", "OOB management")],
-    ["power", w("供电", "Power")],
+    ["compute", w("GPU计算", "GPU compute")],
+    ["storage", w("存储服务", "Storage service")],
+    ["management", w("管理服务", "Management service")],
+    ["oob", w("带外管理", "Out-of-band management")],
   ];
   const allowedPurpose = (type: string, key: string) =>
     type === "switch"
-      ? ["compute", "storage", "oob", "management"].includes(key)
-      : ["pdu", "ups"].includes(type)
-        ? key === "power"
-        : type === "storage"
-          ? key === "storage"
-          : [
-              "compute",
-              "training",
-              "inference",
-              "storage",
-              "management",
-            ].includes(key);
+      ? ["compute", "storage", "oob"].includes(key)
+      : type === "server"
+        ? ["compute", "storage", "management"].includes(key)
+        : type === "rack_scale_system"
+          ? key === "compute"
+          : type === "storage"
+            ? key === "storage"
+            : false;
+  const purposeOptions = (type: string): [string, string][] =>
+    purposes
+      .filter(([key]) => allowedPurpose(type, key))
+      .map(([key, label]) => [
+        key,
+        type === "switch"
+          ? (
+              {
+                compute: w("计算网络", "Compute network"),
+                storage: w("存储网络", "Storage network"),
+                oob: w("带外管理", "Out-of-band management"),
+              } as Record<string, string>
+            )[key]
+          : type === "storage"
+            ? w("存储", "Storage")
+            : label,
+      ]);
+  const displayPurpose = (purpose: string) =>
+    ["training", "inference"].includes(purpose) ? "compute" : purpose;
   const purposePatch = (g: Group, purpose: string): Partial<Group> => ({
     purpose,
     role:
@@ -1003,30 +1015,29 @@ export function PlanningInputs({
                         />
                       </td>
                       <td className="px-4 py-2">
-                        <Choice
-                          label={tr("purpose")}
-                          value={g.purpose}
-                          onChange={(v) => group(n, purposePatch(g, v))}
-                          options={[
-                            ...purposes.filter(([key]) =>
-                              allowedPurpose(g.asset_type, key),
-                            ),
-                            ...(!purposes.some(
-                              ([key]) =>
-                                key === g.purpose &&
-                                allowedPurpose(g.asset_type, key),
-                            )
-                              ? [
-                                  [
-                                    g.purpose,
-                                    purposes.find(
-                                      ([key]) => key === g.purpose,
-                                    )?.[1] || g.purpose,
-                                  ] as [string, string],
-                                ]
-                              : []),
-                          ]}
-                        />
+                        {["pdu", "ups"].includes(g.asset_type) ? (
+                          <span className="text-muted-foreground">—</span>
+                        ) : (
+                          <Choice
+                            label={tr("purpose")}
+                            value={displayPurpose(g.purpose)}
+                            onChange={(v) => group(n, purposePatch(g, v))}
+                            options={[
+                              ...purposeOptions(g.asset_type),
+                              ...(!allowedPurpose(
+                                g.asset_type,
+                                displayPurpose(g.purpose),
+                              )
+                                ? [
+                                    [
+                                      g.purpose,
+                                      w("请选择用途", "Choose purpose"),
+                                    ] as [string, string],
+                                  ]
+                                : []),
+                            ]}
+                          />
+                        )}
                       </td>
                       <td className="px-3">
                         <div className="flex">
