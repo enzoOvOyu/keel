@@ -49,7 +49,6 @@ import { Field, Choice } from "./InteractiveFields";
 import {
   NetworkPlanningInputs,
   hasStorageDemand,
-  ResourcePowerSettings,
 } from "./InteractiveNetwork";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
 export { Field, Choice } from "./InteractiveFields";
@@ -766,7 +765,6 @@ export function PlanningInputs({
             )}
           </details>
         </section>
-        <ResourcePowerSettings value={value} change={change} />
         <section className="overflow-hidden rounded-xl border bg-card">
           <div className="flex items-center justify-between border-b p-5">
             <h2 className="flex items-center gap-2 font-semibold">
