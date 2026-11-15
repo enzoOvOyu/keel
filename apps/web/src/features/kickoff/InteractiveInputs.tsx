@@ -558,7 +558,6 @@ export function PlanningInputs({
             value={value}
             onChange={change}
             disabled={disabled}
-            onRack={(index) => openEditor("rack", index)}
           />
           <details
             className="border-t"

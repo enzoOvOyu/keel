@@ -1,5 +1,18 @@
 import i18n from "@/i18n";
 const zh = {
+  updatingPreview: "正在更新尺寸预览",
+  dimensionCanvas: "机房尺寸预览画布",
+  dimensionPreview: "尺寸预览",
+  canvasHint: "拖动画布平移 · 滚轮缩放",
+  zoomIn: "放大",
+  zoomOut: "缩小",
+  fitCanvas: "适配画布",
+  rackFootprint: "机柜外形",
+  roomWidth: "房间宽度",
+  roomDepth: "房间进深",
+  layoutWidth: "布局宽度",
+  layoutDepth: "布局进深",
+
   hidePicker: "取消选型",
   singleRackEdit: "编辑单柜",
   duplicateRoom: "该机房或编号已存在，请选择已有机房后重新应用布局。",
@@ -79,6 +92,19 @@ const zh = {
   prefix: "新机柜编号前缀（可选）",
 };
 const en: Record<keyof typeof zh, string> = {
+  updatingPreview: "Updating dimension preview",
+  dimensionCanvas: "Room dimension canvas",
+  dimensionPreview: "Dimension preview",
+  canvasHint: "Drag to pan · Scroll to zoom",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  fitCanvas: "Fit canvas",
+  rackFootprint: "Rack footprint",
+  roomWidth: "Room width",
+  roomDepth: "Room depth",
+  layoutWidth: "Layout width",
+  layoutDepth: "Layout depth",
+
   hidePicker: "Cancel selection",
   singleRackEdit: "Edit rack",
   duplicateRoom:

@@ -10,13 +10,13 @@ import { Badge } from "@keel/ui/components/badge";
 import { Plus, Check, Loader2, LayoutGrid } from "lucide-react";
 import { Field, Choice } from "./InteractiveFields";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
+import { RoomDimensionCanvas } from "./RoomDimensionCanvas";
 import { ErrorNotice } from "../admin/common";
 import { planningHeaders } from "./interactive-api";
 import { useEngineering } from "../project/context";
 type S = components["schemas"];
 type InputData = S["KickoffInteractiveInput"];
 type Spec = S["KickoffRoomLayoutSpecification"];
-type Preview = S["KickoffRoomLayoutPreview"];
 type Rack = S["KickoffInteractiveRackResource"];
 type Target = { site: string; room: string };
 const inRoom = (r: Rack, target: Target) =>
@@ -43,12 +43,10 @@ export function RoomResourceWorkspace({
   value,
   onChange,
   disabled,
-  onRack,
 }: {
   value: InputData;
   onChange: (v: InputData) => void;
   disabled: boolean;
-  onRack: (index: number) => void;
 }) {
   const { t, i18n } = useTranslation();
   const tr = (k: string) => t("roomLayout." + k);
@@ -91,7 +89,6 @@ export function RoomResourceWorkspace({
           (l.site || "") === rooms[0].target.site,
       ),
   );
-  const [selectedRack, setSelectedRack] = useState("");
   const [applyError, setApplyError] = useState<Error | null>(null);
   const [countsText, setCountsText] = useState<string | null>(null);
   const patch = (v: Partial<Spec>) => {
@@ -149,6 +146,10 @@ export function RoomResourceWorkspace({
   });
   const current =
     request?.specification === spec && request.resources === members;
+  const shownPreview =
+    preview.data?.specification.layout_id === spec.layout_id
+      ? preview.data
+      : undefined;
   const apply = () => {
     const result = preview.data;
     if (!result || !current || preview.isFetching) return;
@@ -225,6 +226,9 @@ export function RoomResourceWorkspace({
               target && target.room === r.room && target.site === r.site
                 ? "secondary"
                 : "ghost"
+            }
+            aria-pressed={
+              !!target && target.room === r.room && target.site === r.site
             }
             onClick={() => {
               const saved = value.room_layouts?.find(
@@ -505,9 +509,12 @@ export function RoomResourceWorkspace({
         <div className="min-w-0 overflow-hidden rounded-xl border bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
             <div>
-              <h3 className="text-sm font-semibold">{tr("preview")}</h3>
+              <h3 className="text-sm font-semibold">
+                {spec.room ? `${spec.room} · ` : ""}
+                {tr("dimensionPreview")}
+              </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                {preview.data?.geometry_complete
+                {shownPreview?.geometry_complete
                   ? tr("metric")
                   : tr("schematic")}
               </p>
@@ -516,68 +523,41 @@ export function RoomResourceWorkspace({
               <Loader2 className="size-4 animate-spin text-muted-foreground" />
             )}
           </div>
-          {preview.data ? (
+          {shownPreview ? (
             <>
-              <RoomFloorPreview
-                data={preview.data}
-                onRack={(key) => {
-                  setSelectedRack(key);
-                  const index = value.resources.findIndex(
-                    (r) => r.resource_key === key,
-                  );
-                  if (index >= 0) onRack(index);
-                }}
-                onFlip={(index) => {
-                  const fronts = spec.row_counts.map(
-                    (_, i) =>
-                      spec.row_facings?.[i] ||
-                      ((spec.first_row_facing === "positive_y") !==
-                      (spec.alternating && i % 2 === 1)
-                        ? "positive_y"
-                        : "negative_y"),
-                  );
-                  fronts[index] =
-                    fronts[index] === "positive_y"
-                      ? "negative_y"
-                      : "positive_y";
-                  patch({ row_facings: fronts });
-                }}
-              />
+              <RoomDimensionCanvas key={spec.layout_id} data={shownPreview} />
               <div className="flex flex-wrap gap-2 border-t p-3 text-xs">
-                {selectedRack && (
-                  <Badge variant="outline">{selectedRack}</Badge>
-                )}
                 <Badge variant="secondary">
-                  {preview.data.racks.length} {tr("rackCount")} ·{" "}
-                  {preview.data.specification.row_counts.length}{" "}
+                  {shownPreview.racks.length} {tr("rackCount")} ·{" "}
+                  {shownPreview.specification.row_counts.length}{" "}
                   {tr("rowCount")}
                 </Badge>
-                {preview.data.extent_width_m != null &&
-                  preview.data.extent_depth_m != null && (
+                {shownPreview.extent_width_m != null &&
+                  shownPreview.extent_depth_m != null && (
                     <Badge variant="outline">
-                      {tr("footprint")} {preview.data.extent_width_m.toFixed(2)}{" "}
-                      × {preview.data.extent_depth_m.toFixed(2)} m
+                      {tr("footprint")} {shownPreview.extent_width_m.toFixed(2)}{" "}
+                      × {shownPreview.extent_depth_m.toFixed(2)} m
                     </Badge>
                   )}
                 <span
                   className={
-                    preview.data.room_fit === "exceeds"
+                    shownPreview.room_fit === "exceeds"
                       ? "text-destructive"
                       : "text-muted-foreground"
                   }
                 >
                   {tr(
-                    preview.data.room_fit === "fits"
+                    shownPreview.room_fit === "fits"
                       ? "fits"
-                      : preview.data.room_fit === "exceeds"
+                      : shownPreview.room_fit === "exceeds"
                         ? "exceeds"
                         : "roomUnknown",
                   )}
                 </span>
               </div>
-              {preview.data.issues.length > 0 && (
+              {shownPreview.issues.length > 0 && (
                 <div className="space-y-1 border-t p-3 text-xs text-muted-foreground">
-                  {preview.data.issues.map((i) => (
+                  {shownPreview.issues.map((i) => (
                     <p key={i.code}>
                       {i.message.split(" / ")[
                         i18n.language.startsWith("zh") ? 0 : 1
@@ -589,192 +569,15 @@ export function RoomResourceWorkspace({
             </>
           ) : (
             <div className="flex min-h-[400px] items-center justify-center px-10 text-center text-sm text-muted-foreground">
-              {tr("empty")}
+              {tr(
+                request && (preview.isFetching || !current)
+                  ? "updatingPreview"
+                  : "empty",
+              )}
             </div>
           )}
         </div>
       </div>
-    </div>
-  );
-}
-function RoomFloorPreview({
-  data,
-  onRack,
-  onFlip,
-}: {
-  data: Preview;
-  onRack: (key: string) => void;
-  onFlip: (row: number) => void;
-}) {
-  const { t } = useTranslation();
-  const tr = (k: string) => t("roomLayout." + k);
-  const metric = data.geometry_complete;
-  const scale = metric ? 85 : 1;
-  const rackPositions = data.racks.map((r) => ({
-    r,
-    x: metric ? (r.x_m || 0) * scale : r.slot_index * 65,
-    y: metric ? (r.y_m || 0) * scale : r.row_index * 160,
-    w: metric ? (r.width_m || 0) * scale : 56,
-    h: metric ? (r.depth_m || 0) * scale : 95,
-  }));
-  const width = Math.max(
-    530,
-    ...rackPositions.map((p) => p.x + p.w + 75),
-    (metric ? (data.specification.room_width_m || 0) * scale : 0) + 75,
-  );
-  const height = Math.max(
-    360,
-    ...rackPositions.map((p) => p.y + p.h + 65),
-    (metric ? (data.specification.room_depth_m || 0) * scale : 0) + 65,
-  );
-  return (
-    <div className="max-h-[680px] overflow-auto bg-muted/20 p-4">
-      <svg
-        width={width}
-        height={height}
-        role="img"
-        aria-label={tr("preview")}
-        className="text-foreground"
-      >
-        {metric &&
-          data.specification.room_width_m &&
-          data.specification.room_depth_m && (
-            <rect
-              x="42"
-              y="25"
-              width={data.specification.room_width_m * scale}
-              height={data.specification.room_depth_m * scale}
-              className="fill-background stroke-border"
-              strokeDasharray="6 4"
-            />
-          )}
-        {data.aisles.map((a) => {
-          const y = metric ? (a.y_m || 0) * scale : a.row_a * 160 + 95;
-          const h = metric ? (a.clearance_m || 0) * scale : 65;
-          return (
-            <g key={a.row_a}>
-              <rect
-                x="42"
-                y={y + 25}
-                width={Math.max(width - 85, 0)}
-                height={Math.max(h, 1)}
-                className={
-                  a.kind === "cold"
-                    ? "fill-info/10"
-                    : a.kind === "hot"
-                      ? "fill-warning/10"
-                      : "fill-muted"
-                }
-              />
-              <text
-                x="52"
-                y={y + 25 + h / 2 + 4}
-                className="fill-muted-foreground text-[11px]"
-              >
-                {tr(a.kind)} ·{" "}
-                {a.clearance_m != null ? `${a.clearance_m} m` : tr("missing")}
-              </text>
-            </g>
-          );
-        })}
-        {rackPositions.map(({ r, x, y, w, h }) => (
-          <g
-            key={r.resource_key}
-            tabIndex={0}
-            role="button"
-            aria-label={r.resource_key}
-            onClick={() => onRack(r.resource_key)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onRack(r.resource_key);
-              }
-            }}
-            className="cursor-pointer outline-none group"
-          >
-            <title>
-              {r.resource_key}
-              {r.width_m != null && r.depth_m != null
-                ? ` · ${r.width_m} × ${r.depth_m} m`
-                : ""}
-            </title>
-            <rect
-              x={x + 42}
-              y={y + 25}
-              width={w}
-              height={h}
-              rx="3"
-              className="fill-card stroke-border group-hover:stroke-primary group-focus:stroke-primary group-focus:stroke-2"
-            />
-            <rect
-              x={x + 45}
-              y={y + 28}
-              width={Math.max(w - 6, 1)}
-              height={Math.max(h - 6, 1)}
-              rx="2"
-              className="fill-muted/60"
-            />
-            <rect
-              x={x + 45}
-              y={r.facing === "positive_y" ? y + h + 19 : y + 28}
-              width={Math.max(w - 6, 1)}
-              height="3"
-              className="fill-primary"
-            />
-            <text
-              x={x + 42 + w / 2}
-              y={y + 25 + h / 2}
-              textAnchor="middle"
-              className="fill-foreground text-[11px] font-medium"
-            >
-              {r.resource_key.split("-").at(-1)}
-            </text>
-            <text
-              x={x + 42 + w / 2}
-              y={y + 25 + h / 2 + 17}
-              textAnchor="middle"
-              className="fill-muted-foreground text-[10px]"
-            >
-              {r.height_u ? `${r.height_u}U` : "—"}
-            </text>
-          </g>
-        ))}
-        {data.specification.row_counts.map((_, index) => {
-          const pos = rackPositions.find((p) => p.r.row_index === index);
-          if (!pos) return null;
-          return (
-            <g
-              key={index}
-              role="button"
-              tabIndex={0}
-              aria-label={`${tr("flip")} ${index + 1}`}
-              className="cursor-pointer outline-none"
-              onClick={() => onFlip(index)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onFlip(index);
-                }
-              }}
-            >
-              <title>{tr("flip")}</title>
-              <text
-                x="12"
-                y={pos.y + 45}
-                className="fill-muted-foreground text-xs"
-              >
-                {data.specification.row_names?.[index] ||
-                  String.fromCharCode(65 + index)}
-              </text>
-              <path
-                d={`M12 ${pos.y + 54} l4 5 l4 -5`}
-                className="fill-none stroke-primary"
-                strokeWidth="1.5"
-              />
-            </g>
-          );
-        })}
-      </svg>
     </div>
   );
 }
