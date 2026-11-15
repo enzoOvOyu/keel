@@ -1,0 +1,165 @@
+{
+  "date": "2026-11-15",
+  "scope": "Interactive planning generation, adoption, CMDB materialization and frozen Planning Topology consumption; independent QA fixtures, not field evidence",
+  "project_id": "6fe868d2-b290-43df-a160-9870d58ab0ff",
+  "plan_id": "1a059a74-4195-441c-9f15-2e53d321c0cd",
+  "ai_generation_id": "01a1dccf-fe99-77cf-abb2-1deeedcc39c6",
+  "generation_id": "01a1dcd2-eb73-76af-97e2-30caab32dd42",
+  "staging_import_id": "4004840a-d467-4e72-a681-8767ed2b8c74",
+  "review_task_id": "01a1dcd3-c600-7e68-bbd9-cccea74cf7ce",
+  "cmdb_revision_id": "020e7477-0062-4ca6-980d-fb67da18fd5c",
+  "task_state": "succeeded",
+  "committed_candidates": {
+    "port": 2176,
+    "device": 108,
+    "rack_placement": 92,
+    "physical_connection": 1088
+  },
+  "remaining_candidates": 0,
+  "generation_ms": {
+    "devices": 92,
+    "cable_ms": 183.771,
+    "total_ms": 351.067,
+    "connections": 1088,
+    "allocation_ms": 68.417,
+    "validation_ms": 0.183,
+    "process_heap_bytes": 29217632,
+    "candidate_solutions": 2,
+    "process_allocated_bytes_delta": 106553300
+  },
+  "consumption": {
+    "context": {
+      "elapsed_ms": 101.3,
+      "coverage": null,
+      "connection_coverage": null
+    },
+    "global": {
+      "elapsed_ms": 100.54,
+      "coverage": {
+        "excluded": 0,
+        "included": 108,
+        "partial": false,
+        "total": 108,
+        "unit": "asset",
+        "visible": 108
+      },
+      "connection_coverage": {
+        "excluded": 0,
+        "included": 0,
+        "partial": false,
+        "total": 0,
+        "unit": "connection",
+        "visible": 0
+      }
+    },
+    "network": {
+      "elapsed_ms": 1056.97,
+      "coverage": {
+        "excluded": 0,
+        "included": 92,
+        "partial": false,
+        "total": 92,
+        "unit": "asset",
+        "visible": 92
+      },
+      "connection_coverage": {
+        "excluded": 0,
+        "included": 1088,
+        "partial": false,
+        "total": 1088,
+        "unit": "connection",
+        "visible": 1088
+      }
+    },
+    "connections": {
+      "elapsed_ms": 864.45,
+      "coverage": {
+        "excluded": 0,
+        "included": 1088,
+        "partial": true,
+        "total": 1088
+      },
+      "connection_coverage": null
+    },
+    "matrix": {
+      "elapsed_ms": 795.57,
+      "coverage": {
+        "excluded": 576,
+        "included": 512,
+        "partial": true,
+        "total": 1088
+      },
+      "connection_coverage": null
+    },
+    "rack": {
+      "elapsed_ms": 306.03,
+      "coverage": {
+        "excluded": 0,
+        "included": 28,
+        "partial": false,
+        "total": 28,
+        "unit": "asset",
+        "visible": 28
+      },
+      "connection_coverage": null
+    },
+    "trace": {
+      "elapsed_ms": 134.05,
+      "coverage": {
+        "excluded": 0,
+        "included": 1,
+        "partial": false,
+        "total": 1
+      },
+      "connection_coverage": null
+    }
+  },
+  "semantics": {
+    "global_default_no_relations": "Global summary intentionally does not query connections",
+    "matrix_server_leaf": "512 server-leaf links included; 512 leaf-spine + 64 OOB excluded by this axis, not lost",
+    "planning_geometry": "Rack model dimensions and U placements are frozen consumers; room relative coordinates remain planning context/reviewed source, not a surveyed CMDB frame",
+    "cable_length": "Catalog nominal lengths never stored as measured instance length",
+    "existing_generic_ports": "Planning physical-kind ports corrected to unknown through existing typed period writer; original identities/history preserved",
+    "publication": "Live QA consumed preparation Revision; formal Release and receipt tested separately in isolated PostgreSQL integration"
+  },
+  "verification": {
+    "go_packages": "planning, skill, kickoff, cmdb, httpapi and generated kickoff client passed",
+    "isolated_integration": [
+      "TestInteractiveSharedCommitAndRelease",
+      "TestImportDomainTransaction including generic physical port and reuse regression"
+    ],
+    "openapi": "Kickoff 1.4.3; Go/TS generated and compiled; no drift; 14 pre-existing lint warnings",
+    "frontend": "TypeScript, Vite build, focused ESLint; existing TanStack/compiler and chunk warnings retained",
+    "browser": {
+      "page_errors": [],
+      "viewports": [
+        "1440x900",
+        "1920x1080"
+      ],
+      "screenshots": [
+        "generated-resources-1440.png",
+        "generated-procurement-1920.png"
+      ]
+    },
+    "exports": "Four actual generated XLSX sheets checked; resource geometry and procurement type/basis included",
+    "synthetic_benchmarks": {
+      "notice": "Not production SLO or engineering evidence",
+      "network_20000_ms": 111.25,
+      "cable_20000_ms": 1600.97,
+      "cable_20000_allocated_bytes": 342891928
+    },
+    "endpoint_lookup_generic_plan": {
+      "before_ms": 31.531,
+      "after_ms": 0.885,
+      "before_rows_filtered": 33015,
+      "after_identity_filtered_first": true
+    }
+  },
+  "remaining_data_and_contract_gaps": [
+    "Native 800G optic/fiber compatible assembly; 2x400G optics are not native 800G substitutes",
+    "Longer standard Cat6 lengths for some documented spatial envelopes",
+    "SN5610 management port templates and maximum-power facts",
+    "B300 template versus retrieved reference port descriptions require source reconciliation; AI warning retained",
+    "Frozen Rack contract G03/G04/G08/G09/G14: 0U, coordinate frame, complete power/patch/internal-domain capabilities; do not expand or fake these facts"
+  ]
+}

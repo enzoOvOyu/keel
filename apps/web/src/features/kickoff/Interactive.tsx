@@ -806,6 +806,14 @@ function PlanningReview({
       const r = row.original,
         options = r.cable_candidates || [],
         key = r.compatibility_key || "";
+      if (r.procurement_kind === "optic_requirement")
+        return (
+          <div className="max-w-80 text-xs text-muted-foreground">
+            {options.length
+              ? options.map((m) => m.label).join(" / ")
+              : tr("noOpticMatch")}
+          </div>
+        );
       if (!options.length || !key)
         return r.quantity_basis === "connection_requirement"
           ? tr("assemblyPending")
@@ -862,9 +870,11 @@ function PlanningReview({
               header: tr("countBasis"),
               cell: ({ row }) =>
                 tr(
-                  row.original.quantity_basis === "catalog_sku"
-                    ? "skuQuantity"
-                    : "connectionQuantity",
+                  row.original.procurement_kind === "optic_requirement"
+                    ? "opticQuantity"
+                    : row.original.quantity_basis === "catalog_sku"
+                      ? "skuQuantity"
+                      : "connectionQuantity",
                 ),
             },
             status,
@@ -884,6 +894,29 @@ function PlanningReview({
                   ]
                     .filter(Boolean)
                     .join(" / ") || "—",
+              },
+              {
+                id: "geometry",
+                header: tr("planningGeometry"),
+                cell: ({ row }) => {
+                  const g = row.original.rack_layout;
+                  if (!g) return "—";
+                  return (
+                    <div className="min-w-40">
+                      <div>
+                        {g.width_m != null && g.depth_m != null
+                          ? `${g.width_m} × ${g.depth_m} m`
+                          : tr("unknown")}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {g.x_m != null && g.y_m != null
+                          ? `X ${g.x_m.toFixed(2)} · Y ${g.y_m.toFixed(2)} m`
+                          : tr("unknown")}{" "}
+                        · {g.facing === "positive_y" ? "+Y" : "−Y"}
+                      </div>
+                    </div>
+                  );
+                },
               },
               {
                 id: "available",
@@ -1133,11 +1166,14 @@ function PlanningReview({
           </div>
           <ErrorNotice error={rows.error || cableChoiceError} />
           <div className="max-h-[480px] overflow-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[1040px] text-left text-sm">
               <thead className="sticky top-0 bg-muted">
                 <tr>
                   {table.getHeaderGroups()[0]?.headers.map((h) => (
-                    <th key={h.id} className="px-4 py-3 font-medium">
+                    <th
+                      key={h.id}
+                      className="whitespace-nowrap px-4 py-3 font-medium"
+                    >
                       <button onClick={h.column.getToggleSortingHandler()}>
                         {flexRender(h.column.columnDef.header, h.getContext())}
                       </button>

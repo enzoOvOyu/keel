@@ -32081,6 +32081,14 @@
           "resource": {
             "$ref": "#/components/schemas/KickoffInteractiveRackResource"
           },
+          "rack_layout": {
+            "$ref": "#/components/schemas/KickoffRoomLayoutRack"
+          },
+          "room_layout_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Planning-only room geometry context; never a surveyed CMDB coordinate frame."
+          },
           "rack_capacity_u": {
             "type": "number",
             "minimum": 0
@@ -32093,6 +32101,15 @@
             "items": {
               "$ref": "#/components/schemas/KickoffPlanningCableCandidate"
             }
+          },
+          "procurement_kind": {
+            "type": "string",
+            "enum": [
+              "cable",
+              "connection_requirement",
+              "optic_requirement"
+            ],
+            "description": "Optic requirements are an alternative optical assembly's endpoint demand, never additive selected hardware or inferred physical components."
           },
           "quantity_basis": {
             "type": "string",

@@ -3,6 +3,8 @@ package skill
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	cm "keel/services/api/internal/cmdbclient"
 	"reflect"
 	"strings"
 	"testing"
@@ -100,3 +102,28 @@ func TestMixedPlatformReferences(t *testing.T) {
 		t.Fatal("uncovered rack-scale platform accepted")
 	}
 }
+
+func TestPlanningContextSummarizesCapabilitiesWithoutDroppingCounts(t *testing.T) {
+	id := uuid.New()
+	ports := []cm.CmdbPortTemplate{}
+	for n := 0; n < 64; n++ {
+		ports = append(ports, cm.CmdbPortTemplate{TemplatePath: fmt.Sprintf("ports/%d", n), Name: fmt.Sprintf("p%d", n), PortKind: "ethernet", Connector: ptrString("OSFP"), SupportedSpeedBps: []int{800000000000}})
+	}
+	model := cm.CmdbModelRevision{ModelRevisionId: id, PortTemplates: &ports}
+	ctx := PlanningContext(c.KickoffInteractiveInput{DisplayName: "QA"}, map[string]any{id.String(): model})
+	raw := marshal(ctx)
+	if len(raw) > 1500 || strings.Contains(string(raw), "template_path") {
+		t.Fatal("full templates leaked to planning model", len(raw))
+	}
+	summary := ctx["matched_model_revisions"].(map[string]any)[id.String()].(map[string]any)
+	grouped := summary["ports_by_capability"].(map[string]map[string]any)
+	if len(grouped) != 1 {
+		t.Fatal(grouped)
+	}
+	for _, g := range grouped {
+		if g["count"] != 64 {
+			t.Fatal("port count lost", g)
+		}
+	}
+}
+func ptrString(s string) *string { return &s }

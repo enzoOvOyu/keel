@@ -104,25 +104,25 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 	}
 	// Endpoint references accept canonical UUID or the unambiguous asset/name form.
 	type endpoint struct {
-		id, owner                    uuid.UUID
-		revision, ownerRevision      int64
-		name                         string
-		kind, specification, purpose string
-		speeds                       []int
-		mac                          *string
+		id, owner                               uuid.UUID
+		revision, ownerRevision                 int64
+		name                                    string
+		kind, specification, purpose, factState string
+		speeds                                  []int
+		mac                                     *string
 	}
 	endpoints := map[string][]endpoint{}
 	eps := []string{}
 	for _, q := range inputs {
 		eps = append(eps, q.EndpointA, q.EndpointB, q.AssetName+"/"+q.EndpointName)
 	}
-	rows, e = s.IAM.Pool.Query(ctx, `SELECT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,(SELECT root_asset_id FROM cmdb.hardware_component_period h WHERE h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND h.valid_to IS NULL)) LEFT JOIN cmdb.network_port_period np ON np.tenant_id=ep.tenant_id AND np.ci_id=ep.ci_id AND np.recorded_to IS NULL AND tstzrange(np.valid_from,np.valid_to,'[)') @> now() LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now() JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||ci.display_name=ANY($4::text[]) OR owner.ci_id::text||'/'||ci.display_name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
+	rows, e = s.IAM.Pool.Query(ctx, `SELECT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,(SELECT root_asset_id FROM cmdb.hardware_component_period h WHERE h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND h.valid_to IS NULL)) LEFT JOIN cmdb.network_port_period np ON np.tenant_id=ep.tenant_id AND np.ci_id=ep.ci_id AND np.recorded_to IS NULL AND tstzrange(np.valid_from,np.valid_to,'[)') @> now() LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now() JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||ci.display_name=ANY($4::text[]) OR owner.ci_id::text||'/'||ci.display_name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
 	if e != nil {
 		return nil, e
 	}
 	for rows.Next() {
 		var v endpoint
-		if e = rows.Scan(&v.id, &v.owner, &v.revision, &v.ownerRevision, &v.name, &v.kind, &v.specification, &v.purpose, &v.speeds, &v.mac); e != nil {
+		if e = rows.Scan(&v.id, &v.owner, &v.revision, &v.ownerRevision, &v.name, &v.kind, &v.specification, &v.purpose, &v.factState, &v.speeds, &v.mac); e != nil {
 			rows.Close()
 			return nil, e
 		}
@@ -232,7 +232,11 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 						a, b := slices.Clone(ep.speeds), slices.Clone(q.SupportedSpeeds)
 						slices.Sort(a)
 						slices.Sort(b)
-						same = same && ep.specification == q.PortKind && slices.Equal(a, b)
+						// A prior generic planning port is a reusable stable endpoint, not
+						// a contradictory installed technology. Retain its fact; the
+						// exact model/source capability stays in the new candidate.
+						compatibleKind := ep.specification == q.PortKind || ep.factState == "planned" && (ep.specification == "physical" || ep.specification == "unknown")
+						same = same && compatibleKind && slices.Equal(a, b)
 					} else {
 						same = same && ep.specification == q.InterfaceKind && ep.purpose == q.NetworkPurpose && (q.MAC == nil || ep.mac != nil && strings.EqualFold(*q.MAC, *ep.mac))
 					}

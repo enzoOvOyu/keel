@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -187,6 +188,23 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 	if err := json.Unmarshal(proposalSchema, &doc); err != nil {
 		return out, nil, err
 	}
+	// The model chooses from server-issued knowledge refs, not from unrelated
+	// source/pack UUIDs that also occur in the supplied locators.
+	allowedRefs := []string{}
+	for id := range refs {
+		allowedRefs = append(allowedRefs, id.String())
+	}
+	sort.Strings(allowedRefs)
+	schemaObject := doc.(map[string]any)
+	properties := schemaObject["properties"].(map[string]any)
+	citations := properties["knowledge_evidence_refs"].(map[string]any)
+	citations["minItems"] = float64(1)
+	enumRefs := []any{}
+	for _, ref := range allowedRefs {
+		enumRefs = append(enumRefs, ref)
+	}
+	citations["items"] = map[string]any{"type": "string", "format": "uuid", "enum": enumRefs}
+	runtimeSchema := marshal(doc)
 	compiler := jsonschema.NewCompiler()
 	compiler.AssertFormat()
 	if err := compiler.AddResource("https://keel.invalid/interactive-proposal", doc); err != nil {
@@ -204,7 +222,7 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 	defer cancel()
 	var safeContext any
 	_ = json.Unmarshal(marshal(in.Context), &safeContext)
-	response, err := r.Gateway.GenerateStructured(ctx, Request{TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID, ImportID: in.ImportID, PackRevision: in.PackRevision, Task: "interactive_engineering_plan", Prompt: planningPrompt, PromptVersion: "interactive-plan-v2", SkillVersion: Version, SchemaVersion: "1.0.0", Schema: proposalSchema, Context: marshal(map[string]any{"project": redactContext(safeContext), "evidence": evidence, "engineering_catalog": EngineeringCatalog()})})
+	response, err := r.Gateway.GenerateStructured(ctx, Request{TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID, ImportID: in.ImportID, PackRevision: in.PackRevision, Task: "interactive_engineering_plan", Prompt: planningPrompt, PromptVersion: "interactive-plan-v3", SkillVersion: Version, SchemaVersion: "1.0.0", Schema: runtimeSchema, Context: marshal(map[string]any{"project": redactContext(safeContext), "evidence": evidence, "engineering_catalog": EngineeringCatalog()})})
 	if err != nil {
 		return out, nil, err
 	}
@@ -244,7 +262,7 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 	return out, &p, nil
 }
 
-const planningPrompt = `You are Keel's candidate-only engineering planning Skill. Select an applicable Reference Model and finite Engineering Patterns from the supplied catalog, supported by supplied approved knowledge evidence IDs. Explain architecture choices, assumptions and missing capabilities. Match the exact server versus rack-scale platform. Mixed incompatible reference families require separate proposals, never pretend a reference applies to all. Output only the supplied JSON Schema. Do not invent model IDs, port counts, capacities, devices, paths or evidence. Select switch_models only from supplied exact authorized switch revisions, separated by compute/oob/storage and leaf/spine roles. Omit uncertain choices; Go calculates required counts. Do not compute rack placement, power, shortest paths, cable lengths, procurement SKUs or final NOS configuration. Those belong to deterministic Go services. Do not use tools or write facts.`
+const planningPrompt = `You are Keel's candidate-only engineering planning Skill. Select an applicable Reference Model and finite Engineering Patterns from the supplied catalog, supported by supplied approved knowledge evidence IDs. knowledge_evidence_refs must include at least one exact evidence_ref whose kind is knowledge_pack; never use a source_revision_id or pack revision as a citation. Explain architecture choices, assumptions and missing capabilities. Match the exact server versus rack-scale platform. Mixed incompatible reference families require separate proposals, never pretend a reference applies to all. Output only the supplied JSON Schema. Do not invent model IDs, port counts, capacities, devices, paths or evidence. Select exactly one compute pattern; honor include_oob/include_storage and explicit network intent. Keep separately named network groups separate. Select switch_models only from supplied exact authorized switch revisions, separated by compute/oob/storage and leaf/spine roles. Omit uncertain choices; Go calculates required counts. Do not compute rack placement, power, shortest paths, cable lengths, procurement SKUs or final NOS configuration. Those belong to deterministic Go services. Do not use tools or write facts.`
 
 // PatternCapacity is a calculation input from exact model capabilities, never a new catalog.
 type PatternCapacity struct{ Devices, EndpointsPerDevice, Rails, LeafDownlinks, LeafUplinks, SpinePorts int }

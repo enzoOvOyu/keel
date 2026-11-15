@@ -225,6 +225,25 @@ func TestImportDomainTransaction(t *testing.T) {
 			t.Fatal("connection origin", source, e)
 		}
 
+		t.Run("generic physical planning ports preserve unknown technology", func(t *testing.T) {
+			for _, owner := range []struct {
+				id   uuid.UUID
+				name string
+			}{{result.CIID, "server-a"}, {otherAsset.CIID, "server-b"}} {
+				applyRelation(ports.ImportRelationQuery{ItemID: owner.name + "-generic", Kind: "port", AssetID: &owner.id, AssetName: owner.name, EndpointName: "generic-planned", PortKind: "physical", SupportedSpeeds: []int{100000000000}})
+			}
+			link := applyRelation(ports.ImportRelationQuery{ItemID: "generic-link", Kind: "physical_connection", EndpointA: "server-a/generic-planned", EndpointB: "server-b/generic-planned"})
+			var technology string
+			if e := pool.QueryRow(ctx, `SELECT technology FROM cmdb.physical_connection WHERE ci_id=$1`, link.CIID).Scan(&technology); e != nil || technology != "unknown" {
+				t.Fatal("generic port became an invalid protocol", technology, e)
+			}
+			plan, e := svc.PlanImportRelations(ctx, p, pr, nil, []ports.ImportRelationQuery{{ItemID: "reuse-planning-port", Kind: "port", AssetID: &result.CIID, AssetName: "server-a", EndpointName: "generic-planned", PortKind: "ethernet", SupportedSpeeds: []int{100000000000}}})
+			if e != nil || plan["reuse-planning-port"].Issue != "" || plan["reuse-planning-port"].NoChangeCIID == nil {
+				t.Fatal("rerunning a plan rejected its own stable generic endpoint", plan, e)
+			}
+
+		})
+
 		t.Run("reviewed details survive optional model and geometry gaps", func(t *testing.T) {
 			tx, e := pool.Begin(ctx)
 			if e != nil {

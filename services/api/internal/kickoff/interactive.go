@@ -234,7 +234,7 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	for _, f := range input.EquipmentProfiles {
 		families = append(families, string(f))
 	}
-	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": "interactive-plan-v2", "mode": in.Mode}
+	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": "interactive-plan-v3", "mode": in.Mode}
 	proposal := c.KickoffEngineeringProposal{Assumptions: []string{}, Warnings: []string{}, KnowledgeEvidenceRefs: []uuid.UUID{}, NetworkPlanes: []string{}}
 	if in.Mode == "manual" {
 		if in.ReferenceId == nil || in.PatternIds == nil {
@@ -287,7 +287,7 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 				modelContext[id.String()] = model
 			}
 		}
-		result, p, e := s.Skill.Propose(r.Context(), skill.Input{TenantID: *iam.Current(r).TenantID, ActorID: iam.Current(r).UserID, ProjectID: project, ImportID: id, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: s.SkillEnabled, Context: map[string]any{"input": input, "matched_model_revisions": modelContext}, Evidence: []skill.Evidence{{ID: uuid.NewSHA1(source, []byte("input")), ImportID: id, ProjectID: project, SourceID: source, Kind: "project_input", Text: string(inputRaw), Locator: map[string]any{"kind": "json_pointer", "pointer": ""}}}}, families)
+		result, p, e := s.Skill.Propose(r.Context(), skill.Input{TenantID: *iam.Current(r).TenantID, ActorID: iam.Current(r).UserID, ProjectID: project, ImportID: id, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: s.SkillEnabled, Context: skill.PlanningContext(input, modelContext), Evidence: []skill.Evidence{{ID: uuid.NewSHA1(source, []byte("input")), ImportID: id, ProjectID: project, SourceID: source, Kind: "project_input", Text: "Pinned project input snapshot " + inputHash + "; project engineering summary is supplied in context.", Locator: map[string]any{"kind": "json_pointer", "pointer": ""}}}}, families)
 		metadata["provider_id"] = result.ProviderID
 		metadata["model_id"] = result.ModelID
 		metadata["attempts"] = result.Attempts

@@ -6056,9 +6056,20 @@ export interface components {
             planning_power_w?: number;
             power_basis?: string;
             resource?: components["schemas"]["KickoffInteractiveRackResource"];
+            rack_layout?: components["schemas"]["KickoffRoomLayoutRack"];
+            /**
+             * Format: uuid
+             * @description Planning-only room geometry context; never a surveyed CMDB coordinate frame.
+             */
+            room_layout_id?: string;
             rack_capacity_u?: number;
             compatibility_key?: string;
             cable_candidates?: components["schemas"]["KickoffPlanningCableCandidate"][];
+            /**
+             * @description Optic requirements are an alternative optical assembly's endpoint demand, never additive selected hardware or inferred physical components.
+             * @enum {string}
+             */
+            procurement_kind?: "cable" | "connection_requirement" | "optic_requirement";
             /** @enum {string} */
             quantity_basis?: "catalog_sku" | "connection_requirement";
             connector_a?: string;

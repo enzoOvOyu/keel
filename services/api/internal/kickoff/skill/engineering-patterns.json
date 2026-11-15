@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-14.1",
+  "version": "2026-11-15.1",
   "references": [
     {
       "reference_id": "hgx-h100-h200-b200",
@@ -104,7 +104,7 @@
   "patterns": [
     {
       "pattern_id": "roce-rail-leaf-spine",
-      "version": "2026-11-14.1",
+      "version": "2026-11-15.1",
       "network_plane": "compute",
       "technologies": [
         "roce"
@@ -120,8 +120,8 @@
     },
     {
       "pattern_id": "ethernet-dual-plane",
-      "version": "2026-11-14.1",
-      "network_plane": "converged",
+      "version": "2026-11-15.1",
+      "network_plane": "compute",
       "technologies": [
         "ethernet",
         "roce"
@@ -135,7 +135,7 @@
     },
     {
       "pattern_id": "oob-fanout",
-      "version": "2026-11-14.1",
+      "version": "2026-11-15.1",
       "network_plane": "oob",
       "technologies": [
         "ethernet"
@@ -148,7 +148,7 @@
     },
     {
       "pattern_id": "storage-fanout",
-      "version": "2026-11-14.1",
+      "version": "2026-11-15.1",
       "network_plane": "storage",
       "technologies": [
         "ethernet",
@@ -163,7 +163,7 @@
     },
     {
       "pattern_id": "nvlink-internal",
-      "version": "2026-11-14.1",
+      "version": "2026-11-15.1",
       "network_plane": "nvlink",
       "technologies": [
         "nvlink"
@@ -175,7 +175,7 @@
     },
     {
       "pattern_id": "ib-rail-leaf-spine",
-      "version": "2026-11-14.1",
+      "version": "2026-11-15.1",
       "network_plane": "compute",
       "technologies": [
         "infiniband"

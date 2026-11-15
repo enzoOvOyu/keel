@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.4.2",
+    "version": "1.4.3",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -11916,6 +11916,14 @@
           "resource": {
             "$ref": "#/components/schemas/KickoffInteractiveRackResource"
           },
+          "rack_layout": {
+            "$ref": "#/components/schemas/KickoffRoomLayoutRack"
+          },
+          "room_layout_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Planning-only room geometry context; never a surveyed CMDB coordinate frame."
+          },
           "rack_capacity_u": {
             "type": "number",
             "minimum": 0
@@ -11928,6 +11936,11 @@
             "items": {
               "$ref": "#/components/schemas/KickoffPlanningCableCandidate"
             }
+          },
+          "procurement_kind": {
+            "type": "string",
+            "enum": ["cable", "connection_requirement", "optic_requirement"],
+            "description": "Optic requirements are an alternative optical assembly's endpoint demand, never additive selected hardware or inferred physical components."
           },
           "quantity_basis": {
             "type": "string",

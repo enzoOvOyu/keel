@@ -1306,18 +1306,39 @@ func (e KickoffPlanningRecordKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffPlanningRecordProcurementKind.
+const (
+	KickoffPlanningRecordProcurementKindCable                 KickoffPlanningRecordProcurementKind = "cable"
+	KickoffPlanningRecordProcurementKindConnectionRequirement KickoffPlanningRecordProcurementKind = "connection_requirement"
+	KickoffPlanningRecordProcurementKindOpticRequirement      KickoffPlanningRecordProcurementKind = "optic_requirement"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningRecordProcurementKind enum.
+func (e KickoffPlanningRecordProcurementKind) Valid() bool {
+	switch e {
+	case KickoffPlanningRecordProcurementKindCable:
+		return true
+	case KickoffPlanningRecordProcurementKindConnectionRequirement:
+		return true
+	case KickoffPlanningRecordProcurementKindOpticRequirement:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPlanningRecordQuantityBasis.
 const (
-	CatalogSku            KickoffPlanningRecordQuantityBasis = "catalog_sku"
-	ConnectionRequirement KickoffPlanningRecordQuantityBasis = "connection_requirement"
+	KickoffPlanningRecordQuantityBasisCatalogSku            KickoffPlanningRecordQuantityBasis = "catalog_sku"
+	KickoffPlanningRecordQuantityBasisConnectionRequirement KickoffPlanningRecordQuantityBasis = "connection_requirement"
 )
 
 // Valid indicates whether the value is a known member of the KickoffPlanningRecordQuantityBasis enum.
 func (e KickoffPlanningRecordQuantityBasis) Valid() bool {
 	switch e {
-	case CatalogSku:
+	case KickoffPlanningRecordQuantityBasisCatalogSku:
 		return true
-	case ConnectionRequirement:
+	case KickoffPlanningRecordQuantityBasisConnectionRequirement:
 		return true
 	default:
 		return false
@@ -3686,35 +3707,45 @@ type KickoffPlanningRecord struct {
 	LengthBasis      *string                          `json:"length_basis,omitempty"`
 
 	// LengthM Selected catalog SKU nominal length; not a measured installation length.
-	LengthM          *float32                            `json:"length_m,omitempty"`
-	LengthMaxM       *float32                            `json:"length_max_m,omitempty"`
-	LengthMinM       *float32                            `json:"length_min_m,omitempty"`
-	Medium           *string                             `json:"medium,omitempty"`
-	Message          *string                             `json:"message,omitempty"`
-	ModelLabel       *string                             `json:"model_label,omitempty"`
-	ModelRevisionId  *openapi_types.UUID                 `json:"model_revision_id,omitempty"`
-	MountingFace     *string                             `json:"mounting_face,omitempty"`
-	PlacedQuantity   *int                                `json:"placed_quantity,omitempty"`
-	Plane            *string                             `json:"plane,omitempty"`
-	PlanningPowerW   *float32                            `json:"planning_power_w,omitempty"`
-	PowerBasis       *string                             `json:"power_basis,omitempty"`
-	Purpose          *string                             `json:"purpose,omitempty"`
-	Quantity         *int                                `json:"quantity,omitempty"`
-	QuantityBasis    *KickoffPlanningRecordQuantityBasis `json:"quantity_basis,omitempty"`
-	RackCapacityU    *float32                            `json:"rack_capacity_u,omitempty"`
-	RackKey          *string                             `json:"rack_key,omitempty"`
-	RecordKey        string                              `json:"record_key"`
-	Resource         *KickoffInteractiveRackResource     `json:"resource,omitempty"`
-	Status           string                              `json:"status"`
-	TargetSpeedBps   *int64                              `json:"target_speed_bps,omitempty"`
-	Technology       *string                             `json:"technology,omitempty"`
-	UHeight          *float32                            `json:"u_height,omitempty"`
-	UStart           *float32                            `json:"u_start,omitempty"`
-	UnplacedQuantity *int                                `json:"unplaced_quantity,omitempty"`
+	LengthM         *float32            `json:"length_m,omitempty"`
+	LengthMaxM      *float32            `json:"length_max_m,omitempty"`
+	LengthMinM      *float32            `json:"length_min_m,omitempty"`
+	Medium          *string             `json:"medium,omitempty"`
+	Message         *string             `json:"message,omitempty"`
+	ModelLabel      *string             `json:"model_label,omitempty"`
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	MountingFace    *string             `json:"mounting_face,omitempty"`
+	PlacedQuantity  *int                `json:"placed_quantity,omitempty"`
+	Plane           *string             `json:"plane,omitempty"`
+	PlanningPowerW  *float32            `json:"planning_power_w,omitempty"`
+	PowerBasis      *string             `json:"power_basis,omitempty"`
+
+	// ProcurementKind Optic requirements are an alternative optical assembly's endpoint demand, never additive selected hardware or inferred physical components.
+	ProcurementKind *KickoffPlanningRecordProcurementKind `json:"procurement_kind,omitempty"`
+	Purpose         *string                               `json:"purpose,omitempty"`
+	Quantity        *int                                  `json:"quantity,omitempty"`
+	QuantityBasis   *KickoffPlanningRecordQuantityBasis   `json:"quantity_basis,omitempty"`
+	RackCapacityU   *float32                              `json:"rack_capacity_u,omitempty"`
+	RackKey         *string                               `json:"rack_key,omitempty"`
+	RackLayout      *KickoffRoomLayoutRack                `json:"rack_layout,omitempty"`
+	RecordKey       string                                `json:"record_key"`
+	Resource        *KickoffInteractiveRackResource       `json:"resource,omitempty"`
+
+	// RoomLayoutId Planning-only room geometry context; never a surveyed CMDB coordinate frame.
+	RoomLayoutId     *openapi_types.UUID `json:"room_layout_id,omitempty"`
+	Status           string              `json:"status"`
+	TargetSpeedBps   *int64              `json:"target_speed_bps,omitempty"`
+	Technology       *string             `json:"technology,omitempty"`
+	UHeight          *float32            `json:"u_height,omitempty"`
+	UStart           *float32            `json:"u_start,omitempty"`
+	UnplacedQuantity *int                `json:"unplaced_quantity,omitempty"`
 }
 
 // KickoffPlanningRecordKind defines model for KickoffPlanningRecord.Kind.
 type KickoffPlanningRecordKind string
+
+// KickoffPlanningRecordProcurementKind Optic requirements are an alternative optical assembly's endpoint demand, never additive selected hardware or inferred physical components.
+type KickoffPlanningRecordProcurementKind string
 
 // KickoffPlanningRecordQuantityBasis defines model for KickoffPlanningRecord.QuantityBasis.
 type KickoffPlanningRecordQuantityBasis string

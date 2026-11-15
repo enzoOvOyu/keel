@@ -1,5 +1,20 @@
 # Keel 当前交接
 
+## 交互式开局：生成缺项、空间驱动线缆与真实入库闭环 — 2026-11-15
+
+**当前开发入口以本节及原任务书v1.6.3 §0.10为准。用户已授权恢复§0.7端接整改；本轮代码缺口已修复并完成独立QA的生成→采用→入库→固定Revision Topology消费。目录/冻结契约缺项仍明确保留，不声称现场可施工、万级生产SLO或完整NVL72内部域完成。** 冻结Topology视觉、API1.5.0与CMDB核心模型不变；资料导入Skill机制/已有业务不重写。
+
+- **真实根因与修复**：规划Skill原先发送完整型号端口模板与重复项目输入，触发AI_CONTEXT_LIMIT；现只提供设备组/意图/按能力聚合的准确计数及批准知识片段，完整模板留Go/快照。知识引用由本次固定Pack的服务端Evidence ID动态Schema约束，真实AI调用成功。有限Catalog升级2026-11-15.1，运行快照保存完整规则目录；提示版本interactive-plan-v3，算法planning-2026-11-15.1。
+- **端接**：占用失败不再计作成功；按下联需求产生1:1规划上联，不连接所有闲置端口；独立network_group、角色别名、IB/Ethernet与明确管理模板分别处理。明确PDU资源保留资产/型号/机柜引用，不再只有隐藏插口计数，也不凭空放入正U。
+- **空间→线缆**：与预览共用BuildRoom的精确型号占地、排布/朝向、柜间和通道；显式跨排位置、桥架高度/地板深度、设备U区间及服务余量进入正交规划区间，显式路径/允许介质保留优先级。布局优化与SKU筛选使用相同空间口径；不把中心直线或SKU标称长度当现场线长。候选去重考虑SKU，重算校验算法/Proposal版本。采购区分SKU、待匹配连接及备选光连接端点需求，2×400G不冒充原生800G。
+- **入库核心bug**：通用模板kind=physical曾被写成端口技术，再进入connection.technology触发数据库检查失败。新输出写明确的规划技术；历史同类planned端口通过既有period writer改为unknown，稳定ID/旧历史/证据不变，不改observed、不删约束或添迁移。后续规划可复用这些同能力的通用planned端口，不强迫重复创建或去CMDB手填。真实原批次从2376恢复到3464全部完成。
+- **实际性能根因**：端点CASE JOIN及通用预备计划按租户扫描约33015条端口。现先按稳定CI锁定端口/接口版本集合，再按固定有效/记录时间读取，授权保持；同绑定generic-plan EXPLAIN从31.531ms降到0.885ms。20k合规合成端接展开约111ms，采购计算约1.60s/累计分配343MB；均非生产SLO。
+- **API/页面**：原Kickoff OpenAPI **1.4.3**只加性扩展结果Record的rack_layout、room_layout_id、procurement_kind；真实生成Go/TS/HTTP代码、编译与漂移检查通过。机房空间与采购结果页/四表导出补齐相同字段；尺寸画布仍只读，沿用全局Design System/Component Stack，不改路由或三阶段交互。
+- **真实验收**：独立QA项目`6fe868d2-b290-43df-a160-9870d58ab0ff`；plan `1a059a74-4195-441c-9f15-2e53d321c0cd`；generation `01a1dcd2-eb73-76af-97e2-30caab32dd42`；staging import `4004840a-d467-4e72-a681-8767ed2b8c74`。64 B300＋28交换机＋16机柜，92设备落位，2176端口、1088连接；3464候选全部采用/入库，remaining=0。Revision `020e7477-0062-4ca6-980d-fb67da18fd5c`的Global含108资产，Network含1088连接，server_leaf Matrix含512（排除512上联＋64 OOB为轴口径），Connections分页、单柜几何/落位与物理Trace均真实读取。Live是准备态Revision；正式Release/Receipt另由隔离库集成验证，不伪造现场/发布状态。
+- **检查与证据**：受影响Go包、隔离库共享入库/Release及通用端口回归通过；TS/Vite与定向ESLint通过，保留既有14条OpenAPI warning、TanStack warning和大chunk提示。浏览器1440/1920 pageerror=0；`docs/qa/kickoff-interactive/room-layout/generation-closure-verification.json`及`generated-resources-1440.png`、`generated-procurement-1920.png`为本次证据。测试数据/失败修复过程保留于独立QA项目，未重跑用户资料识别或修改test-b300工程事实。
+- **明确缺项，不新增门禁**：原生800G光连接完整兼容组合、部分更长Cat6标准规格、SN5610管理口模板/maximum功率、B300参考片段与型号口能力说明差异仍是目录/证据缺项。冻结Rack契约§12的正式房间frame/精度、0U、完整配电及内部域仍未交付。已知型号几何/U/明确端接可消费；相对XY/朝向/通道在输入/结果快照、API/导出及reviewed planning来源元数据保留，不伪造正式测绘坐标。详细映射只维护原任务书§0.10，不另建第二套规范。
+- **工作区保护**：用户原有AGENTS/spec、CMDB import_details.go线缆绑定补充、ports/contracts.go与topology_readiness.go等原改动继续保留，不被本轮覆盖或擅自提交。当前环境验收包含这些既存工作区能力；它们不是本轮新实现。
+
 ## 机房平面预览：只读尺寸画布 — 2026-11-15
 
 - 按用户最新范围仅展示尺寸预览：复用现有XYFlow平移、缩放与适配，显示机房/布局范围、型号柜体占地、柜间净距及通道尺寸。画布不提供机柜点击编辑、排朝向翻转或拖动修改；排列设置和单柜例外仍走原表单。

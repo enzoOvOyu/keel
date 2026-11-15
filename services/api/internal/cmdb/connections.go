@@ -95,19 +95,44 @@ func (s *Service) connectionPage(r *http.Request, db database.DBTX) (out contrac
 }
 
 type connectionEndpoint struct {
-	ID, Port, Asset uuid.UUID
-	Technology      string
+	ID, Port, Asset    uuid.UUID
+	Technology         string
+	LegacyPlanningPort *contract.CmdbPortRecord
 }
 
 func (s *Service) resolveConnectionEndpoint(r *http.Request, tx pgx.Tx, id uuid.UUID, valid, known time.Time) (connectionEndpoint, error) {
 	out := connectionEndpoint{ID: id}
+	var legacy []byte
 	if _, e := s.authorize(r, tx, id, "cmdb.assets.update"); e != nil {
 		return out, e
 	}
-	e := tx.QueryRow(r.Context(), `SELECT p.ci_id,p.owner_asset_id,p.port_kind FROM cmdb.termination_point t LEFT JOIN cmdb.network_interface_period i ON i.tenant_id=t.tenant_id AND i.ci_id=t.ci_id AND tstzrange(i.valid_from,i.valid_to,'[)') @> $3::timestamptz AND tstzrange(i.recorded_from,i.recorded_to,'[)') @> $4::timestamptz JOIN cmdb.network_port_period p ON p.tenant_id=t.tenant_id AND p.ci_id=CASE WHEN t.endpoint_kind='port' THEN t.ci_id ELSE i.port_id END AND tstzrange(p.valid_from,p.valid_to,'[)') @> $3::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $4::timestamptz WHERE t.tenant_id=$1 AND t.ci_id=$2`, iam.Current(r).TenantID, id, valid, known).Scan(&out.Port, &out.Asset, &out.Technology)
+	e := tx.QueryRow(r.Context(), `WITH endpoint AS MATERIALIZED (
+ SELECT ci_id,endpoint_kind FROM cmdb.termination_point WHERE tenant_id=$1 AND ci_id=$2
+ ), interface_history AS MATERIALIZED (
+ SELECT port_id,valid_from,valid_to,recorded_from,recorded_to FROM cmdb.network_interface_period WHERE tenant_id=$1 AND ci_id=$2
+ ), backing AS MATERIALIZED (
+ SELECT ci_id AS port_id FROM endpoint WHERE endpoint_kind='port'
+ UNION ALL
+ SELECT i.port_id FROM endpoint e CROSS JOIN interface_history i WHERE e.endpoint_kind='interface'
+ AND tstzrange(i.valid_from,i.valid_to,'[)') @> $3::timestamptz AND tstzrange(i.recorded_from,i.recorded_to,'[)') @> $4::timestamptz
+ ), port_history AS MATERIALIZED (
+ SELECT p.* FROM backing b JOIN cmdb.network_port_period p ON p.tenant_id=$1 AND p.ci_id=b.port_id
+ )
+ SELECT p.ci_id,p.owner_asset_id,p.port_kind,CASE WHEN p.port_kind='physical' AND p.fact_state='planned' THEN to_jsonb(p) END
+ FROM port_history p
+ WHERE tstzrange(p.valid_from,p.valid_to,'[)') @> $3::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $4::timestamptz`, iam.Current(r).TenantID, id, valid, known).Scan(&out.Port, &out.Asset, &out.Technology, &legacy)
 	if e == pgx.ErrNoRows {
 		return out, failure(422, "CONNECTION_PORT_REQUIRED", "Physical connection needs an evidenced backing port at this time")
 	}
+	if e == nil && len(legacy) > 0 {
+		var port contract.CmdbPortRecord
+		if e = json.Unmarshal(legacy, &port); e != nil {
+			return out, e
+		}
+		out.LegacyPlanningPort = &port
+		out.Technology = "unknown"
+	}
+
 	return out, e
 }
 func (s *Service) connectionScope(r *http.Request, tx pgx.Tx, roots []uuid.UUID) error {
@@ -238,6 +263,24 @@ func (s *Service) applyConnection(r *http.Request, tx pgx.Tx, in contract.CmdbCo
 	if b, e = s.resolveConnectionEndpoint(r, tx, b.ID, valid, known); e != nil {
 		return commandResult{}, e
 	}
+	// Older planning output confused generic template kind "physical" with the
+	// port's technology. Correct only that planning value via the existing period
+	// writer, preserving identity, capability, history and evidence. No observed
+	// data or actual hardware mapping is changed.
+	if in.FactState == "planned" {
+		for _, ep := range []*connectionEndpoint{&a, &b} {
+			if ep.LegacyPlanningPort == nil {
+				continue
+			}
+			port := *ep.LegacyPlanningPort
+			port.PortKind = "unknown"
+			if _, e = s.applyEndpoint(r, tx, tenant, ep.Asset, known, ep.Port, "port", port.Name, port.ComponentId, "planned", valid, in.SourceRef, port.IbPortGuid, nil, port); e != nil {
+				return commandResult{}, e
+			}
+			ep.Technology = "unknown"
+		}
+	}
+
 	technology := a.Technology
 	if in.FactState == "planned" && (a.Technology == "unknown" || b.Technology == "unknown") {
 		technology = "unknown"

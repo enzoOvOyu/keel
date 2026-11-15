@@ -21,11 +21,20 @@ import (
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/kickoff/planning"
 	"keel/services/api/internal/kickoff/ports"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
 const planningRunJSON = `jsonb_build_object('generation_id',g.generation_id,'plan_id',g.plan_id,'input_version',g.input_version,'proposal_revision',g.proposal_revision,'state',CASE WHEN w.status IN ('failed','cancelled') THEN w.status ELSE g.state END,'stage',g.stage,'error',g.error,'solutions',g.solutions,'metrics',g.metrics,'created_at',g.created_at,'staged_solution',g.staged_solution,'staged_count',g.staged_count,'record_count',g.record_count,'staging_state',CASE WHEN sw.status='failed' THEN 'failed' ELSE g.staging_state END,'stage_error',g.stage_error,'matched_groups',coalesce(g.matched_input->'device_groups','[]'::jsonb),'proposal',g.proposal,'staging_import_id',g.staging_import_id)`
 const planningRunFrom = ` FROM kickoff.planning_run g JOIN kickoff.job w ON w.job_id=g.worker_job_id LEFT JOIN kickoff.job sw ON sw.job_id=g.stage_job_id `
+
+func planningFailureMessage(err error) string {
+	var failure *iam.Failure
+	if errors.As(err, &failure) && failure.Message != "" && failure.Message != failure.Code {
+		return failure.Code + ": " + failure.Message
+	}
+	return err.Error()
+}
 
 func planningError(code, message string) error {
 	return &iam.Failure{Status: 422, Code: code, Message: message}
@@ -254,7 +263,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	defer func() {
 		if runErr != nil {
-			_, _ = s.IAM.Pool.Exec(context.WithoutCancel(ctx), `UPDATE kickoff.planning_run SET state='failed',error=$2 WHERE generation_id=$1 AND state<>'succeeded'`, payload.GenerationID, runErr.Error())
+			_, _ = s.IAM.Pool.Exec(context.WithoutCancel(ctx), `UPDATE kickoff.planning_run SET state='failed',error=$2 WHERE generation_id=$1 AND state<>'succeeded'`, payload.GenerationID, planningFailureMessage(runErr))
 		}
 	}()
 	stage := func(name string) error {
@@ -370,7 +379,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	}
 	var cables []cm.CmdbModelRevision
 	for _, m := range planningCatalog {
-		if planning.Ext(m)["product_kind"] == "cable" {
+		if planning.Ext(m)["product_kind"] == "cable" || planning.Ext(m)["product_kind"] == "optic" {
 			cables = append(cables, m)
 		} else {
 			models[m.ModelRevisionId] = m
@@ -384,13 +393,15 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	var result planning.Result
 	var priorID *uuid.UUID
 	var priorInputRaw, priorSolutionsRaw []byte
-	e = s.IAM.Pool.QueryRow(ctx, `SELECT generation_id,matched_input,solutions FROM kickoff.planning_run WHERE plan_id=$1 AND state='succeeded' AND generation_id<>$2 ORDER BY created_at DESC LIMIT 1`, payload.ImportID, payload.GenerationID).Scan(&priorID, &priorInputRaw, &priorSolutionsRaw)
+	var priorAlgorithm string
+	var priorProposalRev int
+	e = s.IAM.Pool.QueryRow(ctx, `SELECT generation_id,matched_input,solutions,coalesce(solutions->0->>'algorithm_version',''),proposal_revision FROM kickoff.planning_run WHERE plan_id=$1 AND state='succeeded' AND generation_id<>$2 ORDER BY created_at DESC LIMIT 1`, payload.ImportID, payload.GenerationID).Scan(&priorID, &priorInputRaw, &priorSolutionsRaw, &priorAlgorithm, &priorProposalRev)
 	if e != nil && e != pgx.ErrNoRows {
 		return e
 	}
 	var priorInput c.KickoffInteractiveInput
 	_ = json.Unmarshal(priorInputRaw, &priorInput)
-	if priorID != nil && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
+	if priorID != nil && priorAlgorithm == planning.Version && priorProposalRev == proposalRev && planning.SamePlacementInputs(priorInput, input) && deref(req.Recalculate) != "all" {
 		priorSolutions := []c.KickoffPlanningSolution{}
 		_ = json.Unmarshal(priorSolutionsRaw, &priorSolutions)
 		priorRecords := map[string][]c.KickoffPlanningRecord{}
@@ -433,7 +444,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if e = fence(ctx, tx, j); e != nil {
 		return e
 	}
-	snapshot := map[string]any{"generation_id": payload.GenerationID, "input_version": req.ExpectedInputVersion, "proposal_revision": proposalRev, "input": input, "proposal": proposal, "algorithm_version": planning.Version, "models": models, "cable_model_revisions": cables, "solutions": result.Solutions, "records": result.Records, "metrics": result.Metrics}
+	snapshot := map[string]any{"generation_id": payload.GenerationID, "input_version": req.ExpectedInputVersion, "proposal_revision": proposalRev, "input": input, "proposal": proposal, "algorithm_version": planning.Version, "engineering_catalog": skill.EngineeringCatalog(), "models": models, "cable_model_revisions": cables, "solutions": result.Solutions, "records": result.Records, "metrics": result.Metrics}
 	source, e := s.planningSnapshot(r, tx, j.ProjectID, payload.ImportID, snapshot)
 	if e != nil {
 		return e
@@ -659,10 +670,10 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		_, _ = f.NewSheet(name)
 	}
 	headers := [][]any{
-		{"Rack", "Rack CI", "Model Revision", "Site", "Room", "Row", "Row order", "Available U", "Occupied U", "Reserved U", "Available power W", "Feeds (capacity/existing/reserved W)", "PDUs", "Path entry"},
+		{"Rack", "Rack CI", "Model Revision", "Site", "Room", "Row", "Row order", "Available U", "Occupied U", "Reserved U", "Available power W", "Feeds (capacity/existing/reserved W)", "PDUs", "Path entry", "Planning X m", "Planning Y m", "Width m", "Depth m", "Facing", "Room layout ID"},
 		{"Planning key", "Group", "Asset type", "Role", "Model description", "Model Revision", "Rack", "U start", "U height", "Mounting face", "Status"},
 		{"Planning key", "Endpoint A device/port", "Endpoint B device/port", "Network plane", "Technology", "Length min m", "Length max m", "Length basis", "Cable Model Revision", "Procurement length m", "Status"},
-		{"Cable SKU", "Model Revision", "Quantity", "Standard length m", "Status"},
+		{"Cable SKU / requirement", "Model Revision", "Quantity", "Standard length m", "Status", "Procurement kind", "Quantity basis", "Connector A", "Connector B", "Target speed bps", "Details"},
 	}
 	writers := []*excelize.StreamWriter{}
 	counts := []int{3, 3, 3, 3}
@@ -688,7 +699,33 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		}
 		return strings.Join(parts, "; ")
 	}
-	for _, resource := range input.Resources {
+	resourceRecords := []c.KickoffPlanningRecord{}
+	resourceRows, err := s.IAM.Pool.Query(r.Context(), `SELECT record FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND kind='resource' ORDER BY record_key`, id, solution)
+	if err != nil {
+		return err
+	}
+	for resourceRows.Next() {
+		var raw []byte
+		var record c.KickoffPlanningRecord
+		if err = resourceRows.Scan(&raw); err != nil {
+			resourceRows.Close()
+			return err
+		}
+		if err = json.Unmarshal(raw, &record); err != nil {
+			resourceRows.Close()
+			return err
+		}
+		if record.Resource != nil {
+			resourceRecords = append(resourceRecords, record)
+		}
+	}
+	err = resourceRows.Err()
+	resourceRows.Close()
+	if err != nil {
+		return err
+	}
+	for _, record := range resourceRecords {
+		resource := *record.Resource
 		free := []string{}
 		for _, v := range resource.AvailableU {
 			free = append(free, fmt.Sprintf("%g-%g", v.Start, v.Start+v.Height-1))
@@ -701,7 +738,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		for _, v := range deref(resource.Pdus) {
 			pdus = append(pdus, v.ResourceKey+" -> "+v.FeedKey+" (model "+excelUUID(v.ModelRevisionId)+")")
 		}
-		if e = put(0, []any{resource.ResourceKey, excelUUID(resource.RackCiId), excelUUID(resource.ModelRevisionId), deref(resource.Site), deref(resource.Room), deref(resource.Row), excelOptional(resource.RowOrder), strings.Join(free, "; "), intervalText(deref(resource.OccupiedU)), intervalText(deref(resource.ReservedU)), excelOptional(resource.AvailablePowerW), strings.Join(feeds, "; "), strings.Join(pdus, "; "), deref(resource.PathNode)}); e != nil {
+		if e = put(0, []any{resource.ResourceKey, excelUUID(resource.RackCiId), excelUUID(resource.ModelRevisionId), deref(resource.Site), deref(resource.Room), deref(resource.Row), excelOptional(resource.RowOrder), strings.Join(free, "; "), intervalText(deref(resource.OccupiedU)), intervalText(deref(resource.ReservedU)), excelOptional(resource.AvailablePowerW), strings.Join(feeds, "; "), strings.Join(pdus, "; "), deref(resource.PathNode), excelOptional(deref(record.RackLayout).XM), excelOptional(deref(record.RackLayout).YM), excelOptional(deref(record.RackLayout).WidthM), excelOptional(deref(record.RackLayout).DepthM), deref(record.RackLayout).Facing, excelUUID(record.RoomLayoutId)}); e != nil {
 			return e
 		}
 	}
@@ -753,7 +790,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 				return e
 			}
 		case "bom":
-			if e = put(3, []any{v.Label, excelUUID(v.ModelRevisionId), excelOptional(v.Quantity), excelOptional(v.LengthM), v.Status}); e != nil {
+			if e = put(3, []any{v.Label, excelUUID(v.ModelRevisionId), excelOptional(v.Quantity), excelOptional(v.LengthM), v.Status, deref(v.ProcurementKind), deref(v.QuantityBasis), deref(v.ConnectorA), deref(v.ConnectorB), excelOptional(v.TargetSpeedBps), deref(v.Message)}); e != nil {
 				return e
 			}
 		}
