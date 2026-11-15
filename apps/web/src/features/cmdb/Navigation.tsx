@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   List,
   Library,
-  GitBranch,
 } from "lucide-react";
 import {
   SidebarMenuItem,
@@ -34,7 +33,6 @@ export const cmdbPages = [
   ["overview", "/cmdb/overview", LayoutDashboard],
   ["assets", "/cmdb/assets", List],
   ["models", "/cmdb/models", Library],
-  ["relationships", "/cmdb/relationships", GitBranch],
 ] as const;
 export function CMDBNavigation() {
   const { t } = useTranslation();

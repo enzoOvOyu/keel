@@ -257,7 +257,7 @@ export function ReviewRows({
             <Link
               to={
                 row.original.content.entity_type === "physical_connection"
-                  ? "/cmdb/relationships?view=connections"
+                  ? `/topology/cabling?connection=${row.original.result_ci_id}`
                   : `/cmdb/assets/${row.original.result_ci_id}`
               }
             >
@@ -1066,7 +1066,7 @@ export function CandidateReview({
           <Link
             to={
               candidate.content.entity_type === "physical_connection"
-                ? "/cmdb/relationships?view=connections"
+                ? `/topology/cabling?connection=${candidate.result_ci_id}`
                 : `/cmdb/assets/${candidate.result_ci_id}`
             }
           >

@@ -40,11 +40,6 @@ const KickoffEntry = lazy(() =>
 const CMDBOverview = lazy(() =>
   import("./features/cmdb/Overview").then((m) => ({ default: m.CMDBOverview })),
 );
-const Relationships = lazy(() =>
-  import("./features/cmdb/Relationships").then((m) => ({
-    default: m.Relationships,
-  })),
-);
 const ModelCatalog = lazy(() =>
   import("./features/cmdb/Catalog").then((m) => ({ default: m.ModelCatalog })),
 );
@@ -136,10 +131,6 @@ export function App() {
           <Route
             path="/projects/:workspaceProjectId/cmdb/overview"
             element={<CMDBOverview />}
-          />
-          <Route
-            path="/projects/:workspaceProjectId/cmdb/relationships"
-            element={<Relationships />}
           />
           <Route
             path="/projects/:workspaceProjectId/cmdb/models"

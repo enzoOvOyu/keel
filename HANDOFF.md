@@ -1,6 +1,17 @@
 # Keel 当前交接
 
 
+## CMDB 前端优化最终收口 — 2026-11-15
+
+**本轮前端优化已完成。后续以此汇总及下方各能力的实际交付记录为准，不从旧页面规划重新实施。**
+
+- 项目CMDB主导航收敛为“资产总览 / 资产清单 / 型号目录”，资产360沿资产清单/稳定CI链接进入。按用户本次明确指令移除`/projects/:projectId/cmdb/relationships`页面路由、懒加载及展开/折叠Sidebar入口；原UX §7的独立页面不再作为当前产品入口。关系、硬件、端接、落位领域能力和后端API保持，资产360相关交互保留，未删除底层共享组件。
+- 清理两个Kickoff已入库连接跳转：改走既有`/topology/cabling?connection=<稳定Connection CI ID>`，继续由共享导航补项目路径，避免指向已移除页面；Topology冻结实现及契约不改。
+- 已交付基线：型号库类型化筛选/录入/详情与精确Revision（`ec008ae`/`c4617b9`）、Kickoff型号辅助适配（`2823d87`）、资产360分阶段富化展示（`c284ef4`）、资产清单按类型展示/筛选/预览/批量交互（`c79a32b`）、动态项目总览与只读授权聚合（`76a91c5`）。总览CMDB OpenAPI1.3.0为加法扩展，旧操作/Schema保持；型号库原1.2.0操作语义及Topology1.5.0冻结基线不变。
+- 共同约束：CMDB为工程事实唯一来源；型号Expected、项目Planning与Observed/Verified实际组件分开；按项目路由授权、稳定ID跳转、精确绑定Revision、不猜数据。遵循全局Design System、Component Stack及CMDB适用UX；后端领域能力、模型和既有业务功能不因入口精简而裁剪。
+- 本次验证：TypeScript、定向ESLint与真实浏览器1440×900导航检查通过；三项主入口及真实总览正常，无旧入口、无pageerror。截图/结果`docs/qa/cmdb-frontend-closure/`。各页面既有1440/1920中英文、真实API/交互证据分别在`docs/qa/cmdb-catalog/`、`docs/qa/cmdb-asset360/`、`docs/qa/cmdb-assets-list/`、`docs/qa/cmdb-overview/`，以实际目录/记录为准。本次无API/数据模型/迁移变更，无生成客户端重跑、Skill识别或工程数据写入；未宣称未来生产者/SLO完成。
+
+
 ## 项目资产总览动态展示闭环 — 2026-11-15
 
 - 按CMDB UX §3及全局Design System/Component Stack重做Overview：项目规模与事实条、ECharts类型构成/主力型号、适用范围登记比例、最多8条近期资产、稳定ID下钻。设备与设施/全部资产可切分母，随项目真实资产组成变化；不把列表页长度当总数，不展示伪造趋势/健康/验收分数。型号按稳定Model ID合并配置；物理GPU仅数observed/verified实际组件，型号Expected不代替实际。规划缺SN保持中性，Cable/Rack容器不计入设备落位缺口。
