@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.8.0
+  version: 1.9.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -4083,6 +4083,19 @@ paths:
         schema:
           type: string
       - name: group
+        description: Generated device group for ordinary records; for connection members, the exact group_key returned by kind=connection_group, bound to this generation and solution.
+        in: query
+        schema:
+          type: string
+      - name: rack
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: plane
         in: query
         schema:
           type: string
@@ -8552,6 +8565,10 @@ components:
       properties:
         solution_key:
           type: string
+        confirm_commit:
+          type: boolean
+          default: false
+          description: Explicit approval of this complete interactive engineering solution after review. Persists preparation, approval and CMDB commit in existing background workers; no row selection. Requires CMDB write permission. Omitted retains legacy staging-only behavior.
         expected_input_version:
           type: integer
           minimum: 0
@@ -8574,6 +8591,7 @@ components:
           - device
           - placement
           - connection
+          - connection_group
           - bom
           - issue
         label:
@@ -8593,6 +8611,12 @@ components:
         model_revision_id:
           type: string
           format: uuid
+        endpoint_a_group:
+          type: string
+          description: Exact generated device group for a connection_group read projection; never a physical endpoint.
+        endpoint_b_group:
+          type: string
+          description: Exact generated device group for a connection_group read projection; never a physical endpoint.
         endpoint_a:
           type: string
         endpoint_b:

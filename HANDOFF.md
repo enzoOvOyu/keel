@@ -1,5 +1,15 @@
 # Keel 当前交接
 
+## 交互式开局集中核查与确认入库最终前台 — 2026-11-15
+
+- 按用户最新确认重做集中核查：机房与落位合并只读XYFlow画布，选柜后按需读取本柜U位/设备/电力；设备需求改设备汇总；端接按真实设备组/网络分组→准确成员分页/搜索；线缆采购改线缆规划，线缆与模块独立字段。方案展示SKU/长度取舍，常驻摘要移除，缺项说明原因和动作；未知功耗/几何不伪造，both不推导full_depth。
+- 前台只有导出核对后“确认方案并入库”，不再套用识别模式候选/采用UI。通过原select的confirm_commit显式批准整份方案，原后台准备→冻结→Commit持久化连续执行；离页不终止。只读分组投影不进入候选或CMDB；源资料工作流保持。旧局部选择在尚未写入时取消后按整份方案准备；失败重试沿原权限/快照/幂等能力，不增门禁。
+- **任务记录最终为本页内面板**：步骤卡片最右侧按钮，URL panel=tasks；记录规划生成、方案入库与场景准备，默认展开最新生成，其他按需展开，无识别任务混入。旧/kickoff/tasks、/interactive/tasks在交互模式只重定向本页面板，不恢复独立任务页面。source_import模式原资料任务页保持可用。
+- **交互式场景前台独立**：/projects/:projectId/kickoff/interactive/scenarios及/topology，不与资料开局共用入口链接。三个消费区保持实际开放状态，Fabric/Provision没有因复制前台而变成已实现。复用原补录业务组件和项目API，传独立导航；返回集中核查/同页任务时保留plan/generation，旧共享场景书签按模式转其独立入口。
+- Kickoff OpenAPI1.9.0：原select新增可选confirm_commit，records新增rack/q/plane精确过滤和connection_group只读汇总/成员group引用；实际生成Go/TS。无CMDB/Topology冻结契约、数据库、Skill或求解算法修改。主要文件PlanningReview/PlanningPlacementCanvas/PlanningHistory/InteractiveScenarios、Interactive/Layout及原准备页导航参数；后端planning_confirmation/planning_record_groups及原编排扩展。
+- 真实QA项目1670941a-ce6e-49f2-81a6-5aa4a77fe177，Plan041ce036-c550-4286-8b17-1847847eecdc，Generation01a1dfeb-d99e-7127-b77b-5f3649963846。浏览器导出并确认后离开核查，后台700/700确认与入库，Import完成；分组计数/成员、选柜/恢复、服务端搜索、完成态、中英、同页任务和独立场景路由实际验收。source_import项目test-b300资料任务页只读回归通过。截图/记录docs/qa/kickoff-review/。
+- Go包测试/服务构建、TS/Vite通过；定向ESLint0error/原TanStack兼容warning1，定向OpenAPI lint通过/既有warning14。未重跑AI或全库一致性/生产SLO。原用户未提交修改保持，正式项目无业务写入；本次QA项目保留。
+
 ## 交互式规划生成 → 确认 → CMDB 入库后端收口 — 2026-11-15
 
 - 当前用户范围仅后端；前端留待后续统一优化。依据原交互式任务书§0.3–§0.6/§7–§9、现有CMDB写入契约及冻结Topology消费§12–§17整改，未改CMDB/Topology核心模型、HTTP契约、数据库或前端。模板、映射、求解过程仍留Kickoff。

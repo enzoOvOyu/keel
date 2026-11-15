@@ -37,6 +37,7 @@ export function TopologyGapTask({
   updated,
   revisionId,
   completed,
+  sourceReviewPath,
 }: {
   items: S["KickoffRuleResult"][];
   assets: S["CmdbAsset"][];
@@ -44,6 +45,7 @@ export function TopologyGapTask({
   updated: () => void;
   revisionId: string;
   completed: () => void;
+  sourceReviewPath?: string;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
@@ -421,7 +423,12 @@ export function TopologyGapTask({
               {context?.source_candidates.map((src) => (
                 <span key={src.candidate_id} className="flex gap-1">
                   <Button variant="link" size="sm" asChild>
-                    <Link to={`/kickoff/results/${src.import_id}?view=records`}>
+                    <Link
+                      to={
+                        sourceReviewPath ||
+                        `/kickoff/results/${src.import_id}?view=records`
+                      }
+                    >
                       {w("查看来源记录", "Source record")}
                     </Link>
                   </Button>
@@ -495,12 +502,20 @@ export function TopologyGapTask({
               <p className="text-sm leading-6">{item.message}</p>
               <Button variant="outline" asChild>
                 <Link
-                  to={`/kickoff/results?task=${item.entity_ref}&view=records&status=accepted`}
+                  to={
+                    sourceReviewPath ||
+                    `/kickoff/results?task=${item.entity_ref}&view=records&status=accepted`
+                  }
                 >
-                  {w(
-                    "打开原任务继续采用与入库",
-                    "Continue adoption and commit in the source task",
-                  )}
+                  {sourceReviewPath
+                    ? w(
+                        "返回集中核查查看入库结果",
+                        "Review the engineering commit",
+                      )
+                    : w(
+                        "打开原任务继续采用与入库",
+                        "Continue adoption and commit in the source task",
+                      )}
                 </Link>
               </Button>
             </div>

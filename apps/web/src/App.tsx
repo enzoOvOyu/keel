@@ -34,6 +34,21 @@ const InteractiveKickoff = lazy(() =>
     default: m.InteractiveKickoff,
   })),
 );
+const PlanningTaskHistory = lazy(() =>
+  import("./features/kickoff/PlanningHistory").then((m) => ({
+    default: m.PlanningTaskHistory,
+  })),
+);
+const InteractiveScenarios = lazy(() =>
+  import("./features/kickoff/InteractiveScenarios").then((m) => ({
+    default: m.InteractiveScenarios,
+  })),
+);
+const InteractiveTopologyPreparation = lazy(() =>
+  import("./features/kickoff/InteractiveScenarios").then((m) => ({
+    default: m.InteractiveTopologyPreparation,
+  })),
+);
 const KickoffEntry = lazy(() =>
   import("./features/kickoff/Entry").then((m) => ({ default: m.KickoffEntry })),
 );
@@ -178,6 +193,18 @@ export function App() {
           <Route
             path="/projects/:workspaceProjectId/kickoff"
             element={<KickoffEntry />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/interactive/tasks"
+            element={<PlanningTaskHistory />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/interactive/scenarios"
+            element={<InteractiveScenarios />}
+          />
+          <Route
+            path="/projects/:workspaceProjectId/kickoff/interactive/scenarios/topology"
+            element={<InteractiveTopologyPreparation />}
           />
           <Route
             path="/projects/:workspaceProjectId/kickoff/interactive"

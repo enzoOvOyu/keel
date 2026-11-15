@@ -5981,6 +5981,11 @@ export interface components {
         };
         KickoffPlanningSelect: {
             solution_key: string;
+            /**
+             * @description Explicit approval of this complete interactive engineering solution after review. Persists preparation, approval and CMDB commit in existing background workers; no row selection. Requires CMDB write permission. Omitted retains legacy staging-only behavior.
+             * @default false
+             */
+            confirm_commit: boolean;
             expected_input_version: number;
         };
         KickoffPlanningMetric: {
@@ -6149,7 +6154,7 @@ export interface components {
         KickoffPlanningRecord: {
             record_key: string;
             /** @enum {string} */
-            kind: "resource" | "demand" | "port" | "interface" | "device" | "placement" | "connection" | "bom" | "issue";
+            kind: "resource" | "demand" | "port" | "interface" | "device" | "placement" | "connection" | "connection_group" | "bom" | "issue";
             label: string;
             group_key?: string;
             rack_key?: string;
@@ -6158,6 +6163,10 @@ export interface components {
             mounting_face?: string;
             /** Format: uuid */
             model_revision_id?: string;
+            /** @description Exact generated device group for a connection_group read projection; never a physical endpoint. */
+            endpoint_a_group?: string;
+            /** @description Exact generated device group for a connection_group read projection; never a physical endpoint. */
+            endpoint_b_group?: string;
             endpoint_a?: string;
             endpoint_b?: string;
             plane?: string;
@@ -12661,7 +12670,11 @@ export interface operations {
                 limit?: number;
                 solution?: string;
                 kind?: string;
+                /** @description Generated device group for ordinary records; for connection members, the exact group_key returned by kind=connection_group, bound to this generation and solution. */
                 group?: string;
+                rack?: string;
+                q?: string;
+                plane?: string;
             };
             header: {
                 "X-Project-ID": string;

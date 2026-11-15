@@ -1,8 +1,7 @@
 import { useKickoffMode } from "./mode";
-import { PlanningHistory } from "./Interactive";
 import { RecognitionHistory } from "./RecognitionHistory";
 import { PreparationTaskHistory } from "./PreparationTasks";
-import { useSearchParams, Link } from "@/routing";
+import { useSearchParams, Link, Navigate } from "@/routing";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "@keel/api-client/index";
@@ -32,12 +31,9 @@ export function KickoffTaskHistory() {
   const scope = useEngineering();
   const projectMode = useKickoffMode();
   const [params, setParams] = useSearchParams();
-  const type = [
-    "adoption",
-    "preparation",
-    "model_matching",
-    "planning",
-  ].includes(params.get("type") || "")
+  const type = ["adoption", "preparation", "model_matching"].includes(
+    params.get("type") || "",
+  )
     ? params.get("type")!
     : projectMode.query.data?.mode === "interactive_engineering"
       ? "planning"
@@ -126,6 +122,14 @@ export function KickoffTaskHistory() {
   const relevantChunks = records.filter((c) =>
     type === "adoption" ? c.stage === "commit" : c.stage !== "commit",
   );
+  if (projectMode.query.data?.mode === "interactive_engineering") {
+    const next = new URLSearchParams();
+    next.set("panel", "tasks");
+    if (params.get("plan")) next.set("plan", params.get("plan")!);
+    if (params.get("type") === "preparation")
+      next.set("task_kind", "preparation");
+    return <Navigate to={`/kickoff/interactive?${next}`} replace />;
+  }
   return (
     <KickoffLayout
       title={w("任务记录", "Task history")}
@@ -136,11 +140,6 @@ export function KickoffTaskHistory() {
     >
       <Tabs value={type} onValueChange={(value) => change("type", value)}>
         <TabsList className="h-auto max-w-full flex-wrap justify-start">
-          {projectMode.query.data?.mode === "interactive_engineering" && (
-            <TabsTrigger value="planning">
-              {w("工程规划", "Engineering planning")}
-            </TabsTrigger>
-          )}
           <TabsTrigger value="recognition">
             {w("资料识别", "Source recognition")}
           </TabsTrigger>
@@ -155,9 +154,7 @@ export function KickoffTaskHistory() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value={type} className="mt-4">
-          {type === "planning" ? (
-            <PlanningHistory />
-          ) : type === "preparation" ? (
+          {type === "preparation" ? (
             <PreparationTaskHistory />
           ) : (
             <section className="overflow-hidden rounded-xl border bg-card">

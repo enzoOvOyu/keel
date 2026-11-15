@@ -1338,15 +1338,16 @@ func (e KickoffPlanningPolicyPowerBasis) Valid() bool {
 
 // Defines values for KickoffPlanningRecordKind.
 const (
-	KickoffPlanningRecordKindBom        KickoffPlanningRecordKind = "bom"
-	KickoffPlanningRecordKindConnection KickoffPlanningRecordKind = "connection"
-	KickoffPlanningRecordKindDemand     KickoffPlanningRecordKind = "demand"
-	KickoffPlanningRecordKindDevice     KickoffPlanningRecordKind = "device"
-	KickoffPlanningRecordKindInterface  KickoffPlanningRecordKind = "interface"
-	KickoffPlanningRecordKindIssue      KickoffPlanningRecordKind = "issue"
-	KickoffPlanningRecordKindPlacement  KickoffPlanningRecordKind = "placement"
-	KickoffPlanningRecordKindPort       KickoffPlanningRecordKind = "port"
-	KickoffPlanningRecordKindResource   KickoffPlanningRecordKind = "resource"
+	KickoffPlanningRecordKindBom             KickoffPlanningRecordKind = "bom"
+	KickoffPlanningRecordKindConnection      KickoffPlanningRecordKind = "connection"
+	KickoffPlanningRecordKindConnectionGroup KickoffPlanningRecordKind = "connection_group"
+	KickoffPlanningRecordKindDemand          KickoffPlanningRecordKind = "demand"
+	KickoffPlanningRecordKindDevice          KickoffPlanningRecordKind = "device"
+	KickoffPlanningRecordKindInterface       KickoffPlanningRecordKind = "interface"
+	KickoffPlanningRecordKindIssue           KickoffPlanningRecordKind = "issue"
+	KickoffPlanningRecordKindPlacement       KickoffPlanningRecordKind = "placement"
+	KickoffPlanningRecordKindPort            KickoffPlanningRecordKind = "port"
+	KickoffPlanningRecordKindResource        KickoffPlanningRecordKind = "resource"
 )
 
 // Valid indicates whether the value is a known member of the KickoffPlanningRecordKind enum.
@@ -1355,6 +1356,8 @@ func (e KickoffPlanningRecordKind) Valid() bool {
 	case KickoffPlanningRecordKindBom:
 		return true
 	case KickoffPlanningRecordKindConnection:
+		return true
+	case KickoffPlanningRecordKindConnectionGroup:
 		return true
 	case KickoffPlanningRecordKindDemand:
 		return true
@@ -3828,12 +3831,18 @@ type KickoffPlanningRecord struct {
 	ConnectorB       *string                          `json:"connector_b,omitempty"`
 	DeviceRole       *string                          `json:"device_role,omitempty"`
 	EndpointA        *string                          `json:"endpoint_a,omitempty"`
-	EndpointB        *string                          `json:"endpoint_b,omitempty"`
-	GroupKey         *string                          `json:"group_key,omitempty"`
-	Item             *KickoffInteractiveItem          `json:"item,omitempty"`
-	Kind             KickoffPlanningRecordKind        `json:"kind"`
-	Label            string                           `json:"label"`
-	LengthBasis      *string                          `json:"length_basis,omitempty"`
+
+	// EndpointAGroup Exact generated device group for a connection_group read projection; never a physical endpoint.
+	EndpointAGroup *string `json:"endpoint_a_group,omitempty"`
+	EndpointB      *string `json:"endpoint_b,omitempty"`
+
+	// EndpointBGroup Exact generated device group for a connection_group read projection; never a physical endpoint.
+	EndpointBGroup *string                   `json:"endpoint_b_group,omitempty"`
+	GroupKey       *string                   `json:"group_key,omitempty"`
+	Item           *KickoffInteractiveItem   `json:"item,omitempty"`
+	Kind           KickoffPlanningRecordKind `json:"kind"`
+	Label          string                    `json:"label"`
+	LengthBasis    *string                   `json:"length_basis,omitempty"`
 
 	// LengthM Selected catalog SKU nominal length; not a measured installation length.
 	LengthM         *float32            `json:"length_m,omitempty"`
@@ -3925,6 +3934,8 @@ type KickoffPlanningRunList struct {
 
 // KickoffPlanningSelect defines model for KickoffPlanningSelect.
 type KickoffPlanningSelect struct {
+	// ConfirmCommit Explicit approval of this complete interactive engineering solution after review. Persists preparation, approval and CMDB commit in existing background workers; no row selection. Requires CMDB write permission. Omitted retains legacy staging-only behavior.
+	ConfirmCommit        *bool  `json:"confirm_commit,omitempty"`
 	ExpectedInputVersion int    `json:"expected_input_version"`
 	SolutionKey          string `json:"solution_key"`
 }
@@ -5031,11 +5042,16 @@ type KickoffExportPlanningParams struct {
 
 // KickoffPlanningRecordsParams defines parameters for KickoffPlanningRecords.
 type KickoffPlanningRecordsParams struct {
-	Cursor     *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit      *int               `form:"limit,omitempty" json:"limit,omitempty"`
-	Solution   *string            `form:"solution,omitempty" json:"solution,omitempty"`
-	Kind       *string            `form:"kind,omitempty" json:"kind,omitempty"`
+	Cursor   *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Solution *string `form:"solution,omitempty" json:"solution,omitempty"`
+	Kind     *string `form:"kind,omitempty" json:"kind,omitempty"`
+
+	// Group Generated device group for ordinary records; for connection members, the exact group_key returned by kind=connection_group, bound to this generation and solution.
 	Group      *string            `form:"group,omitempty" json:"group,omitempty"`
+	Rack       *string            `form:"rack,omitempty" json:"rack,omitempty"`
+	Q          *string            `form:"q,omitempty" json:"q,omitempty"`
+	Plane      *string            `form:"plane,omitempty" json:"plane,omitempty"`
 	XProjectID openapi_types.UUID `json:"X-Project-ID"`
 }
 
@@ -11782,6 +11798,42 @@ func NewKickoffPlanningRecordsRequest(server string, planId openapi_types.UUID, 
 		if params.Group != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group", *params.Group, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Rack != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "rack", *params.Rack, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Plane != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "plane", *params.Plane, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

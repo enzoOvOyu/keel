@@ -35,7 +35,9 @@ export function usePreparationTasks() {
     refetchInterval: 3000,
   });
 }
-export function PreparationTaskHistory() {
+export function PreparationTaskHistory({
+  topologyPath = "/kickoff/scenarios/topology",
+}: { topologyPath?: string } = {}) {
   const tasks = usePreparationTasks();
   const { w, label, date } = useTaskLabels();
   return (
@@ -127,7 +129,7 @@ export function PreparationTaskHistory() {
       <div className="border-t px-5 py-3 text-xs">
         <Link
           className="text-muted-foreground hover:text-primary"
-          to="/kickoff/scenarios/topology"
+          to={topologyPath}
         >
           {w("返回拓扑准备", "Back to topology preparation")} →
         </Link>

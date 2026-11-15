@@ -27,7 +27,9 @@ const views = [
   ["link_tracing", "链路追踪", "Link tracing"],
   ["rack_detail", "机柜详情", "Rack detail"],
 ] as const;
-export function TopologyPreparation() {
+export function TopologyPreparation({
+  navigation,
+}: { navigation?: { scenarios: string; review: string; tasks: string } } = {}) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
@@ -257,6 +259,7 @@ export function TopologyPreparation() {
     >
       {task && (
         <TopologyGapTask
+          sourceReviewPath={navigation?.review}
           revisionId={readiness.data!.cmdb_revision_id}
           items={task}
           assets={assets.data?.pages.flatMap((p) => p.items) || []}
@@ -277,7 +280,7 @@ export function TopologyPreparation() {
         >
           <Link
             className="text-muted-foreground hover:text-foreground"
-            to="/kickoff/scenarios"
+            to={navigation?.scenarios || "/kickoff/scenarios"}
           >
             {w("场景准备", "Scenarios")}
           </Link>
@@ -285,8 +288,10 @@ export function TopologyPreparation() {
           <span>Topology</span>
         </nav>
         <Button variant="outline" size="sm" asChild>
-          <Link to="/kickoff/results">
-            {w("识别工作区", "Recognition workspace")}
+          <Link to={navigation?.review || "/kickoff/results"}>
+            {navigation
+              ? w("集中核查", "Engineering review")
+              : w("识别工作区", "Recognition workspace")}
             <ArrowRight className="size-4" />
           </Link>
         </Button>
@@ -317,15 +322,22 @@ export function TopologyPreparation() {
               {scenario.data?.input_summary?.pending_devices || 0}{" "}
               {w("台设备", "devices")} ·{" "}
               {scenario.data?.input_summary?.pending_connections || 0}{" "}
-              {w(
-                "条端接候选尚未入库；在识别工作区继续确认、采用或入库，不作为当前版本的已确认事实。",
-                "connection candidates remain uncommitted. Continue confirmation, adoption or commit in the recognition workspace; they are not confirmed facts in this revision.",
-              )}
+              {navigation
+                ? w(
+                    "条规划连接尚未完整入库，请返回集中核查查看入库结果。",
+                    "planned connections are not fully committed. Review the engineering commit.",
+                  )
+                : w(
+                    "条端接候选尚未入库；在识别工作区继续确认、采用或入库，不作为当前版本的已确认事实。",
+                    "connection candidates remain uncommitted. Continue confirmation, adoption or commit in the recognition workspace; they are not confirmed facts in this revision.",
+                  )}
             </p>
           </div>
           <Button variant="outline" size="sm" asChild>
-            <Link to="/kickoff/results">
-              {w("处理识别记录", "Review recognition records")}
+            <Link to={navigation?.review || "/kickoff/results"}>
+              {navigation
+                ? w("查看规划入库结果", "Review engineering commit")
+                : w("处理识别记录", "Review recognition records")}
               <ArrowRight />
             </Link>
           </Button>
@@ -437,7 +449,7 @@ export function TopologyPreparation() {
             </p>
           </div>
           <Button variant="ghost" size="sm" asChild>
-            <Link to="/kickoff/tasks?type=preparation">
+            <Link to={navigation?.tasks || "/kickoff/tasks?type=preparation"}>
               {w("查看任务记录", "Task history")}
             </Link>
           </Button>
@@ -454,14 +466,21 @@ export function TopologyPreparation() {
             )}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            {w(
-              "当前项目还没有正式关联的设备。到识别工作区采用型号并审阅入库，之后这里会直接复用已有数据。",
-              "This project has no associated devices yet. Adopt models and commit reviewed candidates in the recognition workspace; preparation will reuse those facts.",
-            )}
+            {navigation
+              ? w(
+                  "当前项目还没有正式入库的工程设备。请在集中核查完成方案确认入库，再准备消费场景。",
+                  "This project has no committed engineering devices. Confirm the plan in engineering review first.",
+                )
+              : w(
+                  "当前项目还没有正式关联的设备。到识别工作区采用型号并审阅入库，之后这里会直接复用已有数据。",
+                  "This project has no associated devices yet. Adopt models and commit reviewed candidates in the recognition workspace; preparation will reuse those facts.",
+                )}
           </p>
           <Button className="mt-4" asChild>
-            <Link to="/kickoff/results">
-              {w("继续处理识别结果", "Continue with recognized results")}
+            <Link to={navigation?.review || "/kickoff/results"}>
+              {navigation
+                ? w("返回规划核查与入库", "Review and commit engineering plan")
+                : w("继续处理识别结果", "Continue with recognized results")}
               <ArrowRight />
             </Link>
           </Button>

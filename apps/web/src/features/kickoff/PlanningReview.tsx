@@ -1,0 +1,1169 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useReactTable,
+  getCoreRowModel,
+  flexRender,
+  type ColumnDef,
+} from "@tanstack/react-table";
+import { api, unwrap } from "@keel/api-client/index";
+import type { components } from "@keel/api-client/schema";
+import { Link, useSearchParams } from "@/routing";
+import { Button } from "@keel/ui/components/button";
+import { Badge } from "@keel/ui/components/badge";
+import { Input } from "@keel/ui/components/input";
+import { Checkbox } from "@keel/ui/components/checkbox";
+import { Skeleton } from "@keel/ui/components/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@keel/ui/components/dialog";
+import {
+  Download,
+  ArrowRight,
+  Check,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  Info,
+  SlidersHorizontal,
+  LayoutGrid,
+  Server,
+  Cable,
+  Package,
+} from "lucide-react";
+import { Choice } from "./InteractiveFields";
+import { planningHeaders } from "./interactive-api";
+import { ErrorNotice } from "../admin/common";
+import { useEngineering } from "../project/context";
+import {
+  usePlanningRecords,
+  recordRows,
+  useReviewText,
+  type PlanningRecord,
+  type PlanningRun,
+} from "./planning-review-data";
+import { PlanningPlacementCanvas } from "./PlanningPlacementCanvas";
+type S = components["schemas"];
+function Table({
+  data,
+  columns,
+}: {
+  data: PlanningRecord[];
+  columns: ColumnDef<PlanningRecord>[];
+}) {
+  const table = useReactTable({
+    data,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+  });
+  return (
+    <div className="overflow-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="border-b bg-muted/35 text-xs text-muted-foreground">
+          <tr>
+            {table.getHeaderGroups()[0]?.headers.map((h) => (
+              <th
+                key={h.id}
+                className="whitespace-nowrap px-5 py-3 font-medium"
+              >
+                {flexRender(h.column.columnDef.header, h.getContext())}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {table.getRowModel().rows.map((r) => (
+            <tr
+              key={r.original.record_key}
+              className="border-b last:border-0 hover:bg-muted/30"
+            >
+              {r.getVisibleCells().map((c) => (
+                <td key={c.id} className="px-5 py-3.5 align-top">
+                  {flexRender(c.column.columnDef.cell, c.getContext())}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+export function PlanningReview({
+  planId,
+  generation,
+  selectedSolution,
+  setSolution,
+  onAdjust,
+  onStage,
+  canStage,
+  staging,
+  onCableChoice,
+  cableChoicePending,
+  cableChoiceError,
+}: {
+  planId: string;
+  generation: PlanningRun;
+  selectedSolution: string;
+  setSolution: (v: string) => void;
+  onAdjust: () => void;
+  onStage: () => void;
+  canStage: boolean;
+  staging: boolean;
+  queryKey: unknown[];
+  onCableChoice: (key: string, revision: string) => void;
+  cableChoicePending: boolean;
+  cableChoiceError: unknown;
+}) {
+  const { w, name } = useReviewText();
+  const scope = useEngineering();
+  const cache = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const tab = ["room", "devices", "connections", "cables"].includes(
+    params.get("review_tab") || "",
+  )
+    ? params.get("review_tab")!
+    : "room";
+  const url = (changes: Record<string, string>) =>
+    setParams(
+      (old) => {
+        const next = new URLSearchParams(old);
+        for (const [k, v] of Object.entries(changes)) {
+          if (v) next.set(k, v);
+          else next.delete(k);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  const query = params.get("review_q") || "";
+  const [search, setSearch] = useState(query);
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(query), 300);
+    return () => clearTimeout(t);
+  }, [query]);
+  const [confirm, setConfirm] = useState(false),
+    [checked, setChecked] = useState(false),
+    [exporting, setExporting] = useState(false),
+    [exportError, setExportError] = useState<unknown>(null),
+    [exported, setExported] = useState("");
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const solution = generation.solutions.find(
+    (s) => s.solution_key === selectedSolution,
+  );
+  const baseline = generation.solutions[0];
+  const resources = usePlanningRecords(
+    planId,
+    generation.generation_id,
+    selectedSolution,
+    "resource",
+    {},
+    tab === "room",
+  );
+  const demands = usePlanningRecords(
+    planId,
+    generation.generation_id,
+    selectedSolution,
+    "demand",
+    {},
+    tab === "devices",
+  );
+  const bom = usePlanningRecords(
+    planId,
+    generation.generation_id,
+    selectedSolution,
+    "bom",
+  );
+  const memberGroup = params.get("review_group") || "";
+  const groups = usePlanningRecords(
+    planId,
+    generation.generation_id,
+    selectedSolution,
+    "connection_group",
+    { q: search, plane: params.get("review_plane") || "" },
+    tab === "connections",
+  );
+  const groupRows = recordRows(groups.data?.pages);
+  const connections = usePlanningRecords(
+    planId,
+    generation.generation_id,
+    selectedSolution,
+    "connection",
+    {
+      q: search,
+      plane: params.get("review_plane") || "",
+      group: memberGroup === "all" ? "" : memberGroup,
+    },
+    tab === "connections" && !!memberGroup,
+  );
+  const resourceRows = recordRows(resources.data?.pages),
+    demandRows = recordRows(demands.data?.pages),
+    bomRows = recordRows(bom.data?.pages),
+    connectionRows = recordRows(connections.data?.pages);
+  const labels = new Map(
+    bomRows
+      .filter((r) => r.model_revision_id)
+      .map((r) => [r.model_revision_id!, r.label]),
+  );
+  const importId = generation.staging_import_id;
+  const job = useQuery({
+    queryKey: ["planning-commit", scope.data?.project_id, importId],
+    enabled: !!importId,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/kickoff/imports/{importId}", {
+          signal,
+          headers: planningHeaders(),
+          params: { path: { importId: importId! } },
+        }),
+      ),
+    refetchInterval: (q) =>
+      q.state.data?.state === "completed" ? false : 2000,
+  });
+  const tasks = useQuery({
+    queryKey: ["planning-commit-tasks", scope.data?.project_id, importId],
+    enabled: !!importId,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/kickoff/imports/{importId}/review-tasks", {
+          signal,
+          headers: planningHeaders(),
+          params: {
+            path: { importId: importId! },
+            query: { category: "adoption", limit: 20 },
+          },
+        }),
+      ),
+    refetchInterval: (q) =>
+      job.data?.state === "completed" &&
+      q.state.data?.items[0]?.state === "succeeded"
+        ? false
+        : 2000,
+  });
+  const task = tasks.data?.items[0];
+  const done = job.data?.state === "completed";
+  const working =
+    staging ||
+    ["queued", "running"].includes(generation.staging_state || "") ||
+    (!!task && ["preparing", "running", "committing"].includes(task.state));
+  useEffect(() => {
+    if (done) {
+      void cache.invalidateQueries({ queryKey: ["cmdb"] });
+      void cache.invalidateQueries({ queryKey: ["interactive"] });
+    }
+  }, [done, cache]); // 完成时只刷新相关读模型，不重复提交。
+  async function download() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const res = await fetch(
+        `/api/v1/kickoff/interactive/plans/${planId}/generations/${generation.generation_id}/export?solution=${encodeURIComponent(selectedSolution)}`,
+        { headers: planningHeaders() },
+      );
+      if (!res.ok)
+        throw new Error(
+          w("导出未完成，请重试。", "Export failed. Please retry."),
+        );
+      const object = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = object;
+      a.download = "engineering-plan.xlsx";
+      a.click();
+      URL.revokeObjectURL(object);
+      setExported(`${generation.generation_id}:${selectedSolution}`);
+    } catch (e) {
+      setExportError(e);
+    } finally {
+      setExporting(false);
+    }
+  }
+  const text = (value?: string | null) => value || "—";
+  const col = (
+    header: string,
+    body: (r: PlanningRecord) => ReactNode,
+  ): ColumnDef<PlanningRecord> => ({
+    id: header,
+    header,
+    cell: ({ row }) => body(row.original),
+  });
+  const status = (r: PlanningRecord) => (
+    <Badge variant="outline">{name(r.status)}</Badge>
+  );
+  const model = (r: PlanningRecord) => r.model_label || r.label;
+  const demandColumns = [
+    col(w("设备组 / 角色", "Group / role"), (r) => (
+      <>
+        <div className="font-medium">{r.label}</div>
+        <div className="mt-1 text-xs text-muted-foreground">
+          {name(r.device_role || r.asset_type)}
+        </div>
+      </>
+    )),
+    col(w("型号配置", "Model configuration"), model),
+    col(w("需求数量", "Requested"), (r) => r.quantity),
+    col(w("已落位", "Placed"), (r) => r.placed_quantity),
+    col(w("待落位", "Unplaced"), (r) => (
+      <span
+        className={
+          r.unplaced_quantity
+            ? "font-medium text-warning"
+            : "text-muted-foreground"
+        }
+      >
+        {r.unplaced_quantity ?? 0}
+      </span>
+    )),
+    col(w("状态", "Status"), status),
+  ];
+  function endpoint(r: PlanningRecord, side: "a" | "b") {
+    const a = r.item?.attributes;
+    const device = side === "a" ? a?.endpoint_a_device : a?.endpoint_b_device;
+    const port = side === "a" ? a?.endpoint_a_port : a?.endpoint_b_port;
+    return (
+      <div className="min-w-48">
+        <div className="font-medium">
+          {device || text(side === "a" ? r.endpoint_a : r.endpoint_b)}
+        </div>
+        {port && (
+          <div className="mt-1 text-xs text-muted-foreground">{port}</div>
+        )}
+      </div>
+    );
+  }
+  const connectionColumns = [
+    col(w("A端设备 / 端口", "Endpoint A"), (r) => endpoint(r, "a")),
+    col(w("B端设备 / 端口", "Endpoint B"), (r) => endpoint(r, "b")),
+    col(w("网络", "Network"), (r) => (
+      <>
+        <div>{name(r.plane)}</div>
+        <div className="mt-1 text-xs text-muted-foreground">
+          {name(r.technology)}
+          {r.target_speed_bps ? ` · ${r.target_speed_bps / 1e9}G` : ""}
+        </div>
+      </>
+    )),
+    col(w("选中线缆 / 标准长度", "Selected cable / length"), (r) => (
+      <>
+        <div className="font-medium">
+          {r.item?.attributes.engineering?.["cable.model"] ||
+            w("待匹配规格", "Specification to match")}
+        </div>
+        <div className="mt-1 text-xs text-muted-foreground">
+          {r.length_m != null ? `${r.length_m} m` : "—"}
+        </div>
+      </>
+    )),
+    col(w("两端模块", "Endpoint modules"), (r) => {
+      const e = r.item?.attributes.engineering;
+      const a = e?.["optics.a.model_revision_id"],
+        b = e?.["optics.b.model_revision_id"];
+      return a || b ? (
+        <div className="min-w-36 text-xs">
+          <div>
+            A ·{" "}
+            {a
+              ? labels.get(a) || w("已选目录型号", "Catalog model selected")
+              : "—"}
+          </div>
+          <div className="mt-1">
+            B ·{" "}
+            {b
+              ? labels.get(b) || w("已选目录型号", "Catalog model selected")
+              : "—"}
+          </div>
+        </div>
+      ) : (
+        <span className="text-xs text-muted-foreground">
+          {w("无需独立模块 / 未选型", "No separate optic / not selected")}
+        </span>
+      );
+    }),
+    col(w("状态", "Status"), status),
+  ];
+  function skuChoice(r: PlanningRecord) {
+    const opts = r.cable_candidates || [],
+      key = r.compatibility_key;
+    if (!opts.length || !key) return null;
+    return (
+      <div className="flex min-w-64 gap-2">
+        <Choice
+          label={w("替换目录规格", "Change catalog SKU")}
+          value={choices[key] || ""}
+          onChange={(v) => setChoices((o) => ({ ...o, [key]: v }))}
+          options={[
+            ["", w("选择型号", "Choose model")],
+            ...opts.map(
+              (o) =>
+                [
+                  o.model_revision_id,
+                  `${o.label}${o.nominal_length_m != null ? ` · ${o.nominal_length_m} m` : ""}`,
+                ] as [string, string],
+            ),
+          ]}
+        />
+        <Button
+          className="self-end"
+          size="sm"
+          variant="outline"
+          disabled={
+            !choices[key] || cableChoicePending || !!generation.staged_solution
+          }
+          onClick={() => onCableChoice(key, choices[key])}
+        >
+          {w("应用并重算", "Apply")}
+        </Button>
+      </div>
+    );
+  }
+  const cableColumns = [
+    col(w("线缆型号", "Cable model"), (r) => (
+      <div className="font-medium">{r.label}</div>
+    )),
+    col(w("介质 / 连接器", "Medium / connectors"), (r) => (
+      <>
+        <div>
+          {[r.connector_a, r.connector_b].filter(Boolean).join(" ↔ ") || "—"}
+        </div>
+        <div className="mt-1 text-xs text-muted-foreground">
+          {name(r.medium)}
+        </div>
+      </>
+    )),
+    col(w("标准长度", "Nominal length"), (r) =>
+      r.length_m != null ? `${r.length_m} m` : "—",
+    ),
+    col(
+      w("数量", "Quantity"),
+      (r) => `${r.quantity ?? 0} ${w("根", "cables")}`,
+    ),
+    col(w("选型状态", "Selection"), status),
+    col(w("规格调整", "Change specification"), skuChoice),
+  ];
+  const opticColumns = [
+    col(w("模块 / 组件型号", "Optic / assembly model"), (r) => (
+      <div className="font-medium">{r.label}</div>
+    )),
+    col(w("适用网络", "Network"), (r) => name(r.plane)),
+    col(
+      w("规划数量", "Planned quantity"),
+      (r) => `${r.quantity ?? 0} ${w("个", "units")}`,
+    ),
+    col(w("数量含义", "Counting basis"), (r) =>
+      r.quantity_basis === "physical_endpoint_requirement"
+        ? w("按独立物理笼口计数", "Per physical cage")
+        : w("连接组件需求", "Connection assembly demand"),
+    ),
+    col(w("选型状态", "Selection"), status),
+  ];
+  const nonCable = bomRows.filter(
+    (r) =>
+      r.procurement_kind === "optic_requirement" ||
+      (r.procurement_kind === "connection_requirement" &&
+        r.quantity_basis === "physical_endpoint_requirement"),
+  );
+  const cables = bomRows.filter((r) => !nonCable.includes(r));
+  if (!solution)
+    return (
+      <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">
+        {w("当前没有可查看的方案。", "No solution available.")}
+      </div>
+    );
+  const diff = (n: number, b: number, unit = "") => {
+    const d = n - b;
+    return d
+      ? `${d > 0 ? "+" : ""}${Number(d.toFixed(1)).toLocaleString()}${unit}`
+      : w("相同", "Same");
+  };
+  const notice = (i: S["KickoffPlanningIssue"]) => {
+    const map: Record<string, [string, string, string, string]> = {
+      POWER_UNKNOWN: [
+        "设备功耗资料不完整",
+        "Device power is incomplete",
+        "可核对落位，但这些设备尚未计入完整电力核算；需要时到型号库补充功耗后重新生成。",
+        "Placement is available; complete power sizing needs the missing model power.",
+      ],
+      FAILURE_DOMAIN_UNEVALUATED: [
+        "尚不能确认故障域冗余",
+        "Failure-domain redundancy is not confirmed",
+        "已安排不同交换机；现场独立故障域资料尚未提供，不影响已生成的端接规划。",
+        "Different switches are assigned; site failure-domain independence is not established.",
+      ],
+      CABLE_QUALIFICATION_REQUIRED: [
+        "部分连接缺少可用的线缆或模块规格",
+        "Some connections need a cable or optic selection",
+        "到线缆规划查看待选规格，补充目录或选择已有兼容型号。",
+        "Review the pending specifications in cable planning.",
+      ],
+      PLACEMENT_UNAVAILABLE: [
+        "部分设备尚未落位",
+        "Some devices are not placed",
+        "查看设备汇总，调整机柜容量或设备需求后重新生成。",
+        "Review device totals and adjust rack capacity or demand.",
+      ],
+      LAYOUT_DIMENSIONS_REQUIRED: [
+        "部分机柜缺少空间尺寸",
+        "Some rack dimensions are missing",
+        "仍可查看设备落位；跨柜线缆选型需补充机房空间后重新计算。",
+        "Placement remains available; inter-rack cable sizing needs room geometry.",
+      ],
+    };
+    return (
+      map[i.code] || [
+        i.subject || w("规划条件需要核对", "Planning condition to review"),
+        i.subject || "Planning condition to review",
+        i.message.split(" / ")[0],
+        i.message.split(" / ").slice(1).join(" / ") || i.message,
+      ]
+    );
+  };
+  const informational = new Set([
+    "FAILURE_DOMAIN_UNEVALUATED",
+    "REDUNDANCY_UNEVALUATED",
+  ]);
+  return (
+    <div className="space-y-5">
+      <section className="overflow-hidden rounded-xl border bg-card">
+        <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+          <div>
+            <h2 className="font-semibold">
+              {w("选择工程方案", "Choose an engineering solution")}
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {w(
+                "比较资源使用与采购规格，再核对下面的工程结果。",
+                "Compare resource use and procurement before reviewing the engineering results.",
+              )}
+            </p>
+          </div>
+          <Button size="sm" variant="outline" onClick={onAdjust}>
+            <SlidersHorizontal className="size-3.5" />
+            {w("调整工程输入", "Adjust inputs")}
+          </Button>
+        </div>
+        <div
+          className={`grid gap-3 border-t bg-muted/20 p-4 md:grid-cols-2 ${generation.solutions.length > 2 ? "xl:grid-cols-3" : ""}`}
+        >
+          {generation.solutions.map((s) => (
+            <button
+              key={s.solution_key}
+              disabled={
+                !!generation.staged_solution &&
+                s.solution_key !== generation.staged_solution
+              }
+              onClick={() => {
+                setSolution(s.solution_key);
+                setExported("");
+              }}
+              className={`rounded-lg border bg-card p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 ${s.solution_key === selectedSolution ? "border-primary ring-1 ring-primary/20" : "hover:border-primary/40"}`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-semibold">{name(s.solution_key)}</span>
+                {s.solution_key === selectedSolution && (
+                  <CheckCircle2 className="size-4 text-primary" />
+                )}
+              </div>
+              <div className="my-4 grid grid-cols-3 gap-2">
+                <div>
+                  <b className="text-xl tabular-nums">{s.rack_count}</b>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {w("使用机柜", "Racks used")}
+                  </div>
+                </div>
+                <div>
+                  <b className="text-xl tabular-nums">{s.sku_count}</b>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {w("线缆规格", "Cable SKUs")}
+                  </div>
+                </div>
+                <div>
+                  <b className="text-xl tabular-nums">
+                    {s.procurement_length_m?.toLocaleString(undefined, {
+                      maximumFractionDigits: 1,
+                    }) ?? "—"}
+                    <small className="ml-1 text-xs font-normal">m</small>
+                  </b>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {w("采购总长", "Purchased length")}
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
+                <span>
+                  {s.device_count} {w("台设备", "devices")}
+                </span>
+                <span>
+                  {s.connection_count} {w("条连接", "connections")}
+                </span>
+                <span>
+                  {w("待落位", "Unplaced")} {s.unplaced_count}
+                </span>
+                <span>
+                  {w("跨排", "Cross-row")} {s.cross_row_count}
+                </span>
+              </div>
+              {s !== baseline && baseline && (
+                <div className="mt-3 text-xs text-primary">
+                  {w("相对首个方案", "Versus first solution")}:{" "}
+                  {w("SKU", "SKUs")} {diff(s.sku_count, baseline.sku_count)} ·{" "}
+                  {w("采购总长", "Length")}{" "}
+                  {diff(
+                    s.procurement_length_m ?? 0,
+                    baseline.procurement_length_m ?? 0,
+                    " m",
+                  )}
+                </div>
+              )}
+            </button>
+          ))}
+        </div>
+      </section>
+      <details className="rounded-xl border bg-card px-5 py-4">
+        <summary className="cursor-pointer text-sm font-medium">
+          {w("型号与架构方案", "Models & architecture")} ·{" "}
+          {generation.matched_groups?.length || 0} {w("组", "groups")}
+        </summary>
+        <p className="mt-4 max-w-5xl text-sm leading-6 text-muted-foreground">
+          {generation.proposal?.rationale}
+        </p>
+        <div className="mt-4 grid gap-2 md:grid-cols-2">
+          {generation.matched_groups?.map((g) => (
+            <div
+              className="rounded-lg bg-muted/40 px-3 py-2 text-sm"
+              key={g.group_key}
+            >
+              <b>{g.model_description}</b>
+              <span className="ml-2 text-muted-foreground">× {g.quantity}</span>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {g.group_key} · {name(g.role)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </details>
+      <section className="overflow-hidden rounded-xl border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-3">
+          <div className="flex flex-wrap gap-1">
+            {(
+              [
+                ["room", w("机房与落位", "Room & placement"), LayoutGrid],
+                ["devices", w("设备汇总", "Device summary"), Server],
+                ["connections", w("端接规划", "Connection plan"), Cable],
+                ["cables", w("线缆规划", "Cable plan"), Package],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <Button
+                key={id}
+                size="sm"
+                variant={tab === id ? "secondary" : "ghost"}
+                onClick={() => url({ review_tab: id })}
+              >
+                <Icon className="size-3.5" />
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+        <ErrorNotice
+          error={
+            groups.error ||
+            resources.error ||
+            demands.error ||
+            bom.error ||
+            connections.error ||
+            cableChoiceError
+          }
+        />
+        {tab === "room" &&
+          (resources.isPending ? (
+            <Skeleton className="m-5 h-96" />
+          ) : (
+            <PlanningPlacementCanvas
+              planId={planId}
+              runId={generation.generation_id}
+              solution={solution}
+              resources={resourceRows}
+              rackId={params.get("rack") || ""}
+              onRack={(v) => url({ rack: v })}
+              room={params.get("review_room") || ""}
+              onRoom={(v) => url({ review_room: v, rack: "" })}
+              hasMore={!!resources.hasNextPage}
+              onMore={() => void resources.fetchNextPage()}
+            />
+          ))}
+        {tab === "devices" && (
+          <>
+            <div className="flex items-center justify-between px-5 py-4">
+              <h3 className="font-medium">
+                {w("本方案设备汇总", "Solution device totals")}
+              </h3>
+              <span className="text-xs text-muted-foreground">
+                {solution.device_count} {w("台规划设备", "planned devices")} ·{" "}
+                {solution.unplaced_count} {w("台待落位", "unplaced")}
+              </span>
+            </div>
+            {demands.isPending ? (
+              <Skeleton className="m-5 h-40" />
+            ) : (
+              <Table data={demandRows} columns={demandColumns} />
+            )}{" "}
+            {demands.hasNextPage && (
+              <Button
+                variant="outline"
+                className="m-4"
+                onClick={() => void demands.fetchNextPage()}
+              >
+                {w("更多设备组", "More groups")}
+              </Button>
+            )}
+          </>
+        )}
+        {tab === "connections" && (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <div>
+                <h3 className="font-medium">
+                  {w("规划端接明细", "Planned terminations")}
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {w("方案总计", "Solution total")} {solution.connection_count}{" "}
+                  ·{" "}
+                  {memberGroup
+                    ? w("当前查询已加载", "Loaded for this query")
+                    : w("已加载分组", "Groups loaded")}{" "}
+                  {memberGroup ? connectionRows.length : groupRows.length}
+                  {(memberGroup ? connections.hasNextPage : groups.hasNextPage)
+                    ? "+"
+                    : ""}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  className="w-60"
+                  aria-label={w("搜索设备或端口", "Search device or port")}
+                  placeholder={w("搜索设备或端口…", "Search device or port…")}
+                  value={query}
+                  onChange={(e) => {
+                    url({ review_q: e.target.value, review_group: "all" });
+                  }}
+                />
+                <Choice
+                  label={w("网络范围", "Network scope")}
+                  value={params.get("review_plane") || "all"}
+                  onChange={(v) => url({ review_plane: v === "all" ? "" : v })}
+                  options={[
+                    ["all", w("全部网络", "All networks")],
+                    ["compute", w("计算网络", "Compute")],
+                    ["oob", w("带外管理", "OOB")],
+                    ["storage", w("存储网络", "Storage")],
+                  ]}
+                />
+              </div>
+            </div>
+            {!memberGroup ? (
+              <div className="space-y-3 border-t bg-muted/15 p-5">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">
+                    {w(
+                      "按网络与设备组查看，点击展开真实端接。",
+                      "Grouped by network and device group. Open a group to inspect its connections.",
+                    )}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => url({ review_group: "all" })}
+                  >
+                    {w("查看全部端接", "All connections")}
+                  </Button>
+                </div>
+                {groups.isPending ? (
+                  <Skeleton className="h-32" />
+                ) : (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {groupRows.map((g) => (
+                      <button
+                        key={g.record_key}
+                        onClick={() => url({ review_group: g.group_key || "" })}
+                        className="rounded-lg border bg-card p-4 text-left transition-colors hover:border-primary/50 hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span>
+                            {name(g.plane)} · {name(g.technology)}
+                          </span>
+                          <span className="font-medium text-primary">
+                            {g.quantity} {w("条连接", "connections")}
+                          </span>
+                        </div>
+                        <div className="mt-3 flex items-center gap-3 text-sm font-medium">
+                          <span>
+                            {g.endpoint_a_group || w("未分组", "Ungrouped")}
+                          </span>
+                          <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+                          <span>
+                            {g.endpoint_b_group || w("未分组", "Ungrouped")}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {groups.hasNextPage && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void groups.fetchNextPage()}
+                  >
+                    {w("更多网络分组", "More groups")}
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="border-y px-5 py-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => url({ review_group: "" })}
+                  >
+                    {w("返回分组概览", "Back to groups")}
+                  </Button>
+                </div>
+                {connections.isPending ? (
+                  <Skeleton className="m-5 h-40" />
+                ) : connectionRows.length ? (
+                  <Table data={connectionRows} columns={connectionColumns} />
+                ) : (
+                  <p className="p-10 text-center text-sm text-muted-foreground">
+                    {w(
+                      "没有符合当前条件的端接记录。",
+                      "No matching connections.",
+                    )}
+                  </p>
+                )}
+                {connections.hasNextPage && (
+                  <div className="border-t p-4 text-center">
+                    <Button
+                      variant="outline"
+                      disabled={connections.isFetchingNextPage}
+                      onClick={() => void connections.fetchNextPage()}
+                    >
+                      {w("加载更多端接", "More connections")}
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+            <details
+              hidden={!memberGroup}
+              className="border-t px-5 py-3 text-xs text-muted-foreground"
+            >
+              <summary className="cursor-pointer">
+                {w(
+                  "查看当前页线缆选型计算",
+                  "Cable sizing for the loaded records",
+                )}
+              </summary>
+              <div className="mt-3 max-h-64 space-y-2 overflow-auto">
+                {connectionRows.map((r) => (
+                  <div key={r.record_key}>
+                    {r.endpoint_a} ↔ {r.endpoint_b} ·{" "}
+                    {w("路径估算（含预留）", "Route estimate with allowance")}:{" "}
+                    {r.length_min_m?.toFixed(2) ?? "—"}–
+                    {r.length_max_m?.toFixed(2) ?? "—"} m →{" "}
+                    {w("目录长度", "Catalog length")} {r.length_m ?? "—"} m
+                  </div>
+                ))}
+              </div>
+            </details>
+          </>
+        )}
+        {tab === "cables" && (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <div>
+                <h3 className="font-medium">
+                  {w("线缆与模块选型", "Cable & optic plan")}
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {w(
+                    "线缆按目录标准长度采购；光模块按物理笼口计数。",
+                    "Cables use catalog lengths; optics are counted per physical cage.",
+                  )}
+                </p>
+              </div>
+              <Badge variant="outline">
+                {solution.cable_count} {w("根线缆", "cables")} ·{" "}
+                {solution.sku_count} SKU
+              </Badge>
+            </div>
+            {bom.isPending ? (
+              <Skeleton className="m-5 h-40" />
+            ) : (
+              <>
+                <Table
+                  data={cables}
+                  columns={
+                    cables.some(
+                      (r) => r.cable_candidates?.length && r.compatibility_key,
+                    ) && !generation.staged_solution
+                      ? cableColumns
+                      : cableColumns.slice(0, -1)
+                  }
+                />
+                {nonCable.length > 0 && (
+                  <>
+                    <div className="border-y bg-muted/30 px-5 py-3 text-sm font-medium">
+                      {w("光模块与连接组件", "Optics & connection assemblies")}
+                    </div>
+                    <Table data={nonCable} columns={opticColumns} />
+                  </>
+                )}
+                {bom.hasNextPage && (
+                  <Button
+                    variant="outline"
+                    className="m-4"
+                    onClick={() => void bom.fetchNextPage()}
+                  >
+                    {w("更多规格", "More specifications")}
+                  </Button>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </section>
+      {solution.issues.length > 0 && (
+        <section className="rounded-xl border bg-card p-5">
+          <div className="mb-3 flex items-center gap-2">
+            <Info className="size-4 text-muted-foreground" />
+            <h3 className="text-sm font-semibold">
+              {w("确认前需要了解", "Before confirming")}
+            </h3>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {solution.issues.map((i, n) => {
+              const msg = notice(i);
+              return (
+                <div key={n} className="flex gap-3 rounded-lg bg-muted/35 p-3">
+                  {informational.has(i.code) ? (
+                    <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  ) : (
+                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
+                  )}
+                  <div>
+                    <div className="text-sm font-medium">
+                      {w(msg[0], msg[1])}
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        {i.subject} · {i.count} {w("项", "items")}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {w(msg[2], msg[3])}
+                    </p>
+                    {!informational.has(i.code) && (
+                      <Button
+                        size="sm"
+                        variant="link"
+                        className="h-auto p-0 pt-2"
+                        onClick={() =>
+                          url({
+                            review_tab:
+                              i.scope === "cable"
+                                ? "cables"
+                                : i.scope === "power"
+                                  ? "room"
+                                  : "devices",
+                          })
+                        }
+                      >
+                        {w("查看相关结果", "View related results")}
+                        <ArrowRight className="size-3" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      <section
+        className={`rounded-xl border bg-card p-5 ${done ? "border-success/30" : "border-primary/25"}`}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2">
+              {done ? (
+                <CheckCircle2 className="size-5 text-success" />
+              ) : (
+                <Download className="size-5 text-primary" />
+              )}
+              <h3 className="font-semibold">
+                {done
+                  ? w("本方案已入库", "Solution committed")
+                  : w("导出核对，再确认入库", "Export, review, then confirm")}
+              </h3>
+            </div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {done
+                ? w(
+                    "规划设备、落位和连接已写入CMDB，可继续准备消费场景。",
+                    "Planned devices, placements and connections are in CMDB.",
+                  )
+                : w(
+                    "导出工程表格，结合本页的落位、端接和采购规格核对。确认后，系统将本方案的工程数据写入CMDB；这是规划事实。",
+                    "Export the engineering workbook and review it alongside placement, connections and procurement. Confirmation writes this solution to CMDB as planning facts.",
+                  )}
+            </p>
+            {exported === `${generation.generation_id}:${selectedSolution}` && (
+              <p className="mt-2 flex items-center gap-1 text-xs text-success">
+                <Check className="size-3" />
+                {w("当前方案表格已导出", "Current solution exported")}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => void download()}
+              disabled={exporting}
+            >
+              {exporting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Download className="size-4" />
+              )}
+              {w("导出工程表格", "Export workbook")}
+            </Button>
+            {done ? (
+              <Button asChild>
+                <Link
+                  to={`/kickoff/interactive/scenarios?plan=${planId}&generation=${generation.generation_id}`}
+                >
+                  {w("进入场景准备", "Scenario preparation")}
+                  <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                disabled={!canStage || working}
+                onClick={() => {
+                  setChecked(false);
+                  setConfirm(true);
+                }}
+              >
+                {working && <Loader2 className="size-4 animate-spin" />}
+                {working
+                  ? w("后台入库中", "Committing in background")
+                  : task?.state === "failed" ||
+                      job.data?.state === "partially_committed"
+                    ? w("继续确认入库", "Resume commit")
+                    : w("确认方案并入库", "Confirm & commit")}
+              </Button>
+            )}
+          </div>
+        </div>
+        <ErrorNotice error={exportError || job.error || tasks.error} />
+        {generation.stage_error && (
+          <p className="mt-3 text-sm text-destructive">
+            {generation.stage_error}
+          </p>
+        )}
+        {task?.error_code && (
+          <p className="mt-3 text-sm text-destructive">
+            {w(
+              "入库未完成，请查看任务记录中的具体原因。",
+              "Commit did not complete. See task history for details.",
+            )}
+          </p>
+        )}
+        {(working || task) && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-xs">
+            <span className="text-muted-foreground">
+              {done
+                ? w("已入库", "Committed")
+                : working
+                  ? w(
+                      "系统正在准备并写入工程数据，可离开页面。",
+                      "Preparing and writing records. You may leave this page.",
+                    )
+                  : name(task?.state)}
+              {task ? ` · ${task.committed}/${task.total}` : ""}
+            </span>
+            <Button
+              size="sm"
+              variant="link"
+              onClick={() => {
+                url({ panel: "tasks", task_kind: "" });
+                window.scrollTo({ top: 0, behavior: "instant" });
+              }}
+            >
+              {done
+                ? w("查看入库记录", "View commit record")
+                : w("查看入库进度", "View execution")}
+            </Button>
+          </div>
+        )}
+      </section>
+      <Dialog open={confirm} onOpenChange={setConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {w("确认本方案入库", "Confirm solution commit")}
+            </DialogTitle>
+            <DialogDescription>
+              {w(
+                "请结合导出的工程表格和页面结果完成核对。确认后，后台将自动完成整个方案的入库。",
+                "Review the exported workbook and page results. Confirmation starts the complete background commit.",
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg bg-muted/40 p-4 text-sm">
+            <b>{name(selectedSolution)}</b>
+            <p className="mt-2 text-muted-foreground">
+              {solution.device_count} {w("台设备", "devices")} ·{" "}
+              {solution.rack_count} {w("个使用机柜", "racks used")} ·{" "}
+              {solution.connection_count} {w("条连接", "connections")}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => void download()}
+            disabled={exporting}
+          >
+            {w("导出本方案工程表格", "Export this solution")}
+          </Button>
+          <label className="flex items-start gap-3 text-sm">
+            <Checkbox
+              checked={checked}
+              onCheckedChange={(v) => setChecked(v === true)}
+            />
+            {w(
+              "我已核对本方案，同意将规划结果录入CMDB。",
+              "I have reviewed this solution and approve writing its planning facts to CMDB.",
+            )}
+          </label>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirm(false)}>
+              {w("返回核对", "Back to review")}
+            </Button>
+            <Button
+              disabled={!checked || staging}
+              onClick={() => {
+                setConfirm(false);
+                onStage();
+              }}
+            >
+              {w("确认入库", "Confirm commit")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

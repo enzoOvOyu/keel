@@ -8,15 +8,7 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  flexRender,
-  type SortingState,
-  type ColumnDef,
-} from "@tanstack/react-table";
-import { useParams, useSearchParams, Link } from "@/routing";
+import { useParams, useSearchParams } from "@/routing";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -30,14 +22,14 @@ import {
   Loader2,
   Sparkles,
   SlidersHorizontal,
-  Download,
-  History,
   Layers3,
 } from "lucide-react";
 import { KickoffLayout } from "./Layout";
 import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
-import { ReviewTasks } from "./ReviewTasks";
+import { PlanningReview } from "./PlanningReview";
+import { PlanningHistory } from "./PlanningHistory";
+import { PreparationTaskHistory } from "./PreparationTasks";
 import {
   PlanningInputs,
   initialPlanningInput,
@@ -208,6 +200,7 @@ function InteractiveProject() {
             params: { header: planningHeaders(), path: { planId: id } },
             body: {
               expected_input_version: selected?.input_version || 1,
+              confirm_commit: true,
               input: submittedInput,
             },
           }),
@@ -318,6 +311,7 @@ function InteractiveProject() {
             body: {
               solution_key: run.data?.staged_solution || selectedSolution,
               expected_input_version: selected?.input_version || 1,
+              confirm_commit: true,
             },
           },
         ),
@@ -372,6 +366,7 @@ function InteractiveProject() {
                   plan: undefined,
                   generation: undefined,
                   step: "input",
+                  panel: undefined,
                 });
               } else openPlan(v);
             }}
@@ -386,19 +381,13 @@ function InteractiveProject() {
           {draft && (
             <span className="text-xs text-muted-foreground">{tr("dirty")}</span>
           )}
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/kickoff/tasks?type=planning">
-              <History className="size-4" />
-              {tr("history")}
-            </Link>
-          </Button>
         </div>
       </div>
       <div className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3">
         {["input", "generate", "review"].map((s, n) => (
           <div key={s} className="flex min-w-0 flex-1 items-center gap-2">
             <button
-              onClick={() => action({ step: s })}
+              onClick={() => action({ step: s, panel: undefined })}
               disabled={(s !== "input" && !id) || (s === "review" && !run.data)}
               className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 ${step === s ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-accent"}`}
             >
@@ -414,6 +403,19 @@ function InteractiveProject() {
             )}
           </div>
         ))}
+        <Button
+          variant={params.get("panel") === "tasks" ? "secondary" : "ghost"}
+          size="sm"
+          className="ml-auto shrink-0"
+          aria-pressed={params.get("panel") === "tasks"}
+          onClick={() =>
+            action({
+              panel: params.get("panel") === "tasks" ? undefined : "tasks",
+            })
+          }
+        >
+          {tr("history")}
+        </Button>
       </div>
       <ErrorNotice
         error={
@@ -429,7 +431,66 @@ function InteractiveProject() {
       {!canWrite && !scope.isPending && (
         <p className="text-sm text-muted-foreground">{tr("noPermission")}</p>
       )}
-      {id && plan.isPending ? (
+      {params.get("panel") === "tasks" ? (
+        <section className="space-y-4" id="interactive-content">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">
+                {i18n.language.startsWith("zh")
+                  ? "工程开局任务记录"
+                  : "Engineering task history"}
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {i18n.language.startsWith("zh")
+                  ? "规划生成、方案入库与场景准备均在这里追踪。"
+                  : "Track generation, commit and scenario preparation here."}
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => action({ panel: undefined, task_kind: undefined })}
+            >
+              {i18n.language.startsWith("zh")
+                ? "返回当前步骤"
+                : "Back to current step"}
+            </Button>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant={
+                params.get("task_kind") !== "preparation"
+                  ? "secondary"
+                  : "ghost"
+              }
+              onClick={() => action({ task_kind: undefined })}
+            >
+              {i18n.language.startsWith("zh")
+                ? "规划生成与入库"
+                : "Generation & commit"}
+            </Button>
+            <Button
+              size="sm"
+              variant={
+                params.get("task_kind") === "preparation"
+                  ? "secondary"
+                  : "ghost"
+              }
+              onClick={() => action({ task_kind: "preparation" })}
+            >
+              {i18n.language.startsWith("zh")
+                ? "场景准备"
+                : "Scenario preparation"}
+            </Button>
+          </div>
+          {params.get("task_kind") === "preparation" ? (
+            <PreparationTaskHistory topologyPath="/kickoff/interactive/scenarios/topology" />
+          ) : (
+            <PlanningHistory embedded />
+          )}
+        </section>
+      ) : id && plan.isPending ? (
         <Skeleton className="h-96 rounded-xl" />
       ) : step === "input" ? (
         <>
@@ -657,7 +718,7 @@ function InteractiveProject() {
           canStage={
             canReview &&
             !busy(run.data) &&
-            !run.data.staged_solution &&
+            !!scope.data?.permissions.includes("cmdb.assets.update") &&
             selected?.input_version === run.data.input_version
           }
           staging={stage.isPending}
@@ -703,759 +764,5 @@ function InteractiveProject() {
         </div>
       )}
     </KickoffLayout>
-  );
-}
-function PlanningReview({
-  planId,
-  generation,
-  selectedSolution,
-  setSolution,
-  onAdjust,
-  onStage,
-  canStage,
-  staging,
-  queryKey,
-  onCableChoice,
-  cableChoicePending,
-  cableChoiceError,
-}: {
-  planId: string;
-  generation: Run;
-  selectedSolution: string;
-  setSolution: (v: string) => void;
-  onAdjust: () => void;
-  onStage: () => void;
-  canStage: boolean;
-  staging: boolean;
-  queryKey: unknown[];
-  onCableChoice: (key: string, revision: string) => void;
-  cableChoicePending: boolean;
-  cableChoiceError: unknown;
-}) {
-  const { t } = useTranslation();
-  const tr = (key: string) => t("interactive." + key);
-  const [kind, setKind] = useState("placement");
-  const [skuChoices, setSkuChoices] = useState<Record<string, string>>({});
-  const solution = generation.solutions.find(
-    (s) => s.solution_key === selectedSolution,
-  );
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const rows = useInfiniteQuery({
-    queryKey: [...queryKey, selectedSolution, kind, "records"],
-    enabled: !!selectedSolution,
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam, signal }) =>
-      unwrap(
-        await api.GET(
-          "/kickoff/interactive/plans/{planId}/generations/{generationId}/records",
-          {
-            signal,
-            params: {
-              header: planningHeaders(),
-              path: { planId, generationId: generation.generation_id },
-              query: {
-                solution: selectedSolution,
-                kind,
-                cursor: pageParam,
-                limit: 100,
-              },
-            },
-          },
-        ),
-      ),
-    getNextPageParam: (p) => p.next_cursor || undefined,
-  });
-  const data = useMemo(
-    () => rows.data?.pages.flatMap((p) => p.items) || [],
-    [rows.data],
-  );
-  const statusText = (status: string) =>
-    t("interactive.recordStatus." + status, { defaultValue: status });
-  const field = (
-    key: keyof S["KickoffPlanningRecord"],
-    title: string,
-  ): ColumnDef<S["KickoffPlanningRecord"]> => ({
-    accessorKey: key,
-    header: tr(title),
-    cell: ({ row }) => {
-      const v = row.original[key];
-      return typeof v === "string" || typeof v === "number" ? v : "—";
-    },
-  });
-  const nominal: ColumnDef<S["KickoffPlanningRecord"]> = {
-    id: "nominal",
-    header: tr("standardLength"),
-    cell: ({ row }) =>
-      row.original.length_m != null ? `${row.original.length_m} m` : "—",
-  };
-  const range: ColumnDef<S["KickoffPlanningRecord"]> = {
-    id: "route",
-    header: tr("routeEstimate"),
-    cell: ({ row }) =>
-      row.original.length_max_m != null
-        ? `${row.original.length_min_m?.toFixed(2)}–${row.original.length_max_m.toFixed(2)} m`
-        : tr("unknown"),
-  };
-  const status: ColumnDef<S["KickoffPlanningRecord"]> = {
-    accessorKey: "status",
-    header: tr("status"),
-    cell: ({ row }) => (
-      <span className="text-muted-foreground">
-        {statusText(row.original.status)}
-      </span>
-    ),
-  };
-  const specification: ColumnDef<S["KickoffPlanningRecord"]> = {
-    id: "specification",
-    header: tr("cableSpecification"),
-    cell: ({ row }) => {
-      const r = row.original;
-      return (
-        <div className="min-w-36">
-          <div>
-            {[r.connector_a, r.connector_b].filter(Boolean).join(" ↔ ") || "—"}
-          </div>
-          <div className="text-xs text-muted-foreground">
-            {[
-              r.medium,
-              r.target_speed_bps
-                ? `${Math.round(r.target_speed_bps / 1e9)} Gbps`
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </div>
-        </div>
-      );
-    },
-  };
-  const sku: ColumnDef<S["KickoffPlanningRecord"]> = {
-    id: "catalog",
-    header: tr("catalogChoice"),
-    cell: ({ row }) => {
-      const r = row.original,
-        options = r.cable_candidates || [],
-        key = r.compatibility_key || "";
-      if (
-        r.procurement_kind === "optic_requirement" ||
-        r.status === "assembly_qualification_required"
-      )
-        return (
-          <div className="max-w-80 text-xs text-muted-foreground">
-            {r.model_revision_id
-              ? statusText(r.status)
-              : options.length
-                ? options.map((m) => m.label).join(" / ")
-                : tr("noOpticMatch")}
-          </div>
-        );
-      if (!options.length || !key)
-        return r.quantity_basis === "connection_requirement"
-          ? tr("assemblyPending")
-          : "—";
-      const choice = skuChoices[key] || "";
-      return (
-        <div className="flex min-w-72 items-center gap-2">
-          <Choice
-            label={tr("catalogChoice")}
-            value={choice}
-            onChange={(v) => setSkuChoices((old) => ({ ...old, [key]: v }))}
-            options={[
-              ["", tr("chooseSku")],
-              ...options.map((m): [string, string] => [
-                m.model_revision_id,
-                `${m.label}${m.nominal_length_m != null ? ` · ${m.nominal_length_m} m` : ""}`,
-              ]),
-            ]}
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={
-              !choice || cableChoicePending || !!generation.staged_solution
-            }
-            onClick={() => onCableChoice(key, choice)}
-          >
-            {tr("applySku")}
-          </Button>
-        </div>
-      );
-    },
-  };
-  const columns: ColumnDef<S["KickoffPlanningRecord"]>[] =
-    kind === "connection"
-      ? [
-          field("endpoint_a", "endpointA"),
-          field("endpoint_b", "endpointB"),
-          field("plane", "plane"),
-          field("technology", "technology"),
-          specification,
-          range,
-          nominal,
-          status,
-        ]
-      : kind === "bom"
-        ? [
-            field("label", "cableSku"),
-            specification,
-            nominal,
-            field("quantity", "quantity"),
-            {
-              id: "quantityBasis",
-              header: tr("countBasis"),
-              cell: ({ row }) =>
-                tr(
-                  row.original.quantity_basis ===
-                    "physical_endpoint_requirement"
-                    ? row.original.procurement_kind === "optic_requirement"
-                      ? "physicalOpticQuantity"
-                      : "physicalAssemblyQuantity"
-                    : row.original.procurement_kind === "optic_requirement"
-                      ? "opticQuantity"
-                      : row.original.quantity_basis === "catalog_sku"
-                        ? "skuQuantity"
-                        : "connectionQuantity",
-                ),
-            },
-            status,
-            sku,
-          ]
-        : kind === "resource"
-          ? [
-              field("label", "rack"),
-              {
-                id: "location",
-                header: tr("location"),
-                cell: ({ row }) =>
-                  [
-                    row.original.resource?.site,
-                    row.original.resource?.room,
-                    row.original.resource?.row,
-                  ]
-                    .filter(Boolean)
-                    .join(" / ") || "—",
-              },
-              {
-                id: "geometry",
-                header: tr("planningGeometry"),
-                cell: ({ row }) => {
-                  const g = row.original.rack_layout;
-                  if (!g) return "—";
-                  return (
-                    <div className="min-w-40">
-                      <div>
-                        {g.width_m != null && g.depth_m != null
-                          ? `${g.width_m} × ${g.depth_m} m`
-                          : tr("unknown")}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {g.x_m != null && g.y_m != null
-                          ? `X ${g.x_m.toFixed(2)} · Y ${g.y_m.toFixed(2)} m`
-                          : tr("unknown")}{" "}
-                        · {g.facing === "positive_y" ? "+Y" : "−Y"}
-                      </div>
-                    </div>
-                  );
-                },
-              },
-              {
-                id: "available",
-                header: tr("availableU"),
-                cell: ({ row }) => (
-                  <div className="min-w-36">
-                    {row.original.resource?.available_u
-                      .map((u) => `U${u.start} / ${u.height}U`)
-                      .join("; ") || "—"}
-                  </div>
-                ),
-              },
-              {
-                id: "power",
-                header: tr("power"),
-                cell: ({ row }) =>
-                  row.original.resource?.available_power_w ?? "—",
-              },
-              {
-                id: "feed",
-                header: tr("feeds"),
-                cell: ({ row }) =>
-                  row.original.resource?.feeds
-                    ?.map((f) => `${f.feed_key}: ${f.capacity_w} W`)
-                    .join("; ") || "—",
-              },
-              {
-                id: "pdu",
-                header: tr("pdus"),
-                cell: ({ row }) =>
-                  row.original.resource?.pdus
-                    ?.map((p) => p.resource_key)
-                    .join(", ") || "—",
-              },
-              {
-                id: "exit",
-                header: tr("routing"),
-                cell: ({ row }) =>
-                  [
-                    row.original.resource?.path_node,
-                    row.original.resource?.cable_exit
-                      ? tr(row.original.resource.cable_exit)
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "—",
-              },
-            ]
-          : kind === "demand"
-            ? [
-                field("label", "group"),
-                field("asset_type", "assetType"),
-                field("device_role", "role"),
-                field("model_label", "model"),
-                field("quantity", "quantity"),
-                field("placed_quantity", "placed"),
-                field("unplaced_quantity", "unplaced"),
-                status,
-              ]
-            : [
-                field("label", "device"),
-                field("group_key", "group"),
-                field("rack_key", "rack"),
-                field("u_start", "uStart"),
-                field("u_height", "uHeight"),
-                {
-                  accessorKey: "mounting_face",
-                  header: tr("mountingFace"),
-                  cell: ({ row }) =>
-                    row.original.mounting_face
-                      ? tr(row.original.mounting_face)
-                      : "—",
-                },
-                field("planning_power_w", "planningPower"),
-                status,
-              ];
-  const table = useReactTable({
-    autoResetPageIndex: false,
-    data,
-    columns,
-    state: { sorting },
-    onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-  });
-  const stagingImport = generation.staging_import_id || planId;
-  const job = useQuery({
-    queryKey: ["interactive", "commit-job", stagingImport],
-    enabled: generation.staging_state === "succeeded",
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/kickoff/imports/{importId}", {
-          params: { path: { importId: stagingImport } },
-        }),
-      ),
-    refetchInterval: generation.staging_state === "succeeded" ? 2000 : false,
-  });
-  if (!solution)
-    return (
-      <div className="rounded-xl border bg-card p-12 text-center text-muted-foreground">
-        {generation.error || tr("noCandidates")}
-      </div>
-    );
-  return (
-    <div className="space-y-5">
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
-          <div>
-            <h2 className="font-semibold">{tr("compare")}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {tr("metricHint")}
-            </p>
-          </div>
-          <Button variant="outline" size="sm" onClick={onAdjust}>
-            {tr("adjust")}
-          </Button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/30 text-xs text-muted-foreground">
-              <tr>
-                <th className="p-4">{tr("compare")}</th>
-                {[
-                  "racks",
-                  "devices",
-                  "unplaced",
-                  "connections",
-                  "sku",
-                  "length",
-                ].map((k) => (
-                  <th key={k} className="p-4 font-medium">
-                    {tr(k)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {generation.solutions.map((s) => (
-                <tr
-                  key={s.solution_key}
-                  tabIndex={0}
-                  role="button"
-                  onClick={() => setSolution(s.solution_key)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSolution(s.solution_key);
-                    }
-                  }}
-                  className={`cursor-pointer border-t transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selectedSolution === s.solution_key ? "bg-primary/5" : "hover:bg-accent/40"}`}
-                >
-                  <td className="p-4 font-medium">
-                    <span className="flex items-center gap-2">
-                      <span
-                        className={`flex size-4 items-center justify-center rounded-full border ${selectedSolution === s.solution_key ? "border-primary bg-primary text-primary-foreground" : ""}`}
-                      >
-                        {selectedSolution === s.solution_key && (
-                          <Check className="size-3" />
-                        )}
-                      </span>
-                      {tr(s.solution_key)}
-                    </span>
-                  </td>
-                  {[
-                    s.rack_count,
-                    s.device_count,
-                    s.unplaced_count,
-                    s.connection_count,
-                    s.sku_count,
-                    s.procurement_length_m != null
-                      ? `${s.procurement_length_m.toFixed(1)} m`
-                      : tr("unknown"),
-                  ].map((v, i) => (
-                    <td key={i} className="p-4 tabular-nums">
-                      {v}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <details className="rounded-xl border bg-card p-5">
-        <summary className="cursor-pointer text-sm font-semibold">
-          {tr("modelArchitecture")} · {generation.matched_groups?.length || 0}
-        </summary>
-        <div className="mt-4 space-y-4">
-          {generation.proposal && (
-            <p className="max-w-4xl text-sm leading-6 text-muted-foreground">
-              {generation.proposal.rationale}
-            </p>
-          )}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-muted-foreground">
-                <tr>
-                  {["group", "model", "quantity", "role", "status"].map((k) => (
-                    <th key={k} className="p-2 font-medium">
-                      {tr(k)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {generation.matched_groups?.map((g) => (
-                  <tr key={g.group_key} className="border-t">
-                    <td className="p-2 font-medium">{g.group_key}</td>
-                    <td className="p-2">{g.model_description}</td>
-                    <td className="p-2">{g.quantity}</td>
-                    <td className="p-2">{g.role || "—"}</td>
-                    <td className="p-2">
-                      <Badge variant="outline">
-                        {tr(g.model_revision_id ? "matched" : "missingModel")}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </details>
-      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
-        <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
-          <div className="flex flex-wrap gap-2 border-b p-3">
-            {["placement", "demand", "connection", "bom", "resource"].map(
-              (k, i) => (
-                <Button
-                  key={k}
-                  variant={kind === k ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => setKind(k)}
-                >
-                  {tr(
-                    [
-                      "placements",
-                      "devices",
-                      "connections",
-                      "bom",
-                      "resources",
-                    ][i],
-                  )}
-                </Button>
-              ),
-            )}
-          </div>
-          <ErrorNotice error={rows.error || cableChoiceError} />
-          <div className="max-h-[480px] overflow-auto">
-            <table className="w-full min-w-[1040px] text-left text-sm">
-              <thead className="sticky top-0 bg-muted">
-                <tr>
-                  {table.getHeaderGroups()[0]?.headers.map((h) => (
-                    <th
-                      key={h.id}
-                      className="whitespace-nowrap px-4 py-3 font-medium"
-                    >
-                      <button onClick={h.column.getToggleSortingHandler()}>
-                        {flexRender(h.column.columnDef.header, h.getContext())}
-                      </button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {table.getRowModel().rows.map((r) => (
-                  <tr
-                    key={r.original.record_key}
-                    className="border-t hover:bg-accent/30"
-                  >
-                    {r.getVisibleCells().map((c) => (
-                      <td key={c.id} className="px-4 py-3">
-                        {flexRender(c.column.columnDef.cell, c.getContext()) ??
-                          "—"}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {rows.isPending && <Skeleton className="m-5 h-40" />}
-          {rows.hasNextPage && (
-            <Button
-              className="m-3"
-              variant="outline"
-              disabled={rows.isFetchingNextPage}
-              onClick={() => void rows.fetchNextPage()}
-            >
-              {tr("loadMore")}
-            </Button>
-          )}
-        </section>
-        <aside className="space-y-4">
-          <section className="rounded-xl border bg-card p-4">
-            <h3 className="mb-3 text-sm font-semibold">
-              {tr("racks")} · {solution.racks.length}
-            </h3>
-            <div className="max-h-64 space-y-3 overflow-auto">
-              {solution.racks.map((r) => (
-                <div key={r.rack_key} className="border-b pb-2 text-xs">
-                  <div className="flex justify-between">
-                    <b>{r.rack_key}</b>
-                    <span>
-                      {r.device_count} · {r.used_u} U
-                    </span>
-                  </div>
-                  <p className="mt-1 text-muted-foreground">
-                    {r.planning_power_w != null
-                      ? `${(r.planning_power_w / 1000).toFixed(1)} kW · ${tr(r.power_basis)}`
-                      : tr("unknown")}
-                  </p>
-                  {Object.entries(r.feed_loads).map(([k, v]) => (
-                    <p key={k} className="mt-1 text-muted-foreground">
-                      {k} · {(v / 1000).toFixed(1)} kW
-                    </p>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </section>
-          <section className="rounded-xl border bg-card p-4">
-            <h3 className="mb-3 text-sm font-semibold">
-              {tr("issues")} · {solution.issues.length}
-            </h3>
-            <div className="max-h-72 space-y-3 overflow-auto">
-              {solution.issues.map((i, n) => (
-                <details key={n} className="text-xs">
-                  <summary className="cursor-pointer text-foreground">
-                    {t("interactive.issueTitle." + i.code, {
-                      defaultValue: i.subject || i.code,
-                    })}{" "}
-                    · {i.count}
-                  </summary>
-                  <p className="mt-2 leading-5 text-muted-foreground">
-                    {i.message}
-                  </p>
-                </details>
-              ))}
-            </div>
-          </section>
-        </aside>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4">
-        <p className="text-xs text-muted-foreground">{tr("noFake")}</p>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" asChild>
-            <a
-              href={`/api/v1/kickoff/interactive/plans/${planId}/generations/${generation.generation_id}/export?solution=${encodeURIComponent(selectedSolution)}`}
-              onClick={async (e) => {
-                e.preventDefault();
-                const response = await fetch(e.currentTarget.href, {
-                  headers: {
-                    ...planningHeaders(),
-                  },
-                });
-                if (!response.ok) throw Error("Export failed");
-                const url = URL.createObjectURL(await response.blob());
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = "engineering-plan.xlsx";
-                a.click();
-                URL.revokeObjectURL(url);
-              }}
-            >
-              <Download className="size-4" />
-              {tr("export")}
-            </a>
-          </Button>
-          {generation.staging_state ? (
-            <Badge variant="secondary">
-              {tr(
-                generation.staging_state === "succeeded" ? "staged" : "staging",
-              )}{" "}
-              · {generation.staged_count}
-            </Badge>
-          ) : (
-            <Button onClick={onStage} disabled={!canStage || staging}>
-              {staging && <Loader2 className="size-4 animate-spin" />}
-              {tr("select")}
-            </Button>
-          )}
-        </div>
-      </div>
-      {generation.stage_error && (
-        <p className="text-sm text-destructive">{generation.stage_error}</p>
-      )}
-      {job.data && (
-        <section className="rounded-xl border bg-card p-5">
-          <ReviewTasks
-            importId={stagingImport}
-            queryKey={["interactive", "commit-job", stagingImport]}
-            job={job.data}
-          />
-          <Button variant="link" asChild>
-            <Link to="/kickoff/scenarios/topology">
-              {tr("reviewCommit")}
-              <ArrowRight className="size-4" />
-            </Link>
-          </Button>
-        </section>
-      )}
-    </div>
-  );
-}
-export function PlanningHistory() {
-  const scope = useEngineering();
-  const { t } = useTranslation();
-  const tr = (k: string) => t("interactive." + k);
-  const [plan, setPlan] = useState("");
-  const plans = useInfiniteQuery({
-    queryKey: ["interactive", scope.data?.project_id, "history-plans"],
-    enabled: !!scope.data?.project_id,
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
-      unwrap(
-        await api.GET("/kickoff/interactive/plans", {
-          params: {
-            header: planningHeaders(),
-            query: { cursor: pageParam, limit: 50 },
-          },
-        }),
-      ),
-    getNextPageParam: (p) => p.next_cursor || undefined,
-  });
-  const items = plans.data?.pages.flatMap((p) => p.items) || [];
-  const id = plan || items[0]?.plan_id || "";
-  const runs = useInfiniteQuery({
-    queryKey: ["interactive", scope.data?.project_id, id, "history"],
-    enabled: !!id,
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
-      unwrap(
-        await api.GET("/kickoff/interactive/plans/{planId}/generations", {
-          params: {
-            header: planningHeaders(),
-            path: { planId: id },
-            query: { cursor: pageParam, limit: 50 },
-          },
-        }),
-      ),
-    getNextPageParam: (p) => p.next_cursor || undefined,
-    refetchInterval: 3000,
-  });
-  return (
-    <section className="rounded-xl border bg-card p-5">
-      <Choice
-        label={tr("drafts")}
-        value={id}
-        options={items.map((p) => [p.plan_id, p.input.display_name])}
-        onChange={setPlan}
-      />
-      <ErrorNotice error={plans.error || runs.error} />
-      {runs.data?.pages
-        .flatMap((p) => p.items)
-        .map((r) => (
-          <details key={r.generation_id} className="mt-4 rounded-lg border p-4">
-            <summary className="flex cursor-pointer justify-between gap-4 text-sm">
-              <span>
-                {new Date(r.created_at).toLocaleString()} · v{r.input_version}
-              </span>
-              <Badge variant="outline">
-                {r.state} · {tr(r.stage === "review" ? "reviewStage" : r.stage)}
-              </Badge>
-            </summary>
-            <div className="mt-4 space-y-3 text-xs text-muted-foreground">
-              {r.error && <p className="text-destructive">{r.error}</p>}
-              {r.stage_error && (
-                <p className="text-destructive">{r.stage_error}</p>
-              )}
-              <div className="flex flex-wrap gap-4">
-                {Object.entries(r.metrics).map(([k, v]) => (
-                  <span key={k}>
-                    {k}: {Number(v).toFixed(1)}
-                  </span>
-                ))}
-              </div>
-              <p>
-                {tr("staging")}: {r.staged_count}
-              </p>
-              <Button variant="link" size="sm" asChild>
-                <Link
-                  to={`/kickoff/interactive?plan=${id}&generation=${r.generation_id}`}
-                >
-                  {tr("result")}
-                </Link>
-              </Button>
-            </div>
-          </details>
-        ))}
-      {runs.hasNextPage && (
-        <Button
-          variant="outline"
-          className="mt-4"
-          onClick={() => void runs.fetchNextPage()}
-        >
-          {tr("loadMore")}
-        </Button>
-      )}
-    </section>
   );
 }

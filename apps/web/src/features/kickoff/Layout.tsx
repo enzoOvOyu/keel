@@ -18,7 +18,7 @@ export function KickoffLayout({
   const { i18n, t } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const mode = useKickoffMode();
   const entry = pathname === "/kickoff";
   const sourcePage = /^\/kickoff\/(sources|imports|results)(\/|$)/.test(
@@ -44,18 +44,33 @@ export function KickoffLayout({
     if (
       !selected ||
       (sourcePage && selected !== "source_import") ||
-      (pathname === "/kickoff/interactive" &&
+      (pathname.startsWith("/kickoff/interactive") &&
         selected !== "interactive_engineering")
     )
       return <Navigate to="/kickoff" replace />;
   }
-  const interactive = pathname === "/kickoff/interactive";
+  if (
+    mode.query.data?.mode === "interactive_engineering" &&
+    pathname.startsWith("/kickoff/scenarios")
+  )
+    return (
+      <Navigate
+        to={
+          pathname.replace(
+            "/kickoff/scenarios",
+            "/kickoff/interactive/scenarios",
+          ) + search
+        }
+        replace
+      />
+    );
+  const interactive = pathname.startsWith("/kickoff/interactive");
   const links =
     mode.query.data?.mode === "interactive_engineering"
       ? [
           ["/kickoff/interactive", w("工程规划", "Engineering planning")],
-          ["/kickoff/scenarios", w("场景准备", "Scenarios")],
-          ["/kickoff/tasks", w("任务记录", "Task history")],
+          ["/kickoff/interactive/scenarios", w("场景准备", "Scenarios")],
+          ["/kickoff/interactive?panel=tasks", w("任务记录", "Task history")],
         ]
       : [
           ["/kickoff/sources", w("资料开局概览", "Source kickoff overview")],

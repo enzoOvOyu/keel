@@ -68,7 +68,7 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		if in.Action == "match_models" {
 			modelGroupID = in.Filters.Group
 		}
-		payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID, "operation": "review_task", "task_id": task, "model_revision_id": in.ModelRevisionID, "model_group_id": modelGroupID})
+		payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID, "operation": "review_task", "task_id": task, "model_revision_id": in.ModelRevisionID, "model_group_id": modelGroupID, "confirm_commit": r.Context().Value(planningConfirmationKey{}) == true})
 		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "review-prepare:"+task.String(), payload); e != nil {
 			return task, nil, e
 		}
@@ -215,7 +215,7 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 			return task, nil, iam.Conflict
 		}
 		job := uuid.New()
-		payload := marsh(map[string]any{"import_id": importID, "actor_id": iam.Current(r).UserID, "operation": "review_task", "task_id": task})
+		payload := marsh(map[string]any{"import_id": importID, "actor_id": iam.Current(r).UserID, "operation": "review_task", "task_id": task, "confirm_commit": r.Context().Value(planningConfirmationKey{}) == true})
 		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "review-run:"+task.String()+":"+in.Action, payload); e != nil {
 			return task, nil, e
 		}
@@ -252,6 +252,7 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 		TaskID          uuid.UUID  `json:"task_id"`
 		ActorID         uuid.UUID  `json:"actor_id"`
 		ModelRevisionID *uuid.UUID `json:"model_revision_id"`
+		ConfirmCommit   bool       `json:"confirm_commit"`
 	}
 	if e := json.Unmarshal(j.Payload, &in); e != nil {
 		return false, e
@@ -331,6 +332,21 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET state=$2,frozen_at=CASE WHEN $2='frozen' THEN now() ELSE frozen_at END,frozen_by=CASE WHEN $2='frozen' THEN actor_id ELSE frozen_by END,updated_at=now() WHERE task_id=$1`, in.TaskID, next)
 		if e != nil {
 			return false, e
+		}
+		if in.ConfirmCommit {
+			if next == "ready" {
+				// 用户已确认整个工程方案，内部准备完成后继续原采用阶段。
+				_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET state='running',action='accept',processed=0,reason='User confirmed the complete interactive engineering solution' WHERE task_id=$1`, in.TaskID)
+				if e != nil {
+					return false, e
+				}
+				return false, tx.Commit(ctx)
+			}
+			if next == "frozen" {
+				if _, e = s.queueTaskCommit(r, tx, in.TaskID, in.ImportID, j.ProjectID, dep, true); e != nil {
+					return false, e
+				}
+			}
 		}
 		return true, tx.Commit(ctx)
 	}

@@ -196,7 +196,10 @@ func (s *Service) generationRecords(w http.ResponseWriter, r *http.Request) erro
 	if e != nil {
 		return e
 	}
-	return s.page(w, r, `SELECT record,record_key FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND($3='' OR kind=$3) AND($4='' OR group_key=$4) AND record_key>$5 ORDER BY record_key LIMIT $6`, id, r.URL.Query().Get("solution"), r.URL.Query().Get("kind"), r.URL.Query().Get("group"))
+	if r.URL.Query().Get("kind") == "connection_group" || (r.URL.Query().Get("kind") == "connection" && r.URL.Query().Get("group") != "") {
+		return s.planningConnectionRecords(w, r, id)
+	}
+	return s.page(w, r, `SELECT record,record_key FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND($3='' OR kind=$3) AND($4='' OR group_key=$4) AND($5='' OR record->>'rack_key'=$5 OR (kind='resource' AND record->>'label'=$5)) AND($6='' OR record->>'plane'=$6) AND($7='' OR concat_ws(' ',record->>'label',record->>'model_label',record->>'endpoint_a',record->>'endpoint_b') ILIKE '%'||$7||'%') AND record_key>$8 ORDER BY record_key LIMIT $9`, id, r.URL.Query().Get("solution"), r.URL.Query().Get("kind"), r.URL.Query().Get("group"), r.URL.Query().Get("rack"), r.URL.Query().Get("plane"), r.URL.Query().Get("q"))
 }
 func (s *Service) generatePlanning(w http.ResponseWriter, r *http.Request) error {
 	id, project, e := s.interactivePlanAccess(r, "kickoff.import.create")
@@ -589,6 +592,15 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 	if e = iam.Decode(r, &in); e != nil {
 		return e
 	}
+	if deref(in.ConfirmCommit) {
+		var dep *uuid.UUID
+		if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT deployment_id FROM kickoff.import_job WHERE import_id=$1`, plan).Scan(&dep); e != nil {
+			return e
+		}
+		if e = s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, iam.Current(r), project, dep, "cmdb.assets.update", true); e != nil {
+			return e
+		}
+	}
 	_, _, e = s.writeResponse(r, "planning_select", map[string]any{"generation": generation, "selection": in}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
 		if e := s.reviewIdle(r, tx, plan); e != nil {
 			return generation, nil, e
@@ -611,12 +623,15 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 		}
 
 		if staged != nil && *staged == in.SolutionKey && deref(stagingState) == "failed" && stageJob != nil {
-			_, e = tx.Exec(r.Context(), `UPDATE kickoff.job SET status='queued',attempts=0,error_code=NULL,cancel_requested=false,available_at=now(),payload=jsonb_set(payload,'{actor_id}',to_jsonb($2::text)) WHERE job_id=$1`, stageJob, iam.Current(r).UserID.String())
+			_, e = tx.Exec(r.Context(), `UPDATE kickoff.job SET status='queued',attempts=0,error_code=NULL,cancel_requested=false,available_at=now(),payload=payload||jsonb_build_object('actor_id',$2::text,'confirm_commit',$3::boolean) WHERE job_id=$1`, stageJob, iam.Current(r).UserID.String(), deref(in.ConfirmCommit))
 			if e != nil {
 				return generation, nil, e
 			}
 			_, e = tx.Exec(r.Context(), `UPDATE kickoff.planning_run SET staging_state='queued',stage_error=NULL WHERE generation_id=$1`, generation)
 			return generation, marsh(map[string]any{"generation_id": generation}), e
+		}
+		if staged != nil && *staged == in.SolutionKey && deref(stagingState) == "succeeded" && deref(in.ConfirmCommit) {
+			return generation, marsh(map[string]any{"generation_id": generation}), nil
 		}
 		if staged != nil || busy {
 			return generation, nil, failure("PLANNING_ALREADY_STAGED")
@@ -641,7 +656,7 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 		}
 
 		job := uuid.New()
-		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload,max_attempts) VALUES($1,$2,$3,'import',$4,$5,1)`, job, iam.Current(r).TenantID, project, "planning-stage:"+generation.String(), marsh(map[string]any{"import_id": plan, "generation_id": generation, "actor_id": iam.Current(r).UserID, "operation": "planning_stage"}))
+		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload,max_attempts) VALUES($1,$2,$3,'import',$4,$5,1)`, job, iam.Current(r).TenantID, project, "planning-stage:"+generation.String(), marsh(map[string]any{"import_id": plan, "generation_id": generation, "actor_id": iam.Current(r).UserID, "operation": "planning_stage", "confirm_commit": deref(in.ConfirmCommit)}))
 		if e != nil {
 			return generation, nil, e
 		}
@@ -651,13 +666,26 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
+	if deref(in.ConfirmCommit) {
+		var staged string
+		var importID uuid.UUID
+		if err := s.IAM.Pool.QueryRow(r.Context(), `SELECT coalesce(staging_state,''),staging_import_id FROM kickoff.planning_run WHERE generation_id=$1`, generation).Scan(&staged, &importID); err != nil {
+			return err
+		}
+		if staged == "succeeded" {
+			if err := s.confirmPlanningImport(r, importID); err != nil {
+				return err
+			}
+		}
+	}
 	return s.showGeneration(w, r, generation)
 }
 func (s *Service) handlePlanningStage(ctx context.Context, j jobs.Job) (err error) {
 	var p struct {
-		ImportID     uuid.UUID `json:"import_id"`
-		GenerationID uuid.UUID `json:"generation_id"`
-		ActorID      uuid.UUID `json:"actor_id"`
+		ImportID      uuid.UUID `json:"import_id"`
+		GenerationID  uuid.UUID `json:"generation_id"`
+		ActorID       uuid.UUID `json:"actor_id"`
+		ConfirmCommit bool      `json:"confirm_commit"`
 	}
 	if err = json.Unmarshal(j.Payload, &p); err != nil {
 		return err
@@ -712,6 +740,11 @@ func (s *Service) handlePlanningStage(ctx context.Context, j jobs.Job) (err erro
 		if len(items) == 0 {
 			if err = s.prepareCommitGroups(ctx, j, stagingImport); err != nil {
 				return err
+			}
+			if p.ConfirmCommit {
+				if err = s.confirmPlanningImport(r, stagingImport); err != nil {
+					return err
+				}
 			}
 			_, err = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET staging_state='succeeded' WHERE generation_id=$1`, p.GenerationID)
 			return err
