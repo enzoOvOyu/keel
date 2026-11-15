@@ -25,9 +25,11 @@ export function ModelConfigurationPicker({
   value,
   onChange,
   compact = false,
+  onSelect,
 }: {
   modelType: string;
   compact?: boolean;
+  onSelect?: (revision: string, label: string) => void;
   initialSearch?: string;
   value: string;
   onChange: (revision: string) => void;
@@ -194,7 +196,26 @@ export function ModelConfigurationPicker({
           <Label>
             {w("已发布配置版本", "Published configuration revision")}
           </Label>
-          <Select value={value} onValueChange={onChange}>
+          <Select
+            value={value}
+            onValueChange={(id) => {
+              const revision = revisions.data?.pages
+                .flatMap((p) => p.items)
+                .find((r) => r.model_revision_id === id);
+              const variant = variants.data?.pages
+                .flatMap((p) => p.items)
+                .find((v) => v.variant_id === revision?.variant_id);
+              const selected = matching.find((m) => m.model_id === model);
+              if (onSelect && revision && selected)
+                onSelect(
+                  id,
+                  [selected.model_name, variant?.name, revision.revision_label]
+                    .filter(Boolean)
+                    .join(" · "),
+                );
+              else onChange(id);
+            }}
+          >
             <SelectTrigger aria-label={w("配置版本", "Configuration revision")}>
               <SelectValue
                 placeholder={

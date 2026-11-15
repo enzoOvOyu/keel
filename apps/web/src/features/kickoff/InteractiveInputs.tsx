@@ -48,6 +48,7 @@ import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
 import {
   NetworkPlanningInputs,
+  hasStorageDemand,
   ResourcePowerSettings,
 } from "./InteractiveNetwork";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
@@ -140,7 +141,47 @@ export function PlanningInputs({
   onChange: (v: PlanningInput) => void;
   disabled: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const w = (zh: string, en: string) =>
+    i18n.language.startsWith("zh") ? zh : en;
+  const purposes: [string, string][] = [
+    ["compute", w("计算", "Compute")],
+    ["training", w("训练", "Training")],
+    ["inference", w("推理", "Inference")],
+    ["storage", w("存储", "Storage")],
+    ["management", w("管理", "Management")],
+    ["oob", w("带外管理", "OOB management")],
+    ["power", w("供电", "Power")],
+  ];
+  const allowedPurpose = (type: string, key: string) =>
+    type === "switch"
+      ? ["compute", "storage", "oob", "management"].includes(key)
+      : ["pdu", "ups"].includes(type)
+        ? key === "power"
+        : type === "storage"
+          ? key === "storage"
+          : [
+              "compute",
+              "training",
+              "inference",
+              "storage",
+              "management",
+            ].includes(key);
+  const purposePatch = (g: Group, purpose: string): Partial<Group> => ({
+    purpose,
+    role:
+      purpose === "storage"
+        ? g.asset_type === "switch"
+          ? "storage_switch"
+          : g.asset_type === "server"
+            ? "storage_server"
+            : undefined
+        : purpose === "oob" && g.asset_type === "switch"
+          ? "oob_switch"
+          : purpose === "management" && g.asset_type === "server"
+            ? "management_server"
+            : undefined,
+  });
   const tr = (key: string) => t("interactive." + key);
   const [history, setHistory] = useState<PlanningInput[]>([]);
   const [edit, setEdit] = useState<{
@@ -203,12 +244,28 @@ export function PlanningInputs({
   const change = (v: PlanningInput) => {
     setGroupSelection({});
     setHistory((h) => [...h.slice(-19), value]);
-    onChange(v);
+    onChange(
+      v.device_groups !== value.device_groups && !hasStorageDemand(v)
+        ? { ...v, include_storage: false }
+        : v,
+    );
   };
   const rack = (n: number, patch: Partial<Rack>) =>
     change({
       ...value,
       resources: value.resources.map((r, i) =>
+        i === n
+          ? {
+              ...r,
+              ...patch,
+            }
+          : r,
+      ),
+    });
+  const group = (n: number, patch: Partial<Group>) =>
+    change({
+      ...value,
+      device_groups: value.device_groups.map((r, i) =>
         i === n
           ? {
               ...r,
@@ -219,13 +276,6 @@ export function PlanningInputs({
                 : {}),
             }
           : r,
-      ),
-    });
-  const group = (n: number, patch: Partial<Group>) =>
-    change({
-      ...value,
-      device_groups: value.device_groups.map((r, i) =>
-        i === n ? { ...r, ...patch } : r,
       ),
     });
   const [mappings, setMappings] = useState<S["KickoffPlanningColumnMap"][]>([]);
@@ -596,7 +646,9 @@ export function PlanningInputs({
                           "model",
                         ].map((k) => (
                           <th key={k} className="px-4 py-3 font-medium">
-                            {tr(k)}
+                            {k === "modelDescription"
+                              ? w("型号配置", "Model configuration")
+                              : tr(k)}
                           </th>
                         ))}
                         <th />
@@ -743,7 +795,7 @@ export function PlanningInputs({
                         asset_type: "server",
                         model_description: "",
                         quantity: 1,
-                        purpose: "training",
+                        purpose: "compute",
                       },
                     ],
                   })
@@ -767,23 +819,35 @@ export function PlanningInputs({
                 <span className="text-xs text-muted-foreground">
                   {groupTable.getSelectedRowModel().rows.length} {tr("group")}
                 </span>
-                <Input
-                  className="h-9 w-40"
-                  aria-label={tr("purpose")}
-                  placeholder={tr("purpose")}
+                <Choice
+                  label={tr("purpose")}
                   value={bulkPurpose}
-                  onChange={(e) => setBulkPurpose(e.target.value)}
+                  onChange={setBulkPurpose}
+                  options={purposes.filter(([key]) =>
+                    groupTable
+                      .getSelectedRowModel()
+                      .rows.every((row) =>
+                        allowedPurpose(row.original.asset_type, key),
+                      ),
+                  )}
                 />
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!bulkPurpose}
+                  disabled={
+                    !bulkPurpose ||
+                    !groupTable
+                      .getSelectedRowModel()
+                      .rows.every((row) =>
+                        allowedPurpose(row.original.asset_type, bulkPurpose),
+                      )
+                  }
                   onClick={() =>
                     change({
                       ...value,
                       device_groups: value.device_groups.map((g, index) =>
                         groupSelection[String(index)]
-                          ? { ...g, purpose: bulkPurpose }
+                          ? { ...g, ...purposePatch(g, bulkPurpose) }
                           : g,
                       ),
                     })
@@ -833,7 +897,9 @@ export function PlanningInputs({
                             ?.toggleSorting()
                         }
                       >
-                        {tr(k)}
+                        {k === "modelDescription"
+                          ? w("型号配置", "Model configuration")
+                          : tr(k)}
                       </button>
                     </th>
                   ))}
@@ -871,6 +937,14 @@ export function PlanningInputs({
                             group(n, {
                               asset_type: v,
                               model_revision_id: undefined,
+                              model_description: "",
+                              role: undefined,
+                              purpose:
+                                v === "storage"
+                                  ? "storage"
+                                  : ["pdu", "ups"].includes(v)
+                                    ? "power"
+                                    : "compute",
                             })
                           }
                           label={tr("type")}
@@ -882,29 +956,39 @@ export function PlanningInputs({
                             "pdu",
                             "ups",
                             "other",
-                          ].map((v) => [v, v])}
+                          ].map((v) => [
+                            v,
+                            (
+                              {
+                                server: w("服务器", "Server"),
+                                switch: w("交换机", "Switch"),
+                                storage: w("存储设备", "Storage"),
+                                rack_scale_system: w(
+                                  "整柜系统",
+                                  "Rack-scale system",
+                                ),
+                                pdu: "PDU",
+                                ups: "UPS",
+                                other: w("其他", "Other"),
+                              } as Record<string, string>
+                            )[v],
+                          ])}
                         />
                       </td>
                       <td className="px-4 py-2">
-                        <div className="flex gap-2">
-                          <Input
-                            className="h-9 min-w-36"
-                            value={g.model_description}
-                            onChange={(e) =>
-                              group(n, { model_description: e.target.value })
-                            }
-                          />
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={tr("model")}
-                            onClick={(event) =>
-                              openEditor("group", n, event.currentTarget)
-                            }
-                          >
-                            <Settings2 className="size-4" />
-                          </Button>
-                        </div>
+                        <Button
+                          variant="outline"
+                          className="h-auto min-h-9 max-w-80 justify-start whitespace-normal text-left"
+                          onClick={(event) =>
+                            openEditor("group", n, event.currentTarget)
+                          }
+                        >
+                          <Settings2 className="size-4 shrink-0" />
+                          {g.model_revision_id
+                            ? g.model_description ||
+                              w("已选配置", "Selected configuration")
+                            : w("从型号库选择", "Choose from catalog")}
+                        </Button>
                       </td>
                       <td className="px-4 py-2">
                         <Input
@@ -919,12 +1003,29 @@ export function PlanningInputs({
                         />
                       </td>
                       <td className="px-4 py-2">
-                        <Input
-                          className="h-9 w-28"
+                        <Choice
+                          label={tr("purpose")}
                           value={g.purpose}
-                          onChange={(e) =>
-                            group(n, { purpose: e.target.value })
-                          }
+                          onChange={(v) => group(n, purposePatch(g, v))}
+                          options={[
+                            ...purposes.filter(([key]) =>
+                              allowedPurpose(g.asset_type, key),
+                            ),
+                            ...(!purposes.some(
+                              ([key]) =>
+                                key === g.purpose &&
+                                allowedPurpose(g.asset_type, key),
+                            )
+                              ? [
+                                  [
+                                    g.purpose,
+                                    purposes.find(
+                                      ([key]) => key === g.purpose,
+                                    )?.[1] || g.purpose,
+                                  ] as [string, string],
+                                ]
+                              : []),
+                          ]}
                         />
                       </td>
                       <td className="px-3">
@@ -991,7 +1092,14 @@ export function PlanningInputs({
               <SheetTitle>
                 {edit?.kind === "rack" ? tr("details") : tr("model")}
               </SheetTitle>
-              <SheetDescription>{tr("fullDepthNotice")}</SheetDescription>
+              <SheetDescription>
+                {edit?.kind === "rack"
+                  ? tr("fullDepthNotice")
+                  : w(
+                      "选择型号库中的已发布配置，按需补充设备来源和落位限制。",
+                      "Choose a published catalog configuration; add equipment source and placement constraints if known.",
+                    )}
+              </SheetDescription>
             </SheetHeader>
             {edit && (
               <div className="space-y-5 p-5">
@@ -1003,7 +1111,8 @@ export function PlanningInputs({
                       : value.device_groups[edit.index].asset_type
                   }
                   initialSearch={
-                    edit.kind === "group"
+                    edit.kind === "group" &&
+                    !value.device_groups[edit.index].model_revision_id
                       ? value.device_groups[edit.index].model_description
                       : ""
                   }
@@ -1013,6 +1122,15 @@ export function PlanningInputs({
                       : value.device_groups[edit.index]
                     ).model_revision_id || ""
                   }
+                  onSelect={(id, label) => {
+                    if (edit.kind === "rack")
+                      rack(edit.index, { model_revision_id: id });
+                    else
+                      group(edit.index, {
+                        model_revision_id: id,
+                        model_description: label,
+                      });
+                  }}
                   onChange={(v) => {
                     if (edit.kind === "rack")
                       rack(edit.index, { model_revision_id: v || undefined });
@@ -1122,21 +1240,22 @@ export function PlanningInputs({
                       const g = value.device_groups[edit.index];
                       return (
                         <>
-                          <Field label={tr("role")}>
+                          <Field label={w("设备来源", "Equipment source")}>
                             <Choice
-                              value={g.role || "unassigned"}
-                              onChange={(v) => group(edit.index, { role: v })}
+                              label={w("设备来源", "Equipment source")}
+                              value={g.procurement || "purchase"}
+                              onChange={(v) =>
+                                group(edit.index, {
+                                  procurement: v as Group["procurement"],
+                                })
+                              }
                               options={[
-                                "unassigned",
-                                "gpu_compute",
-                                "management_server",
-                                "storage_server",
-                                "leaf",
-                                "spine",
-                                "oob_switch",
-                                "storage_switch",
-                              ].map((v) => [v, v])}
-                              label={tr("role")}
+                                ["purchase", w("需要采购", "To purchase")],
+                                [
+                                  "existing",
+                                  w("已有设备", "Existing equipment"),
+                                ],
+                              ]}
                             />
                           </Field>
                           <Field label={tr("fixedRack")}>

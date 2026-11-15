@@ -1,73 +1,26 @@
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
-import { projectFromURL, useSearchParams } from "@/routing";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Textarea } from "@keel/ui/components/textarea";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Badge } from "@keel/ui/components/badge";
-import { Skeleton } from "@keel/ui/components/skeleton";
-import { Network, ShieldCheck, Cable, MapPin } from "lucide-react";
+import { Network, ShieldCheck } from "lucide-react";
 import { Field, Choice } from "./InteractiveFields";
-import { planningHeaders } from "./interactive-api";
-import { ErrorNotice } from "../admin/common";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
-type Port = components["schemas"]["CmdbPortTemplate"];
+export function hasStorageDemand(value: InputModel) {
+  return value.device_groups.some(
+    (g) =>
+      g.asset_type === "storage" ||
+      g.purpose === "storage" ||
+      g.role === "storage_server" ||
+      g.role === "storage_switch",
+  );
+}
 function useWords() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
-}
-function profiles(ports: Port[], kind: string) {
-  const map = new Map<string, Port[]>();
-  for (const port of ports) {
-    const path = port.template_path.toLowerCase();
-    if (
-      kind === "switch"
-        ? path.startsWith("management/") || path.startsWith("oob/")
-        : !path.startsWith("cluster/") &&
-          !path.startsWith("compute/") &&
-          !path.startsWith("storage-inband/")
-    )
-      continue;
-    const key = JSON.stringify([
-      port.connector,
-      port.supported_speed_bps,
-      (port.breakout_modes || []).map((m) => [
-        m.mode_name,
-        m.child_count,
-        m.child_speed_bps,
-      ]),
-    ]);
-    map.set(key, [...(map.get(key) || []), port]);
-  }
-  return [...map.values()];
-}
-function excludedPorts(
-  ports: Port[],
-  modes: components["schemas"]["KickoffPlanningPortMode"][],
-) {
-  const selected = new Map(
-    modes.map((mode) => [mode.template_path, mode.mode_name]),
-  );
-  const disabled = new Set<string>();
-  for (const port of [...ports].sort((a, b) =>
-    a.template_path < b.template_path
-      ? -1
-      : a.template_path > b.template_path
-        ? 1
-        : 0,
-  )) {
-    if (disabled.has(port.template_path)) continue;
-    const mode = port.breakout_modes?.find(
-      (m) => m.mode_name === selected.get(port.template_path),
-    );
-    for (const path of mode?.requires_disabled_template_paths || [])
-      disabled.add(path);
-  }
-  return disabled;
 }
 export function ResourcePowerSettings({
   value,
@@ -144,426 +97,190 @@ export function NetworkPlanningInputs({
   editGroup: (index: number) => void;
 }) {
   const w = useWords();
-  const project = projectFromURL();
-  const [params] = useSearchParams();
-  const ids = [
-    ...new Set(
-      value.device_groups.flatMap((g) =>
-        g.model_revision_id ? [g.model_revision_id] : [],
-      ),
-    ),
-  ].sort();
-  const catalog = useQuery({
-    queryKey: [
-      "interactive",
-      project,
-      params.get("deployment_id"),
-      "input-capabilities",
-      ids,
-    ],
-    enabled: !!project,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/kickoff/interactive/patterns", {
-          signal,
-          params: {
-            header: planningHeaders(),
-            query: { model_revision_id: ids },
-          },
-        }),
-      ),
-    staleTime: 60000,
-  });
-  const models = new Map(
-    (catalog.data?.model_capabilities || []).map((model) => [
-      model.model_revision_id,
-      model,
-    ]),
-  );
-  const computePatterns = (catalog.data?.patterns || []).filter(
-    (p) =>
-      p.network_plane === "compute" &&
-      p.rule !== "internal_domain" &&
-      (value.network_technology !== "infiniband" ||
-        p.technologies.includes("infiniband")) &&
-      ((value.network_technology !== "roce" &&
-        value.network_technology !== "ethernet") ||
-        p.technologies.some((t) => t === "roce" || t === "ethernet")) &&
-      (catalog.data?.references || []).some(
-        (r) =>
-          r.pattern_ids.includes(p.pattern_id) &&
-          value.equipment_profiles.some((f) => r.platforms.includes(f)),
-      ),
-  );
-  const patternNames: Record<string, string> = {
-    "roce-rail-leaf-spine": w("RoCE Rail 隔离", "RoCE rail isolation"),
-    "ib-rail-leaf-spine": w(
-      "InfiniBand Rail 隔离",
-      "InfiniBand rail isolation",
-    ),
-    "ethernet-dual-plane": w("Ethernet 双网络平面", "Ethernet dual plane"),
-  };
   const policy = value.policy!;
-  const numeric = (
-    key: "service_slack_m" | "maximum_extra_slack_m" | "reserve_u",
-    label: string,
-  ) => (
-    <Field key={key} label={label}>
-      <Input
-        type="number"
-        min="0"
-        step={key === "reserve_u" ? "0.5" : "0.1"}
-        value={policy[key]}
-        onChange={(e) =>
-          change({
-            ...value,
-            policy: { ...policy, [key]: Number(e.target.value) },
-          })
-        }
-      />
-    </Field>
+  const compute = value.device_groups.filter(
+    (g) =>
+      ["server", "rack_scale_system"].includes(g.asset_type) &&
+      (["training", "inference", "compute"].includes(g.purpose) ||
+        g.role === "gpu_compute"),
+  );
+  const storage = hasStorageDemand(value);
+  const managed = value.device_groups.filter((g) =>
+    ["server", "switch", "storage", "rack_scale_system"].includes(g.asset_type),
   );
   return (
     <>
-      <section className="rounded-xl border bg-card p-5">
-        <h2 className="mb-5 flex items-center gap-2">
+      <section className="space-y-5 rounded-xl border bg-card p-5">
+        <h2 className="flex items-center gap-2 font-medium">
           <Network className="size-5 text-primary" />
-          {w("3 · 网络连接方案", "3 · Network connections")}
+          {w("网络连接要求", "Network requirements")}
         </h2>
-        <div className="grid gap-5 md:grid-cols-2">
-          <Field label={w("计算网络技术", "Compute network technology")}>
-            <Choice
-              label={w("计算网络技术", "Compute network technology")}
-              value={value.network_technology}
-              onChange={(technology) =>
-                change({
-                  ...value,
-                  network_technology:
-                    technology as InputModel["network_technology"],
-                  compute_pattern: undefined,
-                })
-              }
-              options={[
-                [
-                  "recommend",
-                  w(
-                    "按设备与参考架构推荐",
-                    "Recommend from equipment and references",
-                  ),
-                ],
-                ["roce", "Ethernet / RoCE"],
-                ["infiniband", "InfiniBand"],
-                ["ethernet", "Ethernet"],
-              ]}
-            />
-          </Field>
-          <Field label={w("连接介质方案", "Cabling approach")}>
-            <Choice
-              label={w("连接介质方案", "Cabling approach")}
-              value={value.cabling_method || "recommend"}
-              onChange={(method) =>
-                change({
-                  ...value,
-                  cabling_method: method as InputModel["cabling_method"],
-                })
-              }
-              options={[
-                [
-                  "recommend",
-                  w(
-                    "按兼容性与距离推荐",
-                    "Recommend by compatibility and reach",
-                  ),
-                ],
-                ["dac", w("DAC 直连铜缆", "DAC direct attach copper")],
-                ["aoc", w("AOC 有源光缆", "AOC active optical cable")],
-                [
-                  "optical_transceiver",
-                  w("可插拔光模块 + 配套光纤", "Pluggable optics + fiber"),
-                ],
-              ]}
-            />
-          </Field>
-        </div>
-        <div className="mt-5 flex flex-wrap gap-5">
-          {(["include_oob", "include_storage"] as const).map((key) => (
-            <label key={key} className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={value[key] || false}
-                onCheckedChange={(checked) =>
-                  change({ ...value, [key]: checked === true })
-                }
-              />
-              {key === "include_oob"
-                ? w(
-                    "规划独立带外管理网络",
-                    "Include an independent OOB network",
-                  )
-                : w(
-                    "规划独立存储网络",
-                    "Include an independent storage network",
-                  )}
-            </label>
-          ))}
-        </div>
-        <div className="mt-6 border-t pt-5">
-          <h3 className="text-sm font-medium">
-            {w("设备组连接模式", "Device-group connection modes")}
-          </h3>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">
+        {!managed.length ? (
+          <p className="text-sm text-muted-foreground">
             {w(
-              "型号提供可用模式，整组应用。800G 原生连接与双 400G 通道分别计数；不会将两种模式混成同一种物料。",
-              "Apply exact model capabilities to each group. Native 800G and dual 400G channels have separate port and procurement accounting.",
+              "先添加设备并选择用途，再设置对应的网络要求。",
+              "Add devices and their purposes to define network requirements.",
             )}
           </p>
-          <ErrorNotice
-            error={catalog.error}
-            retry={() => void catalog.refetch()}
-          />
-          {catalog.isPending ? (
-            <Skeleton className="mt-4 h-20" />
-          ) : (
-            <div className="mt-4 divide-y">
-              {value.device_groups.map((g, index) => {
-                const model = g.model_revision_id
-                  ? models.get(g.model_revision_id)
-                  : undefined;
-                const families = profiles(
-                  model?.port_templates || [],
-                  g.asset_type,
-                );
-                const excluded = excludedPorts(
-                  model?.port_templates || [],
-                  g.port_modes || [],
-                );
-                return (
-                  <div key={g.group_key || index} className="py-4 first:pt-0">
-                    <div className="mb-3 flex items-center gap-3">
-                      <span className="font-medium">
-                        {g.group_key || w("未命名设备组", "Unnamed group")}
-                      </span>
-                      <Badge variant="secondary">
-                        {g.quantity.toLocaleString()} {w("台", "devices")}
-                      </Badge>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="ml-auto"
-                        onClick={() => editGroup(index)}
-                      >
-                        <MapPin className="size-3.5" />
-                        {w("位置限制", "Placement constraints")}
-                      </Button>
-                    </div>
-                    {families.length ? (
-                      families.map((ports, fi) => {
-                        const paths = new Set(
-                          ports.map((p) => p.template_path),
-                        );
-                        const current = ports.map(
-                          (p) =>
-                            g.port_modes?.find(
-                              (m) => m.template_path === p.template_path,
-                            )?.mode_name || "native",
-                        );
-                        const selected = current.every((m) => m === current[0])
-                          ? current[0]
-                          : "custom";
-                        const modes = (ports[0].breakout_modes || []).filter(
-                          (mode) =>
-                            ports.every((p) =>
-                              p.breakout_modes?.some(
-                                (m) =>
-                                  m.mode_name === mode.mode_name &&
-                                  m.child_count === mode.child_count &&
-                                  m.child_speed_bps === mode.child_speed_bps,
-                              ),
-                            ),
-                        );
-                        const mode = modes.find(
-                          (m) => m.mode_name === selected,
-                        );
-                        return (
-                          <div
-                            key={fi}
-                            className="mt-3 grid items-center gap-3 rounded-lg bg-muted/35 p-3 md:grid-cols-[1fr_260px]"
-                          >
-                            <div>
-                              <p className="text-sm">
-                                {ports[0].connector || w("接口", "Interface")} ·{" "}
-                                {ports.length}{" "}
-                                {w(
-                                  "个物理端口 / 台",
-                                  "physical ports / device",
-                                )}
-                              </p>
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {mode
-                                  ? `${ports.filter((p) => !excluded.has(p.template_path)).length * mode.child_count} × ${mode.child_speed_bps / 1e9}G`
-                                  : ports[0].supported_speed_bps
-                                      .map((rate) => `${rate / 1e9}G`)
-                                      .join(" / ")}{" "}
-                                · {w("规划能力", "Planning capability")}
-                              </p>
-                            </div>
-                            <Choice
-                              disabled={!modes.length && selected === "native"}
-                              label={`${g.group_key} ${ports[0].connector || ""} ${fi + 1} ${w("端口模式", "port mode")}`}
-                              value={selected}
-                              onChange={(name) => {
-                                if (name === "custom") return;
-                                const retained = (g.port_modes || []).filter(
-                                  (m) => !paths.has(m.template_path),
-                                );
-                                change({
-                                  ...value,
-                                  device_groups: value.device_groups.map(
-                                    (group, i) =>
-                                      i === index
-                                        ? {
-                                            ...group,
-                                            port_modes: [
-                                              ...retained,
-                                              ...(name === "native"
-                                                ? []
-                                                : ports.map((p) => ({
-                                                    template_path:
-                                                      p.template_path,
-                                                    mode_name: name,
-                                                  }))),
-                                            ],
-                                          }
-                                        : group,
-                                  ),
-                                });
-                              }}
-                              options={[
-                                [
-                                  "native",
-                                  w(
-                                    "保持型号端口，不展开通道",
-                                    "Keep model ports, no channel expansion",
-                                  ),
-                                ],
-                                ...modes.map(
-                                  (m) =>
-                                    [
-                                      m.mode_name,
-                                      `${m.mode_name} · ${m.child_count}×${m.child_speed_bps / 1e9}G`,
-                                    ] as [string, string],
-                                ),
-                                ...(selected === "custom"
-                                  ? ([
-                                      [
-                                        "custom",
-                                        w(
-                                          "已有逐端口设置",
-                                          "Existing per-port choices",
-                                        ),
-                                      ],
-                                    ] as [string, string][])
-                                  : []),
-                              ]}
-                            />
-                          </div>
-                        );
-                      })
-                    ) : (
-                      <p className="text-xs text-muted-foreground">
-                        {!model
-                          ? w(
-                              "关联型号后读取真实端口模式；当前设备需求仍可保留。",
-                              "Bind a model to read exact modes; the device demand is retained.",
-                            )
-                          : w(
-                              "该型号未登记适用的网络端口模板。",
-                              "No applicable network port templates are registered.",
-                            )}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {managed.map((g) => (
+                <Badge key={g.group_key} variant="secondary">
+                  {g.group_key} · {g.quantity}
+                </Badge>
+              ))}
             </div>
-          )}
-        </div>
-        <details className="mt-5 border-t pt-4">
-          <summary className="cursor-pointer text-sm font-medium">
-            <Cable className="mr-2 inline size-4 text-primary" />
-            {w("线缆长度与采购余量", "Cable reach and procurement slack")}
-          </summary>
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            {w(
-              "长度由机柜空间和已登记路径估算，用于筛选标准长度 SKU；以下只控制余量，不替代现场路径。",
-              "Rack geometry and registered paths estimate reach for standard SKUs; slack settings do not replace the path.",
-            )}
-          </p>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {numeric(
-              "service_slack_m",
-              w("维护预留长度（m）", "Service slack (m)"),
-            )}
-            {numeric(
-              "maximum_extra_slack_m",
-              w("优选标准线缆额外余量（m）", "Preferred extra SKU slack (m)"),
-            )}
-          </div>
-        </details>
-      </section>
-      <section className="rounded-xl border bg-card p-5">
-        <h2 className="mb-5 flex items-center gap-2">
-          <ShieldCheck className="size-5 text-primary" />
-          {w("4 · 冗余与扩容要求", "4 · Redundancy and expansion")}
-        </h2>
-        <div className="grid gap-5 md:grid-cols-2">
-          <Field label={w("计算网络隔离要求", "Compute-network separation")}>
-            <Choice
-              label={w("计算网络隔离要求", "Compute-network separation")}
-              value={value.compute_pattern || "recommend"}
-              onChange={(pattern) =>
-                change({
-                  ...value,
-                  compute_pattern:
-                    pattern === "recommend"
-                      ? undefined
-                      : (pattern as InputModel["compute_pattern"]),
-                })
-              }
-              options={[
-                [
-                  "recommend",
-                  w(
-                    "遵循适用参考架构",
-                    "Follow the applicable reference architecture",
-                  ),
-                ],
-                ...computePatterns.map(
-                  (p) =>
-                    [
-                      p.pattern_id,
-                      patternNames[p.pattern_id] || p.pattern_id,
-                    ] as [string, string],
-                ),
-                ...(value.compute_pattern &&
-                !computePatterns.some(
-                  (p) => p.pattern_id === value.compute_pattern,
-                )
-                  ? [
+            <div className="grid gap-5 md:grid-cols-2">
+              {compute.length > 0 && (
+                <Field
+                  label={w("计算网络技术偏好", "Compute network preference")}
+                >
+                  <Choice
+                    label={w("计算网络技术偏好", "Compute network preference")}
+                    value={value.network_technology}
+                    onChange={(v) =>
+                      change({
+                        ...value,
+                        network_technology:
+                          v as InputModel["network_technology"],
+                      })
+                    }
+                    options={[
                       [
-                        value.compute_pattern,
-                        patternNames[value.compute_pattern] ||
-                          value.compute_pattern,
-                      ] as [string, string],
-                    ]
-                  : []),
-              ]}
-            />
-          </Field>
-          {numeric(
-            "reserve_u",
-            w("每柜顶部扩容预留（U）", "Top-of-rack expansion reservation (U)"),
+                        "recommend",
+                        w("由规划推荐", "Recommend during planning"),
+                      ],
+                      ["roce", "Ethernet / RoCE"],
+                      ["infiniband", "InfiniBand"],
+                      ["ethernet", "Ethernet"],
+                    ]}
+                  />
+                  <span className="text-xs font-normal">
+                    {compute.map((g) => g.group_key).join(" · ")}
+                  </span>
+                </Field>
+              )}
+              <Field
+                label={w(
+                  "已指定的线缆类别（可选）",
+                  "Required cable category (optional)",
+                )}
+              >
+                <Choice
+                  label={w("已指定的线缆类别", "Required cable category")}
+                  value={value.cabling_method || "recommend"}
+                  onChange={(v) =>
+                    change({
+                      ...value,
+                      cabling_method:
+                        v === "recommend"
+                          ? undefined
+                          : (v as InputModel["cabling_method"]),
+                    })
+                  }
+                  options={[
+                    [
+                      "recommend",
+                      w(
+                        "未指定，由规划选型",
+                        "Not specified; select during planning",
+                      ),
+                    ],
+                    ["dac", "DAC"],
+                    ["aoc", "AOC"],
+                    [
+                      "optical_transceiver",
+                      w("光模块 + 光纤", "Transceivers + fiber"),
+                    ],
+                  ]}
+                />
+              </Field>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
+                <Checkbox
+                  checked={value.include_oob ?? true}
+                  onCheckedChange={(v) =>
+                    change({ ...value, include_oob: v === true })
+                  }
+                />
+                <span>
+                  {w("需要独立带外管理网络", "Require a separate OOB network")}
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {w(
+                      "面向上述设备的管理需求；未选管理交换机时由规划提出设备需求。",
+                      "Management for the listed devices; planning proposes switches if needed.",
+                    )}
+                  </span>
+                </span>
+              </label>
+              {storage && (
+                <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
+                  <Checkbox
+                    checked={value.include_storage ?? false}
+                    onCheckedChange={(v) =>
+                      change({ ...value, include_storage: v === true })
+                    }
+                  />
+                  <span>
+                    {w(
+                      "需要独立存储网络",
+                      "Require a separate storage network",
+                    )}
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {w(
+                        "用于已选择的存储设备及存储用途设备组。",
+                        "For the selected storage devices and storage-purpose groups.",
+                      )}
+                    </span>
+                  </span>
+                </label>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+      <section className="space-y-4 rounded-xl border bg-card p-5">
+        <h2 className="flex items-center gap-2 font-medium">
+          <ShieldCheck className="size-5 text-primary" />
+          {w("冗余与扩容要求", "Resilience and expansion requirements")}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {w(
+            "填写希望规划满足的结果，并注明设备组或网络。例如：计算网络允许单台交换机故障；GPU设备组未来扩容至128台。没有明确要求可留空。",
+            "Describe the desired outcome and its device group or network. For example: tolerate one compute switch failure; expand the GPU group to 128 servers. Leave blank if unspecified.",
           )}
+        </p>
+        <Field
+          label={w(
+            "已知要求（可选，每行一项）",
+            "Known requirements (optional, one per line)",
+          )}
+        >
+          <Textarea
+            aria-label={w(
+              "冗余与扩容要求",
+              "Resilience and expansion requirements",
+            )}
+            value={value.objectives.join("\n")}
+            onChange={(e) =>
+              change({ ...value, objectives: e.target.value.split("\n") })
+            }
+            rows={3}
+          />
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          {value.device_groups.map((g, index) => (
+            <Button
+              key={g.group_key}
+              variant="outline"
+              size="sm"
+              onClick={() => editGroup(index)}
+            >
+              {g.group_key} · {w("落位限制", "Placement constraints")}
+            </Button>
+          ))}
         </div>
         <div className="mt-5 rounded-lg bg-muted/35 p-4">
           <label className="flex items-center gap-2 text-sm font-medium">
@@ -591,16 +308,15 @@ export function NetworkPlanningInputs({
       </section>
       <details className="rounded-xl border bg-card p-5">
         <summary className="cursor-pointer text-sm font-medium">
-          {w("补充说明（可选）", "Additional context (optional)")}
+          {w("客户已知限制（可选）", "Known customer constraints (optional)")}
         </summary>
-        <p className="my-3 text-xs leading-5 text-muted-foreground">
-          {w(
-            "供 AI 理解客户背景，例如已批准的实施标准。固定机柜、同柜或分柜要求请使用设备组的“位置限制”，以便参与计算。",
-            "AI context such as approved customer implementation standards. Use group placement constraints for fixed racks, co-location or separation to affect calculations.",
-          )}
-        </p>
         <Textarea
-          aria-label={w("补充说明", "Additional context")}
+          className="mt-3"
+          aria-label={w("客户已知限制", "Known customer constraints")}
+          placeholder={w(
+            "例如：只能采购光纤线缆；必须使用客户现有交换机。",
+            "For example: fiber cabling only; reuse customer-owned switches.",
+          )}
           value={value.constraints.join("\n")}
           onChange={(e) =>
             change({ ...value, constraints: e.target.value.split("\n") })
