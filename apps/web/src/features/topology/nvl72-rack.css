@@ -142,3 +142,12 @@
   fill: var(--foreground);
   font-size: 12px;
 }
+.nvl-canvas .nvl-endpoint.selected .nvl-endpoint-box {
+  stroke: var(--primary);
+  stroke-width: 2;
+  fill: color-mix(in srgb, var(--primary) 8%, var(--card));
+}
+.nvl-canvas .nvl-member.connected:not(.selected) .nvl-tray {
+  stroke: var(--ring);
+  stroke-width: 2;
+}

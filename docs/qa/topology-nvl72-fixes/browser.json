@@ -1,0 +1,23 @@
+{
+  "project_id": "f133a65d-a5c5-44e2-8de3-388e26b1c0c7",
+  "revision": "c00edcd1-b319-4165-b9de-b76dffb89fb3",
+  "rack": "857f20d4-8ba7-461d-8fc8-b4cdbd88aa25",
+  "real_api_checks": [
+    "stale owner and old port ignored for a new asset selection",
+    "current port pinned and highlighted",
+    "keyboard Space port selection",
+    "URL reload",
+    "actual Cable remote navigation to unchanged ordinary rack",
+    "back restores NVL",
+    "five projections with all 37 members",
+    "SVG export"
+  ],
+  "fault_injection": "Only this browser intercepts exact model read with 503; error displayed while captured assembly remains usable; no backend data changed",
+  "page_errors": [],
+  "api_errors": [],
+  "write_requests": [],
+  "viewports": [
+    "1440x900",
+    "1920x1080"
+  ]
+}

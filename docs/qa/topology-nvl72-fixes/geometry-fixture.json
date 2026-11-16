@@ -1,0 +1,18 @@
+{
+  "test_kind": "isolated browser model-geometry fixture, not project facts; no database writes",
+  "dimensions_mm": {
+    "width": 600,
+    "depth": 1068,
+    "height": 2236
+  },
+  "section_svg_width": "513.1019677996422",
+  "front_svg_width": "298.77638640429336",
+  "remote_endpoint_outside_frame": {
+    "remoteLeft": 644.1019677996422,
+    "frameRight": 606.1019677996422
+  },
+  "assertions": [
+    "section uses depth not width",
+    "wide section leaves room for selected Cable endpoint"
+  ]
+}

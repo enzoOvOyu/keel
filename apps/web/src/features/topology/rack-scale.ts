@@ -65,6 +65,7 @@ export function assemblyGeometry(root: RackNode, members: RackNode[]) {
       (n) =>
         n.placement &&
         n.placement.u_start >= 1 &&
+        n.placement.u_height > 0 &&
         n.placement.u_start + n.placement.u_height <= heightU + 1,
     );
   return {
@@ -74,4 +75,69 @@ export function assemblyGeometry(root: RackNode, members: RackNode[]) {
     depth: spec?.depth_mm,
     height: spec?.height_mm,
   };
+}
+
+export function selectedAssemblyAsset(params: Pick<URLSearchParams, "get">) {
+  return (params.get("selected_kind") ?? "asset") === "asset"
+    ? params.get("selected")
+    : (params.get("owner") ?? params.get("selected"));
+}
+
+// 小画布预览仍保留当前端口；完整分页列表由原详情组件展示。
+export function assemblyPortPreview(
+  ports: S["CmdbPort"][],
+  selected?: string | null,
+) {
+  const current = ports.find((p) => p.port_id === selected);
+  return current
+    ? [current, ...ports.filter((p) => p.port_id !== current.port_id)].slice(
+        0,
+        4,
+      )
+    : ports.slice(0, 4);
+}
+
+export function assemblyConnectionSides(
+  connection: S["TopologyConnectionMember"],
+  selected: string,
+  memberIds: Set<string>,
+) {
+  const sides = ["a", "b"] as const;
+  const localSide =
+    sides.find(
+      (side) =>
+        connection[`asset_${side}`]?.asset_id === selected &&
+        memberIds.has(selected),
+    ) ??
+    sides.find((side) =>
+      memberIds.has(connection[`asset_${side}`]?.asset_id ?? ""),
+    );
+  if (!localSide) return null;
+  const otherSide = localSide === "a" ? "b" : "a";
+  return {
+    local: connection[`asset_${localSide}`],
+    other: connection[`asset_${otherSide}`],
+    remotePort: connection[`endpoint_${otherSide}`],
+    remoteLocation: connection[`location_${otherSide}`],
+  };
+}
+
+export function assemblyExpectedGPUs(root: RackNode) {
+  const templates = root.model?.component_templates?.filter(
+    (t) => t.component_type === "gpu",
+  );
+  return templates?.length
+    ? templates.reduce((n, t) => n + t.quantity, 0)
+    : (root.expected_gpu_count ?? null);
+}
+
+export function assemblyProjectionWidth(
+  geometry: ReturnType<typeof assemblyGeometry>,
+  frameHeight: number,
+  section: boolean,
+) {
+  const dimension = section ? geometry.depth : geometry.width;
+  return dimension && geometry.height
+    ? (frameHeight * dimension) / geometry.height
+    : 284;
 }

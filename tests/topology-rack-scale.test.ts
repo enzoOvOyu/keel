@@ -4,6 +4,11 @@ import {
   nvl72Systems,
   assemblyMembers,
   assemblyGeometry,
+  assemblyProjectionWidth,
+  selectedAssemblyAsset,
+  assemblyPortPreview,
+  assemblyConnectionSides,
+  assemblyExpectedGPUs,
   type RackNode,
 } from "../apps/web/src/features/topology/rack-scale.ts";
 const node = (id: string, kind: string, parent?: string, platform?: string) =>
@@ -62,5 +67,64 @@ test("Composition follows explicit parent IDs and leaves unknown U positions unk
       { ...a, placement: { u_start: 49, u_height: 1 } } as RackNode,
     ]).placed,
     false,
+  );
+});
+
+test("Explicit asset selection wins over an old port owner; port and Cable selections retain owner", () => {
+  const q = new URLSearchParams(
+    "selected=tray2&owner=tray1&selected_kind=asset",
+  );
+  assert.equal(selectedAssemblyAsset(q), "tray2");
+  q.set("selected_kind", "port");
+  q.set("selected", "port2");
+  assert.equal(selectedAssemblyAsset(q), "tray1");
+});
+test("A selected port remains in the bounded canvas preview even past the first four", () => {
+  const ports = Array.from({ length: 64 }, (_, i) => ({
+    port_id: "p" + i,
+    name: "port" + i,
+  }));
+  const preview = assemblyPortPreview(
+    ports as Parameters<typeof assemblyPortPreview>[0],
+    "p63",
+  );
+  assert.equal(preview.length, 4);
+  assert.equal(preview[0].port_id, "p63");
+  assert.equal(new Set(preview.map((x) => x.port_id)).size, 4);
+});
+test("Connection anchors follow the selected owner and preserve A/B recorded endpoint semantics", () => {
+  const connection = {
+    asset_a: { asset_id: "a" },
+    asset_b: { asset_id: "b" },
+    endpoint_a: { port_id: "pa" },
+    endpoint_b: { port_id: "pb" },
+  } as Parameters<typeof assemblyConnectionSides>[0];
+  const sides = assemblyConnectionSides(connection, "b", new Set(["a", "b"]));
+  assert.equal(sides?.local?.asset_id, "b");
+  assert.equal(sides?.other?.asset_id, "a");
+  assert.equal(sides?.remotePort?.port_id, "pa");
+  assert.equal(assemblyConnectionSides(connection, "x", new Set(["x"])), null);
+});
+test("Missing GPU templates and invalid U heights remain unknown rather than zero or a valid placement", () => {
+  const root = node("root", "rack_scale_system", undefined, "gb300");
+  root.model!.component_templates = [];
+  assert.equal(assemblyExpectedGPUs(root), null);
+  root.expected_gpu_count = 72;
+  assert.equal(assemblyExpectedGPUs(root), 72);
+  const tray = {
+    ...node("tray", "compute_tray", "root"),
+    placement: { u_start: 1, u_height: -1 },
+  } as RackNode;
+  assert.equal(assemblyGeometry(root, [tray]).placed, false);
+});
+
+test("Section projection uses depth, while front uses width; missing depth is not substituted by width", () => {
+  const root = node("root", "rack_scale_system", undefined, "gb300");
+  const geo = assemblyGeometry(root, []);
+  assert.equal(assemblyProjectionWidth(geo, 2236, false), 600);
+  assert.equal(assemblyProjectionWidth(geo, 2236, true), 1068);
+  assert.equal(
+    assemblyProjectionWidth({ ...geo, depth: undefined }, 2236, true),
+    284,
   );
 });

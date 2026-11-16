@@ -27,6 +27,8 @@ import {
   assemblyMembers,
   assemblySections,
   assemblyGeometry,
+  selectedAssemblyAsset,
+  assemblyExpectedGPUs,
   type RackNode,
 } from "./rack-scale";
 import "./nvl72-rack.css";
@@ -50,7 +52,7 @@ export function NVL72RackWorkspace({
   const w = (a: string, b: string) => (zh ? a : b);
   const systems = nvl72Systems(nodes),
     p = source.params;
-  const requested = p.get("owner") ?? p.get("selected");
+  const requested = selectedAssemblyAsset(p);
   const system =
     systems.find(
       (s) =>
@@ -65,11 +67,28 @@ export function NVL72RackWorkspace({
   );
   const selected =
     nodes.find(
-      (n) =>
-        n.asset.asset_id === requested &&
-        (n.asset.asset_id === system.asset.asset_id ||
-          members.some((m) => m.asset.asset_id === n.asset.asset_id)),
+      (n) => n.asset.asset_id === requested && n.asset.asset_type !== "rack",
     ) ?? system;
+  const ownerChanged =
+    (p.get("selected_kind") ?? "asset") === "asset" &&
+    !!p.get("owner") &&
+    p.get("owner") !== selected.asset.asset_id;
+  const requestedPort = ownerChanged ? null : p.get("port");
+  const informationParams = new URLSearchParams(p);
+  if (ownerChanged) {
+    informationParams.set("owner", selected.asset.asset_id);
+    for (const key of [
+      "port",
+      "port_cursor",
+      "member_cursor",
+      "mapping_cursor",
+    ])
+      informationParams.delete(key);
+  }
+  const informationSource = ownerChanged
+    ? { ...source, params: informationParams }
+    : source;
+
   const model = useQuery({
     queryKey: [...source.key, "nvl72-model", system.model?.model_revision_id],
     enabled: source.enabled && !!system.model,
@@ -116,18 +135,34 @@ export function NVL72RackWorkspace({
       view: "ports",
       asset_id: selected.asset.asset_id,
       limit: 48,
-      cursor: p.get("port_cursor") ?? undefined,
+      cursor: ownerChanged ? undefined : (p.get("port_cursor") ?? undefined),
     },
     rear,
   );
+  const exactPort = useConnections(
+    source,
+    {
+      view: "ports",
+      asset_id: selected.asset.asset_id,
+      port_id: requestedPort ?? undefined,
+      limit: 1,
+    },
+    rear &&
+      !!requestedPort &&
+      !ports.data?.ports?.some((x) => x.port_id === requestedPort),
+  );
+  const drawingPorts = [
+    ...(ports.data?.ports ?? []),
+    ...(exactPort.data?.ports ?? []),
+  ].filter((x, i, a) => a.findIndex((p) => p.port_id === x.port_id) === i);
   const links = useConnections(
     source,
     {
       asset_id: selected.asset.asset_id,
-      port_id: p.get("port") ?? undefined,
+      port_id: requestedPort ?? undefined,
       limit: 1,
     },
-    rear && !!p.get("port"),
+    rear && !!requestedPort,
   );
   const exact = useConnections(
     source,
@@ -138,6 +173,17 @@ export function NVL72RackWorkspace({
     p.get("selected_kind") === "connection"
       ? exact.data?.items[0]
       : links.data?.items[0];
+  const canvasError = model.error
+    ? model
+    : rear && ports.error
+      ? ports
+      : rear && exactPort.error
+        ? exactPort
+        : rear && requestedPort && links.error
+          ? links
+          : p.get("selected_kind") === "connection" && exact.error
+            ? exact
+            : null;
   const [search, setSearch] = useState("");
   const zoom = Math.max(0.6, Math.min(2.5, Number(p.get("rack_zoom")) || 1));
   const setZoom = (v: number | ((n: number) => number)) =>
@@ -161,6 +207,7 @@ export function NVL72RackWorkspace({
     power_shelf: ["电源架", "Power shelves"],
     switch: ["管理交换机", "Management switches"],
     other: ["其他成员", "Other members"],
+    rack_others: ["本柜其他登记对象", "Other registered rack objects"],
   };
   const label = (k: string) => (labels[k] ? w(...labels[k]) : k);
   const icons: Record<string, typeof Box> = {
@@ -169,7 +216,18 @@ export function NVL72RackWorkspace({
     power_shelf: Zap,
     switch: Network,
   };
-  const groups = sections.map((s) => ({
+  const memberIds = new Set(members.map((n) => n.asset.asset_id));
+  const otherAssets = nodes.filter(
+    (n) =>
+      n.asset.asset_id !== system.asset.asset_id &&
+      !memberIds.has(n.asset.asset_id),
+  );
+  const groups = [
+    ...sections,
+    ...(otherAssets.length
+      ? [{ kind: "rack_others", members: otherAssets }]
+      : []),
+  ].map((s) => ({
     ...s,
     members: s.members.filter((n) =>
       (n.asset.display_name + " " + n.asset.assembly_template_path)
@@ -179,11 +237,7 @@ export function NVL72RackWorkspace({
   }));
   const spec = root.model?.specification,
     platform = spec?.infrastructure?.compute_platform;
-  const expected =
-    root.model?.component_templates?.reduce(
-      (n, t) => n + (t.component_type === "gpu" ? t.quantity : 0),
-      0,
-    ) ?? system.expected_gpu_count;
+  const expected = assemblyExpectedGPUs(root);
   const assembly = root.model?.assembly_templates ?? [];
   const expectedMembers = assembly.reduce((n, a) => n + a.quantity, 0);
   const count = (k: string) =>
@@ -408,6 +462,11 @@ export function NVL72RackWorkspace({
               </Button>
             </span>
           </div>
+          {canvasError && (
+            <div className="border-b p-3">
+              <QueryState query={canvasError} />
+            </div>
+          )}
           <div
             className="nvl-scroll min-h-0 flex-1 overflow-auto"
             data-nvl-scroll
@@ -419,7 +478,9 @@ export function NVL72RackWorkspace({
               selected={selected.asset.asset_id}
               mode={mode}
               zoom={zoom}
-              ports={ports.data?.ports ?? []}
+              ports={drawingPorts}
+              selectedPort={requestedPort}
+              portTotal={ports.data?.coverage.total}
               connection={connection}
               svgRef={svg}
               onSelect={select}
@@ -475,9 +536,9 @@ export function NVL72RackWorkspace({
         {selected.asset.asset_id !== system.asset.asset_id ||
         tab !== "assets" ? (
           <RackInformation
-            source={source}
+            source={informationSource}
             assemblyContext={
-              selected.asset.asset_id === system.asset.asset_id
+              !memberIds.has(selected.asset.asset_id)
                 ? undefined
                 : {
                     typeLabel: label(selected.asset.asset_type),
@@ -509,7 +570,7 @@ export function NVL72RackWorkspace({
               </p>
             </header>
             <div className="space-y-5 p-4">
-              <QueryState query={model} />
+              {model.isPending && <QueryState query={model} />}
               <div className="rounded-lg border bg-muted/20 p-3">
                 <div className="text-xs text-muted-foreground">
                   {w("计算平台", "Compute platform")}

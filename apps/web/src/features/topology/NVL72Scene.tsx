@@ -1,7 +1,10 @@
-import { useMemo, type RefObject } from "react";
+import { type RefObject } from "react";
 import {
   assemblySections,
   assemblyGeometry,
+  assemblyProjectionWidth,
+  assemblyPortPreview,
+  assemblyConnectionSides,
   type RackNode,
 } from "./rack-scale";
 import type { S } from "./query";
@@ -12,6 +15,8 @@ export function NVL72Scene({
   mode,
   zoom,
   ports,
+  selectedPort,
+  portTotal,
   connection,
   svgRef,
   onSelect,
@@ -25,6 +30,8 @@ export function NVL72Scene({
   mode: string;
   zoom: number;
   ports: S["CmdbPort"][];
+  selectedPort?: string | null;
+  portTotal?: number;
   connection?: S["TopologyConnectionMember"];
   svgRef: RefObject<SVGSVGElement | null>;
   onSelect: (id: string, rear?: boolean) => void;
@@ -51,36 +58,34 @@ export function NVL72Scene({
     other: ["其他成员", "OTHER MEMBERS"],
   };
   const frameH = Math.max(960, members.length * 23 + sections.length * 32 + 45),
-    frameW = geo.width && geo.height ? (frameH * geo.width) / geo.height : 284;
+    frameW = assemblyProjectionWidth(geo, frameH, section);
   const left = dual ? 48 : 105,
     top = 158,
     right = dual ? left + frameW + 130 : left;
-  const svgW = dual ? frameW * 2 + 460 : 720,
+  const svgW = dual ? frameW * 2 + 460 : Math.max(720, left + frameW + 320),
     svgH = frameH + 245;
-  const rows = useMemo(() => {
-    return sections.flatMap((s, groupIndex) => {
-      const groupY =
-        top +
-        50 +
-        sections
-          .slice(0, groupIndex)
-          .reduce((n, g) => n + g.members.length * 23 + 30, 0);
-      return s.members.map((n, i) => {
-        const at =
-          geo.placed && n.placement && geo.heightU
-            ? top +
-              ((geo.heightU - n.placement.u_start - n.placement.u_height + 1) /
-                geo.heightU) *
-                frameH
-            : groupY + i * 23;
-        const h =
-          geo.placed && n.placement && geo.heightU
-            ? (n.placement.u_height / geo.heightU) * frameH
-            : 21;
-        return { n, y: at, h, index: i + 1, kind: s.kind };
-      });
+  const rows = sections.flatMap((s, groupIndex) => {
+    const groupY =
+      top +
+      50 +
+      sections
+        .slice(0, groupIndex)
+        .reduce((n, g) => n + g.members.length * 23 + 30, 0);
+    return s.members.map((n, i) => {
+      const at =
+        geo.placed && n.placement && geo.heightU
+          ? top +
+            ((geo.heightU - n.placement.u_start - n.placement.u_height + 1) /
+              geo.heightU) *
+              frameH
+          : groupY + i * 23;
+      const h =
+        geo.placed && n.placement && geo.heightU
+          ? (n.placement.u_height / geo.heightU) * frameH
+          : 21;
+      return { n, y: at, h, index: i + 1, kind: s.kind };
     });
-  }, [sections, geo.placed, geo.heightU, frameH]);
+  });
   const rowY = (id: string) => rows.find((r) => r.n.asset.asset_id === id)?.y;
   const selectedRow = rows.find((r) => r.n.asset.asset_id === selected);
   const open = (n: RackNode, rear: boolean) => ({
@@ -193,7 +198,7 @@ export function NVL72Scene({
           <g
             key={n.asset.asset_id}
             {...open(n, rear)}
-            className={`nvl-member ${kind} ${active ? "selected" : ""}`}
+            className={`nvl-member ${kind} ${active ? "selected" : ""} ${connection && [connection.asset_a?.asset_id, connection.asset_b?.asset_id].includes(n.asset.asset_id) ? "connected" : ""}`}
           >
             <title>
               {n.asset.display_name}
@@ -292,26 +297,16 @@ export function NVL72Scene({
       </text>
     </g>
   );
-  const local =
-    connection &&
-    [connection.asset_a, connection.asset_b].find(
-      (a) => a && rowY(a.asset_id) != null,
-    );
-  const other =
-    connection &&
-    (local?.asset_id === connection.asset_a?.asset_id
-      ? connection.asset_b
-      : connection.asset_a);
-  const remotePort =
-    connection &&
-    (local?.asset_id === connection.asset_a?.asset_id
-      ? connection.endpoint_b
-      : connection.endpoint_a);
-  const remoteLocation =
-    connection &&
-    (local?.asset_id === connection.asset_a?.asset_id
-      ? connection.location_b
-      : connection.location_a);
+  const sides = connection
+    ? assemblyConnectionSides(
+        connection,
+        selected,
+        new Set(members.map((n) => n.asset.asset_id)),
+      )
+    : null;
+  const { local, other, remotePort, remoteLocation } = sides ?? {};
+  const peerY = other ? rowY(other.asset_id) : undefined;
+  const preview = assemblyPortPreview(ports, selectedPort);
   const remoteY = Math.min(
     svgH - 70,
     (local ? (rowY(local.asset_id) ?? top) : top) + 240,
@@ -354,7 +349,7 @@ export function NVL72Scene({
       {dual && draw(right, true)}
       {(back || dual) && selectedRow && (
         <g>
-          {(ports.length ? ports.slice(0, 4) : []).map((port, i) => {
+          {preview.map((port, i) => {
             const x = dual ? right + frameW + 24 : left + frameW + 45,
               y = selectedRow.y + 30 + i * 33;
             return (
@@ -363,10 +358,14 @@ export function NVL72Scene({
                 role="button"
                 tabIndex={0}
                 aria-label={port.name}
-                className="nvl-endpoint"
+                className={`nvl-endpoint ${port.port_id === selectedPort ? "selected" : ""}`}
+                aria-pressed={port.port_id === selectedPort}
                 onClick={() => onPort(port)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") onPort(port);
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onPort(port);
+                  }
                 }}
               >
                 <path
@@ -387,13 +386,14 @@ export function NVL72Scene({
               </g>
             );
           })}
-          {ports.length > 4 && (
+          {(portTotal ?? ports.length) > preview.length && (
             <text
               x={(dual ? right : left) + frameW + 45}
               y={selectedRow.y + 30 + 4 * 33}
               className="nvl-scene-note"
             >
-              +{ports.length - 4} {w("端口见详情", "ports in details")}
+              +{(portTotal ?? ports.length) - preview.length}{" "}
+              {w("端口见详情", "ports in details")}
             </text>
           )}
         </g>
@@ -412,32 +412,46 @@ export function NVL72Scene({
             )
           }
           onKeyDown={(e) => {
-            if (e.key === "Enter")
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
               onEndpoint(
                 other.asset_id,
                 remotePort?.port_id,
                 remoteLocation?.rack_id,
               );
+            }
           }}
         >
           <path
-            d={`M${(dual ? right : left) + frameW},${(rowY(local.asset_id) ?? top) + 10} H${svgW - 30} V${remoteY + 20} H${svgW - 270}`}
+            d={
+              peerY != null
+                ? `M${(dual ? right : left) + frameW},${(rowY(local.asset_id) ?? top) + 10} H${svgW - 30} V${peerY + 10} H${(dual ? right : left) + frameW}`
+                : `M${(dual ? right : left) + frameW},${(rowY(local.asset_id) ?? top) + 10} H${svgW - 30} V${remoteY + 20} H${svgW - 270}`
+            }
             className="nvl-cable"
           />
-          <rect
-            x={svgW - 270}
-            y={remoteY}
-            width="240"
-            height="44"
-            rx="5"
-            className="nvl-endpoint-box"
-          />
-          <text x={svgW - 258} y={remoteY + 18} className="nvl-endpoint-label">
-            {other.display_name.slice(0, 29)}
-          </text>
-          <text x={svgW - 258} y={remoteY + 35} className="nvl-scene-note">
-            {remotePort?.name ?? w("远端端口未知", "Remote port unknown")}
-          </text>
+          {peerY == null && (
+            <>
+              <rect
+                x={svgW - 270}
+                y={remoteY}
+                width="240"
+                height="44"
+                rx="5"
+                className="nvl-endpoint-box"
+              />
+              <text
+                x={svgW - 258}
+                y={remoteY + 18}
+                className="nvl-endpoint-label"
+              >
+                {other.display_name.slice(0, 29)}
+              </text>
+              <text x={svgW - 258} y={remoteY + 35} className="nvl-scene-note">
+                {remotePort?.name ?? w("远端端口未知", "Remote port unknown")}
+              </text>
+            </>
+          )}
         </g>
       )}
     </svg>
