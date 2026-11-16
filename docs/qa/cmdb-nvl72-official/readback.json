@@ -1,0 +1,81 @@
+{
+  "models": [
+    {
+      "model_name": "GB300 NVL72",
+      "model_revision_id": "e848a439-1ee4-4f63-96be-32d8bbd51528",
+      "state": "published",
+      "compute_platform": "gb300",
+      "dimensions_mm": {
+        "height_mm": null,
+        "width_mm": null,
+        "depth_mm": null
+      },
+      "planning_operating_upper_bound_w": null,
+      "exact_internal_pairing_available": false,
+      "internal_u_offsets_known": false
+    },
+    {
+      "model_name": "NVIDIA DGX GB300 NVL72",
+      "model_revision_id": "5b3142eb-db15-43e6-95a2-59f08ef62bc7",
+      "state": "published",
+      "compute_platform": "gb300",
+      "dimensions_mm": {
+        "height_mm": null,
+        "width_mm": null,
+        "depth_mm": null
+      },
+      "planning_operating_upper_bound_w": null,
+      "exact_internal_pairing_available": false,
+      "internal_u_offsets_known": false
+    },
+    {
+      "model_name": "DGX GB200 NVL72",
+      "model_revision_id": "0bd81d50-73e0-4857-8c26-52cd4d0bd6db",
+      "state": "published",
+      "compute_platform": "gb200",
+      "dimensions_mm": {
+        "height_mm": null,
+        "width_mm": null,
+        "depth_mm": null
+      },
+      "planning_operating_upper_bound_w": null,
+      "exact_internal_pairing_available": false,
+      "internal_u_offsets_known": false
+    },
+    {
+      "model_name": "Supermicro SRS-GB200-NVL72-M1",
+      "model_revision_id": "3b7745d6-c585-4420-a89f-1a87a1279a82",
+      "state": "published",
+      "compute_platform": "gb200",
+      "dimensions_mm": {
+        "height_mm": 2236,
+        "width_mm": 600,
+        "depth_mm": 1068
+      },
+      "planning_operating_upper_bound_w": 135000,
+      "exact_internal_pairing_available": false,
+      "internal_u_offsets_known": false
+    },
+    {
+      "model_name": "Supermicro SRS-GB300-NVL72-M1",
+      "model_revision_id": "a856a668-5f08-46f9-9870-b09f80badf06",
+      "state": "published",
+      "compute_platform": "gb300",
+      "dimensions_mm": {
+        "height_mm": 2236,
+        "width_mm": 600,
+        "depth_mm": 1068
+      },
+      "planning_operating_upper_bound_w": 140000,
+      "exact_internal_pairing_available": false,
+      "internal_u_offsets_known": false
+    }
+  ],
+  "checks": [
+    "Published API readback",
+    "Platform selector API exposes OEM configurations",
+    "NVIDIA DGX geometry and maximum not substituted from other OEM",
+    "No guessed internal U offsets or connector pairings"
+  ],
+  "api_or_code_changed": false
+}

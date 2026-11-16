@@ -1,0 +1,48 @@
+[
+  {
+    "url": "https://docs.nvidia.com/base-command-manager/product-manuals/11/nvidia-mission-control/powershelf",
+    "capture_error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+    "sha256": "97dbc45676abec7422faf8573335a6795bc46931759efce45269f9b4c418957b",
+    "bytes": 33529,
+    "retrieved_at": "2026-11-16T04:12:51.841045+00:00",
+    "content_type": "text/html"
+  },
+  {
+    "url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+    "sha256": "4b42e46ea143a1229aa3bfbe9ed603f9022a73aa7d0733527e14c05af5face58",
+    "bytes": 34034,
+    "retrieved_at": "2026-11-16T04:12:51.869206+00:00",
+    "content_type": "text/html"
+  },
+  {
+    "url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+    "sha256": "ea591d4211dff3c584d4a52513515ee9dc42b50f32948b034cababedd3ab8060",
+    "bytes": 1336780,
+    "retrieved_at": "2026-11-16T04:12:52.028731+00:00",
+    "content_type": "application/pdf"
+  },
+  {
+    "url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+    "sha256": "af57c4716f1c5a31227d4b3bb9e7dfe0ec57527b74620a16c478e7dd30af7106",
+    "bytes": 1273130,
+    "retrieved_at": "2026-11-16T04:12:52.042095+00:00",
+    "content_type": "application/pdf"
+  },
+  {
+    "url": "https://www.supermicro.com/en/products/rack/srs-gb200-nvl72",
+    "sha256": "80a7cd155ea91eb5cdf1f5a80ea8d6a05ebf3efc198125c748f153b4c49685e3",
+    "bytes": 143967,
+    "retrieved_at": "2026-11-16T04:12:52.021239+00:00",
+    "content_type": "text/html; charset=utf-8"
+  },
+  {
+    "url": "https://www.supermicro.com/en/products/rack/srs-gb300-nvl72",
+    "sha256": "7a74a2112af4d02fe16a557da26026e3f9b17e3e4dbafbd9a78563e6e4af46aa",
+    "bytes": 144119,
+    "retrieved_at": "2026-11-16T04:12:51.993737+00:00",
+    "content_type": "text/html; charset=utf-8"
+  }
+]

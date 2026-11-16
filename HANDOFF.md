@@ -1,5 +1,15 @@
 # Keel 当前交接
 
+## NVL72 官方资料富化与发布 — 2026-11-16
+
+- 用户授权核查并补型号库。按CMDB Model Governance的精确厂商/配置/证据与不可变发布要求，正常API候选→审核→发布5份配置；没有修改业务代码、API、数据库结构、前台或已有项目绑定。
+- **新增可选OEM：Supermicro SRS-GB200-NVL72-M1 / SRS-GB300-NVL72-M1**。官方产品页确认48U、19英寸、W600×D1068×H2236 mm；官方datasheet给出125–135kW / 132–140kW工作范围。maximum_power_w分别135000/140000仅取该厂商已声明工作范围上限，power_condition明确不是瞬时/EDPP峰值，CDU/机房配套另算。132kW电源架容量另记rated profile，不当设备实际负载。18计算托盘/9交换托盘/8电源架是本OEM精确组成；可选DPU/磁盘/CDU不冒充已包含。
+- **原3份NVIDIA GB200/GB300 DGX配置发布新Revision**：补18个Expected NVSwitch ASIC、每计算托盘BlueField BMC端口及交换托盘BMC/COMe管理端口与成员归属；登记NVLink5被动铜缆盒/盲插结构、管理用途、8电源架/48PSU、N+N及约120kW功耗口径。内部管理用途仍不自动生成外部采购端接。GB200官方1RU电源架高度保留，未知内部U起点不猜。
+- **证据边界**：本轮公开DGX来源仍无可确认的精确外形和保证最大交流输入功耗；OEM数据不套用DGX。NVIDIA Omniverse DSX明确为演示数据，136kW铭牌/142kW AC EDPP/240kW DC EDPP等示例值未填入生产DGX最大功耗。官方文档确认内部结构和部分接口用途，但未给逐连接器完整P2P编号/内部U排布，仍未知；没有建立实际项目GPU或NVLink端接。
+- 当前新配置唯一可复用记录：04-cmdb/catalog-seed/nvl72-official-enrichment.json；官方资料URL/内容hash、发布及API读回见docs/qa/cmdb-nvl72-official/。新OEM通过原compute_platform筛选接口可选；旧项目继续锁原Model Revision，重新选择新配置才使用新增数据。
+- 校验只做5份published真实读回、OEM尺寸/功率口径、DGX未知值未偷填、NVSwitch数量/成员U未知、平台筛选可见；未重跑AI/规划/入库/浏览器。厂商HTTP原本只读，按既有catalog-seed方式补Supermicro参考身份，型号/Revision全走正式API。来源：NVIDIA DGX GB hardware/network guide、GB200 BCM power-shelf说明，Supermicro官方GB200/GB300 datasheet和产品页。
+
+
 ## 交互式开局 NVL72 独立建模整改 — 2026-11-16
 
 - **当前增量基线：CMDB1.4.0 / Kickoff1.10.0 / Rack消费0.4.0（599字段）；Topology HTTP仍1.6.0，五视图冻结视觉保持。** 下方旧版本是当时交接，不覆盖本节。原归档哈希证明保留为历史，新增兼容能力在contracts/BASELINE-VERIFICATION.json单列。

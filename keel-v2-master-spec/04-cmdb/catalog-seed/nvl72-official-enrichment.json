@@ -1,0 +1,3007 @@
+{
+  "reviewed_at": "2026-11-16T04:11:34.682407+00:00",
+  "models": [
+    {
+      "model_name": "GB300 NVL72",
+      "model_id": "55edc5af-bdd8-5c4c-8e25-fdebe6c5647c",
+      "configuration": {
+        "assembly_templates": [
+          {
+            "asset_type": "compute_tray",
+            "external_network_purposes": [
+              "compute",
+              "storage"
+            ],
+            "port_template_prefix": "compute-tray",
+            "quantity": 18,
+            "template_path": "compute-trays",
+            "u_height": 1
+          },
+          {
+            "asset_type": "switch",
+            "external_network_purposes": [],
+            "quantity": 2,
+            "template_path": "management-tor"
+          },
+          {
+            "asset_type": "power_shelf",
+            "external_network_purposes": [],
+            "quantity": 8,
+            "template_path": "power-shelves"
+          },
+          {
+            "asset_type": "switch_tray",
+            "external_network_purposes": [],
+            "port_template_prefix": "switch-tray",
+            "quantity": 9,
+            "template_path": "switch-trays",
+            "u_height": 1
+          }
+        ],
+        "based_on_revision_id": "25a5d397-f31f-449a-b16c-43c329f34824",
+        "catalog_scope": "global",
+        "component_templates": [
+          {
+            "component_type": "cpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "cpu/Grace"
+          },
+          {
+            "component_type": "gpu",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "gpu/Blackwell"
+          },
+          {
+            "component_type": "dpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "network/BlueField-3"
+          },
+          {
+            "component_type": "nic",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "network/ConnectX-8"
+          },
+          {
+            "component_type": "nvswitch",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "network/NVSwitch-ASIC"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "storage/boot-1.92TB-M.2-NVMe"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "storage/cache-3.84TB-E1.S-NVMe"
+          }
+        ],
+        "created_at": "2026-11-16T04:11:34.713165Z",
+        "interface_templates": [],
+        "model_id": "55edc5af-bdd8-5c4c-8e25-fdebe6c5647c",
+        "model_revision_id": "e848a439-1ee4-4f63-96be-32d8bbd51528",
+        "port_templates": [
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP1"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 3",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP3"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 4",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP4"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField1-BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BlueField1-BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField2-BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BlueField2-BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "Compute tray BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BMC"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P2"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "switch-tray/management/BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe0",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "switch-tray/management/COMe0"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe1",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "switch-tray/management/COMe1"
+          }
+        ],
+        "revision_label": "official-rack-facts-2026-11-16.1",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.compute-trays",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.management-tor",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA NVLink switch tray components and port ownership",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.cpu/Grace",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.gpu/Blackwell",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.network/BlueField-3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.network/ConnectX-8",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.network/NVSwitch-ASIC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack: 9 trays, 2 NVSwitch ASICs per tray",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.storage/cache-3.84TB-E1.S-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP1",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP2",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP4",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/management/BlueField1-BMC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/management/BlueField2-BMC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "port_templates.compute-tray/management/BMC",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.switch-tray/management/BMC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.switch-tray/management/COMe0",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.switch-tray/management/COMe1",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "specification.extensions.cooling",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.interconnect_generation",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.mounting_geometry_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.port_capability_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_profiles",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_redundancy",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "specification.infrastructure.compute_platform",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          }
+        ],
+        "specification": {
+          "extension_schema_id": "79087e0b-6468-491f-bd87-a87bfc0713c7",
+          "extensions": {
+            "cooling": "Liquid-cooled CPU/GPU; air-cooled peripheral components",
+            "interconnect_generation": "NVLink 5",
+            "mounting_geometry_notes": "18 compute trays and 9 switch trays are 1RU. Public DGX sources reviewed do not specify the exact outer footprint or internal U-start schedule for this revision. OEM rack dimensions must not be substituted.",
+            "port_capability_notes": "Factory NVLink uses rear blind-mate passive copper cartridges between compute trays and NVLink switch trays. Each switch tray contains 2 NVSwitch ASICs, 72 NVLink ports per ASIC. Exact cartridge port-to-port wiring is not published in these guides. Management TOR serves compute BMC, BlueField BMC and switch-tray management ports; no TOR port numbering or exact pairings asserted.",
+            "power_profiles": [
+              {
+                "basis": "approximate",
+                "condition": "DGX GB rack guide approximate rack consumption; not a measured or guaranteed maximum",
+                "power_w": 120000
+              }
+            ],
+            "power_redundancy": "N+N",
+            "power_shelf_count": 8,
+            "power_shelf_rated_output_w": 33000,
+            "power_shelf_supply_count": 6,
+            "power_supply_count": 48,
+            "power_supply_rated_output_w": 5500
+          },
+          "infrastructure": {
+            "category": "rack_scale_system",
+            "compute_platform": "gb300",
+            "schema_version": "cmdb.infrastructure.v1"
+          }
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40"
+      }
+    },
+    {
+      "model_name": "NVIDIA DGX GB300 NVL72",
+      "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+      "configuration": {
+        "assembly_templates": [
+          {
+            "asset_type": "compute_tray",
+            "external_network_purposes": [
+              "compute",
+              "storage"
+            ],
+            "port_template_prefix": "compute-tray",
+            "quantity": 18,
+            "template_path": "compute-trays",
+            "u_height": 1
+          },
+          {
+            "asset_type": "switch",
+            "external_network_purposes": [],
+            "quantity": 2,
+            "template_path": "management-tor"
+          },
+          {
+            "asset_type": "power_shelf",
+            "external_network_purposes": [],
+            "quantity": 8,
+            "template_path": "power-shelves"
+          },
+          {
+            "asset_type": "switch_tray",
+            "external_network_purposes": [],
+            "port_template_prefix": "switch-tray",
+            "quantity": 9,
+            "template_path": "switch-trays",
+            "u_height": 1
+          }
+        ],
+        "based_on_revision_id": "42bb3759-3a5f-49f0-90cf-19e369230571",
+        "catalog_scope": "global",
+        "component_templates": [
+          {
+            "component_type": "cpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "cpu/Grace"
+          },
+          {
+            "component_type": "gpu",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "gpu/Blackwell"
+          },
+          {
+            "component_type": "dpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "network/BlueField-3"
+          },
+          {
+            "component_type": "nic",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "network/ConnectX-8"
+          },
+          {
+            "component_type": "nvswitch",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "network/NVSwitch-ASIC"
+          },
+          {
+            "component_type": "psu",
+            "model_revision_id": null,
+            "quantity": 48,
+            "slot_template_ref": null,
+            "template_path": "power/shelf-PSU"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "storage/boot-1.92TB-M.2-NVMe"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "storage/cache-3.84TB-E1.S-NVMe"
+          }
+        ],
+        "created_at": "2026-11-16T04:11:34.851804Z",
+        "interface_templates": [],
+        "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+        "model_revision_id": "5b3142eb-db15-43e6-95a2-59f08ef62bc7",
+        "port_templates": [
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP1"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 3",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP3"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 4",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP4"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField1-BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BlueField1-BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField2-BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BlueField2-BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "Compute tray BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BMC"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P2"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "switch-tray/management/BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe0",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "switch-tray/management/COMe0"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe1",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "switch-tray/management/COMe1"
+          }
+        ],
+        "revision_label": "official-rack-facts-2026-11-16.1",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.compute-trays",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.management-tor",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA NVLink switch tray components and port ownership",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.cpu/Grace",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.gpu/Blackwell",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.network/BlueField-3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.network/ConnectX-8",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.network/NVSwitch-ASIC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack: 9 trays, 2 NVSwitch ASICs per tray",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.power/shelf-PSU",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.storage/cache-3.84TB-E1.S-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP1",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP2",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP4",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/management/BlueField1-BMC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/management/BlueField2-BMC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/management/BMC",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.switch-tray/management/BMC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.switch-tray/management/COMe0",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.switch-tray/management/COMe1",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.extensions.cooling",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.interconnect_generation",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.mounting_geometry_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.port_capability_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_profiles",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_redundancy",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.extensions.power_supply_rating_status",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "specification.infrastructure.compute_platform",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.infrastructure.power_condition",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.power_w",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          }
+        ],
+        "specification": {
+          "extension_schema_id": "79087e0b-6468-491f-bd87-a87bfc0713c7",
+          "extensions": {
+            "cooling": "Liquid-cooled CPU/GPU; air-cooled peripheral components",
+            "interconnect_generation": "NVLink 5",
+            "mounting_geometry_notes": "18 compute trays and 9 switch trays are 1RU. Public DGX sources reviewed do not specify the exact outer footprint or internal U-start schedule for this revision. OEM rack dimensions must not be substituted.",
+            "port_capability_notes": "Factory NVLink uses rear blind-mate passive copper cartridges between compute trays and NVLink switch trays. Each switch tray contains 2 NVSwitch ASICs, 72 NVLink ports per ASIC. Exact cartridge port-to-port wiring is not published in these guides. Management TOR serves compute BMC, BlueField BMC and switch-tray management ports; no TOR port numbering or exact pairings asserted.",
+            "power_profiles": [
+              {
+                "basis": "approximate",
+                "condition": "DGX GB rack guide approximate rack consumption; not a measured or guaranteed maximum",
+                "power_w": 120000
+              }
+            ],
+            "power_redundancy": "N+N",
+            "power_shelf_count": 8,
+            "power_shelf_rated_output_w": 33000,
+            "power_shelf_supply_count": 6,
+            "power_supply_count": 48,
+            "power_supply_rated_output_w": 5500,
+            "power_supply_rating_status": "documented"
+          },
+          "infrastructure": {
+            "category": "rack_scale_system",
+            "compute_platform": "gb300",
+            "power_condition": "DGX GB rack guide: approximately 120 kW for the described rack; not a guaranteed maximum. Do not merge the Enterprise GB300 142kW configuration into this DGX variant.",
+            "schema_version": "cmdb.infrastructure.v1"
+          },
+          "power_w": 120000
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478"
+      }
+    },
+    {
+      "model_name": "DGX GB200 NVL72",
+      "model_id": "e1225982-5eda-52e5-853b-8b6e37320a63",
+      "configuration": {
+        "assembly_templates": [
+          {
+            "asset_type": "compute_tray",
+            "external_network_purposes": [
+              "compute",
+              "storage"
+            ],
+            "port_template_prefix": "compute-tray",
+            "quantity": 18,
+            "template_path": "compute-trays",
+            "u_height": 1
+          },
+          {
+            "asset_type": "switch",
+            "external_network_purposes": [],
+            "quantity": 2,
+            "template_path": "management-tor"
+          },
+          {
+            "asset_type": "power_shelf",
+            "external_network_purposes": [],
+            "quantity": 8,
+            "template_path": "power-shelves",
+            "u_height": 1
+          },
+          {
+            "asset_type": "switch_tray",
+            "external_network_purposes": [],
+            "port_template_prefix": "switch-tray",
+            "quantity": 9,
+            "template_path": "switch-trays",
+            "u_height": 1
+          }
+        ],
+        "based_on_revision_id": "ed5934d4-d9d0-4827-8bf9-8103c2c9ee0c",
+        "catalog_scope": "global",
+        "component_templates": [
+          {
+            "component_type": "cpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "cpu/Grace"
+          },
+          {
+            "component_type": "gpu",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "gpu/Blackwell"
+          },
+          {
+            "component_type": "dpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "network/BlueField-3"
+          },
+          {
+            "component_type": "nic",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "network/ConnectX-7"
+          },
+          {
+            "component_type": "nvswitch",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "network/NVSwitch-ASIC"
+          },
+          {
+            "component_type": "psu",
+            "model_revision_id": null,
+            "quantity": 48,
+            "slot_template_ref": null,
+            "template_path": "power/shelf-PSU"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "storage/boot-1.92TB-M.2-NVMe"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "storage/cache-3.84TB-E1.S-NVMe"
+          }
+        ],
+        "created_at": "2026-11-16T04:11:34.945493Z",
+        "interface_templates": [],
+        "model_id": "e1225982-5eda-52e5-853b-8b6e37320a63",
+        "model_revision_id": "0bd81d50-73e0-4857-8c26-52cd4d0bd6db",
+        "port_templates": [
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP1"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 3",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP3"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 4",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP4"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField1-BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BlueField1-BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField2-BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BlueField2-BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "Compute tray BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BMC"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P2"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "switch-tray/management/BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe0",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "switch-tray/management/COMe0"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe1",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "switch-tray/management/COMe1"
+          }
+        ],
+        "revision_label": "official-rack-facts-2026-11-16.1",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.compute-trays",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.management-tor",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA GB200 reference power shelf occupies 1RU",
+            "source_url": "https://docs.nvidia.com/base-command-manager/product-manuals/11/nvidia-mission-control/powershelf",
+            "unit": "U"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA NVLink switch tray components and port ownership",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.cpu/Grace",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.gpu/Blackwell",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.network/BlueField-3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.network/ConnectX-7",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.network/NVSwitch-ASIC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack: 9 trays, 2 NVSwitch ASICs per tray",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.power/shelf-PSU",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.storage/cache-3.84TB-E1.S-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP1",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP2",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP4",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/management/BlueField1-BMC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/management/BlueField2-BMC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/management/BMC",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.switch-tray/management/BMC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.switch-tray/management/COMe0",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.switch-tray/management/COMe1",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA documented internal management Ethernet ports",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "bps / connector"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.extensions.cooling",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.interconnect_generation",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.mounting_geometry_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.port_capability_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_profiles",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_redundancy",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.extensions.power_supply_rating_status",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "specification.infrastructure.compute_platform",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.infrastructure.power_condition",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.power_w",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          }
+        ],
+        "specification": {
+          "extension_schema_id": "79087e0b-6468-491f-bd87-a87bfc0713c7",
+          "extensions": {
+            "cooling": "Liquid-cooled CPU/GPU; air-cooled peripheral components",
+            "interconnect_generation": "NVLink 5",
+            "mounting_geometry_notes": "18 compute trays and 9 switch trays are 1RU. Public DGX sources reviewed do not specify the exact outer footprint or internal U-start schedule for this revision. OEM rack dimensions must not be substituted.",
+            "port_capability_notes": "Factory NVLink uses rear blind-mate passive copper cartridges between compute trays and NVLink switch trays. Each switch tray contains 2 NVSwitch ASICs, 72 NVLink ports per ASIC. Exact cartridge port-to-port wiring is not published in these guides. Management TOR serves compute BMC, BlueField BMC and switch-tray management ports; no TOR port numbering or exact pairings asserted.",
+            "power_profiles": [
+              {
+                "basis": "approximate",
+                "condition": "DGX GB rack guide approximate rack consumption; not a measured or guaranteed maximum",
+                "power_w": 120000
+              }
+            ],
+            "power_redundancy": "N+N",
+            "power_shelf_count": 8,
+            "power_shelf_rated_output_w": 33000,
+            "power_shelf_supply_count": 6,
+            "power_supply_count": 48,
+            "power_supply_rated_output_w": 5500,
+            "power_supply_rating_status": "documented"
+          },
+          "infrastructure": {
+            "category": "rack_scale_system",
+            "compute_platform": "gb200",
+            "power_condition": "DGX GB rack guide: approximately 120 kW for the described rack; not a guaranteed maximum. Do not merge the Enterprise GB300 142kW configuration into this DGX variant.",
+            "schema_version": "cmdb.infrastructure.v1"
+          },
+          "power_w": 120000
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65"
+      }
+    },
+    {
+      "model_name": "Supermicro SRS-GB200-NVL72-M1",
+      "model_id": "ce4850ce-c3dc-4b0b-9d99-c369e4b70c9a",
+      "configuration": {
+        "assembly_templates": [
+          {
+            "asset_type": "compute_tray",
+            "external_network_purposes": [
+              "compute"
+            ],
+            "port_template_prefix": "compute-tray",
+            "quantity": 18,
+            "template_path": "compute-trays",
+            "u_height": 1
+          },
+          {
+            "asset_type": "power_shelf",
+            "external_network_purposes": [],
+            "quantity": 8,
+            "template_path": "power-shelves",
+            "u_height": 1
+          },
+          {
+            "asset_type": "switch_tray",
+            "external_network_purposes": [],
+            "quantity": 9,
+            "template_path": "switch-trays",
+            "u_height": 1
+          }
+        ],
+        "catalog_scope": "global",
+        "component_templates": [
+          {
+            "component_type": "cpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "cpu/Grace"
+          },
+          {
+            "component_type": "gpu",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "gpu/Blackwell"
+          },
+          {
+            "component_type": "nic",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "network/ConnectX"
+          },
+          {
+            "component_type": "psu",
+            "model_revision_id": null,
+            "quantity": 48,
+            "slot_template_ref": null,
+            "template_path": "power/shelf-PSU"
+          }
+        ],
+        "created_at": "2026-11-16T04:11:35.169268Z",
+        "interface_templates": [],
+        "model_id": "ce4850ce-c3dc-4b0b-9d99-c369e4b70c9a",
+        "model_revision_id": "3b7745d6-c585-4420-a89f-1a87a1279a82",
+        "port_templates": [
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "OSFP1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP1"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "OSFP2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "OSFP3",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP3"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "OSFP4",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP4"
+          }
+        ],
+        "revision_label": "official-rack-facts-2026-11-16.1",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.compute-trays",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.cpu/Grace",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.gpu/Blackwell",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.network/ConnectX",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.power/shelf-PSU",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP1",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP2",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP3",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP4",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.depth_mm",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro rack enclosure dimensions W600 D1068 H2236; 48U",
+            "source_url": "https://www.supermicro.com/en/products/rack/srs-gb200-nvl72",
+            "unit": "mm"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.cooling",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.interconnect_generation",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.manufacturer_part_number",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.mounting_geometry_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/en/products/rack/srs-gb200-nvl72",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.port_capability_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_profiles",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_redundancy",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.height_mm",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro rack enclosure dimensions W600 D1068 H2236; 48U",
+            "source_url": "https://www.supermicro.com/en/products/rack/srs-gb200-nvl72",
+            "unit": "mm"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.infrastructure.compute_platform",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.infrastructure.maximum_power_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.infrastructure.power_condition",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.infrastructure.schema_version",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB200 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB200_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.u_height",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro rack enclosure dimensions W600 D1068 H2236; 48U",
+            "source_url": "https://www.supermicro.com/en/products/rack/srs-gb200-nvl72",
+            "unit": "U"
+          },
+          {
+            "applicable_variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.width_mm",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro rack enclosure dimensions W600 D1068 H2236; 48U",
+            "source_url": "https://www.supermicro.com/en/products/rack/srs-gb200-nvl72",
+            "unit": "mm"
+          }
+        ],
+        "specification": {
+          "depth_mm": 1068,
+          "extension_schema_id": "79087e0b-6468-491f-bd87-a87bfc0713c7",
+          "extensions": {
+            "cooling": "Direct liquid cooling; CDU options selected separately",
+            "interconnect_generation": "NVLink 5",
+            "manufacturer_part_number": "SRS-GB200-NVL72-M1",
+            "mounting_geometry_notes": "48U 19-inch enclosure; W600 D1068 H2236 mm. Internal U-start schedule and exact rail geometry not supplied.",
+            "port_capability_notes": "Four rear NVLink switch ports and four front ConnectX 7 400G ports per compute tray. Optional up to two BlueField-3 DPUs are not asserted as installed. Exact factory cartridge pairings and TOR numbering not supplied.",
+            "power_profiles": [
+              {
+                "basis": "maximum",
+                "condition": "Upper end of the manufacturer declared operating-power range 125000-135000 W for this M1 system; not a transient/EDPP maximum",
+                "power_w": 135000
+              },
+              {
+                "basis": "rated",
+                "condition": "Manufacturer total power-shelf capacity under its 4+4 arrangement; not AC workload consumption",
+                "power_w": 132000
+              }
+            ],
+            "power_redundancy": "4+4 power shelves",
+            "power_shelf_count": 8,
+            "power_shelf_rated_output_w": 33000,
+            "power_shelf_supply_count": 6,
+            "power_supply_count": 48,
+            "power_supply_rated_output_w": 5500
+          },
+          "height_mm": 2236,
+          "infrastructure": {
+            "category": "rack_scale_system",
+            "compute_platform": "gb200",
+            "maximum_power_w": 135000,
+            "power_condition": "Manufacturer operating range 125000-135000 W: planning uses the stated operating upper bound, not transient/EDPP peak. Optional CDU and facility infrastructure are separate.",
+            "schema_version": "cmdb.infrastructure.v1"
+          },
+          "u_height": 48,
+          "width_mm": 600
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "6cf6dcef-a7de-4b2f-953a-f20fcade6fbd"
+      }
+    },
+    {
+      "model_name": "Supermicro SRS-GB300-NVL72-M1",
+      "model_id": "4ca427f1-6703-46ee-bac3-6b28724c037a",
+      "configuration": {
+        "assembly_templates": [
+          {
+            "asset_type": "compute_tray",
+            "external_network_purposes": [
+              "compute"
+            ],
+            "port_template_prefix": "compute-tray",
+            "quantity": 18,
+            "template_path": "compute-trays",
+            "u_height": 1
+          },
+          {
+            "asset_type": "power_shelf",
+            "external_network_purposes": [],
+            "quantity": 8,
+            "template_path": "power-shelves",
+            "u_height": 1
+          },
+          {
+            "asset_type": "switch_tray",
+            "external_network_purposes": [],
+            "quantity": 9,
+            "template_path": "switch-trays",
+            "u_height": 1
+          }
+        ],
+        "catalog_scope": "global",
+        "component_templates": [
+          {
+            "component_type": "cpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "cpu/Grace"
+          },
+          {
+            "component_type": "gpu",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "gpu/Blackwell"
+          },
+          {
+            "component_type": "nic",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "network/ConnectX"
+          },
+          {
+            "component_type": "psu",
+            "model_revision_id": null,
+            "quantity": 48,
+            "slot_template_ref": null,
+            "template_path": "power/shelf-PSU"
+          }
+        ],
+        "created_at": "2026-11-16T04:11:35.257587Z",
+        "interface_templates": [],
+        "model_id": "4ca427f1-6703-46ee-bac3-6b28724c037a",
+        "model_revision_id": "a856a668-5f08-46f9-9870-b09f80badf06",
+        "port_templates": [
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "OSFP1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP1"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "OSFP2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "OSFP3",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP3"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "OSFP4",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP4"
+          }
+        ],
+        "revision_label": "official-rack-facts-2026-11-16.1",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.compute-trays",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.cpu/Grace",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.gpu/Blackwell",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.network/ConnectX",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.power/shelf-PSU",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP1",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP2",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP3",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP4",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official exact M1 hardware and port capability",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.depth_mm",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro rack enclosure dimensions W600 D1068 H2236; 48U",
+            "source_url": "https://www.supermicro.com/en/products/rack/srs-gb300-nvl72",
+            "unit": "mm"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.cooling",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.interconnect_generation",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.manufacturer_part_number",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.mounting_geometry_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/en/products/rack/srs-gb300-nvl72",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.port_capability_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_profiles",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_redundancy",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.height_mm",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro rack enclosure dimensions W600 D1068 H2236; 48U",
+            "source_url": "https://www.supermicro.com/en/products/rack/srs-gb300-nvl72",
+            "unit": "mm"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.infrastructure.compute_platform",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.infrastructure.maximum_power_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.infrastructure.power_condition",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.infrastructure.schema_version",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro official GB300 NVL72 M1 rack specifications",
+            "source_url": "https://www.supermicro.com/datasheet/datasheet_SuperCluster_GB300_NVL72.pdf",
+            "unit": "W / count / declared capability"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.u_height",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro rack enclosure dimensions W600 D1068 H2236; 48U",
+            "source_url": "https://www.supermicro.com/en/products/rack/srs-gb300-nvl72",
+            "unit": "U"
+          },
+          {
+            "applicable_variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.width_mm",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "Supermicro rack enclosure dimensions W600 D1068 H2236; 48U",
+            "source_url": "https://www.supermicro.com/en/products/rack/srs-gb300-nvl72",
+            "unit": "mm"
+          }
+        ],
+        "specification": {
+          "depth_mm": 1068,
+          "extension_schema_id": "79087e0b-6468-491f-bd87-a87bfc0713c7",
+          "extensions": {
+            "cooling": "Direct liquid cooling; CDU options selected separately",
+            "interconnect_generation": "NVLink 5",
+            "manufacturer_part_number": "SRS-GB300-NVL72-M1",
+            "mounting_geometry_notes": "48U 19-inch enclosure; W600 D1068 H2236 mm. Internal U-start schedule and exact rail geometry not supplied.",
+            "port_capability_notes": "Four rear NVLink switch ports and four front ConnectX 8 800G ports per compute tray. Optional up to two BlueField-3 DPUs are not asserted as installed. Exact factory cartridge pairings and TOR numbering not supplied.",
+            "power_profiles": [
+              {
+                "basis": "maximum",
+                "condition": "Upper end of the manufacturer declared operating-power range 132000-140000 W for this M1 system; not a transient/EDPP maximum",
+                "power_w": 140000
+              },
+              {
+                "basis": "rated",
+                "condition": "Manufacturer total power-shelf capacity under its 4+4 arrangement; not AC workload consumption",
+                "power_w": 132000
+              }
+            ],
+            "power_redundancy": "4+4 power shelves",
+            "power_shelf_count": 8,
+            "power_shelf_rated_output_w": 33000,
+            "power_shelf_supply_count": 6,
+            "power_supply_count": 48,
+            "power_supply_rated_output_w": 5500
+          },
+          "height_mm": 2236,
+          "infrastructure": {
+            "category": "rack_scale_system",
+            "compute_platform": "gb300",
+            "maximum_power_w": 140000,
+            "power_condition": "Manufacturer operating range 132000-140000 W: planning uses the stated operating upper bound, not transient/EDPP peak. Optional CDU and facility infrastructure are separate.",
+            "schema_version": "cmdb.infrastructure.v1"
+          },
+          "u_height": 48,
+          "width_mm": 600
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "e328fd3a-db1e-4599-b00c-e9fec734ad27"
+      }
+    }
+  ],
+  "limitations": [
+    "NVIDIA DGX exact cabinet dimensions and guaranteed maximum input power remain unconfirmed",
+    "NVIDIA Omniverse DSX dataset is explicitly demonstration-only; its power values were not copied into production model maximum power",
+    "Internal factory cable-cartridge connector pairing and internal U offsets are not published by the reviewed sources",
+    "OEM operating upper bounds are conditional planning values, not guaranteed transient peaks",
+    "No existing project bindings or historical revisions upgraded"
+  ]
+}
