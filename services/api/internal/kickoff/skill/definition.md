@@ -42,7 +42,21 @@ leave unit absent and explain once. Cross-sheet explicitly labelled units are
 useful evidence for a proposed unit when the corresponding records can be linked.
 Do not certify a vendor capability from a part number alone.
 
-Specify start_row/end_row using actual source coordinates. Include initial and intervening group-label rows in the region range, so Go carries their context forward; exclude actual table-header rows. Split side-by-side
+Use task_context.source_bounds for actual row/column limits; data_rows is a count,
+not the last spreadsheet row. Column indexes are local to this parsed section;
+original cell locators retain the worksheet coordinates. Samples cover changes in
+structure/part families, not every data row. Interpret all represented regions.
+When plan_repair is supplied, keep retained_regions and repair only the reported
+coordinates or coverage gaps. Keep notes/auxiliary columns as source context, not
+missing engineering facts. Do not infer blank cells as missing equipment.
+knowledge_coverage reports retrieved topics, not certified vendor capabilities;
+missing reference topics must not prevent extraction of explicit project data.
+
+Specify start_row/end_row using actual source coordinates. Include initial and
+intervening group-label rows in the region range, so Go carries their context
+forward; exclude actual table-header rows from data regions. Keep standalone
+header/label rows as engineering_evidence source context when accounting for
+source coverage; never turn them into assets or connections. Split side-by-side
 summaries into separate regions; quantities/BOM are material_summary, not instances.
 required_columns identify the minimum columns for a DATA row in that region.
 group_columns identify columns containing intervening section/group labels.

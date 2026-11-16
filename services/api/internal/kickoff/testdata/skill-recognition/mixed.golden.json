@@ -1,0 +1,14 @@
+{
+  "description": "Manually labelled synthetic QA fixture. Not production evidence. Interior same-width headers, alternate port notation, devices/placement, P2P and BOM.",
+  "regions": [[2,5],[8,9],[12,13]],
+  "records": [
+    {"row":2,"kind":"device","fields":{"device.name":"compute-a01-u20","device.model":"B300","location.rack":"A01","location.u_start":"20"}},
+    {"row":3,"kind":"device","fields":{"device.name":"compute-a02-u20","device.model":"B300","location.rack":"A02","location.u_start":"20"}},
+    {"row":4,"kind":"device","fields":{"device.name":"leaf01","device.model":"SN5610","location.rack":"A01","location.u_start":"40"}},
+    {"row":5,"kind":"device","fields":{"device.name":"spine01","device.model":"SN5600","location.rack":"A02","location.u_start":"42"}},
+    {"row":8,"kind":"physical_connection","fields":{"endpoint_a.device":"compute-a01-u20","endpoint_a.port":"mlx5_0:1","endpoint_b.device":"leaf01","endpoint_b.port":"Ethernet1/1","cable.model":"MFP7E30"}},
+    {"row":9,"kind":"physical_connection","fields":{"endpoint_a.device":"leaf01","endpoint_a.port":"Ethernet1/64","endpoint_b.device":"spine01","endpoint_b.port":"Ethernet1/1","cable.model":"MMS4X00-NM-T"}},
+    {"row":12,"kind":"material_summary","fields":{"material.model":"MFP7E30","material.quantity":"1"}},
+    {"row":13,"kind":"material_summary","fields":{"material.model":"MMS4X00-NM-T","material.quantity":"2"}}
+  ]
+}

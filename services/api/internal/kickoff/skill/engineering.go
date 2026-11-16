@@ -3,7 +3,10 @@ package skill
 import (
 	"context"
 	"encoding/json"
+	"errors"
 )
+
+const DocumentPromptVersion = "engineering-document-v6"
 
 // EngineeringPlan interprets source structure, never grants permission to write facts.
 // Paths describe source semantics; they are not CMDB column names.
@@ -34,6 +37,7 @@ type EngineeringBinding struct {
 
 func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringPlan, error) {
 	in.Task = "document_semantics"
+	in.promptVersion = DocumentPromptVersion
 	in.EntityTypes = []string{"engineering_plan"}
 	in.MaxCandidates = 1
 	integer := map[string]any{"type": "integer", "minimum": 1}
@@ -47,6 +51,52 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 		"naming_rules": map[string]any{"type": "array", "items": naming}, "start_row": integer, "end_row": integer, "required_columns": indexes, "group_columns": indexes, "bindings": map[string]any{"type": "array", "items": binding, "minItems": 1},
 	}}
 	in.Attributes = map[string]any{"regions": map[string]any{"type": "array", "items": region, "minItems": 1}}
+	var retained []EngineeringRegion
+	if in.Context == nil {
+		in.Context = map[string]any{}
+	}
+	in.validateOutput = func(v map[string]any, final bool) error {
+		candidates := v["candidates"].([]any)
+		if len(candidates) != 1 {
+			return ErrInvalid
+		}
+		c := candidates[0].(map[string]any)
+		var plan EngineeringPlan
+		if err := json.Unmarshal(marshal(c["attributes"]), &plan); err != nil {
+			return err
+		}
+		// Repair is local to this section and retains previously valid regions.
+		if final {
+			names := map[string]bool{}
+			checked, _ := validateEngineeringPlan(plan, in.SourceBounds)
+			for _, region := range checked.Regions {
+				names[region.Name] = true
+			}
+			for _, region := range retained {
+				if !names[region.Name] {
+					plan.Regions = append(plan.Regions, region)
+				}
+			}
+		}
+		valid, issues := validateEngineeringPlan(plan, in.SourceBounds)
+		if len(issues) == 0 {
+			c["attributes"].(map[string]any)["regions"] = valid.Regions
+			return nil
+		}
+		diagnostic := engineeringPlanDiagnostic(issues)
+		if !final {
+			retained = valid.Regions
+			in.Context["retained_regions"] = retained
+		}
+		if !final || len(valid.Regions) == 0 {
+			return errors.New(diagnostic)
+		}
+		// Preserve valid interpretations after the single repair attempt. Uncovered
+		// source candidates are retained by extraction, not silently deleted.
+		c["attributes"].(map[string]any)["regions"] = valid.Regions
+		v["warnings"] = append(v["warnings"].([]any), diagnostic)
+		return nil
+	}
 	result, err := r.Run(ctx, in)
 	if err != nil {
 		return result, nil, err

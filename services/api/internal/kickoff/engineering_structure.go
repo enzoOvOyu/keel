@@ -1,0 +1,138 @@
+package kickoff
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"regexp"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+
+	"keel/services/api/internal/kickoff/ingestion"
+	"keel/services/api/internal/kickoff/skill"
+)
+
+// This is an index over already parsed cells, not a second spreadsheet parser.
+// It stores coordinates/features only; original cell values stay in object storage.
+type engineeringSample struct {
+	Row   int    `json:"row"`
+	Shape string `json:"shape"`
+}
+type engineeringStructure struct {
+	Bounds  skill.SourceBounds  `json:"bounds"`
+	Samples []engineeringSample `json:"samples"`
+}
+
+var sourceDigits = regexp.MustCompile(`[0-9]+`)
+var sourcePartToken = regexp.MustCompile(`\b[A-Z]{1,8}[0-9][A-Z0-9-]{1,24}\b`)
+
+func engineeringRowShape(row ingestion.Row) string {
+	parts := []string{}
+	models := []string{}
+	for i, cell := range row.Cells {
+		v := strings.TrimSpace(cell.Raw)
+		if v == "" && cell.Formula == "" {
+			continue
+		}
+		kind := "text"
+		if _, err := strconv.ParseFloat(v, 64); err == nil {
+			kind = "number"
+		}
+		if cell.Formula != "" {
+			kind = "formula"
+		}
+		if kind == "text" && len([]rune(v)) <= 64 {
+			kind += ":" + sourceDigits.ReplaceAllString(strings.ToLower(v), "#")
+		}
+		parts = append(parts, fmt.Sprintf("%d:%s", i+1, kind))
+		// Literal manufacturer part tokens diversify examples without guessing their semantics.
+		models = append(models, sourcePartToken.FindAllString(v, -1)...)
+	}
+	sort.Strings(models)
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(parts, ",")+"|"+strings.Join(models, ","))))
+}
+
+func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
+	out := engineeringStructure{}
+	seen := map[string]bool{}
+	selected := map[int]bool{}
+	add := func(i int) {
+		if i < 0 || i >= len(rows) || selected[rows[i].Number] {
+			return
+		}
+		selected[rows[i].Number] = true
+		out.Samples = append(out.Samples, engineeringSample{rows[i].Number, engineeringRowShape(rows[i])})
+	}
+	for i, row := range rows {
+		cols := []int{}
+		for j, cell := range row.Cells {
+			if strings.TrimSpace(cell.Raw) != "" || cell.Formula != "" {
+				cols = append(cols, j+1)
+			}
+		}
+		if len(cols) == 0 {
+			continue
+		}
+		if out.Bounds.Start == 0 {
+			out.Bounds.Start = row.Number
+		}
+		out.Bounds.End = row.Number
+		out.Bounds.Columns = max(out.Bounds.Columns, len(row.Cells))
+		n := len(out.Bounds.Spans)
+		if n > 0 && out.Bounds.Spans[n-1].End+1 == row.Number && out.Bounds.Spans[n-1].Width == len(row.Cells) && slices.Equal(out.Bounds.Spans[n-1].Columns, cols) {
+			out.Bounds.Spans[n-1].End = row.Number
+		} else {
+			out.Bounds.Spans = append(out.Bounds.Spans, skill.SourceSpan{Start: row.Number, End: row.Number, Columns: cols, Width: len(row.Cells)})
+		}
+		shape := engineeringRowShape(row)
+		if !seen[shape] {
+			seen[shape] = true
+			add(i - 1)
+			add(i)
+			add(i + 1)
+		}
+	}
+	add(0)
+	add(len(rows) / 2)
+	add(len(rows) - 1)
+	sort.Slice(out.Samples, func(i, j int) bool { return out.Samples[i].Row < out.Samples[j].Row })
+	return out
+}
+
+// Spread a bounded context across the whole source when its diversity exceeds
+// one call's budget; report omitted examples rather than claiming full sampling.
+func chooseEngineeringSamples(indexes []engineeringStructure, budget int) (map[int]bool, int) {
+	seen := map[string]bool{}
+	rows := map[int]bool{}
+	for _, index := range indexes {
+		for i, sample := range index.Samples {
+			if seen[sample.Shape] {
+				continue
+			}
+			seen[sample.Shape] = true
+			for n := max(0, i-1); n <= min(len(index.Samples)-1, i+1); n++ {
+				rows[index.Samples[n].Row] = true
+			}
+		}
+		if index.Bounds.Start > 0 {
+			rows[index.Bounds.Start] = true
+			rows[index.Bounds.End] = true
+		}
+	}
+	ordered := make([]int, 0, len(rows))
+	for row := range rows {
+		ordered = append(ordered, row)
+	}
+	sort.Ints(ordered)
+	chosen := map[int]bool{}
+	n := min(budget, len(ordered))
+	for i := 0; i < n; i++ {
+		at := i
+		if len(ordered) > n && n > 1 {
+			at = i * (len(ordered) - 1) / (n - 1)
+		}
+		chosen[ordered[at]] = true
+	}
+	return chosen, len(ordered) - len(chosen)
+}

@@ -47,7 +47,7 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if err = s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, principal, j.ProjectID, dep, "kickoff.import.create", true); err != nil {
 		return err
 	}
-	evidence, err := s.engineeringSamples(ctx, id, j.ProjectID, source, section)
+	evidence, bounds, omitted, err := s.engineeringSamples(ctx, id, j.ProjectID, source, section)
 	if err != nil {
 		return err
 	}
@@ -80,10 +80,18 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	for _, v := range families {
 		manifest = append(manifest, v)
 	}
-	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: true, Evidence: evidence, Context: map[string]any{"workbook": manifest, "headers": headers, "inspection": metadata, "data_rows": count, "column_index_base": 1}}
+	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: true, Evidence: evidence, SourceBounds: &bounds, Context: map[string]any{"workbook": manifest, "headers": headers, "inspection": metadata, "data_rows": count, "column_index_base": 1, "source_bounds": map[string]any{"start_row": bounds.Start, "end_row": bounds.End, "columns": bounds.Columns}, "sample_rows_omitted": omitted}}
 	if err := s.equipmentContext(ctx, &input); err != nil {
 		return err
 	}
+	// Structural indexes contain no source values; do not duplicate their full spans in model context.
+	inspection := map[string]any{}
+	for key, value := range metadata {
+		if key != "engineering_structure" && key != "engineering_plan" && key != "engineering_generation" {
+			inspection[key] = value
+		}
+	}
+	input.Context["inspection"] = inspection
 	// Previous derived metadata is not evidence for a new interpretation.
 	delete(metadata, "engineering_plan")
 	delete(metadata, "engineering_generation")
@@ -102,9 +110,10 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 		return err
 	}
 	if plan != nil {
+		delete(metadata, "engineering_structure")
 		metadata["engineering_plan"] = plan
 		metadata["engineering_generation"] = generation
-		if _, err = tx.Exec(ctx, `UPDATE kickoff.section SET metadata=$2 WHERE section_id=$1`, section, marsh(metadata)); err != nil {
+		if _, err = tx.Exec(ctx, `UPDATE kickoff.section SET metadata=metadata || $2::jsonb WHERE section_id=$1`, section, marsh(metadata)); err != nil {
 			return err
 		}
 	}
@@ -112,7 +121,7 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "understand", section, state, payload); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO kickoff.skill_invocation(invocation_id,import_id,section_id,normalization_generation,task_profile,skill_version,prompt_version,knowledge_pack_revision,provider_id,model_id,state,failure_code,attempts,envelope,worker_job_id) VALUES($1,$2,$3,$4,'kickoff.document_semantics',$5,$6,$7,NULLIF($8::uuid,'00000000-0000-0000-0000-000000000000'),NULLIF($9::uuid,'00000000-0000-0000-0000-000000000000'),$10,$11,$12,$13,$14) ON CONFLICT DO NOTHING`, uuid.New(), id, section, generation, skill.Version, skill.PromptVersion, pack, result.ProviderID, result.ModelID, map[bool]string{true: "awaiting_review", false: "unavailable"}[runErr == nil], code, result.Attempts, result.Envelope, j.ID)
+	_, err = tx.Exec(ctx, `INSERT INTO kickoff.skill_invocation(invocation_id,import_id,section_id,normalization_generation,task_profile,skill_version,prompt_version,knowledge_pack_revision,provider_id,model_id,state,failure_code,attempts,envelope,worker_job_id) VALUES($1,$2,$3,$4,'kickoff.document_semantics',$5,$6,$7,NULLIF($8::uuid,'00000000-0000-0000-0000-000000000000'),NULLIF($9::uuid,'00000000-0000-0000-0000-000000000000'),$10,$11,$12,$13,$14) ON CONFLICT DO NOTHING`, uuid.New(), id, section, generation, skill.Version, skill.DocumentPromptVersion, pack, result.ProviderID, result.ModelID, map[bool]string{true: "awaiting_review", false: "unavailable"}[runErr == nil], code, result.Attempts, result.Envelope, j.ID)
 	if err != nil {
 		return err
 	}
@@ -153,51 +162,93 @@ func (s *Service) engineeringRows(ctx context.Context, key, hash string) ([]inge
 	err = json.Unmarshal(raw, &rows)
 	return rows, err
 }
-func (s *Service) engineeringSamples(ctx context.Context, id, project, source, section uuid.UUID) ([]skill.Evidence, error) {
+func (s *Service) engineeringSamples(ctx context.Context, id, project, source, section uuid.UUID) ([]skill.Evidence, skill.SourceBounds, int, error) {
+	bounds := skill.SourceBounds{}
 	_, revision, err := s.engineeringRevision(ctx, id)
 	if err != nil {
-		return nil, err
+		return nil, bounds, 0, err
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `WITH a AS(SELECT cr.chunk_id,p.object_key,p.sha256,row_number() OVER(ORDER BY row_start) n,count(*) OVER() total FROM kickoff.chunk_run cr JOIN kickoff.parsed_artifact p USING(chunk_id) WHERE cr.import_id=$1 AND cr.section_id=$2 AND cr.normalization_revision=$3) SELECT chunk_id,object_key,sha256,n,total FROM a WHERE n=1 OR n=(total+1)/2 OR n=total ORDER BY n`, id, section, revision)
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT cr.chunk_id,p.object_key,p.sha256,sec.metadata->'engineering_structure'->cr.chunk_id::text
+      FROM kickoff.chunk_run cr JOIN kickoff.parsed_artifact p USING(chunk_id) JOIN kickoff.section sec USING(section_id)
+      WHERE cr.import_id=$1 AND cr.section_id=$2 AND cr.normalization_revision=$3 ORDER BY cr.row_start,cr.chunk_id`, id, section, revision)
 	if err != nil {
-		return nil, err
+		return nil, bounds, 0, err
 	}
 	type artifact struct {
 		id        uuid.UUID
 		key, hash string
-		n, total  int
+		structure *engineeringStructure
 	}
 	artifacts := []artifact{}
 	for rows.Next() {
 		var a artifact
-		if err = rows.Scan(&a.id, &a.key, &a.hash, &a.n, &a.total); err != nil {
+		if err = rows.Scan(&a.id, &a.key, &a.hash, &a.structure); err != nil {
 			rows.Close()
-			return nil, err
+			return nil, bounds, 0, err
 		}
 		artifacts = append(artifacts, a)
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
-		return nil, err
+		return nil, bounds, 0, err
 	}
-	evidence := []skill.Evidence{}
+	newStructures := map[string]engineeringStructure{}
+	for i := range artifacts {
+		a := &artifacts[i]
+		if a.structure == nil {
+			// Legacy artifacts are indexed once. No XLSX reparse or new model call.
+			parsed, readErr := s.engineeringRows(ctx, a.key, a.hash)
+			err = readErr
+			if err != nil {
+				return nil, bounds, 0, err
+			}
+			indexed := indexEngineeringRows(parsed)
+			a.structure = &indexed
+			newStructures[a.id.String()] = indexed
+		}
+		b := a.structure.Bounds
+		if b.Start > 0 && (bounds.Start == 0 || b.Start < bounds.Start) {
+			bounds.Start = b.Start
+		}
+		bounds.End = max(bounds.End, b.End)
+		bounds.Columns = max(bounds.Columns, b.Columns)
+		bounds.Spans = append(bounds.Spans, b.Spans...)
+	}
+	if len(newStructures) > 0 {
+		_, err = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.section SET metadata=jsonb_set(metadata,'{engineering_structure}',COALESCE(metadata->'engineering_structure','{}'::jsonb)||$2::jsonb) WHERE section_id=$1`, section, marsh(newStructures))
+		if err != nil {
+			return nil, bounds, 0, err
+		}
+	}
+	indexes := make([]engineeringStructure, 0, len(artifacts))
 	for _, a := range artifacts {
+		indexes = append(indexes, *a.structure)
+	}
+	chosen, omitted := chooseEngineeringSamples(indexes, 512)
+
+	evidence := []skill.Evidence{}
+	evidenceRows := []map[string]any{}
+	for _, a := range artifacts {
+		needed := false
+		for _, sample := range a.structure.Samples {
+			if chosen[sample.Row] {
+				needed = true
+				break
+			}
+		}
+		if !needed {
+			continue
+		}
 		parsed, err := s.engineeringRows(ctx, a.key, a.hash)
 		if err != nil {
-			return nil, err
+			return nil, bounds, omitted, err
 		}
-		indexes := []int{len(parsed) / 2}
-		if a.n == 1 {
-			indexes = []int{0, min(1, len(parsed)-1)}
-		} else if a.n == a.total {
-			indexes = []int{len(parsed) - 1}
-		}
-		for _, index := range indexes {
-			if index < 0 {
+		for _, row := range parsed {
+			if !chosen[row.Number] {
 				continue
 			}
-			row := parsed[index]
+
 			cells := map[string]any{}
 			safeCells := map[string]any{}
 			formulas := map[string]string{}
@@ -226,11 +277,17 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 				locator["cell_range"] = fmt.Sprint(row.Cells[0].Locator["cell_range"]) + ":" + fmt.Sprint(row.Cells[len(row.Cells)-1].Locator["cell_range"])
 			}
 			raw := map[string]any{"row": row.Number, "cells": cells, "formulas": formulas}
-			if _, err = s.IAM.Pool.Exec(ctx, `INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalization_rule_revision) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, ref, id, source, marsh(locator), marsh(raw), skill.Version); err != nil {
-				return nil, err
-			}
+			evidenceRows = append(evidenceRows, map[string]any{"evidence_id": ref, "locator": locator, "raw_value": raw})
+
 			evidence = append(evidence, skill.Evidence{ID: ref, ImportID: id, ProjectID: project, SourceID: source, Kind: "project_file", Text: string(marsh(map[string]any{"row": row.Number, "cells": safeCells, "formulas": safeFormulas})), Raw: raw, Locator: locator})
 		}
 	}
-	return evidence, nil
+	if len(evidenceRows) > 0 {
+		_, err = s.IAM.Pool.Exec(ctx, `INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalization_rule_revision)
+          SELECT evidence_id,$1,$2,locator,raw_value,$4 FROM jsonb_to_recordset($3::jsonb) AS x(evidence_id uuid,locator jsonb,raw_value jsonb) ON CONFLICT DO NOTHING`, id, source, marsh(evidenceRows), skill.Version)
+		if err != nil {
+			return nil, bounds, omitted, err
+		}
+	}
+	return evidence, bounds, omitted, nil
 }

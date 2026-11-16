@@ -214,7 +214,13 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 	if groups == nil {
 		groups = map[string]string{}
 	}
+	coveredRows, uncoveredCells := 0, 0
 	for _, row := range rows {
+		covered, missing := engineeringRowCoverage(row, plan)
+		if covered {
+			coveredRows++
+		}
+		uncoveredCells += missing
 		candidate := uuid.NewSHA1(chunk, []byte(fmt.Sprint(row.Number)))
 		results := extractEngineering(row, candidate, plan, groups)
 		if len(results) == 0 {
@@ -259,7 +265,7 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 	if _, err = tx.Exec(ctx, `UPDATE kickoff.section SET metadata=jsonb_set(metadata,'{engineering_groups}',$2::jsonb) WHERE section_id=$1`, section, marsh(groups)); err != nil {
 		return err
 	}
-	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "extract", chunk, "succeeded", map[string]any{"plan_hash": planHash, "candidates": len(candidates), "context_rows": len(contextIDs)}); err != nil {
+	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "extract", chunk, "succeeded", map[string]any{"plan_hash": planHash, "candidates": len(candidates), "context_rows": len(contextIDs), "source_rows": len(rows), "covered_rows": coveredRows, "uncovered_rows": len(rows) - coveredRows, "uncovered_cells": uncoveredCells, "uncovered_action": "original_candidates_and_evidence_retained"}); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=-1,active_stage='normalizing' WHERE import_id=$1`, id); err != nil {
@@ -269,4 +275,28 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 		return err
 	}
 	return jobs.ErrYield
+}
+
+func engineeringRowCoverage(row ingestion.Row, plan skill.EngineeringPlan) (bool, int) {
+	columns := map[int]bool{}
+	active := false
+	for _, region := range plan.Regions {
+		if row.Number < region.Start || row.Number > region.End {
+			continue
+		}
+		active = true
+		for _, binding := range region.Bindings {
+			columns[binding.Column] = true
+		}
+		for _, col := range region.Groups {
+			columns[col] = true
+		}
+	}
+	missing := 0
+	for i, cell := range row.Cells {
+		if (strings.TrimSpace(cell.Raw) != "" || cell.Formula != "") && !columns[i+1] {
+			missing++
+		}
+	}
+	return active, missing
 }

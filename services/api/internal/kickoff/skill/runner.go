@@ -58,10 +58,13 @@ type Input struct {
 	Authorized, AIAllowed, RequiresKnowledge bool
 	Evidence                                 []Evidence
 	// Canonical field subset chosen by the task adapter. Empty subsets are rejected.
-	Context       map[string]any
-	MaxCandidates int
-	Attributes    map[string]any
-	EntityTypes   []string
+	Context        map[string]any
+	MaxCandidates  int
+	Attributes     map[string]any
+	EntityTypes    []string
+	SourceBounds   *SourceBounds
+	validateOutput func(map[string]any, bool) error
+	promptVersion  string
 }
 type Result struct {
 	Envelope            json.RawMessage
@@ -197,10 +200,19 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 	timeout := r.Timeout
 	if timeout <= 0 {
 		timeout = 30 * time.Second
+		// Whole-section understanding plus its one repair share this deadline.
+		// Keep it below the worker lease; other Skill tasks retain their budget.
+		if in.promptVersion == DocumentPromptVersion {
+			timeout = 90 * time.Second
+		}
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	req := Request{TenantID: in.TenantID, ProjectID: in.ProjectID, ImportID: in.ImportID, ActorID: in.ActorID, PackRevision: in.PackRevision, Task: in.Task, Prompt: engineeringPrompt(in), PromptVersion: PromptVersion, SkillVersion: Version, SchemaVersion: "1.0.0", Schema: marshal(output), Context: marshal(map[string]any{"evidence": slices, "knowledge_pack_revision": in.PackRevision, "task_context": redactContext(in.Context)})}
+	promptVersion := in.promptVersion
+	if promptVersion == "" {
+		promptVersion = PromptVersion
+	}
+	req := Request{TenantID: in.TenantID, ProjectID: in.ProjectID, ImportID: in.ImportID, ActorID: in.ActorID, PackRevision: in.PackRevision, Task: in.Task, Prompt: engineeringPrompt(in), PromptVersion: promptVersion, SkillVersion: Version, SchemaVersion: "1.0.0", Schema: marshal(output), Context: marshal(map[string]any{"evidence": slices, "knowledge_pack_revision": in.PackRevision, "task_context": redactContext(in.Context)})}
 	for attempt := 1; attempt <= 2; attempt++ {
 		result.Attempts = attempt
 		response, e := r.Gateway.GenerateStructured(ctx, req)
@@ -223,6 +235,20 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 			continue
 		}
 		v := value.(map[string]any)
+		if in.validateOutput != nil {
+			if err := in.validateOutput(v, attempt == 2); err != nil {
+				req.Repair = true
+				var contextValue map[string]any
+				_ = json.Unmarshal(req.Context, &contextValue)
+				contextValue["plan_repair"] = err.Error()
+				contextValue["task_context"] = redactContext(in.Context)
+				req.Context = marshal(contextValue)
+				if attempt == 2 {
+					return result, err
+				}
+				continue
+			}
+		}
 		for _, raw := range v["candidates"].([]any) {
 			c := raw.(map[string]any)
 			attrs := c["attributes"].(map[string]any)
@@ -301,7 +327,7 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 		v["source_document_id"] = in.SourceID.String()
 		v["task_type"] = in.Task
 		v["skill_version"] = Version
-		v["prompt_version"] = PromptVersion
+		v["prompt_version"] = req.PromptVersion
 		v["knowledge_pack_revision"] = in.PackRevision
 		// Validate the server-stamped persisted envelope against the authoritative schema.
 		var persisted any

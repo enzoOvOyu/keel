@@ -1,0 +1,137 @@
+package skill
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// Coordinates are local physical indexes in a parsed section; source locators
+// retain the original sheet coordinates, including horizontally selected regions.
+type SourceSpan struct {
+	Start   int   `json:"start_row"`
+	End     int   `json:"end_row"`
+	Columns []int `json:"columns"`
+	Width   int   `json:"width,omitempty"`
+}
+type SourceBounds struct {
+	Start   int          `json:"start_row"`
+	End     int          `json:"end_row"`
+	Columns int          `json:"columns"`
+	Spans   []SourceSpan `json:"spans,omitempty"`
+}
+
+func validateEngineeringPlan(plan EngineeringPlan, bounds *SourceBounds) (EngineeringPlan, []string) {
+	valid := EngineeringPlan{}
+	issues := []string{}
+	for _, region := range plan.Regions {
+		problem := ""
+		if region.Start < 1 || region.End < region.Start {
+			problem = "start_row must be <= end_row"
+		}
+		if bounds != nil && (region.Start < bounds.Start || region.End > bounds.End) {
+			problem = "row range outside source bounds"
+		}
+		limit := 0
+		if bounds != nil {
+			limit = bounds.Columns
+			localWidth := 0
+			for _, span := range bounds.Spans {
+				if span.Start <= region.End && span.End >= region.Start {
+					localWidth = max(localWidth, span.Width)
+				}
+			}
+			if localWidth > 0 {
+				limit = localWidth
+			}
+		}
+		check := func(col int) {
+			if col < 1 || (bounds != nil && col > limit) {
+				problem = fmt.Sprintf("column %d outside source bounds", col)
+			}
+		}
+		for _, b := range region.Bindings {
+			check(b.Column)
+		}
+		for _, col := range region.Required {
+			check(col)
+		}
+		for _, col := range region.Groups {
+			check(col)
+		}
+		for _, rule := range region.NamingRules {
+			check(rule.Column)
+			re, err := regexp.Compile(rule.Pattern)
+			if err != nil {
+				problem = "invalid RE2 naming rule"
+				continue
+			}
+			capture := false
+			for _, name := range re.SubexpNames() {
+				if name == "rack" || name == "u_start" || name == "u_height" {
+					capture = true
+				}
+			}
+			if !capture {
+				problem = "naming rule has no rack/u_start/u_height capture"
+			}
+		}
+		if problem != "" {
+			issues = append(issues, fmt.Sprintf("region %q: %s", region.Name, problem))
+			continue
+		}
+		valid.Regions = append(valid.Regions, region)
+	}
+	if bounds != nil {
+		// Check coverage of occupied cells, not merely row counts. Two side-by-side
+		// tables are legal; their bindings jointly cover a source row.
+		for _, span := range bounds.Spans {
+			cuts := []int{span.Start, span.End + 1}
+			for _, region := range valid.Regions {
+				if region.Start > span.Start && region.Start <= span.End {
+					cuts = append(cuts, region.Start)
+				}
+				if region.End >= span.Start && region.End < span.End {
+					cuts = append(cuts, region.End+1)
+				}
+			}
+			sort.Ints(cuts)
+			for i := 0; i < len(cuts)-1; i++ {
+				if cuts[i] == cuts[i+1] {
+					continue
+				}
+				covered := map[int]bool{}
+				for _, region := range valid.Regions {
+					if cuts[i] < region.Start || cuts[i] > region.End {
+						continue
+					}
+					for _, binding := range region.Bindings {
+						covered[binding.Column] = true
+					}
+					for _, col := range region.Groups {
+						covered[col] = true
+					}
+				}
+				missing := []int{}
+				for _, col := range span.Columns {
+					if !covered[col] {
+						missing = append(missing, col)
+					}
+				}
+				if len(missing) > 0 {
+					issues = append(issues, fmt.Sprintf("rows %d-%d: uncovered columns %v (interpret or retain as source context)", cuts[i], cuts[i+1]-1, missing))
+				}
+			}
+		}
+	}
+	// Diagnostics are bounded, while extraction counts every source row/cell.
+	if len(issues) > 16 {
+		issues = append(issues[:16], fmt.Sprintf("and %d further coverage issues", len(issues)-16))
+	}
+	return valid, issues
+}
+
+func engineeringPlanDiagnostic(issues []string) string {
+	return "ENGINEERING_PLAN_COVERAGE: " + strings.Join(issues, "; ")
+}

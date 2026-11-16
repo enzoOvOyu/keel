@@ -354,7 +354,8 @@ func (s *Service) storeChunk(ctx context.Context, j jobs.Job, importID, file uui
 		metadata[key] = value
 	}
 	metadata["mapping_applied"] = len(fields) > 0
-	_, e = tx.Exec(ctx, `INSERT INTO kickoff.section(section_id,import_id,source_document_id,name,intent,headers,metadata,row_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(section_id) DO UPDATE SET headers=EXCLUDED.headers,intent=EXCLUDED.intent,metadata=EXCLUDED.metadata,row_count=kickoff.section.row_count+EXCLUDED.row_count`, section, importID, file, rows[0].Section, first.Intent, marsh(rows[0].Headers), marsh(metadata), len(rows))
+	metadata["engineering_structure"] = map[string]any{chunk.String(): indexEngineeringRows(rows)}
+	_, e = tx.Exec(ctx, `INSERT INTO kickoff.section(section_id,import_id,source_document_id,name,intent,headers,metadata,row_count) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(section_id) DO UPDATE SET headers=EXCLUDED.headers,intent=EXCLUDED.intent,metadata=EXCLUDED.metadata || jsonb_build_object('engineering_structure', COALESCE(kickoff.section.metadata->'engineering_structure','{}'::jsonb) || (EXCLUDED.metadata->'engineering_structure')),row_count=kickoff.section.row_count+EXCLUDED.row_count`, section, importID, file, rows[0].Section, first.Intent, marsh(rows[0].Headers), marsh(metadata), len(rows))
 	if e != nil {
 		return e
 	}

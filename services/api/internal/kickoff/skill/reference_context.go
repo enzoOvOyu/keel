@@ -13,6 +13,9 @@ func (r EngineeringSkillRunner) addReferenceKnowledge(ctx context.Context, in *I
 	if in.PackRevision == nil || r.Knowledge == nil {
 		return nil
 	}
+	if in.Task == "document_semantics" && len(in.EntityTypes) == 1 && in.EntityTypes[0] == "engineering_plan" {
+		return addDocumentReferenceKnowledge(ctx, in, r.Knowledge.Search)
+	}
 	queries := []string{}
 	seen := map[string]bool{}
 	add := func(q string) {

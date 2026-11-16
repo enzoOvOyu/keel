@@ -1,0 +1,13 @@
+设备名称,设备型号,机柜,U位,备注
+compute-a01-u20,B300,A01,20,计算节点
+compute-a02-u20,B300,A02,20,计算节点
+leaf01,SN5610,A01,40,交换机
+spine01,SN5600,A02,42,交换机
+,,,,
+本端设备名称,本端端口名称,对端设备名称,对端端口名称,线缆型号
+compute-a01-u20,mlx5_0:1,leaf01,Ethernet1/1,MFP7E30
+leaf01,Ethernet1/64,spine01,Ethernet1/1,MMS4X00-NM-T
+,,,,
+型号,数量,说明,,
+MFP7E30,1,采购数量不是设备实例,,
+MMS4X00-NM-T,2,采购数量不是设备实例,,
