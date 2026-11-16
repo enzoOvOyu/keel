@@ -1,5 +1,13 @@
 # Keel 当前交接
 
+## Fabric 任务书对齐当前 CMDB 与正式契约 — 2026-11-16
+
+- 原地修订用户上传的 `keel-v2-master-spec/Keel-Fabric-Implementation-Taskbook-v2.1.8-complete.md`，保留设备批量实施、规划导入、ZTP/NOS、Port/Routing/RoCE、Docker/真机验收及F0–F9范围；不另建任务书、不启动Fabric开发。
+- 对齐CMDB1.5.0 / Kickoff1.11.0 / Topology1.6.1 / Flows2.2.0、正式契约唯一位置contracts及Governance§14.6：Fabric权威接入/实施/完成记录，CMDB可重建只读进度投影；生命周期、事实类型、任务状态、实施进度分开。实际发现并关联原CI才显示网络实施中，不先建设通用CMDB Stage Progress写入域或增加全项目人工门禁。
+- 校正Observation真实请求/响应、HTTP200、每批最多200项、逐项结果、ValueState大小写与实际网络字段；明确Interface/Port身份、LLDP邻接和Cable区别、型号Expected与实际发现区别、正式Producer/确定性领域落库要求。正式输入绑定Release/Revision/section，IPAM版本只在Release声明依赖时必需；项目隔离沿原适配器，Deployment可选。
+- 将原任务书误当已交付的Network Release、fabric-input运行时路由、网络观测物化、进度投影、真实业务Flow及Topology实际周期列为待实现依赖，并贯穿阶段和验收。F3允许先注册首个真实只读任务完成发现闭环，不等待F4整套工作台，避免循环依赖；真实采集不被进度投影暂不可用阻断。
+- 本轮仅任务书/HANDOFF文档修改；依据原文对照及当前OpenAPI机器读取核对枚举、Schema、批量上限、返回码、操作路径和版本，检查Markdown/路径及Git Diff。无业务代码/API/schema、生成文件、数据库、页面或数据变化；纯文档不运行构建、浏览器或全库验证。保留原用户未提交修改。
+
 ## Fabric 开工前设备交付进度与承接规则固化 — 2026-11-16
 
 - 用户确认：项目内设备由Fabric成功发现并确定关联原稳定CI后，主进度为“网络实施中”；对应实施及必要核查完成后为“网络实施完成”，没有实施记录则“规划中”。Fabric权威驱动，CMDB只读投影供资产清单/360及驾驶舱复用；不强改资产生命周期/fact_state、不再建立设备总状态写入系统。批量发现只影响明确接入的目标，不推进整个项目；Flow成功/up不等于完成或Acceptance。
