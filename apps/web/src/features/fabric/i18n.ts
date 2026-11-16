@@ -3,6 +3,7 @@ const zh = {
   publishedInputOnly:
     "请从已发布的网络输入中选择；新版本由具备发布权限的项目成员发布。",
   modelBound: "已关联配置",
+  configuration: "配置与核查",
   title: "网络实施",
   subtitle: "从已确认的工程输入开始，组织网络方案与设备实施。",
   devices: "实施设备",
@@ -97,6 +98,7 @@ const en: Record<keyof typeof zh, string> = {
   publishedInputOnly:
     "Choose a published network input. New versions are published by a project member with release permission.",
   modelBound: "Configuration bound",
+  configuration: "Configuration",
   title: "Network implementation",
   subtitle:
     "Organize network intent and implementation from confirmed engineering inputs.",

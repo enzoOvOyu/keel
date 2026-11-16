@@ -17,7 +17,8 @@ import (
 // These are in-process owner commands composed from canonical endpoint records,
 // not a parallel HTTP DTO or an asset registry owned by Fabric.
 type NetworkDiscovery struct {
-	Source *c.CmdbProvenanceRef
+	Source        *c.CmdbProvenanceRef
+	Configuration *c.CmdbNetworkConfiguration
 
 	AssetID, ExecutionID                               uuid.UUID
 	ObservedAt                                         time.Time
@@ -112,6 +113,9 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 		prov.AuthorityPolicyRevision = authorityRevision
 		evidence = prov.EvidenceRef
 	}
+	if in.Configuration != nil {
+		prov.AuthorityPolicyRevision = networkConfigurationAuthorityRevision
+	}
 	r = r.WithContext(context.WithValue(r.Context(), networkDiscoveryKey{}, networkDiscoverySource{Provenance: prov}))
 	authorize := func(tx pgx.Tx, _ uuid.UUID) error {
 		return s.Projects.CheckEngineeringScope(ctx, tx, &p, *p.ProjectID, p.DeploymentID, "fabric.deploy", true)
@@ -125,6 +129,15 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 		if e := tx.QueryRow(ctx, `SELECT transaction_timestamp(),revision FROM cmdb.ci WHERE tenant_id=$1 AND ci_id=$2 FOR UPDATE`, p.TenantID, in.AssetID).Scan(&known, &rootRevision); e != nil {
 			return commandResult{}, e
 		}
+		if in.Configuration != nil {
+			var kind string
+			if e := tx.QueryRow(ctx, `SELECT asset_type FROM cmdb.asset WHERE tenant_id=$1 AND ci_id=$2`, p.TenantID, in.AssetID).Scan(&kind); e != nil {
+				return commandResult{}, e
+			}
+			if kind != "switch" && kind != "router" {
+				return commandResult{}, failure(422, "NETWORK_CONFIGURATION_ASSET_TYPE", "Network configuration belongs to a switch/router CI")
+			}
+		}
 		if e := s.checkNetworkIdentity(r, tx, in.AssetID, in.Manufacturer, in.Serial); e != nil {
 			return commandResult{}, e
 		}
@@ -133,7 +146,7 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 		}
 		result := NetworkDiscoveryResult{Warnings: []string{}}
 		var newer bool
-		if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM cmdb.fact_observation o JOIN cmdb.observation_batch b USING(batch_id) JOIN cmdb.observation_producer producer USING(producer_id) WHERE o.tenant_id=$1 AND o.ci_id=$2 AND producer.source_system='fabric' AND o.status='accepted' AND o.observed_at>$3)`, p.TenantID, in.AssetID, in.ObservedAt).Scan(&newer); e != nil {
+		if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM cmdb.fact_observation o JOIN cmdb.observation_batch b USING(batch_id) JOIN cmdb.observation_producer producer USING(producer_id) WHERE o.tenant_id=$1 AND o.ci_id=$2 AND producer.source_system='fabric' AND o.status='accepted' AND o.observed_at>$3 AND ($4::boolean=false OR o.field_path='network.device_configuration'))`, p.TenantID, in.AssetID, in.ObservedAt, in.Configuration != nil).Scan(&newer); e != nil {
 			return commandResult{}, e
 		}
 		if newer {
@@ -142,7 +155,11 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 			return commandResult{ID: in.AssetID, Status: 200, Body: body}, nil
 		}
 		var producer uuid.UUID
-		e := tx.QueryRow(ctx, `INSERT INTO cmdb.observation_producer(producer_id,tenant_id,actor_id,project_id,deployment_id,source_system,collector_id,field_paths) VALUES($1,$2,$3,$4,$5,'fabric',$6,ARRAY['identity.external_ref','network.switch_software','network.interface_state','network.adjacency']) ON CONFLICT(tenant_id,actor_id,project_id,deployment_id,source_system,collector_id) DO NOTHING RETURNING producer_id`, uuid.New(), p.TenantID, p.UserID, p.ProjectID, p.DeploymentID, *prov.CollectorId).Scan(&producer)
+		fields := []string{"identity.external_ref", "network.switch_software", "network.interface_state", "network.adjacency"}
+		if in.Configuration != nil {
+			fields = append(fields, "network.device_configuration")
+		}
+		e := tx.QueryRow(ctx, `INSERT INTO cmdb.observation_producer(producer_id,tenant_id,actor_id,project_id,deployment_id,source_system,collector_id,field_paths) VALUES($1,$2,$3,$4,$5,'fabric',$6,$7) ON CONFLICT(tenant_id,actor_id,project_id,deployment_id,source_system,collector_id) DO NOTHING RETURNING producer_id`, uuid.New(), p.TenantID, p.UserID, p.ProjectID, p.DeploymentID, *prov.CollectorId, fields).Scan(&producer)
 		if e != nil && e != pgx.ErrNoRows {
 			return commandResult{}, e
 		}
@@ -172,6 +189,9 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 		}
 		if in.NOSVersion != "" {
 			add(in.AssetID, "network.switch_software", map[string]any{"software_family": "nos", "version": in.NOSVersion, "component_ci_id": nil})
+		}
+		if in.Configuration != nil {
+			add(in.AssetID, "network.device_configuration", c.CmdbNetworkConfigurationObservation{Configuration: *in.Configuration})
 		}
 		ports := map[string]uuid.UUID{}
 		for _, endpoint := range in.Endpoints {
@@ -292,7 +312,7 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 			// The existing canonical intake contract retains its 200-item batch boundary.
 			for start := 0; start < len(assertions); start += 200 {
 				end := min(start+200, len(assertions))
-				batch := c.CmdbObservationBulkCreate{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, SourceSystem: "fabric", CollectorId: *prov.CollectorId, CollectorVersion: *prov.CollectorVersion, SourceRevisionId: prov.SourceRevisionId, SourceObjectId: networkPtr(in.AssetID.String() + ":" + assertions[start].ItemId), ObservedAt: in.ObservedAt, PayloadHash: revisionHash(assertions[start:end]), EvidenceRef: evidence, SchemaVersion: "cmdb.observation.v1", AuthorityPolicyRevision: authorityRevision, Items: assertions[start:end]}
+				batch := c.CmdbObservationBulkCreate{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, SourceSystem: "fabric", CollectorId: *prov.CollectorId, CollectorVersion: *prov.CollectorVersion, SourceRevisionId: prov.SourceRevisionId, SourceObjectId: networkPtr(in.AssetID.String() + ":" + assertions[start].ItemId), ObservedAt: in.ObservedAt, PayloadHash: revisionHash(assertions[start:end]), EvidenceRef: evidence, SchemaVersion: "cmdb.observation.v1", AuthorityPolicyRevision: prov.AuthorityPolicyRevision, Items: assertions[start:end]}
 				raw, _ := json.Marshal(batch)
 				schema, e := observationSchema()
 				if e != nil {

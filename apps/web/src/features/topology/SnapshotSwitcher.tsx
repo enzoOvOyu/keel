@@ -30,6 +30,11 @@ export function snapshotPublication(
   source: ReturnType<typeof useTopologySource>,
   context?: S["TopologyContext"],
 ) {
+  if (
+    context?.fabric_delivery &&
+    source.source.stage === "network_implementation"
+  )
+    return "availableDelivery";
   if (context?.release_id) return "published";
   if (source.release.isSuccess && !source.source.release_id)
     return "unpublished";

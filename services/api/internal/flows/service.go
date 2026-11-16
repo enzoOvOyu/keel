@@ -24,6 +24,8 @@ import (
 )
 
 type Service struct {
+	ValidateArtifact func(context.Context, iam.Principal, string, uuid.UUID, string, f.AutoJobLaunch) error
+
 	IAM             *iam.Service
 	Projects        *project.Service
 	Adapter         *Adapter
@@ -190,9 +192,16 @@ func (s *Service) LaunchAutoJob(ctx context.Context, actor iam.Principal, key st
 				return e
 			}
 		}
-		// Artifact validation belongs to Fabric/Provision; no artifact producer exists in this phase.
+		if d.RequiresConfigArtifact != nil && *d.RequiresConfigArtifact && in.ConfigArtifactId == nil {
+			return &iam.Failure{Status: 422, Code: "CONFIG_ARTIFACT_REQUIRED", Message: "Select an owning module configuration artifact"}
+		}
 		if in.ConfigArtifactId != nil {
-			return &iam.Failure{Status: 422, Code: "ARTIFACT_PRODUCER_UNAVAILABLE", Message: "No configuration artifact producer is registered"}
+			if s.ValidateArtifact == nil {
+				return &iam.Failure{Status: 422, Code: "ARTIFACT_PRODUCER_UNAVAILABLE", Message: "No configuration artifact producer is registered"}
+			}
+			if e = s.ValidateArtifact(r.Context(), *actor, string(d.Domain), *in.ConfigArtifactId, key, in); e != nil {
+				return e
+			}
 		}
 		var id uuid.UUID
 		created := false

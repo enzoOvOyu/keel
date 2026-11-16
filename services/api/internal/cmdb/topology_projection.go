@@ -89,7 +89,7 @@ func (s *Service) topologyGetContext(w http.ResponseWriter, r *http.Request) err
  UNION SELECT DISTINCT 'purpose:'||network_purpose,'interfaces' FROM interfaces WHERE network_purpose<>''
  UNION SELECT 'role:oob','assets' FROM assets WHERE lower(source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch')
  UNION SELECT 'hardware:nvlink','hardware_relations' FROM members m JOIN cmdb.hardware_relation_period h ON h.tenant_id=m.tenant_id AND h.period_id=m.hardware_relations_ref WHERE m.section='hardware_relations' AND h.technology='nvlink' AND h.fact_state=$3
- ) scopes ORDER BY key,section`, iam.Current(r).TenantID, t.Manifest.CmdbRevision.RevisionId, "planned", uuid.Nil, "")
+ ) scopes ORDER BY key,section`, t.Args...)
 	if e != nil {
 		return e
 	}

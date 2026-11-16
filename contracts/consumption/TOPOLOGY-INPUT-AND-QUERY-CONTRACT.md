@@ -299,3 +299,16 @@ Topology 共用顶部提供只读工程快照切换；五个工作区复用同�
 - 没有规划绑定时仍可选已有授权快照查看Planning；不要求先发布。其他两个生命周期的生产者边界不因增加历史入口而开放。查看/返回当前版本都不修改场景绑定、CMDB事实、规划生成、入库或发布。
 
 本次为用户授权的冻结后只读兼容增量：CMDB HTTP 1.5.0新增快照摘要GET；Kickoff 1.11.0为原Release列表增加筛选参数；Topology HTTP仍1.6.1，原八类查询及五视图画布保持。生成客户端同步，不维护手写DTO。
+
+
+## 21. Fabric qualified Network Implementation consumption (2026-11-16)
+
+Current compatible HTTP increment: Topology1.7.0 / CMDB1.7.0 / Fabric0.5.0. Existing Planning rendering and query/member semantics remain frozen. Actual lifecycle queries bind `stage=network_implementation + fabric_delivery_id + cmdb_revision_id` to one authorized project/deployment. The owning Fabric application validates the immutable delivery, exact actual snapshot and original Planning release/revision; omission, foreign scope or mismatched snapshot is an explicit error. Installed remains unavailable without its producer. Delivery scope may be partial; only selected qualified devices are complete.
+
+All actual network reads are CMDB-owned: the fixed revision includes immutable references for software, interface state, adjacency, baseline, port configuration, routing/BGP/BFD and RoCE/traffic mapping/buffers. Existing `GET /cmdb/revisions/{revisionId}/engineering?section=network_*` is cursor-paged and exact-version. Network actual configuration/observation details load only on demand. No current/latest configuration is substituted into a historical snapshot. Stable CI/port IDs and each record's provenance/valid time survive adaptation.
+
+CMDB asset roots may remain planned while interface/configuration observations are actual. A captured planned position is an explicitly labeled reference when actual placement is absent; it is not a claim of installation. Actual LLDP/IB adjacency is an observation and does not manufacture Cable IDs, port-to-port physical records or logical reachability. Without actual physical connections, the physical graph correctly has no actual Cable bundle; the Planning graph remains separately available. Empty logical/operational graph projections are not claimed as implemented merely because raw observations exist.
+
+The shared lifecycle switch uses the delivery's exact actual revision and restores its original Planning revision on return, clearing old cursor/member/selection/Release references. Snapshot browsing clears the delivery reference and returns to Planning semantics. Context/cache keys include the delivery reference; stale responses cannot replace another snapshot. Fabric completion is not Acceptance, Provision completion, BGP convergence or network health.
+
+Acceptance evidence and conditional hardware/IPAM boundaries: `docs/qa/fabric-completion/` and `contracts/FABRIC-API-BASELINE.md` final increment. Existing missing projections remain recorded; no second fact API or asset database is authorized.

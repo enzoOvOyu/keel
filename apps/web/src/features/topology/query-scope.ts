@@ -10,5 +10,6 @@ export function scopedTopologyQuery<T extends object>(scope: Source, query: T) {
     cmdb_revision_id: scope.cmdb_revision_id,
     stage: scope.stage,
     release_id: scope.release_id,
+    fabric_delivery_id: scope.fabric_delivery_id,
   };
 }

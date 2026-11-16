@@ -112,3 +112,16 @@
 ## 型号库 API 与录入基线（2026-11-15）
 
 型号库 HTTP 基线为原CMDB OpenAPI **1.2.0**，规范入口是 `contracts/design/cmdb/API-CONTRACTS.md` 的冻结章节及当前HANDOFF。**既有model_type是唯一正式分类，共28类；禁止另加resource_type等重复字段迁就旧枚举。** 其他模块按记录感知新枚举，不能再把线缆／光模块／转接器统称other。规格仍用原强类型字段、结构模板及不可变受控Schema（当前组件规格1.1.0），Model与Actual/Project事实分开。前端依原CMDB UX类型化章节，完整配置使用内容工作区；预置复用走生成Client的精确已发布Revision API，不从前端静态seed生成资料。数据缺项和历史测试模板停用见 `docs/qa/cmdb-catalog/`；不得虚填未知、覆盖发布内容或静默升级绑定。
+
+
+## Fabric 当前首族交付基线（2026-11-16）
+
+先读HANDOFF置顶“Fabric 首族配置、实际版本交付与 Docker 闭环”，再读原任务书对应章节与contracts/FABRIC-API-BASELINE.md最终增量。当前Fabric0.5.0/CMDB1.7.0/Topology1.7.0/Flows2.3.0，Kickoff1.11.0。旧阶段记录是历史，不重启开发或将条件缺项变全项目门禁。
+
+Fabric拥有不可变配置/审批/适用实施完成及交付；CMDB仍为唯一正式工程事实源，统一进度只读投影。实际发现关联原CI才实施中；适用配置实际比较和领域落库、显式目标完成才实施完成；Flow成功/端口up/RoCE Mode不等于完成或Acceptance。型号/几何/AI非通用前置，厂商能力限制仅影响相应任务。原生Flows承担执行，模块经owning应用接口协作，不写其他模块私表、不建平行执行引擎。
+
+配置和观测生成类型/Schema来自原OpenAPI。新策略38dc690a-e8b5-4bd8-81e4-8ea92454d510仅扩展可信network.device_configuration；保留原策略、稳定身份、Planning/实际分离和时态历史。快照network_*引用指向强类型期间及其不可变子项，不是JSON事实副本。非关键原始证据形状不能废弃整批正确结果，逐设备规范校验；重接收已有Execution不重发设备命令。
+
+Topology1.7为本次授权的Network Implementation兼容增量，不重开已冻结Planning视觉。消费同项目fabric_delivery_id+精确实际Revision；部分目标报partial，回Planning恢复原版本，Provision无交付不伪造。实际LLDP不转Cable，规划落位仅作Planning参照；原数据缺项继续按契约登记。唯一消费正文contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md §21。
+
+8台独立状态Docker的真实DHCP/SSH/配置/回采/正式事实/完成/固定消费与故障验收，不冒充硬件UAT、所有NOS支持、任意ASIC调参或生产SLO。条件ONIE/NOS安装升级、IP依赖发布及硬件UAT边界见原基线；不能因当前已运行Cumulus样例而宣称这些全部完成。

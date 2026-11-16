@@ -1,0 +1,467 @@
+{
+  "fixture": true,
+  "hardware_uat": false,
+  "batch": {
+    "batch_id": "19a83a60-6b14-4c4d-a643-be2fc516c804",
+    "created_at": "2026-11-16T16:50:25.689484Z",
+    "dhcp_published": true,
+    "events": [
+      {
+        "asset_id": "b8f48c5f-e4d0-4acd-99c2-602490abbd48",
+        "event_id": "3dad11ce-76a0-54bc-a3d4-eabbef5f94b6",
+        "kind": "manifest_created",
+        "message": "DHCP Option 239 manifest generated; not yet published",
+        "occurred_at": "2026-11-16T16:50:25.689484Z"
+      },
+      {
+        "asset_id": "a0554343-cca9-421b-b202-fea44bbc5ea2",
+        "event_id": "63e8b91f-d7cb-56a7-9387-a8d958df91ab",
+        "kind": "manifest_created",
+        "message": "DHCP Option 239 manifest generated; not yet published",
+        "occurred_at": "2026-11-16T16:50:25.689484Z"
+      },
+      {
+        "asset_id": "79c73977-c819-4e5a-a473-168865243f5f",
+        "event_id": "8d9c9a9e-2bfe-53b8-83b8-095403de3bdb",
+        "kind": "manifest_created",
+        "message": "DHCP Option 239 manifest generated; not yet published",
+        "occurred_at": "2026-11-16T16:50:25.689484Z"
+      },
+      {
+        "asset_id": "e00c4f6b-6939-4b57-95ff-c608b3c10c43",
+        "event_id": "a381369f-5626-5b0c-a507-a2bf23fc9690",
+        "kind": "manifest_created",
+        "message": "DHCP Option 239 manifest generated; not yet published",
+        "occurred_at": "2026-11-16T16:50:25.689484Z"
+      },
+      {
+        "asset_id": "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+        "event_id": "be14b9ec-01c3-57c0-8ea8-b5d8449eeddb",
+        "kind": "manifest_created",
+        "message": "DHCP Option 239 manifest generated; not yet published",
+        "occurred_at": "2026-11-16T16:50:25.689484Z"
+      },
+      {
+        "asset_id": "8a627ccc-927c-415c-88cb-9adf797260b0",
+        "event_id": "bee2bef6-3b10-5542-a6b7-fb9d0f548ca0",
+        "kind": "manifest_created",
+        "message": "DHCP Option 239 manifest generated; not yet published",
+        "occurred_at": "2026-11-16T16:50:25.689484Z"
+      },
+      {
+        "asset_id": "f0cd7f3f-2ed5-4c4e-8d72-93cb81513ccb",
+        "event_id": "c9688dfd-bb3d-597f-9158-02b12ab0cf15",
+        "kind": "manifest_created",
+        "message": "DHCP Option 239 manifest generated; not yet published",
+        "occurred_at": "2026-11-16T16:50:25.689484Z"
+      },
+      {
+        "asset_id": "d837563e-4243-4449-b018-c8767d8e9a2a",
+        "event_id": "edb10c6b-02a3-52bd-943e-5c218e9a3add",
+        "kind": "manifest_created",
+        "message": "DHCP Option 239 manifest generated; not yet published",
+        "occurred_at": "2026-11-16T16:50:25.689484Z"
+      },
+      {
+        "asset_id": "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+        "event_id": "01f47b91-7fb0-534a-b3ec-cd7a31f66a0e",
+        "kind": "dhcp_published",
+        "message": "external: Eight isolated stateful devices, DHCP ACK Option239 and exact fixed script",
+        "occurred_at": "2026-11-16T16:50:25.712165Z"
+      },
+      {
+        "asset_id": "a0554343-cca9-421b-b202-fea44bbc5ea2",
+        "event_id": "17d8e281-fec7-57af-a8da-0e9f3108ff2a",
+        "kind": "dhcp_published",
+        "message": "external: Eight isolated stateful devices, DHCP ACK Option239 and exact fixed script",
+        "occurred_at": "2026-11-16T16:50:25.712165Z"
+      },
+      {
+        "asset_id": "d837563e-4243-4449-b018-c8767d8e9a2a",
+        "event_id": "28bc0879-c024-5da1-b1a8-ee5f31baf786",
+        "kind": "dhcp_published",
+        "message": "external: Eight isolated stateful devices, DHCP ACK Option239 and exact fixed script",
+        "occurred_at": "2026-11-16T16:50:25.712165Z"
+      },
+      {
+        "asset_id": "79c73977-c819-4e5a-a473-168865243f5f",
+        "event_id": "6492d99b-15c8-5c81-91d9-336fa342d865",
+        "kind": "dhcp_published",
+        "message": "external: Eight isolated stateful devices, DHCP ACK Option239 and exact fixed script",
+        "occurred_at": "2026-11-16T16:50:25.712165Z"
+      },
+      {
+        "asset_id": "e00c4f6b-6939-4b57-95ff-c608b3c10c43",
+        "event_id": "6e7f6c85-d207-5871-819d-59972fb15ffe",
+        "kind": "dhcp_published",
+        "message": "external: Eight isolated stateful devices, DHCP ACK Option239 and exact fixed script",
+        "occurred_at": "2026-11-16T16:50:25.712165Z"
+      },
+      {
+        "asset_id": "f0cd7f3f-2ed5-4c4e-8d72-93cb81513ccb",
+        "event_id": "7d2b877c-a753-5bcc-a2c4-00ed6757a8d8",
+        "kind": "dhcp_published",
+        "message": "external: Eight isolated stateful devices, DHCP ACK Option239 and exact fixed script",
+        "occurred_at": "2026-11-16T16:50:25.712165Z"
+      },
+      {
+        "asset_id": "8a627ccc-927c-415c-88cb-9adf797260b0",
+        "event_id": "a97cb011-c30c-58cb-af9b-a4808e8042b3",
+        "kind": "dhcp_published",
+        "message": "external: Eight isolated stateful devices, DHCP ACK Option239 and exact fixed script",
+        "occurred_at": "2026-11-16T16:50:25.712165Z"
+      },
+      {
+        "asset_id": "b8f48c5f-e4d0-4acd-99c2-602490abbd48",
+        "event_id": "f80d6fda-568b-5117-a5ff-cba6dbe8ea7a",
+        "kind": "dhcp_published",
+        "message": "external: Eight isolated stateful devices, DHCP ACK Option239 and exact fixed script",
+        "occurred_at": "2026-11-16T16:50:25.712165Z"
+      },
+      {
+        "asset_id": "d837563e-4243-4449-b018-c8767d8e9a2a",
+        "event_id": "92f032b5-a07f-5a7d-add5-465956007dd8",
+        "kind": "script_downloaded",
+        "message": "Fixed script c2f221ac16153be2cf19a089e05722c71af75c7f252f97a1ad6a588d34e193f6",
+        "occurred_at": "2026-11-16T16:50:26.50823Z"
+      },
+      {
+        "asset_id": "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+        "event_id": "76a9a01a-f51b-5997-9056-85b51bb8b2e1",
+        "kind": "script_downloaded",
+        "message": "Fixed script c2f221ac16153be2cf19a089e05722c71af75c7f252f97a1ad6a588d34e193f6",
+        "occurred_at": "2026-11-16T16:50:26.510563Z"
+      },
+      {
+        "asset_id": "8a627ccc-927c-415c-88cb-9adf797260b0",
+        "event_id": "0d425972-7fa6-558f-9d7f-1abef41033b2",
+        "kind": "script_downloaded",
+        "message": "Fixed script c2f221ac16153be2cf19a089e05722c71af75c7f252f97a1ad6a588d34e193f6",
+        "occurred_at": "2026-11-16T16:50:26.576328Z"
+      },
+      {
+        "asset_id": "79c73977-c819-4e5a-a473-168865243f5f",
+        "event_id": "66690252-2081-5df3-b439-b4a9409d2375",
+        "kind": "script_downloaded",
+        "message": "Fixed script c2f221ac16153be2cf19a089e05722c71af75c7f252f97a1ad6a588d34e193f6",
+        "occurred_at": "2026-11-16T16:50:26.706476Z"
+      },
+      {
+        "asset_id": "d837563e-4243-4449-b018-c8767d8e9a2a",
+        "event_id": "af18f7a9-1f37-5ea6-8243-c68cc13c3d67",
+        "kind": "script_succeeded",
+        "message": "Bootstrap script returned zero; network implementation is not complete",
+        "occurred_at": "2026-11-16T16:50:27.075759Z"
+      },
+      {
+        "asset_id": "79c73977-c819-4e5a-a473-168865243f5f",
+        "event_id": "abbcbb3c-bdf6-5b75-9d63-7b79852b61ce",
+        "kind": "script_succeeded",
+        "message": "Bootstrap script returned zero; network implementation is not complete",
+        "occurred_at": "2026-11-16T16:50:27.144302Z"
+      },
+      {
+        "asset_id": "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+        "event_id": "7d528410-76e8-5433-9d61-0381cd555945",
+        "kind": "script_succeeded",
+        "message": "Bootstrap script returned zero; network implementation is not complete",
+        "occurred_at": "2026-11-16T16:50:27.156217Z"
+      },
+      {
+        "asset_id": "8a627ccc-927c-415c-88cb-9adf797260b0",
+        "event_id": "4b5fe0f3-d66f-5bc3-a0ab-4f0417f05bdb",
+        "kind": "script_succeeded",
+        "message": "Bootstrap script returned zero; network implementation is not complete",
+        "occurred_at": "2026-11-16T16:50:27.17442Z"
+      },
+      {
+        "asset_id": "79c73977-c819-4e5a-a473-168865243f5f",
+        "event_id": "50e2b4c1-de98-52b1-a49c-00ac8f941b84",
+        "kind": "facts_reconciled",
+        "message": "Identity and actual NOS/management interface reconciled to the original CI",
+        "occurred_at": "2026-11-16T16:50:27.230498Z"
+      },
+      {
+        "asset_id": "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+        "event_id": "402855ed-142f-548e-95c5-1086eae1cc68",
+        "kind": "facts_reconciled",
+        "message": "Identity and actual NOS/management interface reconciled to the original CI",
+        "occurred_at": "2026-11-16T16:50:27.322109Z"
+      },
+      {
+        "asset_id": "8a627ccc-927c-415c-88cb-9adf797260b0",
+        "event_id": "611ff78d-7a76-56c0-ad57-8e20452e9116",
+        "kind": "facts_reconciled",
+        "message": "Identity and actual NOS/management interface reconciled to the original CI",
+        "occurred_at": "2026-11-16T16:50:27.465999Z"
+      },
+      {
+        "asset_id": "d837563e-4243-4449-b018-c8767d8e9a2a",
+        "event_id": "7f30f1a6-88a2-5386-a8a3-632682ac159e",
+        "kind": "facts_reconciled",
+        "message": "Identity and actual NOS/management interface reconciled to the original CI",
+        "occurred_at": "2026-11-16T16:50:27.536273Z"
+      },
+      {
+        "asset_id": "b8f48c5f-e4d0-4acd-99c2-602490abbd48",
+        "event_id": "8ef72e1e-200c-5080-9f4a-2d0820097214",
+        "kind": "script_downloaded",
+        "message": "Fixed script c2f221ac16153be2cf19a089e05722c71af75c7f252f97a1ad6a588d34e193f6",
+        "occurred_at": "2026-11-16T16:50:28.536731Z"
+      },
+      {
+        "asset_id": "e00c4f6b-6939-4b57-95ff-c608b3c10c43",
+        "event_id": "e91b7682-4c9f-54a8-8084-eaadfc1d9fc1",
+        "kind": "script_downloaded",
+        "message": "Fixed script c2f221ac16153be2cf19a089e05722c71af75c7f252f97a1ad6a588d34e193f6",
+        "occurred_at": "2026-11-16T16:50:28.545087Z"
+      },
+      {
+        "asset_id": "f0cd7f3f-2ed5-4c4e-8d72-93cb81513ccb",
+        "event_id": "c7033594-93bf-53d9-a3be-213e2228b8fe",
+        "kind": "script_downloaded",
+        "message": "Fixed script c2f221ac16153be2cf19a089e05722c71af75c7f252f97a1ad6a588d34e193f6",
+        "occurred_at": "2026-11-16T16:50:28.733816Z"
+      },
+      {
+        "asset_id": "a0554343-cca9-421b-b202-fea44bbc5ea2",
+        "event_id": "4fe9fc4b-ed25-50d0-aff5-c88a8ee85747",
+        "kind": "script_downloaded",
+        "message": "Fixed script c2f221ac16153be2cf19a089e05722c71af75c7f252f97a1ad6a588d34e193f6",
+        "occurred_at": "2026-11-16T16:50:28.866522Z"
+      },
+      {
+        "asset_id": "b8f48c5f-e4d0-4acd-99c2-602490abbd48",
+        "event_id": "a411c388-9c9e-59fa-b668-3877c1f1d05a",
+        "kind": "script_succeeded",
+        "message": "Bootstrap script returned zero; network implementation is not complete",
+        "occurred_at": "2026-11-16T16:50:29.057963Z"
+      },
+      {
+        "asset_id": "e00c4f6b-6939-4b57-95ff-c608b3c10c43",
+        "event_id": "870b99a6-716a-5217-99c4-8fda2e5019b0",
+        "kind": "script_succeeded",
+        "message": "Bootstrap script returned zero; network implementation is not complete",
+        "occurred_at": "2026-11-16T16:50:29.10103Z"
+      },
+      {
+        "asset_id": "b8f48c5f-e4d0-4acd-99c2-602490abbd48",
+        "event_id": "edfb42a7-23b3-5729-8322-c2e4f813bff6",
+        "kind": "facts_reconciled",
+        "message": "Identity and actual NOS/management interface reconciled to the original CI",
+        "occurred_at": "2026-11-16T16:50:29.163116Z"
+      },
+      {
+        "asset_id": "e00c4f6b-6939-4b57-95ff-c608b3c10c43",
+        "event_id": "6e853d8e-645c-50bd-b59b-db083f3fec36",
+        "kind": "facts_reconciled",
+        "message": "Identity and actual NOS/management interface reconciled to the original CI",
+        "occurred_at": "2026-11-16T16:50:29.192888Z"
+      },
+      {
+        "asset_id": "f0cd7f3f-2ed5-4c4e-8d72-93cb81513ccb",
+        "event_id": "684dc904-b164-58d2-a2a6-690ac4323e0d",
+        "kind": "script_succeeded",
+        "message": "Bootstrap script returned zero; network implementation is not complete",
+        "occurred_at": "2026-11-16T16:50:29.214554Z"
+      },
+      {
+        "asset_id": "a0554343-cca9-421b-b202-fea44bbc5ea2",
+        "event_id": "aa1ea8fd-48f0-5098-b925-96edc834c66d",
+        "kind": "script_succeeded",
+        "message": "Bootstrap script returned zero; network implementation is not complete",
+        "occurred_at": "2026-11-16T16:50:29.249577Z"
+      },
+      {
+        "asset_id": "f0cd7f3f-2ed5-4c4e-8d72-93cb81513ccb",
+        "event_id": "da1518de-e98c-5deb-8fdf-aa02fc9a8404",
+        "kind": "facts_reconciled",
+        "message": "Identity and actual NOS/management interface reconciled to the original CI",
+        "occurred_at": "2026-11-16T16:50:29.288774Z"
+      },
+      {
+        "asset_id": "a0554343-cca9-421b-b202-fea44bbc5ea2",
+        "event_id": "b21ab962-b19a-5bb0-9541-29189cca0c18",
+        "kind": "facts_reconciled",
+        "message": "Identity and actual NOS/management interface reconciled to the original CI",
+        "occurred_at": "2026-11-16T16:50:29.316508Z"
+      }
+    ],
+    "profile": {
+      "change_note": "Stateful Docker: actual DHCP option 239 and wrapper callback",
+      "created_at": "2026-11-16T16:50:25.660467Z",
+      "file_path": "/fabric-f9-ztp-a747fb71.sh",
+      "file_ref": "WyI2MjczNzg5YS0xZjkyLTQ4ZGItOWI0NS0xMDQwMjc0MWM0NmEiLCJuYW1lc3BhY2UiLCIvZmFicmljLWY5LXp0cC1hNzQ3ZmI3MS5zaCIsIjEiXQ.KVa0reGrxlTW6u7fUCUAzGt76wiNKouVZ1_yKjJWAAM",
+      "file_revision": 1,
+      "name": "F9 eight-device fixed bootstrap",
+      "profile_id": "40c31367-fd68-41a2-96f4-1fe0b91b1b7c",
+      "revision": 1,
+      "sha256": "c2f221ac16153be2cf19a089e05722c71af75c7f252f97a1ad6a588d34e193f6"
+    },
+    "targets": [
+      {
+        "asset_id": "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+        "downloads": 1,
+        "expected_serial": "KEEL-F9-a747fb71-03",
+        "expires_at": "2026-11-16T18:50:25.693601Z",
+        "management_mac": "02:fa:00:00:00:03",
+        "message": null,
+        "status": "reconciled"
+      },
+      {
+        "asset_id": "79c73977-c819-4e5a-a473-168865243f5f",
+        "downloads": 1,
+        "expected_serial": "KEEL-F9-a747fb71-01",
+        "expires_at": "2026-11-16T18:50:25.693601Z",
+        "management_mac": "02:fa:00:00:00:01",
+        "message": null,
+        "status": "reconciled"
+      },
+      {
+        "asset_id": "8a627ccc-927c-415c-88cb-9adf797260b0",
+        "downloads": 1,
+        "expected_serial": "KEEL-F9-a747fb71-04",
+        "expires_at": "2026-11-16T18:50:25.693601Z",
+        "management_mac": "02:fa:00:00:00:04",
+        "message": null,
+        "status": "reconciled"
+      },
+      {
+        "asset_id": "a0554343-cca9-421b-b202-fea44bbc5ea2",
+        "downloads": 1,
+        "expected_serial": "KEEL-F9-a747fb71-08",
+        "expires_at": "2026-11-16T18:50:25.693601Z",
+        "management_mac": "02:fa:00:00:00:08",
+        "message": null,
+        "status": "reconciled"
+      },
+      {
+        "asset_id": "b8f48c5f-e4d0-4acd-99c2-602490abbd48",
+        "downloads": 1,
+        "expected_serial": "KEEL-F9-a747fb71-06",
+        "expires_at": "2026-11-16T18:50:25.693601Z",
+        "management_mac": "02:fa:00:00:00:06",
+        "message": null,
+        "status": "reconciled"
+      },
+      {
+        "asset_id": "d837563e-4243-4449-b018-c8767d8e9a2a",
+        "downloads": 1,
+        "expected_serial": "KEEL-F9-a747fb71-02",
+        "expires_at": "2026-11-16T18:50:25.693601Z",
+        "management_mac": "02:fa:00:00:00:02",
+        "message": null,
+        "status": "reconciled"
+      },
+      {
+        "asset_id": "e00c4f6b-6939-4b57-95ff-c608b3c10c43",
+        "downloads": 1,
+        "expected_serial": "KEEL-F9-a747fb71-05",
+        "expires_at": "2026-11-16T18:50:25.693601Z",
+        "management_mac": "02:fa:00:00:00:05",
+        "message": null,
+        "status": "reconciled"
+      },
+      {
+        "asset_id": "f0cd7f3f-2ed5-4c4e-8d72-93cb81513ccb",
+        "downloads": 1,
+        "expected_serial": "KEEL-F9-a747fb71-07",
+        "expires_at": "2026-11-16T18:50:25.693601Z",
+        "management_mac": "02:fa:00:00:00:07",
+        "message": null,
+        "status": "reconciled"
+      }
+    ],
+    "workspace_revision": 1
+  },
+  "device_protocols": [
+    {
+      "asset_id": "79c73977-c819-4e5a-a473-168865243f5f",
+      "protocol": {
+        "fixture": true,
+        "hardware_uat": false,
+        "dhcp_ack": true,
+        "assigned_ip": "192.0.2.11",
+        "option239_received": true,
+        "exit_code": 0
+      }
+    },
+    {
+      "asset_id": "d837563e-4243-4449-b018-c8767d8e9a2a",
+      "protocol": {
+        "fixture": true,
+        "hardware_uat": false,
+        "dhcp_ack": true,
+        "assigned_ip": "192.0.2.12",
+        "option239_received": true,
+        "exit_code": 0
+      }
+    },
+    {
+      "asset_id": "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+      "protocol": {
+        "fixture": true,
+        "hardware_uat": false,
+        "dhcp_ack": true,
+        "assigned_ip": "192.0.2.13",
+        "option239_received": true,
+        "exit_code": 0
+      }
+    },
+    {
+      "asset_id": "8a627ccc-927c-415c-88cb-9adf797260b0",
+      "protocol": {
+        "fixture": true,
+        "hardware_uat": false,
+        "dhcp_ack": true,
+        "assigned_ip": "192.0.2.14",
+        "option239_received": true,
+        "exit_code": 0
+      }
+    },
+    {
+      "asset_id": "e00c4f6b-6939-4b57-95ff-c608b3c10c43",
+      "protocol": {
+        "fixture": true,
+        "hardware_uat": false,
+        "dhcp_ack": true,
+        "assigned_ip": "192.0.2.15",
+        "option239_received": true,
+        "exit_code": 0
+      }
+    },
+    {
+      "asset_id": "b8f48c5f-e4d0-4acd-99c2-602490abbd48",
+      "protocol": {
+        "fixture": true,
+        "hardware_uat": false,
+        "dhcp_ack": true,
+        "assigned_ip": "192.0.2.16",
+        "option239_received": true,
+        "exit_code": 0
+      }
+    },
+    {
+      "asset_id": "f0cd7f3f-2ed5-4c4e-8d72-93cb81513ccb",
+      "protocol": {
+        "fixture": true,
+        "hardware_uat": false,
+        "dhcp_ack": true,
+        "assigned_ip": "192.0.2.17",
+        "option239_received": true,
+        "exit_code": 0
+      }
+    },
+    {
+      "asset_id": "a0554343-cca9-421b-b202-fea44bbc5ea2",
+      "protocol": {
+        "fixture": true,
+        "hardware_uat": false,
+        "dhcp_ack": true,
+        "assigned_ip": "192.0.2.18",
+        "option239_received": true,
+        "exit_code": 0
+      }
+    }
+  ]
+}

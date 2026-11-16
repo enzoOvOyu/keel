@@ -650,6 +650,26 @@ paths:
     $ref: ./fabric.yaml#/paths/~1fabric~1bootstrap~1{token}
   /fabric/bootstrap/{token}/callback:
     $ref: ./fabric.yaml#/paths/~1fabric~1bootstrap~1{token}~1callback
+  /fabric/deliveries:
+    $ref: ./fabric.yaml#/paths/~1fabric~1deliveries
+  /fabric/configuration/changesets/{changeset_id}/reconcile:
+    $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}~1reconcile
+  /fabric/configuration/profiles:
+    $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1profiles
+  /fabric/configuration/profiles/{profile_id}:
+    $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1profiles~1{profile_id}
+  /fabric/configuration/profiles/{profile_id}/publish:
+    $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1profiles~1{profile_id}~1publish
+  /fabric/configuration/changesets:
+    $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets
+  /fabric/configuration/changesets/{changeset_id}:
+    $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}
+  /fabric/configuration/changesets/{changeset_id}/approve:
+    $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}~1approve
+  /fabric/configuration/changesets/{changeset_id}/launch:
+    $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}~1launch
+  /fabric/configuration/changesets/{changeset_id}/dry-run:
+    $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}~1dry-run
 components:
   schemas:
     FabricCollectParameters:

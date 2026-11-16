@@ -118,9 +118,7 @@ func (s *Service) previewTask(w http.ResponseWriter, r *http.Request) error {
 		}
 		mapped[target.AssetId] = true
 	}
-	if len(mapped) != len(seen) {
-		return taskError("TASK_MANAGEMENT_ENDPOINT_REQUIRED", "Provide a management endpoint for each selected device")
-	}
+	unsupported := map[uuid.UUID]string{}
 	// Validate bounded canonical chunks; do not fetch ports/templates or a full project graph for preview.
 	for start := 0; start < len(in.TargetAssets); start += 200 {
 		devices, err := s.CMDB.FabricDevices(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, in.TargetAssets[start:min(start+200, len(in.TargetAssets))])
@@ -135,9 +133,17 @@ func (s *Service) previewTask(w http.ResponseWriter, r *http.Request) error {
 				}
 			}
 			if !supported {
-				return taskError("TASK_TARGET_UNSUPPORTED", "Task does not support device type: "+device.AssetType)
+				unsupported[device.CiId] = "Task does not support device type: " + device.AssetType
 			}
 		}
+	}
+	for id := range seen {
+		if unsupported[id] == "" && !mapped[id] {
+			return taskError("TASK_MANAGEMENT_ENDPOINT_REQUIRED", "Provide a management endpoint for each applicable device")
+		}
+	}
+	if len(unsupported) == len(seen) {
+		return taskError("TASK_TARGET_UNSUPPORTED", "The selected task has no applicable target; choose a supported device type")
 	}
 	key := r.Header.Get("Idempotency-Key")
 	if key == "" || len(key) > 128 {
@@ -167,11 +173,16 @@ func (s *Service) previewTask(w http.ResponseWriter, r *http.Request) error {
 		}
 		targets := []uuid.UUID{}
 		records := make([][]any, 0, len(parameters.Targets))
-		for _, target := range parameters.Targets {
-			targets = append(targets, target.AssetId)
-			records = append(records, []any{id, target.AssetId})
+		for _, asset := range in.TargetAssets {
+			status, message := "pending", ""
+			if reason := unsupported[asset]; reason != "" {
+				status, message = "unsupported", reason
+			} else {
+				targets = append(targets, asset)
+			}
+			records = append(records, []any{id, asset, status, message})
 		}
-		if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"fabric", "task_target"}, []string{"task_id", "asset_id"}, pgx.CopyFromRows(records)); e != nil {
+		if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"fabric", "task_target"}, []string{"task_id", "asset_id", "status", "message"}, pgx.CopyFromRows(records)); e != nil {
 			return e
 		}
 
@@ -318,6 +329,12 @@ func (s *Service) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			if err := s.reconcileConfigurationReadbacks(ctx); err != nil {
+				slog.Error("fabric_configuration_readback", "error", err)
+			}
+			if err := s.reconcileConfigurations(ctx); err != nil {
+				slog.Error("fabric_configuration_reconcile", "error", err)
+			}
 			if err := s.reconcileZTPPending(ctx); err != nil {
 				slog.Error("fabric_ztp_reconcile", "error", err)
 			}
@@ -415,26 +432,13 @@ func (s *Service) ReconcileTask(ctx context.Context, p iam.Principal, id uuid.UU
 		}
 		switch ex.Status {
 		case "success", "warning":
-			if ex.ResultValid == nil || !*ex.ResultValid || ex.Outputs == nil {
-				if err = s.failBatch(ctx, task.TaskId, batch, "Task output does not match the registered collection schema"); err != nil {
-					return err
-				}
-				continue
-			}
-			var output f.FabricCollectionOutput
-			if err = json.Unmarshal(jsonBytes(*ex.Outputs), &output); err != nil {
-				if e := s.failBatch(ctx, id, batch, "Collector output contains invalid canonical IDs or timestamps: "+err.Error()); e != nil {
+			results, issues := decodeDeviceResults[f.FabricCollectedDevice](ex.Outputs, "fabric.collection.output.v1", "collection-result", batch.TargetAssets)
+			for asset, message := range issues {
+				if _, e := s.IAM.Pool.Exec(ctx, `UPDATE fabric.task_target SET status='failed',message=$3 WHERE task_id=$1 AND asset_id=$2 AND status='pending'`, id, asset, message); e != nil {
 					return e
 				}
-				continue
 			}
-			if err = validateCollectionMembers(batch.TargetAssets, output.Targets); err != nil {
-				if err = s.failBatch(ctx, task.TaskId, batch, err.Error()); err != nil {
-					return err
-				}
-				continue
-			}
-			for _, device := range output.Targets {
+			for _, device := range results {
 				if device.Status == "success" {
 					collected = append(collected, neighbors{device, ex.KeelExecutionId})
 				}

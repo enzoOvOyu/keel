@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Flows & Auto Jobs
-  version: 2.2.0
+  version: 2.3.0
   description: Keel 脚本优先工作台与保留的工程任务 API / Script-first Keel workbench and existing Auto Jobs
   license:
     name: Proprietary
@@ -2775,6 +2775,9 @@ components:
         capabilities:
           $ref: '#/components/schemas/FlowCapabilities'
         documentation_ref: *id004
+        requires_config_artifact:
+          type: boolean
+          description: If true, launch requires an owning business module validated immutable configuration artifact.
       required:
       - task_key
       - display_name

@@ -59,6 +59,10 @@ func (s *Service) Register(m *http.ServeMux) {
 	}
 	s.registerImplementation(m)
 	s.registerZTP(m)
+	s.registerConfiguration(m)
+	s.IAM.Route(m, "GET /api/v1/fabric/deliveries", "", s.listDeliveries)
+	s.IAM.Route(m, "POST /api/v1/fabric/deliveries", "", s.createDelivery)
+	s.IAM.Route(m, "POST /api/v1/fabric/configuration/changesets/{changeset_id}/reconcile", "", s.retryConfigurationResults)
 }
 func (s *Service) scope(r *http.Request, permission string, write bool) (uuid.UUID, error) {
 	p := iam.Current(r)

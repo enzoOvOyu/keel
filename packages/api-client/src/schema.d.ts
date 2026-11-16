@@ -6020,6 +6020,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fabric/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 项目正式网络实施交付 / Qualified project network deliveries */
+        get: operations["listFabricDeliveries"];
+        put?: never;
+        /** 完成明确设备目标并固定实际工程快照 / Complete device scope and pin actual engineering revision */
+        post: operations["createFabricDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/changesets/{changeset_id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 仅重新接收已有执行结果，不重发设备命令 / Reconcile existing execution results without resubmission */
+        post: operations["reconcileFabricConfigurationResults"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** fabricListConfigProfiles */
+        get: operations["fabricListConfigProfiles"];
+        put?: never;
+        /** fabricCreateConfigProfile */
+        post: operations["fabricCreateConfigProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** fabricReviseConfigProfile */
+        put: operations["fabricReviseConfigProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/profiles/{profile_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** fabricPublishConfigProfile */
+        post: operations["fabricPublishConfigProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/changesets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** fabricListChangeSets */
+        get: operations["fabricListChangeSets"];
+        put?: never;
+        /** fabricPreviewChangeSet */
+        post: operations["fabricPreviewChangeSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/changesets/{changeset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** fabricGetChangeSet */
+        get: operations["fabricGetChangeSet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/changesets/{changeset_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** fabricApproveChangeSet */
+        post: operations["fabricApproveChangeSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/changesets/{changeset_id}/launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** fabricLaunchChangeSet */
+        post: operations["fabricLaunchChangeSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/changesets/{changeset_id}/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 只读回采并比较当前配置 / Read back current configuration */
+        post: operations["fabricReadbackChangeSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7279,6 +7452,8 @@ export interface components {
             required_permissions: string[];
             capabilities: components["schemas"]["FlowCapabilities"];
             documentation_ref: string;
+            /** @description If true, launch requires an owning business module validated immutable configuration artifact. */
+            requires_config_artifact?: boolean;
         };
         AutoJobPage: {
             items: components["schemas"]["AutoJobDefinition"][];
@@ -7479,6 +7654,27 @@ export interface components {
             /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             count: number;
         } & (unknown & unknown & unknown & unknown & unknown);
+        FabricDelivery: {
+            /** Format: uuid */
+            delivery_id: string;
+            /** Format: uuid */
+            project_id: string;
+            deployment_id?: string | null;
+            workspace_revision: number;
+            plan_revision: number;
+            /** Format: uuid */
+            planning_release_id: string;
+            /** Format: uuid */
+            planning_cmdb_revision_id: string;
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            changeset_ids: string[];
+            asset_ids: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            created_by: string;
+            reason: string;
+        };
         /** @description Authorized fixed-Revision context. Data queries carry this lightweight metadata; network_scopes are supplied by /topology/context and may be omitted elsewhere. No latest fallback. */
         TopologyContext: {
             /**
@@ -7498,7 +7694,7 @@ export interface components {
             /** Format: uuid */
             release_id: string | null;
             /** @enum {string} */
-            delivery_state: "preparation" | "planning";
+            delivery_state: "preparation" | "planning" | "network_implementation";
             /** @enum {string} */
             network_implementation: "unavailable" | "partial" | "available";
             /** @enum {string} */
@@ -7508,6 +7704,7 @@ export interface components {
             stage_availability?: components["schemas"]["TopologyStageAvailability"][];
             network_scopes?: components["schemas"]["TopologyNetworkScope"][];
             gaps?: components["schemas"]["TopologyRequirementGap"][];
+            fabric_delivery?: components["schemas"]["FabricDelivery"];
         };
         /** @description Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts. */
         TopologyCoverage: {
@@ -9442,7 +9639,126 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
         };
-        CmdbRevisionEngineeringPage: components["schemas"]["CmdbRevisionComponentsPage"] | components["schemas"]["CmdbRevisionRealizationsPage"] | components["schemas"]["CmdbRevisionInterfacesPage"] | components["schemas"]["CmdbRevisionPortsPage"] | components["schemas"]["CmdbRevisionPlacementsPage"] | components["schemas"]["CmdbRevisionCablesPage"] | components["schemas"]["CmdbRevisionConnectionsPage"] | components["schemas"]["CmdbRevisionRelationshipsPage"] | components["schemas"]["CmdbRevisionExpectedComponentsPage"] | components["schemas"]["CmdbRevisionSlotsPage"];
+        CmdbNetworkBaselineConfig: {
+            hostname?: string;
+            dns_servers?: (string)[];
+            ntp_servers?: string[];
+            timezone?: string;
+        };
+        CmdbNetworkPortConfig: {
+            /** Format: uuid */
+            port_id: string;
+            /** @enum {string} */
+            admin_state?: "up" | "down";
+            /** @enum {string} */
+            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
+            /** @enum {string} */
+            fec?: "auto" | "off" | "rs" | "baser";
+            mtu?: number;
+            /** @enum {string} */
+            breakout?: "disabled" | "2x" | "4x" | "8x";
+            description?: string;
+            bond_name?: string;
+        };
+        CmdbNetworkBGPPeer: {
+            peer: string;
+            remote_asn: number;
+            bfd?: boolean;
+            route_policy_in?: string;
+            route_policy_out?: string;
+            bfd_profile?: string;
+        };
+        CmdbNetworkBFDProfile: {
+            name: string;
+            detect_multiplier: number;
+            min_tx_interval_ms: number;
+            min_rx_interval_ms: number;
+        };
+        CmdbNetworkRoutingConfig: {
+            vrf: string;
+            local_asn: number;
+            /** Format: ipv4 */
+            router_id: string;
+            ecmp_paths?: number;
+            peers: components["schemas"]["CmdbNetworkBGPPeer"][];
+            bfd_profiles?: components["schemas"]["CmdbNetworkBFDProfile"][];
+        };
+        CmdbNetworkTrafficMapping: {
+            priority: number;
+            traffic_class: number;
+        };
+        CmdbNetworkRoCEBufferPool: {
+            name: string;
+            /** @enum {string} */
+            allocation_unit: "bytes" | "percent" | "unlimited" | "unknown";
+            /** Format: double */
+            allocation_value?: number | null;
+            switch_priorities?: number[];
+            traffic_classes?: number[];
+        } & unknown;
+        CmdbNetworkRoCEConfig: {
+            /** @enum {string} */
+            mode: "lossless" | "lossless-single-ipool" | "lossy";
+            pfc_priorities?: number[];
+            ecn_enabled?: boolean;
+            ecn_min_bytes?: number;
+            ecn_max_bytes?: number;
+            traffic_mapping?: components["schemas"]["CmdbNetworkTrafficMapping"][];
+            roce_queue?: number;
+            cnp_queue?: number;
+            buffer_pool?: string;
+            buffer_bytes?: number;
+            buffer_pools?: components["schemas"]["CmdbNetworkRoCEBufferPool"][];
+            pfc_rx_enabled?: boolean;
+            pfc_tx_enabled?: boolean;
+        };
+        CmdbNetworkConfiguration: {
+            baseline?: components["schemas"]["CmdbNetworkBaselineConfig"];
+            ports?: components["schemas"]["CmdbNetworkPortConfig"][];
+            routing?: components["schemas"]["CmdbNetworkRoutingConfig"];
+            roce?: components["schemas"]["CmdbNetworkRoCEConfig"];
+        };
+        CmdbPinnedNetworkRecord: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            period_id: string;
+            /** @enum {string} */
+            kind: "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce";
+            /** @constant */
+            fact_state: "observed";
+            /** Format: date-time */
+            valid_from: string;
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+            configuration?: components["schemas"]["CmdbNetworkConfiguration"];
+            software_family?: string;
+            version?: string;
+            /** Format: uuid */
+            interface_id?: string;
+            /** @enum {string} */
+            oper_state?: "up" | "down" | "unknown";
+            /** Format: int64 */
+            oper_speed_bps?: number | null;
+            /** Format: uuid */
+            local_port_id?: string;
+            /** Format: uuid */
+            remote_port_id?: string;
+            /** @enum {string} */
+            protocol?: "lldp" | "ib_discovery";
+            display_name: string;
+        };
+        CmdbRevisionNetworkFactsPage: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            section: "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce";
+            items: components["schemas"]["CmdbPinnedNetworkRecord"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        CmdbRevisionEngineeringPage: components["schemas"]["CmdbRevisionComponentsPage"] | components["schemas"]["CmdbRevisionRealizationsPage"] | components["schemas"]["CmdbRevisionInterfacesPage"] | components["schemas"]["CmdbRevisionPortsPage"] | components["schemas"]["CmdbRevisionPlacementsPage"] | components["schemas"]["CmdbRevisionCablesPage"] | components["schemas"]["CmdbRevisionConnectionsPage"] | components["schemas"]["CmdbRevisionRelationshipsPage"] | components["schemas"]["CmdbRevisionExpectedComponentsPage"] | components["schemas"]["CmdbRevisionSlotsPage"] | components["schemas"]["CmdbRevisionNetworkFactsPage"];
         /** @description Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint. */
         CmdbAssetCreate: {
             /**
@@ -10885,8 +11201,11 @@ export interface components {
             valid_from: string;
             valid_to: string | null;
         };
+        CmdbNetworkConfigurationObservation: {
+            configuration: components["schemas"]["CmdbNetworkConfiguration"];
+        };
         /** @enum {string} */
-        CmdbObservationField: "identity.external_ref" | "hardware.inventory" | "gpu.mig_hierarchy" | "topology.relationship" | "network.adjacency" | "network.interface_state" | "network.switch_software" | "software.installed" | "health.summary" | "runtime.allocation";
+        CmdbObservationField: "identity.external_ref" | "hardware.inventory" | "gpu.mig_hierarchy" | "topology.relationship" | "network.adjacency" | "network.interface_state" | "network.switch_software" | "software.installed" | "health.summary" | "runtime.allocation" | "network.device_configuration";
         /** @enum {string} */
         CmdbValueState: "VALUE" | "UNKNOWN" | "NOT_OBSERVED" | "EXPLICIT_CLEAR" | "SOURCE_UNAVAILABLE";
         CmdbObservationItem: {
@@ -10903,7 +11222,7 @@ export interface components {
             evidence_ref: string;
             clear_reason?: string;
             verification_evidence_ref?: string;
-        } & (unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown);
+        } & (unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown);
         CmdbAssetObservation: {
             inventory: components["schemas"]["CmdbInventoryObservation"] | null;
             /** Format: uuid */
@@ -13189,6 +13508,263 @@ export interface components {
             /** Format: date-time */
             observed_at: string;
             message?: string | null;
+        };
+        FabricDeliveryCreate: {
+            workspace_revision: number;
+            plan_revision: number;
+            changeset_ids: string[];
+            asset_ids: string[];
+            reason: string;
+        };
+        FabricChangeSetTransition: {
+            /** @enum {string} */
+            expected_state: "preview" | "approved" | "needs_attention";
+        };
+        FabricConfigDiff: {
+            path: string;
+            current: unknown;
+            target: unknown;
+            /** @enum {string} */
+            status: "unchanged" | "change" | "not_collected";
+        };
+        FabricBaselineConfig: {
+            hostname?: string;
+            dns_servers?: (string)[];
+            ntp_servers?: string[];
+            timezone?: string;
+        };
+        FabricPortConfig: {
+            /** Format: uuid */
+            port_id: string;
+            /** @enum {string} */
+            admin_state?: "up" | "down";
+            /** @enum {string} */
+            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
+            /** @enum {string} */
+            fec?: "auto" | "off" | "rs" | "baser";
+            mtu?: number;
+            /** @enum {string} */
+            breakout?: "disabled" | "2x" | "4x" | "8x";
+            description?: string;
+            bond_name?: string;
+        };
+        FabricBGPPeer: {
+            peer: string;
+            remote_asn: number;
+            bfd?: boolean;
+            route_policy_in?: string;
+            route_policy_out?: string;
+            bfd_profile?: string;
+        };
+        FabricBFDProfile: {
+            name: string;
+            detect_multiplier: number;
+            min_tx_interval_ms: number;
+            min_rx_interval_ms: number;
+        };
+        FabricRoutingConfig: {
+            vrf: string;
+            local_asn: number;
+            /** Format: ipv4 */
+            router_id: string;
+            ecmp_paths?: number;
+            peers: components["schemas"]["FabricBGPPeer"][];
+            bfd_profiles?: components["schemas"]["FabricBFDProfile"][];
+        };
+        FabricTrafficMapping: {
+            priority: number;
+            traffic_class: number;
+        };
+        FabricRoCEBufferPool: {
+            name: string;
+            /** @enum {string} */
+            allocation_unit: "bytes" | "percent" | "unlimited" | "unknown";
+            /** Format: double */
+            allocation_value?: number | null;
+            switch_priorities?: number[];
+            traffic_classes?: number[];
+        } & unknown;
+        FabricRoCEConfig: {
+            /** @enum {string} */
+            mode: "lossless" | "lossless-single-ipool" | "lossy";
+            pfc_priorities?: number[];
+            ecn_enabled?: boolean;
+            ecn_min_bytes?: number;
+            ecn_max_bytes?: number;
+            traffic_mapping?: components["schemas"]["FabricTrafficMapping"][];
+            roce_queue?: number;
+            cnp_queue?: number;
+            buffer_pool?: string;
+            buffer_bytes?: number;
+            buffer_pools?: components["schemas"]["FabricRoCEBufferPool"][];
+            pfc_rx_enabled?: boolean;
+            pfc_tx_enabled?: boolean;
+        };
+        FabricNetworkConfiguration: {
+            baseline?: components["schemas"]["FabricBaselineConfig"];
+            ports?: components["schemas"]["FabricPortConfig"][];
+            routing?: components["schemas"]["FabricRoutingConfig"];
+            roce?: components["schemas"]["FabricRoCEConfig"];
+        };
+        FabricConfigTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            display_name: string;
+            /** @enum {string} */
+            status: "ready" | "unchanged" | "unsupported" | "missing_information" | "pending" | "applied" | "failed" | "conflict";
+            message: string | null;
+            commands: string[][];
+            diff: components["schemas"]["FabricConfigDiff"][];
+            configuration: components["schemas"]["FabricNetworkConfiguration"];
+            /** Format: uuid */
+            execution_id: string | null;
+            port_names?: {
+                [key: string]: string;
+            };
+        };
+        FabricDryRunBatch: {
+            batch_index: number;
+            /** Format: uuid */
+            execution_id: string | null;
+            /** @enum {string} */
+            state: "queued" | "running" | "success" | "failed";
+            message: string | null;
+        };
+        FabricChangeSet: {
+            /** Format: uuid */
+            changeset_id: string;
+            /** Format: uuid */
+            project_id: string;
+            workspace_revision: number;
+            plan_revision: number;
+            /** Format: uuid */
+            profile_id: string;
+            profile_revision: number;
+            /** @enum {string} */
+            state: "preview" | "approved" | "submitted" | "verified" | "needs_attention";
+            /** Format: uuid */
+            created_by: string;
+            /** Format: uuid */
+            approved_by: string | null;
+            binding_revision: number;
+            flow_revision: number;
+            flow_id: string;
+            /** Format: date-time */
+            created_at: string;
+            targets: components["schemas"]["FabricConfigTarget"][];
+            profile_name: string;
+            dry_run_batches: components["schemas"]["FabricDryRunBatch"][];
+            /** @enum {string} */
+            risk: "low" | "high";
+        };
+        FabricPortSettings: {
+            /** @enum {string} */
+            admin_state?: "up" | "down";
+            /** @enum {string} */
+            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
+            /** @enum {string} */
+            fec?: "auto" | "off" | "rs" | "baser";
+            mtu?: number;
+            /** @enum {string} */
+            breakout?: "disabled" | "2x" | "4x" | "8x";
+            description?: string;
+            bond_name?: string;
+        };
+        FabricConfigProfile: {
+            /** Format: uuid */
+            profile_id: string;
+            revision: number;
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** Format: date-time */
+            created_at: string;
+            name: string;
+            /** @enum {string} */
+            domain: "baseline" | "port" | "routing" | "roce";
+            /** @enum {string} */
+            adapter: "cumulus-nvue-5.16.v1";
+            model_revision_ids: string[];
+            nos_version_prefix: string;
+            roles: string[];
+            target: components["schemas"]["FabricNetworkConfiguration"];
+            change_note: string;
+            expected_revision: number;
+            port_defaults?: components["schemas"]["FabricPortSettings"];
+            /** @enum {string} */
+            task_key: "fabric.switch_configure.v1";
+        };
+        FabricConfigProfilePage: {
+            items: components["schemas"]["FabricConfigProfile"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        FabricConfigProfileWrite: {
+            name: string;
+            /** @enum {string} */
+            domain: "baseline" | "port" | "routing" | "roce";
+            /** @enum {string} */
+            adapter: "cumulus-nvue-5.16.v1";
+            model_revision_ids: string[];
+            nos_version_prefix: string;
+            roles: string[];
+            target: components["schemas"]["FabricNetworkConfiguration"];
+            change_note: string;
+            expected_revision: number;
+            port_defaults?: components["schemas"]["FabricPortSettings"];
+        };
+        FabricProfilePublish: {
+            expected_revision: number;
+        };
+        FabricChangeSetSummary: {
+            /** Format: uuid */
+            changeset_id: string;
+            /** Format: uuid */
+            project_id: string;
+            workspace_revision: number;
+            plan_revision: number;
+            /** Format: uuid */
+            profile_id: string;
+            profile_revision: number;
+            /** @enum {string} */
+            state: "preview" | "approved" | "submitted" | "verified" | "needs_attention";
+            /** Format: uuid */
+            created_by: string;
+            /** Format: uuid */
+            approved_by: string | null;
+            binding_revision: number;
+            flow_revision: number;
+            flow_id: string;
+            /** Format: date-time */
+            created_at: string;
+            target_count: number;
+            applied_count: number;
+            failed_count: number;
+            profile_name: string;
+            /** @enum {string} */
+            risk: "low" | "high";
+        };
+        FabricChangeSetPage: {
+            items: components["schemas"]["FabricChangeSetSummary"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        FabricConfigTargetInput: {
+            /** Format: uuid */
+            asset_id: string;
+            host: string;
+            port: number;
+            username: string;
+            configuration?: components["schemas"]["FabricNetworkConfiguration"];
+            port_ids?: string[];
+        };
+        FabricConfigPreview: {
+            /** Format: uuid */
+            profile_id: string;
+            profile_revision: number;
+            workspace_revision: number;
+            plan_revision: number;
+            ssh_private_key_secret: string;
+            targets: components["schemas"]["FabricConfigTargetInput"][];
         };
         FabricTaskTargetInput: {
             /** Format: uuid */
@@ -16274,6 +16850,8 @@ export interface operations {
                 fact_state?: "planned" | "observed";
                 /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
                 stage?: "planning" | "network_implementation" | "installed";
+                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                fabric_delivery_id?: string;
             };
             header?: never;
             path?: never;
@@ -16333,6 +16911,8 @@ export interface operations {
                 bundle_cursor?: string;
                 /** @description Bounded aggregate window, never a limit on counted engineering records. */
                 bundle_limit?: number;
+                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                fabric_delivery_id?: string;
             };
             header?: never;
             path?: never;
@@ -16399,6 +16979,8 @@ export interface operations {
                 /** @description Network evidence layer. Logical and operational projections explicitly return unsupported until qualified read projections exist; never reinterpret cables as logical facts. */
                 layer?: "physical" | "logical" | "operational";
                 view?: "fabric" | "assets";
+                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                fabric_delivery_id?: string;
             };
             header?: never;
             path?: never;
@@ -16467,6 +17049,8 @@ export interface operations {
                 bundle_cursor?: string;
                 /** @description Visible bundle budget, never a limit on engineering records counted. */
                 bundle_limit?: number;
+                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                fabric_delivery_id?: string;
             };
             header?: never;
             path?: never;
@@ -16532,6 +17116,8 @@ export interface operations {
                 row_limit?: number;
                 /** @description Column window, distinct from member record page. */
                 column_limit?: number;
+                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                fabric_delivery_id?: string;
             };
             header?: never;
             path?: never;
@@ -16596,6 +17182,8 @@ export interface operations {
                 network_scope?: string;
                 /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. No full-project port download. */
                 view?: "connections" | "ports" | "cables";
+                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                fabric_delivery_id?: string;
             };
             header?: never;
             path?: never;
@@ -16652,6 +17240,8 @@ export interface operations {
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
                 network_scope?: string;
+                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                fabric_delivery_id?: string;
             };
             header?: never;
             path: {
@@ -16708,6 +17298,8 @@ export interface operations {
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
                 network_scope?: string;
+                /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
+                fabric_delivery_id?: string;
             };
             header: {
                 "X-CSRF-Token": string;
@@ -18726,7 +19318,7 @@ export interface operations {
     cmdbGetRevisionEngineering: {
         parameters: {
             query: {
-                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots";
+                section: "components" | "realizations" | "interfaces" | "ports" | "placements" | "cables" | "connections" | "relationships" | "expected_components" | "slots" | "network_software" | "network_interface_states" | "network_adjacencies" | "network_baselines" | "network_port_configurations" | "network_routing" | "network_roce";
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };
@@ -28594,6 +29186,1440 @@ export interface operations {
                     "application/json": {
                         code?: string;
                         message?: string;
+                    };
+                };
+            };
+        };
+    };
+    listFabricDeliveries: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["FabricDelivery"][];
+                        has_more: boolean;
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    createFabricDelivery: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricDeliveryCreate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricDelivery"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    reconcileFabricConfigurationResults: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                changeset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricChangeSetTransition"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricChangeSet"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    fabricListConfigProfiles: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+                status?: "all" | "draft" | "published";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricConfigProfilePage"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    fabricCreateConfigProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricConfigProfileWrite"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricConfigProfile"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    fabricReviseConfigProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricConfigProfileWrite"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricConfigProfile"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    fabricPublishConfigProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricProfilePublish"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricConfigProfile"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    fabricListChangeSets: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricChangeSetPage"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    fabricPreviewChangeSet: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricConfigPreview"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricChangeSet"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    fabricGetChangeSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                changeset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricChangeSet"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    fabricApproveChangeSet: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                changeset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricChangeSetTransition"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricChangeSet"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    fabricLaunchChangeSet: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                changeset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricChangeSetTransition"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricChangeSet"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    fabricReadbackChangeSet: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                changeset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricChangeSetTransition"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricChangeSet"];
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                    };
+                };
+            };
+            /** @description Authorization, scope, revision, capability or dependency error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
                     };
                 };
             };

@@ -100,6 +100,45 @@ func (e CmdbAddressUsage) Valid() bool {
 	}
 }
 
+// Defines values for CmdbAdjacencyObservationProtocol.
+const (
+	CmdbAdjacencyObservationProtocolIbDiscovery CmdbAdjacencyObservationProtocol = "ib_discovery"
+	CmdbAdjacencyObservationProtocolLldp        CmdbAdjacencyObservationProtocol = "lldp"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAdjacencyObservationProtocol enum.
+func (e CmdbAdjacencyObservationProtocol) Valid() bool {
+	switch e {
+	case CmdbAdjacencyObservationProtocolIbDiscovery:
+		return true
+	case CmdbAdjacencyObservationProtocolLldp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbAllocationObservationState.
+const (
+	CmdbAllocationObservationStateAllocated CmdbAllocationObservationState = "allocated"
+	CmdbAllocationObservationStateReleased  CmdbAllocationObservationState = "released"
+	CmdbAllocationObservationStateUnknown   CmdbAllocationObservationState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAllocationObservationState enum.
+func (e CmdbAllocationObservationState) Valid() bool {
+	switch e {
+	case CmdbAllocationObservationStateAllocated:
+		return true
+	case CmdbAllocationObservationStateReleased:
+		return true
+	case CmdbAllocationObservationStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbAssemblyTemplateAssetType.
 const (
 	CmdbAssemblyTemplateAssetTypeComputeTray CmdbAssemblyTemplateAssetType = "compute_tray"
@@ -982,6 +1021,30 @@ func (e CmdbHardwareComponentFactState) Valid() bool {
 	}
 }
 
+// Defines values for CmdbHealthObservationCondition.
+const (
+	CmdbHealthObservationConditionDegraded  CmdbHealthObservationCondition = "degraded"
+	CmdbHealthObservationConditionHealthy   CmdbHealthObservationCondition = "healthy"
+	CmdbHealthObservationConditionUnhealthy CmdbHealthObservationCondition = "unhealthy"
+	CmdbHealthObservationConditionUnknown   CmdbHealthObservationCondition = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the CmdbHealthObservationCondition enum.
+func (e CmdbHealthObservationCondition) Valid() bool {
+	switch e {
+	case CmdbHealthObservationConditionDegraded:
+		return true
+	case CmdbHealthObservationConditionHealthy:
+		return true
+	case CmdbHealthObservationConditionUnhealthy:
+		return true
+	case CmdbHealthObservationConditionUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbIPAssignmentFactState.
 const (
 	CmdbIPAssignmentFactStateObserved CmdbIPAssignmentFactState = "observed"
@@ -1318,6 +1381,27 @@ func (e CmdbInterfaceRecordFactState) Valid() bool {
 	case CmdbInterfaceRecordFactStateObserved:
 		return true
 	case CmdbInterfaceRecordFactStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInterfaceStateObservationOperState.
+const (
+	CmdbInterfaceStateObservationOperStateDown    CmdbInterfaceStateObservationOperState = "down"
+	CmdbInterfaceStateObservationOperStateUnknown CmdbInterfaceStateObservationOperState = "unknown"
+	CmdbInterfaceStateObservationOperStateUp      CmdbInterfaceStateObservationOperState = "up"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInterfaceStateObservationOperState enum.
+func (e CmdbInterfaceStateObservationOperState) Valid() bool {
+	switch e {
+	case CmdbInterfaceStateObservationOperStateDown:
+		return true
+	case CmdbInterfaceStateObservationOperStateUnknown:
+		return true
+	case CmdbInterfaceStateObservationOperStateUp:
 		return true
 	default:
 		return false
@@ -1903,6 +1987,156 @@ func (e CmdbModelType) Valid() bool {
 	}
 }
 
+// Defines values for CmdbNetworkPortConfigAdminState.
+const (
+	CmdbNetworkPortConfigAdminStateDown CmdbNetworkPortConfigAdminState = "down"
+	CmdbNetworkPortConfigAdminStateUp   CmdbNetworkPortConfigAdminState = "up"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkPortConfigAdminState enum.
+func (e CmdbNetworkPortConfigAdminState) Valid() bool {
+	switch e {
+	case CmdbNetworkPortConfigAdminStateDown:
+		return true
+	case CmdbNetworkPortConfigAdminStateUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbNetworkPortConfigBreakout.
+const (
+	Disabled CmdbNetworkPortConfigBreakout = "disabled"
+	N2x      CmdbNetworkPortConfigBreakout = "2x"
+	N4x      CmdbNetworkPortConfigBreakout = "4x"
+	N8x      CmdbNetworkPortConfigBreakout = "8x"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkPortConfigBreakout enum.
+func (e CmdbNetworkPortConfigBreakout) Valid() bool {
+	switch e {
+	case Disabled:
+		return true
+	case N2x:
+		return true
+	case N4x:
+		return true
+	case N8x:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbNetworkPortConfigFec.
+const (
+	CmdbNetworkPortConfigFecAuto  CmdbNetworkPortConfigFec = "auto"
+	CmdbNetworkPortConfigFecBaser CmdbNetworkPortConfigFec = "baser"
+	CmdbNetworkPortConfigFecOff   CmdbNetworkPortConfigFec = "off"
+	CmdbNetworkPortConfigFecRs    CmdbNetworkPortConfigFec = "rs"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkPortConfigFec enum.
+func (e CmdbNetworkPortConfigFec) Valid() bool {
+	switch e {
+	case CmdbNetworkPortConfigFecAuto:
+		return true
+	case CmdbNetworkPortConfigFecBaser:
+		return true
+	case CmdbNetworkPortConfigFecOff:
+		return true
+	case CmdbNetworkPortConfigFecRs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbNetworkPortConfigSpeed.
+const (
+	CmdbNetworkPortConfigSpeedAuto  CmdbNetworkPortConfigSpeed = "auto"
+	CmdbNetworkPortConfigSpeedN100G CmdbNetworkPortConfigSpeed = "100G"
+	CmdbNetworkPortConfigSpeedN10G  CmdbNetworkPortConfigSpeed = "10G"
+	CmdbNetworkPortConfigSpeedN200G CmdbNetworkPortConfigSpeed = "200G"
+	CmdbNetworkPortConfigSpeedN25G  CmdbNetworkPortConfigSpeed = "25G"
+	CmdbNetworkPortConfigSpeedN400G CmdbNetworkPortConfigSpeed = "400G"
+	CmdbNetworkPortConfigSpeedN40G  CmdbNetworkPortConfigSpeed = "40G"
+	CmdbNetworkPortConfigSpeedN50G  CmdbNetworkPortConfigSpeed = "50G"
+	CmdbNetworkPortConfigSpeedN800G CmdbNetworkPortConfigSpeed = "800G"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkPortConfigSpeed enum.
+func (e CmdbNetworkPortConfigSpeed) Valid() bool {
+	switch e {
+	case CmdbNetworkPortConfigSpeedAuto:
+		return true
+	case CmdbNetworkPortConfigSpeedN100G:
+		return true
+	case CmdbNetworkPortConfigSpeedN10G:
+		return true
+	case CmdbNetworkPortConfigSpeedN200G:
+		return true
+	case CmdbNetworkPortConfigSpeedN25G:
+		return true
+	case CmdbNetworkPortConfigSpeedN400G:
+		return true
+	case CmdbNetworkPortConfigSpeedN40G:
+		return true
+	case CmdbNetworkPortConfigSpeedN50G:
+		return true
+	case CmdbNetworkPortConfigSpeedN800G:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbNetworkRoCEBufferPoolAllocationUnit.
+const (
+	CmdbNetworkRoCEBufferPoolAllocationUnitBytes     CmdbNetworkRoCEBufferPoolAllocationUnit = "bytes"
+	CmdbNetworkRoCEBufferPoolAllocationUnitPercent   CmdbNetworkRoCEBufferPoolAllocationUnit = "percent"
+	CmdbNetworkRoCEBufferPoolAllocationUnitUnknown   CmdbNetworkRoCEBufferPoolAllocationUnit = "unknown"
+	CmdbNetworkRoCEBufferPoolAllocationUnitUnlimited CmdbNetworkRoCEBufferPoolAllocationUnit = "unlimited"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkRoCEBufferPoolAllocationUnit enum.
+func (e CmdbNetworkRoCEBufferPoolAllocationUnit) Valid() bool {
+	switch e {
+	case CmdbNetworkRoCEBufferPoolAllocationUnitBytes:
+		return true
+	case CmdbNetworkRoCEBufferPoolAllocationUnitPercent:
+		return true
+	case CmdbNetworkRoCEBufferPoolAllocationUnitUnknown:
+		return true
+	case CmdbNetworkRoCEBufferPoolAllocationUnitUnlimited:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbNetworkRoCEConfigMode.
+const (
+	Lossless            CmdbNetworkRoCEConfigMode = "lossless"
+	LosslessSingleIpool CmdbNetworkRoCEConfigMode = "lossless-single-ipool"
+	Lossy               CmdbNetworkRoCEConfigMode = "lossy"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkRoCEConfigMode enum.
+func (e CmdbNetworkRoCEConfigMode) Valid() bool {
+	switch e {
+	case Lossless:
+		return true
+	case LosslessSingleIpool:
+		return true
+	case Lossy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbObservationBulkCreateSchemaVersion.
 const (
 	CmdbObservationV1 CmdbObservationBulkCreateSchemaVersion = "cmdb.observation.v1"
@@ -1920,16 +2154,17 @@ func (e CmdbObservationBulkCreateSchemaVersion) Valid() bool {
 
 // Defines values for CmdbObservationField.
 const (
-	CmdbObservationFieldGpuMigHierarchy       CmdbObservationField = "gpu.mig_hierarchy"
-	CmdbObservationFieldHardwareInventory     CmdbObservationField = "hardware.inventory"
-	CmdbObservationFieldHealthSummary         CmdbObservationField = "health.summary"
-	CmdbObservationFieldIdentityExternalRef   CmdbObservationField = "identity.external_ref"
-	CmdbObservationFieldNetworkAdjacency      CmdbObservationField = "network.adjacency"
-	CmdbObservationFieldNetworkInterfaceState CmdbObservationField = "network.interface_state"
-	CmdbObservationFieldNetworkSwitchSoftware CmdbObservationField = "network.switch_software"
-	CmdbObservationFieldRuntimeAllocation     CmdbObservationField = "runtime.allocation"
-	CmdbObservationFieldSoftwareInstalled     CmdbObservationField = "software.installed"
-	CmdbObservationFieldTopologyRelationship  CmdbObservationField = "topology.relationship"
+	CmdbObservationFieldGpuMigHierarchy            CmdbObservationField = "gpu.mig_hierarchy"
+	CmdbObservationFieldHardwareInventory          CmdbObservationField = "hardware.inventory"
+	CmdbObservationFieldHealthSummary              CmdbObservationField = "health.summary"
+	CmdbObservationFieldIdentityExternalRef        CmdbObservationField = "identity.external_ref"
+	CmdbObservationFieldNetworkAdjacency           CmdbObservationField = "network.adjacency"
+	CmdbObservationFieldNetworkDeviceConfiguration CmdbObservationField = "network.device_configuration"
+	CmdbObservationFieldNetworkInterfaceState      CmdbObservationField = "network.interface_state"
+	CmdbObservationFieldNetworkSwitchSoftware      CmdbObservationField = "network.switch_software"
+	CmdbObservationFieldRuntimeAllocation          CmdbObservationField = "runtime.allocation"
+	CmdbObservationFieldSoftwareInstalled          CmdbObservationField = "software.installed"
+	CmdbObservationFieldTopologyRelationship       CmdbObservationField = "topology.relationship"
 )
 
 // Valid indicates whether the value is a known member of the CmdbObservationField enum.
@@ -1944,6 +2179,8 @@ func (e CmdbObservationField) Valid() bool {
 	case CmdbObservationFieldIdentityExternalRef:
 		return true
 	case CmdbObservationFieldNetworkAdjacency:
+		return true
+	case CmdbObservationFieldNetworkDeviceConfiguration:
 		return true
 	case CmdbObservationFieldNetworkInterfaceState:
 		return true
@@ -2073,52 +2310,52 @@ func (e CmdbObservedSoftwareFactFactState) Valid() bool {
 
 // Defines values for CmdbObservedSoftwareFactSoftwareFamily.
 const (
-	Bios        CmdbObservedSoftwareFactSoftwareFamily = "bios"
-	BmcFirmware CmdbObservedSoftwareFactSoftwareFamily = "bmc_firmware"
-	Cuda        CmdbObservedSoftwareFactSoftwareFamily = "cuda"
-	Doca        CmdbObservedSoftwareFactSoftwareFamily = "doca"
-	DpuFirmware CmdbObservedSoftwareFactSoftwareFamily = "dpu_firmware"
-	GpuDriver   CmdbObservedSoftwareFactSoftwareFamily = "gpu_driver"
-	GpuFirmware CmdbObservedSoftwareFactSoftwareFamily = "gpu_firmware"
-	Kernel      CmdbObservedSoftwareFactSoftwareFamily = "kernel"
-	Nccl        CmdbObservedSoftwareFactSoftwareFamily = "nccl"
-	NicDriver   CmdbObservedSoftwareFactSoftwareFamily = "nic_driver"
-	NicFirmware CmdbObservedSoftwareFactSoftwareFamily = "nic_firmware"
-	Nos         CmdbObservedSoftwareFactSoftwareFamily = "nos"
-	Ofed        CmdbObservedSoftwareFactSoftwareFamily = "ofed"
-	Os          CmdbObservedSoftwareFactSoftwareFamily = "os"
+	CmdbObservedSoftwareFactSoftwareFamilyBios        CmdbObservedSoftwareFactSoftwareFamily = "bios"
+	CmdbObservedSoftwareFactSoftwareFamilyBmcFirmware CmdbObservedSoftwareFactSoftwareFamily = "bmc_firmware"
+	CmdbObservedSoftwareFactSoftwareFamilyCuda        CmdbObservedSoftwareFactSoftwareFamily = "cuda"
+	CmdbObservedSoftwareFactSoftwareFamilyDoca        CmdbObservedSoftwareFactSoftwareFamily = "doca"
+	CmdbObservedSoftwareFactSoftwareFamilyDpuFirmware CmdbObservedSoftwareFactSoftwareFamily = "dpu_firmware"
+	CmdbObservedSoftwareFactSoftwareFamilyGpuDriver   CmdbObservedSoftwareFactSoftwareFamily = "gpu_driver"
+	CmdbObservedSoftwareFactSoftwareFamilyGpuFirmware CmdbObservedSoftwareFactSoftwareFamily = "gpu_firmware"
+	CmdbObservedSoftwareFactSoftwareFamilyKernel      CmdbObservedSoftwareFactSoftwareFamily = "kernel"
+	CmdbObservedSoftwareFactSoftwareFamilyNccl        CmdbObservedSoftwareFactSoftwareFamily = "nccl"
+	CmdbObservedSoftwareFactSoftwareFamilyNicDriver   CmdbObservedSoftwareFactSoftwareFamily = "nic_driver"
+	CmdbObservedSoftwareFactSoftwareFamilyNicFirmware CmdbObservedSoftwareFactSoftwareFamily = "nic_firmware"
+	CmdbObservedSoftwareFactSoftwareFamilyNos         CmdbObservedSoftwareFactSoftwareFamily = "nos"
+	CmdbObservedSoftwareFactSoftwareFamilyOfed        CmdbObservedSoftwareFactSoftwareFamily = "ofed"
+	CmdbObservedSoftwareFactSoftwareFamilyOs          CmdbObservedSoftwareFactSoftwareFamily = "os"
 )
 
 // Valid indicates whether the value is a known member of the CmdbObservedSoftwareFactSoftwareFamily enum.
 func (e CmdbObservedSoftwareFactSoftwareFamily) Valid() bool {
 	switch e {
-	case Bios:
+	case CmdbObservedSoftwareFactSoftwareFamilyBios:
 		return true
-	case BmcFirmware:
+	case CmdbObservedSoftwareFactSoftwareFamilyBmcFirmware:
 		return true
-	case Cuda:
+	case CmdbObservedSoftwareFactSoftwareFamilyCuda:
 		return true
-	case Doca:
+	case CmdbObservedSoftwareFactSoftwareFamilyDoca:
 		return true
-	case DpuFirmware:
+	case CmdbObservedSoftwareFactSoftwareFamilyDpuFirmware:
 		return true
-	case GpuDriver:
+	case CmdbObservedSoftwareFactSoftwareFamilyGpuDriver:
 		return true
-	case GpuFirmware:
+	case CmdbObservedSoftwareFactSoftwareFamilyGpuFirmware:
 		return true
-	case Kernel:
+	case CmdbObservedSoftwareFactSoftwareFamilyKernel:
 		return true
-	case Nccl:
+	case CmdbObservedSoftwareFactSoftwareFamilyNccl:
 		return true
-	case NicDriver:
+	case CmdbObservedSoftwareFactSoftwareFamilyNicDriver:
 		return true
-	case NicFirmware:
+	case CmdbObservedSoftwareFactSoftwareFamilyNicFirmware:
 		return true
-	case Nos:
+	case CmdbObservedSoftwareFactSoftwareFamilyNos:
 		return true
-	case Ofed:
+	case CmdbObservedSoftwareFactSoftwareFamilyOfed:
 		return true
-	case Os:
+	case CmdbObservedSoftwareFactSoftwareFamilyOs:
 		return true
 	default:
 		return false
@@ -2152,6 +2389,93 @@ func (e CmdbPinnedModelRevisionCatalogScope) Valid() bool {
 	case CmdbPinnedModelRevisionCatalogScopeGlobal:
 		return true
 	case CmdbPinnedModelRevisionCatalogScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPinnedNetworkRecordFactState.
+const (
+	CmdbPinnedNetworkRecordFactStateObserved CmdbPinnedNetworkRecordFactState = "observed"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPinnedNetworkRecordFactState enum.
+func (e CmdbPinnedNetworkRecordFactState) Valid() bool {
+	switch e {
+	case CmdbPinnedNetworkRecordFactStateObserved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPinnedNetworkRecordKind.
+const (
+	CmdbPinnedNetworkRecordKindNetworkAdjacencies        CmdbPinnedNetworkRecordKind = "network_adjacencies"
+	CmdbPinnedNetworkRecordKindNetworkBaselines          CmdbPinnedNetworkRecordKind = "network_baselines"
+	CmdbPinnedNetworkRecordKindNetworkInterfaceStates    CmdbPinnedNetworkRecordKind = "network_interface_states"
+	CmdbPinnedNetworkRecordKindNetworkPortConfigurations CmdbPinnedNetworkRecordKind = "network_port_configurations"
+	CmdbPinnedNetworkRecordKindNetworkRoce               CmdbPinnedNetworkRecordKind = "network_roce"
+	CmdbPinnedNetworkRecordKindNetworkRouting            CmdbPinnedNetworkRecordKind = "network_routing"
+	CmdbPinnedNetworkRecordKindNetworkSoftware           CmdbPinnedNetworkRecordKind = "network_software"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPinnedNetworkRecordKind enum.
+func (e CmdbPinnedNetworkRecordKind) Valid() bool {
+	switch e {
+	case CmdbPinnedNetworkRecordKindNetworkAdjacencies:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkBaselines:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkInterfaceStates:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkPortConfigurations:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkRoce:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkRouting:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkSoftware:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPinnedNetworkRecordOperState.
+const (
+	CmdbPinnedNetworkRecordOperStateDown    CmdbPinnedNetworkRecordOperState = "down"
+	CmdbPinnedNetworkRecordOperStateUnknown CmdbPinnedNetworkRecordOperState = "unknown"
+	CmdbPinnedNetworkRecordOperStateUp      CmdbPinnedNetworkRecordOperState = "up"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPinnedNetworkRecordOperState enum.
+func (e CmdbPinnedNetworkRecordOperState) Valid() bool {
+	switch e {
+	case CmdbPinnedNetworkRecordOperStateDown:
+		return true
+	case CmdbPinnedNetworkRecordOperStateUnknown:
+		return true
+	case CmdbPinnedNetworkRecordOperStateUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPinnedNetworkRecordProtocol.
+const (
+	CmdbPinnedNetworkRecordProtocolIbDiscovery CmdbPinnedNetworkRecordProtocol = "ib_discovery"
+	CmdbPinnedNetworkRecordProtocolLldp        CmdbPinnedNetworkRecordProtocol = "lldp"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPinnedNetworkRecordProtocol enum.
+func (e CmdbPinnedNetworkRecordProtocol) Valid() bool {
+	switch e {
+	case CmdbPinnedNetworkRecordProtocolIbDiscovery:
+		return true
+	case CmdbPinnedNetworkRecordProtocolLldp:
 		return true
 	default:
 		return false
@@ -2971,6 +3295,39 @@ func (e CmdbRevisionInterfacesPageSection) Valid() bool {
 	}
 }
 
+// Defines values for CmdbRevisionNetworkFactsPageSection.
+const (
+	CmdbRevisionNetworkFactsPageSectionNetworkAdjacencies        CmdbRevisionNetworkFactsPageSection = "network_adjacencies"
+	CmdbRevisionNetworkFactsPageSectionNetworkBaselines          CmdbRevisionNetworkFactsPageSection = "network_baselines"
+	CmdbRevisionNetworkFactsPageSectionNetworkInterfaceStates    CmdbRevisionNetworkFactsPageSection = "network_interface_states"
+	CmdbRevisionNetworkFactsPageSectionNetworkPortConfigurations CmdbRevisionNetworkFactsPageSection = "network_port_configurations"
+	CmdbRevisionNetworkFactsPageSectionNetworkRoce               CmdbRevisionNetworkFactsPageSection = "network_roce"
+	CmdbRevisionNetworkFactsPageSectionNetworkRouting            CmdbRevisionNetworkFactsPageSection = "network_routing"
+	CmdbRevisionNetworkFactsPageSectionNetworkSoftware           CmdbRevisionNetworkFactsPageSection = "network_software"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionNetworkFactsPageSection enum.
+func (e CmdbRevisionNetworkFactsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionNetworkFactsPageSectionNetworkAdjacencies:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkBaselines:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkInterfaceStates:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkPortConfigurations:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkRoce:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkRouting:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkSoftware:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbRevisionPlacementsPageSection.
 const (
 	CmdbRevisionPlacementsPageSectionPlacements CmdbRevisionPlacementsPageSection = "placements"
@@ -3040,6 +3397,60 @@ const (
 func (e CmdbRevisionSlotsPageSection) Valid() bool {
 	switch e {
 	case CmdbRevisionSlotsPageSectionSlots:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbSoftwareObservationSoftwareFamily.
+const (
+	CmdbSoftwareObservationSoftwareFamilyBios        CmdbSoftwareObservationSoftwareFamily = "bios"
+	CmdbSoftwareObservationSoftwareFamilyBmcFirmware CmdbSoftwareObservationSoftwareFamily = "bmc_firmware"
+	CmdbSoftwareObservationSoftwareFamilyCuda        CmdbSoftwareObservationSoftwareFamily = "cuda"
+	CmdbSoftwareObservationSoftwareFamilyDoca        CmdbSoftwareObservationSoftwareFamily = "doca"
+	CmdbSoftwareObservationSoftwareFamilyDpuFirmware CmdbSoftwareObservationSoftwareFamily = "dpu_firmware"
+	CmdbSoftwareObservationSoftwareFamilyGpuDriver   CmdbSoftwareObservationSoftwareFamily = "gpu_driver"
+	CmdbSoftwareObservationSoftwareFamilyGpuFirmware CmdbSoftwareObservationSoftwareFamily = "gpu_firmware"
+	CmdbSoftwareObservationSoftwareFamilyKernel      CmdbSoftwareObservationSoftwareFamily = "kernel"
+	CmdbSoftwareObservationSoftwareFamilyNccl        CmdbSoftwareObservationSoftwareFamily = "nccl"
+	CmdbSoftwareObservationSoftwareFamilyNicDriver   CmdbSoftwareObservationSoftwareFamily = "nic_driver"
+	CmdbSoftwareObservationSoftwareFamilyNicFirmware CmdbSoftwareObservationSoftwareFamily = "nic_firmware"
+	CmdbSoftwareObservationSoftwareFamilyNos         CmdbSoftwareObservationSoftwareFamily = "nos"
+	CmdbSoftwareObservationSoftwareFamilyOfed        CmdbSoftwareObservationSoftwareFamily = "ofed"
+	CmdbSoftwareObservationSoftwareFamilyOs          CmdbSoftwareObservationSoftwareFamily = "os"
+)
+
+// Valid indicates whether the value is a known member of the CmdbSoftwareObservationSoftwareFamily enum.
+func (e CmdbSoftwareObservationSoftwareFamily) Valid() bool {
+	switch e {
+	case CmdbSoftwareObservationSoftwareFamilyBios:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyBmcFirmware:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyCuda:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyDoca:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyDpuFirmware:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyGpuDriver:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyGpuFirmware:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyKernel:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyNccl:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyNicDriver:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyNicFirmware:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyNos:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyOfed:
+		return true
+	case CmdbSoftwareObservationSoftwareFamilyOs:
 		return true
 	default:
 		return false
@@ -4053,16 +4464,23 @@ func (e CmdbGetTopologyInputSnapshotParamsSection) Valid() bool {
 
 // Defines values for CmdbGetRevisionEngineeringParamsSection.
 const (
-	CmdbGetRevisionEngineeringParamsSectionCables             CmdbGetRevisionEngineeringParamsSection = "cables"
-	CmdbGetRevisionEngineeringParamsSectionComponents         CmdbGetRevisionEngineeringParamsSection = "components"
-	CmdbGetRevisionEngineeringParamsSectionConnections        CmdbGetRevisionEngineeringParamsSection = "connections"
-	CmdbGetRevisionEngineeringParamsSectionExpectedComponents CmdbGetRevisionEngineeringParamsSection = "expected_components"
-	CmdbGetRevisionEngineeringParamsSectionInterfaces         CmdbGetRevisionEngineeringParamsSection = "interfaces"
-	CmdbGetRevisionEngineeringParamsSectionPlacements         CmdbGetRevisionEngineeringParamsSection = "placements"
-	CmdbGetRevisionEngineeringParamsSectionPorts              CmdbGetRevisionEngineeringParamsSection = "ports"
-	CmdbGetRevisionEngineeringParamsSectionRealizations       CmdbGetRevisionEngineeringParamsSection = "realizations"
-	CmdbGetRevisionEngineeringParamsSectionRelationships      CmdbGetRevisionEngineeringParamsSection = "relationships"
-	CmdbGetRevisionEngineeringParamsSectionSlots              CmdbGetRevisionEngineeringParamsSection = "slots"
+	CmdbGetRevisionEngineeringParamsSectionCables                    CmdbGetRevisionEngineeringParamsSection = "cables"
+	CmdbGetRevisionEngineeringParamsSectionComponents                CmdbGetRevisionEngineeringParamsSection = "components"
+	CmdbGetRevisionEngineeringParamsSectionConnections               CmdbGetRevisionEngineeringParamsSection = "connections"
+	CmdbGetRevisionEngineeringParamsSectionExpectedComponents        CmdbGetRevisionEngineeringParamsSection = "expected_components"
+	CmdbGetRevisionEngineeringParamsSectionInterfaces                CmdbGetRevisionEngineeringParamsSection = "interfaces"
+	CmdbGetRevisionEngineeringParamsSectionNetworkAdjacencies        CmdbGetRevisionEngineeringParamsSection = "network_adjacencies"
+	CmdbGetRevisionEngineeringParamsSectionNetworkBaselines          CmdbGetRevisionEngineeringParamsSection = "network_baselines"
+	CmdbGetRevisionEngineeringParamsSectionNetworkInterfaceStates    CmdbGetRevisionEngineeringParamsSection = "network_interface_states"
+	CmdbGetRevisionEngineeringParamsSectionNetworkPortConfigurations CmdbGetRevisionEngineeringParamsSection = "network_port_configurations"
+	CmdbGetRevisionEngineeringParamsSectionNetworkRoce               CmdbGetRevisionEngineeringParamsSection = "network_roce"
+	CmdbGetRevisionEngineeringParamsSectionNetworkRouting            CmdbGetRevisionEngineeringParamsSection = "network_routing"
+	CmdbGetRevisionEngineeringParamsSectionNetworkSoftware           CmdbGetRevisionEngineeringParamsSection = "network_software"
+	CmdbGetRevisionEngineeringParamsSectionPlacements                CmdbGetRevisionEngineeringParamsSection = "placements"
+	CmdbGetRevisionEngineeringParamsSectionPorts                     CmdbGetRevisionEngineeringParamsSection = "ports"
+	CmdbGetRevisionEngineeringParamsSectionRealizations              CmdbGetRevisionEngineeringParamsSection = "realizations"
+	CmdbGetRevisionEngineeringParamsSectionRelationships             CmdbGetRevisionEngineeringParamsSection = "relationships"
+	CmdbGetRevisionEngineeringParamsSectionSlots                     CmdbGetRevisionEngineeringParamsSection = "slots"
 )
 
 // Valid indicates whether the value is a known member of the CmdbGetRevisionEngineeringParamsSection enum.
@@ -4077,6 +4495,20 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	case CmdbGetRevisionEngineeringParamsSectionExpectedComponents:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionInterfaces:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkAdjacencies:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkBaselines:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkInterfaceStates:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkPortConfigurations:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkRoce:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkRouting:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkSoftware:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionPlacements:
 		return true
@@ -4140,6 +4572,32 @@ type CmdbAddressFamily string
 
 // CmdbAddressUsage defines model for CmdbAddressUsage.
 type CmdbAddressUsage string
+
+// CmdbAdjacencyObservation defines model for CmdbAdjacencyObservation.
+type CmdbAdjacencyObservation struct {
+	LocalPortId  openapi_types.UUID               `json:"local_port_id"`
+	Protocol     CmdbAdjacencyObservationProtocol `json:"protocol"`
+	RemotePortId openapi_types.UUID               `json:"remote_port_id"`
+	ValidFrom    time.Time                        `json:"valid_from"`
+	ValidTo      *time.Time                       `json:"valid_to"`
+}
+
+// CmdbAdjacencyObservationProtocol defines model for CmdbAdjacencyObservation.Protocol.
+type CmdbAdjacencyObservationProtocol string
+
+// CmdbAllocationObservation defines model for CmdbAllocationObservation.
+type CmdbAllocationObservation struct {
+	AllocationRef string                         `json:"allocation_ref"`
+	ClusterRef    string                         `json:"cluster_ref"`
+	ResourceCiId  openapi_types.UUID             `json:"resource_ci_id"`
+	State         CmdbAllocationObservationState `json:"state"`
+	ValidFrom     time.Time                      `json:"valid_from"`
+	ValidTo       *time.Time                     `json:"valid_to"`
+	WorkloadRef   string                         `json:"workload_ref"`
+}
+
+// CmdbAllocationObservationState defines model for CmdbAllocationObservation.State.
+type CmdbAllocationObservationState string
 
 // CmdbAssemblyTemplate defines model for CmdbAssemblyTemplate.
 type CmdbAssemblyTemplate struct {
@@ -5144,6 +5602,16 @@ type CmdbHardwareItemListResponse struct {
 	NextCursor *string                 `json:"next_cursor"`
 }
 
+// CmdbHealthObservation defines model for CmdbHealthObservation.
+type CmdbHealthObservation struct {
+	Condition   CmdbHealthObservationCondition `json:"condition"`
+	IncidentRef *string                        `json:"incident_ref"`
+	SourceRef   string                         `json:"source_ref"`
+}
+
+// CmdbHealthObservationCondition defines model for CmdbHealthObservation.Condition.
+type CmdbHealthObservationCondition string
+
 // CmdbHistoryEntry defines model for CmdbHistoryEntry.
 type CmdbHistoryEntry struct {
 	AggregateRevision int                `json:"aggregate_revision"`
@@ -5565,6 +6033,17 @@ type CmdbInterfaceRecordFactState string
 type CmdbInterfaceResponse struct {
 	Data CmdbInterface `json:"data"`
 }
+
+// CmdbInterfaceStateObservation defines model for CmdbInterfaceStateObservation.
+type CmdbInterfaceStateObservation struct {
+	InterfaceId  openapi_types.UUID                     `json:"interface_id"`
+	MacAddress   *string                                `json:"mac_address"`
+	OperSpeedBps *int                                   `json:"oper_speed_bps"`
+	OperState    CmdbInterfaceStateObservationOperState `json:"oper_state"`
+}
+
+// CmdbInterfaceStateObservationOperState defines model for CmdbInterfaceStateObservation.OperState.
+type CmdbInterfaceStateObservationOperState string
 
 // CmdbInterfaceTemplate defines model for CmdbInterfaceTemplate.
 type CmdbInterfaceTemplate struct {
@@ -6024,6 +6503,128 @@ type CmdbModelVariantResponse struct {
 	Data CmdbModelVariant `json:"data"`
 }
 
+// CmdbNetworkBFDProfile defines model for CmdbNetworkBFDProfile.
+type CmdbNetworkBFDProfile struct {
+	DetectMultiplier int    `json:"detect_multiplier"`
+	MinRxIntervalMs  int    `json:"min_rx_interval_ms"`
+	MinTxIntervalMs  int    `json:"min_tx_interval_ms"`
+	Name             string `json:"name"`
+}
+
+// CmdbNetworkBGPPeer defines model for CmdbNetworkBGPPeer.
+type CmdbNetworkBGPPeer struct {
+	Bfd            *bool   `json:"bfd,omitempty"`
+	BfdProfile     *string `json:"bfd_profile,omitempty"`
+	Peer           string  `json:"peer"`
+	RemoteAsn      int     `json:"remote_asn"`
+	RoutePolicyIn  *string `json:"route_policy_in,omitempty"`
+	RoutePolicyOut *string `json:"route_policy_out,omitempty"`
+}
+
+// CmdbNetworkBaselineConfig defines model for CmdbNetworkBaselineConfig.
+type CmdbNetworkBaselineConfig struct {
+	DnsServers *[]CmdbNetworkBaselineConfig_DnsServers_Item `json:"dns_servers,omitempty"`
+	Hostname   *string                                      `json:"hostname,omitempty"`
+	NtpServers *[]string                                    `json:"ntp_servers,omitempty"`
+	Timezone   *string                                      `json:"timezone,omitempty"`
+}
+
+// CmdbNetworkBaselineConfigDnsServers0 defines model for CmdbNetworkBaselineConfig.DnsServers.0.
+type CmdbNetworkBaselineConfigDnsServers0 = string
+
+// CmdbNetworkBaselineConfigDnsServers1 defines model for CmdbNetworkBaselineConfig.DnsServers.1.
+type CmdbNetworkBaselineConfigDnsServers1 = string
+
+// CmdbNetworkBaselineConfig_DnsServers_Item defines model for CmdbNetworkBaselineConfig.dns_servers.Item.
+type CmdbNetworkBaselineConfig_DnsServers_Item struct {
+	union json.RawMessage
+}
+
+// CmdbNetworkConfiguration defines model for CmdbNetworkConfiguration.
+type CmdbNetworkConfiguration struct {
+	Baseline *CmdbNetworkBaselineConfig `json:"baseline,omitempty"`
+	Ports    *[]CmdbNetworkPortConfig   `json:"ports,omitempty"`
+	Roce     *CmdbNetworkRoCEConfig     `json:"roce,omitempty"`
+	Routing  *CmdbNetworkRoutingConfig  `json:"routing,omitempty"`
+}
+
+// CmdbNetworkConfigurationObservation defines model for CmdbNetworkConfigurationObservation.
+type CmdbNetworkConfigurationObservation struct {
+	Configuration CmdbNetworkConfiguration `json:"configuration"`
+}
+
+// CmdbNetworkPortConfig defines model for CmdbNetworkPortConfig.
+type CmdbNetworkPortConfig struct {
+	AdminState  *CmdbNetworkPortConfigAdminState `json:"admin_state,omitempty"`
+	BondName    *string                          `json:"bond_name,omitempty"`
+	Breakout    *CmdbNetworkPortConfigBreakout   `json:"breakout,omitempty"`
+	Description *string                          `json:"description,omitempty"`
+	Fec         *CmdbNetworkPortConfigFec        `json:"fec,omitempty"`
+	Mtu         *int                             `json:"mtu,omitempty"`
+	PortId      openapi_types.UUID               `json:"port_id"`
+	Speed       *CmdbNetworkPortConfigSpeed      `json:"speed,omitempty"`
+}
+
+// CmdbNetworkPortConfigAdminState defines model for CmdbNetworkPortConfig.AdminState.
+type CmdbNetworkPortConfigAdminState string
+
+// CmdbNetworkPortConfigBreakout defines model for CmdbNetworkPortConfig.Breakout.
+type CmdbNetworkPortConfigBreakout string
+
+// CmdbNetworkPortConfigFec defines model for CmdbNetworkPortConfig.Fec.
+type CmdbNetworkPortConfigFec string
+
+// CmdbNetworkPortConfigSpeed defines model for CmdbNetworkPortConfig.Speed.
+type CmdbNetworkPortConfigSpeed string
+
+// CmdbNetworkRoCEBufferPool defines model for CmdbNetworkRoCEBufferPool.
+type CmdbNetworkRoCEBufferPool struct {
+	AllocationUnit   CmdbNetworkRoCEBufferPoolAllocationUnit `json:"allocation_unit"`
+	AllocationValue  *float64                                `json:"allocation_value,omitempty"`
+	Name             string                                  `json:"name"`
+	SwitchPriorities *[]int                                  `json:"switch_priorities,omitempty"`
+	TrafficClasses   *[]int                                  `json:"traffic_classes,omitempty"`
+}
+
+// CmdbNetworkRoCEBufferPoolAllocationUnit defines model for CmdbNetworkRoCEBufferPool.AllocationUnit.
+type CmdbNetworkRoCEBufferPoolAllocationUnit string
+
+// CmdbNetworkRoCEConfig defines model for CmdbNetworkRoCEConfig.
+type CmdbNetworkRoCEConfig struct {
+	BufferBytes    *int                         `json:"buffer_bytes,omitempty"`
+	BufferPool     *string                      `json:"buffer_pool,omitempty"`
+	BufferPools    *[]CmdbNetworkRoCEBufferPool `json:"buffer_pools,omitempty"`
+	CnpQueue       *int                         `json:"cnp_queue,omitempty"`
+	EcnEnabled     *bool                        `json:"ecn_enabled,omitempty"`
+	EcnMaxBytes    *int                         `json:"ecn_max_bytes,omitempty"`
+	EcnMinBytes    *int                         `json:"ecn_min_bytes,omitempty"`
+	Mode           CmdbNetworkRoCEConfigMode    `json:"mode"`
+	PfcPriorities  *[]int                       `json:"pfc_priorities,omitempty"`
+	PfcRxEnabled   *bool                        `json:"pfc_rx_enabled,omitempty"`
+	PfcTxEnabled   *bool                        `json:"pfc_tx_enabled,omitempty"`
+	RoceQueue      *int                         `json:"roce_queue,omitempty"`
+	TrafficMapping *[]CmdbNetworkTrafficMapping `json:"traffic_mapping,omitempty"`
+}
+
+// CmdbNetworkRoCEConfigMode defines model for CmdbNetworkRoCEConfig.Mode.
+type CmdbNetworkRoCEConfigMode string
+
+// CmdbNetworkRoutingConfig defines model for CmdbNetworkRoutingConfig.
+type CmdbNetworkRoutingConfig struct {
+	BfdProfiles *[]CmdbNetworkBFDProfile `json:"bfd_profiles,omitempty"`
+	EcmpPaths   *int                     `json:"ecmp_paths,omitempty"`
+	LocalAsn    int                      `json:"local_asn"`
+	Peers       []CmdbNetworkBGPPeer     `json:"peers"`
+	RouterId    string                   `json:"router_id"`
+	Vrf         string                   `json:"vrf"`
+}
+
+// CmdbNetworkTrafficMapping defines model for CmdbNetworkTrafficMapping.
+type CmdbNetworkTrafficMapping struct {
+	Priority     int `json:"priority"`
+	TrafficClass int `json:"traffic_class"`
+}
+
 // CmdbObservationBulkCreate Kickoff planned/expected facts use planning domain commands, not this observed-fact endpoint. Field allowlist is a necessary bound, never sufficient authorization. manual requires approved evidence and field owner authorization; manual does not author scheduler allocation or health decisions. Verified assertions require an authorized verification record; malformed or untrusted batches fail before writes.
 type CmdbObservationBulkCreate struct {
 	AuthorityPolicyRevision openapi_types.UUID                     `json:"authority_policy_revision"`
@@ -6231,6 +6832,38 @@ type CmdbPinnedModelRevision struct {
 
 // CmdbPinnedModelRevisionCatalogScope defines model for CmdbPinnedModelRevision.CatalogScope.
 type CmdbPinnedModelRevisionCatalogScope string
+
+// CmdbPinnedNetworkRecord defines model for CmdbPinnedNetworkRecord.
+type CmdbPinnedNetworkRecord struct {
+	AssetId        openapi_types.UUID                `json:"asset_id"`
+	Configuration  *CmdbNetworkConfiguration         `json:"configuration,omitempty"`
+	DisplayName    string                            `json:"display_name"`
+	FactState      CmdbPinnedNetworkRecordFactState  `json:"fact_state"`
+	InterfaceId    *openapi_types.UUID               `json:"interface_id,omitempty"`
+	Kind           CmdbPinnedNetworkRecordKind       `json:"kind"`
+	LocalPortId    *openapi_types.UUID               `json:"local_port_id,omitempty"`
+	OperSpeedBps   *int64                            `json:"oper_speed_bps,omitempty"`
+	OperState      *CmdbPinnedNetworkRecordOperState `json:"oper_state,omitempty"`
+	PeriodId       openapi_types.UUID                `json:"period_id"`
+	Protocol       *CmdbPinnedNetworkRecordProtocol  `json:"protocol,omitempty"`
+	Provenance     []CmdbProvenanceRef               `json:"provenance"`
+	RemotePortId   *openapi_types.UUID               `json:"remote_port_id,omitempty"`
+	SoftwareFamily *string                           `json:"software_family,omitempty"`
+	ValidFrom      time.Time                         `json:"valid_from"`
+	Version        *string                           `json:"version,omitempty"`
+}
+
+// CmdbPinnedNetworkRecordFactState defines model for CmdbPinnedNetworkRecord.FactState.
+type CmdbPinnedNetworkRecordFactState string
+
+// CmdbPinnedNetworkRecordKind defines model for CmdbPinnedNetworkRecord.Kind.
+type CmdbPinnedNetworkRecordKind string
+
+// CmdbPinnedNetworkRecordOperState defines model for CmdbPinnedNetworkRecord.OperState.
+type CmdbPinnedNetworkRecordOperState string
+
+// CmdbPinnedNetworkRecordProtocol defines model for CmdbPinnedNetworkRecord.Protocol.
+type CmdbPinnedNetworkRecordProtocol string
 
 // CmdbPlacement defines model for CmdbPlacement.
 type CmdbPlacement struct {
@@ -7067,6 +7700,18 @@ type CmdbRevisionModelsPage struct {
 	NextCursor   *string                   `json:"next_cursor"`
 }
 
+// CmdbRevisionNetworkFactsPage defines model for CmdbRevisionNetworkFactsPage.
+type CmdbRevisionNetworkFactsPage struct {
+	CmdbRevision CmdbRevisionRef                     `json:"cmdb_revision"`
+	HasMore      bool                                `json:"has_more"`
+	Items        []CmdbPinnedNetworkRecord           `json:"items"`
+	NextCursor   *string                             `json:"next_cursor"`
+	Section      CmdbRevisionNetworkFactsPageSection `json:"section"`
+}
+
+// CmdbRevisionNetworkFactsPageSection defines model for CmdbRevisionNetworkFactsPage.Section.
+type CmdbRevisionNetworkFactsPageSection string
+
 // CmdbRevisionPlacementsPage defines model for CmdbRevisionPlacementsPage.
 type CmdbRevisionPlacementsPage struct {
 	CmdbRevision CmdbRevisionRef                   `json:"cmdb_revision"`
@@ -7174,6 +7819,16 @@ type CmdbSlotTemplate struct {
 	SupportedComponentTypes []string `json:"supported_component_types"`
 	TemplatePath            string   `json:"template_path"`
 }
+
+// CmdbSoftwareObservation defines model for CmdbSoftwareObservation.
+type CmdbSoftwareObservation struct {
+	ComponentCiId  *openapi_types.UUID                   `json:"component_ci_id"`
+	SoftwareFamily CmdbSoftwareObservationSoftwareFamily `json:"software_family"`
+	Version        string                                `json:"version"`
+}
+
+// CmdbSoftwareObservationSoftwareFamily defines model for CmdbSoftwareObservation.SoftwareFamily.
+type CmdbSoftwareObservationSoftwareFamily string
 
 // CmdbSourceBackedNetworkFact defines model for CmdbSourceBackedNetworkFact.
 type CmdbSourceBackedNetworkFact struct {
@@ -9395,6 +10050,68 @@ func (t *CmdbFabricInputResponse) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsCmdbNetworkBaselineConfigDnsServers0 returns the union data inside the CmdbNetworkBaselineConfig_DnsServers_Item as a CmdbNetworkBaselineConfigDnsServers0
+func (t CmdbNetworkBaselineConfig_DnsServers_Item) AsCmdbNetworkBaselineConfigDnsServers0() (CmdbNetworkBaselineConfigDnsServers0, error) {
+	var body CmdbNetworkBaselineConfigDnsServers0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbNetworkBaselineConfigDnsServers0 overwrites any union data inside the CmdbNetworkBaselineConfig_DnsServers_Item as the provided CmdbNetworkBaselineConfigDnsServers0
+func (t *CmdbNetworkBaselineConfig_DnsServers_Item) FromCmdbNetworkBaselineConfigDnsServers0(v CmdbNetworkBaselineConfigDnsServers0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbNetworkBaselineConfigDnsServers0 performs a merge with any union data inside the CmdbNetworkBaselineConfig_DnsServers_Item, using the provided CmdbNetworkBaselineConfigDnsServers0
+func (t *CmdbNetworkBaselineConfig_DnsServers_Item) MergeCmdbNetworkBaselineConfigDnsServers0(v CmdbNetworkBaselineConfigDnsServers0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbNetworkBaselineConfigDnsServers1 returns the union data inside the CmdbNetworkBaselineConfig_DnsServers_Item as a CmdbNetworkBaselineConfigDnsServers1
+func (t CmdbNetworkBaselineConfig_DnsServers_Item) AsCmdbNetworkBaselineConfigDnsServers1() (CmdbNetworkBaselineConfigDnsServers1, error) {
+	var body CmdbNetworkBaselineConfigDnsServers1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbNetworkBaselineConfigDnsServers1 overwrites any union data inside the CmdbNetworkBaselineConfig_DnsServers_Item as the provided CmdbNetworkBaselineConfigDnsServers1
+func (t *CmdbNetworkBaselineConfig_DnsServers_Item) FromCmdbNetworkBaselineConfigDnsServers1(v CmdbNetworkBaselineConfigDnsServers1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbNetworkBaselineConfigDnsServers1 performs a merge with any union data inside the CmdbNetworkBaselineConfig_DnsServers_Item, using the provided CmdbNetworkBaselineConfigDnsServers1
+func (t *CmdbNetworkBaselineConfig_DnsServers_Item) MergeCmdbNetworkBaselineConfigDnsServers1(v CmdbNetworkBaselineConfigDnsServers1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CmdbNetworkBaselineConfig_DnsServers_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CmdbNetworkBaselineConfig_DnsServers_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsCmdbProvisionDevicesPage returns the union data inside the CmdbProvisionInputResponse as a CmdbProvisionDevicesPage
 func (t CmdbProvisionInputResponse) AsCmdbProvisionDevicesPage() (CmdbProvisionDevicesPage, error) {
 	var body CmdbProvisionDevicesPage
@@ -9830,10 +10547,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionComponentsPage() (CmdbRevisio
 // FromCmdbRevisionComponentsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionComponentsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionComponentsPage(v CmdbRevisionComponentsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"components"}`))
 	t.union = b
 	return err
 }
@@ -9841,10 +10554,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionComponentsPage(v CmdbRevis
 // MergeCmdbRevisionComponentsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionComponentsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionComponentsPage(v CmdbRevisionComponentsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"components"}`))
 	if err != nil {
 		return err
 	}
@@ -9864,10 +10573,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionRealizationsPage() (CmdbRevis
 // FromCmdbRevisionRealizationsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionRealizationsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionRealizationsPage(v CmdbRevisionRealizationsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"realizations"}`))
 	t.union = b
 	return err
 }
@@ -9875,10 +10580,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionRealizationsPage(v CmdbRev
 // MergeCmdbRevisionRealizationsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionRealizationsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionRealizationsPage(v CmdbRevisionRealizationsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"realizations"}`))
 	if err != nil {
 		return err
 	}
@@ -9898,10 +10599,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionInterfacesPage() (CmdbRevisio
 // FromCmdbRevisionInterfacesPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionInterfacesPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionInterfacesPage(v CmdbRevisionInterfacesPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"interfaces"}`))
 	t.union = b
 	return err
 }
@@ -9909,10 +10606,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionInterfacesPage(v CmdbRevis
 // MergeCmdbRevisionInterfacesPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionInterfacesPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionInterfacesPage(v CmdbRevisionInterfacesPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"interfaces"}`))
 	if err != nil {
 		return err
 	}
@@ -9932,10 +10625,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionPortsPage() (CmdbRevisionPort
 // FromCmdbRevisionPortsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionPortsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPortsPage(v CmdbRevisionPortsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"ports"}`))
 	t.union = b
 	return err
 }
@@ -9943,10 +10632,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPortsPage(v CmdbRevisionPo
 // MergeCmdbRevisionPortsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionPortsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionPortsPage(v CmdbRevisionPortsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"ports"}`))
 	if err != nil {
 		return err
 	}
@@ -9966,10 +10651,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionPlacementsPage() (CmdbRevisio
 // FromCmdbRevisionPlacementsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionPlacementsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPlacementsPage(v CmdbRevisionPlacementsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"placements"}`))
 	t.union = b
 	return err
 }
@@ -9977,10 +10658,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPlacementsPage(v CmdbRevis
 // MergeCmdbRevisionPlacementsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionPlacementsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionPlacementsPage(v CmdbRevisionPlacementsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"placements"}`))
 	if err != nil {
 		return err
 	}
@@ -10000,10 +10677,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionCablesPage() (CmdbRevisionCab
 // FromCmdbRevisionCablesPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionCablesPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionCablesPage(v CmdbRevisionCablesPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"cables"}`))
 	t.union = b
 	return err
 }
@@ -10011,10 +10684,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionCablesPage(v CmdbRevisionC
 // MergeCmdbRevisionCablesPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionCablesPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionCablesPage(v CmdbRevisionCablesPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"cables"}`))
 	if err != nil {
 		return err
 	}
@@ -10034,10 +10703,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionConnectionsPage() (CmdbRevisi
 // FromCmdbRevisionConnectionsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionConnectionsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionConnectionsPage(v CmdbRevisionConnectionsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"connections"}`))
 	t.union = b
 	return err
 }
@@ -10045,10 +10710,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionConnectionsPage(v CmdbRevi
 // MergeCmdbRevisionConnectionsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionConnectionsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionConnectionsPage(v CmdbRevisionConnectionsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"connections"}`))
 	if err != nil {
 		return err
 	}
@@ -10068,10 +10729,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionRelationshipsPage() (CmdbRevi
 // FromCmdbRevisionRelationshipsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionRelationshipsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionRelationshipsPage(v CmdbRevisionRelationshipsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"relationships"}`))
 	t.union = b
 	return err
 }
@@ -10079,10 +10736,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionRelationshipsPage(v CmdbRe
 // MergeCmdbRevisionRelationshipsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionRelationshipsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionRelationshipsPage(v CmdbRevisionRelationshipsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"relationships"}`))
 	if err != nil {
 		return err
 	}
@@ -10102,10 +10755,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionExpectedComponentsPage() (Cmd
 // FromCmdbRevisionExpectedComponentsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionExpectedComponentsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionExpectedComponentsPage(v CmdbRevisionExpectedComponentsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"expected_components"}`))
 	t.union = b
 	return err
 }
@@ -10113,10 +10762,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionExpectedComponentsPage(v C
 // MergeCmdbRevisionExpectedComponentsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionExpectedComponentsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionExpectedComponentsPage(v CmdbRevisionExpectedComponentsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"expected_components"}`))
 	if err != nil {
 		return err
 	}
@@ -10136,10 +10781,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionSlotsPage() (CmdbRevisionSlot
 // FromCmdbRevisionSlotsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionSlotsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionSlotsPage(v CmdbRevisionSlotsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"slots"}`))
 	t.union = b
 	return err
 }
@@ -10150,7 +10791,29 @@ func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionSlotsPage(v CmdbRevisionS
 	if err != nil {
 		return err
 	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"slots"}`))
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionNetworkFactsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionNetworkFactsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionNetworkFactsPage() (CmdbRevisionNetworkFactsPage, error) {
+	var body CmdbRevisionNetworkFactsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionNetworkFactsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionNetworkFactsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionNetworkFactsPage(v CmdbRevisionNetworkFactsPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionNetworkFactsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionNetworkFactsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionNetworkFactsPage(v CmdbRevisionNetworkFactsPage) error {
+	b, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
@@ -10184,6 +10847,20 @@ func (t CmdbRevisionEngineeringPage) ValueByDiscriminator() (interface{}, error)
 		return t.AsCmdbRevisionExpectedComponentsPage()
 	case "interfaces":
 		return t.AsCmdbRevisionInterfacesPage()
+	case "network_adjacencies":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_baselines":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_interface_states":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_port_configurations":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_roce":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_routing":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_software":
+		return t.AsCmdbRevisionNetworkFactsPage()
 	case "placements":
 		return t.AsCmdbRevisionPlacementsPage()
 	case "ports":

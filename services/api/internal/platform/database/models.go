@@ -619,6 +619,40 @@ type CmdbNetworkAdjacencyPeriod struct {
 	Provenance   []byte
 }
 
+type CmdbNetworkBaselinePeriod struct {
+	PeriodID     uuid.UUID
+	TenantID     uuid.UUID
+	AssetID      uuid.UUID
+	Hostname     pgtype.Text
+	DnsServers   []netip.Addr
+	NtpServers   []string
+	Timezone     pgtype.Text
+	FactState    string
+	ValidFrom    pgtype.Timestamptz
+	ValidTo      pgtype.Timestamptz
+	RecordedFrom pgtype.Timestamptz
+	RecordedTo   pgtype.Timestamptz
+	Provenance   []byte
+}
+
+type CmdbNetworkBfdProfileConfiguration struct {
+	RoutingPeriodID  uuid.UUID
+	Name             string
+	DetectMultiplier int32
+	MinTxIntervalMs  int32
+	MinRxIntervalMs  int32
+}
+
+type CmdbNetworkBgpPeerConfiguration struct {
+	RoutingPeriodID uuid.UUID
+	Peer            string
+	RemoteAsn       int64
+	Bfd             pgtype.Bool
+	BfdProfile      pgtype.Text
+	RoutePolicyIn   pgtype.Text
+	RoutePolicyOut  pgtype.Text
+}
+
 type CmdbNetworkInterfacePeriod struct {
 	PeriodID       uuid.UUID
 	TenantID       uuid.UUID
@@ -654,6 +688,26 @@ type CmdbNetworkInterfaceStatePeriod struct {
 	Provenance   []byte
 }
 
+type CmdbNetworkPortConfigurationPeriod struct {
+	PeriodID     uuid.UUID
+	TenantID     uuid.UUID
+	AssetID      uuid.UUID
+	PortID       uuid.UUID
+	AdminState   pgtype.Text
+	Speed        pgtype.Text
+	Fec          pgtype.Text
+	Mtu          pgtype.Int4
+	Breakout     pgtype.Text
+	Description  pgtype.Text
+	BondName     pgtype.Text
+	FactState    string
+	ValidFrom    pgtype.Timestamptz
+	ValidTo      pgtype.Timestamptz
+	RecordedFrom pgtype.Timestamptz
+	RecordedTo   pgtype.Timestamptz
+	Provenance   []byte
+}
+
 type CmdbNetworkPortPeriod struct {
 	PeriodID           uuid.UUID
 	TenantID           uuid.UUID
@@ -673,6 +727,60 @@ type CmdbNetworkPortPeriod struct {
 	RecordedFrom       pgtype.Timestamptz
 	RecordedTo         pgtype.Timestamptz
 	Provenance         []byte
+}
+
+type CmdbNetworkRoceBufferPool struct {
+	RocePeriodID     uuid.UUID
+	Name             string
+	AllocationUnit   string
+	AllocationValue  pgtype.Numeric
+	SwitchPriorities []int32
+	TrafficClasses   []int32
+}
+
+type CmdbNetworkRoceConfigurationPeriod struct {
+	PeriodID      uuid.UUID
+	TenantID      uuid.UUID
+	AssetID       uuid.UUID
+	Mode          string
+	PfcPriorities []int32
+	EcnEnabled    pgtype.Bool
+	EcnMinBytes   pgtype.Int8
+	EcnMaxBytes   pgtype.Int8
+	RoceQueue     pgtype.Int4
+	CnpQueue      pgtype.Int4
+	BufferPool    pgtype.Text
+	BufferBytes   pgtype.Int8
+	FactState     string
+	ValidFrom     pgtype.Timestamptz
+	ValidTo       pgtype.Timestamptz
+	RecordedFrom  pgtype.Timestamptz
+	RecordedTo    pgtype.Timestamptz
+	Provenance    []byte
+	PfcRxEnabled  pgtype.Bool
+	PfcTxEnabled  pgtype.Bool
+}
+
+type CmdbNetworkRoceTrafficMapping struct {
+	RocePeriodID uuid.UUID
+	Priority     int32
+	TrafficClass int32
+}
+
+type CmdbNetworkRoutingConfigurationPeriod struct {
+	PeriodID     uuid.UUID
+	TenantID     uuid.UUID
+	AssetID      uuid.UUID
+	Vrf          string
+	LocalAsn     int64
+	RouterID     netip.Addr
+	EcmpPaths    pgtype.Int4
+	FactState    string
+	ValidFrom    pgtype.Timestamptz
+	ValidTo      pgtype.Timestamptz
+	RecordedFrom pgtype.Timestamptz
+	RecordedTo   pgtype.Timestamptz
+	Provenance   []byte
 }
 
 type CmdbNetworkSoftwarePeriod struct {
@@ -904,6 +1012,22 @@ type CmdbRevisionMember struct {
 	DisplayName           pgtype.Text
 }
 
+type CmdbRevisionNetworkMember struct {
+	TenantID          uuid.UUID
+	RevisionID        uuid.UUID
+	Section           string
+	ObjectID          uuid.UUID
+	VersionRef        uuid.UUID
+	ContentHash       string
+	SoftwareRef       pgtype.UUID
+	InterfaceStateRef pgtype.UUID
+	AdjacencyRef      pgtype.UUID
+	BaselineRef       pgtype.UUID
+	PortConfigRef     pgtype.UUID
+	RoutingRef        pgtype.UUID
+	RoceRef           pgtype.UUID
+}
+
 type CmdbSlotTemplate struct {
 	ModelRevisionID         uuid.UUID
 	TemplatePath            string
@@ -926,6 +1050,104 @@ type CmdbTerminationPoint struct {
 	IbPortGuid       pgtype.Text
 }
 
+type FabricConfigProfilePublication struct {
+	ProfileID   uuid.UUID
+	Revision    int64
+	PublishedBy uuid.UUID
+	PublishedAt pgtype.Timestamptz
+}
+
+type FabricConfigProfileRevision struct {
+	ProfileID        uuid.UUID
+	Revision         int64
+	TenantID         uuid.UUID
+	ProjectID        uuid.UUID
+	Name             string
+	Domain           string
+	Adapter          string
+	NosVersionPrefix string
+	ModelRevisionIds []uuid.UUID
+	Roles            []string
+	PortDefaults     []byte
+	Target           []byte
+	ChangeNote       string
+	CreatedBy        uuid.UUID
+	CreatedAt        pgtype.Timestamptz
+}
+
+type FabricConfigurationChangeset struct {
+	ChangesetID         uuid.UUID
+	TenantID            uuid.UUID
+	ProjectID           uuid.UUID
+	DeploymentID        pgtype.UUID
+	WorkspaceID         uuid.UUID
+	WorkspaceRevision   int64
+	PlanRevision        int64
+	ProfileID           uuid.UUID
+	ProfileRevision     int64
+	CreatedBy           uuid.UUID
+	ApprovedBy          pgtype.UUID
+	LaunchedBy          pgtype.UUID
+	CreatedAt           pgtype.Timestamptz
+	State               string
+	BindingRevision     int64
+	FlowID              string
+	FlowRevision        int32
+	SshPrivateKeySecret string
+	DryRunActorID       pgtype.UUID
+	DryRunNextPollAt    pgtype.Timestamptz
+	Risk                string
+	NextPollAt          pgtype.Timestamptz
+}
+
+type FabricConfigurationDryRun struct {
+	ChangesetID uuid.UUID
+	BatchIndex  int32
+	ExecutionID pgtype.UUID
+	State       string
+	Message     pgtype.Text
+}
+
+type FabricConfigurationTarget struct {
+	ChangesetID           uuid.UUID
+	AssetID               uuid.UUID
+	DisplayName           string
+	Status                string
+	Message               pgtype.Text
+	Host                  string
+	Port                  int32
+	Username              string
+	ExpectedSerial        pgtype.Text
+	ExpectedManagementMac pgtype.Text
+	Eligible              bool
+	PortNames             []byte
+	Configuration         []byte
+	Commands              []byte
+	Diff                  []byte
+	ExecutionID           pgtype.UUID
+	RawResult             []byte
+}
+
+type FabricDelivery struct {
+	DeliveryID             uuid.UUID
+	TenantID               uuid.UUID
+	ProjectID              uuid.UUID
+	DeploymentID           pgtype.UUID
+	WorkspaceID            uuid.UUID
+	WorkspaceRevision      int64
+	PlanRevision           int64
+	PlanningReleaseID      uuid.UUID
+	PlanningCmdbRevisionID uuid.UUID
+	CmdbRevision           []byte
+	ChangesetIds           []uuid.UUID
+	AssetIds               []uuid.UUID
+	RequestKey             string
+	RequestHash            string
+	Reason                 string
+	CreatedBy              uuid.UUID
+	CreatedAt              pgtype.Timestamptz
+}
+
 type FabricDeviceProgressRecord struct {
 	RecordID          uuid.UUID
 	SourceVersion     pgtype.Int8
@@ -942,6 +1164,7 @@ type FabricDeviceProgressRecord struct {
 	EvidenceRef       string
 	OccurredAt        pgtype.Timestamptz
 	ZtpBatchID        pgtype.UUID
+	DeliveryID        pgtype.UUID
 }
 
 type FabricImplementationTask struct {

@@ -36,6 +36,9 @@ func (s *Service) revisionEngineering(w http.ResponseWriter, r *http.Request) er
 		return e
 	}
 	section := r.URL.Query().Get("section")
+	if strings.HasPrefix(section, "network_") {
+		return s.revisionNetworkEngineering(w, r, id, manifest, section)
+	}
 	q, ok := revisionEngineeringQueries[section]
 	if !ok {
 		return iam.Invalid

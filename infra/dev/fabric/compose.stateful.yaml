@@ -9,6 +9,7 @@ services:
     hostname: switch-01
     environment:
       MOCK_INDEX: '1'
+      MOCK_SERIAL_PREFIX: ${MOCK_SERIAL_PREFIX:-KEEL-STATEFUL}
     volumes:
     - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
     - switch-01:/var/lib/keel-mock
@@ -23,6 +24,7 @@ services:
     hostname: switch-02
     environment:
       MOCK_INDEX: '2'
+      MOCK_SERIAL_PREFIX: ${MOCK_SERIAL_PREFIX:-KEEL-STATEFUL}
     volumes:
     - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
     - switch-02:/var/lib/keel-mock
@@ -37,6 +39,7 @@ services:
     hostname: switch-03
     environment:
       MOCK_INDEX: '3'
+      MOCK_SERIAL_PREFIX: ${MOCK_SERIAL_PREFIX:-KEEL-STATEFUL}
     volumes:
     - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
     - switch-03:/var/lib/keel-mock
@@ -51,6 +54,7 @@ services:
     hostname: switch-04
     environment:
       MOCK_INDEX: '4'
+      MOCK_SERIAL_PREFIX: ${MOCK_SERIAL_PREFIX:-KEEL-STATEFUL}
     volumes:
     - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
     - switch-04:/var/lib/keel-mock
@@ -65,6 +69,7 @@ services:
     hostname: switch-05
     environment:
       MOCK_INDEX: '5'
+      MOCK_SERIAL_PREFIX: ${MOCK_SERIAL_PREFIX:-KEEL-STATEFUL}
     volumes:
     - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
     - switch-05:/var/lib/keel-mock
@@ -79,6 +84,7 @@ services:
     hostname: switch-06
     environment:
       MOCK_INDEX: '6'
+      MOCK_SERIAL_PREFIX: ${MOCK_SERIAL_PREFIX:-KEEL-STATEFUL}
     volumes:
     - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
     - switch-06:/var/lib/keel-mock
@@ -93,6 +99,7 @@ services:
     hostname: switch-07
     environment:
       MOCK_INDEX: '7'
+      MOCK_SERIAL_PREFIX: ${MOCK_SERIAL_PREFIX:-KEEL-STATEFUL}
     volumes:
     - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
     - switch-07:/var/lib/keel-mock
@@ -107,6 +114,7 @@ services:
     hostname: switch-08
     environment:
       MOCK_INDEX: '8'
+      MOCK_SERIAL_PREFIX: ${MOCK_SERIAL_PREFIX:-KEEL-STATEFUL}
     volumes:
     - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
     - switch-08:/var/lib/keel-mock

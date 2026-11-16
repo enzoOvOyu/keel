@@ -1,0 +1,274 @@
+package fabric
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/google/uuid"
+	f "keel/services/api/internal/fabricclient"
+	"reflect"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// Arguments stay separate through native SSH's device-side subprocess. Values
+// never become shell fragments, inferred peers, or a second command runner.
+func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]string) ([][]string, error) {
+	out := [][]string{}
+	set := func(path []string, value any) {
+		out = append(out, append(append([]string{"nv", "set"}, path...), fmt.Sprint(value)))
+	}
+	if b := c.Baseline; b != nil {
+		if b.Hostname != nil {
+			set([]string{"system", "hostname"}, *b.Hostname)
+		}
+		if b.Timezone != nil {
+			set([]string{"system", "timezone"}, *b.Timezone)
+		}
+		if b.DnsServers != nil {
+			for _, v := range *b.DnsServers {
+				set([]string{"system", "dns", "server"}, v)
+			}
+		}
+		if b.NtpServers != nil {
+			for _, v := range *b.NtpServers {
+				set([]string{"service", "ntp", "server"}, v)
+			}
+		}
+	}
+	if c.Ports != nil {
+		for _, p := range *c.Ports {
+			name, ok := names[p.PortId]
+			if !ok {
+				return nil, taskError("CONFIG_PORT_IDENTITY_MISSING", "Selected port has no canonical identity on this device: "+p.PortId.String())
+			}
+			link := []string{"interface", name, "link"}
+			if p.AdminState != nil {
+				set(append(link, "state"), *p.AdminState)
+			}
+			if p.Speed != nil {
+				set(append(link, "speed"), *p.Speed)
+			}
+			if p.Fec != nil {
+				set(append(link, "fec"), *p.Fec)
+			}
+			if p.Mtu != nil {
+				set(append(link, "mtu"), *p.Mtu)
+			}
+			if p.Breakout != nil {
+				if *p.Breakout == "disabled" {
+					out = append(out, []string{"nv", "unset", "interface", name, "link", "breakout"})
+				} else {
+					set(append(link, "breakout"), *p.Breakout)
+				}
+			}
+			if p.Description != nil {
+				set([]string{"interface", name, "description"}, *p.Description)
+			}
+			if p.BondName != nil {
+				set([]string{"interface", *p.BondName, "bond", "member"}, name)
+			}
+		}
+	}
+	if r := c.Routing; r != nil {
+		if r.Vrf == "" || r.LocalAsn == 0 || r.RouterId == "" {
+			return nil, taskError("ROUTING_PARAMETERS_MISSING", "Provide explicit VRF, ASN and router ID; physical cables do not determine routing")
+		}
+		path := []string{"vrf", r.Vrf, "router", "bgp"}
+		set(append(path, "autonomous-system"), r.LocalAsn)
+		set(append(path, "router-id"), r.RouterId)
+		set(append(path, "enable"), "on")
+		if r.EcmpPaths != nil {
+			set(append(path, "address-family", "ipv4-unicast", "multipaths", "ebgp"), *r.EcmpPaths)
+		}
+		if r.BfdProfiles != nil {
+			for _, bfd := range *r.BfdProfiles {
+				base := []string{"router", "bfd", "profile", bfd.Name}
+				set(append(base, "detect-multiplier"), bfd.DetectMultiplier)
+				set(append(base, "min-tx-interval"), bfd.MinTxIntervalMs)
+				set(append(base, "min-rx-interval"), bfd.MinRxIntervalMs)
+			}
+		}
+		for _, p := range r.Peers {
+			peer := append(append([]string{}, path...), "neighbor", p.Peer)
+			set(append(peer, "remote-as"), p.RemoteAsn)
+			if p.Bfd != nil {
+				if *p.Bfd {
+					if p.BfdProfile == nil || *p.BfdProfile == "" {
+						return nil, taskError("BFD_PROFILE_REQUIRED", "Cumulus5.16 BFD requires an explicit profile, not the removed bfd enable command")
+					}
+					set(append(peer, "bfd", "profile"), *p.BfdProfile)
+				} else {
+					out = append(out, append([]string{"nv", "unset"}, append(peer, "bfd")...))
+				}
+			}
+			if p.RoutePolicyIn != nil {
+				set(append(peer, "address-family", "ipv4-unicast", "policy", "inbound", "route-map"), *p.RoutePolicyIn)
+			}
+			if p.RoutePolicyOut != nil {
+				set(append(peer, "address-family", "ipv4-unicast", "policy", "outbound", "route-map"), *p.RoutePolicyOut)
+			}
+		}
+	}
+	if q := c.Roce; q != nil {
+		// NVUE owns ASIC-specific buffer derivation. Advanced fields are explicit
+		// readback expectations; never substitute invented queue/buffer values.
+		set([]string{"qos", "roce", "mode"}, q.Mode)
+	}
+	return out, nil
+}
+func configurationDiff(current any, target f.FabricNetworkConfiguration) []f.FabricConfigDiff {
+	var cur, want map[string]any
+	_ = json.Unmarshal(jsonBytes(current), &cur)
+	_ = json.Unmarshal(jsonBytes(target), &want)
+	out := []f.FabricConfigDiff{}
+	var visit func(string, any, any)
+	visit = func(path string, a, b any) {
+		if b == nil {
+			return
+		}
+		if m, ok := b.(map[string]any); ok {
+			left, _ := a.(map[string]any)
+			keys := []string{}
+			for k := range m {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			for _, k := range keys {
+				visit(strings.TrimPrefix(path+"."+k, "."), left[k], m[k])
+			}
+			return
+		}
+
+		if list, ok := b.([]any); ok && (path == "routing.peers" || path == "roce.traffic_mapping" || path == "routing.bfd_profiles" || path == "roce.buffer_pools") {
+			key := "peer"
+			if path == "routing.bfd_profiles" || path == "roce.buffer_pools" {
+				key = "name"
+			}
+			if path == "roce.traffic_mapping" {
+				key = "priority"
+			}
+			old := map[string]map[string]any{}
+			left, _ := a.([]any)
+			for _, v := range left {
+				if m, ok := v.(map[string]any); ok {
+					old[fmt.Sprint(m[key])] = m
+				}
+			}
+			for _, v := range list {
+				if m, ok := v.(map[string]any); ok {
+					id := fmt.Sprint(m[key])
+					visit(path+"."+id, old[id], m)
+				}
+			}
+			return
+		}
+		if list, ok := b.([]any); ok && (path == "baseline.dns_servers" || path == "baseline.ntp_servers") {
+			left, _ := a.([]any)
+			for _, v := range list {
+				var found any
+				for _, candidate := range left {
+					if reflect.DeepEqual(candidate, v) {
+						found = candidate
+						break
+					}
+				}
+				visit(path+"."+fmt.Sprint(v), found, v)
+			}
+			return
+		}
+		if list, ok := b.([]any); ok && path == "ports" {
+			old := map[string]any{}
+			values, _ := a.([]any)
+			for _, v := range values {
+				if m, ok := v.(map[string]any); ok {
+					old[fmt.Sprint(m["port_id"])] = v
+				}
+			}
+			for _, v := range list {
+				if m, ok := v.(map[string]any); ok {
+					id := fmt.Sprint(m["port_id"])
+					for k, value := range m {
+						if k != "port_id" && k != "port_role" {
+							prior, _ := old[id].(map[string]any)
+							visit("ports."+id+"."+k, prior[k], value)
+						}
+					}
+				}
+			}
+			return
+		}
+		state := "change"
+		if a == nil {
+			state = "not_collected"
+		} else if reflect.DeepEqual(a, b) {
+			state = "unchanged"
+		}
+		out = append(out, f.FabricConfigDiff{Path: path, Current: a, Target: b, Status: f.FabricConfigDiffStatus(state)})
+	}
+	visit("", cur, want)
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out
+}
+func configurationMatches(current any, target f.FabricNetworkConfiguration) bool {
+	diffs := configurationDiff(current, target)
+	if len(diffs) == 0 {
+		return false
+	}
+	for _, d := range diffs {
+		if d.Status != "unchanged" {
+			return false
+		}
+	}
+	return true
+}
+func configurationPorts(c f.FabricNetworkConfiguration) []uuid.UUID {
+	out := []uuid.UUID{}
+	if c.Ports != nil {
+		for _, v := range *c.Ports {
+			out = append(out, v.PortId)
+		}
+	}
+	return out
+}
+func configurationVRF(c f.FabricNetworkConfiguration) string {
+	if c.Routing != nil {
+		return c.Routing.Vrf
+	}
+	return "default"
+}
+func expandedConfiguration(profile f.FabricConfigProfile, target f.FabricConfigTargetInput) (out f.FabricNetworkConfiguration, e error) {
+	raw := map[string]any{}
+	_ = json.Unmarshal(jsonBytes(profile.Target), &raw)
+	if target.Configuration != nil {
+		var m map[string]any
+		_ = json.Unmarshal(jsonBytes(target.Configuration), &m)
+		for k, v := range m {
+			raw[k] = v
+		}
+	}
+	if profile.PortDefaults != nil {
+		ports := []any{}
+		if target.PortIds != nil {
+			for _, id := range *target.PortIds {
+				var v map[string]any
+				_ = json.Unmarshal(jsonBytes(profile.PortDefaults), &v)
+				v["port_id"] = id
+				ports = append(ports, v)
+			}
+		}
+		if len(ports) == 0 {
+			return out, taskError("CONFIG_PORT_SELECTION_REQUIRED", "Select the actual stable ports to apply this reusable policy")
+		}
+		raw["ports"] = ports
+	}
+	e = json.Unmarshal(jsonBytes(raw), &out)
+	return
+}
+func joinIntValues(v []int) string {
+	parts := []string{}
+	for _, n := range v {
+		parts = append(parts, strconv.Itoa(n))
+	}
+	return strings.Join(parts, ",")
+}

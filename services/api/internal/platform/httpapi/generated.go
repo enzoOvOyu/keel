@@ -1939,6 +1939,156 @@ func (e CmdbModelType) Valid() bool {
 	}
 }
 
+// Defines values for CmdbNetworkPortConfigAdminState.
+const (
+	CmdbNetworkPortConfigAdminStateDown CmdbNetworkPortConfigAdminState = "down"
+	CmdbNetworkPortConfigAdminStateUp   CmdbNetworkPortConfigAdminState = "up"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkPortConfigAdminState enum.
+func (e CmdbNetworkPortConfigAdminState) Valid() bool {
+	switch e {
+	case CmdbNetworkPortConfigAdminStateDown:
+		return true
+	case CmdbNetworkPortConfigAdminStateUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbNetworkPortConfigBreakout.
+const (
+	CmdbNetworkPortConfigBreakoutDisabled CmdbNetworkPortConfigBreakout = "disabled"
+	CmdbNetworkPortConfigBreakoutN2x      CmdbNetworkPortConfigBreakout = "2x"
+	CmdbNetworkPortConfigBreakoutN4x      CmdbNetworkPortConfigBreakout = "4x"
+	CmdbNetworkPortConfigBreakoutN8x      CmdbNetworkPortConfigBreakout = "8x"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkPortConfigBreakout enum.
+func (e CmdbNetworkPortConfigBreakout) Valid() bool {
+	switch e {
+	case CmdbNetworkPortConfigBreakoutDisabled:
+		return true
+	case CmdbNetworkPortConfigBreakoutN2x:
+		return true
+	case CmdbNetworkPortConfigBreakoutN4x:
+		return true
+	case CmdbNetworkPortConfigBreakoutN8x:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbNetworkPortConfigFec.
+const (
+	CmdbNetworkPortConfigFecAuto  CmdbNetworkPortConfigFec = "auto"
+	CmdbNetworkPortConfigFecBaser CmdbNetworkPortConfigFec = "baser"
+	CmdbNetworkPortConfigFecOff   CmdbNetworkPortConfigFec = "off"
+	CmdbNetworkPortConfigFecRs    CmdbNetworkPortConfigFec = "rs"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkPortConfigFec enum.
+func (e CmdbNetworkPortConfigFec) Valid() bool {
+	switch e {
+	case CmdbNetworkPortConfigFecAuto:
+		return true
+	case CmdbNetworkPortConfigFecBaser:
+		return true
+	case CmdbNetworkPortConfigFecOff:
+		return true
+	case CmdbNetworkPortConfigFecRs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbNetworkPortConfigSpeed.
+const (
+	CmdbNetworkPortConfigSpeedAuto  CmdbNetworkPortConfigSpeed = "auto"
+	CmdbNetworkPortConfigSpeedN100G CmdbNetworkPortConfigSpeed = "100G"
+	CmdbNetworkPortConfigSpeedN10G  CmdbNetworkPortConfigSpeed = "10G"
+	CmdbNetworkPortConfigSpeedN200G CmdbNetworkPortConfigSpeed = "200G"
+	CmdbNetworkPortConfigSpeedN25G  CmdbNetworkPortConfigSpeed = "25G"
+	CmdbNetworkPortConfigSpeedN400G CmdbNetworkPortConfigSpeed = "400G"
+	CmdbNetworkPortConfigSpeedN40G  CmdbNetworkPortConfigSpeed = "40G"
+	CmdbNetworkPortConfigSpeedN50G  CmdbNetworkPortConfigSpeed = "50G"
+	CmdbNetworkPortConfigSpeedN800G CmdbNetworkPortConfigSpeed = "800G"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkPortConfigSpeed enum.
+func (e CmdbNetworkPortConfigSpeed) Valid() bool {
+	switch e {
+	case CmdbNetworkPortConfigSpeedAuto:
+		return true
+	case CmdbNetworkPortConfigSpeedN100G:
+		return true
+	case CmdbNetworkPortConfigSpeedN10G:
+		return true
+	case CmdbNetworkPortConfigSpeedN200G:
+		return true
+	case CmdbNetworkPortConfigSpeedN25G:
+		return true
+	case CmdbNetworkPortConfigSpeedN400G:
+		return true
+	case CmdbNetworkPortConfigSpeedN40G:
+		return true
+	case CmdbNetworkPortConfigSpeedN50G:
+		return true
+	case CmdbNetworkPortConfigSpeedN800G:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbNetworkRoCEBufferPoolAllocationUnit.
+const (
+	CmdbNetworkRoCEBufferPoolAllocationUnitBytes     CmdbNetworkRoCEBufferPoolAllocationUnit = "bytes"
+	CmdbNetworkRoCEBufferPoolAllocationUnitPercent   CmdbNetworkRoCEBufferPoolAllocationUnit = "percent"
+	CmdbNetworkRoCEBufferPoolAllocationUnitUnknown   CmdbNetworkRoCEBufferPoolAllocationUnit = "unknown"
+	CmdbNetworkRoCEBufferPoolAllocationUnitUnlimited CmdbNetworkRoCEBufferPoolAllocationUnit = "unlimited"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkRoCEBufferPoolAllocationUnit enum.
+func (e CmdbNetworkRoCEBufferPoolAllocationUnit) Valid() bool {
+	switch e {
+	case CmdbNetworkRoCEBufferPoolAllocationUnitBytes:
+		return true
+	case CmdbNetworkRoCEBufferPoolAllocationUnitPercent:
+		return true
+	case CmdbNetworkRoCEBufferPoolAllocationUnitUnknown:
+		return true
+	case CmdbNetworkRoCEBufferPoolAllocationUnitUnlimited:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbNetworkRoCEConfigMode.
+const (
+	CmdbNetworkRoCEConfigModeLossless            CmdbNetworkRoCEConfigMode = "lossless"
+	CmdbNetworkRoCEConfigModeLosslessSingleIpool CmdbNetworkRoCEConfigMode = "lossless-single-ipool"
+	CmdbNetworkRoCEConfigModeLossy               CmdbNetworkRoCEConfigMode = "lossy"
+)
+
+// Valid indicates whether the value is a known member of the CmdbNetworkRoCEConfigMode enum.
+func (e CmdbNetworkRoCEConfigMode) Valid() bool {
+	switch e {
+	case CmdbNetworkRoCEConfigModeLossless:
+		return true
+	case CmdbNetworkRoCEConfigModeLosslessSingleIpool:
+		return true
+	case CmdbNetworkRoCEConfigModeLossy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbObservationBulkCreateSchemaVersion.
 const (
 	CmdbObservationV1 CmdbObservationBulkCreateSchemaVersion = "cmdb.observation.v1"
@@ -1956,16 +2106,17 @@ func (e CmdbObservationBulkCreateSchemaVersion) Valid() bool {
 
 // Defines values for CmdbObservationField.
 const (
-	CmdbObservationFieldGpuMigHierarchy       CmdbObservationField = "gpu.mig_hierarchy"
-	CmdbObservationFieldHardwareInventory     CmdbObservationField = "hardware.inventory"
-	CmdbObservationFieldHealthSummary         CmdbObservationField = "health.summary"
-	CmdbObservationFieldIdentityExternalRef   CmdbObservationField = "identity.external_ref"
-	CmdbObservationFieldNetworkAdjacency      CmdbObservationField = "network.adjacency"
-	CmdbObservationFieldNetworkInterfaceState CmdbObservationField = "network.interface_state"
-	CmdbObservationFieldNetworkSwitchSoftware CmdbObservationField = "network.switch_software"
-	CmdbObservationFieldRuntimeAllocation     CmdbObservationField = "runtime.allocation"
-	CmdbObservationFieldSoftwareInstalled     CmdbObservationField = "software.installed"
-	CmdbObservationFieldTopologyRelationship  CmdbObservationField = "topology.relationship"
+	CmdbObservationFieldGpuMigHierarchy            CmdbObservationField = "gpu.mig_hierarchy"
+	CmdbObservationFieldHardwareInventory          CmdbObservationField = "hardware.inventory"
+	CmdbObservationFieldHealthSummary              CmdbObservationField = "health.summary"
+	CmdbObservationFieldIdentityExternalRef        CmdbObservationField = "identity.external_ref"
+	CmdbObservationFieldNetworkAdjacency           CmdbObservationField = "network.adjacency"
+	CmdbObservationFieldNetworkDeviceConfiguration CmdbObservationField = "network.device_configuration"
+	CmdbObservationFieldNetworkInterfaceState      CmdbObservationField = "network.interface_state"
+	CmdbObservationFieldNetworkSwitchSoftware      CmdbObservationField = "network.switch_software"
+	CmdbObservationFieldRuntimeAllocation          CmdbObservationField = "runtime.allocation"
+	CmdbObservationFieldSoftwareInstalled          CmdbObservationField = "software.installed"
+	CmdbObservationFieldTopologyRelationship       CmdbObservationField = "topology.relationship"
 )
 
 // Valid indicates whether the value is a known member of the CmdbObservationField enum.
@@ -1980,6 +2131,8 @@ func (e CmdbObservationField) Valid() bool {
 	case CmdbObservationFieldIdentityExternalRef:
 		return true
 	case CmdbObservationFieldNetworkAdjacency:
+		return true
+	case CmdbObservationFieldNetworkDeviceConfiguration:
 		return true
 	case CmdbObservationFieldNetworkInterfaceState:
 		return true
@@ -2188,6 +2341,93 @@ func (e CmdbPinnedModelRevisionCatalogScope) Valid() bool {
 	case CmdbPinnedModelRevisionCatalogScopeGlobal:
 		return true
 	case CmdbPinnedModelRevisionCatalogScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPinnedNetworkRecordFactState.
+const (
+	CmdbPinnedNetworkRecordFactStateObserved CmdbPinnedNetworkRecordFactState = "observed"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPinnedNetworkRecordFactState enum.
+func (e CmdbPinnedNetworkRecordFactState) Valid() bool {
+	switch e {
+	case CmdbPinnedNetworkRecordFactStateObserved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPinnedNetworkRecordKind.
+const (
+	CmdbPinnedNetworkRecordKindNetworkAdjacencies        CmdbPinnedNetworkRecordKind = "network_adjacencies"
+	CmdbPinnedNetworkRecordKindNetworkBaselines          CmdbPinnedNetworkRecordKind = "network_baselines"
+	CmdbPinnedNetworkRecordKindNetworkInterfaceStates    CmdbPinnedNetworkRecordKind = "network_interface_states"
+	CmdbPinnedNetworkRecordKindNetworkPortConfigurations CmdbPinnedNetworkRecordKind = "network_port_configurations"
+	CmdbPinnedNetworkRecordKindNetworkRoce               CmdbPinnedNetworkRecordKind = "network_roce"
+	CmdbPinnedNetworkRecordKindNetworkRouting            CmdbPinnedNetworkRecordKind = "network_routing"
+	CmdbPinnedNetworkRecordKindNetworkSoftware           CmdbPinnedNetworkRecordKind = "network_software"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPinnedNetworkRecordKind enum.
+func (e CmdbPinnedNetworkRecordKind) Valid() bool {
+	switch e {
+	case CmdbPinnedNetworkRecordKindNetworkAdjacencies:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkBaselines:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkInterfaceStates:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkPortConfigurations:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkRoce:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkRouting:
+		return true
+	case CmdbPinnedNetworkRecordKindNetworkSoftware:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPinnedNetworkRecordOperState.
+const (
+	CmdbPinnedNetworkRecordOperStateDown    CmdbPinnedNetworkRecordOperState = "down"
+	CmdbPinnedNetworkRecordOperStateUnknown CmdbPinnedNetworkRecordOperState = "unknown"
+	CmdbPinnedNetworkRecordOperStateUp      CmdbPinnedNetworkRecordOperState = "up"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPinnedNetworkRecordOperState enum.
+func (e CmdbPinnedNetworkRecordOperState) Valid() bool {
+	switch e {
+	case CmdbPinnedNetworkRecordOperStateDown:
+		return true
+	case CmdbPinnedNetworkRecordOperStateUnknown:
+		return true
+	case CmdbPinnedNetworkRecordOperStateUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbPinnedNetworkRecordProtocol.
+const (
+	CmdbPinnedNetworkRecordProtocolIbDiscovery CmdbPinnedNetworkRecordProtocol = "ib_discovery"
+	CmdbPinnedNetworkRecordProtocolLldp        CmdbPinnedNetworkRecordProtocol = "lldp"
+)
+
+// Valid indicates whether the value is a known member of the CmdbPinnedNetworkRecordProtocol enum.
+func (e CmdbPinnedNetworkRecordProtocol) Valid() bool {
+	switch e {
+	case CmdbPinnedNetworkRecordProtocolIbDiscovery:
+		return true
+	case CmdbPinnedNetworkRecordProtocolLldp:
 		return true
 	default:
 		return false
@@ -3001,6 +3241,39 @@ const (
 func (e CmdbRevisionInterfacesPageSection) Valid() bool {
 	switch e {
 	case CmdbRevisionInterfacesPageSectionInterfaces:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbRevisionNetworkFactsPageSection.
+const (
+	CmdbRevisionNetworkFactsPageSectionNetworkAdjacencies        CmdbRevisionNetworkFactsPageSection = "network_adjacencies"
+	CmdbRevisionNetworkFactsPageSectionNetworkBaselines          CmdbRevisionNetworkFactsPageSection = "network_baselines"
+	CmdbRevisionNetworkFactsPageSectionNetworkInterfaceStates    CmdbRevisionNetworkFactsPageSection = "network_interface_states"
+	CmdbRevisionNetworkFactsPageSectionNetworkPortConfigurations CmdbRevisionNetworkFactsPageSection = "network_port_configurations"
+	CmdbRevisionNetworkFactsPageSectionNetworkRoce               CmdbRevisionNetworkFactsPageSection = "network_roce"
+	CmdbRevisionNetworkFactsPageSectionNetworkRouting            CmdbRevisionNetworkFactsPageSection = "network_routing"
+	CmdbRevisionNetworkFactsPageSectionNetworkSoftware           CmdbRevisionNetworkFactsPageSection = "network_software"
+)
+
+// Valid indicates whether the value is a known member of the CmdbRevisionNetworkFactsPageSection enum.
+func (e CmdbRevisionNetworkFactsPageSection) Valid() bool {
+	switch e {
+	case CmdbRevisionNetworkFactsPageSectionNetworkAdjacencies:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkBaselines:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkInterfaceStates:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkPortConfigurations:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkRoce:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkRouting:
+		return true
+	case CmdbRevisionNetworkFactsPageSectionNetworkSoftware:
 		return true
 	default:
 		return false
@@ -3847,6 +4120,285 @@ func (e FabricAssistantRequestMode) Valid() bool {
 	}
 }
 
+// Defines values for FabricChangeSetRisk.
+const (
+	FabricChangeSetRiskHigh FabricChangeSetRisk = "high"
+	FabricChangeSetRiskLow  FabricChangeSetRisk = "low"
+)
+
+// Valid indicates whether the value is a known member of the FabricChangeSetRisk enum.
+func (e FabricChangeSetRisk) Valid() bool {
+	switch e {
+	case FabricChangeSetRiskHigh:
+		return true
+	case FabricChangeSetRiskLow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricChangeSetState.
+const (
+	FabricChangeSetStateApproved       FabricChangeSetState = "approved"
+	FabricChangeSetStateNeedsAttention FabricChangeSetState = "needs_attention"
+	FabricChangeSetStatePreview        FabricChangeSetState = "preview"
+	FabricChangeSetStateSubmitted      FabricChangeSetState = "submitted"
+	FabricChangeSetStateVerified       FabricChangeSetState = "verified"
+)
+
+// Valid indicates whether the value is a known member of the FabricChangeSetState enum.
+func (e FabricChangeSetState) Valid() bool {
+	switch e {
+	case FabricChangeSetStateApproved:
+		return true
+	case FabricChangeSetStateNeedsAttention:
+		return true
+	case FabricChangeSetStatePreview:
+		return true
+	case FabricChangeSetStateSubmitted:
+		return true
+	case FabricChangeSetStateVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricChangeSetSummaryRisk.
+const (
+	FabricChangeSetSummaryRiskHigh FabricChangeSetSummaryRisk = "high"
+	FabricChangeSetSummaryRiskLow  FabricChangeSetSummaryRisk = "low"
+)
+
+// Valid indicates whether the value is a known member of the FabricChangeSetSummaryRisk enum.
+func (e FabricChangeSetSummaryRisk) Valid() bool {
+	switch e {
+	case FabricChangeSetSummaryRiskHigh:
+		return true
+	case FabricChangeSetSummaryRiskLow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricChangeSetSummaryState.
+const (
+	FabricChangeSetSummaryStateApproved       FabricChangeSetSummaryState = "approved"
+	FabricChangeSetSummaryStateNeedsAttention FabricChangeSetSummaryState = "needs_attention"
+	FabricChangeSetSummaryStatePreview        FabricChangeSetSummaryState = "preview"
+	FabricChangeSetSummaryStateSubmitted      FabricChangeSetSummaryState = "submitted"
+	FabricChangeSetSummaryStateVerified       FabricChangeSetSummaryState = "verified"
+)
+
+// Valid indicates whether the value is a known member of the FabricChangeSetSummaryState enum.
+func (e FabricChangeSetSummaryState) Valid() bool {
+	switch e {
+	case FabricChangeSetSummaryStateApproved:
+		return true
+	case FabricChangeSetSummaryStateNeedsAttention:
+		return true
+	case FabricChangeSetSummaryStatePreview:
+		return true
+	case FabricChangeSetSummaryStateSubmitted:
+		return true
+	case FabricChangeSetSummaryStateVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricChangeSetTransitionExpectedState.
+const (
+	FabricChangeSetTransitionExpectedStateApproved       FabricChangeSetTransitionExpectedState = "approved"
+	FabricChangeSetTransitionExpectedStateNeedsAttention FabricChangeSetTransitionExpectedState = "needs_attention"
+	FabricChangeSetTransitionExpectedStatePreview        FabricChangeSetTransitionExpectedState = "preview"
+)
+
+// Valid indicates whether the value is a known member of the FabricChangeSetTransitionExpectedState enum.
+func (e FabricChangeSetTransitionExpectedState) Valid() bool {
+	switch e {
+	case FabricChangeSetTransitionExpectedStateApproved:
+		return true
+	case FabricChangeSetTransitionExpectedStateNeedsAttention:
+		return true
+	case FabricChangeSetTransitionExpectedStatePreview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigDiffStatus.
+const (
+	FabricConfigDiffStatusChange       FabricConfigDiffStatus = "change"
+	FabricConfigDiffStatusNotCollected FabricConfigDiffStatus = "not_collected"
+	FabricConfigDiffStatusUnchanged    FabricConfigDiffStatus = "unchanged"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigDiffStatus enum.
+func (e FabricConfigDiffStatus) Valid() bool {
+	switch e {
+	case FabricConfigDiffStatusChange:
+		return true
+	case FabricConfigDiffStatusNotCollected:
+		return true
+	case FabricConfigDiffStatusUnchanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigProfileAdapter.
+const (
+	FabricConfigProfileAdapterCumulusNvue516V1 FabricConfigProfileAdapter = "cumulus-nvue-5.16.v1"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigProfileAdapter enum.
+func (e FabricConfigProfileAdapter) Valid() bool {
+	switch e {
+	case FabricConfigProfileAdapterCumulusNvue516V1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigProfileDomain.
+const (
+	FabricConfigProfileDomainBaseline FabricConfigProfileDomain = "baseline"
+	FabricConfigProfileDomainPort     FabricConfigProfileDomain = "port"
+	FabricConfigProfileDomainRoce     FabricConfigProfileDomain = "roce"
+	FabricConfigProfileDomainRouting  FabricConfigProfileDomain = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigProfileDomain enum.
+func (e FabricConfigProfileDomain) Valid() bool {
+	switch e {
+	case FabricConfigProfileDomainBaseline:
+		return true
+	case FabricConfigProfileDomainPort:
+		return true
+	case FabricConfigProfileDomainRoce:
+		return true
+	case FabricConfigProfileDomainRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigProfileStatus.
+const (
+	FabricConfigProfileStatusDraft     FabricConfigProfileStatus = "draft"
+	FabricConfigProfileStatusPublished FabricConfigProfileStatus = "published"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigProfileStatus enum.
+func (e FabricConfigProfileStatus) Valid() bool {
+	switch e {
+	case FabricConfigProfileStatusDraft:
+		return true
+	case FabricConfigProfileStatusPublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigProfileTaskKey.
+const (
+	FabricSwitchConfigureV1 FabricConfigProfileTaskKey = "fabric.switch_configure.v1"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigProfileTaskKey enum.
+func (e FabricConfigProfileTaskKey) Valid() bool {
+	switch e {
+	case FabricSwitchConfigureV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigProfileWriteAdapter.
+const (
+	FabricConfigProfileWriteAdapterCumulusNvue516V1 FabricConfigProfileWriteAdapter = "cumulus-nvue-5.16.v1"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigProfileWriteAdapter enum.
+func (e FabricConfigProfileWriteAdapter) Valid() bool {
+	switch e {
+	case FabricConfigProfileWriteAdapterCumulusNvue516V1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigProfileWriteDomain.
+const (
+	FabricConfigProfileWriteDomainBaseline FabricConfigProfileWriteDomain = "baseline"
+	FabricConfigProfileWriteDomainPort     FabricConfigProfileWriteDomain = "port"
+	FabricConfigProfileWriteDomainRoce     FabricConfigProfileWriteDomain = "roce"
+	FabricConfigProfileWriteDomainRouting  FabricConfigProfileWriteDomain = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigProfileWriteDomain enum.
+func (e FabricConfigProfileWriteDomain) Valid() bool {
+	switch e {
+	case FabricConfigProfileWriteDomainBaseline:
+		return true
+	case FabricConfigProfileWriteDomainPort:
+		return true
+	case FabricConfigProfileWriteDomainRoce:
+		return true
+	case FabricConfigProfileWriteDomainRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigTargetStatus.
+const (
+	FabricConfigTargetStatusApplied            FabricConfigTargetStatus = "applied"
+	FabricConfigTargetStatusConflict           FabricConfigTargetStatus = "conflict"
+	FabricConfigTargetStatusFailed             FabricConfigTargetStatus = "failed"
+	FabricConfigTargetStatusMissingInformation FabricConfigTargetStatus = "missing_information"
+	FabricConfigTargetStatusPending            FabricConfigTargetStatus = "pending"
+	FabricConfigTargetStatusReady              FabricConfigTargetStatus = "ready"
+	FabricConfigTargetStatusUnchanged          FabricConfigTargetStatus = "unchanged"
+	FabricConfigTargetStatusUnsupported        FabricConfigTargetStatus = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigTargetStatus enum.
+func (e FabricConfigTargetStatus) Valid() bool {
+	switch e {
+	case FabricConfigTargetStatusApplied:
+		return true
+	case FabricConfigTargetStatusConflict:
+		return true
+	case FabricConfigTargetStatusFailed:
+		return true
+	case FabricConfigTargetStatusMissingInformation:
+		return true
+	case FabricConfigTargetStatusPending:
+		return true
+	case FabricConfigTargetStatusReady:
+		return true
+	case FabricConfigTargetStatusUnchanged:
+		return true
+	case FabricConfigTargetStatusUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricDHCPPublicationProvider.
 const (
 	External      FabricDHCPPublicationProvider = "external"
@@ -3862,6 +4414,30 @@ func (e FabricDHCPPublicationProvider) Valid() bool {
 	case ManualDnsmasq:
 		return true
 	case ManualIscDhcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricDryRunBatchState.
+const (
+	FabricDryRunBatchStateFailed  FabricDryRunBatchState = "failed"
+	FabricDryRunBatchStateQueued  FabricDryRunBatchState = "queued"
+	FabricDryRunBatchStateRunning FabricDryRunBatchState = "running"
+	FabricDryRunBatchStateSuccess FabricDryRunBatchState = "success"
+)
+
+// Valid indicates whether the value is a known member of the FabricDryRunBatchState enum.
+func (e FabricDryRunBatchState) Valid() bool {
+	switch e {
+	case FabricDryRunBatchStateFailed:
+		return true
+	case FabricDryRunBatchStateQueued:
+		return true
+	case FabricDryRunBatchStateRunning:
+		return true
+	case FabricDryRunBatchStateSuccess:
 		return true
 	default:
 		return false
@@ -3976,6 +4552,111 @@ func (e FabricPlaneTechnology) Valid() bool {
 	}
 }
 
+// Defines values for FabricPortConfigAdminState.
+const (
+	FabricPortConfigAdminStateDown FabricPortConfigAdminState = "down"
+	FabricPortConfigAdminStateUp   FabricPortConfigAdminState = "up"
+)
+
+// Valid indicates whether the value is a known member of the FabricPortConfigAdminState enum.
+func (e FabricPortConfigAdminState) Valid() bool {
+	switch e {
+	case FabricPortConfigAdminStateDown:
+		return true
+	case FabricPortConfigAdminStateUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPortConfigBreakout.
+const (
+	FabricPortConfigBreakoutDisabled FabricPortConfigBreakout = "disabled"
+	FabricPortConfigBreakoutN2x      FabricPortConfigBreakout = "2x"
+	FabricPortConfigBreakoutN4x      FabricPortConfigBreakout = "4x"
+	FabricPortConfigBreakoutN8x      FabricPortConfigBreakout = "8x"
+)
+
+// Valid indicates whether the value is a known member of the FabricPortConfigBreakout enum.
+func (e FabricPortConfigBreakout) Valid() bool {
+	switch e {
+	case FabricPortConfigBreakoutDisabled:
+		return true
+	case FabricPortConfigBreakoutN2x:
+		return true
+	case FabricPortConfigBreakoutN4x:
+		return true
+	case FabricPortConfigBreakoutN8x:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPortConfigFec.
+const (
+	FabricPortConfigFecAuto  FabricPortConfigFec = "auto"
+	FabricPortConfigFecBaser FabricPortConfigFec = "baser"
+	FabricPortConfigFecOff   FabricPortConfigFec = "off"
+	FabricPortConfigFecRs    FabricPortConfigFec = "rs"
+)
+
+// Valid indicates whether the value is a known member of the FabricPortConfigFec enum.
+func (e FabricPortConfigFec) Valid() bool {
+	switch e {
+	case FabricPortConfigFecAuto:
+		return true
+	case FabricPortConfigFecBaser:
+		return true
+	case FabricPortConfigFecOff:
+		return true
+	case FabricPortConfigFecRs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPortConfigSpeed.
+const (
+	FabricPortConfigSpeedAuto  FabricPortConfigSpeed = "auto"
+	FabricPortConfigSpeedN100G FabricPortConfigSpeed = "100G"
+	FabricPortConfigSpeedN10G  FabricPortConfigSpeed = "10G"
+	FabricPortConfigSpeedN200G FabricPortConfigSpeed = "200G"
+	FabricPortConfigSpeedN25G  FabricPortConfigSpeed = "25G"
+	FabricPortConfigSpeedN400G FabricPortConfigSpeed = "400G"
+	FabricPortConfigSpeedN40G  FabricPortConfigSpeed = "40G"
+	FabricPortConfigSpeedN50G  FabricPortConfigSpeed = "50G"
+	FabricPortConfigSpeedN800G FabricPortConfigSpeed = "800G"
+)
+
+// Valid indicates whether the value is a known member of the FabricPortConfigSpeed enum.
+func (e FabricPortConfigSpeed) Valid() bool {
+	switch e {
+	case FabricPortConfigSpeedAuto:
+		return true
+	case FabricPortConfigSpeedN100G:
+		return true
+	case FabricPortConfigSpeedN10G:
+		return true
+	case FabricPortConfigSpeedN200G:
+		return true
+	case FabricPortConfigSpeedN25G:
+		return true
+	case FabricPortConfigSpeedN400G:
+		return true
+	case FabricPortConfigSpeedN40G:
+		return true
+	case FabricPortConfigSpeedN50G:
+		return true
+	case FabricPortConfigSpeedN800G:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricPortIntentPurpose.
 const (
 	FabricPortIntentPurposeInterconnect   FabricPortIntentPurpose = "interconnect"
@@ -4000,6 +4681,156 @@ func (e FabricPortIntentPurpose) Valid() bool {
 	case FabricPortIntentPurposeStorage:
 		return true
 	case FabricPortIntentPurposeSwitchUplink:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPortSettingsAdminState.
+const (
+	FabricPortSettingsAdminStateDown FabricPortSettingsAdminState = "down"
+	FabricPortSettingsAdminStateUp   FabricPortSettingsAdminState = "up"
+)
+
+// Valid indicates whether the value is a known member of the FabricPortSettingsAdminState enum.
+func (e FabricPortSettingsAdminState) Valid() bool {
+	switch e {
+	case FabricPortSettingsAdminStateDown:
+		return true
+	case FabricPortSettingsAdminStateUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPortSettingsBreakout.
+const (
+	FabricPortSettingsBreakoutDisabled FabricPortSettingsBreakout = "disabled"
+	FabricPortSettingsBreakoutN2x      FabricPortSettingsBreakout = "2x"
+	FabricPortSettingsBreakoutN4x      FabricPortSettingsBreakout = "4x"
+	FabricPortSettingsBreakoutN8x      FabricPortSettingsBreakout = "8x"
+)
+
+// Valid indicates whether the value is a known member of the FabricPortSettingsBreakout enum.
+func (e FabricPortSettingsBreakout) Valid() bool {
+	switch e {
+	case FabricPortSettingsBreakoutDisabled:
+		return true
+	case FabricPortSettingsBreakoutN2x:
+		return true
+	case FabricPortSettingsBreakoutN4x:
+		return true
+	case FabricPortSettingsBreakoutN8x:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPortSettingsFec.
+const (
+	FabricPortSettingsFecAuto  FabricPortSettingsFec = "auto"
+	FabricPortSettingsFecBaser FabricPortSettingsFec = "baser"
+	FabricPortSettingsFecOff   FabricPortSettingsFec = "off"
+	FabricPortSettingsFecRs    FabricPortSettingsFec = "rs"
+)
+
+// Valid indicates whether the value is a known member of the FabricPortSettingsFec enum.
+func (e FabricPortSettingsFec) Valid() bool {
+	switch e {
+	case FabricPortSettingsFecAuto:
+		return true
+	case FabricPortSettingsFecBaser:
+		return true
+	case FabricPortSettingsFecOff:
+		return true
+	case FabricPortSettingsFecRs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPortSettingsSpeed.
+const (
+	FabricPortSettingsSpeedAuto  FabricPortSettingsSpeed = "auto"
+	FabricPortSettingsSpeedN100G FabricPortSettingsSpeed = "100G"
+	FabricPortSettingsSpeedN10G  FabricPortSettingsSpeed = "10G"
+	FabricPortSettingsSpeedN200G FabricPortSettingsSpeed = "200G"
+	FabricPortSettingsSpeedN25G  FabricPortSettingsSpeed = "25G"
+	FabricPortSettingsSpeedN400G FabricPortSettingsSpeed = "400G"
+	FabricPortSettingsSpeedN40G  FabricPortSettingsSpeed = "40G"
+	FabricPortSettingsSpeedN50G  FabricPortSettingsSpeed = "50G"
+	FabricPortSettingsSpeedN800G FabricPortSettingsSpeed = "800G"
+)
+
+// Valid indicates whether the value is a known member of the FabricPortSettingsSpeed enum.
+func (e FabricPortSettingsSpeed) Valid() bool {
+	switch e {
+	case FabricPortSettingsSpeedAuto:
+		return true
+	case FabricPortSettingsSpeedN100G:
+		return true
+	case FabricPortSettingsSpeedN10G:
+		return true
+	case FabricPortSettingsSpeedN200G:
+		return true
+	case FabricPortSettingsSpeedN25G:
+		return true
+	case FabricPortSettingsSpeedN400G:
+		return true
+	case FabricPortSettingsSpeedN40G:
+		return true
+	case FabricPortSettingsSpeedN50G:
+		return true
+	case FabricPortSettingsSpeedN800G:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricRoCEBufferPoolAllocationUnit.
+const (
+	FabricRoCEBufferPoolAllocationUnitBytes     FabricRoCEBufferPoolAllocationUnit = "bytes"
+	FabricRoCEBufferPoolAllocationUnitPercent   FabricRoCEBufferPoolAllocationUnit = "percent"
+	FabricRoCEBufferPoolAllocationUnitUnknown   FabricRoCEBufferPoolAllocationUnit = "unknown"
+	FabricRoCEBufferPoolAllocationUnitUnlimited FabricRoCEBufferPoolAllocationUnit = "unlimited"
+)
+
+// Valid indicates whether the value is a known member of the FabricRoCEBufferPoolAllocationUnit enum.
+func (e FabricRoCEBufferPoolAllocationUnit) Valid() bool {
+	switch e {
+	case FabricRoCEBufferPoolAllocationUnitBytes:
+		return true
+	case FabricRoCEBufferPoolAllocationUnitPercent:
+		return true
+	case FabricRoCEBufferPoolAllocationUnitUnknown:
+		return true
+	case FabricRoCEBufferPoolAllocationUnitUnlimited:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricRoCEConfigMode.
+const (
+	FabricRoCEConfigModeLossless            FabricRoCEConfigMode = "lossless"
+	FabricRoCEConfigModeLosslessSingleIpool FabricRoCEConfigMode = "lossless-single-ipool"
+	FabricRoCEConfigModeLossy               FabricRoCEConfigMode = "lossy"
+)
+
+// Valid indicates whether the value is a known member of the FabricRoCEConfigMode enum.
+func (e FabricRoCEConfigMode) Valid() bool {
+	switch e {
+	case FabricRoCEConfigModeLossless:
+		return true
+	case FabricRoCEConfigModeLosslessSingleIpool:
+		return true
+	case FabricRoCEConfigModeLossy:
 		return true
 	default:
 		return false
@@ -6624,13 +7455,16 @@ func (e TopologyConnectionMemberIntegrity) Valid() bool {
 
 // Defines values for TopologyContextDeliveryState.
 const (
-	TopologyContextDeliveryStatePlanning    TopologyContextDeliveryState = "planning"
-	TopologyContextDeliveryStatePreparation TopologyContextDeliveryState = "preparation"
+	TopologyContextDeliveryStateNetworkImplementation TopologyContextDeliveryState = "network_implementation"
+	TopologyContextDeliveryStatePlanning              TopologyContextDeliveryState = "planning"
+	TopologyContextDeliveryStatePreparation           TopologyContextDeliveryState = "preparation"
 )
 
 // Valid indicates whether the value is a known member of the TopologyContextDeliveryState enum.
 func (e TopologyContextDeliveryState) Valid() bool {
 	switch e {
+	case TopologyContextDeliveryStateNetworkImplementation:
+		return true
 	case TopologyContextDeliveryStatePlanning:
 		return true
 	case TopologyContextDeliveryStatePreparation:
@@ -8190,16 +9024,23 @@ func (e CmdbGetTopologyInputSnapshotParamsSection) Valid() bool {
 
 // Defines values for CmdbGetRevisionEngineeringParamsSection.
 const (
-	CmdbGetRevisionEngineeringParamsSectionCables             CmdbGetRevisionEngineeringParamsSection = "cables"
-	CmdbGetRevisionEngineeringParamsSectionComponents         CmdbGetRevisionEngineeringParamsSection = "components"
-	CmdbGetRevisionEngineeringParamsSectionConnections        CmdbGetRevisionEngineeringParamsSection = "connections"
-	CmdbGetRevisionEngineeringParamsSectionExpectedComponents CmdbGetRevisionEngineeringParamsSection = "expected_components"
-	CmdbGetRevisionEngineeringParamsSectionInterfaces         CmdbGetRevisionEngineeringParamsSection = "interfaces"
-	CmdbGetRevisionEngineeringParamsSectionPlacements         CmdbGetRevisionEngineeringParamsSection = "placements"
-	CmdbGetRevisionEngineeringParamsSectionPorts              CmdbGetRevisionEngineeringParamsSection = "ports"
-	CmdbGetRevisionEngineeringParamsSectionRealizations       CmdbGetRevisionEngineeringParamsSection = "realizations"
-	CmdbGetRevisionEngineeringParamsSectionRelationships      CmdbGetRevisionEngineeringParamsSection = "relationships"
-	CmdbGetRevisionEngineeringParamsSectionSlots              CmdbGetRevisionEngineeringParamsSection = "slots"
+	CmdbGetRevisionEngineeringParamsSectionCables                    CmdbGetRevisionEngineeringParamsSection = "cables"
+	CmdbGetRevisionEngineeringParamsSectionComponents                CmdbGetRevisionEngineeringParamsSection = "components"
+	CmdbGetRevisionEngineeringParamsSectionConnections               CmdbGetRevisionEngineeringParamsSection = "connections"
+	CmdbGetRevisionEngineeringParamsSectionExpectedComponents        CmdbGetRevisionEngineeringParamsSection = "expected_components"
+	CmdbGetRevisionEngineeringParamsSectionInterfaces                CmdbGetRevisionEngineeringParamsSection = "interfaces"
+	CmdbGetRevisionEngineeringParamsSectionNetworkAdjacencies        CmdbGetRevisionEngineeringParamsSection = "network_adjacencies"
+	CmdbGetRevisionEngineeringParamsSectionNetworkBaselines          CmdbGetRevisionEngineeringParamsSection = "network_baselines"
+	CmdbGetRevisionEngineeringParamsSectionNetworkInterfaceStates    CmdbGetRevisionEngineeringParamsSection = "network_interface_states"
+	CmdbGetRevisionEngineeringParamsSectionNetworkPortConfigurations CmdbGetRevisionEngineeringParamsSection = "network_port_configurations"
+	CmdbGetRevisionEngineeringParamsSectionNetworkRoce               CmdbGetRevisionEngineeringParamsSection = "network_roce"
+	CmdbGetRevisionEngineeringParamsSectionNetworkRouting            CmdbGetRevisionEngineeringParamsSection = "network_routing"
+	CmdbGetRevisionEngineeringParamsSectionNetworkSoftware           CmdbGetRevisionEngineeringParamsSection = "network_software"
+	CmdbGetRevisionEngineeringParamsSectionPlacements                CmdbGetRevisionEngineeringParamsSection = "placements"
+	CmdbGetRevisionEngineeringParamsSectionPorts                     CmdbGetRevisionEngineeringParamsSection = "ports"
+	CmdbGetRevisionEngineeringParamsSectionRealizations              CmdbGetRevisionEngineeringParamsSection = "realizations"
+	CmdbGetRevisionEngineeringParamsSectionRelationships             CmdbGetRevisionEngineeringParamsSection = "relationships"
+	CmdbGetRevisionEngineeringParamsSectionSlots                     CmdbGetRevisionEngineeringParamsSection = "slots"
 )
 
 // Valid indicates whether the value is a known member of the CmdbGetRevisionEngineeringParamsSection enum.
@@ -8215,6 +9056,20 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionInterfaces:
 		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkAdjacencies:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkBaselines:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkInterfaceStates:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkPortConfigurations:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkRoce:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkRouting:
+		return true
+	case CmdbGetRevisionEngineeringParamsSectionNetworkSoftware:
+		return true
 	case CmdbGetRevisionEngineeringParamsSectionPlacements:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionPorts:
@@ -8224,6 +9079,27 @@ func (e CmdbGetRevisionEngineeringParamsSection) Valid() bool {
 	case CmdbGetRevisionEngineeringParamsSectionRelationships:
 		return true
 	case CmdbGetRevisionEngineeringParamsSectionSlots:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricListConfigProfilesParamsStatus.
+const (
+	FabricListConfigProfilesParamsStatusAll       FabricListConfigProfilesParamsStatus = "all"
+	FabricListConfigProfilesParamsStatusDraft     FabricListConfigProfilesParamsStatus = "draft"
+	FabricListConfigProfilesParamsStatusPublished FabricListConfigProfilesParamsStatus = "published"
+)
+
+// Valid indicates whether the value is a known member of the FabricListConfigProfilesParamsStatus enum.
+func (e FabricListConfigProfilesParamsStatus) Valid() bool {
+	switch e {
+	case FabricListConfigProfilesParamsStatusAll:
+		return true
+	case FabricListConfigProfilesParamsStatusDraft:
+		return true
+	case FabricListConfigProfilesParamsStatusPublished:
 		return true
 	default:
 		return false
@@ -9342,8 +10218,11 @@ type AutoJobDefinition struct {
 	OutputSchema        map[string]interface{}  `json:"output_schema"`
 	OutputSchemaVersion string                  `json:"output_schema_version"`
 	RequiredPermissions []string                `json:"required_permissions"`
-	TargetTypes         []string                `json:"target_types"`
-	TaskKey             string                  `json:"task_key"`
+
+	// RequiresConfigArtifact If true, launch requires an owning business module validated immutable configuration artifact.
+	RequiresConfigArtifact *bool    `json:"requires_config_artifact,omitempty"`
+	TargetTypes            []string `json:"target_types"`
+	TaskKey                string   `json:"task_key"`
 }
 
 // AutoJobDefinitionDomain defines model for AutoJobDefinition.Domain.
@@ -11331,6 +12210,123 @@ type CmdbModelVariantResponse struct {
 	Data CmdbModelVariant `json:"data"`
 }
 
+// CmdbNetworkBFDProfile defines model for CmdbNetworkBFDProfile.
+type CmdbNetworkBFDProfile struct {
+	DetectMultiplier int    `json:"detect_multiplier"`
+	MinRxIntervalMs  int    `json:"min_rx_interval_ms"`
+	MinTxIntervalMs  int    `json:"min_tx_interval_ms"`
+	Name             string `json:"name"`
+}
+
+// CmdbNetworkBGPPeer defines model for CmdbNetworkBGPPeer.
+type CmdbNetworkBGPPeer struct {
+	Bfd            *bool   `json:"bfd,omitempty"`
+	BfdProfile     *string `json:"bfd_profile,omitempty"`
+	Peer           string  `json:"peer"`
+	RemoteAsn      int     `json:"remote_asn"`
+	RoutePolicyIn  *string `json:"route_policy_in,omitempty"`
+	RoutePolicyOut *string `json:"route_policy_out,omitempty"`
+}
+
+// CmdbNetworkBaselineConfig defines model for CmdbNetworkBaselineConfig.
+type CmdbNetworkBaselineConfig struct {
+	DnsServers *[]CmdbNetworkBaselineConfig_DnsServers_Item `json:"dns_servers,omitempty"`
+	Hostname   *string                                      `json:"hostname,omitempty"`
+	NtpServers *[]string                                    `json:"ntp_servers,omitempty"`
+	Timezone   *string                                      `json:"timezone,omitempty"`
+}
+
+// CmdbNetworkBaselineConfigDnsServers0 defines model for CmdbNetworkBaselineConfig.DnsServers.0.
+type CmdbNetworkBaselineConfigDnsServers0 = string
+
+// CmdbNetworkBaselineConfigDnsServers1 defines model for CmdbNetworkBaselineConfig.DnsServers.1.
+type CmdbNetworkBaselineConfigDnsServers1 = string
+
+// CmdbNetworkBaselineConfig_DnsServers_Item defines model for CmdbNetworkBaselineConfig.dns_servers.Item.
+type CmdbNetworkBaselineConfig_DnsServers_Item struct {
+	union json.RawMessage
+}
+
+// CmdbNetworkConfiguration defines model for CmdbNetworkConfiguration.
+type CmdbNetworkConfiguration struct {
+	Baseline *CmdbNetworkBaselineConfig `json:"baseline,omitempty"`
+	Ports    *[]CmdbNetworkPortConfig   `json:"ports,omitempty"`
+	Roce     *CmdbNetworkRoCEConfig     `json:"roce,omitempty"`
+	Routing  *CmdbNetworkRoutingConfig  `json:"routing,omitempty"`
+}
+
+// CmdbNetworkPortConfig defines model for CmdbNetworkPortConfig.
+type CmdbNetworkPortConfig struct {
+	AdminState  *CmdbNetworkPortConfigAdminState `json:"admin_state,omitempty"`
+	BondName    *string                          `json:"bond_name,omitempty"`
+	Breakout    *CmdbNetworkPortConfigBreakout   `json:"breakout,omitempty"`
+	Description *string                          `json:"description,omitempty"`
+	Fec         *CmdbNetworkPortConfigFec        `json:"fec,omitempty"`
+	Mtu         *int                             `json:"mtu,omitempty"`
+	PortId      openapi_types.UUID               `json:"port_id"`
+	Speed       *CmdbNetworkPortConfigSpeed      `json:"speed,omitempty"`
+}
+
+// CmdbNetworkPortConfigAdminState defines model for CmdbNetworkPortConfig.AdminState.
+type CmdbNetworkPortConfigAdminState string
+
+// CmdbNetworkPortConfigBreakout defines model for CmdbNetworkPortConfig.Breakout.
+type CmdbNetworkPortConfigBreakout string
+
+// CmdbNetworkPortConfigFec defines model for CmdbNetworkPortConfig.Fec.
+type CmdbNetworkPortConfigFec string
+
+// CmdbNetworkPortConfigSpeed defines model for CmdbNetworkPortConfig.Speed.
+type CmdbNetworkPortConfigSpeed string
+
+// CmdbNetworkRoCEBufferPool defines model for CmdbNetworkRoCEBufferPool.
+type CmdbNetworkRoCEBufferPool struct {
+	AllocationUnit   CmdbNetworkRoCEBufferPoolAllocationUnit `json:"allocation_unit"`
+	AllocationValue  *float64                                `json:"allocation_value,omitempty"`
+	Name             string                                  `json:"name"`
+	SwitchPriorities *[]int                                  `json:"switch_priorities,omitempty"`
+	TrafficClasses   *[]int                                  `json:"traffic_classes,omitempty"`
+}
+
+// CmdbNetworkRoCEBufferPoolAllocationUnit defines model for CmdbNetworkRoCEBufferPool.AllocationUnit.
+type CmdbNetworkRoCEBufferPoolAllocationUnit string
+
+// CmdbNetworkRoCEConfig defines model for CmdbNetworkRoCEConfig.
+type CmdbNetworkRoCEConfig struct {
+	BufferBytes    *int                         `json:"buffer_bytes,omitempty"`
+	BufferPool     *string                      `json:"buffer_pool,omitempty"`
+	BufferPools    *[]CmdbNetworkRoCEBufferPool `json:"buffer_pools,omitempty"`
+	CnpQueue       *int                         `json:"cnp_queue,omitempty"`
+	EcnEnabled     *bool                        `json:"ecn_enabled,omitempty"`
+	EcnMaxBytes    *int                         `json:"ecn_max_bytes,omitempty"`
+	EcnMinBytes    *int                         `json:"ecn_min_bytes,omitempty"`
+	Mode           CmdbNetworkRoCEConfigMode    `json:"mode"`
+	PfcPriorities  *[]int                       `json:"pfc_priorities,omitempty"`
+	PfcRxEnabled   *bool                        `json:"pfc_rx_enabled,omitempty"`
+	PfcTxEnabled   *bool                        `json:"pfc_tx_enabled,omitempty"`
+	RoceQueue      *int                         `json:"roce_queue,omitempty"`
+	TrafficMapping *[]CmdbNetworkTrafficMapping `json:"traffic_mapping,omitempty"`
+}
+
+// CmdbNetworkRoCEConfigMode defines model for CmdbNetworkRoCEConfig.Mode.
+type CmdbNetworkRoCEConfigMode string
+
+// CmdbNetworkRoutingConfig defines model for CmdbNetworkRoutingConfig.
+type CmdbNetworkRoutingConfig struct {
+	BfdProfiles *[]CmdbNetworkBFDProfile `json:"bfd_profiles,omitempty"`
+	EcmpPaths   *int                     `json:"ecmp_paths,omitempty"`
+	LocalAsn    int                      `json:"local_asn"`
+	Peers       []CmdbNetworkBGPPeer     `json:"peers"`
+	RouterId    string                   `json:"router_id"`
+	Vrf         string                   `json:"vrf"`
+}
+
+// CmdbNetworkTrafficMapping defines model for CmdbNetworkTrafficMapping.
+type CmdbNetworkTrafficMapping struct {
+	Priority     int `json:"priority"`
+	TrafficClass int `json:"traffic_class"`
+}
+
 // CmdbObservationBulkCreate Kickoff planned/expected facts use planning domain commands, not this observed-fact endpoint. Field allowlist is a necessary bound, never sufficient authorization. manual requires approved evidence and field owner authorization; manual does not author scheduler allocation or health decisions. Verified assertions require an authorized verification record; malformed or untrusted batches fail before writes.
 type CmdbObservationBulkCreate struct {
 	AuthorityPolicyRevision openapi_types.UUID                     `json:"authority_policy_revision"`
@@ -11538,6 +12534,38 @@ type CmdbPinnedModelRevision struct {
 
 // CmdbPinnedModelRevisionCatalogScope defines model for CmdbPinnedModelRevision.CatalogScope.
 type CmdbPinnedModelRevisionCatalogScope string
+
+// CmdbPinnedNetworkRecord defines model for CmdbPinnedNetworkRecord.
+type CmdbPinnedNetworkRecord struct {
+	AssetId        openapi_types.UUID                `json:"asset_id"`
+	Configuration  *CmdbNetworkConfiguration         `json:"configuration,omitempty"`
+	DisplayName    string                            `json:"display_name"`
+	FactState      CmdbPinnedNetworkRecordFactState  `json:"fact_state"`
+	InterfaceId    *openapi_types.UUID               `json:"interface_id,omitempty"`
+	Kind           CmdbPinnedNetworkRecordKind       `json:"kind"`
+	LocalPortId    *openapi_types.UUID               `json:"local_port_id,omitempty"`
+	OperSpeedBps   *int64                            `json:"oper_speed_bps,omitempty"`
+	OperState      *CmdbPinnedNetworkRecordOperState `json:"oper_state,omitempty"`
+	PeriodId       openapi_types.UUID                `json:"period_id"`
+	Protocol       *CmdbPinnedNetworkRecordProtocol  `json:"protocol,omitempty"`
+	Provenance     []CmdbProvenanceRef               `json:"provenance"`
+	RemotePortId   *openapi_types.UUID               `json:"remote_port_id,omitempty"`
+	SoftwareFamily *string                           `json:"software_family,omitempty"`
+	ValidFrom      time.Time                         `json:"valid_from"`
+	Version        *string                           `json:"version,omitempty"`
+}
+
+// CmdbPinnedNetworkRecordFactState defines model for CmdbPinnedNetworkRecord.FactState.
+type CmdbPinnedNetworkRecordFactState string
+
+// CmdbPinnedNetworkRecordKind defines model for CmdbPinnedNetworkRecord.Kind.
+type CmdbPinnedNetworkRecordKind string
+
+// CmdbPinnedNetworkRecordOperState defines model for CmdbPinnedNetworkRecord.OperState.
+type CmdbPinnedNetworkRecordOperState string
+
+// CmdbPinnedNetworkRecordProtocol defines model for CmdbPinnedNetworkRecord.Protocol.
+type CmdbPinnedNetworkRecordProtocol string
 
 // CmdbPlacement defines model for CmdbPlacement.
 type CmdbPlacement struct {
@@ -12374,6 +13402,18 @@ type CmdbRevisionModelsPage struct {
 	NextCursor   *string                   `json:"next_cursor"`
 }
 
+// CmdbRevisionNetworkFactsPage defines model for CmdbRevisionNetworkFactsPage.
+type CmdbRevisionNetworkFactsPage struct {
+	CmdbRevision CmdbRevisionRef                     `json:"cmdb_revision"`
+	HasMore      bool                                `json:"has_more"`
+	Items        []CmdbPinnedNetworkRecord           `json:"items"`
+	NextCursor   *string                             `json:"next_cursor"`
+	Section      CmdbRevisionNetworkFactsPageSection `json:"section"`
+}
+
+// CmdbRevisionNetworkFactsPageSection defines model for CmdbRevisionNetworkFactsPage.Section.
+type CmdbRevisionNetworkFactsPageSection string
+
 // CmdbRevisionPlacementsPage defines model for CmdbRevisionPlacementsPage.
 type CmdbRevisionPlacementsPage struct {
 	CmdbRevision CmdbRevisionRef                   `json:"cmdb_revision"`
@@ -13121,6 +14161,218 @@ type FabricAssistantResponse struct {
 	WorkspaceRevision       int64                      `json:"workspace_revision"`
 }
 
+// FabricBFDProfile defines model for FabricBFDProfile.
+type FabricBFDProfile struct {
+	DetectMultiplier int    `json:"detect_multiplier"`
+	MinRxIntervalMs  int    `json:"min_rx_interval_ms"`
+	MinTxIntervalMs  int    `json:"min_tx_interval_ms"`
+	Name             string `json:"name"`
+}
+
+// FabricBGPPeer defines model for FabricBGPPeer.
+type FabricBGPPeer struct {
+	Bfd            *bool   `json:"bfd,omitempty"`
+	BfdProfile     *string `json:"bfd_profile,omitempty"`
+	Peer           string  `json:"peer"`
+	RemoteAsn      int     `json:"remote_asn"`
+	RoutePolicyIn  *string `json:"route_policy_in,omitempty"`
+	RoutePolicyOut *string `json:"route_policy_out,omitempty"`
+}
+
+// FabricBaselineConfig defines model for FabricBaselineConfig.
+type FabricBaselineConfig struct {
+	DnsServers *[]FabricBaselineConfig_DnsServers_Item `json:"dns_servers,omitempty"`
+	Hostname   *string                                 `json:"hostname,omitempty"`
+	NtpServers *[]string                               `json:"ntp_servers,omitempty"`
+	Timezone   *string                                 `json:"timezone,omitempty"`
+}
+
+// FabricBaselineConfigDnsServers0 defines model for FabricBaselineConfig.DnsServers.0.
+type FabricBaselineConfigDnsServers0 = string
+
+// FabricBaselineConfigDnsServers1 defines model for FabricBaselineConfig.DnsServers.1.
+type FabricBaselineConfigDnsServers1 = string
+
+// FabricBaselineConfig_DnsServers_Item defines model for FabricBaselineConfig.dns_servers.Item.
+type FabricBaselineConfig_DnsServers_Item struct {
+	union json.RawMessage
+}
+
+// FabricChangeSet defines model for FabricChangeSet.
+type FabricChangeSet struct {
+	ApprovedBy        *openapi_types.UUID  `json:"approved_by"`
+	BindingRevision   int                  `json:"binding_revision"`
+	ChangesetId       openapi_types.UUID   `json:"changeset_id"`
+	CreatedAt         time.Time            `json:"created_at"`
+	CreatedBy         openapi_types.UUID   `json:"created_by"`
+	DryRunBatches     []FabricDryRunBatch  `json:"dry_run_batches"`
+	FlowId            string               `json:"flow_id"`
+	FlowRevision      int                  `json:"flow_revision"`
+	PlanRevision      int                  `json:"plan_revision"`
+	ProfileId         openapi_types.UUID   `json:"profile_id"`
+	ProfileName       string               `json:"profile_name"`
+	ProfileRevision   int                  `json:"profile_revision"`
+	ProjectId         openapi_types.UUID   `json:"project_id"`
+	Risk              FabricChangeSetRisk  `json:"risk"`
+	State             FabricChangeSetState `json:"state"`
+	Targets           []FabricConfigTarget `json:"targets"`
+	WorkspaceRevision int                  `json:"workspace_revision"`
+}
+
+// FabricChangeSetRisk defines model for FabricChangeSet.Risk.
+type FabricChangeSetRisk string
+
+// FabricChangeSetState defines model for FabricChangeSet.State.
+type FabricChangeSetState string
+
+// FabricChangeSetPage defines model for FabricChangeSetPage.
+type FabricChangeSetPage struct {
+	HasMore    bool                     `json:"has_more"`
+	Items      []FabricChangeSetSummary `json:"items"`
+	NextCursor *string                  `json:"next_cursor"`
+}
+
+// FabricChangeSetSummary defines model for FabricChangeSetSummary.
+type FabricChangeSetSummary struct {
+	AppliedCount      int                         `json:"applied_count"`
+	ApprovedBy        *openapi_types.UUID         `json:"approved_by"`
+	BindingRevision   int                         `json:"binding_revision"`
+	ChangesetId       openapi_types.UUID          `json:"changeset_id"`
+	CreatedAt         time.Time                   `json:"created_at"`
+	CreatedBy         openapi_types.UUID          `json:"created_by"`
+	FailedCount       int                         `json:"failed_count"`
+	FlowId            string                      `json:"flow_id"`
+	FlowRevision      int                         `json:"flow_revision"`
+	PlanRevision      int                         `json:"plan_revision"`
+	ProfileId         openapi_types.UUID          `json:"profile_id"`
+	ProfileName       string                      `json:"profile_name"`
+	ProfileRevision   int                         `json:"profile_revision"`
+	ProjectId         openapi_types.UUID          `json:"project_id"`
+	Risk              FabricChangeSetSummaryRisk  `json:"risk"`
+	State             FabricChangeSetSummaryState `json:"state"`
+	TargetCount       int                         `json:"target_count"`
+	WorkspaceRevision int                         `json:"workspace_revision"`
+}
+
+// FabricChangeSetSummaryRisk defines model for FabricChangeSetSummary.Risk.
+type FabricChangeSetSummaryRisk string
+
+// FabricChangeSetSummaryState defines model for FabricChangeSetSummary.State.
+type FabricChangeSetSummaryState string
+
+// FabricChangeSetTransition defines model for FabricChangeSetTransition.
+type FabricChangeSetTransition struct {
+	ExpectedState FabricChangeSetTransitionExpectedState `json:"expected_state"`
+}
+
+// FabricChangeSetTransitionExpectedState defines model for FabricChangeSetTransition.ExpectedState.
+type FabricChangeSetTransitionExpectedState string
+
+// FabricConfigDiff defines model for FabricConfigDiff.
+type FabricConfigDiff struct {
+	Current interface{}            `json:"current"`
+	Path    string                 `json:"path"`
+	Status  FabricConfigDiffStatus `json:"status"`
+	Target  interface{}            `json:"target"`
+}
+
+// FabricConfigDiffStatus defines model for FabricConfigDiff.Status.
+type FabricConfigDiffStatus string
+
+// FabricConfigPreview defines model for FabricConfigPreview.
+type FabricConfigPreview struct {
+	PlanRevision        int                       `json:"plan_revision"`
+	ProfileId           openapi_types.UUID        `json:"profile_id"`
+	ProfileRevision     int                       `json:"profile_revision"`
+	SshPrivateKeySecret string                    `json:"ssh_private_key_secret"`
+	Targets             []FabricConfigTargetInput `json:"targets"`
+	WorkspaceRevision   int                       `json:"workspace_revision"`
+}
+
+// FabricConfigProfile defines model for FabricConfigProfile.
+type FabricConfigProfile struct {
+	Adapter          FabricConfigProfileAdapter `json:"adapter"`
+	ChangeNote       string                     `json:"change_note"`
+	CreatedAt        time.Time                  `json:"created_at"`
+	Domain           FabricConfigProfileDomain  `json:"domain"`
+	ExpectedRevision int                        `json:"expected_revision"`
+	ModelRevisionIds []openapi_types.UUID       `json:"model_revision_ids"`
+	Name             string                     `json:"name"`
+	NosVersionPrefix string                     `json:"nos_version_prefix"`
+	PortDefaults     *FabricPortSettings        `json:"port_defaults,omitempty"`
+	ProfileId        openapi_types.UUID         `json:"profile_id"`
+	Revision         int                        `json:"revision"`
+	Roles            []string                   `json:"roles"`
+	Status           FabricConfigProfileStatus  `json:"status"`
+	Target           FabricNetworkConfiguration `json:"target"`
+	TaskKey          FabricConfigProfileTaskKey `json:"task_key"`
+}
+
+// FabricConfigProfileAdapter defines model for FabricConfigProfile.Adapter.
+type FabricConfigProfileAdapter string
+
+// FabricConfigProfileDomain defines model for FabricConfigProfile.Domain.
+type FabricConfigProfileDomain string
+
+// FabricConfigProfileStatus defines model for FabricConfigProfile.Status.
+type FabricConfigProfileStatus string
+
+// FabricConfigProfileTaskKey defines model for FabricConfigProfile.TaskKey.
+type FabricConfigProfileTaskKey string
+
+// FabricConfigProfilePage defines model for FabricConfigProfilePage.
+type FabricConfigProfilePage struct {
+	HasMore    bool                  `json:"has_more"`
+	Items      []FabricConfigProfile `json:"items"`
+	NextCursor *string               `json:"next_cursor"`
+}
+
+// FabricConfigProfileWrite defines model for FabricConfigProfileWrite.
+type FabricConfigProfileWrite struct {
+	Adapter          FabricConfigProfileWriteAdapter `json:"adapter"`
+	ChangeNote       string                          `json:"change_note"`
+	Domain           FabricConfigProfileWriteDomain  `json:"domain"`
+	ExpectedRevision int                             `json:"expected_revision"`
+	ModelRevisionIds []openapi_types.UUID            `json:"model_revision_ids"`
+	Name             string                          `json:"name"`
+	NosVersionPrefix string                          `json:"nos_version_prefix"`
+	PortDefaults     *FabricPortSettings             `json:"port_defaults,omitempty"`
+	Roles            []string                        `json:"roles"`
+	Target           FabricNetworkConfiguration      `json:"target"`
+}
+
+// FabricConfigProfileWriteAdapter defines model for FabricConfigProfileWrite.Adapter.
+type FabricConfigProfileWriteAdapter string
+
+// FabricConfigProfileWriteDomain defines model for FabricConfigProfileWrite.Domain.
+type FabricConfigProfileWriteDomain string
+
+// FabricConfigTarget defines model for FabricConfigTarget.
+type FabricConfigTarget struct {
+	AssetId       openapi_types.UUID         `json:"asset_id"`
+	Commands      [][]string                 `json:"commands"`
+	Configuration FabricNetworkConfiguration `json:"configuration"`
+	Diff          []FabricConfigDiff         `json:"diff"`
+	DisplayName   string                     `json:"display_name"`
+	ExecutionId   *openapi_types.UUID        `json:"execution_id"`
+	Message       *string                    `json:"message"`
+	PortNames     *map[string]string         `json:"port_names,omitempty"`
+	Status        FabricConfigTargetStatus   `json:"status"`
+}
+
+// FabricConfigTargetStatus defines model for FabricConfigTarget.Status.
+type FabricConfigTargetStatus string
+
+// FabricConfigTargetInput defines model for FabricConfigTargetInput.
+type FabricConfigTargetInput struct {
+	AssetId       openapi_types.UUID          `json:"asset_id"`
+	Configuration *FabricNetworkConfiguration `json:"configuration,omitempty"`
+	Host          string                      `json:"host"`
+	Port          int                         `json:"port"`
+	PortIds       *[]openapi_types.UUID       `json:"port_ids,omitempty"`
+	Username      string                      `json:"username"`
+}
+
 // FabricDHCPPublication defines model for FabricDHCPPublication.
 type FabricDHCPPublication struct {
 	EvidenceNote string                        `json:"evidence_note"`
@@ -13130,6 +14382,32 @@ type FabricDHCPPublication struct {
 // FabricDHCPPublicationProvider defines model for FabricDHCPPublication.Provider.
 type FabricDHCPPublicationProvider string
 
+// FabricDelivery defines model for FabricDelivery.
+type FabricDelivery struct {
+	AssetIds               []openapi_types.UUID `json:"asset_ids"`
+	ChangesetIds           []openapi_types.UUID `json:"changeset_ids"`
+	CmdbRevision           CmdbRevisionRef      `json:"cmdb_revision"`
+	CreatedAt              time.Time            `json:"created_at"`
+	CreatedBy              openapi_types.UUID   `json:"created_by"`
+	DeliveryId             openapi_types.UUID   `json:"delivery_id"`
+	DeploymentId           *openapi_types.UUID  `json:"deployment_id,omitempty"`
+	PlanRevision           int                  `json:"plan_revision"`
+	PlanningCmdbRevisionId openapi_types.UUID   `json:"planning_cmdb_revision_id"`
+	PlanningReleaseId      openapi_types.UUID   `json:"planning_release_id"`
+	ProjectId              openapi_types.UUID   `json:"project_id"`
+	Reason                 string               `json:"reason"`
+	WorkspaceRevision      int                  `json:"workspace_revision"`
+}
+
+// FabricDeliveryCreate defines model for FabricDeliveryCreate.
+type FabricDeliveryCreate struct {
+	AssetIds          []openapi_types.UUID `json:"asset_ids"`
+	ChangesetIds      []openapi_types.UUID `json:"changeset_ids"`
+	PlanRevision      int                  `json:"plan_revision"`
+	Reason            string               `json:"reason"`
+	WorkspaceRevision int                  `json:"workspace_revision"`
+}
+
 // FabricDeviceIntent defines model for FabricDeviceIntent.
 type FabricDeviceIntent struct {
 	AssetId openapi_types.UUID  `json:"asset_id"`
@@ -13138,6 +14416,17 @@ type FabricDeviceIntent struct {
 	Role    string              `json:"role"`
 	Tier    *string             `json:"tier"`
 }
+
+// FabricDryRunBatch defines model for FabricDryRunBatch.
+type FabricDryRunBatch struct {
+	BatchIndex  int                    `json:"batch_index"`
+	ExecutionId *openapi_types.UUID    `json:"execution_id"`
+	Message     *string                `json:"message"`
+	State       FabricDryRunBatchState `json:"state"`
+}
+
+// FabricDryRunBatchState defines model for FabricDryRunBatch.State.
+type FabricDryRunBatchState string
 
 // FabricGroup defines model for FabricGroup.
 type FabricGroup struct {
@@ -13203,6 +14492,14 @@ type FabricLaunchTask struct {
 // FabricLaunchTaskExpectedState defines model for FabricLaunchTask.ExpectedState.
 type FabricLaunchTaskExpectedState string
 
+// FabricNetworkConfiguration defines model for FabricNetworkConfiguration.
+type FabricNetworkConfiguration struct {
+	Baseline *FabricBaselineConfig `json:"baseline,omitempty"`
+	Ports    *[]FabricPortConfig   `json:"ports,omitempty"`
+	Roce     *FabricRoCEConfig     `json:"roce,omitempty"`
+	Routing  *FabricRoutingConfig  `json:"routing,omitempty"`
+}
+
 // FabricPlan defines model for FabricPlan.
 type FabricPlan struct {
 	ChangeNote        string               `json:"change_note"`
@@ -13259,6 +14556,30 @@ type FabricPlanePurpose string
 // FabricPlaneTechnology defines model for FabricPlane.Technology.
 type FabricPlaneTechnology string
 
+// FabricPortConfig defines model for FabricPortConfig.
+type FabricPortConfig struct {
+	AdminState  *FabricPortConfigAdminState `json:"admin_state,omitempty"`
+	BondName    *string                     `json:"bond_name,omitempty"`
+	Breakout    *FabricPortConfigBreakout   `json:"breakout,omitempty"`
+	Description *string                     `json:"description,omitempty"`
+	Fec         *FabricPortConfigFec        `json:"fec,omitempty"`
+	Mtu         *int                        `json:"mtu,omitempty"`
+	PortId      openapi_types.UUID          `json:"port_id"`
+	Speed       *FabricPortConfigSpeed      `json:"speed,omitempty"`
+}
+
+// FabricPortConfigAdminState defines model for FabricPortConfig.AdminState.
+type FabricPortConfigAdminState string
+
+// FabricPortConfigBreakout defines model for FabricPortConfig.Breakout.
+type FabricPortConfigBreakout string
+
+// FabricPortConfigFec defines model for FabricPortConfig.Fec.
+type FabricPortConfigFec string
+
+// FabricPortConfigSpeed defines model for FabricPortConfig.Speed.
+type FabricPortConfigSpeed string
+
 // FabricPortIntent defines model for FabricPortIntent.
 type FabricPortIntent struct {
 	AssetId     openapi_types.UUID      `json:"asset_id"`
@@ -13271,12 +14592,82 @@ type FabricPortIntent struct {
 // FabricPortIntentPurpose defines model for FabricPortIntent.Purpose.
 type FabricPortIntentPurpose string
 
+// FabricPortSettings defines model for FabricPortSettings.
+type FabricPortSettings struct {
+	AdminState  *FabricPortSettingsAdminState `json:"admin_state,omitempty"`
+	BondName    *string                       `json:"bond_name,omitempty"`
+	Breakout    *FabricPortSettingsBreakout   `json:"breakout,omitempty"`
+	Description *string                       `json:"description,omitempty"`
+	Fec         *FabricPortSettingsFec        `json:"fec,omitempty"`
+	Mtu         *int                          `json:"mtu,omitempty"`
+	Speed       *FabricPortSettingsSpeed      `json:"speed,omitempty"`
+}
+
+// FabricPortSettingsAdminState defines model for FabricPortSettings.AdminState.
+type FabricPortSettingsAdminState string
+
+// FabricPortSettingsBreakout defines model for FabricPortSettings.Breakout.
+type FabricPortSettingsBreakout string
+
+// FabricPortSettingsFec defines model for FabricPortSettings.Fec.
+type FabricPortSettingsFec string
+
+// FabricPortSettingsSpeed defines model for FabricPortSettings.Speed.
+type FabricPortSettingsSpeed string
+
+// FabricProfilePublish defines model for FabricProfilePublish.
+type FabricProfilePublish struct {
+	ExpectedRevision int `json:"expected_revision"`
+}
+
 // FabricRecommendation defines model for FabricRecommendation.
 type FabricRecommendation struct {
 	AssetIds          []openapi_types.UUID `json:"asset_ids"`
 	Explanation       string               `json:"explanation"`
 	KnowledgeChunkIds []openapi_types.UUID `json:"knowledge_chunk_ids"`
 	Title             string               `json:"title"`
+}
+
+// FabricRoCEBufferPool defines model for FabricRoCEBufferPool.
+type FabricRoCEBufferPool struct {
+	AllocationUnit   FabricRoCEBufferPoolAllocationUnit `json:"allocation_unit"`
+	AllocationValue  *float64                           `json:"allocation_value,omitempty"`
+	Name             string                             `json:"name"`
+	SwitchPriorities *[]int                             `json:"switch_priorities,omitempty"`
+	TrafficClasses   *[]int                             `json:"traffic_classes,omitempty"`
+}
+
+// FabricRoCEBufferPoolAllocationUnit defines model for FabricRoCEBufferPool.AllocationUnit.
+type FabricRoCEBufferPoolAllocationUnit string
+
+// FabricRoCEConfig defines model for FabricRoCEConfig.
+type FabricRoCEConfig struct {
+	BufferBytes    *int                    `json:"buffer_bytes,omitempty"`
+	BufferPool     *string                 `json:"buffer_pool,omitempty"`
+	BufferPools    *[]FabricRoCEBufferPool `json:"buffer_pools,omitempty"`
+	CnpQueue       *int                    `json:"cnp_queue,omitempty"`
+	EcnEnabled     *bool                   `json:"ecn_enabled,omitempty"`
+	EcnMaxBytes    *int                    `json:"ecn_max_bytes,omitempty"`
+	EcnMinBytes    *int                    `json:"ecn_min_bytes,omitempty"`
+	Mode           FabricRoCEConfigMode    `json:"mode"`
+	PfcPriorities  *[]int                  `json:"pfc_priorities,omitempty"`
+	PfcRxEnabled   *bool                   `json:"pfc_rx_enabled,omitempty"`
+	PfcTxEnabled   *bool                   `json:"pfc_tx_enabled,omitempty"`
+	RoceQueue      *int                    `json:"roce_queue,omitempty"`
+	TrafficMapping *[]FabricTrafficMapping `json:"traffic_mapping,omitempty"`
+}
+
+// FabricRoCEConfigMode defines model for FabricRoCEConfig.Mode.
+type FabricRoCEConfigMode string
+
+// FabricRoutingConfig defines model for FabricRoutingConfig.
+type FabricRoutingConfig struct {
+	BfdProfiles *[]FabricBFDProfile `json:"bfd_profiles,omitempty"`
+	EcmpPaths   *int                `json:"ecmp_paths,omitempty"`
+	LocalAsn    int                 `json:"local_asn"`
+	Peers       []FabricBGPPeer     `json:"peers"`
+	RouterId    string              `json:"router_id"`
+	Vrf         string              `json:"vrf"`
 }
 
 // FabricTask defines model for FabricTask.
@@ -13356,6 +14747,12 @@ type FabricTaskTarget struct {
 
 // FabricTaskTargetStatus defines model for FabricTaskTarget.Status.
 type FabricTaskTargetStatus string
+
+// FabricTrafficMapping defines model for FabricTrafficMapping.
+type FabricTrafficMapping struct {
+	Priority     int `json:"priority"`
+	TrafficClass int `json:"traffic_class"`
+}
 
 // FabricWorkspace defines model for FabricWorkspace.
 type FabricWorkspace struct {
@@ -16143,6 +17540,7 @@ type TopologyContext struct {
 
 	// DetailLevel Summary evidence/template collections are deferred, not known absent. Full remains the default.
 	DetailLevel           *TopologyContextDetailLevel          `json:"detail_level,omitempty"`
+	FabricDelivery        *FabricDelivery                      `json:"fabric_delivery,omitempty"`
 	Gaps                  *[]TopologyRequirementGap            `json:"gaps,omitempty"`
 	Installed             TopologyContextInstalled             `json:"installed"`
 	KnownAt               time.Time                            `json:"known_at"`
@@ -18756,6 +20154,73 @@ type FabricDownloadBootstrapParams struct {
 	CUMULUSVERSION      *string `json:"CUMULUS-VERSION,omitempty"`
 }
 
+// FabricListChangeSetsParams defines parameters for FabricListChangeSets.
+type FabricListChangeSetsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// FabricPreviewChangeSetParams defines parameters for FabricPreviewChangeSet.
+type FabricPreviewChangeSetParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricApproveChangeSetParams defines parameters for FabricApproveChangeSet.
+type FabricApproveChangeSetParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricReadbackChangeSetParams defines parameters for FabricReadbackChangeSet.
+type FabricReadbackChangeSetParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricLaunchChangeSetParams defines parameters for FabricLaunchChangeSet.
+type FabricLaunchChangeSetParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ReconcileFabricConfigurationResultsParams defines parameters for ReconcileFabricConfigurationResults.
+type ReconcileFabricConfigurationResultsParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricListConfigProfilesParams defines parameters for FabricListConfigProfiles.
+type FabricListConfigProfilesParams struct {
+	Cursor *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
+	Status *FabricListConfigProfilesParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+}
+
+// FabricListConfigProfilesParamsStatus defines parameters for FabricListConfigProfiles.
+type FabricListConfigProfilesParamsStatus string
+
+// FabricCreateConfigProfileParams defines parameters for FabricCreateConfigProfile.
+type FabricCreateConfigProfileParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricReviseConfigProfileParams defines parameters for FabricReviseConfigProfile.
+type FabricReviseConfigProfileParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricPublishConfigProfileParams defines parameters for FabricPublishConfigProfile.
+type FabricPublishConfigProfileParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// ListFabricDeliveriesParams defines parameters for ListFabricDeliveries.
+type ListFabricDeliveriesParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreateFabricDeliveryParams defines parameters for CreateFabricDelivery.
+type CreateFabricDeliveryParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // FabricDiffPlanParams defines parameters for FabricDiffPlan.
 type FabricDiffPlanParams struct {
 	FromRevision int64  `form:"from_revision" json:"from_revision"`
@@ -19951,6 +21416,9 @@ type TopologyGetConnectionsParams struct {
 
 	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. No full-project port download.
 	View *TopologyGetConnectionsParamsView `form:"view,omitempty" json:"view,omitempty"`
+
+	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 }
 
 // TopologyGetConnectionsParamsDetail defines parameters for TopologyGetConnections.
@@ -19986,6 +21454,9 @@ type TopologyGetContextParams struct {
 
 	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
 	Stage *TopologyGetContextParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+
+	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 }
 
 // TopologyGetContextParamsScopeType defines parameters for TopologyGetContext.
@@ -20026,6 +21497,9 @@ type TopologyGetGlobalParams struct {
 
 	// BundleLimit Bounded aggregate window, never a limit on counted engineering records.
 	BundleLimit *int `form:"bundle_limit,omitempty" json:"bundle_limit,omitempty"`
+
+	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 }
 
 // TopologyGetGlobalParamsScopeType defines parameters for TopologyGetGlobal.
@@ -20078,6 +21552,9 @@ type TopologyGetMatrixParams struct {
 
 	// ColumnLimit Column window, distinct from member record page.
 	ColumnLimit *int `form:"column_limit,omitempty" json:"column_limit,omitempty"`
+
+	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 }
 
 // TopologyGetMatrixParamsDetail defines parameters for TopologyGetMatrix.
@@ -20138,6 +21615,9 @@ type TopologyGetNetworkParams struct {
 	// Layer Network evidence layer. Logical and operational projections explicitly return unsupported until qualified read projections exist; never reinterpret cables as logical facts.
 	Layer *TopologyGetNetworkParamsLayer `form:"layer,omitempty" json:"layer,omitempty"`
 	View  *TopologyGetNetworkParamsView  `form:"view,omitempty" json:"view,omitempty"`
+
+	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 }
 
 // TopologyGetNetworkParamsScopeType defines parameters for TopologyGetNetwork.
@@ -20184,6 +21664,9 @@ type TopologyGetRackDetailParams struct {
 
 	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
 	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
+
+	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 }
 
 // TopologyGetRackDetailParamsView defines parameters for TopologyGetRackDetail.
@@ -20243,6 +21726,9 @@ type TopologyGetSubgraphParams struct {
 
 	// BundleLimit Visible bundle budget, never a limit on engineering records counted.
 	BundleLimit *int `form:"bundle_limit,omitempty" json:"bundle_limit,omitempty"`
+
+	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
 }
 
 // TopologyGetSubgraphParamsDetail defines parameters for TopologyGetSubgraph.
@@ -20296,7 +21782,10 @@ type TopologyTraceParams struct {
 
 	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
 	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
-	XCSRFToken   string  `json:"X-CSRF-Token"`
+
+	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+	FabricDeliveryId *openapi_types.UUID `form:"fabric_delivery_id,omitempty" json:"fabric_delivery_id,omitempty"`
+	XCSRFToken       string              `json:"X-CSRF-Token"`
 }
 
 // TopologyTraceParamsDetail defines parameters for TopologyTrace.
@@ -20538,6 +22027,33 @@ type FabricAssistJSONRequestBody = FabricAssistantRequest
 
 // FabricBootstrapCallbackJSONRequestBody defines body for FabricBootstrapCallback for application/json ContentType.
 type FabricBootstrapCallbackJSONRequestBody = FabricZTPCallback
+
+// FabricPreviewChangeSetJSONRequestBody defines body for FabricPreviewChangeSet for application/json ContentType.
+type FabricPreviewChangeSetJSONRequestBody = FabricConfigPreview
+
+// FabricApproveChangeSetJSONRequestBody defines body for FabricApproveChangeSet for application/json ContentType.
+type FabricApproveChangeSetJSONRequestBody = FabricChangeSetTransition
+
+// FabricReadbackChangeSetJSONRequestBody defines body for FabricReadbackChangeSet for application/json ContentType.
+type FabricReadbackChangeSetJSONRequestBody = FabricChangeSetTransition
+
+// FabricLaunchChangeSetJSONRequestBody defines body for FabricLaunchChangeSet for application/json ContentType.
+type FabricLaunchChangeSetJSONRequestBody = FabricChangeSetTransition
+
+// ReconcileFabricConfigurationResultsJSONRequestBody defines body for ReconcileFabricConfigurationResults for application/json ContentType.
+type ReconcileFabricConfigurationResultsJSONRequestBody = FabricChangeSetTransition
+
+// FabricCreateConfigProfileJSONRequestBody defines body for FabricCreateConfigProfile for application/json ContentType.
+type FabricCreateConfigProfileJSONRequestBody = FabricConfigProfileWrite
+
+// FabricReviseConfigProfileJSONRequestBody defines body for FabricReviseConfigProfile for application/json ContentType.
+type FabricReviseConfigProfileJSONRequestBody = FabricConfigProfileWrite
+
+// FabricPublishConfigProfileJSONRequestBody defines body for FabricPublishConfigProfile for application/json ContentType.
+type FabricPublishConfigProfileJSONRequestBody = FabricProfilePublish
+
+// CreateFabricDeliveryJSONRequestBody defines body for CreateFabricDelivery for application/json ContentType.
+type CreateFabricDeliveryJSONRequestBody = FabricDeliveryCreate
 
 // FabricSavePlanJSONRequestBody defines body for FabricSavePlan for application/json ContentType.
 type FabricSavePlanJSONRequestBody = FabricPlanWrite
@@ -21269,6 +22785,68 @@ func (t *CmdbFabricInputResponse) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsCmdbNetworkBaselineConfigDnsServers0 returns the union data inside the CmdbNetworkBaselineConfig_DnsServers_Item as a CmdbNetworkBaselineConfigDnsServers0
+func (t CmdbNetworkBaselineConfig_DnsServers_Item) AsCmdbNetworkBaselineConfigDnsServers0() (CmdbNetworkBaselineConfigDnsServers0, error) {
+	var body CmdbNetworkBaselineConfigDnsServers0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbNetworkBaselineConfigDnsServers0 overwrites any union data inside the CmdbNetworkBaselineConfig_DnsServers_Item as the provided CmdbNetworkBaselineConfigDnsServers0
+func (t *CmdbNetworkBaselineConfig_DnsServers_Item) FromCmdbNetworkBaselineConfigDnsServers0(v CmdbNetworkBaselineConfigDnsServers0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbNetworkBaselineConfigDnsServers0 performs a merge with any union data inside the CmdbNetworkBaselineConfig_DnsServers_Item, using the provided CmdbNetworkBaselineConfigDnsServers0
+func (t *CmdbNetworkBaselineConfig_DnsServers_Item) MergeCmdbNetworkBaselineConfigDnsServers0(v CmdbNetworkBaselineConfigDnsServers0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbNetworkBaselineConfigDnsServers1 returns the union data inside the CmdbNetworkBaselineConfig_DnsServers_Item as a CmdbNetworkBaselineConfigDnsServers1
+func (t CmdbNetworkBaselineConfig_DnsServers_Item) AsCmdbNetworkBaselineConfigDnsServers1() (CmdbNetworkBaselineConfigDnsServers1, error) {
+	var body CmdbNetworkBaselineConfigDnsServers1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbNetworkBaselineConfigDnsServers1 overwrites any union data inside the CmdbNetworkBaselineConfig_DnsServers_Item as the provided CmdbNetworkBaselineConfigDnsServers1
+func (t *CmdbNetworkBaselineConfig_DnsServers_Item) FromCmdbNetworkBaselineConfigDnsServers1(v CmdbNetworkBaselineConfigDnsServers1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbNetworkBaselineConfigDnsServers1 performs a merge with any union data inside the CmdbNetworkBaselineConfig_DnsServers_Item, using the provided CmdbNetworkBaselineConfigDnsServers1
+func (t *CmdbNetworkBaselineConfig_DnsServers_Item) MergeCmdbNetworkBaselineConfigDnsServers1(v CmdbNetworkBaselineConfigDnsServers1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CmdbNetworkBaselineConfig_DnsServers_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CmdbNetworkBaselineConfig_DnsServers_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsCmdbProvisionDevicesPage returns the union data inside the CmdbProvisionInputResponse as a CmdbProvisionDevicesPage
 func (t CmdbProvisionInputResponse) AsCmdbProvisionDevicesPage() (CmdbProvisionDevicesPage, error) {
 	var body CmdbProvisionDevicesPage
@@ -21704,10 +23282,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionComponentsPage() (CmdbRevisio
 // FromCmdbRevisionComponentsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionComponentsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionComponentsPage(v CmdbRevisionComponentsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"components"}`))
 	t.union = b
 	return err
 }
@@ -21715,10 +23289,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionComponentsPage(v CmdbRevis
 // MergeCmdbRevisionComponentsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionComponentsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionComponentsPage(v CmdbRevisionComponentsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"components"}`))
 	if err != nil {
 		return err
 	}
@@ -21738,10 +23308,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionRealizationsPage() (CmdbRevis
 // FromCmdbRevisionRealizationsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionRealizationsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionRealizationsPage(v CmdbRevisionRealizationsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"realizations"}`))
 	t.union = b
 	return err
 }
@@ -21749,10 +23315,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionRealizationsPage(v CmdbRev
 // MergeCmdbRevisionRealizationsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionRealizationsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionRealizationsPage(v CmdbRevisionRealizationsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"realizations"}`))
 	if err != nil {
 		return err
 	}
@@ -21772,10 +23334,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionInterfacesPage() (CmdbRevisio
 // FromCmdbRevisionInterfacesPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionInterfacesPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionInterfacesPage(v CmdbRevisionInterfacesPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"interfaces"}`))
 	t.union = b
 	return err
 }
@@ -21783,10 +23341,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionInterfacesPage(v CmdbRevis
 // MergeCmdbRevisionInterfacesPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionInterfacesPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionInterfacesPage(v CmdbRevisionInterfacesPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"interfaces"}`))
 	if err != nil {
 		return err
 	}
@@ -21806,10 +23360,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionPortsPage() (CmdbRevisionPort
 // FromCmdbRevisionPortsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionPortsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPortsPage(v CmdbRevisionPortsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"ports"}`))
 	t.union = b
 	return err
 }
@@ -21817,10 +23367,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPortsPage(v CmdbRevisionPo
 // MergeCmdbRevisionPortsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionPortsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionPortsPage(v CmdbRevisionPortsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"ports"}`))
 	if err != nil {
 		return err
 	}
@@ -21840,10 +23386,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionPlacementsPage() (CmdbRevisio
 // FromCmdbRevisionPlacementsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionPlacementsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPlacementsPage(v CmdbRevisionPlacementsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"placements"}`))
 	t.union = b
 	return err
 }
@@ -21851,10 +23393,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionPlacementsPage(v CmdbRevis
 // MergeCmdbRevisionPlacementsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionPlacementsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionPlacementsPage(v CmdbRevisionPlacementsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"placements"}`))
 	if err != nil {
 		return err
 	}
@@ -21874,10 +23412,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionCablesPage() (CmdbRevisionCab
 // FromCmdbRevisionCablesPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionCablesPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionCablesPage(v CmdbRevisionCablesPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"cables"}`))
 	t.union = b
 	return err
 }
@@ -21885,10 +23419,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionCablesPage(v CmdbRevisionC
 // MergeCmdbRevisionCablesPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionCablesPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionCablesPage(v CmdbRevisionCablesPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"cables"}`))
 	if err != nil {
 		return err
 	}
@@ -21908,10 +23438,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionConnectionsPage() (CmdbRevisi
 // FromCmdbRevisionConnectionsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionConnectionsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionConnectionsPage(v CmdbRevisionConnectionsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"connections"}`))
 	t.union = b
 	return err
 }
@@ -21919,10 +23445,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionConnectionsPage(v CmdbRevi
 // MergeCmdbRevisionConnectionsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionConnectionsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionConnectionsPage(v CmdbRevisionConnectionsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"connections"}`))
 	if err != nil {
 		return err
 	}
@@ -21942,10 +23464,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionRelationshipsPage() (CmdbRevi
 // FromCmdbRevisionRelationshipsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionRelationshipsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionRelationshipsPage(v CmdbRevisionRelationshipsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"relationships"}`))
 	t.union = b
 	return err
 }
@@ -21953,10 +23471,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionRelationshipsPage(v CmdbRe
 // MergeCmdbRevisionRelationshipsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionRelationshipsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionRelationshipsPage(v CmdbRevisionRelationshipsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"relationships"}`))
 	if err != nil {
 		return err
 	}
@@ -21976,10 +23490,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionExpectedComponentsPage() (Cmd
 // FromCmdbRevisionExpectedComponentsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionExpectedComponentsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionExpectedComponentsPage(v CmdbRevisionExpectedComponentsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"expected_components"}`))
 	t.union = b
 	return err
 }
@@ -21987,10 +23497,6 @@ func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionExpectedComponentsPage(v C
 // MergeCmdbRevisionExpectedComponentsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionExpectedComponentsPage
 func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionExpectedComponentsPage(v CmdbRevisionExpectedComponentsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"expected_components"}`))
 	if err != nil {
 		return err
 	}
@@ -22010,10 +23516,6 @@ func (t CmdbRevisionEngineeringPage) AsCmdbRevisionSlotsPage() (CmdbRevisionSlot
 // FromCmdbRevisionSlotsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionSlotsPage
 func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionSlotsPage(v CmdbRevisionSlotsPage) error {
 	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"slots"}`))
 	t.union = b
 	return err
 }
@@ -22024,7 +23526,29 @@ func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionSlotsPage(v CmdbRevisionS
 	if err != nil {
 		return err
 	}
-	b, err = runtime.JSONMerge(b, []byte(`{"section":"slots"}`))
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCmdbRevisionNetworkFactsPage returns the union data inside the CmdbRevisionEngineeringPage as a CmdbRevisionNetworkFactsPage
+func (t CmdbRevisionEngineeringPage) AsCmdbRevisionNetworkFactsPage() (CmdbRevisionNetworkFactsPage, error) {
+	var body CmdbRevisionNetworkFactsPage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCmdbRevisionNetworkFactsPage overwrites any union data inside the CmdbRevisionEngineeringPage as the provided CmdbRevisionNetworkFactsPage
+func (t *CmdbRevisionEngineeringPage) FromCmdbRevisionNetworkFactsPage(v CmdbRevisionNetworkFactsPage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCmdbRevisionNetworkFactsPage performs a merge with any union data inside the CmdbRevisionEngineeringPage, using the provided CmdbRevisionNetworkFactsPage
+func (t *CmdbRevisionEngineeringPage) MergeCmdbRevisionNetworkFactsPage(v CmdbRevisionNetworkFactsPage) error {
+	b, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
@@ -22058,6 +23582,20 @@ func (t CmdbRevisionEngineeringPage) ValueByDiscriminator() (interface{}, error)
 		return t.AsCmdbRevisionExpectedComponentsPage()
 	case "interfaces":
 		return t.AsCmdbRevisionInterfacesPage()
+	case "network_adjacencies":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_baselines":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_interface_states":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_port_configurations":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_roce":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_routing":
+		return t.AsCmdbRevisionNetworkFactsPage()
+	case "network_software":
+		return t.AsCmdbRevisionNetworkFactsPage()
 	case "placements":
 		return t.AsCmdbRevisionPlacementsPage()
 	case "ports":
@@ -22684,6 +24222,68 @@ func (t CmdbTopologyInputResponse) MarshalJSON() ([]byte, error) {
 }
 
 func (t *CmdbTopologyInputResponse) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsFabricBaselineConfigDnsServers0 returns the union data inside the FabricBaselineConfig_DnsServers_Item as a FabricBaselineConfigDnsServers0
+func (t FabricBaselineConfig_DnsServers_Item) AsFabricBaselineConfigDnsServers0() (FabricBaselineConfigDnsServers0, error) {
+	var body FabricBaselineConfigDnsServers0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFabricBaselineConfigDnsServers0 overwrites any union data inside the FabricBaselineConfig_DnsServers_Item as the provided FabricBaselineConfigDnsServers0
+func (t *FabricBaselineConfig_DnsServers_Item) FromFabricBaselineConfigDnsServers0(v FabricBaselineConfigDnsServers0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFabricBaselineConfigDnsServers0 performs a merge with any union data inside the FabricBaselineConfig_DnsServers_Item, using the provided FabricBaselineConfigDnsServers0
+func (t *FabricBaselineConfig_DnsServers_Item) MergeFabricBaselineConfigDnsServers0(v FabricBaselineConfigDnsServers0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsFabricBaselineConfigDnsServers1 returns the union data inside the FabricBaselineConfig_DnsServers_Item as a FabricBaselineConfigDnsServers1
+func (t FabricBaselineConfig_DnsServers_Item) AsFabricBaselineConfigDnsServers1() (FabricBaselineConfigDnsServers1, error) {
+	var body FabricBaselineConfigDnsServers1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFabricBaselineConfigDnsServers1 overwrites any union data inside the FabricBaselineConfig_DnsServers_Item as the provided FabricBaselineConfigDnsServers1
+func (t *FabricBaselineConfig_DnsServers_Item) FromFabricBaselineConfigDnsServers1(v FabricBaselineConfigDnsServers1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeFabricBaselineConfigDnsServers1 performs a merge with any union data inside the FabricBaselineConfig_DnsServers_Item, using the provided FabricBaselineConfigDnsServers1
+func (t *FabricBaselineConfig_DnsServers_Item) MergeFabricBaselineConfigDnsServers1(v FabricBaselineConfigDnsServers1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t FabricBaselineConfig_DnsServers_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *FabricBaselineConfig_DnsServers_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -23599,6 +25199,45 @@ type ServerInterface interface {
 	// FabricBootstrapCallback fabricBootstrapCallback
 	// (POST /fabric/bootstrap/{token}/callback)
 	FabricBootstrapCallback(w http.ResponseWriter, r *http.Request, token string)
+	// FabricListChangeSets fabricListChangeSets
+	// (GET /fabric/configuration/changesets)
+	FabricListChangeSets(w http.ResponseWriter, r *http.Request, params FabricListChangeSetsParams)
+	// FabricPreviewChangeSet fabricPreviewChangeSet
+	// (POST /fabric/configuration/changesets)
+	FabricPreviewChangeSet(w http.ResponseWriter, r *http.Request, params FabricPreviewChangeSetParams)
+	// FabricGetChangeSet fabricGetChangeSet
+	// (GET /fabric/configuration/changesets/{changeset_id})
+	FabricGetChangeSet(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID)
+	// FabricApproveChangeSet fabricApproveChangeSet
+	// (POST /fabric/configuration/changesets/{changeset_id}/approve)
+	FabricApproveChangeSet(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricApproveChangeSetParams)
+	// FabricReadbackChangeSet 只读回采并比较当前配置 / Read back current configuration
+	// (POST /fabric/configuration/changesets/{changeset_id}/dry-run)
+	FabricReadbackChangeSet(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricReadbackChangeSetParams)
+	// FabricLaunchChangeSet fabricLaunchChangeSet
+	// (POST /fabric/configuration/changesets/{changeset_id}/launch)
+	FabricLaunchChangeSet(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricLaunchChangeSetParams)
+	// ReconcileFabricConfigurationResults 仅重新接收已有执行结果，不重发设备命令 / Reconcile existing execution results without resubmission
+	// (POST /fabric/configuration/changesets/{changeset_id}/reconcile)
+	ReconcileFabricConfigurationResults(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params ReconcileFabricConfigurationResultsParams)
+	// FabricListConfigProfiles fabricListConfigProfiles
+	// (GET /fabric/configuration/profiles)
+	FabricListConfigProfiles(w http.ResponseWriter, r *http.Request, params FabricListConfigProfilesParams)
+	// FabricCreateConfigProfile fabricCreateConfigProfile
+	// (POST /fabric/configuration/profiles)
+	FabricCreateConfigProfile(w http.ResponseWriter, r *http.Request, params FabricCreateConfigProfileParams)
+	// FabricReviseConfigProfile fabricReviseConfigProfile
+	// (PUT /fabric/configuration/profiles/{profile_id})
+	FabricReviseConfigProfile(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID, params FabricReviseConfigProfileParams)
+	// FabricPublishConfigProfile fabricPublishConfigProfile
+	// (POST /fabric/configuration/profiles/{profile_id}/publish)
+	FabricPublishConfigProfile(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID, params FabricPublishConfigProfileParams)
+	// ListFabricDeliveries 项目正式网络实施交付 / Qualified project network deliveries
+	// (GET /fabric/deliveries)
+	ListFabricDeliveries(w http.ResponseWriter, r *http.Request, params ListFabricDeliveriesParams)
+	// CreateFabricDelivery 完成明确设备目标并固定实际工程快照 / Complete device scope and pin actual engineering revision
+	// (POST /fabric/deliveries)
+	CreateFabricDelivery(w http.ResponseWriter, r *http.Request, params CreateFabricDeliveryParams)
 	// FabricGetPlan fabricGetPlan
 	// (GET /fabric/plan)
 	FabricGetPlan(w http.ResponseWriter, r *http.Request)
@@ -37798,6 +39437,642 @@ func (siw *ServerInterfaceWrapper) FabricBootstrapCallback(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// FabricListChangeSets operation middleware
+func (siw *ServerInterfaceWrapper) FabricListChangeSets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricListChangeSetsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricListChangeSets(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricPreviewChangeSet operation middleware
+func (siw *ServerInterfaceWrapper) FabricPreviewChangeSet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricPreviewChangeSetParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricPreviewChangeSet(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricGetChangeSet operation middleware
+func (siw *ServerInterfaceWrapper) FabricGetChangeSet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "changeset_id" -------------
+	var changesetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "changeset_id", r.PathValue("changeset_id"), &changesetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "changeset_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGetChangeSet(w, r, changesetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricApproveChangeSet operation middleware
+func (siw *ServerInterfaceWrapper) FabricApproveChangeSet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "changeset_id" -------------
+	var changesetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "changeset_id", r.PathValue("changeset_id"), &changesetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "changeset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricApproveChangeSetParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricApproveChangeSet(w, r, changesetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricReadbackChangeSet operation middleware
+func (siw *ServerInterfaceWrapper) FabricReadbackChangeSet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "changeset_id" -------------
+	var changesetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "changeset_id", r.PathValue("changeset_id"), &changesetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "changeset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricReadbackChangeSetParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricReadbackChangeSet(w, r, changesetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricLaunchChangeSet operation middleware
+func (siw *ServerInterfaceWrapper) FabricLaunchChangeSet(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "changeset_id" -------------
+	var changesetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "changeset_id", r.PathValue("changeset_id"), &changesetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "changeset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricLaunchChangeSetParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricLaunchChangeSet(w, r, changesetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReconcileFabricConfigurationResults operation middleware
+func (siw *ServerInterfaceWrapper) ReconcileFabricConfigurationResults(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "changeset_id" -------------
+	var changesetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "changeset_id", r.PathValue("changeset_id"), &changesetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "changeset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReconcileFabricConfigurationResultsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReconcileFabricConfigurationResults(w, r, changesetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricListConfigProfiles operation middleware
+func (siw *ServerInterfaceWrapper) FabricListConfigProfiles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricListConfigProfilesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricListConfigProfiles(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricCreateConfigProfile operation middleware
+func (siw *ServerInterfaceWrapper) FabricCreateConfigProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricCreateConfigProfileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricCreateConfigProfile(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricReviseConfigProfile operation middleware
+func (siw *ServerInterfaceWrapper) FabricReviseConfigProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "profile_id" -------------
+	var profileId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "profile_id", r.PathValue("profile_id"), &profileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricReviseConfigProfileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricReviseConfigProfile(w, r, profileId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricPublishConfigProfile operation middleware
+func (siw *ServerInterfaceWrapper) FabricPublishConfigProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "profile_id" -------------
+	var profileId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "profile_id", r.PathValue("profile_id"), &profileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricPublishConfigProfileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricPublishConfigProfile(w, r, profileId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFabricDeliveries operation middleware
+func (siw *ServerInterfaceWrapper) ListFabricDeliveries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFabricDeliveriesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFabricDeliveries(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateFabricDelivery operation middleware
+func (siw *ServerInterfaceWrapper) CreateFabricDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateFabricDeliveryParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateFabricDelivery(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // FabricGetPlan operation middleware
 func (siw *ServerInterfaceWrapper) FabricGetPlan(w http.ResponseWriter, r *http.Request) {
 
@@ -50215,6 +52490,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 		return
 	}
 
+	// ------------- Optional query parameter "fabric_delivery_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fabric_delivery_id", r.URL.Query(), &params.FabricDeliveryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fabric_delivery_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fabric_delivery_id", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TopologyGetConnections(w, r, params)
 	}))
@@ -50335,6 +52623,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetContext(w http.ResponseWriter, r *
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stage"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fabric_delivery_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fabric_delivery_id", r.URL.Query(), &params.FabricDeliveryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fabric_delivery_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fabric_delivery_id", Err: err})
 		}
 		return
 	}
@@ -50576,6 +52877,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetGlobal(w http.ResponseWriter, r *h
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "bundle_limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bundle_limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fabric_delivery_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fabric_delivery_id", r.URL.Query(), &params.FabricDeliveryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fabric_delivery_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fabric_delivery_id", Err: err})
 		}
 		return
 	}
@@ -50843,6 +53157,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetMatrix(w http.ResponseWriter, r *h
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "column_limit"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "column_limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fabric_delivery_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fabric_delivery_id", r.URL.Query(), &params.FabricDeliveryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fabric_delivery_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fabric_delivery_id", Err: err})
 		}
 		return
 	}
@@ -51127,6 +53454,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetNetwork(w http.ResponseWriter, r *
 		return
 	}
 
+	// ------------- Optional query parameter "fabric_delivery_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fabric_delivery_id", r.URL.Query(), &params.FabricDeliveryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fabric_delivery_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fabric_delivery_id", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TopologyGetNetwork(w, r, params)
 	}))
@@ -51321,6 +53661,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetRackDetail(w http.ResponseWriter, 
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_scope"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fabric_delivery_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fabric_delivery_id", r.URL.Query(), &params.FabricDeliveryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fabric_delivery_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fabric_delivery_id", Err: err})
 		}
 		return
 	}
@@ -51618,6 +53971,19 @@ func (siw *ServerInterfaceWrapper) TopologyGetSubgraph(w http.ResponseWriter, r 
 		return
 	}
 
+	// ------------- Optional query parameter "fabric_delivery_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fabric_delivery_id", r.URL.Query(), &params.FabricDeliveryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fabric_delivery_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fabric_delivery_id", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TopologyGetSubgraph(w, r, params)
 	}))
@@ -51790,6 +54156,19 @@ func (siw *ServerInterfaceWrapper) TopologyTrace(w http.ResponseWriter, r *http.
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_scope"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fabric_delivery_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fabric_delivery_id", r.URL.Query(), &params.FabricDeliveryId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fabric_delivery_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fabric_delivery_id", Err: err})
 		}
 		return
 	}
@@ -52141,6 +54520,19 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/assistant", wrapper.FabricAssist)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/bootstrap/{token}", wrapper.FabricDownloadBootstrap)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/bootstrap/{token}/callback", wrapper.FabricBootstrapCallback)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets", wrapper.FabricListChangeSets)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets", wrapper.FabricPreviewChangeSet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}", wrapper.FabricGetChangeSet)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/approve", wrapper.FabricApproveChangeSet)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/dry-run", wrapper.FabricReadbackChangeSet)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/launch", wrapper.FabricLaunchChangeSet)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/reconcile", wrapper.ReconcileFabricConfigurationResults)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/profiles", wrapper.FabricListConfigProfiles)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/profiles", wrapper.FabricCreateConfigProfile)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/configuration/profiles/{profile_id}", wrapper.FabricReviseConfigProfile)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/profiles/{profile_id}/publish", wrapper.FabricPublishConfigProfile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/deliveries", wrapper.ListFabricDeliveries)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/deliveries", wrapper.CreateFabricDelivery)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan", wrapper.FabricGetPlan)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/plan", wrapper.FabricSavePlan)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan/diff", wrapper.FabricDiffPlan)

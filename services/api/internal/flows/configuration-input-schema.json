@@ -1,0 +1,483 @@
+{
+  "$ref": "#/components/schemas/FabricConfigJobParameters",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "components": {
+    "schemas": {
+      "FabricBFDProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "detect_multiplier": {
+            "maximum": 255,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "min_rx_interval_ms": {
+            "maximum": 60000,
+            "minimum": 50,
+            "type": "integer"
+          },
+          "min_tx_interval_ms": {
+            "maximum": 60000,
+            "minimum": 50,
+            "type": "integer"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "detect_multiplier",
+          "min_tx_interval_ms",
+          "min_rx_interval_ms"
+        ],
+        "type": "object"
+      },
+      "FabricBGPPeer": {
+        "additionalProperties": false,
+        "properties": {
+          "bfd": {
+            "type": "boolean"
+          },
+          "bfd_profile": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "peer": {
+            "type": "string"
+          },
+          "remote_asn": {
+            "maximum": 4294967295,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "route_policy_in": {
+            "type": "string"
+          },
+          "route_policy_out": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "peer",
+          "remote_asn"
+        ],
+        "type": "object"
+      },
+      "FabricBaselineConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "dns_servers": {
+            "items": {
+              "anyOf": [
+                {
+                  "format": "ipv4",
+                  "type": "string"
+                },
+                {
+                  "format": "ipv6",
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "hostname": {
+            "maxLength": 253,
+            "minLength": 1,
+            "type": "string"
+          },
+          "ntp_servers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "FabricConfigJobParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "ssh_private_key_secret": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/FabricConfigJobTarget"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ssh_private_key_secret",
+          "targets"
+        ],
+        "type": "object"
+      },
+      "FabricConfigJobTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "adapter": {
+            "enum": [
+              "cumulus-nvue-5.16.v1"
+            ],
+            "type": "string"
+          },
+          "asset_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "commands": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "expected_configuration": {
+            "$ref": "#/components/schemas/FabricNetworkConfiguration"
+          },
+          "expected_management_mac": {
+            "type": "string"
+          },
+          "expected_serial": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "nos_version_prefix": {
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "port_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "host",
+          "port",
+          "username",
+          "adapter",
+          "nos_version_prefix",
+          "commands",
+          "expected_configuration",
+          "port_names"
+        ],
+        "type": "object"
+      },
+      "FabricNetworkConfiguration": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/FabricBaselineConfig"
+          },
+          "ports": {
+            "items": {
+              "$ref": "#/components/schemas/FabricPortConfig"
+            },
+            "type": "array"
+          },
+          "roce": {
+            "$ref": "#/components/schemas/FabricRoCEConfig"
+          },
+          "routing": {
+            "$ref": "#/components/schemas/FabricRoutingConfig"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "FabricPortConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "admin_state": {
+            "enum": [
+              "up",
+              "down"
+            ],
+            "type": "string"
+          },
+          "bond_name": {
+            "type": "string"
+          },
+          "breakout": {
+            "enum": [
+              "disabled",
+              "2x",
+              "4x",
+              "8x"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 240,
+            "type": "string"
+          },
+          "fec": {
+            "enum": [
+              "auto",
+              "off",
+              "rs",
+              "baser"
+            ],
+            "type": "string"
+          },
+          "mtu": {
+            "maximum": 9216,
+            "minimum": 576,
+            "type": "integer"
+          },
+          "port_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "speed": {
+            "enum": [
+              "auto",
+              "10G",
+              "25G",
+              "40G",
+              "50G",
+              "100G",
+              "200G",
+              "400G",
+              "800G"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "port_id"
+        ],
+        "type": "object"
+      },
+      "FabricRoCEBufferPool": {
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "allocation_unit": {
+                  "enum": [
+                    "bytes",
+                    "percent"
+                  ]
+                }
+              },
+              "required": [
+                "allocation_unit"
+              ]
+            },
+            "then": {
+              "properties": {
+                "allocation_value": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "allocation_value"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "allocation_unit": {
+            "enum": [
+              "bytes",
+              "percent",
+              "unlimited",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "allocation_value": {
+            "format": "double",
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "switch_priorities": {
+            "items": {
+              "maximum": 7,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "traffic_classes": {
+            "items": {
+              "maximum": 7,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "allocation_unit"
+        ],
+        "type": "object"
+      },
+      "FabricRoCEConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "buffer_bytes": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "buffer_pool": {
+            "type": "string"
+          },
+          "buffer_pools": {
+            "items": {
+              "$ref": "#/components/schemas/FabricRoCEBufferPool"
+            },
+            "type": "array"
+          },
+          "cnp_queue": {
+            "maximum": 7,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "ecn_enabled": {
+            "type": "boolean"
+          },
+          "ecn_max_bytes": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ecn_min_bytes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "lossless",
+              "lossless-single-ipool",
+              "lossy"
+            ],
+            "type": "string"
+          },
+          "pfc_priorities": {
+            "items": {
+              "maximum": 7,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "pfc_rx_enabled": {
+            "type": "boolean"
+          },
+          "pfc_tx_enabled": {
+            "type": "boolean"
+          },
+          "roce_queue": {
+            "maximum": 7,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "traffic_mapping": {
+            "items": {
+              "$ref": "#/components/schemas/FabricTrafficMapping"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      },
+      "FabricRoutingConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "bfd_profiles": {
+            "items": {
+              "$ref": "#/components/schemas/FabricBFDProfile"
+            },
+            "type": "array"
+          },
+          "ecmp_paths": {
+            "maximum": 256,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "local_asn": {
+            "maximum": 4294967295,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "peers": {
+            "items": {
+              "$ref": "#/components/schemas/FabricBGPPeer"
+            },
+            "type": "array"
+          },
+          "router_id": {
+            "format": "ipv4",
+            "type": "string"
+          },
+          "vrf": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vrf",
+          "local_asn",
+          "router_id",
+          "peers"
+        ],
+        "type": "object"
+      },
+      "FabricTrafficMapping": {
+        "additionalProperties": false,
+        "properties": {
+          "priority": {
+            "maximum": 7,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "traffic_class": {
+            "maximum": 7,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "priority",
+          "traffic_class"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

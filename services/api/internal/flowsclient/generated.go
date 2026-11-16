@@ -461,8 +461,11 @@ type AutoJobDefinition struct {
 	OutputSchema        map[string]interface{}  `json:"output_schema"`
 	OutputSchemaVersion string                  `json:"output_schema_version"`
 	RequiredPermissions []string                `json:"required_permissions"`
-	TargetTypes         []string                `json:"target_types"`
-	TaskKey             string                  `json:"task_key"`
+
+	// RequiresConfigArtifact If true, launch requires an owning business module validated immutable configuration artifact.
+	RequiresConfigArtifact *bool    `json:"requires_config_artifact,omitempty"`
+	TargetTypes            []string `json:"target_types"`
+	TaskKey                string   `json:"task_key"`
 }
 
 // AutoJobDefinitionDomain defines model for AutoJobDefinition.Domain.

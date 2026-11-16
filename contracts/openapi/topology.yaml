@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.6.1
+  version: 1.7.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -162,6 +162,13 @@ paths:
           minimum: 1
           maximum: 48
           default: 48
+      - name: fabric_delivery_id
+        in: query
+        required: false
+        description: Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
           description: Pinned engineering projection
@@ -372,6 +379,13 @@ paths:
           x-enum-varnames:
           - TopologyNetworkViewFabric
           - TopologyNetworkViewAssets
+      - name: fabric_delivery_id
+        in: query
+        required: false
+        description: Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
           description: Pinned engineering projection
@@ -602,6 +616,13 @@ paths:
             minimum: 1
             maximum: 500
             default: 200
+        - name: fabric_delivery_id
+          in: query
+          required: false
+          description: Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Pinned engineering projection
@@ -799,6 +820,13 @@ paths:
             minimum: 1
             maximum: 100
             default: 16
+        - name: fabric_delivery_id
+          in: query
+          required: false
+          description: Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Pinned engineering projection
@@ -1006,6 +1034,13 @@ paths:
               - TopologyConnectionsViewConnections
               - TopologyConnectionsViewPorts
               - TopologyConnectionsViewCables
+        - name: fabric_delivery_id
+          in: query
+          required: false
+          description: Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Pinned engineering projection
@@ -1181,6 +1216,13 @@ paths:
             explicit source-backed membership can create a named network scope; unknown remains unclassified. No name
             heuristics.
           schema: *id001
+        - name: fabric_delivery_id
+          in: query
+          required: false
+          description: Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Pinned engineering projection
@@ -1333,6 +1375,13 @@ paths:
             explicit source-backed membership can create a named network scope; unknown remains unclassified. No name
             heuristics.
           schema: *id001
+        - name: fabric_delivery_id
+          in: query
+          required: false
+          description: Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Pinned engineering projection
@@ -1466,6 +1515,13 @@ paths:
               - TopologyGetSubgraphStageSchemaPlanning
               - TopologyGetSubgraphStageSchemaNetworkImplementation
               - TopologyGetSubgraphStageSchemaInstalled
+        - name: fabric_delivery_id
+          in: query
+          required: false
+          description: Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: Pinned engineering projection
@@ -1546,9 +1602,11 @@ components:
           enum:
             - preparation
             - planning
+            - network_implementation
           x-enum-varnames:
             - TopologyContextDeliveryStatePreparation
             - TopologyContextDeliveryStatePlanning
+            - TopologyContextDeliveryStateNetworkImplementation
         network_implementation:
           type: string
           enum:
@@ -1591,6 +1649,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TopologyRequirementGap"
+        fabric_delivery:
+          $ref: ./fabric.yaml#/components/schemas/FabricDelivery
       description:
         Authorized fixed-Revision context. Data queries carry this lightweight metadata; network_scopes
         are supplied by /topology/context and may be omitted elsewhere. No latest fallback.

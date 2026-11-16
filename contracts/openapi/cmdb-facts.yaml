@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.6.0
+  version: 1.7.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -165,6 +165,13 @@ paths:
           - relationships
           - expected_components
           - slots
+          - network_software
+          - network_interface_states
+          - network_adjacencies
+          - network_baselines
+          - network_port_configurations
+          - network_routing
+          - network_roce
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
       responses:
@@ -6901,6 +6908,7 @@ components:
       - $ref: '#/components/schemas/CmdbRevisionRelationshipsPage'
       - $ref: '#/components/schemas/CmdbRevisionExpectedComponentsPage'
       - $ref: '#/components/schemas/CmdbRevisionSlotsPage'
+      - $ref: '#/components/schemas/CmdbRevisionNetworkFactsPage'
       discriminator:
         propertyName: section
         mapping:
@@ -6914,6 +6922,13 @@ components:
           relationships: '#/components/schemas/CmdbRevisionRelationshipsPage'
           expected_components: '#/components/schemas/CmdbRevisionExpectedComponentsPage'
           slots: '#/components/schemas/CmdbRevisionSlotsPage'
+          network_software: '#/components/schemas/CmdbRevisionNetworkFactsPage'
+          network_interface_states: '#/components/schemas/CmdbRevisionNetworkFactsPage'
+          network_adjacencies: '#/components/schemas/CmdbRevisionNetworkFactsPage'
+          network_baselines: '#/components/schemas/CmdbRevisionNetworkFactsPage'
+          network_port_configurations: '#/components/schemas/CmdbRevisionNetworkFactsPage'
+          network_routing: '#/components/schemas/CmdbRevisionNetworkFactsPage'
+          network_roce: '#/components/schemas/CmdbRevisionNetworkFactsPage'
     CmdbPlanningBatch:
       type: object
       additionalProperties: false
@@ -9355,303 +9370,304 @@ components:
         - items
       x-authority-policy: 04-cmdb/10-authority/GPU-CMDB-DATA-AUTHORITY-MATRIX.md#v1-executable-field-groups
       allOf:
-        - if:
-            properties:
-              source_system:
-                const: kickoff
-            required:
-              - source_system
-          then:
-            not: {}
-        - if:
-            properties:
-              source_system:
-                const: fabric
-            required:
-              - source_system
-          then:
-            properties:
+      - if:
+          properties:
+            source_system:
+              const: kickoff
+          required:
+          - source_system
+        then:
+          not: {}
+      - if:
+          properties:
+            source_system:
+              const: fabric
+          required:
+          - source_system
+        then:
+          properties:
+            items:
               items:
-                items:
-                  properties:
-                    field_path:
-                      enum:
-                        - network.adjacency
-                        - network.interface_state
-                        - network.switch_software
-                        - topology.relationship
-                        - identity.external_ref
-                  allOf:
-                    - if:
+                properties:
+                  field_path:
+                    enum:
+                    - network.adjacency
+                    - network.interface_state
+                    - network.switch_software
+                    - topology.relationship
+                    - identity.external_ref
+                    - network.device_configuration
+                allOf:
+                - if:
+                    properties:
+                      field_path:
+                        const: topology.relationship
+                      value_state:
+                        const: VALUE
+                    required:
+                    - field_path
+                    - value_state
+                  then:
+                    properties:
+                      value:
                         properties:
-                          field_path:
-                            const: topology.relationship
-                          value_state:
-                            const: VALUE
-                        required:
-                          - field_path
-                          - value_state
-                      then:
-                        properties:
-                          value:
-                            properties:
-                              relation_type:
-                                enum:
-                                  - connected_to
-                                  - ib_fabric_member
-                                  - hca_port
-                                  - depends_on
-        - if:
-            properties:
-              source_system:
-                const: provision
-            required:
-              - source_system
-          then:
-            properties:
+                          relation_type:
+                            enum:
+                            - connected_to
+                            - ib_fabric_member
+                            - hca_port
+                            - depends_on
+      - if:
+          properties:
+            source_system:
+              const: provision
+          required:
+          - source_system
+        then:
+          properties:
+            items:
               items:
-                items:
-                  properties:
-                    field_path:
-                      enum:
-                        - identity.external_ref
-                        - hardware.inventory
-                        - topology.relationship
-                        - software.installed
-                        - network.interface_state
-                  allOf:
-                    - if:
+                properties:
+                  field_path:
+                    enum:
+                    - identity.external_ref
+                    - hardware.inventory
+                    - topology.relationship
+                    - software.installed
+                    - network.interface_state
+                allOf:
+                - if:
+                    properties:
+                      field_path:
+                        const: topology.relationship
+                      value_state:
+                        const: VALUE
+                    required:
+                    - field_path
+                    - value_state
+                  then:
+                    properties:
+                      value:
                         properties:
-                          field_path:
-                            const: topology.relationship
-                          value_state:
-                            const: VALUE
-                        required:
-                          - field_path
-                          - value_state
-                      then:
-                        properties:
-                          value:
-                            properties:
-                              relation_type:
-                                enum:
-                                  - component_of
-                                  - installed_in_slot
-                                  - connected_to
-                                  - pcie_parent
-                                  - numa_affinity
-                                  - hca_port
-                                  - powered_by
-                                  - depends_on
-        - if:
-            properties:
-              source_system:
-                const: redfish
-            required:
-              - source_system
-          then:
-            properties:
+                          relation_type:
+                            enum:
+                            - component_of
+                            - installed_in_slot
+                            - connected_to
+                            - pcie_parent
+                            - numa_affinity
+                            - hca_port
+                            - powered_by
+                            - depends_on
+      - if:
+          properties:
+            source_system:
+              const: redfish
+          required:
+          - source_system
+        then:
+          properties:
+            items:
               items:
-                items:
-                  properties:
-                    field_path:
-                      enum:
-                        - identity.external_ref
-                        - hardware.inventory
-                        - topology.relationship
-                        - software.installed
-                        - network.interface_state
-                  allOf:
-                    - if:
+                properties:
+                  field_path:
+                    enum:
+                    - identity.external_ref
+                    - hardware.inventory
+                    - topology.relationship
+                    - software.installed
+                    - network.interface_state
+                allOf:
+                - if:
+                    properties:
+                      field_path:
+                        const: topology.relationship
+                      value_state:
+                        const: VALUE
+                    required:
+                    - field_path
+                    - value_state
+                  then:
+                    properties:
+                      value:
                         properties:
-                          field_path:
-                            const: topology.relationship
-                          value_state:
-                            const: VALUE
-                        required:
-                          - field_path
-                          - value_state
-                      then:
-                        properties:
-                          value:
-                            properties:
-                              relation_type:
-                                enum:
-                                  - component_of
-                                  - installed_in_slot
-                                  - connected_to
-                                  - pcie_parent
-                                  - numa_affinity
-                                  - hca_port
-                                  - powered_by
-                                  - depends_on
-        - if:
-            properties:
-              source_system:
-                const: dcgm
-            required:
-              - source_system
-          then:
-            properties:
+                          relation_type:
+                            enum:
+                            - component_of
+                            - installed_in_slot
+                            - connected_to
+                            - pcie_parent
+                            - numa_affinity
+                            - hca_port
+                            - powered_by
+                            - depends_on
+      - if:
+          properties:
+            source_system:
+              const: dcgm
+          required:
+          - source_system
+        then:
+          properties:
+            items:
               items:
-                items:
-                  properties:
-                    field_path:
-                      enum:
-                        - identity.external_ref
-                        - hardware.inventory
-                        - gpu.mig_hierarchy
-                        - topology.relationship
-                  allOf:
-                    - if:
+                properties:
+                  field_path:
+                    enum:
+                    - identity.external_ref
+                    - hardware.inventory
+                    - gpu.mig_hierarchy
+                    - topology.relationship
+                allOf:
+                - if:
+                    properties:
+                      field_path:
+                        const: hardware.inventory
+                      value_state:
+                        const: VALUE
+                  then:
+                    properties:
+                      value:
                         properties:
-                          field_path:
-                            const: hardware.inventory
-                          value_state:
-                            const: VALUE
-                      then:
+                          component_type:
+                            const: gpu
+                - if:
+                    properties:
+                      field_path:
+                        const: topology.relationship
+                      value_state:
+                        const: VALUE
+                    required:
+                    - field_path
+                    - value_state
+                  then:
+                    properties:
+                      value:
                         properties:
-                          value:
-                            properties:
-                              component_type:
-                                const: gpu
-                    - if:
-                        properties:
-                          field_path:
-                            const: topology.relationship
-                          value_state:
-                            const: VALUE
-                        required:
-                          - field_path
-                          - value_state
-                      then:
-                        properties:
-                          value:
-                            properties:
-                              relation_type:
-                                enum:
-                                  - pcie_parent
-                                  - nvlink_connected_to
-                                  - nvlink_domain_member
-        - if:
-            properties:
-              source_system:
-                const: nvml
-            required:
-              - source_system
-          then:
-            properties:
+                          relation_type:
+                            enum:
+                            - pcie_parent
+                            - nvlink_connected_to
+                            - nvlink_domain_member
+      - if:
+          properties:
+            source_system:
+              const: nvml
+          required:
+          - source_system
+        then:
+          properties:
+            items:
               items:
-                items:
-                  properties:
-                    field_path:
-                      enum:
-                        - identity.external_ref
-                        - hardware.inventory
-                        - gpu.mig_hierarchy
-                        - topology.relationship
-                  allOf:
-                    - if:
+                properties:
+                  field_path:
+                    enum:
+                    - identity.external_ref
+                    - hardware.inventory
+                    - gpu.mig_hierarchy
+                    - topology.relationship
+                allOf:
+                - if:
+                    properties:
+                      field_path:
+                        const: hardware.inventory
+                      value_state:
+                        const: VALUE
+                  then:
+                    properties:
+                      value:
                         properties:
-                          field_path:
-                            const: hardware.inventory
-                          value_state:
-                            const: VALUE
-                      then:
+                          component_type:
+                            const: gpu
+                - if:
+                    properties:
+                      field_path:
+                        const: topology.relationship
+                      value_state:
+                        const: VALUE
+                    required:
+                    - field_path
+                    - value_state
+                  then:
+                    properties:
+                      value:
                         properties:
-                          value:
-                            properties:
-                              component_type:
-                                const: gpu
-                    - if:
-                        properties:
-                          field_path:
-                            const: topology.relationship
-                          value_state:
-                            const: VALUE
-                        required:
-                          - field_path
-                          - value_state
-                      then:
-                        properties:
-                          value:
-                            properties:
-                              relation_type:
-                                enum:
-                                  - pcie_parent
-                                  - nvlink_connected_to
-                                  - nvlink_domain_member
-        - if:
-            properties:
-              source_system:
-                const: lldp
-            required:
-              - source_system
-          then:
-            properties:
+                          relation_type:
+                            enum:
+                            - pcie_parent
+                            - nvlink_connected_to
+                            - nvlink_domain_member
+      - if:
+          properties:
+            source_system:
+              const: lldp
+          required:
+          - source_system
+        then:
+          properties:
+            items:
               items:
-                items:
-                  properties:
-                    field_path:
-                      enum:
-                        - network.adjacency
-        - if:
-            properties:
-              source_system:
-                const: manual
-            required:
-              - source_system
-          then:
-            properties:
+                properties:
+                  field_path:
+                    enum:
+                    - network.adjacency
+      - if:
+          properties:
+            source_system:
+              const: manual
+          required:
+          - source_system
+        then:
+          properties:
+            items:
               items:
-                items:
-                  properties:
-                    field_path:
-                      enum:
-                        - identity.external_ref
-                        - hardware.inventory
-                        - gpu.mig_hierarchy
-                        - topology.relationship
-                        - network.adjacency
-                        - network.interface_state
-                        - network.switch_software
-                        - software.installed
-        - if:
-            properties:
-              source_system:
-                const: kubernetes
-            required:
-              - source_system
-          then:
-            properties:
+                properties:
+                  field_path:
+                    enum:
+                    - identity.external_ref
+                    - hardware.inventory
+                    - gpu.mig_hierarchy
+                    - topology.relationship
+                    - network.adjacency
+                    - network.interface_state
+                    - network.switch_software
+                    - software.installed
+      - if:
+          properties:
+            source_system:
+              const: kubernetes
+          required:
+          - source_system
+        then:
+          properties:
+            items:
               items:
-                items:
-                  properties:
-                    field_path:
-                      enum:
-                        - runtime.allocation
-        - if:
-            properties:
-              source_system:
-                const: slurm
-            required:
-              - source_system
-          then:
-            properties:
+                properties:
+                  field_path:
+                    enum:
+                    - runtime.allocation
+      - if:
+          properties:
+            source_system:
+              const: slurm
+          required:
+          - source_system
+        then:
+          properties:
+            items:
               items:
-                items:
-                  properties:
-                    field_path:
-                      enum:
-                        - runtime.allocation
-        - if:
-            properties:
-              source_system:
-                const: procurement
-            required:
-              - source_system
-          then:
-            not: {}
+                properties:
+                  field_path:
+                    enum:
+                    - runtime.allocation
+      - if:
+          properties:
+            source_system:
+              const: procurement
+          required:
+          - source_system
+        then:
+          not: {}
       description:
         Kickoff planned/expected facts use planning domain commands, not this observed-fact endpoint.
         Field allowlist is a necessary bound, never sufficient authorization. manual requires approved evidence
@@ -10518,212 +10534,227 @@ components:
         - observed_at
         - evidence_ref
       allOf:
-        - if:
-            properties:
-              field_path:
-                const: identity.external_ref
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                $ref: "#/components/schemas/CmdbIdentityKey"
-            required:
-              - value
-        - if:
-            properties:
-              field_path:
-                const: hardware.inventory
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                $ref: "#/components/schemas/CmdbInventoryObservation"
-            required:
-              - value
-        - if:
-            properties:
-              field_path:
-                const: gpu.mig_hierarchy
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                $ref: "#/components/schemas/CmdbMIGHierarchyObservation"
-            required:
-              - value
-        - if:
-            properties:
-              field_path:
-                const: topology.relationship
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                $ref: "#/components/schemas/CmdbRelationObservation"
-            required:
-              - value
-        - if:
-            properties:
-              field_path:
-                const: network.adjacency
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                $ref: "#/components/schemas/CmdbAdjacencyObservation"
-            required:
-              - value
-        - if:
-            properties:
-              field_path:
-                const: network.interface_state
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                $ref: "#/components/schemas/CmdbInterfaceStateObservation"
-            required:
-              - value
-        - if:
-            properties:
-              field_path:
-                const: network.switch_software
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                $ref: "#/components/schemas/CmdbSoftwareObservation"
-            required:
-              - value
-        - if:
-            properties:
-              field_path:
-                const: software.installed
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                $ref: "#/components/schemas/CmdbSoftwareObservation"
-            required:
-              - value
-        - if:
-            properties:
-              field_path:
-                const: health.summary
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                $ref: "#/components/schemas/CmdbHealthObservation"
-            required:
-              - value
-        - if:
-            properties:
-              field_path:
-                const: runtime.allocation
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                $ref: "#/components/schemas/CmdbAllocationObservation"
-            required:
-              - value
-        - if:
-            properties:
-              value_state:
-                const: EXPLICIT_CLEAR
-            required:
-              - value_state
-          then:
-            required:
-              - clear_reason
-            properties:
-              clear_reason:
-                type: string
-                minLength: 1
-              value:
-                type: "null"
-        - if:
-            properties:
-              fact_state:
-                const: verified
-            required:
-              - fact_state
-          then:
-            required:
-              - verification_evidence_ref
-            properties:
-              verification_evidence_ref:
-                type: string
-                minLength: 1
-        - if:
-            properties:
-              value_state:
-                enum:
-                  - UNKNOWN
-                  - NOT_OBSERVED
-                  - SOURCE_UNAVAILABLE
-            required:
-              - value_state
-          then:
-            properties:
-              value:
-                type: "null"
-        - if:
-            properties:
-              field_path:
-                const: network.switch_software
-              value_state:
-                const: VALUE
-            required:
-              - field_path
-              - value_state
-          then:
-            properties:
-              value:
-                properties:
-                  software_family:
-                    const: nos
+      - if:
+          properties:
+            field_path:
+              const: identity.external_ref
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbIdentityKey'
+          required:
+          - value
+      - if:
+          properties:
+            field_path:
+              const: hardware.inventory
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbInventoryObservation'
+          required:
+          - value
+      - if:
+          properties:
+            field_path:
+              const: gpu.mig_hierarchy
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbMIGHierarchyObservation'
+          required:
+          - value
+      - if:
+          properties:
+            field_path:
+              const: topology.relationship
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbRelationObservation'
+          required:
+          - value
+      - if:
+          properties:
+            field_path:
+              const: network.adjacency
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbAdjacencyObservation'
+          required:
+          - value
+      - if:
+          properties:
+            field_path:
+              const: network.interface_state
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbInterfaceStateObservation'
+          required:
+          - value
+      - if:
+          properties:
+            field_path:
+              const: network.switch_software
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbSoftwareObservation'
+          required:
+          - value
+      - if:
+          properties:
+            field_path:
+              const: software.installed
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbSoftwareObservation'
+          required:
+          - value
+      - if:
+          properties:
+            field_path:
+              const: health.summary
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbHealthObservation'
+          required:
+          - value
+      - if:
+          properties:
+            field_path:
+              const: runtime.allocation
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbAllocationObservation'
+          required:
+          - value
+      - if:
+          properties:
+            value_state:
+              const: EXPLICIT_CLEAR
+          required:
+          - value_state
+        then:
+          required:
+          - clear_reason
+          properties:
+            clear_reason:
+              type: string
+              minLength: 1
+            value:
+              type: 'null'
+      - if:
+          properties:
+            fact_state:
+              const: verified
+          required:
+          - fact_state
+        then:
+          required:
+          - verification_evidence_ref
+          properties:
+            verification_evidence_ref:
+              type: string
+              minLength: 1
+      - if:
+          properties:
+            value_state:
+              enum:
+              - UNKNOWN
+              - NOT_OBSERVED
+              - SOURCE_UNAVAILABLE
+          required:
+          - value_state
+        then:
+          properties:
+            value:
+              type: 'null'
+      - if:
+          properties:
+            field_path:
+              const: network.switch_software
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              properties:
+                software_family:
+                  const: nos
+      - if:
+          properties:
+            field_path:
+              const: network.device_configuration
+            value_state:
+              const: VALUE
+          required:
+          - field_path
+          - value_state
+        then:
+          properties:
+            value:
+              $ref: '#/components/schemas/CmdbNetworkConfigurationObservation'
+          required:
+          - value
     CmdbIPPlanDraftItem:
       type: object
       additionalProperties: false
@@ -11996,16 +12027,17 @@ components:
     CmdbObservationField:
       type: string
       enum:
-        - identity.external_ref
-        - hardware.inventory
-        - gpu.mig_hierarchy
-        - topology.relationship
-        - network.adjacency
-        - network.interface_state
-        - network.switch_software
-        - software.installed
-        - health.summary
-        - runtime.allocation
+      - identity.external_ref
+      - hardware.inventory
+      - gpu.mig_hierarchy
+      - topology.relationship
+      - network.adjacency
+      - network.interface_state
+      - network.switch_software
+      - software.installed
+      - health.summary
+      - runtime.allocation
+      - network.device_configuration
     CmdbObservationResult:
       type: object
       additionalProperties: false
@@ -16630,6 +16662,396 @@ components:
           $ref: '#/components/schemas/CmdbUnavailableSection'
         runtime_allocation:
           $ref: '#/components/schemas/CmdbUnavailableSection'
+    CmdbNetworkBaselineConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        hostname:
+          type: string
+          minLength: 1
+          maxLength: 253
+        dns_servers:
+          type: array
+          items:
+            anyOf:
+            - type: string
+              format: ipv4
+            - type: string
+              format: ipv6
+        ntp_servers:
+          type: array
+          items:
+            type: string
+        timezone:
+          type: string
+      required: []
+    CmdbNetworkPortConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        port_id:
+          type: string
+          format: uuid
+        admin_state:
+          type: string
+          enum:
+          - up
+          - down
+        speed:
+          type: string
+          enum:
+          - auto
+          - 10G
+          - 25G
+          - 40G
+          - 50G
+          - 100G
+          - 200G
+          - 400G
+          - 800G
+        fec:
+          type: string
+          enum:
+          - auto
+          - 'off'
+          - rs
+          - baser
+        mtu:
+          type: integer
+          minimum: 576
+          maximum: 9216
+        breakout:
+          type: string
+          enum:
+          - disabled
+          - 2x
+          - 4x
+          - 8x
+        description:
+          type: string
+          maxLength: 240
+        bond_name:
+          type: string
+      required:
+      - port_id
+    CmdbNetworkBGPPeer:
+      type: object
+      additionalProperties: false
+      properties:
+        peer:
+          type: string
+        remote_asn:
+          type: integer
+          minimum: 1
+          maximum: 4294967295
+        bfd:
+          type: boolean
+        route_policy_in:
+          type: string
+        route_policy_out:
+          type: string
+        bfd_profile:
+          type: string
+      required:
+      - peer
+      - remote_asn
+    CmdbNetworkRoutingConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        vrf:
+          type: string
+        local_asn:
+          type: integer
+          minimum: 1
+          maximum: 4294967295
+        router_id:
+          type: string
+          format: ipv4
+        ecmp_paths:
+          type: integer
+          minimum: 1
+          maximum: 256
+        peers:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbNetworkBGPPeer'
+        bfd_profiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbNetworkBFDProfile'
+      required:
+      - vrf
+      - local_asn
+      - router_id
+      - peers
+    CmdbNetworkTrafficMapping:
+      type: object
+      additionalProperties: false
+      properties:
+        priority:
+          type: integer
+          minimum: 0
+          maximum: 7
+        traffic_class:
+          type: integer
+          minimum: 0
+          maximum: 7
+      required:
+      - priority
+      - traffic_class
+    CmdbNetworkRoCEConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        mode:
+          type: string
+          enum:
+          - lossless
+          - lossless-single-ipool
+          - lossy
+        pfc_priorities:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 7
+        ecn_enabled:
+          type: boolean
+        ecn_min_bytes:
+          type: integer
+          minimum: 0
+        ecn_max_bytes:
+          type: integer
+          minimum: 1
+        traffic_mapping:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbNetworkTrafficMapping'
+        roce_queue:
+          type: integer
+          minimum: 0
+          maximum: 7
+        cnp_queue:
+          type: integer
+          minimum: 0
+          maximum: 7
+        buffer_pool:
+          type: string
+        buffer_bytes:
+          type: integer
+          minimum: 1
+        buffer_pools:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbNetworkRoCEBufferPool'
+        pfc_rx_enabled:
+          type: boolean
+        pfc_tx_enabled:
+          type: boolean
+      required:
+      - mode
+    CmdbNetworkConfiguration:
+      type: object
+      additionalProperties: false
+      properties:
+        baseline:
+          $ref: '#/components/schemas/CmdbNetworkBaselineConfig'
+        ports:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbNetworkPortConfig'
+        routing:
+          $ref: '#/components/schemas/CmdbNetworkRoutingConfig'
+        roce:
+          $ref: '#/components/schemas/CmdbNetworkRoCEConfig'
+      required: []
+    CmdbNetworkConfigurationObservation:
+      type: object
+      additionalProperties: false
+      properties:
+        configuration:
+          $ref: '#/components/schemas/CmdbNetworkConfiguration'
+      required:
+      - configuration
+    CmdbNetworkBFDProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+        detect_multiplier:
+          type: integer
+          minimum: 2
+          maximum: 255
+        min_tx_interval_ms:
+          type: integer
+          minimum: 50
+          maximum: 60000
+        min_rx_interval_ms:
+          type: integer
+          minimum: 50
+          maximum: 60000
+      required:
+      - name
+      - detect_multiplier
+      - min_tx_interval_ms
+      - min_rx_interval_ms
+    CmdbNetworkRoCEBufferPool:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        allocation_unit:
+          type: string
+          enum:
+          - bytes
+          - percent
+          - unlimited
+          - unknown
+        allocation_value:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          format: double
+        switch_priorities:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 7
+        traffic_classes:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 7
+      required:
+      - name
+      - allocation_unit
+      allOf:
+      - if:
+          properties:
+            allocation_unit:
+              enum:
+              - bytes
+              - percent
+          required:
+          - allocation_unit
+        then:
+          required:
+          - allocation_value
+          properties:
+            allocation_value:
+              type: number
+              minimum: 0
+    CmdbPinnedNetworkRecord:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_id:
+          type: string
+          format: uuid
+        period_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - network_software
+          - network_interface_states
+          - network_adjacencies
+          - network_baselines
+          - network_port_configurations
+          - network_routing
+          - network_roce
+        fact_state:
+          const: observed
+          type: string
+        valid_from:
+          type: string
+          format: date-time
+        provenance:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbProvenanceRef'
+        configuration:
+          $ref: '#/components/schemas/CmdbNetworkConfiguration'
+        software_family:
+          type: string
+        version:
+          type: string
+        interface_id:
+          type: string
+          format: uuid
+        oper_state:
+          type: string
+          enum:
+          - up
+          - down
+          - unknown
+        oper_speed_bps:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 0
+        local_port_id:
+          type: string
+          format: uuid
+        remote_port_id:
+          type: string
+          format: uuid
+        protocol:
+          type: string
+          enum:
+          - lldp
+          - ib_discovery
+        display_name:
+          type: string
+      required:
+      - asset_id
+      - period_id
+      - kind
+      - fact_state
+      - valid_from
+      - provenance
+      - display_name
+    CmdbRevisionNetworkFactsPage:
+      type: object
+      additionalProperties: false
+      required:
+      - cmdb_revision
+      - section
+      - items
+      - has_more
+      - next_cursor
+      properties:
+        cmdb_revision:
+          $ref: '#/components/schemas/CmdbRevisionRef'
+        section:
+          type: string
+          enum:
+          - network_software
+          - network_interface_states
+          - network_adjacencies
+          - network_baselines
+          - network_port_configurations
+          - network_routing
+          - network_roce
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbPinnedNetworkRecord'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
   responses:
     Error400:
       description: Invalid request

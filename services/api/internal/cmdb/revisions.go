@@ -265,6 +265,13 @@ func (s *Service) applyRevisionCapture(r *http.Request, tx pgx.Tx, in contract.C
 		m.ModelRevisionIds = append(m.ModelRevisionIds, model.Object)
 	}
 	add("models", models)
+	networkSections, e := captureNetworkMembers(r, tx, *p.TenantID, id, valid, known)
+	if e != nil {
+		return result, e
+	}
+	for _, section := range networkRevisionSections {
+		add(section.name, networkSections[section.name])
+	}
 	// Hash the stable manifest content before adding its generated identity/time envelope.
 	snapshotHash := revisionHash(m)
 	m.CmdbRevision = contract.CmdbRevisionRef{RevisionId: id, Revision: 1, SchemaVersion: "cmdb.revision.v1", SnapshotHash: snapshotHash, CreatedAt: known}

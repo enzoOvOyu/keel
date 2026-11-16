@@ -195,7 +195,9 @@ func run() error {
 	}
 	fabricService := &fabric.Service{IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution, Jobs: flowService, Files: flowService, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
 	cmdbService.FabricDelivery = fabricService.DeliveryProgress
+	cmdbService.FabricTopologyDelivery = fabricService.ReadTopologyDelivery
 	flowService.ValidateRelease = fabricService.ValidateExecutionRelease
+	flowService.ValidateArtifact = fabricService.ValidateConfigurationArtifact
 	go fabricService.Run(ctx)
 	identity.RegisterExtra = func(mux *http.ServeMux) {
 		fabricService.Register(mux)

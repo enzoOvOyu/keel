@@ -1,4 +1,5 @@
 import "./network-i18n";
+import { NetworkActualFacts } from "./NetworkActualFacts";
 import { useEffect, useMemo, useRef } from "react";
 import {
   Network,
@@ -159,6 +160,7 @@ export function QueryNetwork({
     });
   return (
     <div className="space-y-3 network-overview">
+      <NetworkActualFacts source={source} />
       <div className="flex flex-wrap items-center gap-2">
         <Choice
           label={c("网络平面", "Network plane")}
@@ -301,7 +303,9 @@ export function QueryNetwork({
                 </span>
               </div>
               <span className="topo-label">
-                {c("规划物理连接", "Planned physical connections")}
+                {source.source.stage === "network_implementation"
+                  ? c("实际物理连接", "Actual physical connections")
+                  : c("规划物理连接", "Planned physical connections")}
               </span>
             </div>
             <RoleFlow

@@ -1,0 +1,106 @@
+package cmdb
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"reflect"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	c "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+	"time"
+)
+
+var networkRevisionSections = []struct{ name, table, ref, owner string }{
+	{"network_software", "network_software_period", "software_ref", "p.asset_id"},
+	{"network_interface_states", "network_interface_state_period", "interface_state_ref", "(SELECT owner_asset_id FROM cmdb.revision_member owner JOIN cmdb.network_interface_period i ON i.tenant_id=owner.tenant_id AND i.period_id=owner.interfaces_ref WHERE owner.revision_id=$2 AND owner.section='interfaces' AND i.tenant_id=p.tenant_id AND i.ci_id=p.interface_id LIMIT 1)"},
+	{"network_adjacencies", "network_adjacency_period", "adjacency_ref", "(SELECT owner_asset_id FROM cmdb.revision_member owner JOIN cmdb.network_port_period i ON i.tenant_id=owner.tenant_id AND i.period_id=owner.ports_ref WHERE owner.revision_id=$2 AND owner.section='ports' AND i.tenant_id=p.tenant_id AND i.ci_id=p.local_port_id LIMIT 1)"},
+	{"network_baselines", "network_baseline_period", "baseline_ref", "p.asset_id"},
+	{"network_port_configurations", "network_port_configuration_period", "port_config_ref", "p.asset_id"},
+	{"network_routing", "network_routing_configuration_period", "routing_ref", "p.asset_id"},
+	{"network_roce", "network_roce_configuration_period", "roce_ref", "p.asset_id"},
+}
+
+func captureNetworkMembers(r *http.Request, tx pgx.Tx, tenant, id uuid.UUID, valid, known time.Time) (map[string][]revisionTuple, error) {
+	out := map[string][]revisionTuple{}
+	for _, section := range networkRevisionSections {
+		body := "to_jsonb(p)-'recorded_to'"
+		if section.name == "network_routing" {
+			body += "||jsonb_build_object('peers',coalesce((SELECT jsonb_agg(to_jsonb(x)ORDER BY peer)FROM cmdb.network_bgp_peer_configuration x WHERE routing_period_id=p.period_id),'[]'::jsonb),'bfd_profiles',coalesce((SELECT jsonb_agg(to_jsonb(x)ORDER BY name)FROM cmdb.network_bfd_profile_configuration x WHERE routing_period_id=p.period_id),'[]'::jsonb))"
+		}
+		if section.name == "network_roce" {
+			body += "||jsonb_build_object('traffic_mapping',coalesce((SELECT jsonb_agg(to_jsonb(x)ORDER BY priority)FROM cmdb.network_roce_traffic_mapping x WHERE roce_period_id=p.period_id),'[]'::jsonb),'buffer_pools',coalesce((SELECT jsonb_agg(to_jsonb(x)ORDER BY name)FROM cmdb.network_roce_buffer_pool x WHERE roce_period_id=p.period_id),'[]'::jsonb))"
+		}
+		rows, e := tx.Query(r.Context(), `SELECT `+section.owner+`,p.period_id,`+body+` FROM cmdb.`+section.table+` p WHERE p.tenant_id=$1 AND `+section.owner+` IN(`+revisionAssetSet+`)`+revisionTime+` ORDER BY p.period_id`, tenant, id, valid, known)
+		if e != nil {
+			return nil, e
+		}
+		tuples := []revisionTuple{}
+		data := [][]any{}
+		for rows.Next() {
+			var asset, version uuid.UUID
+			var raw json.RawMessage
+			if e = rows.Scan(&asset, &version, &raw); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			var v any
+			decoder := json.NewDecoder(bytes.NewReader(raw))
+			decoder.UseNumber()
+			if e = decoder.Decode(&v); e != nil {
+				rows.Close()
+				return nil, e
+			}
+			hash := revisionHash(v)
+			tuples = append(tuples, revisionTuple{Object: asset, Version: version, Hash: hash})
+			data = append(data, []any{tenant, id, section.name, asset, version, hash, version})
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return nil, e
+		}
+		if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"cmdb", "revision_network_member"}, []string{"tenant_id", "revision_id", "section", "object_id", "version_ref", "content_hash", section.ref}, pgx.CopyFromRows(data)); e != nil {
+			return nil, e
+		}
+		out[section.name] = tuples
+	}
+	return out, nil
+}
+
+// Fabric invokes the owning CMDB snapshot command. Its durable key recovers a
+// capture after a delivery write failure without repeating switch execution.
+func (s *Service) CaptureEngineeringRevision(ctx context.Context, p iam.Principal, key string, in c.CmdbRevisionCreate) (c.CmdbRevisionManifest, error) {
+	r := importContext(ctx, &p)
+	// This internal delivery command captures now on its first call. Reusing the
+	// durable business key returns that exact first snapshot after a Fabric retry;
+	// the public revision HTTP command retains its strict request-hash semantics.
+	if in.AssetIds == nil {
+		var raw []byte
+		e := s.IAM.Pool.QueryRow(ctx, `SELECT response FROM cmdb.command_receipt WHERE tenant_id=$1 AND actor_id=$2 AND operation='cmdb.revision.capture'AND idempotency_key=$3`, p.TenantID, p.UserID, key).Scan(&raw)
+		if e == nil {
+			var saved c.CmdbRevisionResponse
+			if e = json.Unmarshal(raw, &saved); e != nil {
+				return c.CmdbRevisionManifest{}, e
+			}
+			m := saved.Data
+			if m.ProjectId != in.ProjectId || !reflect.DeepEqual(m.DeploymentId, in.DeploymentId) || !reflect.DeepEqual(m.SourceRevisionIds, in.SourceRevisionIds) {
+				return m, iam.Conflict
+			}
+			return s.ReadRevision(ctx, p, m.CmdbRevision.RevisionId)
+		}
+		if e != pgx.ErrNoRows {
+			return c.CmdbRevisionManifest{}, e
+		}
+	}
+	r.Header.Set("Idempotency-Key", key)
+	result, e := s.commandTransaction(r, p.TenantID, "cmdb.revision.capture", in, func(tx pgx.Tx, id uuid.UUID) error { _, e := s.revisionAccess(r, tx, id, true); return e }, func(tx pgx.Tx) (commandResult, error) { return s.applyRevisionCapture(r, tx, in) }, true)
+	var response c.CmdbRevisionResponse
+	if e == nil {
+		e = json.Unmarshal(result.Body, &response)
+	}
+	return response.Data, e
+}

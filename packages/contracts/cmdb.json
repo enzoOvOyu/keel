@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -233,7 +233,14 @@
                 "connections",
                 "relationships",
                 "expected_components",
-                "slots"
+                "slots",
+                "network_software",
+                "network_interface_states",
+                "network_adjacencies",
+                "network_baselines",
+                "network_port_configurations",
+                "network_routing",
+                "network_roce"
               ]
             }
           },
@@ -11917,6 +11924,471 @@
           }
         }
       },
+      "CmdbNetworkBaselineConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253
+          },
+          "dns_servers": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "ipv4"
+                },
+                {
+                  "type": "string",
+                  "format": "ipv6"
+                }
+              ]
+            }
+          },
+          "ntp_servers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": []
+      },
+      "CmdbNetworkPortConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "admin_state": {
+            "type": "string",
+            "enum": ["up", "down"]
+          },
+          "speed": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "10G",
+              "25G",
+              "40G",
+              "50G",
+              "100G",
+              "200G",
+              "400G",
+              "800G"
+            ]
+          },
+          "fec": {
+            "type": "string",
+            "enum": ["auto", "off", "rs", "baser"]
+          },
+          "mtu": {
+            "type": "integer",
+            "minimum": 576,
+            "maximum": 9216
+          },
+          "breakout": {
+            "type": "string",
+            "enum": ["disabled", "2x", "4x", "8x"]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "bond_name": {
+            "type": "string"
+          }
+        },
+        "required": ["port_id"]
+      },
+      "CmdbNetworkBGPPeer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "peer": {
+            "type": "string"
+          },
+          "remote_asn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "bfd": {
+            "type": "boolean"
+          },
+          "route_policy_in": {
+            "type": "string"
+          },
+          "route_policy_out": {
+            "type": "string"
+          },
+          "bfd_profile": {
+            "type": "string"
+          }
+        },
+        "required": ["peer", "remote_asn"]
+      },
+      "CmdbNetworkBFDProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detect_multiplier": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 255
+          },
+          "min_tx_interval_ms": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 60000
+          },
+          "min_rx_interval_ms": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 60000
+          }
+        },
+        "required": [
+          "name",
+          "detect_multiplier",
+          "min_tx_interval_ms",
+          "min_rx_interval_ms"
+        ]
+      },
+      "CmdbNetworkRoutingConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "vrf": {
+            "type": "string"
+          },
+          "local_asn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "router_id": {
+            "type": "string",
+            "format": "ipv4"
+          },
+          "ecmp_paths": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256
+          },
+          "peers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbNetworkBGPPeer"
+            }
+          },
+          "bfd_profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbNetworkBFDProfile"
+            }
+          }
+        },
+        "required": ["vrf", "local_asn", "router_id", "peers"]
+      },
+      "CmdbNetworkTrafficMapping": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "traffic_class": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          }
+        },
+        "required": ["priority", "traffic_class"]
+      },
+      "CmdbNetworkRoCEBufferPool": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "allocation_unit": {
+            "type": "string",
+            "enum": ["bytes", "percent", "unlimited", "unknown"]
+          },
+          "allocation_value": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "format": "double"
+          },
+          "switch_priorities": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          },
+          "traffic_classes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          }
+        },
+        "required": ["name", "allocation_unit"],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "allocation_unit": {
+                  "enum": ["bytes", "percent"]
+                }
+              },
+              "required": ["allocation_unit"]
+            },
+            "then": {
+              "required": ["allocation_value"],
+              "properties": {
+                "allocation_value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CmdbNetworkRoCEConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": ["lossless", "lossless-single-ipool", "lossy"]
+          },
+          "pfc_priorities": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          },
+          "ecn_enabled": {
+            "type": "boolean"
+          },
+          "ecn_min_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ecn_max_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "traffic_mapping": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbNetworkTrafficMapping"
+            }
+          },
+          "roce_queue": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "cnp_queue": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "buffer_pool": {
+            "type": "string"
+          },
+          "buffer_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "buffer_pools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbNetworkRoCEBufferPool"
+            }
+          },
+          "pfc_rx_enabled": {
+            "type": "boolean"
+          },
+          "pfc_tx_enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": ["mode"]
+      },
+      "CmdbNetworkConfiguration": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/CmdbNetworkBaselineConfig"
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbNetworkPortConfig"
+            }
+          },
+          "routing": {
+            "$ref": "#/components/schemas/CmdbNetworkRoutingConfig"
+          },
+          "roce": {
+            "$ref": "#/components/schemas/CmdbNetworkRoCEConfig"
+          }
+        },
+        "required": []
+      },
+      "CmdbPinnedNetworkRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "period_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "network_software",
+              "network_interface_states",
+              "network_adjacencies",
+              "network_baselines",
+              "network_port_configurations",
+              "network_routing",
+              "network_roce"
+            ]
+          },
+          "fact_state": {
+            "const": "observed",
+            "type": "string"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provenance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProvenanceRef"
+            }
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/CmdbNetworkConfiguration"
+          },
+          "software_family": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "interface_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "oper_state": {
+            "type": "string",
+            "enum": ["up", "down", "unknown"]
+          },
+          "oper_speed_bps": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "minimum": 0
+          },
+          "local_port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "remote_port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": ["lldp", "ib_discovery"]
+          },
+          "display_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "period_id",
+          "kind",
+          "fact_state",
+          "valid_from",
+          "provenance",
+          "display_name"
+        ]
+      },
+      "CmdbRevisionNetworkFactsPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cmdb_revision",
+          "section",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "cmdb_revision": {
+            "$ref": "#/components/schemas/CmdbRevisionRef"
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "network_software",
+              "network_interface_states",
+              "network_adjacencies",
+              "network_baselines",
+              "network_port_configurations",
+              "network_routing",
+              "network_roce"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbPinnedNetworkRecord"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          }
+        }
+      },
       "CmdbRevisionEngineeringPage": {
         "oneOf": [
           {
@@ -11948,6 +12420,9 @@
           },
           {
             "$ref": "#/components/schemas/CmdbRevisionSlotsPage"
+          },
+          {
+            "$ref": "#/components/schemas/CmdbRevisionNetworkFactsPage"
           }
         ],
         "discriminator": {
@@ -11962,7 +12437,14 @@
             "connections": "#/components/schemas/CmdbRevisionConnectionsPage",
             "relationships": "#/components/schemas/CmdbRevisionRelationshipsPage",
             "expected_components": "#/components/schemas/CmdbRevisionExpectedComponentsPage",
-            "slots": "#/components/schemas/CmdbRevisionSlotsPage"
+            "slots": "#/components/schemas/CmdbRevisionSlotsPage",
+            "network_software": "#/components/schemas/CmdbRevisionNetworkFactsPage",
+            "network_interface_states": "#/components/schemas/CmdbRevisionNetworkFactsPage",
+            "network_adjacencies": "#/components/schemas/CmdbRevisionNetworkFactsPage",
+            "network_baselines": "#/components/schemas/CmdbRevisionNetworkFactsPage",
+            "network_port_configurations": "#/components/schemas/CmdbRevisionNetworkFactsPage",
+            "network_routing": "#/components/schemas/CmdbRevisionNetworkFactsPage",
+            "network_roce": "#/components/schemas/CmdbRevisionNetworkFactsPage"
           }
         }
       },
@@ -16136,6 +16618,16 @@
           "valid_to"
         ]
       },
+      "CmdbNetworkConfigurationObservation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "configuration": {
+            "$ref": "#/components/schemas/CmdbNetworkConfiguration"
+          }
+        },
+        "required": ["configuration"]
+      },
       "CmdbObservationField": {
         "type": "string",
         "enum": [
@@ -16148,7 +16640,8 @@
           "network.switch_software",
           "software.installed",
           "health.summary",
-          "runtime.allocation"
+          "runtime.allocation",
+          "network.device_configuration"
         ]
       },
       "CmdbValueState": {
@@ -16499,6 +16992,27 @@
                   }
                 }
               }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "field_path": {
+                  "const": "network.device_configuration"
+                },
+                "value_state": {
+                  "const": "VALUE"
+                }
+              },
+              "required": ["field_path", "value_state"]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "$ref": "#/components/schemas/CmdbNetworkConfigurationObservation"
+                }
+              },
+              "required": ["value"]
             }
           }
         ]
@@ -17410,7 +17924,8 @@
                           "network.interface_state",
                           "network.switch_software",
                           "topology.relationship",
-                          "identity.external_ref"
+                          "identity.external_ref",
+                          "network.device_configuration"
                         ]
                       }
                     },

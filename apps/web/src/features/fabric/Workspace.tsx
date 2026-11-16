@@ -1,3 +1,5 @@
+import { Delivery } from "./Delivery";
+import { Configuration } from "./Configuration";
 import { ZTP } from "./ZTP";
 import { PlanTools } from "./PlanTools";
 import { ImplementationTasks } from "./Implementation";
@@ -582,6 +584,26 @@ function Workbench({
     retry: false,
   });
   const data = devices.data?.section === "devices" ? devices.data : undefined;
+  const [selectedRecords, setSelectedRecords] = useState<
+    Record<string, components["schemas"]["CmdbAsset"]>
+  >({});
+  const namedDevices = [
+    ...Object.values(selectedRecords).filter(
+      (v) => !data?.items.some((x) => x.ci_id === v.ci_id),
+    ),
+    ...(data?.items || []),
+  ];
+  const selectWithNames = (ids: string[]) => {
+    setSelectedRecords((previous) =>
+      Object.fromEntries(
+        ids.flatMap((id) => {
+          const found = data?.items.find((d) => d.ci_id === id) || previous[id];
+          return found ? [[id, found]] : [];
+        }),
+      ),
+    );
+    select(ids);
+  };
   const progress = useQuery({
     queryKey: [...queryKey, "device-progress", data?.items.map((a) => a.ci_id)],
     enabled: !!data?.items.length,
@@ -666,7 +688,7 @@ function Workbench({
       </div>
       <Tabs
         value={
-          ["plan", "ztp"].includes(params.get("tab") || "")
+          ["plan", "ztp", "configuration"].includes(params.get("tab") || "")
             ? params.get("tab")!
             : "devices"
         }
@@ -689,20 +711,40 @@ function Workbench({
             )}
           </TabsTrigger>
           <TabsTrigger value="ztp">ZTP / Onboarding</TabsTrigger>
+          <TabsTrigger value="configuration">
+            {t("fabricUI.configuration")}
+          </TabsTrigger>
         </TabsList>
+        <TabsContent value="configuration" className="mt-4 space-y-4">
+          <Delivery
+            workspace={workspace}
+            planRevision={plan.data?.revision || 0}
+            selected={selected}
+            queryKey={queryKey}
+          />
+
+          <Configuration
+            planRevision={plan.data?.revision || 0}
+            workspace={workspace}
+            selected={selected}
+            devices={namedDevices}
+            queryKey={queryKey}
+          />
+        </TabsContent>
         <TabsContent value="ztp" className="mt-4">
           <ZTP
             workspace={workspace}
             selected={selected}
-            devices={data?.items || []}
+            devices={namedDevices}
             queryKey={queryKey}
           />
         </TabsContent>
         <TabsContent value="devices" className="mt-4 space-y-3">
           <ImplementationTasks
+            planRevision={plan.data?.revision || 0}
             workspace={workspace}
             selected={selected}
-            devices={data?.items || []}
+            devices={namedDevices}
             queryKey={queryKey}
           />
           <ErrorNotice
@@ -755,7 +797,7 @@ function Workbench({
                           data.items.every((a) => selected.includes(a.ci_id))
                         }
                         onCheckedChange={(checked) =>
-                          select(
+                          selectWithNames(
                             checked
                               ? [
                                   ...new Set([
@@ -793,7 +835,7 @@ function Workbench({
                           aria-label={`${t("fabricUI.select")} ${a.display_name}`}
                           checked={selected.includes(a.ci_id)}
                           onCheckedChange={(checked) =>
-                            select(
+                            selectWithNames(
                               checked
                                 ? [...new Set([...selected, a.ci_id])]
                                 : selected.filter((id) => id !== a.ci_id),
@@ -897,7 +939,7 @@ function Workbench({
               workspace={workspace}
               plan={displayed}
               queryKey={queryKey}
-              devices={data?.items || []}
+              devices={namedDevices}
               edit={edit}
               reload={() => {
                 setDraft(null);

@@ -1,0 +1,191 @@
+{
+  "fixture": true,
+  "hardware_uat": false,
+  "delivery": {
+    "asset_ids": [
+      "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+      "79c73977-c819-4e5a-a473-168865243f5f",
+      "8a627ccc-927c-415c-88cb-9adf797260b0",
+      "a0554343-cca9-421b-b202-fea44bbc5ea2",
+      "b8f48c5f-e4d0-4acd-99c2-602490abbd48",
+      "d837563e-4243-4449-b018-c8767d8e9a2a",
+      "e00c4f6b-6939-4b57-95ff-c608b3c10c43",
+      "f0cd7f3f-2ed5-4c4e-8d72-93cb81513ccb"
+    ],
+    "changeset_ids": [
+      "038c1861-e839-4153-a2d8-210fac56cfe3",
+      "2c92bc8d-923d-4c32-845d-61d7b8faf6e3",
+      "e656c476-590d-423d-b36b-a22857e29a5b",
+      "fdd2c303-dfc4-42fa-b567-1e7a808d4d00"
+    ],
+    "cmdb_revision": {
+      "created_at": "2026-11-16T16:52:57.946107Z",
+      "revision": 1,
+      "revision_id": "99d03687-370f-4698-9fa7-5e027ddc33bc",
+      "schema_version": "cmdb.revision.v1",
+      "snapshot_hash": "c7909f11493abfd377eff924f9eb680ffbd3a7aa62a321d943e1355b9da8e3ac"
+    },
+    "created_at": "2026-11-16T16:52:57.670816Z",
+    "created_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
+    "delivery_id": "6dbba96a-f79e-56c9-8ed4-7fd3c889e790",
+    "plan_revision": 1,
+    "planning_cmdb_revision_id": "d15d5312-0cee-433a-8d97-ab9d32f0f8c0",
+    "planning_release_id": "4422011d-60ee-4e50-9219-0673a790f0ff",
+    "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+    "reason": "Stateful Docker: explicit baseline/ports for eight devices; routing/BFD/RoCE for six applicable compute devices; not hardware UAT",
+    "workspace_revision": 1
+  },
+  "canonical_pinned_counts": {
+    "network_baselines": 8,
+    "network_port_configurations": 8,
+    "network_routing": 6,
+    "network_roce": 6,
+    "network_software": 8,
+    "network_interface_states": 72,
+    "network_adjacencies": 0
+  },
+  "progress": {
+    "network_complete": 8,
+    "network_implementing": 0,
+    "planning": 0,
+    "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+    "total": 8
+  },
+  "context": {
+    "cmdb_revision": {
+      "created_at": "2026-11-16T16:52:57.946107Z",
+      "revision": 1,
+      "revision_id": "99d03687-370f-4698-9fa7-5e027ddc33bc",
+      "schema_version": "cmdb.revision.v1",
+      "snapshot_hash": "c7909f11493abfd377eff924f9eb680ffbd3a7aa62a321d943e1355b9da8e3ac"
+    },
+    "delivery_state": "network_implementation",
+    "deployment_id": null,
+    "detail_level": "full",
+    "fabric_delivery": {
+      "asset_ids": [
+        "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+        "79c73977-c819-4e5a-a473-168865243f5f",
+        "8a627ccc-927c-415c-88cb-9adf797260b0",
+        "a0554343-cca9-421b-b202-fea44bbc5ea2",
+        "b8f48c5f-e4d0-4acd-99c2-602490abbd48",
+        "d837563e-4243-4449-b018-c8767d8e9a2a",
+        "e00c4f6b-6939-4b57-95ff-c608b3c10c43",
+        "f0cd7f3f-2ed5-4c4e-8d72-93cb81513ccb"
+      ],
+      "changeset_ids": [
+        "038c1861-e839-4153-a2d8-210fac56cfe3",
+        "2c92bc8d-923d-4c32-845d-61d7b8faf6e3",
+        "e656c476-590d-423d-b36b-a22857e29a5b",
+        "fdd2c303-dfc4-42fa-b567-1e7a808d4d00"
+      ],
+      "cmdb_revision": {
+        "created_at": "2026-11-16T16:52:57.946107Z",
+        "revision": 1,
+        "revision_id": "99d03687-370f-4698-9fa7-5e027ddc33bc",
+        "schema_version": "cmdb.revision.v1",
+        "snapshot_hash": "c7909f11493abfd377eff924f9eb680ffbd3a7aa62a321d943e1355b9da8e3ac"
+      },
+      "created_at": "2026-11-16T16:52:57.670816Z",
+      "created_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
+      "delivery_id": "6dbba96a-f79e-56c9-8ed4-7fd3c889e790",
+      "plan_revision": 1,
+      "planning_cmdb_revision_id": "d15d5312-0cee-433a-8d97-ab9d32f0f8c0",
+      "planning_release_id": "4422011d-60ee-4e50-9219-0673a790f0ff",
+      "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+      "reason": "Stateful Docker: explicit baseline/ports for eight devices; routing/BFD/RoCE for six applicable compute devices; not hardware UAT",
+      "workspace_revision": 1
+    },
+    "gaps": [
+      {
+        "action": "await_producer",
+        "affected_capability": "actual_lifecycle",
+        "affected_views": [
+          "fabric",
+          "racks"
+        ],
+        "count": 1,
+        "field_path": null,
+        "kind": "producer_pending",
+        "message": "Qualified producer delivery is not available",
+        "object_id": null,
+        "requirement_ids": [
+          "D07"
+        ]
+      },
+      {
+        "action": "implementation",
+        "affected_capability": "upper_location_hierarchy",
+        "affected_views": [
+          "global"
+        ],
+        "count": 1,
+        "field_path": null,
+        "kind": "projection_unavailable",
+        "message": "This captured revision has no canonical upper-location hierarchy section; known rack placements remain available",
+        "object_id": null,
+        "requirement_ids": [
+          "G01"
+        ]
+      },
+      {
+        "action": "implementation",
+        "affected_capability": "fabric_rail_mapping",
+        "affected_views": [
+          "fabric",
+          "cabling"
+        ],
+        "count": 1,
+        "field_path": null,
+        "kind": "projection_unavailable",
+        "message": "Captured interface purpose groups do not establish Fabric or Rail identity; the canonical mapping projection is not available",
+        "object_id": null,
+        "requirement_ids": [
+          "N02"
+        ]
+      }
+    ],
+    "installed": "unavailable",
+    "known_at": "2026-11-16T16:52:57.946107Z",
+    "network_implementation": "available",
+    "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+    "release_id": null,
+    "stage": "network_implementation",
+    "stage_availability": [
+      {
+        "reason": null,
+        "sources": [],
+        "stage": "planning",
+        "state": "available"
+      },
+      {
+        "reason": null,
+        "sources": [
+          {
+            "cmdb_revision_id": "99d03687-370f-4698-9fa7-5e027ddc33bc",
+            "evidence_refs": [
+              "keel://fabric/deliveries/6dbba96a-f79e-56c9-8ed4-7fd3c889e790"
+            ],
+            "observed_at": null,
+            "producer": "fabric",
+            "release_id": null,
+            "source_revision_ids": [
+              "fabric-delivery:6dbba96a-f79e-56c9-8ed4-7fd3c889e790"
+            ]
+          }
+        ],
+        "stage": "network_implementation",
+        "state": "available"
+      },
+      {
+        "reason": "Qualified producer delivery is not available",
+        "sources": [],
+        "stage": "installed",
+        "state": "unavailable"
+      }
+    ],
+    "valid_at": "2026-11-16T16:48:21.689786Z"
+  },
+  "planning_unchanged": true,
+  "idempotent_replay": true
+}

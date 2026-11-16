@@ -1,3 +1,16 @@
+## Fabric 首族配置、实际版本交付与 Docker 闭环 — 2026-11-16
+
+- **当前入口**：`contracts/FABRIC-API-BASELINE.md` 最后“Configuration, qualified delivery and Docker acceptance”及本节；旧F0–F5“下一步/未实现”是历史，不得据此重做。当前 **Fabric0.5.0 / CMDB1.7.0 / Topology1.7.0 / Flows2.3.0**，Kickoff1.11.0不变。用户授权持续完成主体；AI不作卡点，没有重写其他模块或更改冻结Planning的视觉。
+- 已实施：不可变Baseline/Port/Routing/RoCE Profile与发布；原CI/实际Port身份展开、当前/目标/差异；真正原生Kestra Loop+SSH配置/只读回采；低风险一次确认，高风险独立审批；逐设备实际比较和正式CMDB类型化写回；后台持续对账/同Execution结果重接收，不重发设备命令。已相符目标不下发变更。首族为Cumulus NVUE5.16；RoCE应用官方ASIC预置并读取真实PFC/ECN/映射/Buffer，不冒充任意ASIC调参或端到端无损性能。
+- 当前方案/固定输入变化只对关联CI显示版本差异提示；忽略名称等非工程变动，不废弃完成历史、不追加执行门禁。读取按目标批量签名，未变化方案不反复反序列化整份Plan。Routing表单已支持BFD Profile/检测倍数/收发间隔，沿原类型化API。
+- 首次发现支持混合工程上下文：不适用设备标明unsupported，不索取无意义管理地址、不连带阻断有效网络设备。发现任务和配置工件由界面固定当前Plan版本。
+- 正式完成：显式所选目标及适用已核查配置→Fabric不可变完成记录→同一CMDB读侧network_complete→新固定实际快照/合格交付。完整目标仅按明确配置和实际事实检查，不要求每台执行全部域；局部失败不影响正确目标。CMDB Root生命周期/Planning不改。回采/投影/快照恢复独立于设备执行；历史Planning和旧实际版本不改。
+- Topology兼容增量：`fabric_delivery_id + stage=network_implementation + cmdb_revision_id`精确同项目交付，部分目标只报partial；统一三周期切换可返回原Planning。现有固定Revision engineering扩展七个network_*类型化分区，实际配置/观测按需分页，无另一事实API。规划落位只作明确Planning参照；LLDP不造Cable，零实际Cable不伪造束线；Provision仍未交付。本次不重新绘制五视图。
+- 数据库65–68：配置工件/类型化时态事实、源策略增量、不可变network成员引用和Fabric交付；真实空库goose至68、独立DB应用/权限/幂等/事实历史/合格交付测试通过。OpenAPI按原工具生成Go/TS与嵌入Schema，未手改DTO；权限/Scope声明已对齐运行时。Go受影响模块/服务构建、TS/ESLint/Vite、契约layout/lint/漂移检查通过；124个既存/Schema lint warnings非错误，原Flows构建包体/动态导入提示保留。
+- **真实验收**：明确QA项目`6273789a-1f92-48db-9b45-10402741c46a`（Fabric Stateful Acceptance a747fb71），8个独立持久状态Docker交换机，真实DHCP239→固定文件→脚本→回调→原CI；8台Baseline/Port、6台适用Routing/BFD/RoCE，经真实Flows执行/回采/领域落库；显式完成8台及固定实际消费。4类真实原生故障单目标隔离；结果适配修复后重接收同Execution，不重复命令。16条精确LLDP观测及一个down端口，旧实际快照仍0邻接。1440/1920浏览器配置/详情/实际事实、刷新、Planning返回通过。证据`docs/qa/fabric-completion/`、ZTP早期证据`docs/qa/fabric-ztp/`；样例不是硬件/生产SLO。
+- **真实边界**：现有验收目标已运行支持的Cumulus，未实现/宣称ONIE镜像安装或NOS升级适配；需要该初态的项目必须提供目标/镜像条件后开发适配。IP依赖Network Release仍依赖Kickoff/IPAM正式发布能力，设备版不强加IP门禁。MLAG/任意ASIC自定义调参及逻辑转发图能力没有被Docker冒充支持。真机管理地址/型号/NOS/安全凭据引用未提供，Cumulus ZTP/ASIC/现场物理UAT待实机；不能将本节说成全厂商/所有条件任务书100%。后续仅处理这些明确条件依赖或用户新任务，不回头重复审查/重画冻结Topology。
+- QA工程事实与执行记录保留；临时验证session/SSH材料/独立测试库及Docker设备已清理（设备卷保留），Kestra已恢复原配置且真实工作台API可读，后端readyz=200。用户原有未提交改动保留，不push。运行基线为keel-v2-dev-backend/5174；不使用其他项目容器。
+
 # Keel 当前交接
 
 ## Fabric 持续实施：固定文件 ZTP 闭环 — 2026-11-16

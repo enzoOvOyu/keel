@@ -133,6 +133,7 @@ export function useTopologySource() {
         (stage) => stage === params.get("stage"),
       ) ?? "planning",
     release_id: releaseId,
+    fabric_delivery_id: params.get("fabric_delivery_id") || undefined,
     detail: "summary",
     network_scope: params.get("network") || undefined,
     root_id: params.get("root") || undefined,
@@ -202,6 +203,7 @@ export function useTopologyContext(
       source.source.cmdb_revision_id,
       source.source.stage,
       source.source.release_id,
+      source.source.fabric_delivery_id,
     ],
     enabled: source.enabled,
     queryFn: async ({ signal }) =>
@@ -216,6 +218,7 @@ export function useTopologyContext(
               stage: source.source.stage,
               deployment_id: source.source.deployment_id,
               release_id: source.source.release_id,
+              fabric_delivery_id: source.source.fabric_delivery_id,
             },
           },
           signal,

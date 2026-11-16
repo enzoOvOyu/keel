@@ -31,6 +31,13 @@ func (s *Service) materializeNetworkObservation(r *http.Request, tx pgx.Tx, item
 	prov.ReceivedAt = known
 	provenance, _ := json.Marshal([]c.CmdbProvenanceRef{prov})
 	switch item.FieldPath {
+	case "network.device_configuration":
+		var value c.CmdbNetworkConfigurationObservation
+		if json.Unmarshal(raw, &value) != nil {
+			return iam.Invalid
+		}
+		return s.materializeNetworkConfiguration(r, tx, item.CiId, value.Configuration, item.ObservedAt, known, provenance)
+
 	case "identity.external_ref":
 		var key c.CmdbIdentityKey
 		if json.Unmarshal(raw, &key) != nil {

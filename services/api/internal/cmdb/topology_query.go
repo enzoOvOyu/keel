@@ -21,8 +21,8 @@ import (
 const topologyCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  SELECT * FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2
 ), placements AS MATERIALIZED (
- SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face,p.rack_height_u,p.rack_model_revision_id
- FROM members r JOIN cmdb.rack_placement_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.placements_ref WHERE r.section='placements' AND p.fact_state=$3
+ SELECT DISTINCT ON(p.asset_id) p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face,p.rack_height_u,p.rack_model_revision_id
+ FROM members r JOIN cmdb.rack_placement_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.placements_ref WHERE r.section='placements' AND (p.fact_state=$3 OR ($3='observed'AND p.fact_state='planned')) ORDER BY p.asset_id,(p.fact_state=$3)DESC,p.period_id
 ), assets AS MATERIALIZED (
  SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,v.parent_asset_id,v.fact_state,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,
  CASE WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mleaf\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mspine\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') END role,b.model_revision_id
@@ -139,8 +139,8 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	if stage != "planning" && stage != "network_implementation" && stage != "installed" {
 		return out, iam.Invalid
 	}
-	if stage != "planning" {
-		return out, failure(422, "STAGE_UNAVAILABLE", "This lifecycle has no qualified producer delivery")
+	if stage == "installed" {
+		return out, failure(422, "STAGE_UNAVAILABLE", "Provision has no qualified producer delivery")
 	}
 	out.NetworkScope = q.Get("network_scope")
 
@@ -176,14 +176,30 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 		return out, e
 	}
 	fact := q.Get("fact_state")
+	if stage == "network_implementation" && q.Get("release_id") != "" {
+		return out, failure(422, "DELIVERY_REFERENCE_MISMATCH", "Actual lifecycle uses fabric_delivery_id; its Planning reference is retained in the delivery")
+	}
 	if fact == "" {
 		fact = "planned"
+		if stage == "network_implementation" {
+			fact = "observed"
+		}
 	}
 	if fact != "planned" && fact != "observed" {
 		return out, iam.Invalid
 	}
-	if fact == "observed" {
+	if fact == "observed" && stage != "network_implementation" {
 		return out, failure(422, "STAGE_UNAVAILABLE", "Observed facts require a qualified implementation or installed producer delivery")
+	}
+	if stage == "network_implementation" && fact != "observed" {
+		return out, failure(422, "FACT_LAYER_MISMATCH", "Actual lifecycle requires actual facts; planning remains a separate reference")
+	}
+	delivery, e := s.topologyFabricDelivery(r, m, stage == "network_implementation")
+	if e != nil {
+		return out, e
+	}
+	if stage == "network_implementation" && (delivery == nil || delivery.CmdbRevision.RevisionId != id) {
+		return out, failure(422, "FABRIC_DELIVERY_SNAPSHOT_MISMATCH", "Delivery must match the exact actual snapshot")
 	}
 	root := uuid.Nil
 	if q.Get("root_id") != "" {
@@ -200,7 +216,7 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	detailLevel := api.TopologyContextDetailLevel(detail)
 	out.Manifest = m
 	out.Context = api.TopologyContext{DetailLevel: &detailLevel, CmdbRevision: reference, ProjectId: project, DeploymentId: m.DeploymentId, ValidAt: m.ValidAt, KnownAt: m.KnownAt, DeliveryState: "preparation", NetworkImplementation: "unavailable", Installed: "unavailable"}
-	if q.Get("release_id") != "" {
+	if q.Get("release_id") != "" && stage == "planning" {
 		release, e := uuid.Parse(q.Get("release_id"))
 		if e != nil {
 			return out, iam.Invalid
@@ -228,6 +244,14 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	out.Authorization = revisionHash([]any{scope.TenantGrant, json.RawMessage(scope.Grants), json.RawMessage(scope.Pending), grants})
 	if e = s.topologyContext(r, &out); e != nil {
 		return out, e
+	}
+	if e = s.setTopologyFabricContext(r, &out, delivery); e != nil {
+		return out, e
+	}
+	if stage == "network_implementation" {
+		v := api.TopologyContextStage(stage)
+		out.Context.Stage = &v
+		out.Context.DeliveryState = "network_implementation"
 	}
 	filter := r.URL.Query()
 	for _, key := range []string{"cursor", "row_cursor", "column_cursor", "bundle_cursor"} {

@@ -401,3 +401,8 @@ Current contracts: Fabric0.2.0, CMDB1.6.0, Flows2.2.0 compatible optional bindin
 ## Fabric fixed-file ZTP increment — 2026-11-16
 
 Fabric0.3.0 adds immutable ZTP profile revisions, original-CI/MAC batches, explicit DHCP publication records, device-only short-lived fixed-script download/callback and durable per-target timelines. The actual Cumulus workspace/device consumers, ownership, recovery semantics and Docker/browser/hardware limits are in `../FABRIC-API-BASELINE.md` fixed-file ZTP increment. ZTP produces network_implementing only; configuration/completion remain ongoing. CMDB1.6.0, Flows2.2.0, Topology1.6.1 and Kickoff1.11.0 stay unchanged.
+
+
+### Fabric verified configuration and qualified delivery — 2026-11-16
+
+Fabric0.5.0/CMDB1.7.0/Topology1.7.0/Flows2.3.0: original OpenAPI adds typed immutable configuration profiles/change sets, native readonly preflight/approval/launch/result recovery, explicit project-scoped deliveries and pinned CMDB network engineering sections. Real consumers are Fabric Configuration/completion and Topology actual facts/lifecycle; no parallel asset API. Task `fabric.switch_configure.v1` requires its owning approved artifact; prior Auto Jobs remain compatible. Exact operations, source policy, units, capability limits and real stateful acceptance are in `contracts/FABRIC-API-BASELINE.md` final increment and Topology consumption§21. Hardware UAT/conditional ONIE and IP-dependent publication are not silently declared delivered.

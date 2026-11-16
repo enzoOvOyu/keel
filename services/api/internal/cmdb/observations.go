@@ -214,11 +214,11 @@ func (s *Service) applyObservationBatch(r *http.Request, tx pgx.Tx, in contract.
 		return commandResult{}, err
 	}
 
-	if in.AuthorityPolicyRevision != authorityRevision {
+	if in.AuthorityPolicyRevision != authorityRevision && in.AuthorityPolicyRevision != networkConfigurationAuthorityRevision {
 		return commandResult{}, failure(409, "POLICY_REVISION_MISMATCH", "Read the active authority policy before submitting new observations")
 	}
 	var policyRaw []byte
-	if err = tx.QueryRow(r.Context(), `SELECT policy FROM cmdb.field_authority_policy WHERE revision_id=$1`, authorityRevision).Scan(&policyRaw); err != nil {
+	if err = tx.QueryRow(r.Context(), `SELECT policy FROM cmdb.field_authority_policy WHERE revision_id=$1`, in.AuthorityPolicyRevision).Scan(&policyRaw); err != nil {
 		return commandResult{}, err
 	}
 	var policy struct {
@@ -273,7 +273,7 @@ func (s *Service) applyObservationBatch(r *http.Request, tx pgx.Tx, in contract.
 			status = "accepted"
 			message = "Applied by the authorized Fabric discovery domain service"
 		}
-		receipt := contract.CmdbObservationResult{ItemId: item.ItemId, ObservationId: &id, ConflictId: conflictID, Status: contract.CmdbObservationResultStatus(status), AuthorityPolicyRevision: authorityRevision, Message: message}
+		receipt := contract.CmdbObservationResult{ItemId: item.ItemId, ObservationId: &id, ConflictId: conflictID, Status: contract.CmdbObservationResultStatus(status), AuthorityPolicyRevision: in.AuthorityPolicyRevision, Message: message}
 		if code != "" {
 			receipt.ErrorCode = &code
 		}
@@ -282,7 +282,7 @@ func (s *Service) applyObservationBatch(r *http.Request, tx pgx.Tx, in contract.
 		rows = append(rows, []any{id, *iam.Current(r).TenantID, out.BatchId, item.ItemId, item.CiId, string(item.FieldPath), string(item.ValueState), string(item.FactState), assertion, item.ObservedAt, status, receipt.ErrorCode})
 	}
 	response, _ := json.Marshal(out)
-	_, err = tx.Exec(r.Context(), `INSERT INTO cmdb.observation_batch(batch_id,tenant_id,producer_id,source_revision_id,source_sequence,source_object_id,request_hash,response,collector_version,observed_at,payload_hash,schema_version,evidence_ref,authority_policy_revision) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`, out.BatchId, iam.Current(r).TenantID, producer.ID, in.SourceRevisionId, in.SourceSequence, in.SourceObjectId, hash[:], response, in.CollectorVersion, in.ObservedAt, in.PayloadHash, in.SchemaVersion, in.EvidenceRef, authorityRevision)
+	_, err = tx.Exec(r.Context(), `INSERT INTO cmdb.observation_batch(batch_id,tenant_id,producer_id,source_revision_id,source_sequence,source_object_id,request_hash,response,collector_version,observed_at,payload_hash,schema_version,evidence_ref,authority_policy_revision) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`, out.BatchId, iam.Current(r).TenantID, producer.ID, in.SourceRevisionId, in.SourceSequence, in.SourceObjectId, hash[:], response, in.CollectorVersion, in.ObservedAt, in.PayloadHash, in.SchemaVersion, in.EvidenceRef, in.AuthorityPolicyRevision)
 	if err != nil {
 		return commandResult{}, err
 	}

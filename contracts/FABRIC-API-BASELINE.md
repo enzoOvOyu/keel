@@ -1,5 +1,7 @@
 # Fabric API implementation baseline
 
+**Current delivered increment: Fabric 0.5.0 / CMDB 1.7.0 / Topology 1.7.0 / Flows 2.3.0.** Read the final configuration/delivery section below first. Earlier dated slices are historical; they do not override this increment. Kickoff remains 1.11.0.
+
 Date: 2026-11-16. HTTP authority: `openapi/fabric.yaml` **0.1.0**, aggregated by `openapi/openapi.yaml`. This is the first delivered input/intent/advice slice, not completion of F0–F9 or hardware UAT. Existing CMDB1.5.0 / Kickoff1.11.0 / Topology1.6.1 / Flows2.2.0 wire schemas remain unchanged.
 
 ## Implemented operations and real consumers
@@ -122,3 +124,39 @@ Migration64 is additive Fabric-owned profile/batch/target/event persistence and 
 Acceptance: isolated empty PostgreSQL migration through64 + actual HTTP/download/callback/original CI/history tests; real local Flows namespace file revision; isolated DHCP discover/request/ACK Option239 → download marked/hash-checked script → execution that changes the independent Docker switch state → callback → canonical CMDB facts/progress. Actual browser1440/1920 verifies fixed native-file selection, durable URL, timeline and results. Evidence `docs/qa/fabric-ztp/`; manifest credentials are masked/removed from saved artifacts. Stateful eight-container fixture code is present for the remaining configuration acceptance; **this increment exercises one device**, not eight-device F9 or hardware UAT. Existing static command fixtures are not used as proof of a configuration change.
 
 Remaining F5 stage capabilities include ONIE/NOS image install/upgrade and initialized baseline jobs; ZTP callback is not a claim these have run. F6–F9 configuration/approval/Port/Routing/RoCE, completion and qualified Topology actual lifecycle remain in progress under the user's continuous-work instruction. Keep stage-specific capability boundaries; do not gate managed-device work on ONIE or require every project to execute all stages.
+
+
+## Configuration, qualified delivery and Docker acceptance — 2026-11-16
+
+Authority: Fabric taskbook §2.7, §6–10, F6–F9; canonical authority/temporal/query contracts; global Design System and Component Stack. Original project-scoped API boundaries and frozen Planning visual grammar remain intact.
+
+### Actual API consumers
+
+- `GET/POST /fabric/configuration/profiles`, `PUT /fabric/configuration/profiles/{profile_id}`, `POST /.../{profile_id}/publish`: reusable typed baseline/port/routing/RoCE domains, immutable revisions and separate publication. Optional model/role scope is applied per target; only the RoCE adapter requires a documented compatible ASIC. Omitted model/geometry/AI does not block discovery or baseline.
+- `GET/POST /fabric/configuration/changesets`, `GET /.../{changeset_id}`: project Configuration workspace; exact input/plan/profile/Flow/binding, original CI, observed port IDs, endpoint identity, per-device command argv and current/target/diff. Summary pages do not load all target results. Targets retain their real terminal errors.
+- `POST /.../{changeset_id}/dry-run`, `/approve`, `/launch`, `/reconcile`: real native readonly preflight; independent approval for high-risk changes; low-risk baseline needs one confirmation. Result reconciliation reconsumes the same persisted KeelExecution and never resends device commands. Readonly preflight does not mark a device applied or change the approved command artifact.
+- `POST/GET /fabric/deliveries`: Configuration completion UI and Topology lifecycle source. Explicit selected devices plus applicable successful changes; canonical actual values must still match. Only those targets get an immutable Fabric `network_complete` record. A project is not completed by one target. Native SUCCESS, a received candidate, an interface-up or a configured mode is not completion/Acceptance.
+- `GET /cmdb/revisions/{revisionId}/engineering` gains seven typed network sections: `network_software`, `network_interface_states`, `network_adjacencies`, `network_baselines`, `network_port_configurations`, `network_routing`, `network_roce`. The actual Network view consumes these records on demand; immutable member references point to owning typed periods. No large JSON fact store or second CMDB is introduced.
+- Existing Topology queries accept `fabric_delivery_id`. `network_implementation` requires the exact qualified delivery and its actual snapshot; installed remains unavailable without Provision. Lifecycle switching restores the original Planning revision and clears incompatible selections/cursors. Availability is partial if only part of the captured network-device scope was completed.
+
+### Ownership and output rules
+
+Native task `fabric.switch_configure.v1` uses input/output `fabric.configuration.*.v1`, real Kestra Loop/SSH and the fixed Cumulus NVUE 5.16 adapter. Shared Auto Jobs has an optional `requires_config_artifact` definition capability; owning Fabric validates the exact artifact/targets/parameters/source/binding/key. Existing other jobs are unchanged. No second executor, scheduler, secret manager or arbitrary CMDB table writer is created.
+
+CMDB source policy `38dc690a-e8b5-4bd8-81e4-8ea92454d510` extends only the trusted configuration producer with typed `network.device_configuration`; the earlier policy remains supported. Strong typed temporal baseline, port, routing/BGP/BFD, RoCE/queue-mapping/buffer tables retain valid/recorded history. An unlimited/unknown buffer has no numerical size: `allocation_value` can be absent/null; bytes/percent require a number. Optional raw native evidence can be text/JSON and never substitutes for canonical configuration. Each original target is validated independently; a malformed/absent/conflicting output affects that target rather than discarding correct peers.
+
+NVUE derives the ASIC-specific RoCE preset; the first adapter applies the mode and reads actual PFC/ECN/mapping/pools. Advanced fields are explicit readback expectations, not an advertised arbitrary ASIC tuning compiler. Numeric thresholds are preserved only when actually reported numerically; rounded display sizes are not manufactured as exact bytes. BGP/BFD configuration readback is not session convergence, lossless performance, NCCL or acceptance evidence.
+
+Fabric owns completion/progress; CMDB exposes the same live read-side record to List/360/cockpit. Delivery snapshot capture and its receipt recover independently from Fabric persistence without reexecuting switches. Planned roots, positions and Cable records stay planned. Actual placement wins where present; otherwise an explicitly marked captured Planning placement is a reference, never an installed-location assertion. Actual LLDP adjacency is not turned into a Cable or an invented physical connection. Old Planning and actual snapshots remain immutable after later observations.
+
+Migrations 65–68 are additive: configuration domain periods/artifacts, per-period ownership integrity, immutable network snapshot references and qualified Fabric deliveries. Published artifacts, target histories and original stable IDs are not rewritten. API clients and embedded job schemas are generated from the original OpenAPI source.
+
+### Actual acceptance and remaining external dependencies
+
+`docs/qa/fabric-completion/` records eight independent stateful Docker switches in an explicitly labeled QA project, real DHCP239/download/script/callback, real native Kestra SSH, baseline/port configuration for eight, routing/BFD/RoCE for six applicable compute-network targets, canonical writes, explicit completion, exact snapshot consumption, cursor pages and Planning/older-actual preservation. Four native faults (unreachable SSH, command timeout, command error, NOS mismatch) are isolated; another valid target is applied. Explicit fixture LLDP produces 16 stable-port observations; a down port remains down evidence rather than being called healthy. Browser 1440/1920 covers configuration, actual facts, refresh and Planning return. This is not production scale or hardware UAT.
+
+Conditional dependencies remain explicit: no ONIE/image-install/upgrade adapter is claimed; the exercised targets already run supported Cumulus. Hardware ZTP/ASIC/physical cabling validation needs an actual authorized device and NOS/image conditions. IP-dependent Network Releases remain dependent on the owning Kickoff/IPAM published input; device-only releases do not inherit that prerequisite. Provision/independent Acceptance are outside this task. These limitations must not be promoted into a gate for the delivered device-only Cumulus path.
+
+Target-aware plan/input notices compare only each CI’s engineering inputs and associated intent (role/plane/group/ports); label-only and unrelated target edits do not stale the whole project. They preserve original statuses, approved artifacts and completed history and do not create a new execution gate. BFD profile timing fields are editable through the existing typed routing form.
+
+Discovery keeps unsupported device contexts local: it records their unsupported status while batching only supported network targets. Those contexts need no SSH endpoint and cannot block applicable peers. The UI pins the actual current Plan revision.

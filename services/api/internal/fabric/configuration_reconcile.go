@@ -1,0 +1,316 @@
+package fabric
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/cmdb"
+	cm "keel/services/api/internal/cmdbclient"
+	f "keel/services/api/internal/fabricclient"
+	fl "keel/services/api/internal/flowsclient"
+	"keel/services/api/internal/iam"
+	"net/http"
+	"reflect"
+	"strings"
+)
+
+type configurationBatch struct {
+	Index      int
+	Parameters f.FabricConfigJobParameters
+	Assets     []uuid.UUID
+	Execution  *uuid.UUID
+}
+
+func (s *Service) configurationBatches(ctx context.Context, p iam.Principal, id uuid.UUID) (batches []configurationBatch, release uuid.UUID, e error) {
+	var secret string
+	var profileId uuid.UUID
+	var revision int
+	e = s.IAM.Pool.QueryRow(ctx, `SELECT c.ssh_private_key_secret,c.profile_id,c.profile_revision,i.kickoff_release_id FROM fabric.configuration_changeset c JOIN fabric.input_snapshot i ON i.workspace_id=c.workspace_id AND i.revision=c.workspace_revision WHERE c.changeset_id=$1 AND c.tenant_id=$2 AND c.project_id=$3 AND c.deployment_id IS NOT DISTINCT FROM $4::uuid`, id, p.TenantID, p.ProjectID, p.DeploymentID).Scan(&secret, &profileId, &revision, &release)
+	if e != nil {
+		return
+	}
+	profile, e := s.configProfile(ctx, p, profileId, revision)
+	if e != nil {
+		return nil, release, e
+	}
+	rows, e := s.IAM.Pool.Query(ctx, `SELECT asset_id,host,port,username,configuration,commands,port_names,expected_serial,expected_management_mac,execution_id FROM fabric.configuration_target WHERE changeset_id=$1 AND eligible ORDER BY asset_id`, id)
+	if e != nil {
+		return nil, release, e
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var target f.FabricConfigJobTarget
+		var config, commands, names []byte
+		var execution *uuid.UUID
+		if e = rows.Scan(&target.AssetId, &target.Host, &target.Port, &target.Username, &config, &commands, &names, &target.ExpectedSerial, &target.ExpectedManagementMac, &execution); e != nil {
+			return nil, release, e
+		}
+		target.Adapter = f.FabricConfigJobTargetAdapter(profile.Adapter)
+		target.NosVersionPrefix = profile.NosVersionPrefix
+		if e = json.Unmarshal(config, &target.ExpectedConfiguration); e != nil {
+			return nil, release, e
+		}
+		if e = json.Unmarshal(commands, &target.Commands); e != nil {
+			return nil, release, e
+		}
+		if e = json.Unmarshal(names, &target.PortNames); e != nil {
+			return nil, release, e
+		}
+		if len(batches) == 0 || len(batches[len(batches)-1].Assets) == 200 {
+			batches = append(batches, configurationBatch{Index: len(batches), Parameters: f.FabricConfigJobParameters{SshPrivateKeySecret: secret, Targets: []f.FabricConfigJobTarget{}}, Assets: []uuid.UUID{}, Execution: execution})
+		}
+		b := &batches[len(batches)-1]
+		if !reflect.DeepEqual(b.Execution, execution) {
+			return nil, release, iam.Conflict
+		}
+		b.Assets = append(b.Assets, target.AssetId)
+		b.Parameters.Targets = append(b.Parameters.Targets, target)
+	}
+	return batches, release, rows.Err()
+}
+func configBatchRequest(id uuid.UUID, b configurationBatch, release uuid.UUID, binding int, dry bool) (string, fl.AutoJobLaunch) {
+	mode := "apply"
+	if dry {
+		mode = "dry-run"
+	}
+	request := uuid.NewSHA1(id, []byte(fmt.Sprintf("%s:%d", mode, b.Index)))
+	parameters := map[string]any{}
+	_ = json.Unmarshal(jsonBytes(b.Parameters), &parameters)
+	return "fabric-config:" + request.String(), fl.AutoJobLaunch{RequestId: request, TaskKey: configurationTask, InputSchemaVersion: "fabric.configuration.input.v1", Parameters: parameters, TargetAssets: b.Assets, SourceReleaseId: &release, ConfigArtifactId: &id, ExpectedBindingRevision: &binding, DryRun: &dry}
+}
+
+// ValidateConfigurationArtifact is the only approval/artifact boundary exposed to
+// Flows. Exact target parameters and a fixed idempotency key prevent replay under
+// a different key or arbitrary commands through the public common Auto Jobs API.
+func (s *Service) ValidateConfigurationArtifact(ctx context.Context, p iam.Principal, domain string, id uuid.UUID, key string, in fl.AutoJobLaunch) error {
+	if domain != "fabric" {
+		return taskError("ARTIFACT_OWNER_UNSUPPORTED", "This artifact is not owned by the requested module")
+	}
+	v, e := s.changeSet(ctx, p, id)
+	if e != nil {
+		return e
+	}
+	dry := in.DryRun != nil && *in.DryRun
+	if !dry && v.State != "submitted" && v.State != "verified" && v.State != "needs_attention" {
+		return taskError("CONFIGURATION_NOT_APPROVED", "An approved submitted configuration artifact is required")
+	}
+	batches, release, e := s.configurationBatches(ctx, p, id)
+	if e != nil {
+		return e
+	}
+	for _, b := range batches {
+		expectedKey, want := configBatchRequest(id, b, release, v.BindingRevision, dry)
+		if key == expectedKey && string(jsonBytes(in)) == string(jsonBytes(want)) {
+			return nil
+		}
+	}
+	return taskError("CONFIGURATION_ARTIFACT_MISMATCH", "Execution must use the artifact's exact original targets, approved parameters, binding and idempotency key")
+}
+func (s *Service) reconcileConfigurations(ctx context.Context) error {
+	rows, e := s.IAM.Pool.Query(ctx, `WITH due AS(SELECT changeset_id FROM fabric.configuration_changeset WHERE state='submitted' AND next_poll_at<=now() ORDER BY next_poll_at,changeset_id LIMIT 10 FOR UPDATE SKIP LOCKED) UPDATE fabric.configuration_changeset c SET next_poll_at=now()+interval '10 seconds' FROM due WHERE c.changeset_id=due.changeset_id RETURNING c.changeset_id,c.tenant_id,c.project_id,c.deployment_id,c.launched_by`)
+	if e != nil {
+		return e
+	}
+	type pending struct {
+		id uuid.UUID
+		p  iam.Principal
+	}
+	queue := []pending{}
+	for rows.Next() {
+		var v pending
+		var tenant, project uuid.UUID
+		if e = rows.Scan(&v.id, &tenant, &project, &v.p.DeploymentID, &v.p.UserID); e != nil {
+			rows.Close()
+			return e
+		}
+		v.p.TenantID = &tenant
+		v.p.ProjectID = &project
+		queue = append(queue, v)
+	}
+	e = rows.Err()
+	rows.Close()
+	if e != nil {
+		return e
+	}
+	for _, v := range queue {
+		if e = s.ReconcileConfiguration(ctx, v.p, v.id); e != nil {
+			// Device execution IDs are durable. A storage/CMDB retry does not resubmit commands.
+			_, _ = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET message=$2 WHERE changeset_id=$1 AND status IN('ready','unchanged','pending')`, v.id, e.Error())
+		}
+	}
+	return nil
+}
+func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, id uuid.UUID) error {
+	if s.Jobs == nil {
+		return iam.Unavailable
+	}
+	change, e := s.changeSet(ctx, p, id)
+	if e != nil {
+		return e
+	}
+	if change.State != "submitted" {
+		return nil
+	}
+	batches, release, e := s.configurationBatches(ctx, p, id)
+	if e != nil {
+		return e
+	}
+	targetByID := map[uuid.UUID]f.FabricConfigTarget{}
+	for _, t := range change.Targets {
+		targetByID[t.AssetId] = t
+	}
+	pending := false
+	for _, batch := range batches {
+		var execution fl.KeelExecution
+		if batch.Execution == nil {
+			key, in := configBatchRequest(id, batch, release, change.BindingRevision, false)
+			execution, e = s.Jobs.LaunchAutoJob(ctx, p, key, in)
+			if e != nil {
+				var fail *iam.Failure
+				if errors.As(e, &fail) && (fail.Status == 403 || fail.Status == 409 || fail.Status == 422) {
+					if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status='failed',message=$3 WHERE changeset_id=$1 AND asset_id=ANY($2::uuid[])AND execution_id IS NULL`, id, batch.Assets, fail.Message); e != nil {
+						return e
+					}
+					continue
+				}
+				return e
+			}
+			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET execution_id=$3,status='pending',message=NULL WHERE changeset_id=$1 AND asset_id=ANY($2::uuid[])AND execution_id IS NULL`, id, batch.Assets, execution.KeelExecutionId); e != nil {
+				return e
+			}
+		} else {
+			execution, e = s.Jobs.ReadExecution(ctx, p, *batch.Execution)
+			if e != nil {
+				return e
+			}
+		}
+		if execution.Status != "success" && execution.Status != "warning" {
+			if execution.Status == "failed" || execution.Status == "cancelled" {
+				if e = s.failConfigurationBatch(ctx, id, batch.Assets, "Execution "+string(execution.Status)+": "+execution.NativeState); e != nil {
+					return e
+				}
+			} else {
+				pending = true
+			}
+			continue
+		}
+		results, issues := decodeDeviceResults[f.FabricConfiguredTarget](execution.Outputs, "fabric.configuration.output.v1", "result", batch.Assets)
+		for asset, message := range issues {
+			if e = s.failConfigurationBatch(ctx, id, []uuid.UUID{asset}, message); e != nil {
+				return e
+			}
+		}
+
+		for _, result := range results {
+			target := targetByID[result.AssetId]
+			if target.Status == "applied" || target.Status == "failed" || target.Status == "conflict" || target.Status == "unsupported" {
+				continue
+			}
+			status, message := "applied", ""
+			if result.Status != "success" {
+				status = "failed"
+				if result.Error != nil {
+					message = *result.Error
+					if strings.Contains(message, "IDENTITY_CONFLICT:") {
+						status = "conflict"
+					}
+				}
+				if result.Status == "unsupported" {
+					status = "unsupported"
+				}
+			}
+			if status == "applied" {
+				var actual cm.CmdbNetworkConfiguration
+				if e = json.Unmarshal(jsonBytes(result.Configuration), &actual); e != nil {
+					return e
+				}
+				facts, ok := s.CMDB.(discoveryFacts)
+				if !ok {
+					return iam.Unavailable
+				}
+				var receipt cmdb.NetworkDiscoveryResult
+				receipt, e = facts.ApplyNetworkDiscovery(ctx, p, "config:"+id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: execution.KeelExecutionId, ObservedAt: result.ObservedAt, CollectorVersion: "cumulus-nvue-5.16.v1", NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: execution.KeelExecutionId.String(), CollectorId: networkString(configurationTask), CollectorVersion: networkString("cumulus-nvue-5.16.v1"), EvidenceRef: "keel://flows/executions/" + execution.KeelExecutionId.String() + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
+				if e != nil {
+					var fail *iam.Failure
+					if errors.As(e, &fail) && (fail.Status == 403 || fail.Status == 409 || fail.Status == 422) {
+						status = "conflict"
+						message = fail.Message
+					} else {
+						pending = true
+						_, _ = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET raw_result=$3,message=$4 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, result, e.Error())
+						continue
+					}
+				} else if receipt.Historical {
+					status = "conflict"
+					message = "A newer canonical network observation exists; prepare a fresh readback before confirming this target"
+				} else if !configurationMatches(result.Configuration, target.Configuration) {
+					status = "failed"
+					message = "Actual readback does not match the approved target; inspect field differences"
+				}
+			}
+			diff := configurationDiff(result.Configuration, target.Configuration)
+			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status=$3,message=nullif($4,''),raw_result=$5,diff=$6 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, status, message, result, diff); e != nil {
+				return e
+			}
+		}
+	}
+	if !pending {
+		_, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_changeset SET state=CASE WHEN EXISTS(SELECT 1 FROM fabric.configuration_target WHERE changeset_id=$1 AND status<>'applied')THEN 'needs_attention' ELSE 'verified' END WHERE changeset_id=$1 AND NOT EXISTS(SELECT 1 FROM fabric.configuration_target WHERE changeset_id=$1 AND status IN('ready','unchanged','pending'))`, id)
+	}
+	return e
+}
+func (s *Service) failConfigurationBatch(ctx context.Context, id uuid.UUID, assets []uuid.UUID, message string) error {
+	_, e := s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status='failed',message=$3 WHERE changeset_id=$1 AND asset_id=ANY($2::uuid[]) AND status<>'applied'`, id, assets, message)
+	return e
+}
+func configurationString(v *string) string {
+	if v != nil {
+		return *v
+	}
+	return ""
+}
+
+// Recovery consumes the original immutable execution; it is not a switch retry.
+func (s *Service) retryConfigurationResults(w http.ResponseWriter, r *http.Request) error {
+	if _, e := s.scope(r, "fabric.deploy", true); e != nil {
+		return e
+	}
+	id, e := iam.ID(r, "changeset_id")
+	if e != nil {
+		return e
+	}
+	var in f.FabricChangeSetTransition
+	if iam.Decode(r, &in) != nil {
+		return iam.Invalid
+	}
+	v, e := s.changeSet(r.Context(), *iam.Current(r), id)
+	if e != nil {
+		return e
+	}
+	if v.State != "needs_attention" || string(in.ExpectedState) != string(v.State) {
+		return iam.Conflict
+	}
+	e = s.IAM.Transaction(r, "fabric.configuration.results.retry", id.String(), func(tx pgx.Tx) error {
+		result, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET state='submitted',next_poll_at=now()WHERE changeset_id=$1 AND state='needs_attention'`, id)
+		if e != nil {
+			return e
+		}
+		if result.RowsAffected() != 1 {
+			return iam.Conflict
+		}
+		_, e = tx.Exec(r.Context(), `UPDATE fabric.configuration_target SET status='pending',message=NULL WHERE changeset_id=$1 AND eligible AND execution_id IS NOT NULL AND status IN('failed','conflict')`, id)
+		return e
+	})
+	if e != nil {
+		return e
+	}
+	out, e := s.changeSet(r.Context(), *iam.Current(r), id)
+	if e != nil {
+		return e
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}

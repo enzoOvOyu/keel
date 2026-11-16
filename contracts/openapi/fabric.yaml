@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.3.0
+  version: 0.5.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -11,6 +11,8 @@ servers:
 tags:
 - name: Fabric
   description: Network implementation workbench
+security:
+- sessionCookie: []
 paths:
   /fabric/workspace:
     get:
@@ -1575,6 +1577,1771 @@ paths:
       description: Device-only token credential bound to original CI, management MAC, fixed profile/file revision and expiry. No browser session/CSRF.
         Success callback is reconciled through CMDB owner, never marks network implementation complete.
       x-consumer: Cumulus device ZTP agent
+  /fabric/configuration/changesets/{changeset_id}/reconcile:
+    post:
+      operationId: reconcileFabricConfigurationResults
+      summary: 仅重新接收已有执行结果，不重发设备命令 / Reconcile existing execution results without resubmission
+      tags:
+      - Fabric
+      x-permission-code: fabric.deploy
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricChangeSet'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: changeset_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricChangeSetTransition'
+  /fabric/deliveries:
+    get:
+      operationId: listFabricDeliveries
+      summary: 项目正式网络实施交付 / Qualified project network deliveries
+      tags:
+      - Fabric
+      x-permission-code: fabric.read
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FabricDelivery'
+                  has_more:
+                    type: boolean
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+                required:
+                - items
+                - has_more
+                - next_cursor
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+    post:
+      operationId: createFabricDelivery
+      summary: 完成明确设备目标并固定实际工程快照 / Complete device scope and pin actual engineering revision
+      tags:
+      - Fabric
+      x-permission-code: fabric.deploy
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricDelivery'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricDeliveryCreate'
+      x-consumer: Fabric Configuration completion and Topology lifecycle switch
+  /fabric/configuration/changesets/{changeset_id}/dry-run:
+    post:
+      operationId: fabricReadbackChangeSet
+      summary: 只读回采并比较当前配置 / Read back current configuration
+      tags:
+      - Fabric
+      x-permission-code: fabric.deploy
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricChangeSet'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: changeset_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricChangeSetTransition'
+  /fabric/configuration/changesets/{changeset_id}/launch:
+    post:
+      operationId: fabricLaunchChangeSet
+      summary: fabricLaunchChangeSet
+      tags:
+      - Fabric
+      x-permission-code: fabric.deploy
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricChangeSet'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: changeset_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricChangeSetTransition'
+  /fabric/configuration/changesets/{changeset_id}/approve:
+    post:
+      operationId: fabricApproveChangeSet
+      summary: fabricApproveChangeSet
+      tags:
+      - Fabric
+      x-permission-code: fabric.approve
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricChangeSet'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: changeset_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricChangeSetTransition'
+  /fabric/configuration/changesets/{changeset_id}:
+    get:
+      operationId: fabricGetChangeSet
+      summary: fabricGetChangeSet
+      tags:
+      - Fabric
+      x-permission-code: fabric.read
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricChangeSet'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: changeset_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /fabric/configuration/changesets:
+    get:
+      operationId: fabricListChangeSets
+      summary: fabricListChangeSets
+      tags:
+      - Fabric
+      x-permission-code: fabric.read
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricChangeSetPage'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+    post:
+      operationId: fabricPreviewChangeSet
+      summary: fabricPreviewChangeSet
+      tags:
+      - Fabric
+      x-permission-code: fabric.configure
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricChangeSet'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricConfigPreview'
+  /fabric/configuration/profiles/{profile_id}/publish:
+    post:
+      operationId: fabricPublishConfigProfile
+      summary: fabricPublishConfigProfile
+      tags:
+      - Fabric
+      x-permission-code: fabric.configure
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricConfigProfile'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricProfilePublish'
+  /fabric/configuration/profiles/{profile_id}:
+    put:
+      operationId: fabricReviseConfigProfile
+      summary: fabricReviseConfigProfile
+      tags:
+      - Fabric
+      x-permission-code: fabric.configure
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricConfigProfile'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricConfigProfileWrite'
+  /fabric/configuration/profiles:
+    get:
+      operationId: fabricListConfigProfiles
+      summary: fabricListConfigProfiles
+      tags:
+      - Fabric
+      x-permission-code: fabric.read
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricConfigProfilePage'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - all
+          - draft
+          - published
+    post:
+      operationId: fabricCreateConfigProfile
+      summary: fabricCreateConfigProfile
+      tags:
+      - Fabric
+      x-permission-code: fabric.configure
+      x-scope: project
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricConfigProfile'
+        '400':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '401':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '403':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '404':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '409':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '422':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+        '503':
+          description: Authorization, scope, revision, capability or dependency error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - code
+                - message
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricConfigProfileWrite'
 components:
   securitySchemes:
     sessionCookie:
@@ -2911,3 +4678,1055 @@ components:
       required:
       - provider
       - evidence_note
+    FabricDelivery:
+      type: object
+      properties:
+        delivery_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        deployment_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        workspace_revision:
+          type: integer
+          minimum: 1
+        plan_revision:
+          type: integer
+          minimum: 1
+        planning_release_id:
+          type: string
+          format: uuid
+        planning_cmdb_revision_id:
+          type: string
+          format: uuid
+        cmdb_revision:
+          $ref: ./cmdb-facts.yaml#/components/schemas/CmdbRevisionRef
+        changeset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        asset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+        reason:
+          type: string
+      required:
+      - delivery_id
+      - project_id
+      - workspace_revision
+      - plan_revision
+      - planning_release_id
+      - planning_cmdb_revision_id
+      - cmdb_revision
+      - changeset_ids
+      - asset_ids
+      - created_at
+      - created_by
+      - reason
+    FabricDeliveryCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        workspace_revision:
+          type: integer
+          minimum: 1
+        plan_revision:
+          type: integer
+          minimum: 1
+        changeset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          uniqueItems: true
+        asset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          uniqueItems: true
+        reason:
+          type: string
+          minLength: 1
+      required:
+      - workspace_revision
+      - plan_revision
+      - changeset_ids
+      - asset_ids
+      - reason
+    FabricDryRunBatch:
+      type: object
+      additionalProperties: false
+      properties:
+        batch_index:
+          type: integer
+        execution_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - success
+          - failed
+        message:
+          type:
+          - string
+          - 'null'
+      required:
+      - batch_index
+      - execution_id
+      - state
+      - message
+    FabricRoCEBufferPool:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        allocation_unit:
+          type: string
+          enum:
+          - bytes
+          - percent
+          - unlimited
+          - unknown
+        allocation_value:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          format: double
+        switch_priorities:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 7
+        traffic_classes:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 7
+      required:
+      - name
+      - allocation_unit
+      allOf:
+      - if:
+          properties:
+            allocation_unit:
+              enum:
+              - bytes
+              - percent
+          required:
+          - allocation_unit
+        then:
+          required:
+          - allocation_value
+          properties:
+            allocation_value:
+              type: number
+              minimum: 0
+    FabricBFDProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+        detect_multiplier:
+          type: integer
+          minimum: 2
+          maximum: 255
+        min_tx_interval_ms:
+          type: integer
+          minimum: 50
+          maximum: 60000
+        min_rx_interval_ms:
+          type: integer
+          minimum: 50
+          maximum: 60000
+      required:
+      - name
+      - detect_multiplier
+      - min_tx_interval_ms
+      - min_rx_interval_ms
+    FabricChangeSetSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        changeset_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        workspace_revision:
+          type: integer
+          minimum: 1
+        plan_revision:
+          type: integer
+          minimum: 0
+        profile_id:
+          type: string
+          format: uuid
+        profile_revision:
+          type: integer
+          minimum: 1
+        state:
+          type: string
+          enum:
+          - preview
+          - approved
+          - submitted
+          - verified
+          - needs_attention
+        created_by:
+          type: string
+          format: uuid
+        approved_by:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        binding_revision:
+          type: integer
+          minimum: 1
+        flow_revision:
+          type: integer
+          minimum: 1
+        flow_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        target_count:
+          type: integer
+          minimum: 0
+        applied_count:
+          type: integer
+          minimum: 0
+        failed_count:
+          type: integer
+          minimum: 0
+        profile_name:
+          type: string
+        risk:
+          type: string
+          enum:
+          - low
+          - high
+      required:
+      - changeset_id
+      - project_id
+      - workspace_revision
+      - plan_revision
+      - profile_id
+      - profile_revision
+      - state
+      - created_by
+      - approved_by
+      - binding_revision
+      - flow_revision
+      - flow_id
+      - created_at
+      - target_count
+      - applied_count
+      - failed_count
+      - profile_name
+      - risk
+    FabricPortSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        admin_state:
+          type: string
+          enum:
+          - up
+          - down
+        speed:
+          type: string
+          enum:
+          - auto
+          - 10G
+          - 25G
+          - 40G
+          - 50G
+          - 100G
+          - 200G
+          - 400G
+          - 800G
+        fec:
+          type: string
+          enum:
+          - auto
+          - 'off'
+          - rs
+          - baser
+        mtu:
+          type: integer
+          minimum: 576
+          maximum: 9216
+        breakout:
+          type: string
+          enum:
+          - disabled
+          - 2x
+          - 4x
+          - 8x
+        description:
+          type: string
+          maxLength: 240
+        bond_name:
+          type: string
+      required: []
+    FabricChangeSetTransition:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_state:
+          type: string
+          enum:
+          - preview
+          - approved
+          - needs_attention
+      required:
+      - expected_state
+    FabricProfilePublish:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          minimum: 1
+      required:
+      - expected_revision
+    FabricConfigurationOutput:
+      type: object
+      additionalProperties: false
+      properties:
+        schema_version:
+          type: string
+          enum:
+          - fabric.configuration.output.v1
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricConfiguredTarget'
+      required:
+      - schema_version
+      - targets
+    FabricConfiguredTarget:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - success
+          - failed
+          - unsupported
+        observed_at:
+          type: string
+          format: date-time
+        nos_version:
+          type: string
+        configuration:
+          $ref: '#/components/schemas/FabricNetworkConfiguration'
+        raw_evidence_ref:
+          type:
+          - string
+          - 'null'
+        error:
+          type:
+          - string
+          - 'null'
+        manufacturer:
+          type: string
+        serial_number:
+          type: string
+        management_mac:
+          type: string
+        native_readback:
+          description: Uninterpreted native command evidence in the owning execution. May be structured JSON or raw text; it is not a canonical engineering
+            fact.
+        current_step:
+          type: string
+          enum:
+          - identity_precheck
+          - applying
+          - readback
+          - completed
+        error_code:
+          type:
+          - string
+          - 'null'
+      required:
+      - asset_id
+      - status
+      - observed_at
+      - nos_version
+      - configuration
+    FabricConfigJobParameters:
+      type: object
+      additionalProperties: false
+      properties:
+        ssh_private_key_secret:
+          type: string
+          minLength: 1
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricConfigJobTarget'
+      required:
+      - ssh_private_key_secret
+      - targets
+    FabricConfigJobTarget:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_id:
+          type: string
+          format: uuid
+        host:
+          type: string
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        username:
+          type: string
+        adapter:
+          type: string
+          enum:
+          - cumulus-nvue-5.16.v1
+        nos_version_prefix:
+          type: string
+        commands:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        expected_configuration:
+          $ref: '#/components/schemas/FabricNetworkConfiguration'
+        port_names:
+          type: object
+          additionalProperties:
+            type: string
+        expected_serial:
+          type: string
+        expected_management_mac:
+          type: string
+      required:
+      - asset_id
+      - host
+      - port
+      - username
+      - adapter
+      - nos_version_prefix
+      - commands
+      - expected_configuration
+      - port_names
+    FabricChangeSetPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricChangeSetSummary'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - items
+      - has_more
+      - next_cursor
+    FabricChangeSet:
+      type: object
+      additionalProperties: false
+      properties:
+        changeset_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        workspace_revision:
+          type: integer
+          minimum: 1
+        plan_revision:
+          type: integer
+          minimum: 0
+        profile_id:
+          type: string
+          format: uuid
+        profile_revision:
+          type: integer
+          minimum: 1
+        state:
+          type: string
+          enum:
+          - preview
+          - approved
+          - submitted
+          - verified
+          - needs_attention
+        created_by:
+          type: string
+          format: uuid
+        approved_by:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        binding_revision:
+          type: integer
+          minimum: 1
+        flow_revision:
+          type: integer
+          minimum: 1
+        flow_id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricConfigTarget'
+        profile_name:
+          type: string
+        dry_run_batches:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricDryRunBatch'
+        risk:
+          type: string
+          enum:
+          - low
+          - high
+      required:
+      - changeset_id
+      - project_id
+      - workspace_revision
+      - plan_revision
+      - profile_id
+      - profile_revision
+      - state
+      - created_by
+      - approved_by
+      - binding_revision
+      - flow_revision
+      - flow_id
+      - created_at
+      - targets
+      - profile_name
+      - dry_run_batches
+      - risk
+    FabricConfigTarget:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        status:
+          type: string
+          enum:
+          - ready
+          - unchanged
+          - unsupported
+          - missing_information
+          - pending
+          - applied
+          - failed
+          - conflict
+        message:
+          type:
+          - string
+          - 'null'
+        commands:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        diff:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricConfigDiff'
+        configuration:
+          $ref: '#/components/schemas/FabricNetworkConfiguration'
+        execution_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        port_names:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - asset_id
+      - display_name
+      - status
+      - message
+      - commands
+      - diff
+      - configuration
+      - execution_id
+    FabricConfigDiff:
+      type: object
+      additionalProperties: false
+      properties:
+        path:
+          type: string
+        current: {}
+        target: {}
+        status:
+          type: string
+          enum:
+          - unchanged
+          - change
+          - not_collected
+      required:
+      - path
+      - current
+      - target
+      - status
+    FabricConfigPreview:
+      type: object
+      additionalProperties: false
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+        profile_revision:
+          type: integer
+          minimum: 1
+        workspace_revision:
+          type: integer
+          minimum: 1
+        plan_revision:
+          type: integer
+          minimum: 0
+        ssh_private_key_secret:
+          type: string
+          minLength: 1
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricConfigTargetInput'
+      required:
+      - profile_id
+      - profile_revision
+      - workspace_revision
+      - plan_revision
+      - ssh_private_key_secret
+      - targets
+    FabricConfigTargetInput:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_id:
+          type: string
+          format: uuid
+        host:
+          type: string
+          minLength: 1
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        username:
+          type: string
+          minLength: 1
+        configuration:
+          $ref: '#/components/schemas/FabricNetworkConfiguration'
+        port_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+      required:
+      - asset_id
+      - host
+      - port
+      - username
+    FabricConfigProfilePage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricConfigProfile'
+        has_more:
+          type: boolean
+        next_cursor:
+          type:
+          - string
+          - 'null'
+      required:
+      - items
+      - has_more
+      - next_cursor
+    FabricConfigProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        profile_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum:
+          - draft
+          - published
+        created_at:
+          type: string
+          format: date-time
+        name:
+          type: string
+          minLength: 1
+        domain:
+          type: string
+          enum:
+          - baseline
+          - port
+          - routing
+          - roce
+        adapter:
+          type: string
+          enum:
+          - cumulus-nvue-5.16.v1
+        model_revision_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        nos_version_prefix:
+          type: string
+          minLength: 1
+        roles:
+          type: array
+          items:
+            type: string
+        target:
+          $ref: '#/components/schemas/FabricNetworkConfiguration'
+        change_note:
+          type: string
+          minLength: 1
+        expected_revision:
+          type: integer
+          minimum: 0
+        port_defaults:
+          $ref: '#/components/schemas/FabricPortSettings'
+        task_key:
+          type: string
+          enum:
+          - fabric.switch_configure.v1
+      required:
+      - profile_id
+      - revision
+      - status
+      - created_at
+      - name
+      - domain
+      - adapter
+      - model_revision_ids
+      - nos_version_prefix
+      - roles
+      - target
+      - change_note
+      - expected_revision
+      - task_key
+    FabricConfigProfileWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+        domain:
+          type: string
+          enum:
+          - baseline
+          - port
+          - routing
+          - roce
+        adapter:
+          type: string
+          enum:
+          - cumulus-nvue-5.16.v1
+        model_revision_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        nos_version_prefix:
+          type: string
+          minLength: 1
+        roles:
+          type: array
+          items:
+            type: string
+        target:
+          $ref: '#/components/schemas/FabricNetworkConfiguration'
+        change_note:
+          type: string
+          minLength: 1
+        expected_revision:
+          type: integer
+          minimum: 0
+        port_defaults:
+          $ref: '#/components/schemas/FabricPortSettings'
+      required:
+      - name
+      - domain
+      - adapter
+      - model_revision_ids
+      - nos_version_prefix
+      - roles
+      - target
+      - change_note
+      - expected_revision
+    FabricNetworkConfiguration:
+      type: object
+      additionalProperties: false
+      properties:
+        baseline:
+          $ref: '#/components/schemas/FabricBaselineConfig'
+        ports:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricPortConfig'
+        routing:
+          $ref: '#/components/schemas/FabricRoutingConfig'
+        roce:
+          $ref: '#/components/schemas/FabricRoCEConfig'
+      required: []
+    FabricRoCEConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        mode:
+          type: string
+          enum:
+          - lossless
+          - lossless-single-ipool
+          - lossy
+        pfc_priorities:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 7
+        ecn_enabled:
+          type: boolean
+        ecn_min_bytes:
+          type: integer
+          minimum: 0
+        ecn_max_bytes:
+          type: integer
+          minimum: 1
+        traffic_mapping:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricTrafficMapping'
+        roce_queue:
+          type: integer
+          minimum: 0
+          maximum: 7
+        cnp_queue:
+          type: integer
+          minimum: 0
+          maximum: 7
+        buffer_pool:
+          type: string
+        buffer_bytes:
+          type: integer
+          minimum: 1
+        buffer_pools:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricRoCEBufferPool'
+        pfc_rx_enabled:
+          type: boolean
+        pfc_tx_enabled:
+          type: boolean
+      required:
+      - mode
+    FabricTrafficMapping:
+      type: object
+      additionalProperties: false
+      properties:
+        priority:
+          type: integer
+          minimum: 0
+          maximum: 7
+        traffic_class:
+          type: integer
+          minimum: 0
+          maximum: 7
+      required:
+      - priority
+      - traffic_class
+    FabricRoutingConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        vrf:
+          type: string
+        local_asn:
+          type: integer
+          minimum: 1
+          maximum: 4294967295
+        router_id:
+          type: string
+          format: ipv4
+        ecmp_paths:
+          type: integer
+          minimum: 1
+          maximum: 256
+        peers:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricBGPPeer'
+        bfd_profiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricBFDProfile'
+      required:
+      - vrf
+      - local_asn
+      - router_id
+      - peers
+    FabricBGPPeer:
+      type: object
+      additionalProperties: false
+      properties:
+        peer:
+          type: string
+        remote_asn:
+          type: integer
+          minimum: 1
+          maximum: 4294967295
+        bfd:
+          type: boolean
+        route_policy_in:
+          type: string
+        route_policy_out:
+          type: string
+        bfd_profile:
+          type: string
+          minLength: 1
+      required:
+      - peer
+      - remote_asn
+    FabricPortConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        port_id:
+          type: string
+          format: uuid
+        admin_state:
+          type: string
+          enum:
+          - up
+          - down
+        speed:
+          type: string
+          enum:
+          - auto
+          - 10G
+          - 25G
+          - 40G
+          - 50G
+          - 100G
+          - 200G
+          - 400G
+          - 800G
+        fec:
+          type: string
+          enum:
+          - auto
+          - 'off'
+          - rs
+          - baser
+        mtu:
+          type: integer
+          minimum: 576
+          maximum: 9216
+        breakout:
+          type: string
+          enum:
+          - disabled
+          - 2x
+          - 4x
+          - 8x
+        description:
+          type: string
+          maxLength: 240
+        bond_name:
+          type: string
+      required:
+      - port_id
+    FabricBaselineConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        hostname:
+          type: string
+          minLength: 1
+          maxLength: 253
+        dns_servers:
+          type: array
+          items:
+            anyOf:
+            - type: string
+              format: ipv4
+            - type: string
+              format: ipv6
+        ntp_servers:
+          type: array
+          items:
+            type: string
+        timezone:
+          type: string
+      required: []

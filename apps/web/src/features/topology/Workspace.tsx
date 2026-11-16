@@ -131,7 +131,20 @@ export function TopologyWorkspace() {
               onClick={() =>
                 set({
                   stage,
-                  release: source.source.release_id ?? c?.release_id ?? null,
+                  revision:
+                    stage === "network_implementation"
+                      ? (c?.fabric_delivery?.cmdb_revision.revision_id ?? null)
+                      : stage === "planning" && c?.fabric_delivery
+                        ? c.fabric_delivery.planning_cmdb_revision_id
+                        : (source.source.cmdb_revision_id ?? null),
+                  fabric_delivery_id:
+                    stage === "network_implementation"
+                      ? (c?.fabric_delivery?.delivery_id ?? null)
+                      : null,
+                  release:
+                    stage === "planning" && !c?.fabric_delivery
+                      ? (source.source.release_id ?? c?.release_id ?? null)
+                      : null,
                   member: null,
                   member_cursor: null,
                   branch_cursor: null,
@@ -217,7 +230,7 @@ export function TopologyWorkspace() {
                   <QueryRacks
                     key={[
                       source.source.project_id,
-                      source.source.cmdb_revision_id,
+                      source.source.cmdb_revision_id ?? null,
                     ].join(":")}
                     source={source}
                     set={set}

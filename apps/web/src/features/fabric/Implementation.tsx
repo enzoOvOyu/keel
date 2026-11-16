@@ -43,11 +43,13 @@ import { useEngineering } from "../project/context";
 type S = components["schemas"];
 const key = "fabric.switch_collect.v1";
 export function ImplementationTasks({
+  planRevision,
   workspace,
   selected,
   devices,
   queryKey,
 }: {
+  planRevision: number;
   workspace: S["FabricWorkspace"];
   selected: string[];
   devices: S["CmdbAsset"][];
@@ -61,6 +63,11 @@ export function ImplementationTasks({
   const [open, setOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const taskId = params.get("task");
+  const devicesById = new Map(devices.map((a) => [a.ci_id, a]));
+  const applicable = selected.filter((id) => {
+    const a = devicesById.get(id);
+    return !a || ["switch", "router"].includes(a.asset_type);
+  });
   const tasks = useInfiniteQuery({
     queryKey: [...queryKey, "tasks"],
     initialPageParam: undefined as string | undefined,
@@ -296,9 +303,18 @@ export function ImplementationTasks({
             </SheetDescription>
           </SheetHeader>
           <div className="px-6 pb-6">
+            {applicable.length !== selected.length && (
+              <p className="mb-4 rounded-lg bg-muted p-3 text-sm">
+                {w(
+                  `本次发现适用 ${applicable.length} 台交换机/路由器；其余已选设备保留为工程上下文，不要求管理地址。`,
+                  `Discovery applies to ${applicable.length} switches/routers. Other selected devices remain project context and need no management endpoint.`,
+                )}
+              </p>
+            )}
             <TaskComposer
               workspace={workspace}
-              selected={selected}
+              selected={applicable}
+              planRevision={planRevision}
               name={name}
               queryKey={queryKey}
               done={(id) => {
@@ -320,12 +336,14 @@ export function ImplementationTasks({
   );
 }
 function TaskComposer({
+  planRevision,
   workspace,
   selected,
   name,
   queryKey,
   done,
 }: {
+  planRevision: number;
   workspace: S["FabricWorkspace"];
   selected: string[];
   name: (id: string) => string;
@@ -404,7 +422,7 @@ function TaskComposer({
             task_key: key,
             input_schema_version: "fabric.collection.input.v1",
             workspace_revision: workspace.revision,
-            plan_revision: 0,
+            plan_revision: planRevision,
             batch_size: batch,
             target_assets: selected,
             parameters: {

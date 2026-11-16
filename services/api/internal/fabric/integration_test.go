@@ -44,12 +44,19 @@ type collectedJobs struct {
 	pool          *pgxpool.Pool
 	user, project uuid.UUID
 	at            time.Time
+	validator     func(context.Context, iam.Principal, string, uuid.UUID, string, fl.AutoJobLaunch) error
 }
 
 func (j *collectedJobs) TaskBinding(ctx context.Context, p iam.Principal, key string, parameters map[string]any) (fl.AutoJobDefinition, fl.FlowBinding, error) {
+	if key == "fabric.switch_configure.v1" {
+		return fl.AutoJobDefinition{Domain: "fabric", InputSchemaVersion: "fabric.configuration.input.v1", TargetTypes: []string{"switch", "router"}}, fl.FlowBinding{FlowId: "fixture_configure", FlowRevision: 1, BindingRevision: 1}, nil
+	}
 	return fl.AutoJobDefinition{Domain: "fabric", InputSchemaVersion: "fabric.collection.input.v1", TargetTypes: []string{"switch", "router"}}, fl.FlowBinding{FlowId: "fixture_readonly", FlowRevision: 1, BindingRevision: 1}, nil
 }
 func (j *collectedJobs) LaunchAutoJob(ctx context.Context, p iam.Principal, key string, in fl.AutoJobLaunch) (fl.KeelExecution, error) {
+	if in.TaskKey == "fabric.switch_configure.v1" {
+		return j.launchConfiguration(ctx, p, key, in)
+	}
 	id := uuid.New()
 	_, err := j.pool.Exec(ctx, `INSERT INTO flows.execution(keel_execution_id,project_id,initiated_by,task_key,namespace,flow_id,flow_revision,binding_revision,idempotency_key,request_hash,request,status)VALUES($1,$2,$3,$4,'fixture','fixture_readonly',1,1,$5,'fixture',$6,'success')`, id, j.project, j.user, in.TaskKey, key, in)
 	if err != nil {
@@ -114,6 +121,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 	}
 	module := &fabric.Service{Files: scriptFiles{}, IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Gateway: gateway}
 	facts.FabricDelivery = module.DeliveryProgress
+	facts.FabricTopologyDelivery = module.ReadTopologyDelivery
 	identity.RegisterExtra = func(m *http.ServeMux) { facts.Register(m); ingest.Register(m); module.Register(m) }
 	mux := http.NewServeMux()
 	identity.Register(mux)
@@ -305,6 +313,173 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 	})
 
 	checkZTP(t, mux, call, ids[1].(string), workspace)
+	t.Run("unsupported_device_does_not_block_valid_peer", func(t *testing.T) {
+		module.Jobs = &collectedJobs{pool: pool, user: user, project: p, at: time.Now().UTC()}
+		parameters := map[string]any{"ssh_private_key_secret": "fixture-reference", "targets": []any{map[string]any{"asset_id": ids[0], "host": "explicit-fixture", "port": 22, "username": "fixture"}}}
+		task := call("POST", "/fabric/tasks", map[string]any{"task_key": "fabric.switch_collect.v1", "input_schema_version": "fabric.collection.input.v1", "workspace_revision": workspace["revision"], "plan_revision": 1, "target_assets": []any{ids[0], ids[2]}, "parameters": parameters, "batch_size": 20}, 200, "")
+		id := task["task_id"].(string)
+		call("POST", "/fabric/tasks/"+id+"/launch", map[string]any{"expected_state": "preview"}, 200, "")
+		if e := module.ReconcileTask(ctx, iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &p}, uuid.MustParse(id)); e != nil {
+			t.Fatal(e)
+		}
+		result := call("GET", "/fabric/tasks/"+id, nil, 200, "")
+		statuses := map[string]string{}
+		for _, v := range result["targets"].([]any) {
+			item := v.(map[string]any)
+			statuses[item["asset_id"].(string)] = item["status"].(string)
+		}
+		if statuses[ids[0].(string)] != "collected" || statuses[ids[2].(string)] != "unsupported" {
+			t.Fatal("Unsupported context must not block an applicable device", statuses)
+		}
+	})
+
+	t.Run("configuration_approval_actual_facts_and_replay", func(t *testing.T) {
+		job := &collectedJobs{pool: pool, user: user, project: p, at: time.Now().UTC().Add(-time.Second), validator: module.ValidateConfigurationArtifact}
+		module.Jobs = job
+		profile := call("POST", "/fabric/configuration/profiles", map[string]any{"name": "Fixture baseline", "domain": "baseline", "adapter": "cumulus-nvue-5.16.v1", "nos_version_prefix": "5.16", "model_revision_ids": []any{}, "roles": []any{}, "target": map[string]any{"baseline": map[string]any{"hostname": "fixture-applied"}}, "change_note": "Explicit fixture baseline", "expected_revision": 0}, 200, "")
+		call("POST", "/fabric/configuration/profiles/"+profile["profile_id"].(string)+"/publish", map[string]any{"expected_revision": 1}, 200, "")
+		change := call("POST", "/fabric/configuration/changesets", map[string]any{"profile_id": profile["profile_id"], "profile_revision": 1, "workspace_revision": workspace["revision"], "plan_revision": call("GET", "/fabric/plan", nil, 200, "")["revision"], "ssh_private_key_secret": "QA_REFERENCE_ONLY", "targets": []any{map[string]any{"asset_id": ids[1], "host": "explicit-fixture", "port": 22, "username": "fixture"}}}, 200, "")
+		cid := change["changeset_id"].(string)
+		if change["targets"].([]any)[0].(map[string]any)["status"] != "ready" {
+			t.Fatal("Applicable configuration unexpectedly gated", change)
+		}
+		call("POST", "/fabric/configuration/changesets/"+cid+"/approve", map[string]any{"expected_state": "preview"}, 422, "")
+		approver := uuid.New()
+		exec(`INSERT INTO iam.app_user(user_id,username,display_name,email)VALUES($1,$2,'Fabric approval fixture','')`, approver, approver.String())
+		exec(`INSERT INTO iam.membership(tenant_id,user_id)VALUES($1,$2)`, tenant, approver)
+		exec(`INSERT INTO project.member(member_id,project_id,user_id,invited_by)VALUES($1,$2,$3,$4)`, uuid.New(), p, approver, user)
+		exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id)SELECT $1,$2,role_id,$3,$4 FROM iam.role WHERE protected AND name='DL'`, uuid.New(), approver, tenant, p)
+		originalToken := token
+		token = iam.Random()
+		exec(`INSERT INTO iam.session(session_id,user_id,token_hash,csrf_token,tenant_id,expires_at)VALUES($1,$2,$3,'test',$4,now()+interval '1 hour')`, uuid.New(), approver, iam.Digest(token), tenant)
+		call("POST", "/fabric/configuration/changesets/"+cid+"/approve", map[string]any{"expected_state": "preview"}, 200, "")
+		token = originalToken
+		call("POST", "/fabric/configuration/changesets/"+cid+"/launch", map[string]any{"expected_state": "approved"}, 200, "")
+		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &p}
+		id := uuid.MustParse(cid)
+		if e := module.ReconcileConfiguration(ctx, principal, id); e != nil {
+			t.Fatal(e)
+		}
+		if e := module.ReconcileConfiguration(ctx, principal, id); e != nil {
+			t.Fatal(e)
+		}
+		done := call("GET", "/fabric/configuration/changesets/"+cid, nil, 200, "")
+		if done["state"] != "verified" {
+			t.Fatal("Configuration did not reconcile", done)
+		}
+		current, e := facts.ReadNetworkConfiguration(ctx, principal, uuid.MustParse(ids[1].(string)), nil, "default")
+		if e != nil || current.Configuration.Baseline == nil || current.Configuration.Baseline.Hostname == nil || *current.Configuration.Baseline.Hostname != "fixture-applied" {
+			t.Fatal("Typed actual baseline missing", current, e)
+		}
+		var count int
+		if e = pool.QueryRow(ctx, `SELECT count(*) FROM flows.execution WHERE project_id=$1 AND task_key='fabric.switch_configure.v1'`, p).Scan(&count); e != nil || count != 1 {
+			t.Fatal("Configuration command was resubmitted", count, e)
+		}
+		progress := call("GET", "/cmdb/projects/"+p.String()+"/delivery-progress?asset_ids="+ids[1].(string), nil, 200, "")
+		if progress["network_complete"] != float64(0) {
+			t.Fatal("Configuration job bypassed final delivery", progress)
+		}
+		currentPlan := call("GET", "/fabric/plan", nil, 200, "")
+		request := map[string]any{"workspace_revision": workspace["revision"], "plan_revision": currentPlan["revision"], "asset_ids": []any{ids[1]}, "changeset_ids": []any{cid}, "reason": "Applicable baseline checked and canonical writeback complete"}
+		delivery := call("POST", "/fabric/deliveries", request, 200, "delivery-same-key")
+		repeated := call("POST", "/fabric/deliveries", request, 200, "delivery-same-key")
+		if delivery["delivery_id"] != repeated["delivery_id"] {
+			t.Fatal("Completion duplicated on replay")
+		}
+		actualRevision := delivery["cmdb_revision"].(map[string]any)["revision_id"].(string)
+		pinned := call("GET", "/cmdb/revisions/"+actualRevision+"/engineering?section=network_baselines&limit=1", nil, 200, "")
+		if len(pinned["items"].([]any)) != 1 {
+			t.Fatal("Actual configuration not pinned", pinned)
+		}
+		context := call("GET", "/topology/context?scope_type=project&project_id="+p.String()+"&cmdb_revision_id="+actualRevision+"&stage=network_implementation&fabric_delivery_id="+delivery["delivery_id"].(string), nil, 200, "")
+		if context["delivery_state"] != "network_implementation" {
+			t.Fatal("Qualified actual delivery unavailable", context)
+		}
+		call("GET", "/topology/context?scope_type=project&project_id="+p.String()+"&cmdb_revision_id="+actualRevision+"&stage=network_implementation&fabric_delivery_id="+uuid.NewString(), nil, 404, "")
+		progress = call("GET", "/cmdb/projects/"+p.String()+"/delivery-progress", nil, 200, "")
+		if progress["network_complete"] != float64(1) {
+			t.Fatal("Completion affected the wrong scope", progress)
+		}
+
+		signatures, e := facts.FabricTargetInputSignatures(ctx, principal, uuid.MustParse(revision), []uuid.UUID{uuid.MustParse(ids[1].(string))})
+		if e != nil || signatures[uuid.MustParse(ids[1].(string))] == "" {
+			t.Fatal("Owning fixed-input signature unavailable", e)
+		}
+		devices := currentPlan["devices"].([]any)
+		changed := false
+		for _, item := range devices {
+			d := item.(map[string]any)
+			if d["asset_id"] == ids[1] {
+				if d["role"] == "leaf" {
+					d["role"] = "spine"
+				} else {
+					d["role"] = "leaf"
+				}
+				changed = true
+			}
+		}
+		if !changed {
+			devices = append(devices, map[string]any{"asset_id": ids[1], "plane_id": currentPlan["planes"].([]any)[0].(map[string]any)["plane_id"], "role": "leaf", "tier": nil})
+		}
+		call("PUT", "/fabric/plan", map[string]any{"workspace_revision": workspace["revision"], "expected_revision": currentPlan["revision"], "planes": currentPlan["planes"], "devices": devices, "change_note": "Target-specific intent change after completion"}, 200, "")
+		notice := call("GET", "/fabric/configuration/changesets/"+cid, nil, 200, "")
+		target := notice["targets"].([]any)[0].(map[string]any)
+		if target["message"] == nil || !strings.Contains(target["message"].(string), "工程输入已变化") || target["status"] != "applied" {
+			t.Fatal("Target change must notify without erasing completed history", target)
+		}
+
+	})
+	t.Run("typed_configuration_partial_enrichment_and_temporal_children", func(t *testing.T) {
+		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &p}
+		asset := uuid.MustParse(ids[1].(string))
+		execution := func() uuid.UUID {
+			id := uuid.New()
+			exec(`INSERT INTO flows.execution(keel_execution_id,project_id,initiated_by,task_key,namespace,flow_id,flow_revision,binding_revision,idempotency_key,request_hash,request,status)VALUES($1,$2,$3,'fabric.switch_configure.v1','fixture','typed_history',1,1,$4,'fixture','{}','success')`, id, p, user, id.String())
+			return id
+		}
+		at := time.Now().UTC()
+		_, e := facts.ApplyNetworkDiscovery(ctx, principal, "typed-actual-port", cmdb.NetworkDiscovery{AssetID: asset, ExecutionID: execution(), ObservedAt: at, CollectorVersion: "cumulus-readonly.v1", Endpoints: []cmdb.NetworkDiscoveredEndpoint{{Interface: cm.CmdbInterfaceRecord{Name: "swp1", InterfaceKind: "ethernet", NetworkPurpose: "compute"}, PhysicalPort: &cm.CmdbPortRecord{Name: "swp1", PortKind: "ethernet", SupportedSpeedBps: []int{100000000000}}, OperState: "up"}}})
+		if e != nil {
+			t.Fatal(e)
+		}
+		var port uuid.UUID
+		if e = pool.QueryRow(ctx, `SELECT ci_id FROM cmdb.network_port_period WHERE owner_asset_id=$1 AND name='swp1' AND fact_state='observed' AND recorded_to IS NULL AND valid_to IS NULL`, asset).Scan(&port); e != nil {
+			t.Fatal(e)
+		}
+		raw := fmt.Sprintf(`{"ports":[{"port_id":%q,"admin_state":"up","mtu":9000}],"routing":{"vrf":"default","local_asn":65001,"router_id":"192.0.2.1","peers":[{"peer":"192.0.2.2","remote_asn":65002,"bfd":true,"bfd_profile":"explicit_bfd"}],"bfd_profiles":[{"name":"explicit_bfd","detect_multiplier":3,"min_tx_interval_ms":300,"min_rx_interval_ms":300}]},"roce":{"mode":"lossless","pfc_priorities":[3],"ecn_enabled":true,"traffic_mapping":[{"priority":3,"traffic_class":3}],"buffer_pools":[{"name":"roce-pool","allocation_unit":"percent","allocation_value":50,"switch_priorities":[3]}]}}`, port)
+		var config cm.CmdbNetworkConfiguration
+		if e = json.Unmarshal([]byte(raw), &config); e != nil {
+			t.Fatal(e)
+		}
+		apply := func(key string, at time.Time, value cm.CmdbNetworkConfiguration) cmdb.NetworkDiscoveryResult {
+			ex := execution()
+			collector := "fabric.switch_configure.v1"
+			version := "cumulus-nvue-5.16.v1"
+			source := cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: ex.String(), CollectorId: &collector, CollectorVersion: &version, EvidenceRef: "keel://flows/executions/" + ex.String(), ObservedAt: at}
+			out, e := facts.ApplyNetworkDiscovery(ctx, principal, key, cmdb.NetworkDiscovery{AssetID: asset, ExecutionID: ex, ObservedAt: at, CollectorVersion: version, Configuration: &value, Source: &source})
+			if e != nil {
+				t.Fatal(e)
+			}
+			return out
+		}
+		first := time.Now().UTC()
+		apply("typed-configuration-first", first, config)
+		current, e := facts.ReadNetworkConfiguration(ctx, principal, asset, []uuid.UUID{port}, "default")
+		if e != nil || current.Configuration.Routing == nil || len(current.Configuration.Routing.Peers) != 1 || current.Configuration.Routing.BfdProfiles == nil || current.Configuration.Roce == nil || current.Configuration.Roce.BufferPools == nil {
+			t.Fatal("Typed configuration missing", current, e)
+		}
+		second := time.Now().UTC()
+		apply("typed-configuration-second", second, config)
+		var peers, mapping, pools, bfd int
+		if e = pool.QueryRow(ctx, `SELECT (SELECT count(*)FROM cmdb.network_routing_configuration_period r JOIN cmdb.network_bgp_peer_configuration p ON p.routing_period_id=r.period_id WHERE r.asset_id=$1 AND r.recorded_to IS NULL),(SELECT count(*)FROM cmdb.network_roce_configuration_period r JOIN cmdb.network_roce_traffic_mapping p ON p.roce_period_id=r.period_id WHERE r.asset_id=$1 AND r.recorded_to IS NULL),(SELECT count(*)FROM cmdb.network_roce_configuration_period r JOIN cmdb.network_roce_buffer_pool p ON p.roce_period_id=r.period_id WHERE r.asset_id=$1 AND r.recorded_to IS NULL),(SELECT count(*)FROM cmdb.network_routing_configuration_period r JOIN cmdb.network_bfd_profile_configuration p ON p.routing_period_id=r.period_id WHERE r.asset_id=$1 AND r.recorded_to IS NULL)`, asset).Scan(&peers, &mapping, &pools, &bfd); e != nil || peers != 2 || mapping != 2 || pools != 2 || bfd != 2 {
+			t.Fatal("Closed valid periods lost typed child facts", peers, mapping, pools, bfd, e)
+		}
+		older := apply("typed-configuration-older", first.Add(time.Microsecond), config)
+		if !older.Historical {
+			t.Fatal("Older configuration replaced current facts")
+		}
+	})
+
 }
 
 type scriptFiles struct{}
@@ -378,4 +553,29 @@ func checkZTP(t *testing.T, mux *http.ServeMux, call func(string, string, any, i
 	if root["fact_state"] != "planned" {
 		t.Fatal("ZTP overwrote Planning asset")
 	}
+}
+
+func (j *collectedJobs) launchConfiguration(ctx context.Context, p iam.Principal, key string, in fl.AutoJobLaunch) (fl.KeelExecution, error) {
+	if in.ConfigArtifactId == nil {
+		return fl.KeelExecution{}, iam.Invalid
+	}
+	if j.validator != nil {
+		if e := j.validator(ctx, p, "fabric", *in.ConfigArtifactId, key, in); e != nil {
+			return fl.KeelExecution{}, e
+		}
+	}
+	id := uuid.New()
+	_, e := j.pool.Exec(ctx, `INSERT INTO flows.execution(keel_execution_id,project_id,initiated_by,task_key,namespace,flow_id,flow_revision,binding_revision,idempotency_key,request_hash,request,status)VALUES($1,$2,$3,$4,'fixture','fixture_configure',1,1,$5,'fixture',$6,'success')`, id, j.project, j.user, in.TaskKey, key, in)
+	if e != nil {
+		return fl.KeelExecution{}, e
+	}
+	targets := []any{}
+	for _, raw := range in.Parameters["targets"].([]any) {
+		target := raw.(map[string]any)
+		targets = append(targets, map[string]any{"asset_id": target["asset_id"], "status": "success", "observed_at": time.Now().UTC().Add(-time.Millisecond), "nos_version": "5.16.0", "manufacturer": "NVIDIA", "serial_number": target["expected_serial"], "configuration": target["expected_configuration"]})
+	}
+	outputs := map[string]any{"schema_version": "fabric.configuration.output.v1", "targets": targets}
+	valid := true
+	_, e = j.pool.Exec(ctx, `UPDATE flows.execution SET outputs=$2,result_valid=true WHERE keel_execution_id=$1`, id, outputs)
+	return fl.KeelExecution{KeelExecutionId: id, Status: "success", NativeState: "SUCCESS", ResultValid: &valid, Outputs: &outputs}, e
 }

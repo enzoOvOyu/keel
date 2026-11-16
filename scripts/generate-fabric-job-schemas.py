@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 source=json.loads((root/'packages/contracts/fabric.json').read_text())['components']['schemas']
-for name,filename in [('FabricCollectParameters','collect-input-schema.json'),('FabricCollectionOutput','collect-output-schema.json')]:
+for name,filename in [('FabricCollectParameters','collect-input-schema.json'),('FabricCollectionOutput','collect-output-schema.json'),('FabricConfigJobParameters','configuration-input-schema.json'),('FabricConfigurationOutput','configuration-output-schema.json'),('FabricConfigProfileWrite','../fabric/configuration-profile-schema.json'),('FabricConfigPreview','../fabric/configuration-preview-schema.json'),('FabricConfiguredTarget','../fabric/configuration-result-schema.json'),('FabricCollectedDevice','../fabric/collection-result-schema.json')]:
  selected={}
  def visit(value):
   if isinstance(value,dict):
