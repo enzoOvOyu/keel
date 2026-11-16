@@ -23,6 +23,9 @@ type releaseRevisionReader interface {
 }
 
 func (s *Service) publishScenario(w http.ResponseWriter, r *http.Request) error {
+	if r.PathValue("scenarioKey") == "fabric" {
+		return s.publishNetwork(w, r)
+	}
 	if r.PathValue("scenarioKey") != "topology" {
 		return &iam.Failure{Status: 422, Code: "SCENARIO_PUBLICATION_UNSUPPORTED", Message: "Only the implemented Topology planning scenario can be published"}
 	}
@@ -159,7 +162,7 @@ func (s *Service) publishScenario(w http.ResponseWriter, r *http.Request) error 
 func (s *Service) releaseAccess(ctx context.Context, p iam.Principal, id uuid.UUID) (c.TopologyInput, error) {
 	var out c.TopologyInput
 	var raw json.RawMessage
-	if err := s.IAM.Pool.QueryRow(ctx, `SELECT payload FROM kickoff.scenario_release WHERE release_id=$1 AND tenant_id=$2`, id, p.TenantID).Scan(&raw); err != nil {
+	if err := s.IAM.Pool.QueryRow(ctx, `SELECT payload FROM kickoff.scenario_release WHERE release_id=$1 AND tenant_id=$2 AND scenario_key='topology'`, id, p.TenantID).Scan(&raw); err != nil {
 		if err == pgx.ErrNoRows {
 			return out, iam.Missing
 		}
@@ -177,6 +180,17 @@ func (s *Service) getRelease(w http.ResponseWriter, r *http.Request) error {
 	id, err := iam.ID(r, "releaseId")
 	if err != nil {
 		return err
+	}
+	if isNetwork, e := s.isNetworkRelease(r.Context(), *iam.Current(r), id); e != nil {
+		return e
+	} else if isNetwork {
+		out, e := s.networkRelease(r.Context(), *iam.Current(r), id)
+		if e != nil {
+			return e
+		}
+		iam.EngineeringAudit(r, &out.ProjectId, out.DeploymentId)
+		iam.JSON(w, 200, out)
+		return nil
 	}
 	out, err := s.releaseAccess(r.Context(), *iam.Current(r), id)
 	if err != nil {
@@ -213,6 +227,11 @@ func (s *Service) releaseStatus(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if isNetwork, e := s.isNetworkRelease(r.Context(), *iam.Current(r), id); e != nil {
+		return e
+	} else if isNetwork {
+		return s.networkReleaseStatus(w, r, id)
+	}
 	out, err := s.releaseAccess(r.Context(), *iam.Current(r), id)
 	if err != nil {
 		return err
@@ -244,9 +263,18 @@ func (s *Service) releaseConsumers(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return err
 	}
-	if _, err = s.releaseAccess(r.Context(), *iam.Current(r), id); err != nil {
-		return err
+	if isNetwork, e := s.isNetworkRelease(r.Context(), *iam.Current(r), id); e != nil {
+		return e
+	} else if isNetwork {
+		if _, err = s.networkRelease(r.Context(), *iam.Current(r), id); err != nil {
+			return err
+		}
+	} else {
+		if _, err = s.releaseAccess(r.Context(), *iam.Current(r), id); err != nil {
+			return err
+		}
 	}
+
 	return s.page(w, r, `SELECT payload,receipt_id::text FROM kickoff.consumer_receipt WHERE release_id=$1 AND ($2='' OR receipt_id::text>$2) ORDER BY receipt_id LIMIT $3`, id)
 }
 
@@ -255,6 +283,28 @@ var _ ports.ConsumerReceipts = (*Service)(nil)
 
 func (s *Service) ReadPublished(ctx context.Context, p iam.Principal, b ports.ReleaseBinding) (c.KickoffRelease, error) {
 	var out c.KickoffRelease
+	if b.Consumer == "fabric" {
+		release, e := s.networkRelease(ctx, p, b.ReleaseID)
+		if e != nil {
+			return out, e
+		}
+		reader, ok := s.CMDB.(releaseRevisionReader)
+		if !ok {
+			return out, iam.Unavailable
+		}
+		m, e := reader.ReadRevision(ctx, p, b.CMDBRevisionID)
+		if e != nil {
+			return out, e
+		}
+		if release.ProjectId != b.Scope.ProjectId || !sameUUID(release.DeploymentId, b.Scope.DeploymentId) {
+			return out, failure("RELEASE_BINDING_MISMATCH")
+		}
+		if _, _, e = s.VerifyFabricRelease(ctx, p, m, b.ReleaseID, b.IPPlanRevisionID); e != nil {
+			return out, e
+		}
+		e = out.FromNetworkInput(release)
+		return out, e
+	}
 	release, err := s.releaseAccess(ctx, p, b.ReleaseID)
 	if err != nil {
 		return out, err
@@ -291,6 +341,9 @@ func (s *Service) VerifyTopologyRelease(ctx context.Context, p iam.Principal, m 
 
 // Record is an internal trusted-consumer boundary, never a browser receipt endpoint.
 func (s *Service) Record(ctx context.Context, p iam.Principal, key string, receipt c.ConsumerReceipt) error {
+	if receipt.ConsumerModule == "fabric" {
+		return s.recordNetworkReceipt(ctx, p, key, receipt)
+	}
 	if key == "" || receipt.ConsumerModule != "topology" || !receipt.ConsumptionStatus.Valid() {
 		return iam.Invalid
 	}

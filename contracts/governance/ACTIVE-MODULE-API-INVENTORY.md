@@ -388,3 +388,8 @@ Kickoff HTTP authority: repository `contracts/openapi/kickoff.yaml` **1.4.2**. `
 - CMDB **1.5.0**：`GET /cmdb/revisions` / `cmdbListCMDBRevisions` 已实现，消费者为Topology共用快照选择；授权项目/精确Deployment、分页摘要、固定引用及资产可见性，不下载工程图。
 - Kickoff **1.11.0**：既有 `GET /kickoff/scenarios/{scenarioKey}/releases` / `kickoffListReleases` 增加可选 `cmdb_revision_id` 精确筛选；Topology查证所选快照的发布引用，不跨模块私表读取、不新建发布状态。
 - Topology HTTP仍 **1.6.1**，五视图原查询不改；消费§20、HANDOFF及docs/qa/topology-snapshots为实际交付记录。未来Fabric/Provision周期未因本次只读入口而交付。
+
+
+## Fabric 首段运行时 — 2026-11-16
+
+新增正式 HTTP `contracts/openapi/fabric.yaml` **0.1.0**，聚合/Go/TS生成已接入。实际消费者为项目Fabric工作区：GET/PUT `/fabric/workspace`、GET/PUT `/fabric/plan`、POST `/fabric/assistant`。固定Network输入、初始Plane/Role意图、两类独立AI任务路由；不将建议作为事实或执行。运行时边界、原CMDB/Kickoff已实现分区与未交付项唯一交接入口为 `../FABRIC-API-BASELINE.md`。F2–F9/真实设备实施/CMDB实际富化及Topology实际周期不因本节变为完成。

@@ -1,3 +1,8 @@
+const FabricWorkspace = lazy(() =>
+  import("./features/fabric/Workspace").then((m) => ({
+    default: m.FabricWorkspace,
+  })),
+);
 const FlowsWorkspace = lazy(() =>
   import("./features/flows/Workspace").then((m) => ({
     default: m.FlowsWorkspace,
@@ -241,6 +246,10 @@ export function App() {
                 <TopologyWorkspace />
               </Suspense>
             }
+          />
+          <Route
+            path="/projects/:workspaceProjectId/fabric/*"
+            element={<FabricWorkspace />}
           />
           <Route
             path="/projects/:workspaceProjectId/flows/*"

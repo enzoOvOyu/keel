@@ -501,3 +501,15 @@ func (s *Service) logs(w http.ResponseWriter, r *http.Request) error {
 	iam.JSON(w, 200, result)
 	return nil
 }
+
+// ReadExecution exposes authorized Keel execution evidence to domain consumers.
+// Fabric never handles Kestra credentials or calls the native adapter itself.
+func (s *Service) ReadExecution(ctx context.Context, p iam.Principal, id uuid.UUID) (f.KeelExecution, error) {
+	if p.ProjectID == nil {
+		return f.KeelExecution{}, iam.Denied
+	}
+	if err := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, *p.ProjectID, p.DeploymentID, "autojobs.execution.read", false); err != nil {
+		return f.KeelExecution{}, err
+	}
+	return s.execution(ctx, *p.ProjectID, id)
+}

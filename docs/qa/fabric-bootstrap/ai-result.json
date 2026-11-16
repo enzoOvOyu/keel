@@ -1,0 +1,76 @@
+{
+  "cmdb_revision_id": "c678b8ef-bb09-4e3c-91ef-8f578110fa55",
+  "knowledge_pack_revision_id": "01a1e325-8cc6-76a7-9634-df276b8f9a64",
+  "missing_information": [
+    "六个设备引用对应的设备名称、型号、硬件版本、NOS 类型及版本，以及实际网络角色和层级。",
+    "本计算平面的完整实施范围、设备与计算节点清单，以及与其他网络平面的边界。",
+    "物理拓扑、逐端口连接表、可用端口、支持的速率与拆分模式、光模块或线缆兼容性证据。",
+    "计算节点、GPU 和网卡规模，以及业务带宽、时延、收敛比、增长与故障容忍目标。",
+    "适用参考架构及版本确认；如采用 B300 带宽建议，还需澄清其每 GPU 与整节点计量口径。",
+    "二层与三层设计、地址规划、路由和冗余方案，以及所需的隔离边界。",
+    "是否使用 RDMA/RoCE；如使用，缺少端到端能力证据及适用于实际硬件和 NOS 的配置依据。",
+    "管理与监控设计、实施审批和回退方案，以及链路、可达性、性能和故障场景的验收标准。"
+  ],
+  "model_id": "fa170113-b1e9-4d5d-bf54-736a33fab79c",
+  "plan_revision": 1,
+  "provider_id": "a1486e85-28e2-4df3-84cd-267d313d53d2",
+  "recommendations": [
+    {
+      "asset_ids": [],
+      "explanation": "先将六个设备引用关联到可核实的设备清单，明确其实际网络角色、层级、平面归属和连接关系。engineering_review 不能替代实施角色定义；当前也不能据此认定已构成 Leaf-Spine 拓扑。后续即使补充线缆记录，也只能说明记录中的物理连接，不能证明逻辑可达或运行健康。",
+      "knowledge_chunk_ids": [],
+      "title": "补齐设备身份、角色与拓扑"
+    },
+    {
+      "asset_ids": [],
+      "explanation": "所供 B300 参考架构列出 SN5600 的 128×400 GbE 形态及 ConnectX-8 的 2×400 GbE breakout 用法；另一份 H100/H200/B200 参考资料则将 SN5600/SN5610 描述为 64×800 Gbps。两份材料的架构背景和端口表述不同，不能直接套用到当前未识别型号的设备。应先取得实际硬件、端口模式、NOS 支持及互连介质证据，再确定速率、拆分方式和端口分配。",
+      "knowledge_chunk_ids": [
+        "57ea77d5-76c0-5595-8a7c-9afd3b00faa7",
+        "b0a884d6-2100-50eb-bb53-fa9482a44138"
+      ],
+      "title": "先确认参考架构适用性，再制定端口与容量方案"
+    },
+    {
+      "asset_ids": [],
+      "explanation": "明确计算节点与 GPU 规模、节点网卡数量、通信模式、并发负载、收敛比及冗余要求，再评估所需链路容量。所供 B300 材料列有 8×400 Gb/s 最低和 16×400 Gb/s breakout 推荐带宽条目，但其标题含有“per GPU”而条目又使用多网卡汇总口径；在核实计量范围、单位及平台适用性前，不应将其直接转换为本项目的每 GPU 或每节点设计值。",
+      "knowledge_chunk_ids": [
+        "72d5c8da-b015-56f0-9363-f42c76e0f5e8"
+      ],
+      "title": "补充工作负载和带宽目标"
+    },
+    {
+      "asset_ids": [],
+      "explanation": "明确二层与三层边界、地址分配、路由与冗余策略，以及是否需要 RDMA/RoCE、拥塞控制或流量隔离。若有相关需求，应取得对应硬件与 NOS 版本的支持资料后再选择机制和参数，不预设 VLAN、VRF、ASN、MTU、QoS 或其他配置值。同时补齐管理接入、监控、变更回退和验收标准。当前 IP 规划及部署引用为空，不能认定存在已批准的地址方案或部署验证结果。",
+      "knowledge_chunk_ids": [],
+      "title": "形成逻辑设计及验收依据后再进入配置设计"
+    }
+  ],
+  "references": [
+    {
+      "canonical_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html",
+      "chunk_id": "57ea77d5-76c0-5595-8a7c-9afd3b00faa7",
+      "content_hash": "1b2ddad90e0d20773c8478be9d846838a7df0b08f07c038f1aad9f94d1f6cfed",
+      "section": "Architecture Details",
+      "source_revision_id": "e4ef1378-105c-44e7-83e6-3839e5bd8b0f",
+      "title": "NVIDIA HGX AI Factory Implementation Reference — network-logical-architecture.html"
+    },
+    {
+      "canonical_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/networking-hardware.html",
+      "chunk_id": "b0a884d6-2100-50eb-bb53-fa9482a44138",
+      "content_hash": "183cb190a429db44a244e04aea9bcf456d9015663871c9a46bc9186763dd662c",
+      "section": "NVIDIA SN5600/SN5610 Switch",
+      "source_revision_id": "53a1fa72-dc5c-45bf-99e1-975ff6163deb",
+      "title": "NVIDIA HGX H100 H200 B200 Enterprise Implementation Reference — networking-hardware.html"
+    },
+    {
+      "canonical_url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+      "chunk_id": "72d5c8da-b015-56f0-9363-f42c76e0f5e8",
+      "content_hash": "40dc5e1e6de29b547c36f1d5ef92bb902aa1d48f2abcbaab58c94ec33d06148e",
+      "section": "Compute (Node East/West) Ethernet Networking",
+      "source_revision_id": "e930458b-50ae-4d90-b74f-3eb7b20b1699",
+      "title": "NVIDIA HGX AI Factory Implementation Reference — components.html"
+    }
+  ],
+  "summary": "当前意图仅明确了一个用于计算的以太网平面，以及六个标记为 engineering_review、未指定层级的设备引用，尚不足以形成可实施配置。所提供对象不代表完整项目清单，且缺少设备型号、NOS、端口能力、拓扑及地址规划证据。以下仅为工程审查建议，不执行操作，也不假定配置参数。",
+  "workspace_revision": 1
+}

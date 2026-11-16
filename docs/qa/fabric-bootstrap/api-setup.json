@@ -1,0 +1,14 @@
+{
+  "project_id": "9c8f7d93-6ba7-47c4-836c-7f9d071a5496",
+  "cmdb_revision_id": "c678b8ef-bb09-4e3c-91ef-8f578110fa55",
+  "asset_ids": [
+    "abb69b8f-77db-4a76-87b3-ec72865ea65e",
+    "e2f4d337-e6c2-4a76-a111-02d114b768f7",
+    "36d3bd44-c02c-461e-804b-217af711ed06",
+    "4a90a328-ff6d-492d-89d8-1ef1399a27f5",
+    "faa8acbf-01bb-4c65-b6d4-b9a5ec8728f9",
+    "eaf637cf-7fc2-4e48-b9ea-be979a081776"
+  ],
+  "fixture": true,
+  "hardware_executed": false
+}

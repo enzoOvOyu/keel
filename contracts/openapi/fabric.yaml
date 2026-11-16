@@ -1,0 +1,612 @@
+openapi: 3.1.0
+info:
+  title: Keel Fabric API
+  version: 0.1.0
+  description:
+    Project-scoped immutable input and network intent; AI proposals never
+    execute or write facts.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /api/v1
+tags:
+  - name: Fabric
+    description: Network implementation workbench
+paths:
+  /fabric/workspace:
+    get:
+      operationId: fabricGetWorkspace
+      summary: fabricGetWorkspace
+      tags:
+        - Fabric
+      x-permission-code: fabric.read
+      x-scope: project
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FabricWorkspace"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "422":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "503":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+    put:
+      operationId: fabricAcceptInput
+      summary: fabricAcceptInput
+      tags:
+        - Fabric
+      x-permission-code: fabric.blueprint.write
+      x-scope: project
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FabricWorkspace"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "422":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "503":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FabricWorkspaceWrite"
+      x-csrf-required: true
+  /fabric/plan:
+    get:
+      operationId: fabricGetPlan
+      summary: fabricGetPlan
+      tags:
+        - Fabric
+      x-permission-code: fabric.read
+      x-scope: project
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FabricPlan"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "422":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "503":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+    put:
+      operationId: fabricSavePlan
+      summary: fabricSavePlan
+      tags:
+        - Fabric
+      x-permission-code: fabric.blueprint.write
+      x-scope: project
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FabricPlan"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "422":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "503":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FabricPlanWrite"
+      x-csrf-required: true
+  /fabric/assistant:
+    post:
+      operationId: fabricAssist
+      summary: fabricAssist
+      tags:
+        - Fabric
+      x-permission-code: fabric.read
+      x-scope: project
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FabricAssistantResponse"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "422":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "503":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FabricAssistantRequest"
+      x-csrf-required: true
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: keel_session
+  schemas:
+    FabricWorkspaceWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        kickoff_release_id: &id001
+          type: string
+          format: uuid
+        cmdb_revision_id: *id001
+        ip_plan_revision_id: &id002
+          type:
+            - string
+            - "null"
+          format: uuid
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 0
+      required:
+        - kickoff_release_id
+        - cmdb_revision_id
+        - ip_plan_revision_id
+        - expected_revision
+    FabricWorkspace:
+      type: object
+      additionalProperties: false
+      properties:
+        workspace_id: *id001
+        project_id: *id001
+        deployment_id: *id002
+        kickoff_release_id: *id001
+        cmdb_revision_id: *id001
+        ip_plan_revision_id: *id002
+        snapshot_hash:
+          type: string
+        device_set_hash:
+          type: string
+        revision: &id003
+          type: integer
+          format: int64
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - workspace_id
+        - project_id
+        - deployment_id
+        - kickoff_release_id
+        - cmdb_revision_id
+        - ip_plan_revision_id
+        - snapshot_hash
+        - device_set_hash
+        - revision
+        - created_at
+        - updated_at
+    FabricPlane:
+      type: object
+      additionalProperties: false
+      properties:
+        plane_id: *id001
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        purpose:
+          type: string
+          enum:
+            - compute
+            - storage
+            - inband_management
+            - out_of_band_management
+            - provisioning
+            - tenant_access
+            - service
+            - monitoring
+            - cluster_interconnect
+            - other
+        technology:
+          type: string
+          enum:
+            - ethernet
+            - infiniband
+            - nvlink
+            - proprietary
+            - other
+      required:
+        - plane_id
+        - name
+        - purpose
+        - technology
+    FabricDeviceIntent:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_id: *id001
+        plane_id: *id001
+        role:
+          type: string
+          minLength: 1
+          maxLength: 80
+        tier:
+          type:
+            - string
+            - "null"
+          maxLength: 80
+      required:
+        - asset_id
+        - plane_id
+        - role
+        - tier
+    FabricPlanWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 0
+        workspace_revision: *id003
+        planes:
+          type: array
+          items:
+            $ref: "#/components/schemas/FabricPlane"
+          maxItems: 200
+        devices:
+          type: array
+          items:
+            $ref: "#/components/schemas/FabricDeviceIntent"
+          maxItems: 2000
+        change_note:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+        - expected_revision
+        - workspace_revision
+        - planes
+        - devices
+        - change_note
+    FabricPlan:
+      type: object
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        workspace_revision: *id003
+        planes:
+          type: array
+          items:
+            $ref: "#/components/schemas/FabricPlane"
+        devices:
+          type: array
+          items:
+            $ref: "#/components/schemas/FabricDeviceIntent"
+        change_note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - revision
+        - workspace_revision
+        - planes
+        - devices
+        - change_note
+        - created_at
+    FabricAssistantRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        mode:
+          type: string
+          enum:
+            - planning
+            - diagnostics
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 12000
+        asset_ids:
+          type: array
+          items: *id001
+          maxItems: 200
+          uniqueItems: true
+        execution_id: *id002
+      required:
+        - mode
+        - prompt
+        - asset_ids
+        - execution_id
+    FabricRecommendation:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+        explanation:
+          type: string
+        asset_ids:
+          type: array
+          items: *id001
+        knowledge_chunk_ids:
+          type: array
+          items: *id001
+      required:
+        - title
+        - explanation
+        - asset_ids
+        - knowledge_chunk_ids
+    FabricKnowledgeReference:
+      type: object
+      additionalProperties: false
+      properties:
+        chunk_id: *id001
+        source_revision_id: *id001
+        title:
+          type: string
+        section:
+          type:
+            - string
+            - "null"
+        canonical_url:
+          type: string
+        content_hash:
+          type: string
+      required:
+        - chunk_id
+        - source_revision_id
+        - title
+        - section
+        - canonical_url
+        - content_hash
+    FabricAssistantResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        summary:
+          type: string
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/FabricRecommendation"
+        missing_information:
+          type: array
+          items:
+            type: string
+        references:
+          type: array
+          items:
+            $ref: "#/components/schemas/FabricKnowledgeReference"
+        knowledge_pack_revision_id: *id002
+        cmdb_revision_id: *id001
+        workspace_revision: *id003
+        plan_revision:
+          type: integer
+          format: int64
+          minimum: 0
+        provider_id: *id001
+        model_id: *id001
+      required:
+        - summary
+        - recommendations
+        - missing_information
+        - references
+        - knowledge_pack_revision_id
+        - cmdb_revision_id
+        - workspace_revision
+        - plan_revision
+        - provider_id
+        - model_id

@@ -3,7 +3,7 @@
 **基线：Keel V2.1.8**\
 **约束校准：2026-11-16，产品基线仍为 Keel V2.1.8。**\
 **当前契约：CMDB 1.5.0、Kickoff 1.11.0、Topology 1.6.1、Flows 2.2.0；Rack 消费 0.4.0。**\
-**实现状态：复用已交付的开局、Topology Planning 五视图和 Flows 底座；Network Input Release、Fabric 输入路由、Fabric Producer/实际回写及 Topology 网络实施周期仍需本任务贯通，不能因 OpenAPI/生成类型存在就视为完成。**\
+**当前实现增量：Fabric0.1.0已交付设备版Network Input Release、五分区固定输入、工作区、初始Plane/Role意图与AI辅助；IP Plan及其余分区、真实采集/实际事实/设备进度和Topology实际周期仍待按本任务贯通。完整状态与证据沿contracts/FABRIC-API-BASELINE.md/HANDOFF，不因类型或页面存在视为全部完成。**\
 **产品中心：设备批量实施任务。**\
 **核心数据原则：CMDB 是稳定身份、工程事实、生命周期和固定版本的权威底座；Fabric 是项目设备网络实施进度及完成判定的权威，CMDB 读侧投影供资产页面和驾驶舱统一消费；Flows 是脚本与通用执行权威。不得建设第二套资产库、设备总状态机或执行平台。**
 
@@ -56,11 +56,11 @@ Map。Fabric 按该 Map 落位，不另建平行工程结构。
 | 能力 | 当前真实状态 | 本任务要求 |
 | --- | --- | --- |
 | 项目隔离/权限、稳定CI、型号、固定Revision、IPAM基础 | 已有工程基础 | 复用；不重复审查已冻结的GPU/身份模型 |
-| Network Input Release | 当前运行时发布只支持Topology | 在原Kickoff场景/发布链实现Network输入，不复制开局工作流 |
-| `GET /cmdb/projects/{projectId}/fabric-input` | OpenAPI及生成类型已有，CMDB未注册运行时路由 | 按原契约落实固定Release/Revision/section及条件性IPAM版本读取 |
+| Network Input Release | 设备范围且无IP依赖的正式Network Release已实现；IP Plan依赖仍缺 | 继续原Kickoff/IPAM发布链补相应依赖，不复制开局工作流 |
+| `GET /cmdb/projects/{projectId}/fabric-input` | 路由及devices/model_revisions/interfaces/ports/connections五分区已实现；其余分区明确422 | 沿原契约逐项补真实消费需要的分区及条件性IPAM版本读取 |
 | Fabric Producer与网络回写 | 公开Producer创建仅manual；bulk接收多数结果仍为candidate | 在原CMDB接入受权Fabric来源与确定性领域落库，不能只留候选或要求全量人工确认 |
 | 项目设备实施进度 | Governance§14.6已确认，运行时尚未实现 | Fabric权威业务记录驱动，CMDB只读投影，不建立通用CMDB阶段写入状态机 |
-| Fabric自身API/业务模块 | 当前未实现 | 随真实功能创建`contracts/openapi/fabric.yaml`及生成Client，不预造无人消费接口 |
+| Fabric自身API/业务模块 | `fabric.yaml`0.1.0及Client/输入工作区/初始Plane与Role/AI已交付；不是完整Blueprint与实施 | 后续沿同一API按实际消费者增量，不预造无人消费接口 |
 | Flows/Kestra | 2.2.0底座已交付；现有fabric.adapter_check.v1只是验收任务 | 注册真实采集/配置任务、Input/Output Schema及固定Flow Binding |
 | Topology网络实施周期 | 产品/契约边界保留，当前服务端尚未开放 | 以实际回写、新Revision及合格交付引用贯通；不能只解除stage判断 |
 
@@ -187,7 +187,7 @@ Project/Deployment总览复用原驾驶舱汇总入口，网络目标范围及�
 
 ## 3.1 Kickoff
 
-正式Fabric Input只消费已发布 `network_input` Release；Kickoff Scenario Key `fabric` 与 Release Type `network_input` 的映射以原共享Release Schema为准。当前运行时发布仅支持Topology，F1必须在原Kickoff发布服务补齐Network场景，不能假设已经可用或把Topology Release当Network输入。
+正式Fabric Input只消费已发布 `network_input` Release；Kickoff Scenario Key `fabric` 与 Release Type `network_input` 的映射以原共享Release Schema为准。当前已实现设备版Network发布，无IP依赖时可正式消费；IP Plan依赖发布仍须在原Kickoff/IPAM补齐。不能把Topology Release当Network输入。
 
 读取 `/cmdb/projects/{projectId}/fabric-input` 固定 `kickoff_release_id + cmdb_revision_id + section`，只在该Release声明IP依赖时必传匹配的 `ip_plan_revision_id`。无IP依赖不能强制用户补整项目地址。MAC、BGP/QoS/EVPN等缺项不能阻止打开工作区；具体配置/执行才检查自身适用目标所需参数。
 
@@ -204,7 +204,7 @@ Fabric 不重新导入 BOM、设备、机柜、物理连接或 IP 计划；也�
 
 ## 3.2 CMDB
 
-复用CMDB的原Fabric Input契约、Model Catalog、Project CI Assignment、Asset360、Interface/Port/Connection、IPAM及固定Revision查询。**Fabric Input目前只有OpenAPI/生成Client，F1需实现原路由和投影，不能新建另一套资产查询接口绕过。**
+复用CMDB的原Fabric Input契约、Model Catalog、Project CI Assignment、Asset360、Interface/Port/Connection、IPAM及固定Revision查询。**Fabric Input路由及五个首段事实分区已落地，其余分区按contracts/FABRIC-API-BASELINE.md明确登记；继续原投影补齐，不能新建另一套资产查询接口绕过。**
 
 正式HTTP入口为 `contracts/openapi/cmdb.yaml`，唯一正文为 `cmdb-facts.yaml`；Go/TS复用当前生成Client。新增参数/字段只做实际消费需要的兼容扩展，不复制冻结核心模型、手写DTO或从前端seed补生产数据。
 
@@ -912,6 +912,11 @@ UI继承全局Design System、Component Stack及本任务书专业信息架构�
 
 只有真正影响正确性的设计冲突/缺失信息才暂停对应部分并说明；普通兼容修复随实现闭环，不反复等待用户许可。每个可独立验收阶段记录HANDOFF并按项目要求提交相关文件，不混入无关改动，不擅自推送。
 
-**本轮操作仅是任务书约束校准，不自动启动F0或后续Fabric开发、不创建HTTP接口/表/迁移或修改业务数据。实际启动阶段以用户后续指令为准。**
+**上次任务书修订的历史操作边界：当时仅是约束校准，不自动启动F0或后续Fabric开发、不创建HTTP接口/表/迁移或修改业务数据。实际启动阶段以用户后续指令为准。**
 
 **最终结果：Fabric权威组织批量实施、设备进度及完成判定；Flows真实执行；CMDB保留统一身份/规划/实际工程事实、固定历史和可重建进度读侧；Topology按合格实际版本消费。当前已有与本任务待实施必须始终区分。**
+
+
+## 当前实施交接（2026-11-16，用户已另行授权启动）
+
+前文“本轮仅约束校准”记录的是该任务书上次修订边界，后续用户已明确授权开发并接入AI。当前首段实现状态见仓库 `contracts/FABRIC-API-BASELINE.md` 及最新HANDOFF：设备版Network Release、固定输入工作区、五类现有事实分区、初始Plane/Role意图及独立AI建议/诊断入口已落地；不能将此标为F1全部分区或F2–F9完成。IP Plan固定提交/消费、真实发现/事实/进度闭环及配置实施仍按原路线继续，不增加无关前置平台、不改冻结CMDB/Topology主体。

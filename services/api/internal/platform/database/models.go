@@ -883,6 +883,43 @@ type CmdbTerminationPoint struct {
 	IbPortGuid       pgtype.Text
 }
 
+type FabricInputSnapshot struct {
+	WorkspaceID      uuid.UUID
+	Revision         int64
+	KickoffReleaseID uuid.UUID
+	CmdbRevisionID   uuid.UUID
+	IpPlanRevisionID pgtype.UUID
+	SnapshotHash     string
+	DeviceSetHash    string
+	AcceptedBy       uuid.UUID
+	AcceptedAt       pgtype.Timestamptz
+}
+
+type FabricPlanRevision struct {
+	WorkspaceID       uuid.UUID
+	Revision          int64
+	WorkspaceRevision int64
+	Payload           []byte
+	CreatedBy         uuid.UUID
+	CreatedAt         pgtype.Timestamptz
+}
+
+type FabricWorkspace struct {
+	WorkspaceID      uuid.UUID
+	TenantID         uuid.UUID
+	ProjectID        uuid.UUID
+	DeploymentID     pgtype.UUID
+	KickoffReleaseID uuid.UUID
+	CmdbRevisionID   uuid.UUID
+	IpPlanRevisionID pgtype.UUID
+	SnapshotHash     string
+	DeviceSetHash    string
+	Revision         int64
+	CreatedBy        uuid.UUID
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+}
+
 type FlowsBinding struct {
 	ProjectID       uuid.UUID
 	TaskKey         string
@@ -1416,6 +1453,40 @@ type KickoffReviewTaskItem struct {
 	CandidateRevision int64
 	State             string
 	Snapshot          []byte
+}
+
+type KickoffScenarioNetwork struct {
+	ScenarioID         uuid.UUID
+	TenantID           uuid.UUID
+	ProjectID          uuid.UUID
+	DeploymentID       pgtype.UUID
+	Revision           int64
+	ScenarioRevisionID uuid.UUID
+	DeviceIds          []uuid.UUID
+	Preparation        []byte
+	CmdbRevisionID     pgtype.UUID
+	ReadinessID        pgtype.UUID
+	State              string
+	UpdatedAt          pgtype.Timestamptz
+}
+
+type KickoffScenarioNetworkCheck struct {
+	ReadinessID        uuid.UUID
+	ScenarioID         uuid.UUID
+	ScenarioRevisionID uuid.UUID
+	CmdbRevisionID     uuid.UUID
+	DeviceIds          []uuid.UUID
+	DeviceSetHash      string
+	Payload            []byte
+	CreatedAt          pgtype.Timestamptz
+}
+
+type KickoffScenarioNetworkVersion struct {
+	ScenarioRevisionID uuid.UUID
+	ScenarioID         uuid.UUID
+	DeviceIds          []uuid.UUID
+	Preparation        []byte
+	CreatedAt          pgtype.Timestamptz
 }
 
 type KickoffScenarioRelease struct {

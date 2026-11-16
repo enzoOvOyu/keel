@@ -236,3 +236,47 @@ func (s *Service) Build(ctx context.Context, j jobs.Job, _ func(json.RawMessage)
 		return e
 	})
 }
+
+// ActiveRevision resolves a published pack once; callers pin it for the whole operation.
+func (s *Service) ActiveRevision(ctx context.Context) (*uuid.UUID, error) {
+	var id *uuid.UUID
+	err := s.IAM.Pool.QueryRow(ctx, `SELECT a.revision_id FROM platform.knowledge_active a LEFT JOIN platform.knowledge_pack p USING(revision_id) WHERE a.singleton AND (a.revision_id IS NULL OR p.state='passed')`).Scan(&id)
+	if err == pgx.ErrNoRows {
+		return nil, nil
+	}
+	return id, err
+}
+
+// SearchBatch retrieves bounded topic evidence in one round trip. The published pack
+// and source approval checks are identical for every topic; project files are excluded.
+func (s *Service) SearchBatch(ctx context.Context, revision uuid.UUID, queries []string) ([]RetrievedChunk, error) {
+	if len(queries) == 0 || len(queries) > 201 {
+		return nil, iam.Invalid
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `WITH candidates AS (
+ SELECT q.ordinal,hit.* FROM unnest($2::text[]) WITH ORDINALITY q(query,ordinal) CROSS JOIN LATERAL (
+ SELECT c.chunk_id,c.source_revision_id,c.text,c.page,c.section,c.content_hash,s.title,s.publisher,s.canonical_url,s.document_version,
+ ts_rank_cd(c.search_vector,websearch_to_tsquery('english',q.query))+similarity(c.text,q.query) score,
+ row_number() OVER(ORDER BY ts_rank_cd(c.search_vector,websearch_to_tsquery('english',q.query))+similarity(c.text,q.query) DESC,c.chunk_id) match_rank
+ FROM platform.knowledge_chunk c JOIN platform.knowledge_source s USING(source_revision_id) JOIN platform.knowledge_pack p ON c.source_revision_id=ANY(p.source_revision_ids)
+ WHERE p.revision_id=$1 AND p.state='passed' AND s.state IN ('approved','superseded')
+ AND (c.search_vector @@ websearch_to_tsquery('english',q.query) OR c.text % q.query OR c.text ILIKE '%'||q.query||'%')
+ ORDER BY score DESC,c.chunk_id LIMIT 3
+ ) hit
+ ), dedup AS (SELECT DISTINCT ON(chunk_id) * FROM candidates ORDER BY chunk_id,match_rank,ordinal,score DESC)
+ SELECT chunk_id,source_revision_id,text,page,section,content_hash,title,publisher,canonical_url,document_version
+ FROM dedup ORDER BY match_rank,ordinal,score DESC,chunk_id LIMIT 12`, revision, queries)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []RetrievedChunk{}
+	for rows.Next() {
+		var v RetrievedChunk
+		if err = rows.Scan(&v.ChunkId, &v.SourceRevisionId, &v.Text, &v.Page, &v.Section, &v.ContentHash, &v.Title, &v.Publisher, &v.CanonicalURL, &v.DocumentVersion); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}

@@ -146,7 +146,7 @@ function Navigation() {
                       asChild
                       isActive={
                         pathname === path ||
-                        (["/kickoff", "/topology"].includes(path) &&
+                        (["/kickoff", "/topology", "/fabric"].includes(path) &&
                           pathname.startsWith(path + "/"))
                       }
                       tooltip={{
@@ -154,6 +154,7 @@ function Navigation() {
                           "/projects",
                           "/kickoff",
                           "/topology",
+                          "/fabric",
                         ].includes(path)
                           ? t(key)
                           : t(key) + " · " + t("p1.phaseLater"),
@@ -163,9 +164,12 @@ function Navigation() {
                       <Link to={path} onClick={() => setOpenMobile(false)}>
                         <Icon />
                         <span>{t(key)}</span>
-                        {!["/projects", "/kickoff", "/topology"].includes(
-                          path,
-                        ) && (
+                        {![
+                          "/projects",
+                          "/kickoff",
+                          "/topology",
+                          "/fabric",
+                        ].includes(path) && (
                           <Clock3 className="ml-auto size-3! text-sidebar-muted group-data-[collapsible=icon]:hidden" />
                         )}
                       </Link>

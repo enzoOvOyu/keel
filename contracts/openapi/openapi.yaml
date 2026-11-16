@@ -50,6 +50,12 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric
       and Provision; Kickoff releases remain Kickoff-owned.
 paths:
+  /fabric/workspace:
+    $ref: ./fabric.yaml#/paths/~1fabric~1workspace
+  /fabric/plan:
+    $ref: ./fabric.yaml#/paths/~1fabric~1plan
+  /fabric/assistant:
+    $ref: ./fabric.yaml#/paths/~1fabric~1assistant
   /cmdb/overview:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1overview
   /kickoff/interactive/resources/reuse:

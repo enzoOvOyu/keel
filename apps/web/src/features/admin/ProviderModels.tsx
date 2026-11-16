@@ -238,7 +238,17 @@ export function ProviderModels({ providerId }: { providerId: string }) {
                   <span>
                     {profile.task_profile === "flows.authoring"
                       ? w("Flows · 流程 AI 助手", "Flows · Authoring assistant")
-                      : profile.task_profile}
+                      : profile.task_profile === "fabric.planning"
+                        ? w(
+                            "Fabric · 工程方案建议",
+                            "Fabric · Engineering advice",
+                          )
+                        : profile.task_profile === "fabric.diagnostics"
+                          ? w(
+                              "Fabric · 实施失败诊断",
+                              "Fabric · Failure diagnosis",
+                            )
+                          : profile.task_profile}
                   </span>
                   {profile.primary_model_id === model.model_id ? (
                     <div className="flex items-center gap-2">

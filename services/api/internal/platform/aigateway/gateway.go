@@ -105,18 +105,24 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	if r.Task == "flows.authoring" {
 		permission = "flows.manage"
 	}
+	if r.Task == "fabric.planning" {
+		permission = "fabric.blueprint.write"
+	}
+	if r.Task == "fabric.diagnostics" {
+		permission = "fabric.read"
+	}
 	if !s.IAM.AllowedWithDB(ctx, tx, r.ActorID, permission, &r.TenantID, &r.ProjectID, nil) {
 		return m, uuid.Nil, 0, ErrUnavailable
 	}
 	// Resolve every attempt afresh, including the fallback. Import scope and policy
 	// are server-owned; provider/model test results must match the current revision.
 
-	if r.Task == "flows.authoring" {
+	if operationTask(r.Task) {
 		e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),LEAST(t.timeout_seconds,p.timeout_seconds),p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
  FROM platform.ai_task_profile t JOIN platform.ai_model m ON m.model_id=CASE WHEN $2 THEN t.fallback_model_id ELSE t.primary_model_id END JOIN platform.ai_provider p USING(provider_id)
- WHERE t.task_profile='flows.authoring' AND p.enabled AND m.enabled AND p.test_status='passed' AND m.test_status='passed' AND m.tested_provider_revision=p.revision
+ WHERE t.task_profile=$4 AND p.enabled AND m.enabled AND p.test_status='passed' AND m.test_status='passed' AND m.tested_provider_revision=p.revision
  AND ARRAY['project_evidence','canonical_rules']::text[] <@ t.allowed_data_classes
- AND EXISTS(SELECT 1 FROM project.project WHERE project_id=$1 AND tenant_id=$3 AND status<>'archived')`, r.ProjectID, fallback, r.TenantID).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.Mode, &m.Tokens, &m.Timeout, &m.Concurrency, &m.ContextLimit, &m.Budget, &m.ProviderRevision, &m.ModelRevision, &m.ProfileRevision)
+ AND ($5::uuid IS NULL OR 'approved_knowledge'=ANY(t.allowed_data_classes)) AND EXISTS(SELECT 1 FROM project.project WHERE project_id=$1 AND tenant_id=$3 AND status<>'archived')`, r.ProjectID, fallback, r.TenantID, r.Task, r.PackRevision).Scan(&m.ProviderID, &m.ModelID, &m.SecretID, &m.Owner, &m.URL, &m.Protocol, &m.Model, &m.Mode, &m.Tokens, &m.Timeout, &m.Concurrency, &m.ContextLimit, &m.Budget, &m.ProviderRevision, &m.ModelRevision, &m.ProfileRevision)
 	} else {
 		e = tx.QueryRow(ctx, `SELECT p.provider_id,m.model_id,p.secret_ref,p.secret_owner,p.base_url,p.protocol,m.provider_model_name,m.structured_output_mode,LEAST(t.max_tokens,m.output_limit),CASE WHEN t.task_profile='kickoff.interactive_engineering_plan' THEN t.timeout_seconds ELSE LEAST(t.timeout_seconds,p.timeout_seconds) END,p.concurrency_limit,m.context_limit,t.per_import_budget,p.revision,m.revision,t.revision
  FROM platform.ai_task_profile t JOIN platform.ai_model m ON m.model_id=CASE WHEN $5 THEN t.fallback_model_id ELSE t.primary_model_id END
@@ -160,7 +166,7 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	var usageImport any = r.ImportID
 	var usageOperation any
 	profile := "kickoff." + r.Task
-	if r.Task == "flows.authoring" {
+	if operationTask(r.Task) {
 		usageImport = nil
 		usageOperation = r.OperationID
 		profile = r.Task
@@ -361,4 +367,8 @@ func requestReservation(m route, r Request) (int, error) {
 	}
 
 	return reserve, nil
+}
+
+func operationTask(task string) bool {
+	return task == "flows.authoring" || task == "fabric.planning" || task == "fabric.diagnostics"
 }

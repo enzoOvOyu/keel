@@ -1,0 +1,271 @@
+package cmdb
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/google/uuid"
+	c "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+)
+
+// NetworkDeviceIDs resolves immutable instance members, never model templates or live latest.
+// Selection is optional: an empty selection means all registered devices in this revision.
+func (s *Service) NetworkDeviceIDs(ctx context.Context, p iam.Principal, revision uuid.UUID, selected []uuid.UUID) ([]uuid.UUID, error) {
+	if _, err := s.ReadRevision(ctx, p, revision); err != nil {
+		return nil, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT v.ci_id FROM cmdb.revision_member rm JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND v.asset_type NOT IN ('rack','cable') AND (coalesce(cardinality($3::uuid[]),0)=0 OR v.ci_id=ANY($3)) ORDER BY v.ci_id`, p.TenantID, revision, selected)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	ids := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(selected) > 0 {
+		unique := map[uuid.UUID]bool{}
+		for _, id := range selected {
+			unique[id] = true
+		}
+		if len(unique) != len(ids) {
+			return nil, failure(422, "NETWORK_DEVICE_NOT_IN_REVISION", "A selected device is not a registered device in this fixed project revision")
+		}
+	}
+	return ids, nil
+}
+
+func (s *Service) fabricInput(w http.ResponseWriter, r *http.Request) error {
+	project, err := nonzeroID(r, "projectId")
+	if err != nil {
+		return err
+	}
+	revision, err := uuid.Parse(r.URL.Query().Get("cmdb_revision_id"))
+	if err != nil {
+		return iam.Invalid
+	}
+	release, err := uuid.Parse(r.URL.Query().Get("kickoff_release_id"))
+	if err != nil {
+		return iam.Invalid
+	}
+	var ip *uuid.UUID
+	if raw := r.URL.Query().Get("ip_plan_revision_id"); raw != "" {
+		id, e := uuid.Parse(raw)
+		if e != nil {
+			return iam.Invalid
+		}
+		ip = &id
+	}
+	var dep *uuid.UUID
+	if raw := r.URL.Query().Get("deployment_id"); raw != "" {
+		id, e := uuid.Parse(raw)
+		if e != nil {
+			return iam.Invalid
+		}
+		dep = &id
+	}
+	if err = s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, iam.Current(r), project, dep, "cmdb.assets.read", false); err != nil {
+		return err
+	}
+	limit := 50
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		limit, err = strconv.Atoi(raw)
+		if err != nil {
+			return iam.Invalid
+		}
+	}
+	out, err := s.ReadFabricInput(r.Context(), *iam.Current(r), project, dep, revision, release, ip, r.URL.Query().Get("section"), r.URL.Query().Get("cursor"), limit)
+	if err != nil {
+		return err
+	}
+	iam.EngineeringAudit(r, &project, dep)
+	raw, _ := json.Marshal(out)
+	var header struct {
+		Hash string `json:"source_snapshot_hash"`
+	}
+	if json.Unmarshal(raw, &header) == nil {
+		w.Header().Set("ETag", `"`+header.Hash+`"`)
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+
+// ReadFabricInput is the CMDB-owned public domain projection also used by Fabric.
+// The release owner authorizes its fixed membership; CMDB never reads Kickoff tables.
+func (s *Service) ReadFabricInput(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int) (c.CmdbFabricInputResponse, error) {
+	return s.readFabricInput(ctx, p, project, dep, revision, release, ip, section, cursor, limit, nil)
+}
+func (s *Service) readFabricInput(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int, selection []uuid.UUID) (c.CmdbFabricInputResponse, error) {
+	var out c.CmdbFabricInputResponse
+	r := importContext(ctx, &p)
+	m, err := s.revisionAccess(r, s.IAM.Pool, revision, false)
+	if err != nil {
+		return out, err
+	}
+	if m.ProjectId != project || !sameID(m.DeploymentId, dep) {
+		return out, iam.Missing
+	}
+	if p.ProjectID != nil && *p.ProjectID != project {
+		return out, iam.Denied
+	}
+	if s.FabricRelease == nil {
+		return out, iam.Unavailable
+	}
+	ids, hash, err := s.FabricRelease(ctx, p, m, release, ip)
+	if err != nil {
+		return out, err
+	}
+	if len(selection) > 0 {
+		allowed := map[uuid.UUID]bool{}
+		for _, id := range ids {
+			allowed[id] = true
+		}
+		for _, id := range selection {
+			if !allowed[id] {
+				return out, iam.Denied
+			}
+		}
+		ids = selection
+	}
+	access, e := s.scope(r, "cmdb.assets.read")
+	if e != nil {
+		return out, e
+	}
+	bindingParts := []any{project, dep, release, revision, ip, section, hash, selection, access.TenantGrant, json.RawMessage(access.Grants), json.RawMessage(access.Pending)}
+	b, _ := json.Marshal(bindingParts)
+	q := r.URL.Query()
+	q.Set("limit", strconv.Itoa(limit))
+	q.Set("cursor", cursor)
+	r.URL.RawQuery = q.Encode()
+	after, binding, limit, err := catalogCursor(r, "fabric-input:v1:"+string(b))
+	if err != nil {
+		return out, err
+	}
+	// All branches page narrow immutable member references first; enrich only the current page.
+	member, join, body, predicate := "", "", "", "true"
+	switch section {
+	case "devices":
+		member = "assets"
+		join = `JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number LEFT JOIN cmdb.revision_member bm ON bm.tenant_id=rm.tenant_id AND bm.revision_id=rm.revision_id AND bm.section='bindings' AND bm.object_id=rm.object_id LEFT JOIN cmdb.model_binding_period mb ON mb.tenant_id=bm.tenant_id AND mb.period_id=bm.bindings_ref LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=mb.model_revision_id LEFT JOIN cmdb.product_model model ON model.model_id=mr.model_id`
+		body = `to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,'device_role',v.attributes->>'device_role','model_revision_id',mb.model_revision_id,'manufacturer_id',model.manufacturer_id,'source_details',v.attributes->'reviewed_import','project_assignments',coalesce((SELECT jsonb_agg(a.version_ref) FROM cmdb.revision_member a WHERE a.revision_id=rm.revision_id AND a.section='assignments' AND a.object_id=rm.object_id),'[]'::jsonb))`
+		predicate = `rm.object_id=ANY($3)`
+	case "ports", "interfaces":
+		x := revisionEngineeringQueries[section]
+		member = x.section
+		join = x.join
+		body = x.body
+		predicate = `p.owner_asset_id=ANY($3)`
+	case "model_revisions":
+		member = "models"
+		join = `JOIN cmdb.model_revision m ON m.model_revision_id=rm.models_ref`
+		body = revisionJSON
+		predicate = `EXISTS(SELECT 1 FROM cmdb.revision_member b JOIN cmdb.model_binding_period mb ON mb.tenant_id=b.tenant_id AND mb.period_id=b.bindings_ref WHERE b.revision_id=rm.revision_id AND b.section='bindings' AND b.object_id=ANY($3) AND mb.model_revision_id=m.model_revision_id)`
+	case "connections":
+		x := revisionEngineeringQueries[section]
+		member = x.section
+		join = x.join
+		body = x.body
+		endpointInScope := func(column string) string {
+			return `EXISTS(SELECT 1 FROM cmdb.revision_member endpoint LEFT JOIN cmdb.network_port_period ep ON ep.tenant_id=endpoint.tenant_id AND ep.period_id=endpoint.ports_ref LEFT JOIN cmdb.network_interface_period ei ON ei.tenant_id=endpoint.tenant_id AND ei.period_id=endpoint.interfaces_ref WHERE endpoint.revision_id=rm.revision_id AND endpoint.section IN('ports','interfaces') AND endpoint.object_id=` + column + ` AND coalesce(ep.owner_asset_id,ei.owner_asset_id)=ANY($3))`
+		}
+		predicate = endpointInScope("c.endpoint_a_id") + " AND " + endpointInScope("c.endpoint_b_id")
+	default:
+		// These are explicit missing owner projections, not a successful empty result or live fallback.
+		return out, failure(422, "FABRIC_SECTION_UNAVAILABLE", "This fixed-revision section is not implemented: "+section)
+	}
+	query := `WITH eligible AS MATERIALIZED(SELECT rm.* FROM cmdb.revision_member rm ` + join + ` WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section=$4 AND ` + predicate + `), page AS(SELECT * FROM eligible WHERE version_ref>$5 ORDER BY version_ref LIMIT $6), enriched AS (SELECT rm.version_ref,` + body + ` AS body FROM page rm ` + join + `) SELECT totals.total,enriched.version_ref,enriched.body FROM (SELECT count(*) AS total FROM eligible) totals LEFT JOIN enriched ON true ORDER BY enriched.version_ref`
+	rows, err := s.IAM.Pool.Query(ctx, query, p.TenantID, revision, ids, member, after.ID, limit+1)
+	if err != nil {
+		return out, err
+	}
+	defer rows.Close()
+	items := []json.RawMessage{}
+	var last uuid.UUID
+	total := 0
+	more := false
+	for rows.Next() {
+		var id *uuid.UUID
+		var raw json.RawMessage
+		if err = rows.Scan(&total, &id, &raw); err != nil {
+			return out, err
+		}
+		if id == nil {
+			continue
+		}
+		if len(items) == limit {
+			more = true
+			break
+		}
+		var typed any
+		switch section {
+		case "devices":
+			typed = &c.CmdbAsset{}
+		case "model_revisions":
+			typed = &c.CmdbModelRevision{}
+		case "ports":
+			typed = &c.CmdbPort{}
+		case "interfaces":
+			typed = &c.CmdbInterface{}
+		case "connections":
+			typed = &c.CmdbConnection{}
+		}
+		if err = json.Unmarshal(raw, typed); err != nil {
+			return out, err
+		}
+		raw, err = json.Marshal(typed)
+		if err != nil {
+			return out, err
+		}
+		items = append(items, raw)
+		last = *id
+	}
+	if err = rows.Err(); err != nil {
+		return out, err
+	}
+	var next *string
+	if more {
+		next = nextCatalogCursor(binding, "", last)
+	}
+	raw, err := json.Marshal(map[string]any{"project_id": project, "deployment_id": dep, "kickoff_release_id": release, "cmdb_revision": m.CmdbRevision, "schema_version": "cmdb.consumer.v1", "generated_at": time.Now().UTC(), "source_snapshot_hash": m.CmdbRevision.SnapshotHash, "device_set_hash": hash, "ip_plan_revision_id": ip, "section": section, "items": items, "total": total, "has_more": more, "next_cursor": next})
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return out, err
+}
+func sameID(a, b *uuid.UUID) bool {
+	return (a == nil && b == nil) || (a != nil && b != nil && *a == *b)
+}
+
+func (s *Service) FabricDeviceIDs(ctx context.Context, p iam.Principal, revision, release uuid.UUID, ip *uuid.UUID) ([]uuid.UUID, error) {
+	m, err := s.ReadRevision(ctx, p, revision)
+	if err != nil {
+		return nil, err
+	}
+	if s.FabricRelease == nil {
+		return nil, iam.Unavailable
+	}
+	ids, _, err := s.FabricRelease(ctx, p, m, release, ip)
+	return ids, err
+}
+func (s *Service) FabricDevices(ctx context.Context, p iam.Principal, revision, release uuid.UUID, ip *uuid.UUID, ids []uuid.UUID) ([]c.CmdbAsset, error) {
+	if p.ProjectID == nil || len(ids) == 0 || len(ids) > 200 {
+		return nil, iam.Invalid
+	}
+	page, err := s.readFabricInput(ctx, p, *p.ProjectID, p.DeploymentID, revision, release, ip, "devices", "", 200, ids)
+	if err != nil {
+		return nil, err
+	}
+	typed, err := page.AsCmdbFabricDevicesPage()
+	return typed.Items, err
+}

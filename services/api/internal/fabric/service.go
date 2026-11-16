@@ -1,0 +1,265 @@
+// Package fabric owns network intent and implementation business records, never CMDB identities.
+package fabric
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	cm "keel/services/api/internal/cmdbclient"
+	f "keel/services/api/internal/fabricclient"
+	fl "keel/services/api/internal/flowsclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/knowledge"
+	"keel/services/api/internal/kickoff/ports"
+	k "keel/services/api/internal/kickoffclient"
+	"keel/services/api/internal/platform/aigateway"
+	"keel/services/api/internal/project"
+)
+
+type Facts interface {
+	ReadRevision(context.Context, iam.Principal, uuid.UUID) (cm.CmdbRevisionManifest, error)
+	ReadFabricInput(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, uuid.UUID, *uuid.UUID, string, string, int) (cm.CmdbFabricInputResponse, error)
+	FabricDeviceIDs(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID) ([]uuid.UUID, error)
+	FabricDevices(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
+}
+type Service struct {
+	IAM       *iam.Service
+	Projects  *project.Service
+	CMDB      Facts
+	Releases  ports.PublishedReleaseReader
+	Receipts  ports.ConsumerReceipts
+	Gateway   aigateway.Gateway
+	Knowledge *knowledge.Service
+	Execution func(context.Context, iam.Principal, uuid.UUID) (fl.KeelExecution, error)
+}
+
+func (s *Service) Register(m *http.ServeMux) {
+	for path, h := range map[string]iam.Handler{"GET /fabric/workspace": s.getWorkspace, "PUT /fabric/workspace": s.acceptInput, "GET /fabric/plan": s.getPlan, "PUT /fabric/plan": s.savePlan, "POST /fabric/assistant": s.assist} {
+		s.IAM.Route(m, strings.Replace(path, " /", " /api/v1/", 1), "", h)
+	}
+}
+func (s *Service) scope(r *http.Request, permission string, write bool) (uuid.UUID, error) {
+	p := iam.Current(r)
+	if p.ProjectID == nil {
+		return uuid.Nil, &iam.Failure{Status: 400, Code: "PROJECT_REQUIRED", Message: "Select a project workspace"}
+	}
+	id := *p.ProjectID
+	if err := s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, p, id, p.DeploymentID, permission, write); err != nil {
+		return id, err
+	}
+	iam.EngineeringAudit(r, &id, p.DeploymentID)
+	return id, nil
+}
+
+const workspaceJSON = `to_jsonb(w)-ARRAY['tenant_id','created_by']`
+
+func (s *Service) workspace(ctx context.Context, p iam.Principal) (out f.FabricWorkspace, err error) {
+	if p.ProjectID == nil {
+		return out, iam.Invalid
+	}
+	var raw []byte
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT `+workspaceJSON+` FROM fabric.workspace w WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid`, p.TenantID, p.ProjectID, p.DeploymentID).Scan(&raw)
+	if err == pgx.ErrNoRows {
+		return out, &iam.Failure{Status: 404, Code: "FABRIC_INPUT_NOT_ACCEPTED", Message: "Choose a published Network Input Release to begin"}
+	}
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return
+}
+func (s *Service) getWorkspace(w http.ResponseWriter, r *http.Request) error {
+	if _, err := s.scope(r, "fabric.read", false); err != nil {
+		return err
+	}
+	out, err := s.workspace(r.Context(), *iam.Current(r))
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+func (s *Service) acceptInput(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "fabric.blueprint.write", true)
+	if err != nil {
+		return err
+	}
+	var in f.FabricWorkspaceWrite
+	if iam.Decode(r, &in) != nil || in.CmdbRevisionId == uuid.Nil || in.KickoffReleaseId == uuid.Nil || in.ExpectedRevision < 0 {
+		return iam.Invalid
+	}
+	actor := *iam.Current(r)
+	release, err := s.Releases.ReadPublished(r.Context(), actor, ports.ReleaseBinding{Scope: k.KickoffScope{ProjectId: p, DeploymentId: actor.DeploymentID}, ReleaseID: in.KickoffReleaseId, Consumer: "fabric", CMDBRevisionID: in.CmdbRevisionId, IPPlanRevisionID: in.IpPlanRevisionId})
+	if err != nil {
+		return err
+	}
+	network, err := release.AsNetworkInput()
+	if err != nil {
+		return err
+	}
+	err = s.IAM.Transaction(r, "fabric.input.accept", p.String(), func(tx pgx.Tx) error {
+		if _, err := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, p.String()+":fabric:"+depString(actor.DeploymentID)); err != nil {
+			return err
+		}
+		var id uuid.UUID
+		var revision int64
+		var oldRelease uuid.UUID
+		err := tx.QueryRow(r.Context(), `SELECT workspace_id,revision,kickoff_release_id FROM fabric.workspace WHERE project_id=$1 AND deployment_id IS NOT DISTINCT FROM $2::uuid FOR UPDATE`, p, actor.DeploymentID).Scan(&id, &revision, &oldRelease)
+		if err == nil {
+			if oldRelease == in.KickoffReleaseId {
+				return nil
+			}
+			if revision != in.ExpectedRevision {
+				return iam.Conflict
+			}
+			_, err = tx.Exec(r.Context(), `UPDATE fabric.workspace SET kickoff_release_id=$2,cmdb_revision_id=$3,ip_plan_revision_id=$4,snapshot_hash=$5,device_set_hash=$6,revision=revision+1,updated_at=now() WHERE workspace_id=$1`, id, in.KickoffReleaseId, in.CmdbRevisionId, in.IpPlanRevisionId, network.SnapshotHash, network.Payload.DeviceSetHash)
+			if err != nil {
+				return err
+			}
+			return s.captureInput(r, tx, id)
+		}
+		if err != pgx.ErrNoRows {
+			return err
+		}
+		if in.ExpectedRevision != 0 {
+			return iam.Conflict
+		}
+		id = uuid.New()
+		_, err = tx.Exec(r.Context(), `INSERT INTO fabric.workspace(workspace_id,tenant_id,project_id,deployment_id,kickoff_release_id,cmdb_revision_id,ip_plan_revision_id,snapshot_hash,device_set_hash,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, id, actor.TenantID, p, actor.DeploymentID, in.KickoffReleaseId, in.CmdbRevisionId, in.IpPlanRevisionId, network.SnapshotHash, network.Payload.DeviceSetHash, actor.UserID)
+		iam.Audit(r, nil, map[string]any{"project_id": p, "release_id": in.KickoffReleaseId, "cmdb_revision_id": in.CmdbRevisionId})
+		if err != nil {
+			return err
+		}
+		return s.captureInput(r, tx, id)
+	})
+	if err != nil {
+		return err
+	}
+	// Receipt replay has stable contents. A timeout can be retried without republishing or changing the workspace.
+	out, err := s.workspace(r.Context(), actor)
+	if err != nil {
+		return err
+	}
+	receipt := k.ConsumerReceipt{ReleaseId: network.ReleaseId, ConsumerModule: "fabric", ConsumedRevision: network.CmdbRevisionId, ConsumedAt: out.UpdatedAt, ConsumptionStatus: "accepted", RejectionReasons: []string{}}
+	if err = s.Receipts.Record(r.Context(), actor, "fabric.workspace:"+out.WorkspaceId.String()+":"+network.ReleaseId.String(), receipt); err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+func depString(id *uuid.UUID) string {
+	if id == nil {
+		return ""
+	}
+	return id.String()
+}
+func (s *Service) plan(ctx context.Context, workspace f.FabricWorkspace) (out f.FabricPlan, err error) {
+	out = f.FabricPlan{WorkspaceRevision: workspace.Revision, Planes: []f.FabricPlane{}, Devices: []f.FabricDeviceIntent{}, CreatedAt: workspace.CreatedAt}
+	var raw []byte
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT payload FROM fabric.plan_revision WHERE workspace_id=$1 ORDER BY revision DESC LIMIT 1`, workspace.WorkspaceId).Scan(&raw)
+	if err == pgx.ErrNoRows {
+		return out, nil
+	}
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return
+}
+func (s *Service) getPlan(w http.ResponseWriter, r *http.Request) error {
+	if _, err := s.scope(r, "fabric.read", false); err != nil {
+		return err
+	}
+	workspace, err := s.workspace(r.Context(), *iam.Current(r))
+	if err != nil {
+		return err
+	}
+	out, err := s.plan(r.Context(), workspace)
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+func validateIntent(in f.FabricPlanWrite, ids []uuid.UUID) error {
+	if in.WorkspaceRevision < 1 || in.ExpectedRevision < 0 || (strings.TrimSpace(in.ChangeNote) == "" || len([]rune(in.ChangeNote)) > 1000) || len(in.Planes) > 200 || len(in.Devices) > 2000 {
+		return iam.Invalid
+	}
+	planes := map[uuid.UUID]bool{}
+	for _, v := range in.Planes {
+		if v.PlaneId == uuid.Nil || (strings.TrimSpace(v.Name) == "" || len([]rune(v.Name)) > 100) || !v.Purpose.Valid() || !v.Technology.Valid() || planes[v.PlaneId] {
+			return iam.Invalid
+		}
+		planes[v.PlaneId] = true
+	}
+	allowed := map[uuid.UUID]bool{}
+	for _, id := range ids {
+		allowed[id] = true
+	}
+	seen := map[string]bool{}
+	for _, v := range in.Devices {
+		key := v.AssetId.String() + ":" + v.PlaneId.String()
+		if !allowed[v.AssetId] || !planes[v.PlaneId] || (strings.TrimSpace(v.Role) == "" || len([]rune(v.Role)) > 80 || (v.Tier != nil && len([]rune(*v.Tier)) > 80)) || seen[key] {
+			return &iam.Failure{Status: 422, Code: "INVALID_NETWORK_INTENT", Message: "Each intent must reference a registered device, a defined plane and a distinct device/plane pair"}
+		}
+		seen[key] = true
+	}
+	return nil
+}
+func (s *Service) savePlan(w http.ResponseWriter, r *http.Request) error {
+	if _, err := s.scope(r, "fabric.blueprint.write", true); err != nil {
+		return err
+	}
+	var in f.FabricPlanWrite
+	if iam.Decode(r, &in) != nil {
+		return iam.Invalid
+	}
+	actor := *iam.Current(r)
+	workspace, err := s.workspace(r.Context(), actor)
+	if err != nil {
+		return err
+	}
+	ids, err := s.CMDB.FabricDeviceIDs(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId)
+	if err != nil {
+		return err
+	}
+	if err = validateIntent(in, ids); err != nil {
+		return err
+	}
+
+	var out f.FabricPlan
+	err = s.IAM.Transaction(r, "fabric.plan.save", workspace.WorkspaceId.String(), func(tx pgx.Tx) error {
+		var revision int64
+		if err := tx.QueryRow(r.Context(), `SELECT revision FROM fabric.workspace WHERE workspace_id=$1 FOR UPDATE`, workspace.WorkspaceId).Scan(&revision); err != nil {
+			return err
+		}
+		if revision != in.WorkspaceRevision {
+			return iam.Conflict
+		}
+		var latest int64
+		if err := tx.QueryRow(r.Context(), `SELECT coalesce(max(revision),0) FROM fabric.plan_revision WHERE workspace_id=$1`, workspace.WorkspaceId).Scan(&latest); err != nil {
+			return err
+		}
+		if latest != in.ExpectedRevision {
+			return iam.Conflict
+		}
+		out = f.FabricPlan{Revision: latest + 1, WorkspaceRevision: revision, Planes: in.Planes, Devices: in.Devices, ChangeNote: in.ChangeNote, CreatedAt: time.Now().UTC()}
+		raw, _ := json.Marshal(out)
+		_, err := tx.Exec(r.Context(), `INSERT INTO fabric.plan_revision(workspace_id,revision,workspace_revision,payload,created_by) VALUES($1,$2,$3,$4,$5)`, workspace.WorkspaceId, out.Revision, revision, raw, actor.UserID)
+		iam.Audit(r, nil, map[string]any{"workspace_id": workspace.WorkspaceId, "plan_revision": out.Revision})
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+
+func (s *Service) captureInput(r *http.Request, tx pgx.Tx, id uuid.UUID) error {
+	_, err := tx.Exec(r.Context(), `INSERT INTO fabric.input_snapshot(workspace_id,revision,kickoff_release_id,cmdb_revision_id,ip_plan_revision_id,snapshot_hash,device_set_hash,accepted_by,accepted_at) SELECT workspace_id,revision,kickoff_release_id,cmdb_revision_id,ip_plan_revision_id,snapshot_hash,device_set_hash,$2,updated_at FROM fabric.workspace WHERE workspace_id=$1`, id, iam.Current(r).UserID)
+	return err
+}

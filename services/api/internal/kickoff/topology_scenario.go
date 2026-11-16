@@ -53,6 +53,9 @@ func uuidText(v *uuid.UUID) string {
 	return v.String()
 }
 func (s *Service) topologyScenario(w http.ResponseWriter, r *http.Request) error {
+	if r.PathValue("scenarioKey") == "fabric" {
+		return s.networkScenario(w, r)
+	}
 	if r.PathValue("scenarioKey") != "topology" {
 		return iam.Unavailable
 	}

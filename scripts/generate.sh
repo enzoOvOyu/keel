@@ -18,3 +18,8 @@ mkdir -p services/api/internal/cmdbclient
 (cd services/api && go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.8.2 -generate types,client -package cmdbclient -o internal/cmdbclient/generated.go ../../packages/contracts/cmdb.json)
 (cd services/api && go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.8.2 -generate types,std-http -package httpapi -o internal/platform/httpapi/generated.go ../../packages/contracts/openapi.json)
 (cd services/api && go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.29.0 generate -f ../../sqlc.yaml)
+
+./node_modules/.bin/redocly bundle contracts/openapi/fabric.yaml -o packages/contracts/fabric.json
+./node_modules/.bin/prettier --write packages/contracts/fabric.json
+mkdir -p services/api/internal/fabricclient
+(cd services/api && go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.8.2 -generate types,client -package fabricclient -o internal/fabricclient/generated.go ../../packages/contracts/fabric.json)

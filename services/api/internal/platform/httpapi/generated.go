@@ -3808,6 +3808,93 @@ func (e EngineeringProjectStatus) Valid() bool {
 	}
 }
 
+// Defines values for FabricAssistantRequestMode.
+const (
+	Diagnostics FabricAssistantRequestMode = "diagnostics"
+	Planning    FabricAssistantRequestMode = "planning"
+)
+
+// Valid indicates whether the value is a known member of the FabricAssistantRequestMode enum.
+func (e FabricAssistantRequestMode) Valid() bool {
+	switch e {
+	case Diagnostics:
+		return true
+	case Planning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanePurpose.
+const (
+	FabricPlanePurposeClusterInterconnect FabricPlanePurpose = "cluster_interconnect"
+	FabricPlanePurposeCompute             FabricPlanePurpose = "compute"
+	FabricPlanePurposeInbandManagement    FabricPlanePurpose = "inband_management"
+	FabricPlanePurposeMonitoring          FabricPlanePurpose = "monitoring"
+	FabricPlanePurposeOther               FabricPlanePurpose = "other"
+	FabricPlanePurposeOutOfBandManagement FabricPlanePurpose = "out_of_band_management"
+	FabricPlanePurposeProvisioning        FabricPlanePurpose = "provisioning"
+	FabricPlanePurposeService             FabricPlanePurpose = "service"
+	FabricPlanePurposeStorage             FabricPlanePurpose = "storage"
+	FabricPlanePurposeTenantAccess        FabricPlanePurpose = "tenant_access"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanePurpose enum.
+func (e FabricPlanePurpose) Valid() bool {
+	switch e {
+	case FabricPlanePurposeClusterInterconnect:
+		return true
+	case FabricPlanePurposeCompute:
+		return true
+	case FabricPlanePurposeInbandManagement:
+		return true
+	case FabricPlanePurposeMonitoring:
+		return true
+	case FabricPlanePurposeOther:
+		return true
+	case FabricPlanePurposeOutOfBandManagement:
+		return true
+	case FabricPlanePurposeProvisioning:
+		return true
+	case FabricPlanePurposeService:
+		return true
+	case FabricPlanePurposeStorage:
+		return true
+	case FabricPlanePurposeTenantAccess:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlaneTechnology.
+const (
+	FabricPlaneTechnologyEthernet    FabricPlaneTechnology = "ethernet"
+	FabricPlaneTechnologyInfiniband  FabricPlaneTechnology = "infiniband"
+	FabricPlaneTechnologyNvlink      FabricPlaneTechnology = "nvlink"
+	FabricPlaneTechnologyOther       FabricPlaneTechnology = "other"
+	FabricPlaneTechnologyProprietary FabricPlaneTechnology = "proprietary"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlaneTechnology enum.
+func (e FabricPlaneTechnology) Valid() bool {
+	switch e {
+	case FabricPlaneTechnologyEthernet:
+		return true
+	case FabricPlaneTechnologyInfiniband:
+		return true
+	case FabricPlaneTechnologyNvlink:
+		return true
+	case FabricPlaneTechnologyOther:
+		return true
+	case FabricPlaneTechnologyProprietary:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FlowAssistantRequestMessagesRole.
 const (
 	FlowAssistantRequestMessagesRoleAssistant FlowAssistantRequestMessagesRole = "assistant"
@@ -5556,19 +5643,19 @@ func (e KickoffReviewTaskCreateAction) Valid() bool {
 
 // Defines values for KickoffRoomLayoutAisleKind.
 const (
-	Cold    KickoffRoomLayoutAisleKind = "cold"
-	Hot     KickoffRoomLayoutAisleKind = "hot"
-	Service KickoffRoomLayoutAisleKind = "service"
+	KickoffRoomLayoutAisleKindCold    KickoffRoomLayoutAisleKind = "cold"
+	KickoffRoomLayoutAisleKindHot     KickoffRoomLayoutAisleKind = "hot"
+	KickoffRoomLayoutAisleKindService KickoffRoomLayoutAisleKind = "service"
 )
 
 // Valid indicates whether the value is a known member of the KickoffRoomLayoutAisleKind enum.
 func (e KickoffRoomLayoutAisleKind) Valid() bool {
 	switch e {
-	case Cold:
+	case KickoffRoomLayoutAisleKindCold:
 		return true
-	case Hot:
+	case KickoffRoomLayoutAisleKindHot:
 		return true
-	case Service:
+	case KickoffRoomLayoutAisleKindService:
 		return true
 	default:
 		return false
@@ -12726,6 +12813,113 @@ type Error struct {
 	RequestId string                 `json:"request_id"`
 }
 
+// FabricAssistantRequest defines model for FabricAssistantRequest.
+type FabricAssistantRequest struct {
+	AssetIds    []openapi_types.UUID       `json:"asset_ids"`
+	ExecutionId *openapi_types.UUID        `json:"execution_id"`
+	Mode        FabricAssistantRequestMode `json:"mode"`
+	Prompt      string                     `json:"prompt"`
+}
+
+// FabricAssistantRequestMode defines model for FabricAssistantRequest.Mode.
+type FabricAssistantRequestMode string
+
+// FabricAssistantResponse defines model for FabricAssistantResponse.
+type FabricAssistantResponse struct {
+	CmdbRevisionId          openapi_types.UUID         `json:"cmdb_revision_id"`
+	KnowledgePackRevisionId *openapi_types.UUID        `json:"knowledge_pack_revision_id"`
+	MissingInformation      []string                   `json:"missing_information"`
+	ModelId                 openapi_types.UUID         `json:"model_id"`
+	PlanRevision            int64                      `json:"plan_revision"`
+	ProviderId              openapi_types.UUID         `json:"provider_id"`
+	Recommendations         []FabricRecommendation     `json:"recommendations"`
+	References              []FabricKnowledgeReference `json:"references"`
+	Summary                 string                     `json:"summary"`
+	WorkspaceRevision       int64                      `json:"workspace_revision"`
+}
+
+// FabricDeviceIntent defines model for FabricDeviceIntent.
+type FabricDeviceIntent struct {
+	AssetId openapi_types.UUID `json:"asset_id"`
+	PlaneId openapi_types.UUID `json:"plane_id"`
+	Role    string             `json:"role"`
+	Tier    *string            `json:"tier"`
+}
+
+// FabricKnowledgeReference defines model for FabricKnowledgeReference.
+type FabricKnowledgeReference struct {
+	CanonicalUrl     string             `json:"canonical_url"`
+	ChunkId          openapi_types.UUID `json:"chunk_id"`
+	ContentHash      string             `json:"content_hash"`
+	Section          *string            `json:"section"`
+	SourceRevisionId openapi_types.UUID `json:"source_revision_id"`
+	Title            string             `json:"title"`
+}
+
+// FabricPlan defines model for FabricPlan.
+type FabricPlan struct {
+	ChangeNote        string               `json:"change_note"`
+	CreatedAt         time.Time            `json:"created_at"`
+	Devices           []FabricDeviceIntent `json:"devices"`
+	Planes            []FabricPlane        `json:"planes"`
+	Revision          int64                `json:"revision"`
+	WorkspaceRevision int64                `json:"workspace_revision"`
+}
+
+// FabricPlanWrite defines model for FabricPlanWrite.
+type FabricPlanWrite struct {
+	ChangeNote        string               `json:"change_note"`
+	Devices           []FabricDeviceIntent `json:"devices"`
+	ExpectedRevision  int64                `json:"expected_revision"`
+	Planes            []FabricPlane        `json:"planes"`
+	WorkspaceRevision int64                `json:"workspace_revision"`
+}
+
+// FabricPlane defines model for FabricPlane.
+type FabricPlane struct {
+	Name       string                `json:"name"`
+	PlaneId    openapi_types.UUID    `json:"plane_id"`
+	Purpose    FabricPlanePurpose    `json:"purpose"`
+	Technology FabricPlaneTechnology `json:"technology"`
+}
+
+// FabricPlanePurpose defines model for FabricPlane.Purpose.
+type FabricPlanePurpose string
+
+// FabricPlaneTechnology defines model for FabricPlane.Technology.
+type FabricPlaneTechnology string
+
+// FabricRecommendation defines model for FabricRecommendation.
+type FabricRecommendation struct {
+	AssetIds          []openapi_types.UUID `json:"asset_ids"`
+	Explanation       string               `json:"explanation"`
+	KnowledgeChunkIds []openapi_types.UUID `json:"knowledge_chunk_ids"`
+	Title             string               `json:"title"`
+}
+
+// FabricWorkspace defines model for FabricWorkspace.
+type FabricWorkspace struct {
+	CmdbRevisionId   openapi_types.UUID  `json:"cmdb_revision_id"`
+	CreatedAt        time.Time           `json:"created_at"`
+	DeploymentId     *openapi_types.UUID `json:"deployment_id"`
+	DeviceSetHash    string              `json:"device_set_hash"`
+	IpPlanRevisionId *openapi_types.UUID `json:"ip_plan_revision_id"`
+	KickoffReleaseId openapi_types.UUID  `json:"kickoff_release_id"`
+	ProjectId        openapi_types.UUID  `json:"project_id"`
+	Revision         int64               `json:"revision"`
+	SnapshotHash     string              `json:"snapshot_hash"`
+	UpdatedAt        time.Time           `json:"updated_at"`
+	WorkspaceId      openapi_types.UUID  `json:"workspace_id"`
+}
+
+// FabricWorkspaceWrite defines model for FabricWorkspaceWrite.
+type FabricWorkspaceWrite struct {
+	CmdbRevisionId   openapi_types.UUID  `json:"cmdb_revision_id"`
+	ExpectedRevision int64               `json:"expected_revision"`
+	IpPlanRevisionId *openapi_types.UUID `json:"ip_plan_revision_id"`
+	KickoffReleaseId openapi_types.UUID  `json:"kickoff_release_id"`
+}
+
 // FlowAssistantRequest defines model for FlowAssistantRequest.
 type FlowAssistantRequest struct {
 	ExecutionId *string `json:"execution_id,omitempty"`
@@ -19680,6 +19874,15 @@ type CmdbCaptureCMDBRevisionJSONRequestBody = CmdbRevisionCreate
 // UpdateDeploymentJSONRequestBody defines body for UpdateDeployment for application/json ContentType.
 type UpdateDeploymentJSONRequestBody = DeploymentUpdate
 
+// FabricAssistJSONRequestBody defines body for FabricAssist for application/json ContentType.
+type FabricAssistJSONRequestBody = FabricAssistantRequest
+
+// FabricSavePlanJSONRequestBody defines body for FabricSavePlan for application/json ContentType.
+type FabricSavePlanJSONRequestBody = FabricPlanWrite
+
+// FabricAcceptInputJSONRequestBody defines body for FabricAcceptInput for application/json ContentType.
+type FabricAcceptInputJSONRequestBody = FabricWorkspaceWrite
+
 // AssistFlowAuthoringJSONRequestBody defines body for AssistFlowAuthoring for application/json ContentType.
 type AssistFlowAuthoringJSONRequestBody = FlowAssistantRequest
 
@@ -22698,6 +22901,21 @@ type ServerInterface interface {
 	// ArchiveDeployment archiveDeployment
 	// (POST /deployments/{deployment_id}/archive)
 	ArchiveDeployment(w http.ResponseWriter, r *http.Request, deploymentId openapi_types.UUID, params ArchiveDeploymentParams)
+	// FabricAssist fabricAssist
+	// (POST /fabric/assistant)
+	FabricAssist(w http.ResponseWriter, r *http.Request)
+	// FabricGetPlan fabricGetPlan
+	// (GET /fabric/plan)
+	FabricGetPlan(w http.ResponseWriter, r *http.Request)
+	// FabricSavePlan fabricSavePlan
+	// (PUT /fabric/plan)
+	FabricSavePlan(w http.ResponseWriter, r *http.Request)
+	// FabricGetWorkspace fabricGetWorkspace
+	// (GET /fabric/workspace)
+	FabricGetWorkspace(w http.ResponseWriter, r *http.Request)
+	// FabricAcceptInput fabricAcceptInput
+	// (PUT /fabric/workspace)
+	FabricAcceptInput(w http.ResponseWriter, r *http.Request)
 	// AssistFlowAuthoring Draft or explain a Flow through the configured Keel AI Gateway
 	// (POST /flows/assistant)
 	AssistFlowAuthoring(w http.ResponseWriter, r *http.Request)
@@ -36624,6 +36842,76 @@ func (siw *ServerInterfaceWrapper) ArchiveDeployment(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// FabricAssist operation middleware
+func (siw *ServerInterfaceWrapper) FabricAssist(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricAssist(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricGetPlan operation middleware
+func (siw *ServerInterfaceWrapper) FabricGetPlan(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGetPlan(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricSavePlan operation middleware
+func (siw *ServerInterfaceWrapper) FabricSavePlan(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricSavePlan(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricGetWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) FabricGetWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGetWorkspace(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricAcceptInput operation middleware
+func (siw *ServerInterfaceWrapper) FabricAcceptInput(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricAcceptInput(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // AssistFlowAuthoring operation middleware
 func (siw *ServerInterfaceWrapper) AssistFlowAuthoring(w http.ResponseWriter, r *http.Request) {
 
@@ -50229,6 +50517,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.GetDeployment)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.UpdateDeployment)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/deployments/{deployment_id}/archive", wrapper.ArchiveDeployment)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/assistant", wrapper.FabricAssist)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan", wrapper.FabricGetPlan)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/plan", wrapper.FabricSavePlan)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/workspace", wrapper.FabricGetWorkspace)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/workspace", wrapper.FabricAcceptInput)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/assistant", wrapper.AssistFlowAuthoring)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/bindings", wrapper.ListFlowBindings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/flows/bindings", wrapper.SaveFlowBinding)

@@ -1,5 +1,17 @@
 # Keel 当前交接
 
+## Fabric 首段：固定输入、网络意图与 AI 辅助 — 2026-11-16
+
+- 用户授权启动 Fabric 并接入AI。本次交付 **Fabric HTTP0.1.0的首段闭环**，不是F0–F9完成：正式设备版Network Input Release→CMDB固定分区→项目工作区/回执→初始Plane/Role网络意图→AI辅助。主任务书与F0Repository Map/后续真实依赖已指向 `contracts/FABRIC-API-BASELINE.md`，不另建架构。CMDB1.5.0 / Kickoff1.11.0 / Topology1.6.1 / Flows2.2.0既有wire字段不变，Topology冻结视图未改。
+- 新 `fabric.yaml` 五个真实消费操作及Go/TS生成：GET/PUT workspace、GET/PUT plan、POST assistant。原Kickoff扩展fabric场景准备/校验/正式发布/读取/状态/回执，原CMDB注册fabric-input并实现devices/model_revisions/interfaces/ports/connections五分区。按发布设备范围、固定Revision、独立授权和keyset分页读取，计数先于分页、页面后富化、复用生成的Canonical DTO过滤内部列；未实现分区明确422，不fallback latest/Mock。
+- goose00061（开发库已应用）：Kickoff网络场景及特定Release依赖完整性；Fabric自有workspace、不可变input_snapshot和plan_revision，旧输入/方案保留。不改CMDB核心表/事实/生命周期、不建第二资产库或CMDB总状态引擎。Plane/Role仅Fabric Intent，当前没有实际发现，不将接收输入、AI或Job成功显示为实施中。沿原项目授权激活预留Fabric权限；前端复用工程上下文权限（不误用全局session权限），账号/其他模块授权不重建。
+- AI：独立 `fabric.planning` / `fabric.diagnostics`，初值仅复用已测试启用的Flows主模型，随后可分别改配/取消，原Flows/Kickoff路由未改。沿原AIGateway/Secret/operation用量及Knowledge Service；固定批准Pack、按工程主题一次批量检索/去重，Schema与Go约束CI/知识引用；不执行命令、不写事实/方案、不审批。诊断使用授权同项目/部署的Fabric KeelExecution错误/输出及固定执行引用，原始执行仍归Flows。AI不可用不影响手动工作。
+- 前台入口 `/projects/:projectId/fabric`：既有Shell/Sidebar、固定输入选择、分页设备、可保存版本的Plane/Role编制、上下文建议/诊断Sheet、中英及loading/empty/error/conflict/早期输入提示。URL保存tab，跨项目重置局部状态；Topology站内导航只传固定版本引用，不重绘其图形。
+- 验证：新OpenAPI lint、Go/TS实际生成与漂移、契约路径检查通过；受影响Fabric/CMDB/Kickoff/Flows/Gateway/Knowledge Go包及服务编译通过。独立空库goose到61，真实HTTP+PostgreSQL测试覆盖发布重放、固定集合/分页/总数、非空2端口/1精确连接、跨游标/项目、方案CAS、AI不写事实；原 `TestTopologySnapshotReleaseLookup` 通过。实际批准Pack批量检索6片段/未知Pack不泄露。前端TS/ESLint/Vite构建通过，构建仅原Flows包体/动态导入提示。没有反复全库/GPU审查。
+- 真实浏览器1440×900/1920×1080：输入发布/接收、设备选择、保存/刷新、站内Topology跳转返回及真实已配置Provider一次建议成功；后续样式/英文只读检查无重复AI/业务写入。实际HTTP workspace/plan/network_input及五分区经生成OpenAPI载荷校验通过。证据 `docs/qa/fabric-bootstrap/`；QA项目 `9c8f7d93-6ba7-47c4-836c-7f9d071a5496` 保留6条明确测试Planning设备及方案，不是硬件发现。后端已部署且readyz ready；临时验证session在收尾清理。样例响应时间/字节已记录，未宣称万级生产SLO。
+- **继续位置**：F1未实现IP依赖/其余分区，F2仅初始Plane/Role并非完整Blueprint；下一闭环为首个真实只读Flows业务采集→稳定CI绑定→Fabric Producer/规范网络事实自动落库→实施中进度/CMDB读侧。随后按F4–F9完成配置/批次/ZTP/Routing/RoCE、完成判定及固定实际版本交付。不能假称真实业务任务、硬件诊断、实际周期/真机UAT已完成，不把缺项变成额外全项目准入门禁。原用户未提交改动继续保留、不混入阶段提交。
+
+
 ## Fabric 任务书对齐当前 CMDB 与正式契约 — 2026-11-16
 
 - 原地修订用户上传的 `keel-v2-master-spec/Keel-Fabric-Implementation-Taskbook-v2.1.8-complete.md`，保留设备批量实施、规划导入、ZTP/NOS、Port/Routing/RoCE、Docker/真机验收及F0–F9范围；不另建任务书、不启动Fabric开发。

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"keel/services/api/internal/cmdb"
+	"keel/services/api/internal/fabric"
 	"keel/services/api/internal/flows"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff"
@@ -168,6 +169,7 @@ func run() error {
 	kickoffService := &kickoff.Service{CMDB: cmdbService, IAM: identity, Projects: projects, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}, Worker: worker}
 	knowledgeService := &knowledge.Service{IAM: identity, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
 	cmdbService.TopologyRelease = kickoffService.VerifyTopologyRelease
+	cmdbService.FabricRelease = kickoffService.VerifyFabricRelease
 	kickoffService.Knowledge = knowledgeService
 	kickoffService.SkillEnabled = os.Getenv("KEEL_AI_ENABLED") == "true"
 	gateway := &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: os.Getenv("KEEL_AI_ENABLED") == "true"}
@@ -191,7 +193,9 @@ func run() error {
 	if err = flowService.Bootstrap(ctx); err != nil {
 		return err
 	}
+	fabricService := &fabric.Service{IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution}
 	identity.RegisterExtra = func(mux *http.ServeMux) {
+		fabricService.Register(mux)
 		flowService.Register(mux)
 		configuration.Register(mux)
 		knowledgeService.Register(mux)
