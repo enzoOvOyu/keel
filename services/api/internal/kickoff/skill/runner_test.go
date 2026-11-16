@@ -123,7 +123,7 @@ func TestRunnerBoundary(t *testing.T) {
 	})
 }
 func TestSchemaMatchesAuthority(t *testing.T) {
-	b, e := os.ReadFile("../../../../../keel-v2-master-spec/05-kickoff/schemas/extraction-candidate.schema.json")
+	b, e := os.ReadFile("../../../../../contracts/schemas/kickoff/extraction-candidate.schema.json")
 	if e != nil {
 		t.Fatal(e)
 	}

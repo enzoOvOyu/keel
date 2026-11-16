@@ -61,9 +61,9 @@ A lower-priority document cannot override an accepted decision. If a real requir
 
 
 ## 7. Platform runtime dependencies
-- S3/MinIO: `01-platform-foundation/OBJECT-STORAGE-S3-CONTRACT.md`.
-- Operational logs and audit: `01-platform-foundation/PLATFORM-LOGGING-AND-AUDIT-CONTRACT.md`.
-- Machine-readable API: `06-shared-contracts/API-CONTRACT-GOVERNANCE.md` and `ACTIVE-MODULE-API-INVENTORY.md`.
+- S3/MinIO: `contracts/design/platform/OBJECT-STORAGE-S3-CONTRACT.md`.
+- Operational logs and audit: `contracts/design/platform/PLATFORM-LOGGING-AND-AUDIT-CONTRACT.md`.
+- Machine-readable API: `contracts/governance/API-CONTRACT-GOVERNANCE.md` and `ACTIVE-MODULE-API-INVENTORY.md`.
 
 ## 8. Repository-level Codex files
 - `AGENTS.md`: automatically discovered project-wide coding constraints.
@@ -84,7 +84,7 @@ A lower-priority document cannot override an accepted decision. If a real requir
 - Provider/model/task routing, SecretStore use, tenant AI policy and AIGateway: `01-platform-foundation/AI-PROVIDER-AND-MODEL-ROUTING.md`.
 - Global source registry, source ingestion, Knowledge Pack revision and retrieval: `05-kickoff/04-agent-skill/SKILL-KNOWLEDGE-SOURCES-AND-GOVERNANCE.md`.
 - SkillRunner behavior and internal service allowlist: `05-kickoff/04-agent-skill/ENGINEERING-AGENT-SKILL.md` and `SKILL-INVOCATION-MATRIX.md`.
-- Candidate wire/persistence contract: `05-kickoff/schemas/extraction-candidate.schema.json`.
+- Candidate wire/persistence contract: `contracts/schemas/kickoff/extraction-candidate.schema.json`.
 - Phase order: Phase 1 Provider/Gateway; Phase 4 Knowledge Pack + SkillRunner. Do not implement these as separate products.
 
 
@@ -94,3 +94,8 @@ A lower-priority document cannot override an accepted decision. If a real requir
 
 ## Executable API contracts
 - CMDB/IPAM HTTP wire contract: `contracts/openapi/cmdb.yaml` (OpenAPI 3.1). It includes CMDB-owned fact APIs and read-only Topology/Fabric/Provision consumer projections. Kickoff Release APIs remain Kickoff-owned.
+
+
+## 契约归档位置（2026-11-16）
+
+契约唯一导航为仓库根目录`contracts/README.md`。旧设计目录中的契约Markdown已改为迁移指引；Schema/CSV/OpenAPI兼容入口不是第二份可编辑正文。产品与领域设计仍在设计包，权威优先级不变。本次只更改归档路径，未改变冻结语义、接口版本或实现状态。迁移、当前版本与实际验证分别见`contracts/RELOCATION-MAP.json`及`contracts/BASELINE-VERIFICATION.json`。

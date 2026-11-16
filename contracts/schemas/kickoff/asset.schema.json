@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Canonical normalized CmdbAsset",
+  "description": "Normalized domain payload, not raw uploaded row. Generated from the sole CMDB OpenAPI; run scripts/generate.sh. No independent legacy DTO.",
+  "$ref": "../../../packages/contracts/cmdb.json#/components/schemas/CmdbAsset"
+}

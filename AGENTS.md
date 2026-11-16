@@ -1,4 +1,13 @@
 
+
+## 契约统一入口与当前收口（2026-11-16）
+
+- 这是当前已实施工程的继续开发基线，以当前HANDOFF和本节入口为准；不得因历史Greenfield字样、旧契约路径或旧阶段记录重启Phase 0。
+- 所有正式契约正文统一在仓库根目录`contracts/`，从`contracts/README.md`进入；迁移清单`contracts/RELOCATION-MAP.json`。设计包旧Markdown仅指引，机器文件仅兼容引用/链接，不得在旧位置新建正文。
+- HTTP从`contracts/openapi/openapi.yaml`聚合。CMDB保留原`contracts/openapi/cmdb.yaml`引用入口，唯一事实正文为`contracts/openapi/cmdb-facts.yaml`；Kickoff1.9.0、Topology1.6.0、Flows2.2.0。此次路径整理没有改变任何wire版本/业务语义。
+- 共享消费从`contracts/consumption/`读取；Rack0.3.0及585行字段字典、Topology消费§12–17/Room扩展§14.2；治理/清单在`contracts/governance/`，Schema在`contracts/schemas/`，原API/存储/审计设计契约在`contracts/design/`，数据库约束在`contracts/data/`。
+- `scripts/check-contract-layout.py`核对唯一位置/兼容引用/Skill嵌入副本；`scripts/check-generated.sh`沿原工具链生成并核对漂移。具体真实收口结果见`contracts/BASELINE-VERIFICATION.json`和当前HANDOFF。未来生产者、待实施设计与生产SLO不因归档变为已完成。
+
 # Keel V2 — Agent Instructions
 
 1. This is a Greenfield project. Do not inspect, port, copy or review old implementation code.
@@ -56,14 +65,14 @@
 
 ## Topology 模块最终冻结基线（2026-11-13）
 
-**状态：FROZEN。用户已明确要求冻结；实现锚点 `a8fe18c`，正式 HTTP 契约 Topology OpenAPI `1.5.0`。** 冻结对象是当前五工作区的 Planning 实现、数据消费/查询语义、已验收交互和视觉；三个生命周期的产品边界同时保持。Fabric/Provision 未来生产者尚未交付、已登记投影缺项及万级生产SLO没有因此变成已完成。
+**状态：FROZEN。用户已明确要求冻结；实现锚点 `a8fe18c`，原冻结HTTP契约Topology OpenAPI `1.5.0`，经用户授权Room扩展后的当前版本为`1.6.0`。** 冻结对象是当前五工作区的 Planning 实现、数据消费/查询语义、已验收交互和视觉；三个生命周期的产品边界同时保持。Fabric/Provision 未来生产者尚未交付、已登记投影缺项及万级生产SLO没有因此变成已完成。
 
 后续入口：先读 `HANDOFF.md` 置顶“Topology 模块最终冻结交接”，再读当前任务涉及的原契约/章节。该记录合并并取代旧Topology阶段交接；不要从早期Mock、`11f90df`回退、旧查询版本或历史“下一步”重新启动开发。本次冻结不自动授权任何新业务开发。
 
 ### 冻结权威与代码入口
 
-- HTTP：`contracts/openapi/topology.yaml` **1.5.0**，由 `contracts/openapi/openapi.yaml` 聚合。生成产物：`packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`；禁止手改生成代码、复制DTO或创建平行事实API。
-- 消费/查询：`keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md` **§12–§17**；旧示例不能覆盖当前OpenAPI。Rack消费：`10-topology/RACK-CONSUMPTION-CONTRACT.md` **0.2.0，§12/§14/§14.1**及`RACK-CONSUMPTION-FIELDS.csv`（571字段行，含28明确缺项），不构成第二套CMDB模型。
+- HTTP：`contracts/openapi/topology.yaml` **1.6.0**，由 `contracts/openapi/openapi.yaml` 聚合。生成产物：`packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`；禁止手改生成代码、复制DTO或创建平行事实API。
+- 消费/查询：`contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md` **§12–§17**；旧示例不能覆盖当前OpenAPI。Rack消费：`contracts/consumption/RACK-CONSUMPTION-CONTRACT.md` **0.3.0，§12/§14/§14.1/§14.2**及`RACK-CONSUMPTION-FIELDS.csv`（585字段行；原缺项仍按各自状态登记，G04规划读取已补、测绘仍缺），不构成第二套CMDB模型。
 - 产品：设计包`10-topology/topology.md`、`rack-visualization.md`、`TOPOLOGY-FIVE-WORKSPACES.md`及当前适用实施规范；全局视觉仍遵循`KEEL-GLOBAL-DESIGN-SYSTEM.md`、`COMPONENT-STACK-AND-REUSE.md`。没有单独归档的`topology(1).md`，不得声称已读该缺失文件。
 - 实际交付、截图和限制：`docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md` **§17–§19**；`docs/qa/topology-cabling-trace/`、`docs/qa/topology-overviews/`。其早期章节是历史演进，不覆盖最终冻结版本。
 - 后端：`services/api/internal/cmdb/topology_{query,projection,mapping,cables}.go`、`topology_overview*.go`、`topology_network_overview.go`。前端：`apps/web/src/features/topology/Workspace.tsx`、`query.ts`、`state.ts`、`QueryGlobal.tsx`、`QueryNetwork.tsx`、`QueryCabling.tsx`、`QueryTrace.tsx`、`QueryRacks.tsx`及专用组件；具体存在路径见HANDOFF，不以示例文件名推断实现。
@@ -85,4 +94,4 @@
 
 ## 型号库 API 与录入基线（2026-11-15）
 
-型号库 HTTP 基线为原CMDB OpenAPI **1.2.0**，规范入口是 `04-cmdb/04-api/API-CONTRACTS.md` 的冻结章节及当前HANDOFF。**既有model_type是唯一正式分类，共28类；禁止另加resource_type等重复字段迁就旧枚举。** 其他模块按记录感知新枚举，不能再把线缆／光模块／转接器统称other。规格仍用原强类型字段、结构模板及不可变受控Schema（当前组件规格1.1.0），Model与Actual/Project事实分开。前端依原CMDB UX类型化章节，完整配置使用内容工作区；预置复用走生成Client的精确已发布Revision API，不从前端静态seed生成资料。数据缺项和历史测试模板停用见 `docs/qa/cmdb-catalog/`；不得虚填未知、覆盖发布内容或静默升级绑定。
+型号库 HTTP 基线为原CMDB OpenAPI **1.2.0**，规范入口是 `contracts/design/cmdb/API-CONTRACTS.md` 的冻结章节及当前HANDOFF。**既有model_type是唯一正式分类，共28类；禁止另加resource_type等重复字段迁就旧枚举。** 其他模块按记录感知新枚举，不能再把线缆／光模块／转接器统称other。规格仍用原强类型字段、结构模板及不可变受控Schema（当前组件规格1.1.0），Model与Actual/Project事实分开。前端依原CMDB UX类型化章节，完整配置使用内容工作区；预置复用走生成Client的精确已发布Revision API，不从前端静态seed生成资料。数据缺项和历史测试模板停用见 `docs/qa/cmdb-catalog/`；不得虚填未知、覆盖发布内容或静默升级绑定。

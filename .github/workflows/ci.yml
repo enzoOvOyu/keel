@@ -17,6 +17,7 @@ jobs:
           go-version: "1.24.10"
           cache-dependency-path: services/api/go.sum
       - run: npm ci
+      - run: ./scripts/check-contract-layout.py
       - run: ./scripts/check.sh
       - run: ./scripts/init-dev-env.py
       - run: ./scripts/dev-up.sh

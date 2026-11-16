@@ -164,25 +164,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/TopologySubgraph'
         '400':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+          $ref: ./cmdb-facts.yaml#/components/responses/Error400
         '401':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+          $ref: ./cmdb-facts.yaml#/components/responses/Error401
         '403':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+          $ref: ./cmdb-facts.yaml#/components/responses/Error403
         '404':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+          $ref: ./cmdb-facts.yaml#/components/responses/Error404
         '409':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+          $ref: ./cmdb-facts.yaml#/components/responses/Error409
         '422':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+          $ref: ./cmdb-facts.yaml#/components/responses/Error422
         '500':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+          $ref: ./cmdb-facts.yaml#/components/responses/Error500
         '503':
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
               schema:
-                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+                $ref: ./cmdb-facts.yaml#/components/schemas/CmdbErrorEnvelope
   /topology/network:
     get:
       operationId: topologyGetNetwork
@@ -370,25 +370,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/TopologySubgraph'
         '400':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+          $ref: ./cmdb-facts.yaml#/components/responses/Error400
         '401':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+          $ref: ./cmdb-facts.yaml#/components/responses/Error401
         '403':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+          $ref: ./cmdb-facts.yaml#/components/responses/Error403
         '404':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+          $ref: ./cmdb-facts.yaml#/components/responses/Error404
         '409':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+          $ref: ./cmdb-facts.yaml#/components/responses/Error409
         '422':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+          $ref: ./cmdb-facts.yaml#/components/responses/Error422
         '500':
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+          $ref: ./cmdb-facts.yaml#/components/responses/Error500
         '503':
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
               schema:
-                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+                $ref: ./cmdb-facts.yaml#/components/schemas/CmdbErrorEnvelope
   /topology/subgraph:
     get:
       operationId: topologyGetSubgraph
@@ -596,25 +596,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/TopologySubgraph"
         "400":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+          $ref: ./cmdb-facts.yaml#/components/responses/Error400
         "401":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+          $ref: ./cmdb-facts.yaml#/components/responses/Error401
         "403":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+          $ref: ./cmdb-facts.yaml#/components/responses/Error403
         "404":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+          $ref: ./cmdb-facts.yaml#/components/responses/Error404
         "409":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+          $ref: ./cmdb-facts.yaml#/components/responses/Error409
         "422":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+          $ref: ./cmdb-facts.yaml#/components/responses/Error422
         "500":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+          $ref: ./cmdb-facts.yaml#/components/responses/Error500
         "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
               schema:
-                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+                $ref: ./cmdb-facts.yaml#/components/schemas/CmdbErrorEnvelope
   /topology/matrix:
     get:
       operationId: topologyGetMatrix
@@ -789,25 +789,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/TopologyMatrix"
         "400":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+          $ref: ./cmdb-facts.yaml#/components/responses/Error400
         "401":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+          $ref: ./cmdb-facts.yaml#/components/responses/Error401
         "403":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+          $ref: ./cmdb-facts.yaml#/components/responses/Error403
         "404":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+          $ref: ./cmdb-facts.yaml#/components/responses/Error404
         "409":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+          $ref: ./cmdb-facts.yaml#/components/responses/Error409
         "422":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+          $ref: ./cmdb-facts.yaml#/components/responses/Error422
         "500":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+          $ref: ./cmdb-facts.yaml#/components/responses/Error500
         "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
               schema:
-                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+                $ref: ./cmdb-facts.yaml#/components/schemas/CmdbErrorEnvelope
   /topology/connections:
     get:
       operationId: topologyGetConnections
@@ -992,25 +992,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/TopologyConnections"
         "400":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+          $ref: ./cmdb-facts.yaml#/components/responses/Error400
         "401":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+          $ref: ./cmdb-facts.yaml#/components/responses/Error401
         "403":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+          $ref: ./cmdb-facts.yaml#/components/responses/Error403
         "404":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+          $ref: ./cmdb-facts.yaml#/components/responses/Error404
         "409":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+          $ref: ./cmdb-facts.yaml#/components/responses/Error409
         "422":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+          $ref: ./cmdb-facts.yaml#/components/responses/Error422
         "500":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+          $ref: ./cmdb-facts.yaml#/components/responses/Error500
         "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
               schema:
-                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+                $ref: ./cmdb-facts.yaml#/components/schemas/CmdbErrorEnvelope
   /topology/racks/{rack_id}/detail:
     get:
       operationId: topologyGetRackDetail
@@ -1163,25 +1163,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/TopologyRack"
         "400":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+          $ref: ./cmdb-facts.yaml#/components/responses/Error400
         "401":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+          $ref: ./cmdb-facts.yaml#/components/responses/Error401
         "403":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+          $ref: ./cmdb-facts.yaml#/components/responses/Error403
         "404":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+          $ref: ./cmdb-facts.yaml#/components/responses/Error404
         "409":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+          $ref: ./cmdb-facts.yaml#/components/responses/Error409
         "422":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+          $ref: ./cmdb-facts.yaml#/components/responses/Error422
         "500":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+          $ref: ./cmdb-facts.yaml#/components/responses/Error500
         "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
               schema:
-                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+                $ref: ./cmdb-facts.yaml#/components/schemas/CmdbErrorEnvelope
   /topology/trace:
     post:
       operationId: topologyTrace
@@ -1311,25 +1311,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/TopologyTrace"
         "400":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+          $ref: ./cmdb-facts.yaml#/components/responses/Error400
         "401":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+          $ref: ./cmdb-facts.yaml#/components/responses/Error401
         "403":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+          $ref: ./cmdb-facts.yaml#/components/responses/Error403
         "404":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+          $ref: ./cmdb-facts.yaml#/components/responses/Error404
         "409":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+          $ref: ./cmdb-facts.yaml#/components/responses/Error409
         "422":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+          $ref: ./cmdb-facts.yaml#/components/responses/Error422
         "500":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+          $ref: ./cmdb-facts.yaml#/components/responses/Error500
         "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
               schema:
-                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+                $ref: ./cmdb-facts.yaml#/components/schemas/CmdbErrorEnvelope
       requestBody:
         required: true
         content:
@@ -1440,25 +1440,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/TopologyContext"
         "400":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error400
+          $ref: ./cmdb-facts.yaml#/components/responses/Error400
         "401":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error401
+          $ref: ./cmdb-facts.yaml#/components/responses/Error401
         "403":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error403
+          $ref: ./cmdb-facts.yaml#/components/responses/Error403
         "404":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error404
+          $ref: ./cmdb-facts.yaml#/components/responses/Error404
         "409":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error409
+          $ref: ./cmdb-facts.yaml#/components/responses/Error409
         "422":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error422
+          $ref: ./cmdb-facts.yaml#/components/responses/Error422
         "500":
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/responses/Error500
+          $ref: ./cmdb-facts.yaml#/components/responses/Error500
         "503":
           description: Required published Release service is unavailable; no fallback to latest or preparation.
           content:
             application/json:
               schema:
-                $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbErrorEnvelope
+                $ref: ./cmdb-facts.yaml#/components/schemas/CmdbErrorEnvelope
 components:
   securitySchemes:
     sessionCookie:
@@ -1487,7 +1487,7 @@ components:
             - summary
           description: Summary evidence/template collections are deferred, not known absent. Full remains the default.
         cmdb_revision:
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbRevisionRef
+          $ref: ./cmdb-facts.yaml#/components/schemas/CmdbRevisionRef
         project_id:
           type: string
           format: uuid
@@ -1576,14 +1576,14 @@ components:
             True for summary projection. Read full detail at the same Revision before presenting the
             complete provenance or template collection.
         asset:
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+          $ref: ./cmdb-facts.yaml#/components/schemas/CmdbAsset
         placement:
           anyOf:
-            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPlacement
+            - $ref: ./cmdb-facts.yaml#/components/schemas/CmdbPlacement
             - type: "null"
         model:
           anyOf:
-            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPinnedModelRevision
+            - $ref: ./cmdb-facts.yaml#/components/schemas/CmdbPinnedModelRevision
             - type: "null"
         expected_gpu_count:
           type:
@@ -1620,26 +1620,26 @@ components:
             True for summary projection. Read full detail at the same Revision before presenting the
             complete provenance or template collection.
         connection:
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbConnection
+          $ref: ./cmdb-facts.yaml#/components/schemas/CmdbConnection
         cable:
           anyOf:
-            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbCable
+            - $ref: ./cmdb-facts.yaml#/components/schemas/CmdbCable
             - type: "null"
         endpoint_a:
           anyOf:
-            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
+            - $ref: ./cmdb-facts.yaml#/components/schemas/CmdbPort
             - type: "null"
         endpoint_b:
           anyOf:
-            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
+            - $ref: ./cmdb-facts.yaml#/components/schemas/CmdbPort
             - type: "null"
         asset_a:
           anyOf:
-            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+            - $ref: ./cmdb-facts.yaml#/components/schemas/CmdbAsset
             - type: "null"
         asset_b:
           anyOf:
-            - $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+            - $ref: ./cmdb-facts.yaml#/components/schemas/CmdbAsset
             - type: "null"
         integrity:
           type: string
@@ -1862,7 +1862,7 @@ components:
         ports:
           type: array
           items:
-            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
+            $ref: ./cmdb-facts.yaml#/components/schemas/CmdbPort
         port_summaries:
           type: array
           items:
@@ -1870,7 +1870,7 @@ components:
         interfaces:
           type: array
           items:
-            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbInterface
+            $ref: ./cmdb-facts.yaml#/components/schemas/CmdbInterface
           description: Captured interface mappings for the returned Port window only; not project interface inventory.
     TopologyCableColumn:
       type: object
@@ -1922,7 +1922,7 @@ components:
         column_label:
           type: string
         fact_state:
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbFactState
+          $ref: ./cmdb-facts.yaml#/components/schemas/CmdbFactState
         media_type:
           type: string
         connection_count:
@@ -2039,9 +2039,9 @@ components:
       required: [port, asset, location]
       properties:
         port:
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPort
+          $ref: ./cmdb-facts.yaml#/components/schemas/CmdbPort
         asset:
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+          $ref: ./cmdb-facts.yaml#/components/schemas/CmdbAsset
         location:
           $ref: "#/components/schemas/TopologyEndpointLocation"
       description: Authorized captured starting Port, including ports with no recorded connection. An absent/inaccessible starting Port returns 404, not no_record.
@@ -2159,19 +2159,19 @@ components:
         components:
           type: array
           items:
-            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbHardwareComponent
+            $ref: ./cmdb-facts.yaml#/components/schemas/CmdbHardwareComponent
         expected_components:
           type: array
           items:
-            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbComponentExpectationStatus
+            $ref: ./cmdb-facts.yaml#/components/schemas/CmdbComponentExpectationStatus
         slots:
           type: array
           items:
-            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbPhysicalSlot
+            $ref: ./cmdb-facts.yaml#/components/schemas/CmdbPhysicalSlot
         realizations:
           type: array
           items:
-            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbComponentRealization
+            $ref: ./cmdb-facts.yaml#/components/schemas/CmdbComponentRealization
     TopologyStageSource:
       type: object
       additionalProperties: false
@@ -2491,7 +2491,7 @@ components:
           type: array
           maxItems: 16
           items:
-            $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbAsset
+            $ref: ./cmdb-facts.yaml#/components/schemas/CmdbAsset
           description:
             Canonical asset summaries at the same Revision. Groups plus previews share a 200-object response
             budget, fairly allocated across displayed groups. Full evidence is read on selection, not embedded repeatedly.
@@ -2586,7 +2586,7 @@ components:
         target_group_id: *id001
         internal: *id004
         fact_state:
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbFactState
+          $ref: ./cmdb-facts.yaml#/components/schemas/CmdbFactState
         network_scope: *id003
         media_type: *id001
         technology: *id003
@@ -2645,7 +2645,7 @@ components:
       required: [fact_state]
       properties:
         fact_state:
-          $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbFactState
+          $ref: ./cmdb-facts.yaml#/components/schemas/CmdbFactState
         coordinate_basis:
           type: string
           enum: [kickoff_room_layout]

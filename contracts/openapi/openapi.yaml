@@ -227,7 +227,7 @@ paths:
   /cmdb/revisions/{revisionId}/model-revisions:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1revisions~1{revisionId}~1model-revisions
   /cmdb/model-extension-schemas:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1model-extension-schemas
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1model-extension-schemas
   /cmdb/catalog:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1catalog
   /health:
@@ -509,7 +509,7 @@ paths:
   /cmdb/projects/{projectId}/provision-input:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1projects~1{projectId}~1provision-input
   /cmdb/revisions/{revisionId}/assets:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1revisions~1{revisionId}~1assets
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1revisions~1{revisionId}~1assets
   /cmdb/revisions:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1revisions
   /cmdb/revisions/{revisionId}:
@@ -517,9 +517,9 @@ paths:
   /cmdb/authority-policy:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1authority-policy
   /cmdb/observation-producers:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1observation-producers
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1observation-producers
   /cmdb/assets/{assetId}/observations:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1observations
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1assets~1{assetId}~1observations
   /cmdb/assets/{assetId}/component-expectations:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1component-expectations
   /cmdb/assets/{assetId}/component-realizations:
@@ -537,25 +537,25 @@ paths:
   /cmdb/gpus/{gpuId}/mig-observations/{observationId}/review:
     $ref: ./cmdb.yaml#/paths/~1cmdb~1gpus~1{gpuId}~1mig-observations~1{observationId}~1review
   /cmdb/ci/{ciId}/relation-observations:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1relation-observations
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1ci~1{ciId}~1relation-observations
   /cmdb/ci/{ciId}/relation-observations/{observationId}/review:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1ci~1{ciId}~1relation-observations~1{observationId}~1review
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1ci~1{ciId}~1relation-observations~1{observationId}~1review
   /cmdb/assets/{assetId}/ports/{endpointId}:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1ports~1{endpointId}
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1assets~1{assetId}~1ports~1{endpointId}
   /cmdb/assets/{assetId}/interfaces/{endpointId}:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1interfaces~1{endpointId}
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1assets~1{assetId}~1interfaces~1{endpointId}
   /cmdb/connections/{connectionId}/close:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1connections~1{connectionId}~1close
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1connections~1{connectionId}~1close
   /cmdb/assets/{assetId}/placements:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1{assetId}~1placements
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1assets~1{assetId}~1placements
   /cmdb/placements/{id}/close:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1placements~1{id}~1close
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1placements~1{id}~1close
   /cmdb/racks/{rackId}/geometry:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1racks~1{rackId}~1geometry
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1racks~1{rackId}~1geometry
   /ipam/address-domains/{domainId}:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1ipam~1address-domains~1{domainId}
+    $ref: ./cmdb-facts.yaml#/paths/~1ipam~1address-domains~1{domainId}
   /cmdb/assets/model-bindings/bulk:
-    $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/paths/~1cmdb~1assets~1model-bindings~1bulk
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1assets~1model-bindings~1bulk
   /kickoff/imports/{importId}/sections:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1sections
   /kickoff/imports/{importId}/mapping:

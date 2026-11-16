@@ -6,6 +6,15 @@
 - 依据本次用户确认方向及全局Design System，仅修改KeelStructure.tsx/login-art.css；无API/schema/认证逻辑修改。定向ESLint通过；真实浏览器1440/1920/390宽度无横向溢出和pageerror，全部动画的减少动态效果检查通过。截图docs/qa/login-brand/hull-*.png；未重复全量构建。
 
 
+## 契约统一归档与真实开发基线 — 2026-11-16
+
+- 用户授权统一归档，唯一入口`contracts/README.md`。22个原spec契约正文迁入contracts；保留原章节/版本/历史状态，旧Markdown为指引，旧机器路径为引用或链接。`contracts/RELOCATION-MAP.json`记录原路径与原内容哈希；不增加第二份工程事实或DTO。
+- CMDB仍用原cmdb.yaml域入口，唯一事实正文现为contracts/openapi/cmdb-facts.yaml；平台、Topology、Kickoff的正式引用不再依赖spec。迁移前后平台/CMDB/Kickoff解析后契约完全相等，生成Go/TS与原嵌入Schema漂移检查沿当前环境执行；不因整理路径修改API版本或业务能力。
+- 当前正式版本：CMDB1.3.0、Kickoff1.9.0、Topology1.6.0、Rack消费0.3.0/585字段、Flows2.2.0。消费契约在contracts/consumption，治理在governance，Schema在schemas，原设计型API/存储/审计契约在design、数据库约束/starter在data。未实施候选/未来生产者不声明已交付。
+- AGENTS及文档权威索引已同步。新增目录/引用校验进入现有CI；实际验证、运行环境只读状态与局限记录contracts/BASELINE-VERIFICATION.json。没有改业务代码、数据库、项目数据或页面，不重跑AI/导入/浏览器。
+- 原用户未提交修改保留；其中API库存清单的原工作区修改随文件保留到contracts/governance/ACTIVE-MODULE-API-INVENTORY.md，未混入本次整理提交。其他原未提交文件保持。
+
+
 ## 登录页龙骨动画细化 — 2026-11-16
 
 - 沿用户已确认的登录视觉和全局Design System，减淡船舷/肋骨静态线条，突出主龙骨与柔和流光；11根肋骨按船尾到船首每0.4秒依次描亮，8秒一轮并保留静息。移除引线与重复图注，仅保留一条短品牌标识。减少动态效果继续支持。
@@ -189,7 +198,7 @@
 - 按用户要求做局部适配，不重写Skill、两种开局、采用/入库流程或冻结Topology。CMDB内部适配器批量返回正式model_type，规划显式传递类型上下文；生产算法不再依赖旧product_kind。前端型号/机柜选择走原API服务端类型筛选，不遍历无关目录。
 - 型号匹配与最终绑定共用辅助设备兼容规则，来源device_subtype保留到新资产。可选型号停用/不可用时保留正确来源入库，不自动替换版本；事务内锁定检查并在ChangeSet记录跳过Revision。衔接现有线缆精确Revision绑定，已有实例绑定不被规划建议覆盖；身份/权限/关系/分类错误仍按原领域规则处理。
 - 线缆局部重算读取前一成功生成的对象存储快照，保留精确目录及自动型号选择；明确新SKU选择可增量加入。全量重新生成使用当前授权目录。去重按Revision ID、排序确定，避免重复建议。已冻结决定与工程数据不改。
-- 原契约说明补充在05-kickoff/05-api/API-AND-EVENT-CONTRACTS.md；无新增HTTP接口、wire DTO、迁移或第二型号库。记录字段/单位和模板仍是稳定消费依赖，不能承诺任意破坏性契约修改对消费者无影响。
+- 原契约说明补充在contracts/design/kickoff/API-AND-EVENT-CONTRACTS.md；无新增HTTP接口、wire DTO、迁移或第二型号库。记录字段/单位和模板仍是稳定消费依赖，不能承诺任意破坏性契约修改对消费者无影响。
 - 验证：隔离空库迁移至59；CMDB导入事务（含辅助类型、停用型号）、Kickoff两模式共享提交/Release及发布新型号后局部重算固定目录通过；受影响Go包、TypeScript、Vite及定向ESLint通过。真实浏览器1440×900检查服务端model_type=server请求200、无pageerror、无写入；证据docs/qa/kickoff-catalog-adapter/。没有重跑AI识别、修改用户现有项目数据或宣称全场景生产SLO。
 
 
@@ -205,7 +214,7 @@
 ## 型号库后端与录入数据审查：API 1.2.0 基线 — 2026-11-15
 
 - 按用户纠正直接扩展既有`model_type`至28个Canonical设备/组件/线缆/光模块/转接器类型；**没有resource_type等重复分类字段**。原路径/operationId/ID/Revision/绑定保持；目录及型号查询新增同字段类型筛选，目录含精确版本的规格摘要。初始配置可与型号原子创建；草稿可先无来源保存，审核/发布证据要求保留。取消交换机CPU/DIMM一刀切禁止，并修正目录授权计数的OR括号。
-- 冻结依据和逐类型字段/消费者映射维护在原`04-cmdb/04-api/API-CONTRACTS.md`“Model Catalog API1.2.0”及原OpenAPI；迁移00058只扩展枚举并按明确scope/受控规格修正存量分类。种子输入同步分类，不能按旧other重放出重复型号。旧profile/extension中立类别不替代model_type；BlueField DPU不可因旧adapter描述被当QSA。
+- 冻结依据和逐类型字段/消费者映射维护在原`contracts/design/cmdb/API-CONTRACTS.md`“Model Catalog API1.2.0”及原OpenAPI；迁移00058只扩展枚举并按明确scope/受控规格修正存量分类。种子输入同步分类，不能按旧other重放出重复型号。旧profile/extension中立类别不替代model_type；BlueField DPU不可因旧adapter描述被当QSA。
 - 冻结前已核查真实全局84配置、76条精确资料快照和发布字段来源。停用9条无来源历史P4-Lab合成Revision，事实不改；115条Revision工程内容及567条绑定保留。当前published审查未发现错误，未知几何/容量模板边界和光模块距离冲突明确记录。证据：`docs/qa/cmdb-catalog/`；只读工具`scripts/audit-model-catalog.py`。
 - 空库迁移、28类型真实HTTP创建/筛选/配置/草稿/发布证据/游标检查及受影响CMDB/Kickoff/HTTP包通过。生成客户端同步；前端仅先调整枚举兼容，信息展示、筛选与录入交互仍待本任务下一阶段，不宣称UI完成。其他模块需感知新model_type枚举，具体注意项见冻结章节。
 
@@ -367,8 +376,8 @@
 |---|---|
 | 正式HTTP | `contracts/openapi/topology.yaml`1.6.0（原冻结1.5.0+Room空间兼容投影）；聚合入口`contracts/openapi/openapi.yaml` |
 | 生成客户端/服务类型 | `packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`；独立Topology Go Client实际生成/编译已验证，临时产物不入库 |
-| 统一消费/范围/计数/窗口 | `keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md`§12–17；§14机柜、§15布线/追踪、§16 BioFabric、§17 Global/Network |
-| 机柜完整消费 | `10-topology/RACK-CONSUMPTION-CONTRACT.md`0.3.0（Room空间见§14.2），§12明确缺项、§14实施、§14.1 Demo画布/端接；`RACK-CONSUMPTION-FIELDS.csv`585字段行（原571行+14个空间投影；G04规划读取已补，测绘仍缺） |
+| 统一消费/范围/计数/窗口 | `contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md`§12–17；§14机柜、§15布线/追踪、§16 BioFabric、§17 Global/Network |
+| 机柜完整消费 | `contracts/consumption/RACK-CONSUMPTION-CONTRACT.md`0.3.0（Room空间见§14.2），§12明确缺项、§14实施、§14.1 Demo画布/端接；`RACK-CONSUMPTION-FIELDS.csv`585字段行（原571行+14个空间投影；G04规划读取已补，测绘仍缺） |
 | 专业产品及视觉 | 设计包`10-topology/topology.md`、`rack-visualization.md`、`TOPOLOGY-FIVE-WORKSPACES.md`与适用实施章节；全局Design System/Component Stack仍约束共享tokens/组件，不取代专业可视化方法 |
 | 实际交付/差异/截图 | `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md`§17–20；`docs/qa/topology-cabling-trace/`、`docs/qa/topology-overviews/` |
 
@@ -448,9 +457,9 @@ Global UI48组/位置束8；Network UI80主组/32束（后端主组预算100、�
 | 文件 | SHA-256 |
 |---|---|
 | `contracts/openapi/topology.yaml` | `1a17106008561199b4e839e2b3dd729f8d31c378b02f45a5497c89bc871bfc03` |
-| `keel-v2-master-spec/contracts/openapi/cmdb.yaml` | `dc4fd1b40cfa8e5db13d31f4e731e5c827e2decdcb0b53040bd138c59f7ce7c9` |
-| `keel-v2-master-spec/10-topology/RACK-CONSUMPTION-CONTRACT.md` | `2448bd638b93d66b87452d2ae82c5459457209c3a11a82c2cf24aae4d67ec983` |
-| `keel-v2-master-spec/10-topology/RACK-CONSUMPTION-FIELDS.csv` | `44fa8aa82ae61f75942f4d1410d12fa7e51310678d71edf6ffb30e321627c57f` |
+| `contracts/openapi/cmdb-facts.yaml` | `dc4fd1b40cfa8e5db13d31f4e731e5c827e2decdcb0b53040bd138c59f7ce7c9` |
+| `contracts/consumption/RACK-CONSUMPTION-CONTRACT.md` | `2448bd638b93d66b87452d2ae82c5459457209c3a11a82c2cf24aae4d67ec983` |
+| `contracts/consumption/RACK-CONSUMPTION-FIELDS.csv` | `44fa8aa82ae61f75942f4d1410d12fa7e51310678d71edf6ffb30e321627c57f` |
 | `keel-v2-master-spec/10-topology/topology.md` | `ad6a8488317ff36f7a39ad2356f41363314ac93bef6147143dd10883d6fe2628` |
 | `keel-v2-master-spec/10-topology/rack-visualization.md` | `273ba68863dd951aa944005bdf1b049ac3c6c9e5f3d5f736215cc1648d2e277e` |
 

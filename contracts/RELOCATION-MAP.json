@@ -1,0 +1,139 @@
+{
+  "date": "2026-11-16",
+  "purpose": "Location-only consolidation; original sections and wire semantics retained. Non-contract product/domain design remains in spec.",
+  "files": [
+    {
+      "previous": "keel-v2-master-spec/contracts/openapi/cmdb.yaml",
+      "canonical": "contracts/openapi/cmdb-facts.yaml",
+      "previous_sha256": "3338fba490c8ee014864fc444a2d526f1e042ae8bd4175c8379e773fdd925b1c",
+      "compatibility": "reference-only OpenAPI facade"
+    },
+    {
+      "previous": "keel-v2-master-spec/contracts/openapi/README.md",
+      "canonical": "contracts/openapi/CMDB-README.md",
+      "previous_sha256": "caa211375c26cdc6afdb40af998ad39f10b2e290ede01a93f824b5e4a5cd0823",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/06-shared-contracts/API-CONTRACT-GOVERNANCE.md",
+      "canonical": "contracts/governance/API-CONTRACT-GOVERNANCE.md",
+      "previous_sha256": "c552ea777113a199dcfcb8446cdae0945b726bcdcdee4e253a5f8eb8a3b9e121",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/06-shared-contracts/ACTIVE-MODULE-API-INVENTORY.md",
+      "canonical": "contracts/governance/ACTIVE-MODULE-API-INVENTORY.md",
+      "previous_sha256": "de62a2ded82157f723ffaf6880db0c6ca65d3e64a1039faff8bc91f87fac7db1",
+      "compatibility": "navigation",
+      "working_tree_edits_retained": true
+    },
+    {
+      "previous": "keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md",
+      "canonical": "contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md",
+      "previous_sha256": "8134d393b1253229e125671e2257fe7930c1cca5c10839a008733b6cb51ff598",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/06-shared-contracts/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md",
+      "canonical": "contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md",
+      "previous_sha256": "e10e3fe058b17e287137e7cec83a82c3e74f37162d5d3573ba358e891953f941",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/10-topology/RACK-CONSUMPTION-CONTRACT.md",
+      "canonical": "contracts/consumption/RACK-CONSUMPTION-CONTRACT.md",
+      "previous_sha256": "21a6d852d9893c70e7f8e4974b15aec35a58fd7c41a59d834f078f04a8d82bc8",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/10-topology/RACK-CONSUMPTION-FIELDS.csv",
+      "canonical": "contracts/consumption/RACK-CONSUMPTION-FIELDS.csv",
+      "previous_sha256": "b6648946e94010a7d408a681ab2d2c52e2b3a1e41269d67fb021d7946a655451",
+      "compatibility": "symlink"
+    },
+    {
+      "previous": "keel-v2-master-spec/06-shared-contracts/asset-rule-starter.csv",
+      "canonical": "contracts/data/asset-rule-starter.csv",
+      "previous_sha256": "0be6ea4abc38a78a858f11ef0fc234bfb7c45264960b4c2af75fb95cc1a1691c",
+      "compatibility": "symlink"
+    },
+    {
+      "previous": "keel-v2-master-spec/06-shared-contracts/canonical-field-starter.csv",
+      "canonical": "contracts/data/canonical-field-starter.csv",
+      "previous_sha256": "b003089fab8a0d79519d80236f40f95da1a9091319d9b2dc5bf20d59da19d00b",
+      "compatibility": "symlink"
+    },
+    {
+      "previous": "keel-v2-master-spec/06-shared-contracts/asset.schema.json",
+      "canonical": "contracts/schemas/asset.schema.json",
+      "previous_sha256": "215c39dddfe0c3a849a9c91adc5ee7881345e5166ee67963f690048372c8d595",
+      "compatibility": "symlink"
+    },
+    {
+      "previous": "keel-v2-master-spec/04-cmdb/04-api/API-CONTRACTS.md",
+      "canonical": "contracts/design/cmdb/API-CONTRACTS.md",
+      "previous_sha256": "0665a659c1b149f42c53c40f7a823793020d3514314270708aa588c84630fd42",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/04-cmdb/13-database/CMDB-DATABASE-IMPLEMENTATION-CONTRACT.md",
+      "canonical": "contracts/data/cmdb/CMDB-DATABASE-IMPLEMENTATION-CONTRACT.md",
+      "previous_sha256": "3bd39a068ef44ab918d6708619eaf23434b00526b3ae0d7831a5c98e0f291c0c",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/05-kickoff/05-api/API-AND-EVENT-CONTRACTS.md",
+      "canonical": "contracts/design/kickoff/API-AND-EVENT-CONTRACTS.md",
+      "previous_sha256": "909f5efe7b106356390dd59f889d5be903dc3f5f7febd03b384ae92287933cca",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/01-platform-foundation/OBJECT-STORAGE-S3-CONTRACT.md",
+      "canonical": "contracts/design/platform/OBJECT-STORAGE-S3-CONTRACT.md",
+      "previous_sha256": "6158842f6eac83e60c144f8f9a8c477dfbc2dd3720d6cd9dd727b246647afccb",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/01-platform-foundation/PLATFORM-LOGGING-AND-AUDIT-CONTRACT.md",
+      "canonical": "contracts/design/platform/PLATFORM-LOGGING-AND-AUDIT-CONTRACT.md",
+      "previous_sha256": "f8e94f32408fca69956dbf840bf3149d6fc419625234fac25b07536dbf3ede2d",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/00-master/FUTURE-MODULE-CONTRACTS.md",
+      "canonical": "contracts/design/FUTURE-MODULE-CONTRACTS.md",
+      "previous_sha256": "90eb52f0ceee054d83990ee8864c9023a24f5263c5e4c80559172a2fbefbe0e5",
+      "compatibility": "navigation"
+    },
+    {
+      "previous": "keel-v2-master-spec/05-kickoff/schemas/ip-assignment.schema.json",
+      "canonical": "contracts/schemas/kickoff/ip-assignment.schema.json",
+      "previous_sha256": "699bb3e2c79f54a25b7a397c1d7a8f637a5d42f0f9635234bf24e0d39765c059",
+      "compatibility": "symlink"
+    },
+    {
+      "previous": "keel-v2-master-spec/05-kickoff/schemas/extraction-candidate.schema.json",
+      "canonical": "contracts/schemas/kickoff/extraction-candidate.schema.json",
+      "previous_sha256": "b5d40c09054ffe0b69cb6ead4bbae5dad126da792dddebbb1a98cf7208d63f56",
+      "compatibility": "symlink"
+    },
+    {
+      "previous": "keel-v2-master-spec/05-kickoff/schemas/asset.schema.json",
+      "canonical": "contracts/schemas/kickoff/asset.schema.json",
+      "previous_sha256": "d1ef5ad5cd3e0973a81a6e8333a920a191b228537feae566d30e9c00b01e5814",
+      "compatibility": "symlink"
+    },
+    {
+      "previous": "keel-v2-master-spec/05-kickoff/schemas/physical-connection.schema.json",
+      "canonical": "contracts/schemas/kickoff/physical-connection.schema.json",
+      "previous_sha256": "d7a37ae78feb8ff9988d56d2ea589f953592750dd235a75f5addaea92f4c937f",
+      "compatibility": "symlink"
+    },
+    {
+      "previous": "keel-v2-master-spec/05-kickoff/schemas/termination-point.schema.json",
+      "canonical": "contracts/schemas/kickoff/termination-point.schema.json",
+      "previous_sha256": "81044665ebfcb54e745af0ba2fa2b12525c05de81e81f2c6ad83932e9e5acce8",
+      "compatibility": "symlink"
+    }
+  ]
+}

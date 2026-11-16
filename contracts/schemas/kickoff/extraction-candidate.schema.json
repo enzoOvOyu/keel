@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keel.example/schemas/extraction-candidate.schema.json",
+  "title": "Keel Skill Extraction Result Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "source_document_id",
+    "task_type",
+    "skill_version",
+    "prompt_version",
+    "knowledge_pack_revision",
+    "candidates",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Injected by the backend from authenticated ImportJob scope."
+    },
+    "source_document_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Injected by the backend from the source file context."
+    },
+    "task_type": {
+      "type": "string",
+      "enum": [
+        "asset_import",
+        "document_semantics",
+        "cross_file_resolution",
+        "model_variant_disambiguation",
+        "provision_profile_recommendation",
+        "explain_validation"
+      ],
+      "description": "Injected by the backend from the selected task profile."
+    },
+    "skill_version": {
+      "type": "string",
+      "description": "Code-owned Skill version, injected by EngineeringSkillRunner."
+    },
+    "prompt_version": {
+      "type": "string",
+      "description": "Code-owned prompt template version, injected by EngineeringSkillRunner."
+    },
+    "knowledge_pack_revision": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Exact active Knowledge Pack revision pinned to the ImportJob; null for deterministic/no-AI paths or task profiles with requires_knowledge_pack=false. Vendor-derived assertions always require approved pinned knowledge evidence."
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/persisted_candidate"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "model_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidates",
+        "warnings"
+      ],
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model_candidate"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "model_candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity_type",
+        "attributes",
+        "field_evidence",
+        "unresolved_fields",
+        "warnings"
+      ],
+      "properties": {
+        "entity_type": {
+          "type": "string"
+        },
+        "identity_candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "identifier_type",
+              "value"
+            ],
+            "properties": {
+              "identifier_type": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "confidence": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        },
+        "attributes": {
+          "type": "object"
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "field_evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field_path",
+              "source_kind"
+            ],
+            "properties": {
+              "field_path": {
+                "type": "string"
+              },
+              "source_kind": {
+                "type": "string",
+                "enum": [
+                  "project_file",
+                  "knowledge_pack"
+                ]
+              },
+              "project_evidence_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "Server-issued reference to parsed project evidence; model may only echo a reference in its input context."
+              },
+              "knowledge_evidence_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "Server-issued reference to an approved Knowledge Pack chunk; model may only echo a reference in its input context."
+              }
+            },
+            "oneOf": [
+              {
+                "properties": {
+                  "source_kind": {
+                    "const": "project_file"
+                  },
+                  "project_evidence_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "knowledge_evidence_ref": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "project_evidence_ref",
+                  "source_kind"
+                ]
+              },
+              {
+                "properties": {
+                  "source_kind": {
+                    "const": "knowledge_pack"
+                  },
+                  "knowledge_evidence_ref": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "project_evidence_ref": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "knowledge_evidence_ref",
+                  "source_kind"
+                ]
+              }
+            ]
+          }
+        },
+        "knowledge_evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unresolved_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "persisted_candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_id",
+        "entity_type",
+        "attributes",
+        "field_evidence",
+        "unresolved_fields",
+        "warnings"
+      ],
+      "properties": {
+        "candidate_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Generated by the backend; never model-generated."
+        },
+        "entity_type": {
+          "type": "string"
+        },
+        "identity_candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model_candidate/properties/identity_candidates/items"
+          }
+        },
+        "attributes": {
+          "type": "object"
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "field_evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field_path",
+              "source_kind",
+              "resolved_locator"
+            ],
+            "properties": {
+              "field_path": {
+                "type": "string"
+              },
+              "source_kind": {
+                "type": "string",
+                "enum": [
+                  "project_file",
+                  "knowledge_pack",
+                  "deterministic_rule",
+                  "human_decision"
+                ]
+              },
+              "project_evidence_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "knowledge_evidence_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "resolved_locator": {
+                "type": "object",
+                "description": "Resolved by backend from the referenced evidence record; never model-generated."
+              },
+              "raw_value": {},
+              "normalized_value": {},
+              "resolution_rule_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "decision_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "knowledge_evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unresolved_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-16T01:57:29.969396+00:00",
+  "task": "Contract source consolidation only; no product or wire changes",
+  "versions": {
+    "cmdb": "1.3.0",
+    "kickoff": "1.9.0",
+    "topology": "1.6.0",
+    "rack_consumption": "0.3.0",
+    "flows": "2.2.0"
+  },
+  "relocated_sources": 22,
+  "original_markdown_headings_preserved": true,
+  "rack_dictionary_rows": 585,
+  "wire_comparison": [
+    {
+      "entry": "platform",
+      "resolved_contract_equal": true,
+      "canonical_json_sha256": "a90238269a2c8e6efa0d99dd84c3fff671f041a6078fc848c8ad2dc0ac810e46"
+    },
+    {
+      "entry": "cmdb",
+      "resolved_contract_equal": true,
+      "canonical_json_sha256": "b55f5fced587178cc2d6e0181950003c743c8c554e8529e40ed35c47486c0a42"
+    },
+    {
+      "entry": "kickoff",
+      "resolved_contract_equal": true,
+      "canonical_json_sha256": "b53c8769b31da50915bb256311668f69e0729f05bcab5d28e029baac9784ba16"
+    }
+  ],
+  "checks": {
+    "openapi_lint": "PASS; 120 warnings reported, no errors; no claim that all pre-existing warnings were fixed",
+    "existing_generation_and_drift_check": "PASS; scripts/check-generated.sh completed with exit 0; generated Go/TypeScript/bundles/SQL unchanged",
+    "go_tests": "PASS: internal/cmdbcontract, internal/cmdbclient compilation, internal/kickoff/skill, internal/platform/httpapi",
+    "typescript_compile": "PASS: tsc --noEmit",
+    "go_server_build": "PASS: go build ./cmd/server",
+    "local_contract_links": "PASS: 22 relocations, compatibility entries, Markdown links and embedded Skill Schema",
+    "legacy_cmdb_entry": "PASS: former design-package OpenAPI entry still bundles through reference-only facade"
+  },
+  "environment": {
+    "api_readiness": {
+      "status": 200
+    },
+    "frontend": {
+      "status": 200
+    },
+    "containers": [
+      "keel-v2-dev-kestra: Up 40 hours",
+      "keel-v2-dev-backend: Up 22 minutes (healthy)",
+      "keel-v2-dev-clamav: Up 5 days (healthy)",
+      "keel-v2-dev-frontend: Up 18 hours (healthy)",
+      "keel-v2-dev-loki: Up 6 days (healthy)",
+      "keel-v2-dev-otel: Up 6 days (healthy)",
+      "keel-v2-dev-postgres: Up 6 days (healthy)",
+      "keel-v2-dev-minio: Up 6 days (healthy)"
+    ]
+  },
+  "unchanged": [
+    "HTTP operations/fields/versions",
+    "Go/TypeScript generated artifacts",
+    "database schemas and project records",
+    "existing frozen lifecycle and consumer semantics",
+    "business implementation and frontend pages"
+  ],
+  "not_run": [
+    "AI calls/import/generation business workflow",
+    "database migrations or writes",
+    "browser visual acceptance (no UI change)",
+    "production scale SLO tests"
+  ],
+  "existing_user_changes": "Retained. Inventory current worktree edits relocated to contracts/governance/ACTIVE-MODULE-API-INVENTORY.md; only committed inventory baseline staged for relocation. AGENTS existing edits remain unstaged."
+}

@@ -4869,9 +4869,9 @@ components:
         - change_set_id
         - failure
     KickoffCandidateContent:
-      $ref: ../../keel-v2-master-spec/05-kickoff/schemas/extraction-candidate.schema.json#/$defs/persisted_candidate
+      $ref: ../schemas/kickoff/extraction-candidate.schema.json#/$defs/persisted_candidate
     KickoffModelOutput:
-      $ref: ../../keel-v2-master-spec/05-kickoff/schemas/extraction-candidate.schema.json#/$defs/model_output
+      $ref: ../schemas/kickoff/extraction-candidate.schema.json#/$defs/model_output
     KickoffEvidence:
       type: object
       additionalProperties: false
@@ -5015,7 +5015,7 @@ components:
           properties:
             fact_state: { type: string, const: expected }
             model_revision:
-              $ref: ../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbModelRevision
+              $ref: ./cmdb-facts.yaml#/components/schemas/CmdbModelRevision
         review_lane:
           $ref: "#/components/schemas/KickoffReviewLane"
         semantic_suggestion:
@@ -7885,7 +7885,7 @@ components:
           description: Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here.
           type: array
           items:
-            $ref: '../../keel-v2-master-spec/contracts/openapi/cmdb.yaml#/components/schemas/CmdbModelRevision'
+            $ref: './cmdb-facts.yaml#/components/schemas/CmdbModelRevision'
 
         version:
           type: string
