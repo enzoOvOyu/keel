@@ -193,6 +193,32 @@ func verifyTopologySearchAndLeaf(t *testing.T, call topologyTestCall, exec func(
 	addAlias("hostname", "captured-host-search-874", "fixture-a")
 	manifest := call(actor, "POST", "/cmdb/revisions", map[string]any{"project_id": project, "asset_ids": ids, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"search-leaf-fixture"}}, "search-leaf-capture", 0, 201)["data"].(map[string]any)
 	query := "?project_id=" + project.String() + "&scope_type=project&cmdb_revision_id=" + manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
+
+	// 端口已发现不应使明确规划端接消失，也不能据此把规划升级为实装/已核验。
+	planningMembers := call(actor, "GET", "/topology/connections"+query, nil, "", 0, 200)["items"].([]any)
+	observedEndpointConnections := 0
+	for _, raw := range planningMembers {
+		member := raw.(map[string]any)
+		link := member["connection"].(map[string]any)
+		if link["fact_state"] != "planned" || link["verification_state"] != "unverified" {
+			t.Fatal("endpoint enrichment upgraded a planning relationship", member)
+		}
+		if member["endpoint_a"].(map[string]any)["fact_state"] == "observed" {
+			observedEndpointConnections++
+			if member["integrity"] != "complete" || member["endpoint_b"].(map[string]any)["fact_state"] != "observed" {
+				t.Fatal("captured endpoint state or planning completeness lost", member)
+			}
+		}
+	}
+	if observedEndpointConnections != 1 {
+		t.Fatal("planning connection lost captured observed endpoint identities", planningMembers)
+	}
+	for _, view := range []string{"architecture", "role_summary"} {
+		overview := call(actor, "GET", "/topology/network"+query+"&network_scope=technology:ethernet&group_by="+view, nil, "", 0, 200)
+		if overview["connection_coverage"].(map[string]any)["excluded"] != float64(0) {
+			t.Fatal("network overview disagrees with exact members", overview)
+		}
+	}
 	verifyTopologyRoleSkeleton(t, call, actor, query, ids)
 	verifyTopologyMatrixComplement(t, call, actor, query)
 	for _, q := range []string{"CAPTURED-SN-SEARCH-874", "CAPTURED-HOST-SEARCH-874", host} {
@@ -232,7 +258,7 @@ func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.
 	path := "/topology/subgraph" + query + "&view=fabric&group_by=role"
 	all := call(actor, "GET", path, nil, "", 0, 200)
 	coverage := all["connection_coverage"].(map[string]any)
-	if coverage["total"] != float64(5) || coverage["included"] != float64(4) || coverage["excluded"] != float64(1) {
+	if coverage["total"] != float64(5) || coverage["included"] != float64(5) || coverage["excluded"] != float64(0) {
 		t.Fatal("role graph relationship denominator or incomplete classification", all)
 	}
 	groups := map[string]map[string]any{}
@@ -292,7 +318,7 @@ func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.
 		}
 		cursor = "&bundle_cursor=" + url.QueryEscape(page["bundle_next_cursor"].(string))
 	}
-	if len(seen) != 4 {
+	if len(seen) != 5 {
 		t.Fatal("role bundle pages lost complete connections", seen)
 	}
 	for _, relationship := range []string{"server_leaf", "leaf_spine"} {
@@ -302,31 +328,31 @@ func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.
 		if relationship == "leaf_spine" {
 			wantTotal = 2
 		}
-		if c["total"] != wantTotal || c["included"] != float64(1) || len(out["bundles"].([]any)) != 1 {
+		if c["total"] != wantTotal || c["included"] != wantTotal || len(out["bundles"].([]any)) != 1 {
 			t.Fatal("role relationship filter used unrelated edges", relationship, out)
 		}
 		b := out["bundles"].([]any)[0].(map[string]any)
 		ref := url.QueryEscape(b["member_query_ref"].(string))
 		members := call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+ref, nil, "", 0, 200)
-		if len(members["items"].([]any)) != 1 {
+		if float64(len(members["items"].([]any))) != wantTotal {
 			t.Fatal("filtered selector did not recompute exact relation", members)
 		}
 		call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+ref+"&relationship=all", nil, "", 0, 409)
 		location := call(actor, "GET", "/topology/subgraph"+query+"&view=hierarchy&relationship="+relationship, nil, "", 0, 200)
 		locationCoverage := location["connection_coverage"].(map[string]any)
-		if locationCoverage["total"] != wantTotal || locationCoverage["included"] != float64(1) {
+		if locationCoverage["total"] != wantTotal || locationCoverage["included"] != wantTotal {
 			t.Fatal("location bundle used unrelated or incomplete links", relationship, location)
 		}
 		locationBundle := location["bundles"].([]any)[0].(map[string]any)
 		locationRef := url.QueryEscape(locationBundle["member_query_ref"].(string))
 		locationMembers := call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+locationRef, nil, "", 0, 200)
-		if len(locationMembers["items"].([]any)) != 1 {
+		if float64(len(locationMembers["items"].([]any))) != wantTotal {
 			t.Fatal("location bundle did not preserve exact members", locationMembers)
 		}
 	}
 	inventory := call(actor, "GET", "/topology/connections"+query+"&status=incomplete", nil, "", 0, 200)
-	if inventory["coverage"].(map[string]any)["total"] != float64(1) {
-		t.Fatal("excluded incomplete relation vanished from Inventory", inventory)
+	if inventory["coverage"].(map[string]any)["total"] != float64(0) {
+		t.Fatal("registered observed ports must not create false incomplete planning connections", inventory)
 	}
 	call(actor, "GET", path+"&relationship=guessed", nil, "", 0, 400)
 }

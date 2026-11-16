@@ -1,5 +1,15 @@
 # Keel 当前交接
 
+## 交付阶段状态与消费基线收口 — 2026-11-16
+
+- 用户批准按交付目标收敛。唯一共享规则为 `contracts/governance/API-CONTRACT-GOVERNANCE.md` §14，Topology 消费§19、Fabric输入§10及平台工程上下文同步引用。区分生命周期、四种事实来源、核验、身份/型号治理、任务进度、消费者准备度与响应覆盖；不增加字段/总就绪状态。采购→到货→投产不是交付审批链，维护/退役/替换由后续运维管理并保留历史。
+- 确认现有 Planning 已允许准备态固定Revision消费，无需先安装/上线/核验；未发现统一生命周期门禁，不虚称删除。真正修复跨层端口误排除：通用/概览共用窄列 captured Port identity CTE，优先请求层、每CI确定一版本；只取当前Revision的planned/observed/verified实例，expected模板不混入。规划Connection引用已发现端口不再误判缺端/排除，端口原事实层与Connection planned保持；Interface逻辑用途仍按原层查询。无新全量图/数据库/资产API。
+- 普通Connection/关系、固定Revision engineering及Topology成员统一核验投影：仅canonical事实本身verified时返回verified，其余unverified表示无核验结论，不成为规划门禁。不因为端接完整、型号或Job成功推断核验；没有新增核验写入工作流。查询cursor/member绑定版本已更新，部署前生成的旧引用需重新查询，不能跨新语义复用。
+- 当前兼容补丁版本 **CMDB1.4.1 / Topology1.6.1**；OpenAPI字段/枚举/操作不变，说明与Go/TS生成产物同步。Fabric工作区读正式Release+固定CMDB Revision；构建/执行缺项由Fabric本身按设备和操作判断；Provision同样保留模块职责。旧快照不因新资产/型号/Release而失效，只评估相关工件依赖。未来实际视角保留明确规划参考并独立叠加实际事实，当前不放开无生产者的stage，不声称未来模块已交付。
+- 验证：OpenAPI lint通过（原120 warning）、契约路径及生成漂移检查、受影响CMDB/契约/Kickoff包、Go服务构建、TS编译通过。独立临时PostgreSQL库迁移到既有60后执行真实HTTP handler+数据库定向集成：跨层端口、Network/Subgraph/Matrix/Connections成员一致，Planning不升格/不要求型号核验，退役后旧Revision内容不变，既有权限/分页/跨范围游标断言通过；8.438秒为整测试含建数据，不是生产SLO。临时库已清理；没有更改开发项目事实或运行AI。纯后端/契约变更，无页面改动/浏览器截图。后端部署前确认无queued/running Kickoff任务；已重启keel-v2-dev-backend，readyz返回ready（数据库/日志/密钥/存储均available）。
+- 本次保留已有用户未提交改动和两份未跟踪Topology前端字段资料，不纳入提交。原迁移归档哈希证明保持历史，当前兼容更新单列在contracts/BASELINE-VERIFICATION.json；不重建CMDB、不重绘Topology、不扩展运维功能。
+
+
 
 ## 交互式开局 AI 知识链整改 — 2026-11-16
 

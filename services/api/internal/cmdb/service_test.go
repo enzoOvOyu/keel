@@ -573,6 +573,42 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 			t.Fatal("expected quantities not counted", bound, expected)
 		}
 	})
+	t.Run("DeliveryLifecycleSnapshot", func(t *testing.T) {
+		asset := call(owner, "POST", "/cmdb/assets", body, "delivery-lifecycle-create", 0, 201)["data"].(map[string]any)
+		id := asset["ci_id"].(string)
+		call(owner, "POST", "/cmdb/ci/"+id+"/project-assignments", map[string]any{"project_id": pr, "valid_from": time.Now().UTC()}, "delivery-lifecycle-assign", 0, 201)
+		manifest := call(owner, "POST", "/cmdb/revisions", map[string]any{"project_id": pr, "asset_ids": []string{id}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"delivery-planning-fixture"}}, "delivery-lifecycle-capture", 0, 201)["data"].(map[string]any)
+		rid := manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
+		query := "?project_id=" + pr.String() + "&scope_type=project&cmdb_revision_id=" + rid
+		before := call(owner, "GET", "/topology/subgraph"+query, nil, "", 0, 200)
+		captured := before["nodes"].([]any)[0].(map[string]any)["asset"].(map[string]any)
+		if captured["ci_id"] != id || captured["lifecycle_state"] != "planned" || captured["fact_state"] != "planned" || captured["model_revision_id"] != nil {
+			t.Fatal("stable planning must be consumable without install/verification/model", captured)
+		}
+		current := call(owner, "GET", "/cmdb/assets/"+id, nil, "", 0, 200)["data"].(map[string]any)
+		call(owner, "POST", "/cmdb/assets/"+id+"/retire", map[string]any{"reason": "isolated fixture: later operations change"}, "delivery-lifecycle-retire", current["revision"], 200)
+		after := call(owner, "GET", "/topology/subgraph"+query, nil, "", 0, 200)
+		if !reflect.DeepEqual(before["nodes"], after["nodes"]) {
+			t.Fatal("later lifecycle change invalidated the fixed delivery snapshot", before, after)
+		}
+		pinned := call(owner, "GET", "/cmdb/revisions/"+rid, nil, "", 0, 200)["data"].(map[string]any)
+		if !reflect.DeepEqual(manifest, pinned) {
+			t.Fatal("later operations mutated delivery revision", pinned)
+		}
+		for _, state := range []string{"planned", "expected", "observed", "verified"} {
+			var verification string
+			if err := pool.QueryRow(ctx, `SELECT `+connectionVerificationSQL+` FROM (SELECT $1::text fact_state) p`, state).Scan(&verification); err != nil {
+				t.Fatal(err)
+			}
+			want := "unverified"
+			if state == "verified" {
+				want = "verified"
+			}
+			if verification != want {
+				t.Fatal("verification disagrees with canonical fact", state, verification)
+			}
+		}
+	})
 	t.Run("AssetRetirement", func(t *testing.T) {
 		a := call(owner, "POST", "/cmdb/assets", body, "retire-create", 0, 201)["data"].(map[string]any)
 		id := a["asset_id"].(string)

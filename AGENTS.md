@@ -1,3 +1,7 @@
+## 交付阶段消费状态冻结（2026-11-16）
+
+当前用户批准兼容基线：CMDB **1.4.1**、Topology **1.6.1**；字段/枚举/操作不变。共享状态规则唯一正文为 `contracts/governance/API-CONTRACT-GOVERNANCE.md` §14，Topology消费§19、Fabric输入§10与当前HANDOFF为入口。生命周期不是采购到投产的交付准入链；Planning可直接消费已确认固定Revision事实，型号Expected独立辅助，Observed/Verified不能覆盖规划。Connection可引用同快照已发现Port身份，保留各自事实层；unverified不等于待审批。消费者按具体操作判断缺项，不新增CMDB总就绪状态。运维变更保留身份与历史，未来生产者未交付不伪造实际周期；本次不授权运维功能或重绘页面。以下旧版本为历史锚点。
+
 ## 交互式 NVL72 当前兼容基线（2026-11-16）
 
 当前用户授权增量：CMDB **1.4.0**、Kickoff **1.10.0**、Rack消费 **0.4.0/599字段**；Topology HTTP保持 **1.6.0**。以下旧归档/冻结段落版本是历史锚点，当前增量以本节及HANDOFF置顶为准。

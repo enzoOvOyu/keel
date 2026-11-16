@@ -3329,6 +3329,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
             "schema": {
               "type": "string",
               "enum": [
@@ -3489,6 +3490,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
             "schema": {
               "type": "string",
               "enum": [
@@ -3731,6 +3733,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
             "schema": {
               "type": "string",
               "enum": [
@@ -4009,6 +4012,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
             "schema": {
               "type": "string",
               "enum": [
@@ -4309,6 +4313,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
             "schema": {
               "type": "string",
               "enum": [
@@ -4596,6 +4601,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
             "schema": {
               "type": "string",
               "enum": [
@@ -4883,6 +4889,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
             "schema": {
               "type": "string",
               "enum": [
@@ -5079,6 +5086,7 @@
             "name": "fact_state",
             "in": "query",
             "required": false,
+            "description": "关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery.",
             "schema": {
               "type": "string",
               "enum": [
@@ -31016,6 +31024,7 @@
         }
       },
       "CmdbFactState": {
+        "description": "事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.",
         "type": "string",
         "enum": [
           "planned",
@@ -36022,6 +36031,7 @@
         }
       },
       "CmdbLifecycleState": {
+        "description": "资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.",
         "type": "string",
         "enum": [
           "planned",
@@ -37536,6 +37546,7 @@
             "$ref": "#/components/schemas/CmdbFactState"
           },
           "verification_state": {
+            "description": "本记录的核验结论，非规划消费门禁 / Verification outcome for this record, not a planning gate. unverified means no verification conclusion, not invalid connectivity or a required manual approval. A canonical verified fact projects verified; complete endpoints, discovered ports and successful jobs do not imply it.",
             "type": "string",
             "enum": [
               "unverified",

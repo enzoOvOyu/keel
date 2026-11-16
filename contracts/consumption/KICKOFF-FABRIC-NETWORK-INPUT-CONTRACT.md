@@ -136,3 +136,11 @@ Recovery sequence:
 5. Fabric accepts only the published Release and exact pair, then records ConsumerReceipt. A committed but unpublished plan is not consumable through fabric-input. New upstream facts mark dependent work stale without changing old data.
 
 Direct assignment bulk is atomic but does not itself publish a plan/Release. Larger plans are built in one draft using bounded item_id upserts/removals; GET draft pages pin draft_revision. Commit covers the entire draft and produces one exact IP/CMDB revision pair. Commit returns counts and the first results page; remaining immutable assignments/results are read through GET IP revision with next_cursor. Validation/conflict responses cap representative details and expose conflict_count/truncated; no valid subset is committed when any conflict remains.
+
+
+## 10. 交付阶段状态归属（2026-11-16）
+
+遵循 `../governance/API-CONTRACT-GOVERNANCE.md` §14。Fabric 读取固定输入，不需要理解或组装 CMDB 的全部内部状态。
+设备仍为 planned、未安装、无 MAC/运行态/核验结论不阻断工作区和 Blueprint 编制；仅具体构建/执行需要的缺项由 Fabric 在对应设备/操作检查。
+CMDB 返回事实和固定版本，Fabric 负责 Intent/能力/审批与执行准备度；不增加 CMDB 资产总就绪状态。
+保留 §9 的正式 Release/Revision/IPAM 依赖及恢复要求。新版本只使相关依赖可能 STALE，历史快照和已有 Release 不自动失效。观察/任务成功不等于实际物理核验或最终 Acceptance。

@@ -67,7 +67,9 @@ Fabric 和 Provision 的业务准备可以提前，但执行闭环依赖 Kestra 
 - `verified`：规则或授权工程师核验后的事实。
 
 生命周期状态独立于事实状态：
-`planned → ordered → received → inventoried → installed → commissioned → operational → maintenance → retired/replaced`
+`planned / ordered / received / inventoried / installed / commissioned / operational / maintenance / retired / replaced`
+
+以上是既有生命周期枚举，不是交付消费者必须逐级通过的审批链。交付阶段状态与 Topology/Fabric/Provision 消费规则已按用户要求收口于 `contracts/governance/API-CONTRACT-GOVERNANCE.md` §14（仓库根目录）。规划入库可直接消费；维护、退役和替换等运维变更保留身份/时态历史，不能作为当前交付的前置门槛。
 
 不得用新阶段 observed 值覆盖 planned/expected。差异必须保留并可追溯。
 

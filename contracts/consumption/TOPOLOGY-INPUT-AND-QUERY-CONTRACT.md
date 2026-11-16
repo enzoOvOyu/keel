@@ -272,3 +272,17 @@ Global/Network/Subgraph/Matrix/Connections/Mapping在同一Revision与fact_state
 装配不等同NVLink连接：没有明确内部端接不得画NVLink边；没有后续发现不得生成Physical GPU/NVSwitch身份。未提供整柜几何/U起点时仅相应精确绘制能力缺失，不阻断已有外部端接、目录和矩阵。Gallery/单柜成员/组件Mapping按原分页按需读取，不全量下载项目硬件。
 
 当前演示目录的精确柜体几何、最大功耗、内部U位置及工厂管理/NVLink端接不足；缺项留在型号来源/后续富化，不转成每个托盘必填U位和型号任务。规划位置与系统资产保留各自稳定ID，前者保存机房空间、后者保存整柜Model Revision。
+
+
+## 19. 交付状态收口与端点身份（2026-11-16）
+
+共享状态唯一规则见 `../governance/API-CONTRACT-GOVERNANCE.md` §14。本节是现有 Topology 消费规则的兼容澄清，不改变五工作区视觉/路由。
+
+- Planning 继续使用 `stage=planning&fact_state=planned` 和固定 CMDB Revision；准备态允许省略 Release。资产 lifecycle、identity 未核验、Connection unverified、缺未来观测均不构成统一展示门禁。
+- `fact_state` 选择连接/位置等工程事实，不要求所有引用对象也处于同层。规划 Connection 的 Port CI 可解析同快照的已登记 planned/observed/verified 端口；优先同层，单 CI 确定选一个版本，实际成员返回原端口 fact_state。模板 expected 端口不进入实例端接。
+- Connection 及其聚合仍保留原 planned 语义；物理关系不会生成逻辑配置。Interfaces 的网络用途仍按当前事实层取用，不把实际配置混进规划意图。只修复端口已发现后规划端接被误判缺端/排除的问题。
+- `verification_state=unverified` 只表示无核验结论，不等于冲突/待审批；仅 canonical Connection 本身已是 verified 时投影 verified，不以完整双端、端口已发现、Flow 成功推断。当前没有独立连接核验工作流，不新建核验服务或把现有数据批量标绿。
+- 此前单层 `observed` 查询不能被误认为完整实际视角：未来实施周期应保留规划基线参照，再独立加载 observed/verified 实际事实并保留各自状态/版本。当前两个未来 stage 继续 unavailable，不提前开放或建立假回执。
+- 更新端点选择语义后使旧 cursor/member-ref 失效，客户端重新获取当前查询页；不改旧 Revision 成员、不替换最新值、不扩大授权范围。
+
+可执行验收：相同快照的 planned Connection + observed Port 在 Subgraph、Network、Matrix、Connections 的数目/ID 一致；端口原 observed 与 Connection planned 均保留；连接无核验结果仍可消费；后续端口/资产修改不改旧快照；跨范围 cursor 仍拒绝。

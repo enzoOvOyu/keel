@@ -18,9 +18,7 @@ const overviewScopeAssets = `, scoped_assets AS MATERIALIZED(
  WHERE ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4)
  AND ($5::text='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM cmdb.model_revision mr JOIN cmdb.product_model pm ON pm.model_id=mr.model_id WHERE mr.model_revision_id=a.model_revision_id AND pm.model_name ILIKE '%'||$5||'%') OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')))
 )`
-const overviewLinksCTE = `, ports AS MATERIALIZED(
- SELECT p.period_id,p.ci_id,p.owner_asset_id,p.name FROM members m JOIN cmdb.network_port_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.ports_ref WHERE m.section='ports' AND p.fact_state=$3
-), interfaces AS MATERIALIZED(
+const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED(
  SELECT i.ci_id,i.port_id,i.owner_asset_id,i.network_purpose FROM members m JOIN cmdb.network_interface_period i ON i.tenant_id=m.tenant_id AND i.period_id=m.interfaces_ref WHERE m.section='interfaces' AND i.fact_state=$3
 ), purpose_index AS MATERIALIZED(
  SELECT kind,id,array_agg(DISTINCT purpose) purposes FROM(

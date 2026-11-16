@@ -33,10 +33,7 @@ const topologyCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  SELECT x.ci_id,x.identifier_type,x.raw_value,x.normalized_value FROM members rm
  JOIN cmdb.external_ref x ON x.tenant_id=rm.tenant_id AND x.external_ref_id=rm.external_refs_ref
  WHERE rm.section='external_refs' AND x.identifier_type IN('hostname','serial_number')
-), ports AS MATERIALIZED (
- SELECT p.period_id,p.ci_id,p.owner_asset_id,p.name
- FROM members r JOIN cmdb.network_port_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.ports_ref WHERE r.section='ports' AND p.fact_state=$3
-), interfaces AS NOT MATERIALIZED (
+)` + topologyPortIdentityCTE + `, interfaces AS NOT MATERIALIZED (
  SELECT p.period_id,p.ci_id,p.owner_asset_id,p.port_id,p.network_purpose FROM members r
  JOIN cmdb.network_interface_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.interfaces_ref
  WHERE r.section='interfaces' AND p.fact_state=$3
@@ -84,7 +81,7 @@ func topologyAssetBody(alias, model, role string, summary bool) string {
 const topologyPlacementBody = `CASE WHEN pp.period_id IS NULL THEN NULL ELSE to_jsonb(pp)||jsonb_build_object('recorded_to',NULL,'dimension_evaluation','not_evaluable','u_validation',CASE WHEN pp.rack_height_u IS NULL THEN 'not_evaluable' ELSE 'passed' END) END`
 
 func topologyMemberBody(summary bool) string {
-	body := `jsonb_build_object('connection',to_jsonb(c)||to_jsonb(cp)||jsonb_build_object('recorded_to',NULL,'verification_state','unverified','endpoint_a_name',page.a_port_name,'endpoint_b_name',page.b_port_name,'asset_a_name',page.a_name,'asset_b_name',page.b_name),
+	body := `jsonb_build_object('connection',to_jsonb(c)||to_jsonb(cp)||jsonb_build_object('recorded_to',NULL,'verification_state',` + strings.ReplaceAll(connectionVerificationSQL, "p.fact_state", "cp.fact_state") + `,'endpoint_a_name',page.a_port_name,'endpoint_b_name',page.b_port_name,'asset_a_name',page.a_name,'asset_b_name',page.b_name),
  'cable',CASE WHEN cable.period_id IS NULL THEN NULL ELSE to_jsonb(cable)||jsonb_build_object('ci_id',cable.cable_id,'recorded_to',NULL) END,
  'endpoint_a',CASE WHEN ap.period_id IS NULL THEN NULL ELSE to_jsonb(ap)||jsonb_build_object('port_id',ap.ci_id,'recorded_to',NULL,'component_display_name',(SELECT display_name FROM members m WHERE m.section='components' AND m.object_id=ap.component_id LIMIT 1)) END,
  'endpoint_b',CASE WHEN bp.period_id IS NULL THEN NULL ELSE to_jsonb(bp)||jsonb_build_object('port_id',bp.ci_id,'recorded_to',NULL,'component_display_name',(SELECT display_name FROM members m WHERE m.section='components' AND m.object_id=bp.component_id LIMIT 1)) END,
@@ -236,7 +233,7 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	for _, key := range []string{"cursor", "row_cursor", "column_cursor", "bundle_cursor"} {
 		filter.Del(key)
 	}
-	out.Cursor, out.Binding, out.Limit, e = catalogCursor(r, "topology:v1.4:"+r.URL.Path+":"+out.Authorization+":"+m.CmdbRevision.SnapshotHash+":"+filter.Encode())
+	out.Cursor, out.Binding, out.Limit, e = catalogCursor(r, "topology:v1.6.1:"+r.URL.Path+":"+out.Authorization+":"+m.CmdbRevision.SnapshotHash+":"+filter.Encode())
 	if e != nil {
 		return out, e
 	}
@@ -316,7 +313,7 @@ type topologyMemberRef struct {
 }
 
 func topologyMemberBinding(r *http.Request, t topologyRead) string {
-	return revisionHash([]any{iam.Current(r).TenantID, iam.Current(r).UserID, t.Context.ProjectId, t.Context.DeploymentId, t.Context.CmdbRevision.SnapshotHash, t.Context.ReleaseId, t.Args[2], t.Args[3], r.URL.Query().Get("q"), t.Authorization, t.NetworkScope, "topology.v1.3"})
+	return revisionHash([]any{iam.Current(r).TenantID, iam.Current(r).UserID, t.Context.ProjectId, t.Context.DeploymentId, t.Context.CmdbRevision.SnapshotHash, t.Context.ReleaseId, t.Args[2], t.Args[3], r.URL.Query().Get("q"), t.Authorization, t.NetworkScope, "topology.v1.6.1"})
 }
 func memberRef(r *http.Request, t topologyRead, axes, row, col, media string) string {
 	b, _ := json.Marshal(topologyMemberRef{Binding: topologyMemberBinding(r, t), Axes: axes, Row: row, Column: col, Media: media})

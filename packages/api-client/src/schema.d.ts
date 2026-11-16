@@ -5727,7 +5727,10 @@ export interface components {
             asset_type: string;
             count: number;
         };
-        /** @enum {string} */
+        /**
+         * @description 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+         * @enum {string}
+         */
         CmdbFactState: "planned" | "expected" | "observed" | "verified";
         CmdbOverviewFactCount: {
             fact_state: components["schemas"]["CmdbFactState"];
@@ -6929,7 +6932,10 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** @enum {string} */
+        /**
+         * @description 资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.
+         * @enum {string}
+         */
         CmdbLifecycleState: "planned" | "ordered" | "received" | "inventoried" | "installed" | "commissioned" | "operational" | "maintenance" | "retired" | "replaced";
         /** @enum {string} */
         CmdbObservationSource: "kickoff" | "fabric" | "provision" | "redfish" | "dcgm" | "nvml" | "lldp" | "manual" | "kubernetes" | "slurm" | "procurement";
@@ -7284,7 +7290,10 @@ export interface components {
             cable_id: string | null;
             connection_kind: string;
             fact_state: components["schemas"]["CmdbFactState"];
-            /** @enum {string} */
+            /**
+             * @description 本记录的核验结论，非规划消费门禁 / Verification outcome for this record, not a planning gate. unverified means no verification conclusion, not invalid connectivity or a required manual approval. A canonical verified fact projects verified; complete endpoints, discovered ports and successful jobs do not imply it.
+             * @enum {string}
+             */
             verification_state: "unverified" | "verified" | "rejected";
             /** Format: date-time */
             valid_from: string;
@@ -14382,6 +14391,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
                 fact_state?: "planned" | "observed";
                 /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
                 stage?: "planning" | "network_implementation" | "installed";
@@ -14429,6 +14439,7 @@ export interface operations {
                 release_id?: string;
                 /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
                 stage?: "planning" | "network_implementation" | "installed";
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
                 fact_state?: "planned" | "observed";
                 root_id?: string;
                 /** @description Searches the assets directory only; does not prune location or network structure. */
@@ -14487,6 +14498,7 @@ export interface operations {
                 release_id?: string;
                 /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
                 stage?: "planning" | "network_implementation" | "installed";
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
                 fact_state?: "planned" | "observed";
                 root_id?: string;
                 /** @description Searches the assets directory only; does not prune location or network structure. */
@@ -14552,6 +14564,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
@@ -14619,6 +14632,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
@@ -14687,6 +14701,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
@@ -14750,6 +14765,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;
@@ -14805,6 +14821,7 @@ export interface operations {
                 scope_type: "project" | "deployment";
                 deployment_id?: string;
                 release_id?: string;
+                /** @description 关系事实层，不是关联对象必须经过的审批状态 / Relationship fact layer, not an admission state for every referenced object. Planning connections retain planned semantics when referencing captured observed/verified port identities. Expected templates never become physical endpoints. Actual stages still require their qualified producer delivery. */
                 fact_state?: "planned" | "observed";
                 cursor?: string;
                 limit?: number;

@@ -4150,21 +4150,26 @@ type CmdbAssemblyTemplateMountingFace string
 // CmdbAsset defines model for CmdbAsset.
 type CmdbAsset struct {
 	// AssemblyTemplatePath Exact assembly member path within the containing model revision.
-	AssemblyTemplatePath   *string                  `json:"assembly_template_path,omitempty"`
-	AssetId                openapi_types.UUID       `json:"asset_id"`
-	AssetType              string                   `json:"asset_type"`
-	CiId                   openapi_types.UUID       `json:"ci_id"`
-	CreatedAt              *time.Time               `json:"created_at,omitempty"`
-	DeviceRole             *string                  `json:"device_role,omitempty"`
-	DeviceSubtype          *string                  `json:"device_subtype,omitempty"`
-	DisplayName            string                   `json:"display_name"`
-	ExpectedComponentCount *int                     `json:"expected_component_count,omitempty"`
-	FactState              CmdbFactState            `json:"fact_state"`
-	IdentityStatus         *CmdbAssetIdentityStatus `json:"identity_status,omitempty"`
-	LifecycleState         CmdbLifecycleState       `json:"lifecycle_state"`
+	AssemblyTemplatePath   *string            `json:"assembly_template_path,omitempty"`
+	AssetId                openapi_types.UUID `json:"asset_id"`
+	AssetType              string             `json:"asset_type"`
+	CiId                   openapi_types.UUID `json:"ci_id"`
+	CreatedAt              *time.Time         `json:"created_at,omitempty"`
+	DeviceRole             *string            `json:"device_role,omitempty"`
+	DeviceSubtype          *string            `json:"device_subtype,omitempty"`
+	DisplayName            string             `json:"display_name"`
+	ExpectedComponentCount *int               `json:"expected_component_count,omitempty"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState      CmdbFactState            `json:"fact_state"`
+	IdentityStatus *CmdbAssetIdentityStatus `json:"identity_status,omitempty"`
+
+	// LifecycleState 资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.
+	LifecycleState CmdbLifecycleState `json:"lifecycle_state"`
 
 	// Locations Currently effective authorized placements, with distinct fact layers. Empty means no visible recorded placement, not verified absence.
 	Locations *[]struct {
+		// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
 		FactState CmdbFactState      `json:"fact_state"`
 		RackId    openapi_types.UUID `json:"rack_id"`
 		RackName  string             `json:"rack_name"`
@@ -4245,10 +4250,12 @@ type CmdbAssetCreate struct {
 	DeviceSubtype        *string                  `json:"device_subtype,omitempty"`
 	DisplayName          string                   `json:"display_name"`
 	FactState            CmdbAssetCreateFactState `json:"fact_state"`
-	LifecycleState       *CmdbLifecycleState      `json:"lifecycle_state,omitempty"`
-	ManufacturerId       *openapi_types.UUID      `json:"manufacturer_id,omitempty"`
-	ModelId              *openapi_types.UUID      `json:"model_id,omitempty"`
-	ModelRevisionId      *openapi_types.UUID      `json:"model_revision_id,omitempty"`
+
+	// LifecycleState 资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.
+	LifecycleState  *CmdbLifecycleState `json:"lifecycle_state,omitempty"`
+	ManufacturerId  *openapi_types.UUID `json:"manufacturer_id,omitempty"`
+	ModelId         *openapi_types.UUID `json:"model_id,omitempty"`
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
 
 	// ParentAssetId Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement.
 	ParentAssetId   *openapi_types.UUID `json:"parent_asset_id,omitempty"`
@@ -4309,9 +4316,11 @@ type CmdbAssetPatch struct {
 	Attributes *map[string]interface{} `json:"attributes,omitempty"`
 
 	// DeviceRole Human-confirmed engineering role for a planned asset; does not modify observed facts.
-	DeviceRole     *string             `json:"device_role,omitempty"`
-	DeviceSubtype  *string             `json:"device_subtype,omitempty"`
-	DisplayName    *string             `json:"display_name,omitempty"`
+	DeviceRole    *string `json:"device_role,omitempty"`
+	DeviceSubtype *string `json:"device_subtype,omitempty"`
+	DisplayName   *string `json:"display_name,omitempty"`
+
+	// LifecycleState 资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.
 	LifecycleState *CmdbLifecycleState `json:"lifecycle_state,omitempty"`
 }
 
@@ -4424,9 +4433,11 @@ type CmdbBulkRetirementCreate struct {
 
 // CmdbCI defines model for CmdbCI.
 type CmdbCI struct {
-	CiId           openapi_types.UUID `json:"ci_id"`
-	CiType         string             `json:"ci_type"`
-	DisplayName    string             `json:"display_name"`
+	CiId        openapi_types.UUID `json:"ci_id"`
+	CiType      string             `json:"ci_type"`
+	DisplayName string             `json:"display_name"`
+
+	// LifecycleState 资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.
 	LifecycleState CmdbLifecycleState `json:"lifecycle_state"`
 	Revision       int                `json:"revision"`
 	TenantId       openapi_types.UUID `json:"tenant_id"`
@@ -4446,22 +4457,24 @@ type CmdbCIResponse struct {
 
 // CmdbCable defines model for CmdbCable.
 type CmdbCable struct {
-	CableId        openapi_types.UUID  `json:"cable_id"`
-	CableType      string              `json:"cable_type"`
-	CiId           openapi_types.UUID  `json:"ci_id"`
-	ConnectorAType string              `json:"connector_a_type"`
-	ConnectorBType string              `json:"connector_b_type"`
-	FactState      CmdbFactState       `json:"fact_state"`
-	LengthMm       *int                `json:"length_mm"`
-	MediaType      string              `json:"media_type"`
-	PartNumber     *string             `json:"part_number,omitempty"`
-	Provenance     []CmdbProvenanceRef `json:"provenance"`
-	RatedSpeedBps  *int                `json:"rated_speed_bps"`
-	RecordedFrom   *time.Time          `json:"recorded_from,omitempty"`
-	RecordedTo     *time.Time          `json:"recorded_to,omitempty"`
-	Revision       *int                `json:"revision,omitempty"`
-	ValidFrom      *time.Time          `json:"valid_from,omitempty"`
-	ValidTo        *time.Time          `json:"valid_to,omitempty"`
+	CableId        openapi_types.UUID `json:"cable_id"`
+	CableType      string             `json:"cable_type"`
+	CiId           openapi_types.UUID `json:"ci_id"`
+	ConnectorAType string             `json:"connector_a_type"`
+	ConnectorBType string             `json:"connector_b_type"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState     CmdbFactState       `json:"fact_state"`
+	LengthMm      *int                `json:"length_mm"`
+	MediaType     string              `json:"media_type"`
+	PartNumber    *string             `json:"part_number,omitempty"`
+	Provenance    []CmdbProvenanceRef `json:"provenance"`
+	RatedSpeedBps *int                `json:"rated_speed_bps"`
+	RecordedFrom  *time.Time          `json:"recorded_from,omitempty"`
+	RecordedTo    *time.Time          `json:"recorded_to,omitempty"`
+	Revision      *int                `json:"revision,omitempty"`
+	ValidFrom     *time.Time          `json:"valid_from,omitempty"`
+	ValidTo       *time.Time          `json:"valid_to,omitempty"`
 }
 
 // CmdbCableRecord defines model for CmdbCableRecord.
@@ -4587,16 +4600,18 @@ type CmdbComponentInstallationResponse struct {
 // CmdbComponentRealization defines model for CmdbComponentRealization.
 type CmdbComponentRealization struct {
 	// ComponentDisplayName Authorized human-readable component name; identity remains component_id.
-	ComponentDisplayName *string             `json:"component_display_name,omitempty"`
-	ComponentId          openapi_types.UUID  `json:"component_id"`
-	ExpectationId        openapi_types.UUID  `json:"expectation_id"`
-	FactState            CmdbFactState       `json:"fact_state"`
-	Provenance           []CmdbProvenanceRef `json:"provenance"`
-	RealizationId        openapi_types.UUID  `json:"realization_id"`
-	RecordedFrom         time.Time           `json:"recorded_from"`
-	RecordedTo           *time.Time          `json:"recorded_to"`
-	ValidFrom            time.Time           `json:"valid_from"`
-	ValidTo              *time.Time          `json:"valid_to"`
+	ComponentDisplayName *string            `json:"component_display_name,omitempty"`
+	ComponentId          openapi_types.UUID `json:"component_id"`
+	ExpectationId        openapi_types.UUID `json:"expectation_id"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState     CmdbFactState       `json:"fact_state"`
+	Provenance    []CmdbProvenanceRef `json:"provenance"`
+	RealizationId openapi_types.UUID  `json:"realization_id"`
+	RecordedFrom  time.Time           `json:"recorded_from"`
+	RecordedTo    *time.Time          `json:"recorded_to"`
+	ValidFrom     time.Time           `json:"valid_from"`
+	ValidTo       *time.Time          `json:"valid_to"`
 }
 
 // CmdbComponentRealizationClose defines model for CmdbComponentRealizationClose.
@@ -4640,30 +4655,34 @@ type CmdbComponentTemplateComponentType string
 
 // CmdbConnection defines model for CmdbConnection.
 type CmdbConnection struct {
-	AssetAName        *string                         `json:"asset_a_name,omitempty"`
-	AssetBName        *string                         `json:"asset_b_name,omitempty"`
-	CableId           *openapi_types.UUID             `json:"cable_id"`
-	ConnectionId      openapi_types.UUID              `json:"connection_id"`
-	ConnectionKind    string                          `json:"connection_kind"`
-	EndpointAId       openapi_types.UUID              `json:"endpoint_a_id"`
-	EndpointAName     *string                         `json:"endpoint_a_name,omitempty"`
-	EndpointBId       openapi_types.UUID              `json:"endpoint_b_id"`
-	EndpointBName     *string                         `json:"endpoint_b_name,omitempty"`
-	FactState         CmdbFactState                   `json:"fact_state"`
-	OwnerAssetAId     *openapi_types.UUID             `json:"owner_asset_a_id,omitempty"`
-	OwnerAssetBId     *openapi_types.UUID             `json:"owner_asset_b_id,omitempty"`
-	PhysicalPortAId   *openapi_types.UUID             `json:"physical_port_a_id,omitempty"`
-	PhysicalPortBId   *openapi_types.UUID             `json:"physical_port_b_id,omitempty"`
-	Provenance        []CmdbProvenanceRef             `json:"provenance"`
-	RecordedFrom      time.Time                       `json:"recorded_from"`
-	RecordedTo        *time.Time                      `json:"recorded_to"`
-	Revision          int                             `json:"revision"`
-	ValidFrom         time.Time                       `json:"valid_from"`
-	ValidTo           *time.Time                      `json:"valid_to"`
+	AssetAName     *string             `json:"asset_a_name,omitempty"`
+	AssetBName     *string             `json:"asset_b_name,omitempty"`
+	CableId        *openapi_types.UUID `json:"cable_id"`
+	ConnectionId   openapi_types.UUID  `json:"connection_id"`
+	ConnectionKind string              `json:"connection_kind"`
+	EndpointAId    openapi_types.UUID  `json:"endpoint_a_id"`
+	EndpointAName  *string             `json:"endpoint_a_name,omitempty"`
+	EndpointBId    openapi_types.UUID  `json:"endpoint_b_id"`
+	EndpointBName  *string             `json:"endpoint_b_name,omitempty"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState       CmdbFactState       `json:"fact_state"`
+	OwnerAssetAId   *openapi_types.UUID `json:"owner_asset_a_id,omitempty"`
+	OwnerAssetBId   *openapi_types.UUID `json:"owner_asset_b_id,omitempty"`
+	PhysicalPortAId *openapi_types.UUID `json:"physical_port_a_id,omitempty"`
+	PhysicalPortBId *openapi_types.UUID `json:"physical_port_b_id,omitempty"`
+	Provenance      []CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom    time.Time           `json:"recorded_from"`
+	RecordedTo      *time.Time          `json:"recorded_to"`
+	Revision        int                 `json:"revision"`
+	ValidFrom       time.Time           `json:"valid_from"`
+	ValidTo         *time.Time          `json:"valid_to"`
+
+	// VerificationState 本记录的核验结论，非规划消费门禁 / Verification outcome for this record, not a planning gate. unverified means no verification conclusion, not invalid connectivity or a required manual approval. A canonical verified fact projects verified; complete endpoints, discovered ports and successful jobs do not imply it.
 	VerificationState CmdbConnectionVerificationState `json:"verification_state"`
 }
 
-// CmdbConnectionVerificationState defines model for CmdbConnection.VerificationState.
+// CmdbConnectionVerificationState 本记录的核验结论，非规划消费门禁 / Verification outcome for this record, not a planning gate. unverified means no verification conclusion, not invalid connectivity or a required manual approval. A canonical verified fact projects verified; complete endpoints, discovered ports and successful jobs do not imply it.
 type CmdbConnectionVerificationState string
 
 // CmdbConnectionClose defines model for CmdbConnectionClose.
@@ -4679,7 +4698,9 @@ type CmdbConnectionCreate struct {
 	CableCiId             *openapi_types.UUID     `json:"cable_ci_id,omitempty"`
 
 	// ConnectionType Current physical point-to-point command value is physical; other relation classes use their dedicated domain commands.
-	ConnectionType        string             `json:"connection_type"`
+	ConnectionType string `json:"connection_type"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
 	FactState             CmdbFactState      `json:"fact_state"`
 	SourceRef             string             `json:"source_ref"`
 	ValidFrom             time.Time          `json:"valid_from"`
@@ -4703,17 +4724,19 @@ type CmdbEmptyCommand = map[string]interface{}
 
 // CmdbEngineeringFact defines model for CmdbEngineeringFact.
 type CmdbEngineeringFact struct {
-	CiId         openapi_types.UUID `json:"ci_id"`
-	FactId       openapi_types.UUID `json:"fact_id"`
-	FactState    CmdbFactState      `json:"fact_state"`
-	FieldPath    string             `json:"field_path"`
-	Provenance   CmdbProvenanceRef  `json:"provenance"`
-	RecordedFrom time.Time          `json:"recorded_from"`
-	RecordedTo   *time.Time         `json:"recorded_to"`
-	ValidFrom    time.Time          `json:"valid_from"`
-	ValidTo      *time.Time         `json:"valid_to"`
-	Value        interface{}        `json:"value"`
-	ValueState   CmdbValueState     `json:"value_state"`
+	CiId   openapi_types.UUID `json:"ci_id"`
+	FactId openapi_types.UUID `json:"fact_id"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState    CmdbFactState     `json:"fact_state"`
+	FieldPath    string            `json:"field_path"`
+	Provenance   CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom time.Time         `json:"recorded_from"`
+	RecordedTo   *time.Time        `json:"recorded_to"`
+	ValidFrom    time.Time         `json:"valid_from"`
+	ValidTo      *time.Time        `json:"valid_to"`
+	Value        interface{}       `json:"value"`
+	ValueState   CmdbValueState    `json:"value_state"`
 }
 
 // CmdbErrorDetails defines model for CmdbErrorDetails.
@@ -5056,7 +5079,7 @@ type CmdbFabricTerminationPointsPageSchemaVersion string
 // CmdbFabricTerminationPointsPageSection defines model for CmdbFabricTerminationPointsPage.Section.
 type CmdbFabricTerminationPointsPageSection string
 
-// CmdbFactState defines model for CmdbFactState.
+// CmdbFactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
 type CmdbFactState string
 
 // CmdbGPUIdentityReference defines model for CmdbGPUIdentityReference.
@@ -5185,9 +5208,11 @@ type CmdbIPAssignmentCreateFactState string
 // CmdbIPAssignmentPatch defines model for CmdbIPAssignmentPatch.
 type CmdbIPAssignmentPatch struct {
 	AssignmentState *CmdbAssignmentState `json:"assignment_state,omitempty"`
-	FactState       *CmdbFactState       `json:"fact_state,omitempty"`
-	ProvenanceRef   *string              `json:"provenance_ref,omitempty"`
-	Reason          *string              `json:"reason,omitempty"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState     *CmdbFactState `json:"fact_state,omitempty"`
+	ProvenanceRef *string        `json:"provenance_ref,omitempty"`
+	Reason        *string        `json:"reason,omitempty"`
 }
 
 // CmdbIPAssignmentResponse defines model for CmdbIPAssignmentResponse.
@@ -5470,21 +5495,23 @@ type CmdbInterface struct {
 	CiId                 openapi_types.UUID  `json:"ci_id"`
 	ComponentDisplayName *string             `json:"component_display_name,omitempty"`
 	ComponentId          *openapi_types.UUID `json:"component_id"`
-	FactState            CmdbFactState       `json:"fact_state"`
-	InterfaceId          openapi_types.UUID  `json:"interface_id"`
-	InterfaceKind        string              `json:"interface_kind"`
-	MacAddress           *string             `json:"mac_address"`
-	Name                 string              `json:"name"`
-	NetworkPurpose       string              `json:"network_purpose"`
-	OwnerAssetId         openapi_types.UUID  `json:"owner_asset_id"`
-	PortId               *openapi_types.UUID `json:"port_id,omitempty"`
-	PortName             *string             `json:"port_name,omitempty"`
-	Provenance           []CmdbProvenanceRef `json:"provenance"`
-	RecordedFrom         *time.Time          `json:"recorded_from,omitempty"`
-	RecordedTo           *time.Time          `json:"recorded_to,omitempty"`
-	Revision             *int                `json:"revision,omitempty"`
-	ValidFrom            *time.Time          `json:"valid_from,omitempty"`
-	ValidTo              *time.Time          `json:"valid_to,omitempty"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState      CmdbFactState       `json:"fact_state"`
+	InterfaceId    openapi_types.UUID  `json:"interface_id"`
+	InterfaceKind  string              `json:"interface_kind"`
+	MacAddress     *string             `json:"mac_address"`
+	Name           string              `json:"name"`
+	NetworkPurpose string              `json:"network_purpose"`
+	OwnerAssetId   openapi_types.UUID  `json:"owner_asset_id"`
+	PortId         *openapi_types.UUID `json:"port_id,omitempty"`
+	PortName       *string             `json:"port_name,omitempty"`
+	Provenance     []CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom   *time.Time          `json:"recorded_from,omitempty"`
+	RecordedTo     *time.Time          `json:"recorded_to,omitempty"`
+	Revision       *int                `json:"revision,omitempty"`
+	ValidFrom      *time.Time          `json:"valid_from,omitempty"`
+	ValidTo        *time.Time          `json:"valid_to,omitempty"`
 }
 
 // CmdbInterfaceListResponse defines model for CmdbInterfaceListResponse.
@@ -5536,7 +5563,7 @@ type CmdbInventoryObservation struct {
 // CmdbInventoryObservationComponentType defines model for CmdbInventoryObservation.ComponentType.
 type CmdbInventoryObservationComponentType string
 
-// CmdbLifecycleState defines model for CmdbLifecycleState.
+// CmdbLifecycleState 资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.
 type CmdbLifecycleState string
 
 // CmdbLifecycleTransition defines model for CmdbLifecycleTransition.
@@ -6096,7 +6123,9 @@ type CmdbOverviewCoverage struct {
 
 // CmdbOverviewFactCount defines model for CmdbOverviewFactCount.
 type CmdbOverviewFactCount struct {
-	Count     int           `json:"count"`
+	Count int `json:"count"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
 	FactState CmdbFactState `json:"fact_state"`
 }
 
@@ -6181,27 +6210,29 @@ type CmdbPinnedModelRevisionCatalogScope string
 
 // CmdbPlacement defines model for CmdbPlacement.
 type CmdbPlacement struct {
-	AssetId               openapi_types.UUID                `json:"asset_id"`
-	AssetModelRevisionId  *openapi_types.UUID               `json:"asset_model_revision_id,omitempty"`
-	AssetName             *string                           `json:"asset_name,omitempty"`
-	DimensionEvaluation   *CmdbPlacementDimensionEvaluation `json:"dimension_evaluation,omitempty"`
-	FactState             CmdbFactState                     `json:"fact_state"`
-	HeightExceptionReason *string                           `json:"height_exception_reason,omitempty"`
-	MountingFace          CmdbPlacementMountingFace         `json:"mounting_face"`
-	PlacementId           openapi_types.UUID                `json:"placement_id"`
-	Provenance            []CmdbProvenanceRef               `json:"provenance"`
-	RackHeightU           *int                              `json:"rack_height_u,omitempty"`
-	RackId                openapi_types.UUID                `json:"rack_id"`
-	RackModelRevisionId   *openapi_types.UUID               `json:"rack_model_revision_id,omitempty"`
-	RackName              *string                           `json:"rack_name,omitempty"`
-	RecordedFrom          time.Time                         `json:"recorded_from"`
-	RecordedTo            *time.Time                        `json:"recorded_to"`
-	Revision              int                               `json:"revision"`
-	UHeight               float32                           `json:"u_height"`
-	UStart                float32                           `json:"u_start"`
-	UValidation           *CmdbPlacementUValidation         `json:"u_validation,omitempty"`
-	ValidFrom             time.Time                         `json:"valid_from"`
-	ValidTo               *time.Time                        `json:"valid_to"`
+	AssetId              openapi_types.UUID                `json:"asset_id"`
+	AssetModelRevisionId *openapi_types.UUID               `json:"asset_model_revision_id,omitempty"`
+	AssetName            *string                           `json:"asset_name,omitempty"`
+	DimensionEvaluation  *CmdbPlacementDimensionEvaluation `json:"dimension_evaluation,omitempty"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState             CmdbFactState             `json:"fact_state"`
+	HeightExceptionReason *string                   `json:"height_exception_reason,omitempty"`
+	MountingFace          CmdbPlacementMountingFace `json:"mounting_face"`
+	PlacementId           openapi_types.UUID        `json:"placement_id"`
+	Provenance            []CmdbProvenanceRef       `json:"provenance"`
+	RackHeightU           *int                      `json:"rack_height_u,omitempty"`
+	RackId                openapi_types.UUID        `json:"rack_id"`
+	RackModelRevisionId   *openapi_types.UUID       `json:"rack_model_revision_id,omitempty"`
+	RackName              *string                   `json:"rack_name,omitempty"`
+	RecordedFrom          time.Time                 `json:"recorded_from"`
+	RecordedTo            *time.Time                `json:"recorded_to"`
+	Revision              int                       `json:"revision"`
+	UHeight               float32                   `json:"u_height"`
+	UStart                float32                   `json:"u_start"`
+	UValidation           *CmdbPlacementUValidation `json:"u_validation,omitempty"`
+	ValidFrom             time.Time                 `json:"valid_from"`
+	ValidTo               *time.Time                `json:"valid_to"`
 }
 
 // CmdbPlacementDimensionEvaluation defines model for CmdbPlacement.DimensionEvaluation.
@@ -6324,20 +6355,22 @@ type CmdbPort struct {
 	ComponentDisplayName *string             `json:"component_display_name,omitempty"`
 	ComponentId          *openapi_types.UUID `json:"component_id"`
 	ConfiguredSpeedBps   *int                `json:"configured_speed_bps"`
-	FactState            CmdbFactState       `json:"fact_state"`
-	IbPortGuid           *string             `json:"ib_port_guid,omitempty"`
-	Name                 string              `json:"name"`
-	OperSpeedBps         *int                `json:"oper_speed_bps"`
-	OwnerAssetId         openapi_types.UUID  `json:"owner_asset_id"`
-	PortId               openapi_types.UUID  `json:"port_id"`
-	PortKind             string              `json:"port_kind"`
-	Provenance           []CmdbProvenanceRef `json:"provenance"`
-	RecordedFrom         *time.Time          `json:"recorded_from,omitempty"`
-	RecordedTo           *time.Time          `json:"recorded_to,omitempty"`
-	Revision             *int                `json:"revision,omitempty"`
-	SupportedSpeedBps    []int               `json:"supported_speed_bps"`
-	ValidFrom            *time.Time          `json:"valid_from,omitempty"`
-	ValidTo              *time.Time          `json:"valid_to,omitempty"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState         CmdbFactState       `json:"fact_state"`
+	IbPortGuid        *string             `json:"ib_port_guid,omitempty"`
+	Name              string              `json:"name"`
+	OperSpeedBps      *int                `json:"oper_speed_bps"`
+	OwnerAssetId      openapi_types.UUID  `json:"owner_asset_id"`
+	PortId            openapi_types.UUID  `json:"port_id"`
+	PortKind          string              `json:"port_kind"`
+	Provenance        []CmdbProvenanceRef `json:"provenance"`
+	RecordedFrom      *time.Time          `json:"recorded_from,omitempty"`
+	RecordedTo        *time.Time          `json:"recorded_to,omitempty"`
+	Revision          *int                `json:"revision,omitempty"`
+	SupportedSpeedBps []int               `json:"supported_speed_bps"`
+	ValidFrom         *time.Time          `json:"valid_from,omitempty"`
+	ValidTo           *time.Time          `json:"valid_to,omitempty"`
 }
 
 // CmdbPortListResponse defines model for CmdbPortListResponse.
@@ -6740,7 +6773,9 @@ type CmdbRackGeometryResponse struct {
 
 // CmdbRackHierarchyNode defines model for CmdbRackHierarchyNode.
 type CmdbRackHierarchyNode struct {
-	CiId       openapi_types.UUID         `json:"ci_id"`
+	CiId openapi_types.UUID `json:"ci_id"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
 	FactState  CmdbFactState              `json:"fact_state"`
 	Level      CmdbRackHierarchyNodeLevel `json:"level"`
 	Name       string                     `json:"name"`
@@ -6817,8 +6852,10 @@ type CmdbRelationReviewResponseResolution string
 type CmdbRelationship struct {
 	Attributes map[string]interface{} `json:"attributes"`
 	Direction  string                 `json:"direction"`
-	FactState  CmdbFactState          `json:"fact_state"`
-	FromCiId   openapi_types.UUID     `json:"from_ci_id"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState CmdbFactState      `json:"fact_state"`
+	FromCiId  openapi_types.UUID `json:"from_ci_id"`
 
 	// FromDisplayName Current authorized endpoint label; stable identity is from_ci_id.
 	FromDisplayName  *string             `json:"from_display_name,omitempty"`
@@ -7073,7 +7110,9 @@ type CmdbSlotTemplate struct {
 
 // CmdbSourceBackedNetworkFact defines model for CmdbSourceBackedNetworkFact.
 type CmdbSourceBackedNetworkFact struct {
-	FactId      openapi_types.UUID                  `json:"fact_id"`
+	FactId openapi_types.UUID `json:"fact_id"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
 	FactState   CmdbFactState                       `json:"fact_state"`
 	FactType    CmdbSourceBackedNetworkFactFactType `json:"fact_type"`
 	SourceRef   CmdbProvenanceRef                   `json:"source_ref"`
@@ -7434,7 +7473,9 @@ type CmdbTopologyRelationshipsPageSection string
 
 // CmdbTopologySlot defines model for CmdbTopologySlot.
 type CmdbTopologySlot struct {
-	Capacity                *int                `json:"capacity"`
+	Capacity *int `json:"capacity"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
 	FactState               CmdbFactState       `json:"fact_state"`
 	ParentAssetCiId         openapi_types.UUID  `json:"parent_asset_ci_id"`
 	Position                *string             `json:"position"`
@@ -7470,14 +7511,16 @@ type CmdbTopologySlotsPageSection string
 
 // CmdbTopologyTerminationPoint Exactly one interface_ci_id or port_ci_id must match endpoint_type; endpoint and owner must belong to the same tenant. Enforced by endpoint type constraints; no inferred cable.
 type CmdbTopologyTerminationPoint struct {
-	EndpointType         CmdbTopologyTerminationPointEndpointType `json:"endpoint_type"`
-	FactState            CmdbFactState                            `json:"fact_state"`
-	InterfaceCiId        *openapi_types.UUID                      `json:"interface_ci_id,omitempty"`
-	Name                 string                                   `json:"name"`
-	OwnerCiId            openapi_types.UUID                       `json:"owner_ci_id"`
-	PortCiId             *openapi_types.UUID                      `json:"port_ci_id,omitempty"`
-	Provenance           []CmdbProvenanceRef                      `json:"provenance"`
-	TerminationPointCiId openapi_types.UUID                       `json:"termination_point_ci_id"`
+	EndpointType CmdbTopologyTerminationPointEndpointType `json:"endpoint_type"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState            CmdbFactState       `json:"fact_state"`
+	InterfaceCiId        *openapi_types.UUID `json:"interface_ci_id,omitempty"`
+	Name                 string              `json:"name"`
+	OwnerCiId            openapi_types.UUID  `json:"owner_ci_id"`
+	PortCiId             *openapi_types.UUID `json:"port_ci_id,omitempty"`
+	Provenance           []CmdbProvenanceRef `json:"provenance"`
+	TerminationPointCiId openapi_types.UUID  `json:"termination_point_ci_id"`
 }
 
 // CmdbTopologyTerminationPointEndpointType defines model for CmdbTopologyTerminationPoint.EndpointType.
