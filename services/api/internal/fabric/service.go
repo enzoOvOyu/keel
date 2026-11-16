@@ -34,7 +34,12 @@ type Jobs interface {
 	LaunchAutoJob(context.Context, iam.Principal, string, fl.AutoJobLaunch) (fl.KeelExecution, error)
 	ReadExecution(context.Context, iam.Principal, uuid.UUID) (fl.KeelExecution, error)
 }
+type ScriptFiles interface {
+	ReadNamespaceFile(context.Context, iam.Principal, string) (fl.WorkbenchNamespaceFile, []byte, error)
+}
 type Service struct {
+	Files ScriptFiles
+
 	Jobs      Jobs
 	Store     func(context.Context) (storage.ObjectStore, error)
 	Scanner   ingestion.FileScanner
@@ -53,6 +58,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		s.IAM.Route(m, strings.Replace(path, " /", " /api/v1/", 1), "", h)
 	}
 	s.registerImplementation(m)
+	s.registerZTP(m)
 }
 func (s *Service) scope(r *http.Request, permission string, write bool) (uuid.UUID, error) {
 	p := iam.Current(r)

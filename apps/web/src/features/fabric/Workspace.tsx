@@ -1,3 +1,4 @@
+import { ZTP } from "./ZTP";
 import { PlanTools } from "./PlanTools";
 import { ImplementationTasks } from "./Implementation";
 import { DeliveryBadge } from "../cmdb/DeliveryProgress";
@@ -664,7 +665,11 @@ function Workbench({
         </div>
       </div>
       <Tabs
-        value={params.get("tab") === "plan" ? "plan" : "devices"}
+        value={
+          ["plan", "ztp"].includes(params.get("tab") || "")
+            ? params.get("tab")!
+            : "devices"
+        }
         onValueChange={(tab) =>
           setParams(
             (p) => {
@@ -683,7 +688,16 @@ function Workbench({
               <span className="ml-2 size-1.5 rounded-full bg-primary" />
             )}
           </TabsTrigger>
+          <TabsTrigger value="ztp">ZTP / Onboarding</TabsTrigger>
         </TabsList>
+        <TabsContent value="ztp" className="mt-4">
+          <ZTP
+            workspace={workspace}
+            selected={selected}
+            devices={data?.items || []}
+            queryKey={queryKey}
+          />
+        </TabsContent>
         <TabsContent value="devices" className="mt-4 space-y-3">
           <ImplementationTasks
             workspace={workspace}

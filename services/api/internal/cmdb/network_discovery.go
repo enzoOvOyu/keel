@@ -17,6 +17,8 @@ import (
 // These are in-process owner commands composed from canonical endpoint records,
 // not a parallel HTTP DTO or an asset registry owned by Fabric.
 type NetworkDiscovery struct {
+	Source *c.CmdbProvenanceRef
+
 	AssetID, ExecutionID                               uuid.UUID
 	ObservedAt                                         time.Time
 	CollectorVersion, Manufacturer, Serial, NOSVersion string
@@ -90,7 +92,7 @@ func (s *Service) checkNetworkIdentity(r *http.Request, db database.DBTX, asset 
 	return nil
 }
 func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, key string, in NetworkDiscovery) (out NetworkDiscoveryResult, err error) {
-	if p.ProjectID == nil || in.AssetID == uuid.Nil || in.ExecutionID == uuid.Nil || in.ObservedAt.IsZero() || in.CollectorVersion == "" {
+	if p.ProjectID == nil || in.AssetID == uuid.Nil || (in.ExecutionID == uuid.Nil && in.Source == nil) || in.ObservedAt.IsZero() || in.CollectorVersion == "" {
 		return out, iam.Invalid
 	}
 	// PostgreSQL timestamps have microsecond precision. Use the same value for
@@ -100,6 +102,16 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 	r.Header.Set("Idempotency-Key", key)
 	evidence := "keel://flows/executions/" + in.ExecutionID.String() + "/devices/" + in.AssetID.String()
 	prov := c.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: in.ExecutionID.String(), CollectorId: networkPtr("fabric.switch_collect.v1"), CollectorVersion: &in.CollectorVersion, EvidenceRef: evidence, ObservedAt: in.ObservedAt, ReceivedAt: time.Now().UTC(), AuthorityPolicyRevision: authorityRevision}
+	if in.Source != nil {
+		prov = *in.Source
+		if prov.SourceSystem != "fabric" || prov.CollectorId == nil || prov.CollectorVersion == nil || prov.SourceRevisionId == "" || prov.EvidenceRef == "" {
+			return out, iam.Invalid
+		}
+		prov.ObservedAt = in.ObservedAt
+		prov.ReceivedAt = time.Now().UTC()
+		prov.AuthorityPolicyRevision = authorityRevision
+		evidence = prov.EvidenceRef
+	}
 	r = r.WithContext(context.WithValue(r.Context(), networkDiscoveryKey{}, networkDiscoverySource{Provenance: prov}))
 	authorize := func(tx pgx.Tx, _ uuid.UUID) error {
 		return s.Projects.CheckEngineeringScope(ctx, tx, &p, *p.ProjectID, p.DeploymentID, "fabric.deploy", true)
@@ -130,7 +142,7 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 			return commandResult{ID: in.AssetID, Status: 200, Body: body}, nil
 		}
 		var producer uuid.UUID
-		e := tx.QueryRow(ctx, `INSERT INTO cmdb.observation_producer(producer_id,tenant_id,actor_id,project_id,deployment_id,source_system,collector_id,field_paths) VALUES($1,$2,$3,$4,$5,'fabric','fabric.switch_collect.v1',ARRAY['identity.external_ref','network.switch_software','network.interface_state','network.adjacency']) ON CONFLICT(tenant_id,actor_id,project_id,deployment_id,source_system,collector_id) DO NOTHING RETURNING producer_id`, uuid.New(), p.TenantID, p.UserID, p.ProjectID, p.DeploymentID).Scan(&producer)
+		e := tx.QueryRow(ctx, `INSERT INTO cmdb.observation_producer(producer_id,tenant_id,actor_id,project_id,deployment_id,source_system,collector_id,field_paths) VALUES($1,$2,$3,$4,$5,'fabric',$6,ARRAY['identity.external_ref','network.switch_software','network.interface_state','network.adjacency']) ON CONFLICT(tenant_id,actor_id,project_id,deployment_id,source_system,collector_id) DO NOTHING RETURNING producer_id`, uuid.New(), p.TenantID, p.UserID, p.ProjectID, p.DeploymentID, *prov.CollectorId).Scan(&producer)
 		if e != nil && e != pgx.ErrNoRows {
 			return commandResult{}, e
 		}
@@ -139,7 +151,7 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 			raw, _ := json.Marshal(value)
 			var canonical any
 			_ = json.Unmarshal(raw, &canonical)
-			assertions = append(assertions, c.CmdbObservationItem{ItemId: uuid.NewSHA1(in.ExecutionID, []byte(ci.String()+string(field)+string(raw))).String(), CiId: ci, FieldPath: field, Value: canonical, ValueState: "VALUE", FactState: "observed", ObservedAt: in.ObservedAt, EvidenceRef: evidence})
+			assertions = append(assertions, c.CmdbObservationItem{ItemId: uuid.NewSHA1(uuid.NewSHA1(uuid.NameSpaceURL, []byte(prov.SourceRevisionId)), []byte(ci.String()+string(field)+string(raw))).String(), CiId: ci, FieldPath: field, Value: canonical, ValueState: "VALUE", FactState: "observed", ObservedAt: in.ObservedAt, EvidenceRef: evidence})
 		}
 		if strings.TrimSpace(in.Serial) != "" {
 			var manufacturer *uuid.UUID
@@ -280,7 +292,7 @@ func (s *Service) ApplyNetworkDiscovery(ctx context.Context, p iam.Principal, ke
 			// The existing canonical intake contract retains its 200-item batch boundary.
 			for start := 0; start < len(assertions); start += 200 {
 				end := min(start+200, len(assertions))
-				batch := c.CmdbObservationBulkCreate{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, SourceSystem: "fabric", CollectorId: "fabric.switch_collect.v1", CollectorVersion: in.CollectorVersion, SourceRevisionId: in.ExecutionID.String(), SourceObjectId: networkPtr(in.AssetID.String() + ":" + assertions[start].ItemId), ObservedAt: in.ObservedAt, PayloadHash: revisionHash(assertions[start:end]), EvidenceRef: evidence, SchemaVersion: "cmdb.observation.v1", AuthorityPolicyRevision: authorityRevision, Items: assertions[start:end]}
+				batch := c.CmdbObservationBulkCreate{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID, SourceSystem: "fabric", CollectorId: *prov.CollectorId, CollectorVersion: *prov.CollectorVersion, SourceRevisionId: prov.SourceRevisionId, SourceObjectId: networkPtr(in.AssetID.String() + ":" + assertions[start].ItemId), ObservedAt: in.ObservedAt, PayloadHash: revisionHash(assertions[start:end]), EvidenceRef: evidence, SchemaVersion: "cmdb.observation.v1", AuthorityPolicyRevision: authorityRevision, Items: assertions[start:end]}
 				raw, _ := json.Marshal(batch)
 				schema, e := observationSchema()
 				if e != nil {

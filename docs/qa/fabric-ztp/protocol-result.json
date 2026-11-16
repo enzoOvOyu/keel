@@ -1,0 +1,191 @@
+{
+  "fixture": true,
+  "hardware_uat": false,
+  "project_id": "9c8f7d93-6ba7-47c4-836c-7f9d071a5496",
+  "asset_id": "4a90a328-ff6d-492d-89d8-1ef1399a27f5",
+  "batch": {
+    "batch_id": "5dc7506b-8b63-431b-86ea-2f02de1294a3",
+    "created_at": "2026-11-16T14:57:41.59747Z",
+    "dhcp_published": true,
+    "events": [
+      {
+        "asset_id": "4a90a328-ff6d-492d-89d8-1ef1399a27f5",
+        "event_id": "3f7b2712-e24a-593c-9eba-5198121d12f3",
+        "kind": "manifest_created",
+        "message": "DHCP Option 239 manifest generated; not yet published",
+        "occurred_at": "2026-11-16T14:57:41.59747Z"
+      },
+      {
+        "asset_id": "4a90a328-ff6d-492d-89d8-1ef1399a27f5",
+        "event_id": "b6fb6fea-fd7e-595f-95c8-751deaff4953",
+        "kind": "dhcp_published",
+        "message": "external: Isolated UDP1067 DHCP fixture manifest published",
+        "occurred_at": "2026-11-16T14:57:41.607272Z"
+      },
+      {
+        "asset_id": "4a90a328-ff6d-492d-89d8-1ef1399a27f5",
+        "event_id": "8391f6fc-da0f-5cfb-b2f2-ec1f70275dd1",
+        "kind": "script_downloaded",
+        "message": "Fixed script 8726c95eee352b17761bb3eec260dcc3f5c021b6d4e43c271913b37725dd9e89",
+        "occurred_at": "2026-11-16T14:57:41.833758Z"
+      },
+      {
+        "asset_id": "4a90a328-ff6d-492d-89d8-1ef1399a27f5",
+        "event_id": "649ee9e3-3f5c-5398-83cc-20444218ab0f",
+        "kind": "script_succeeded",
+        "message": "Bootstrap script returned zero; network implementation is not complete",
+        "occurred_at": "2026-11-16T14:57:42.06146Z"
+      },
+      {
+        "asset_id": "4a90a328-ff6d-492d-89d8-1ef1399a27f5",
+        "event_id": "fb5561ac-0452-598e-8a55-371b55debb13",
+        "kind": "facts_reconciled",
+        "message": "Identity and actual NOS/management interface reconciled to the original CI",
+        "occurred_at": "2026-11-16T14:57:42.113788Z"
+      }
+    ],
+    "profile": {
+      "change_note": "Explicit Docker stateful ZTP protocol acceptance",
+      "created_at": "2026-11-16T14:57:41.584624Z",
+      "file_path": "/fabric-ztp-b8334772.sh",
+      "file_ref": "WyI5YzhmN2Q5My02YmE3LTQ3YzQtODM2Yy03ZjlkMDcxYTU0OTYiLCJuYW1lc3BhY2UiLCIvZmFicmljLXp0cC1iODMzNDc3Mi5zaCIsIjEiXQ.wC4iZtqNOgW07BgMoKOiMNl_hHTMAzg2tVfBfSvkvb0",
+      "file_revision": 1,
+      "name": "QA stateful Cumulus bootstrap",
+      "profile_id": "42efd864-d0f9-4801-a722-46d55b667029",
+      "revision": 1,
+      "sha256": "8726c95eee352b17761bb3eec260dcc3f5c021b6d4e43c271913b37725dd9e89"
+    },
+    "targets": [
+      {
+        "asset_id": "4a90a328-ff6d-492d-89d8-1ef1399a27f5",
+        "downloads": 1,
+        "expected_serial": "KEEL-STATEFUL-01",
+        "expires_at": "2026-11-16T16:57:41.598743Z",
+        "management_mac": "02:fa:00:00:00:01",
+        "message": null,
+        "status": "reconciled"
+      }
+    ],
+    "workspace_revision": 1
+  },
+  "device_protocol": {
+    "fixture": true,
+    "hardware_uat": false,
+    "dhcp_ack": true,
+    "assigned_ip": "192.0.2.11",
+    "option239_received": true,
+    "exit_code": 0
+  },
+  "state_after": {
+    "fixture": true,
+    "serial": "KEEL-STATEFUL-01",
+    "mac": "02:fa:00:00:00:01",
+    "nos": "5.16.0",
+    "applied": {
+      "system": {
+        "hostname": "keel-ztp-applied"
+      }
+    },
+    "pending": {
+      "system": {
+        "hostname": "keel-ztp-applied"
+      }
+    },
+    "history": [
+      {
+        "at": 1794841025.144398,
+        "operation": "set",
+        "args": [
+          "system",
+          "hostname",
+          "keel-ztp-applied"
+        ]
+      },
+      {
+        "at": 1794841025.1835692,
+        "operation": "apply",
+        "config": {
+          "system": {
+            "hostname": "keel-ztp-applied"
+          }
+        }
+      },
+      {
+        "at": 1794841061.9477034,
+        "operation": "set",
+        "args": [
+          "system",
+          "hostname",
+          "keel-ztp-applied"
+        ]
+      },
+      {
+        "at": 1794841061.9883623,
+        "operation": "apply",
+        "config": {
+          "system": {
+            "hostname": "keel-ztp-applied"
+          }
+        }
+      }
+    ],
+    "faults": {},
+    "interfaces": {
+      "eth0": {
+        "address": "02:fa:00:00:00:01",
+        "operstate": "UP"
+      },
+      "swp1": {
+        "address": "02:fa:00:01:00:01",
+        "operstate": "UP"
+      },
+      "swp2": {
+        "address": "02:fa:00:01:00:02",
+        "operstate": "UP"
+      },
+      "swp3": {
+        "address": "02:fa:00:01:00:03",
+        "operstate": "UP"
+      },
+      "swp4": {
+        "address": "02:fa:00:01:00:04",
+        "operstate": "UP"
+      },
+      "swp5": {
+        "address": "02:fa:00:01:00:05",
+        "operstate": "UP"
+      },
+      "swp6": {
+        "address": "02:fa:00:01:00:06",
+        "operstate": "UP"
+      },
+      "swp7": {
+        "address": "02:fa:00:01:00:07",
+        "operstate": "UP"
+      },
+      "swp8": {
+        "address": "02:fa:00:01:00:08",
+        "operstate": "UP"
+      }
+    },
+    "lldp": []
+  },
+  "progress": {
+    "items": [
+      {
+        "asset_id": "4a90a328-ff6d-492d-89d8-1ef1399a27f5",
+        "project_id": "9c8f7d93-6ba7-47c4-836c-7f9d071a5496",
+        "source_record_id": "107b195c-ff1c-4513-bb11-62d893e9ea4d",
+        "source_version": 2,
+        "state": "network_implementing",
+        "task_id": null,
+        "updated_at": "2026-11-16T14:57:05.298493Z"
+      }
+    ],
+    "network_complete": 0,
+    "network_implementing": 2,
+    "planning": 2,
+    "project_id": "9c8f7d93-6ba7-47c4-836c-7f9d071a5496",
+    "total": 4
+  }
+}

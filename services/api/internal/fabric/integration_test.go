@@ -3,10 +3,12 @@ package fabric_test
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -110,7 +112,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 	if e := flowService.Bootstrap(ctx); e != nil {
 		t.Fatal(e)
 	}
-	module := &fabric.Service{IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Gateway: gateway}
+	module := &fabric.Service{Files: scriptFiles{}, IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Gateway: gateway}
 	facts.FabricDelivery = module.DeliveryProgress
 	identity.RegisterExtra = func(m *http.ServeMux) { facts.Register(m); ingest.Register(m); module.Register(m) }
 	mux := http.NewServeMux()
@@ -302,4 +304,78 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		}
 	})
 
+	checkZTP(t, mux, call, ids[1].(string), workspace)
+}
+
+type scriptFiles struct{}
+
+func (scriptFiles) ReadNamespaceFile(_ context.Context, _ iam.Principal, ref string) (fl.WorkbenchNamespaceFile, []byte, error) {
+	script := []byte("#!/bin/sh\n# CUMULUS-AUTOPROVISIONING\nexit 0\n")
+	sha := fmt.Sprintf("%x", sha256.Sum256(script))
+	rev := 1
+	return fl.WorkbenchNamespaceFile{Path: "ztp/test.sh", Revision: &rev, Sha256: &sha, FileRef: &ref}, script, nil
+}
+func checkZTP(t *testing.T, mux *http.ServeMux, call func(string, string, any, int, string) map[string]any, asset string, workspace map[string]any) {
+	t.Helper()
+	t.Setenv("KEEL_SECRET_MASTER_KEY", "isolated-fabric-ztp-integration-key")
+	profile := call("POST", "/fabric/ztp/profiles", map[string]any{"name": "Cumulus bootstrap", "file_ref": "fixture-fixed-file", "change_note": "Explicit integration script", "expected_revision": 0}, 200, "")
+	input := map[string]any{"profile_id": profile["profile_id"], "profile_revision": 1, "workspace_revision": workspace["revision"], "bootstrap_base_url": "https://device-facing.example", "targets": []any{map[string]any{"asset_id": asset, "management_mac": "02:00:00:00:10:01", "expected_serial": "ZTP-TEST-01"}}}
+	batch := call("POST", "/fabric/ztp/batches", input, 200, "ztp-batch")
+	replay := call("POST", "/fabric/ztp/batches", input, 200, "ztp-batch")
+	if replay["batch_id"] != batch["batch_id"] {
+		t.Fatal("ZTP replay duplicated")
+	}
+	id := batch["batch_id"].(string)
+	target := batch["targets"].([]any)[0].(map[string]any)
+	download := target["bootstrap_url"].(string)
+	if batch["dhcp_published"] != false {
+		t.Fatal("Generated manifest falsely marked DHCP published")
+	}
+	call("POST", "/fabric/ztp/batches/"+id+"/dhcp-publication", map[string]any{"provider": "external", "evidence_note": "DHCP fixture published"}, 200, "")
+	u, e := url.Parse(download)
+	if e != nil {
+		t.Fatal(e)
+	}
+	get := func(mac string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", "http://internal.test"+u.Path, nil)
+		r.Header.Set("CUMULUS-MGMT-MAC", mac)
+		r.Header.Set("CUMULUS-SERIAL", "ZTP-TEST-01")
+		r.Header.Set("CUMULUS-MANUFACTURER", "NVIDIA")
+		r.Header.Set("CUMULUS-VERSION", "5.16.0")
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w
+	}
+	if w := get("02:00:00:00:10:02"); w.Code != 403 {
+		t.Fatalf("wrong device authorized: %d", w.Code)
+	}
+	w := get("02:00:00:00:10:01")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "https://device-facing.example/api/v1/fabric/bootstrap/") {
+		t.Fatalf("fixed bootstrap: %d %s", w.Code, w.Body.String())
+	}
+	at := time.Now().UTC().Add(-time.Second)
+	callback := map[string]any{"serial_number": "ZTP-TEST-01", "management_mac": "02:00:00:00:10:01", "nos_version": "5.16.0", "exit_code": 0, "observed_at": at}
+	post := func(body any, want int) {
+		b, _ := json.Marshal(body)
+		r := httptest.NewRequest("POST", "http://device.test"+u.Path+"/callback", bytes.NewReader(b))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("callback %d expected %d: %s", w.Code, want, w.Body.String())
+		}
+	}
+	post(callback, 200)
+	post(callback, 200)
+	detail := call("GET", "/fabric/ztp/batches/"+id, nil, 200, "")
+	state := detail["targets"].([]any)[0].(map[string]any)["status"]
+	if state != "reconciled" {
+		t.Fatalf("ZTP facts not reconciled: %v", detail)
+	}
+	callback["exit_code"] = 1
+	post(callback, 409)
+	root := call("GET", "/cmdb/assets/"+asset, nil, 200, "")["data"].(map[string]any)
+	if root["fact_state"] != "planned" {
+		t.Fatal("ZTP overwrote Planning asset")
+	}
 }

@@ -318,6 +318,9 @@ func (s *Service) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			if err := s.reconcileZTPPending(ctx); err != nil {
+				slog.Error("fabric_ztp_reconcile", "error", err)
+			}
 			rows, err := s.IAM.Pool.Query(ctx, `WITH due AS(SELECT task_id FROM fabric.implementation_task WHERE state='submitted' AND next_poll_at<=now() ORDER BY next_poll_at,task_id LIMIT 20 FOR UPDATE SKIP LOCKED) UPDATE fabric.implementation_task t SET next_poll_at=now()+interval '10 seconds' FROM due WHERE due.task_id=t.task_id RETURNING t.task_id,t.tenant_id,t.project_id,t.deployment_id,t.actor_id`)
 			if err != nil {
 				slog.Error("fabric_result_reconcile", "error", err)

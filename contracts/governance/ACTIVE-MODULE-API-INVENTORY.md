@@ -397,3 +397,7 @@ Kickoff HTTP authority: repository `contracts/openapi/kickoff.yaml` **1.4.2**. `
 ## Fabric discovery/workbench increment — 2026-11-16
 
 Current contracts: Fabric0.2.0, CMDB1.6.0, Flows2.2.0 compatible optional binding CAS; Kickoff1.11.0 and Topology1.6.1 unchanged. Actual intent/group/port/import/diff, durable batch preview/launch/read, native Cumulus collection, original-CI reconciliation and unified live delivery-progress consumers are implemented. New operations/owners/remaining F5–F9 scope and acceptance evidence are listed in `../FABRIC-API-BASELINE.md` current increment. Runtime operation authority remains the original OpenAPI, not this inventory. Unknown models/geometry/AI/optional collection fields do not gate discovery.
+
+## Fabric fixed-file ZTP increment — 2026-11-16
+
+Fabric0.3.0 adds immutable ZTP profile revisions, original-CI/MAC batches, explicit DHCP publication records, device-only short-lived fixed-script download/callback and durable per-target timelines. The actual Cumulus workspace/device consumers, ownership, recovery semantics and Docker/browser/hardware limits are in `../FABRIC-API-BASELINE.md` fixed-file ZTP increment. ZTP produces network_implementing only; configuration/completion remain ongoing. CMDB1.6.0, Flows2.2.0, Topology1.6.1 and Kickoff1.11.0 stay unchanged.

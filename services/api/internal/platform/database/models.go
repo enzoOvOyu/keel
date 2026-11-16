@@ -936,11 +936,12 @@ type FabricDeviceProgressRecord struct {
 	WorkspaceID       uuid.UUID
 	WorkspaceRevision int64
 	PlanRevision      int64
-	TaskID            uuid.UUID
-	ExecutionID       uuid.UUID
+	TaskID            pgtype.UUID
+	ExecutionID       pgtype.UUID
 	State             string
 	EvidenceRef       string
 	OccurredAt        pgtype.Timestamptz
+	ZtpBatchID        pgtype.UUID
 }
 
 type FabricImplementationTask struct {
@@ -1035,6 +1036,63 @@ type FabricWorkspace struct {
 	CreatedBy        uuid.UUID
 	CreatedAt        pgtype.Timestamptz
 	UpdatedAt        pgtype.Timestamptz
+}
+
+type FabricZtpBatch struct {
+	BatchID           uuid.UUID
+	TenantID          uuid.UUID
+	ProjectID         uuid.UUID
+	DeploymentID      pgtype.UUID
+	WorkspaceID       uuid.UUID
+	WorkspaceRevision int64
+	ProfileID         uuid.UUID
+	ProfileRevision   int64
+	BootstrapBaseUrl  string
+	ActorID           uuid.UUID
+	RequestKey        string
+	RequestHash       string
+	DhcpPublished     bool
+	CreatedAt         pgtype.Timestamptz
+}
+
+type FabricZtpEvent struct {
+	EventID    uuid.UUID
+	BatchID    uuid.UUID
+	AssetID    uuid.UUID
+	Kind       string
+	Message    string
+	OccurredAt pgtype.Timestamptz
+}
+
+type FabricZtpProfileRevision struct {
+	ProfileID    uuid.UUID
+	Revision     int64
+	TenantID     uuid.UUID
+	ProjectID    uuid.UUID
+	Name         string
+	FileRef      string
+	FilePath     string
+	FileRevision int32
+	Sha256       string
+	ChangeNote   string
+	CreatedBy    uuid.UUID
+	CreatedAt    pgtype.Timestamptz
+}
+
+type FabricZtpTarget struct {
+	BatchID          uuid.UUID
+	AssetID          uuid.UUID
+	ManagementMac    net.HardwareAddr
+	ExpectedSerial   pgtype.Text
+	TokenNonce       uuid.UUID
+	TokenHash        []byte
+	ExpiresAt        pgtype.Timestamptz
+	Downloads        int32
+	Status           string
+	Message          pgtype.Text
+	DownloadIdentity []byte
+	CallbackPayload  []byte
+	NextReconcileAt  pgtype.Timestamptz
 }
 
 type FlowsBinding struct {

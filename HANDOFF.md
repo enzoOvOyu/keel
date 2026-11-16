@@ -1,5 +1,14 @@
 # Keel 当前交接
 
+## Fabric 持续实施：固定文件 ZTP 闭环 — 2026-11-16
+
+- 用户已扩展授权持续到原任务书完成；本节为可独立验收的中间里程碑，不能据旧“下一边界”停止F6–F9。Fabric HTTP0.3.0，原CMDB/Flows/Topology版本保持；当前仍不宣称整个Fabric完成。
+- 原任务书§7的Cumulus ZTP：固定Flows文件/Profile Revision、原CI/管理MAC/可选SN、短期设备凭据、Option239清单、现场发布确认、实际下载/执行回调/时间线及原CI事实关联完成。只保存凭据Hash与随机派生nonce，脚本字节留Flows；设备URL使用明确可达地址。下载失败、身份冲突、非零退出、回调回放均为目标级状态；已确认回调后台回写恢复不重跑设备脚本、不依赖下载凭据继续有效。
+- 复用原业务reconciler、权限、审计、CMDB owning command；ZTP有自己的真实来源，不伪造KeelExecution。型号/几何/完整Blueprint/AI不是接入条件；实施进度只到网络实施中。原Planning快照与Topology冻结画面未改。
+- goose64：Fabric自有不可变Profile/事件和批次/目标，原进度记录增加可选ZTP来源。空库迁移/独立真实DB handler验证、实际Flows固定文件+UDP DHCP DISCOVER/REQUEST/ACK239+Docker设备执行改变状态+CMDB回写通过。1440/1920浏览器固定文件选择/URL刷新/时间线通过，截图及已脱敏协议结果docs/qa/fabric-ztp/。Go受影响包/服务构建、TS/ESLint及契约生成通过；无AI调用。本里程碑不是交换机真机UAT，也未宣称8目标全链路通过。
+- 后续继续：首族Baseline/Port/Routing/RoCE Profile/配置产物/审批/设备级差异、真实执行与回采；必要强类型CMDB事实及实际快照/完成交付；Docker8目标故障场景。ONIE/NOS安装升级按设备初态独立适用，不能拿ZTP成功替代。真机型号/版本/管理地址/凭据引用已询问，未提供不影响其余开发。
+- 全部正式操作与恢复/验收边界追加在原contracts/FABRIC-API-BASELINE.md。用户未提交改动保持，不push，不另建引擎/SSH Worker/Secret Manager。
+
 ## Fabric 发现／回写／实施工作台闭环 — 2026-11-16
 
 - 用户明确要求Fabric主体优先、AI不作卡点。本轮承接首段并完成首个Cumulus设备族的真实只读发现闭环及必要意图/批量工作台：**Fabric0.2.0 / CMDB1.6.0 / Flows2.2.0兼容增量**；Kickoff1.11.0、Topology1.6.1及其冻结Planning视图不改。原阶段记录保留历史，本节和 `contracts/FABRIC-API-BASELINE.md` 新增段为当前继续入口，不能据旧“尚未发现”重新实施。

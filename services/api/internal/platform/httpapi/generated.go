@@ -3847,6 +3847,27 @@ func (e FabricAssistantRequestMode) Valid() bool {
 	}
 }
 
+// Defines values for FabricDHCPPublicationProvider.
+const (
+	External      FabricDHCPPublicationProvider = "external"
+	ManualDnsmasq FabricDHCPPublicationProvider = "manual_dnsmasq"
+	ManualIscDhcp FabricDHCPPublicationProvider = "manual_isc_dhcp"
+)
+
+// Valid indicates whether the value is a known member of the FabricDHCPPublicationProvider enum.
+func (e FabricDHCPPublicationProvider) Valid() bool {
+	switch e {
+	case External:
+		return true
+	case ManualDnsmasq:
+		return true
+	case ManualIscDhcp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricLaunchTaskExpectedState.
 const (
 	FabricLaunchTaskExpectedStatePreview FabricLaunchTaskExpectedState = "preview"
@@ -4054,6 +4075,72 @@ func (e FabricTaskTargetStatus) Valid() bool {
 	case FabricTaskTargetStatusPending:
 		return true
 	case FabricTaskTargetStatusUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPEventKind.
+const (
+	FabricZTPEventKindDhcpPublished    FabricZTPEventKind = "dhcp_published"
+	FabricZTPEventKindFactsReconciled  FabricZTPEventKind = "facts_reconciled"
+	FabricZTPEventKindIdentityConflict FabricZTPEventKind = "identity_conflict"
+	FabricZTPEventKindManifestCreated  FabricZTPEventKind = "manifest_created"
+	FabricZTPEventKindScriptDownloaded FabricZTPEventKind = "script_downloaded"
+	FabricZTPEventKindScriptFailed     FabricZTPEventKind = "script_failed"
+	FabricZTPEventKindScriptSucceeded  FabricZTPEventKind = "script_succeeded"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPEventKind enum.
+func (e FabricZTPEventKind) Valid() bool {
+	switch e {
+	case FabricZTPEventKindDhcpPublished:
+		return true
+	case FabricZTPEventKindFactsReconciled:
+		return true
+	case FabricZTPEventKindIdentityConflict:
+		return true
+	case FabricZTPEventKindManifestCreated:
+		return true
+	case FabricZTPEventKindScriptDownloaded:
+		return true
+	case FabricZTPEventKindScriptFailed:
+		return true
+	case FabricZTPEventKindScriptSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPTargetStatus.
+const (
+	FabricZTPTargetStatusDownloaded       FabricZTPTargetStatus = "downloaded"
+	FabricZTPTargetStatusFailed           FabricZTPTargetStatus = "failed"
+	FabricZTPTargetStatusIdentityConflict FabricZTPTargetStatus = "identity_conflict"
+	FabricZTPTargetStatusReconciled       FabricZTPTargetStatus = "reconciled"
+	FabricZTPTargetStatusScriptSucceeded  FabricZTPTargetStatus = "script_succeeded"
+	FabricZTPTargetStatusWaitingDhcp      FabricZTPTargetStatus = "waiting_dhcp"
+	FabricZTPTargetStatusWaitingDownload  FabricZTPTargetStatus = "waiting_download"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPTargetStatus enum.
+func (e FabricZTPTargetStatus) Valid() bool {
+	switch e {
+	case FabricZTPTargetStatusDownloaded:
+		return true
+	case FabricZTPTargetStatusFailed:
+		return true
+	case FabricZTPTargetStatusIdentityConflict:
+		return true
+	case FabricZTPTargetStatusReconciled:
+		return true
+	case FabricZTPTargetStatusScriptSucceeded:
+		return true
+	case FabricZTPTargetStatusWaitingDhcp:
+		return true
+	case FabricZTPTargetStatusWaitingDownload:
 		return true
 	default:
 		return false
@@ -13034,6 +13121,15 @@ type FabricAssistantResponse struct {
 	WorkspaceRevision       int64                      `json:"workspace_revision"`
 }
 
+// FabricDHCPPublication defines model for FabricDHCPPublication.
+type FabricDHCPPublication struct {
+	EvidenceNote string                        `json:"evidence_note"`
+	Provider     FabricDHCPPublicationProvider `json:"provider"`
+}
+
+// FabricDHCPPublicationProvider defines model for FabricDHCPPublication.Provider.
+type FabricDHCPPublicationProvider string
+
 // FabricDeviceIntent defines model for FabricDeviceIntent.
 type FabricDeviceIntent struct {
 	AssetId openapi_types.UUID  `json:"asset_id"`
@@ -13283,6 +13379,115 @@ type FabricWorkspaceWrite struct {
 	IpPlanRevisionId *openapi_types.UUID `json:"ip_plan_revision_id"`
 	KickoffReleaseId openapi_types.UUID  `json:"kickoff_release_id"`
 }
+
+// FabricZTPBatch defines model for FabricZTPBatch.
+type FabricZTPBatch struct {
+	BatchId           openapi_types.UUID `json:"batch_id"`
+	CreatedAt         time.Time          `json:"created_at"`
+	DhcpManifest      string             `json:"dhcp_manifest"`
+	DhcpPublished     bool               `json:"dhcp_published"`
+	Events            []FabricZTPEvent   `json:"events"`
+	Profile           FabricZTPProfile   `json:"profile"`
+	Targets           []FabricZTPTarget  `json:"targets"`
+	WorkspaceRevision int64              `json:"workspace_revision"`
+}
+
+// FabricZTPBatchCreate defines model for FabricZTPBatchCreate.
+type FabricZTPBatchCreate struct {
+	BootstrapBaseUrl  string                 `json:"bootstrap_base_url"`
+	ExpiresInMinutes  *int                   `json:"expires_in_minutes,omitempty"`
+	ProfileId         openapi_types.UUID     `json:"profile_id"`
+	ProfileRevision   int                    `json:"profile_revision"`
+	Targets           []FabricZTPDeviceInput `json:"targets"`
+	WorkspaceRevision int64                  `json:"workspace_revision"`
+}
+
+// FabricZTPBatchPage defines model for FabricZTPBatchPage.
+type FabricZTPBatchPage struct {
+	HasMore bool `json:"has_more"`
+	Items   []struct {
+		BatchId         openapi_types.UUID `json:"batch_id"`
+		CreatedAt       time.Time          `json:"created_at"`
+		DhcpPublished   bool               `json:"dhcp_published"`
+		FailedCount     int                `json:"failed_count"`
+		ProfileName     string             `json:"profile_name"`
+		ReconciledCount int                `json:"reconciled_count"`
+		TargetCount     int                `json:"target_count"`
+	} `json:"items"`
+	NextCursor *string `json:"next_cursor"`
+}
+
+// FabricZTPCallback defines model for FabricZTPCallback.
+type FabricZTPCallback struct {
+	ExitCode      int       `json:"exit_code"`
+	ManagementMac string    `json:"management_mac"`
+	Message       *string   `json:"message,omitempty"`
+	NosVersion    string    `json:"nos_version"`
+	ObservedAt    time.Time `json:"observed_at"`
+	SerialNumber  string    `json:"serial_number"`
+}
+
+// FabricZTPDeviceInput defines model for FabricZTPDeviceInput.
+type FabricZTPDeviceInput struct {
+	AssetId        openapi_types.UUID `json:"asset_id"`
+	ExpectedSerial *string            `json:"expected_serial,omitempty"`
+	ManagementMac  string             `json:"management_mac"`
+}
+
+// FabricZTPEvent defines model for FabricZTPEvent.
+type FabricZTPEvent struct {
+	AssetId    openapi_types.UUID `json:"asset_id"`
+	EventId    openapi_types.UUID `json:"event_id"`
+	Kind       FabricZTPEventKind `json:"kind"`
+	Message    string             `json:"message"`
+	OccurredAt time.Time          `json:"occurred_at"`
+}
+
+// FabricZTPEventKind defines model for FabricZTPEvent.Kind.
+type FabricZTPEventKind string
+
+// FabricZTPProfile defines model for FabricZTPProfile.
+type FabricZTPProfile struct {
+	ChangeNote   string             `json:"change_note"`
+	CreatedAt    time.Time          `json:"created_at"`
+	FilePath     string             `json:"file_path"`
+	FileRef      string             `json:"file_ref"`
+	FileRevision int                `json:"file_revision"`
+	Name         string             `json:"name"`
+	ProfileId    openapi_types.UUID `json:"profile_id"`
+	Revision     int64              `json:"revision"`
+	Sha256       string             `json:"sha256"`
+}
+
+// FabricZTPProfilePage defines model for FabricZTPProfilePage.
+type FabricZTPProfilePage struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []FabricZTPProfile `json:"items"`
+	NextCursor *string            `json:"next_cursor"`
+}
+
+// FabricZTPProfileWrite defines model for FabricZTPProfileWrite.
+type FabricZTPProfileWrite struct {
+	ChangeNote       string `json:"change_note"`
+	ExpectedRevision int    `json:"expected_revision"`
+	FileRef          string `json:"file_ref"`
+	Name             string `json:"name"`
+}
+
+// FabricZTPTarget defines model for FabricZTPTarget.
+type FabricZTPTarget struct {
+	AssetId        openapi_types.UUID    `json:"asset_id"`
+	BootstrapUrl   string                `json:"bootstrap_url"`
+	Downloads      int                   `json:"downloads"`
+	ExpectedSerial *string               `json:"expected_serial"`
+	ExpiresAt      time.Time             `json:"expires_at"`
+	ManagementMac  string                `json:"management_mac"`
+	Message        *string               `json:"message"`
+	Status         FabricZTPTargetStatus `json:"status"`
+}
+
+// FabricZTPTargetStatus defines model for FabricZTPTarget.Status.
+type FabricZTPTargetStatus string
 
 // FlowAssistantRequest defines model for FlowAssistantRequest.
 type FlowAssistantRequest struct {
@@ -18543,6 +18748,14 @@ type ArchiveDeploymentParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// FabricDownloadBootstrapParams defines parameters for FabricDownloadBootstrap.
+type FabricDownloadBootstrapParams struct {
+	CUMULUSMGMTMAC      string  `json:"CUMULUS-MGMT-MAC"`
+	CUMULUSSERIAL       *string `json:"CUMULUS-SERIAL,omitempty"`
+	CUMULUSMANUFACTURER *string `json:"CUMULUS-MANUFACTURER,omitempty"`
+	CUMULUSVERSION      *string `json:"CUMULUS-VERSION,omitempty"`
+}
+
 // FabricDiffPlanParams defines parameters for FabricDiffPlan.
 type FabricDiffPlanParams struct {
 	FromRevision int64  `form:"from_revision" json:"from_revision"`
@@ -18578,6 +18791,39 @@ type FabricPreviewTaskParams struct {
 
 // FabricLaunchTaskParams defines parameters for FabricLaunchTask.
 type FabricLaunchTaskParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricListZTPBatchesParams defines parameters for FabricListZTPBatches.
+type FabricListZTPBatchesParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// FabricCreateZTPBatchParams defines parameters for FabricCreateZTPBatch.
+type FabricCreateZTPBatchParams struct {
+	XCSRFToken     string `json:"X-CSRF-Token"`
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
+// FabricRecordDHCPPublicationParams defines parameters for FabricRecordDHCPPublication.
+type FabricRecordDHCPPublicationParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricListZTPProfilesParams defines parameters for FabricListZTPProfiles.
+type FabricListZTPProfilesParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// FabricCreateZTPProfileParams defines parameters for FabricCreateZTPProfile.
+type FabricCreateZTPProfileParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricReviseZTPProfileParams defines parameters for FabricReviseZTPProfile.
+type FabricReviseZTPProfileParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
@@ -20290,6 +20536,9 @@ type UpdateDeploymentJSONRequestBody = DeploymentUpdate
 // FabricAssistJSONRequestBody defines body for FabricAssist for application/json ContentType.
 type FabricAssistJSONRequestBody = FabricAssistantRequest
 
+// FabricBootstrapCallbackJSONRequestBody defines body for FabricBootstrapCallback for application/json ContentType.
+type FabricBootstrapCallbackJSONRequestBody = FabricZTPCallback
+
 // FabricSavePlanJSONRequestBody defines body for FabricSavePlan for application/json ContentType.
 type FabricSavePlanJSONRequestBody = FabricPlanWrite
 
@@ -20307,6 +20556,18 @@ type FabricLaunchTaskJSONRequestBody = FabricLaunchTask
 
 // FabricAcceptInputJSONRequestBody defines body for FabricAcceptInput for application/json ContentType.
 type FabricAcceptInputJSONRequestBody = FabricWorkspaceWrite
+
+// FabricCreateZTPBatchJSONRequestBody defines body for FabricCreateZTPBatch for application/json ContentType.
+type FabricCreateZTPBatchJSONRequestBody = FabricZTPBatchCreate
+
+// FabricRecordDHCPPublicationJSONRequestBody defines body for FabricRecordDHCPPublication for application/json ContentType.
+type FabricRecordDHCPPublicationJSONRequestBody = FabricDHCPPublication
+
+// FabricCreateZTPProfileJSONRequestBody defines body for FabricCreateZTPProfile for application/json ContentType.
+type FabricCreateZTPProfileJSONRequestBody = FabricZTPProfileWrite
+
+// FabricReviseZTPProfileJSONRequestBody defines body for FabricReviseZTPProfile for application/json ContentType.
+type FabricReviseZTPProfileJSONRequestBody = FabricZTPProfileWrite
 
 // AssistFlowAuthoringJSONRequestBody defines body for AssistFlowAuthoring for application/json ContentType.
 type AssistFlowAuthoringJSONRequestBody = FlowAssistantRequest
@@ -23332,6 +23593,12 @@ type ServerInterface interface {
 	// FabricAssist fabricAssist
 	// (POST /fabric/assistant)
 	FabricAssist(w http.ResponseWriter, r *http.Request)
+	// FabricDownloadBootstrap 设备下载固定Bootstrap / Download fixed device bootstrap
+	// (GET /fabric/bootstrap/{token})
+	FabricDownloadBootstrap(w http.ResponseWriter, r *http.Request, token string, params FabricDownloadBootstrapParams)
+	// FabricBootstrapCallback fabricBootstrapCallback
+	// (POST /fabric/bootstrap/{token}/callback)
+	FabricBootstrapCallback(w http.ResponseWriter, r *http.Request, token string)
 	// FabricGetPlan fabricGetPlan
 	// (GET /fabric/plan)
 	FabricGetPlan(w http.ResponseWriter, r *http.Request)
@@ -23365,6 +23632,27 @@ type ServerInterface interface {
 	// FabricAcceptInput fabricAcceptInput
 	// (PUT /fabric/workspace)
 	FabricAcceptInput(w http.ResponseWriter, r *http.Request)
+	// FabricListZTPBatches fabricListZTPBatches
+	// (GET /fabric/ztp/batches)
+	FabricListZTPBatches(w http.ResponseWriter, r *http.Request, params FabricListZTPBatchesParams)
+	// FabricCreateZTPBatch fabricCreateZTPBatch
+	// (POST /fabric/ztp/batches)
+	FabricCreateZTPBatch(w http.ResponseWriter, r *http.Request, params FabricCreateZTPBatchParams)
+	// FabricGetZTPBatch fabricGetZTPBatch
+	// (GET /fabric/ztp/batches/{batch_id})
+	FabricGetZTPBatch(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID)
+	// FabricRecordDHCPPublication fabricRecordDHCPPublication
+	// (POST /fabric/ztp/batches/{batch_id}/dhcp-publication)
+	FabricRecordDHCPPublication(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID, params FabricRecordDHCPPublicationParams)
+	// FabricListZTPProfiles fabricListZTPProfiles
+	// (GET /fabric/ztp/profiles)
+	FabricListZTPProfiles(w http.ResponseWriter, r *http.Request, params FabricListZTPProfilesParams)
+	// FabricCreateZTPProfile fabricCreateZTPProfile
+	// (POST /fabric/ztp/profiles)
+	FabricCreateZTPProfile(w http.ResponseWriter, r *http.Request, params FabricCreateZTPProfileParams)
+	// FabricReviseZTPProfile fabricReviseZTPProfile
+	// (PUT /fabric/ztp/profiles/{profile_id})
+	FabricReviseZTPProfile(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID, params FabricReviseZTPProfileParams)
 	// AssistFlowAuthoring Draft or explain a Flow through the configured Keel AI Gateway
 	// (POST /flows/assistant)
 	AssistFlowAuthoring(w http.ResponseWriter, r *http.Request)
@@ -37373,6 +37661,143 @@ func (siw *ServerInterfaceWrapper) FabricAssist(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// FabricDownloadBootstrap operation middleware
+func (siw *ServerInterfaceWrapper) FabricDownloadBootstrap(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricDownloadBootstrapParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "CUMULUS-MGMT-MAC" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("CUMULUS-MGMT-MAC")]; found {
+		var CUMULUSMGMTMAC string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "CUMULUS-MGMT-MAC", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "CUMULUS-MGMT-MAC", valueList[0], &CUMULUSMGMTMAC, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "CUMULUS-MGMT-MAC", Err: err})
+			return
+		}
+
+		params.CUMULUSMGMTMAC = CUMULUSMGMTMAC
+
+	} else {
+		err := fmt.Errorf("Header parameter CUMULUS-MGMT-MAC is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "CUMULUS-MGMT-MAC", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "CUMULUS-SERIAL" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("CUMULUS-SERIAL")]; found {
+		var CUMULUSSERIAL string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "CUMULUS-SERIAL", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "CUMULUS-SERIAL", valueList[0], &CUMULUSSERIAL, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "CUMULUS-SERIAL", Err: err})
+			return
+		}
+
+		params.CUMULUSSERIAL = &CUMULUSSERIAL
+
+	}
+
+	// ------------- Optional header parameter "CUMULUS-MANUFACTURER" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("CUMULUS-MANUFACTURER")]; found {
+		var CUMULUSMANUFACTURER string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "CUMULUS-MANUFACTURER", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "CUMULUS-MANUFACTURER", valueList[0], &CUMULUSMANUFACTURER, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "CUMULUS-MANUFACTURER", Err: err})
+			return
+		}
+
+		params.CUMULUSMANUFACTURER = &CUMULUSMANUFACTURER
+
+	}
+
+	// ------------- Optional header parameter "CUMULUS-VERSION" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("CUMULUS-VERSION")]; found {
+		var CUMULUSVERSION string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "CUMULUS-VERSION", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "CUMULUS-VERSION", valueList[0], &CUMULUSVERSION, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "CUMULUS-VERSION", Err: err})
+			return
+		}
+
+		params.CUMULUSVERSION = &CUMULUSVERSION
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricDownloadBootstrap(w, r, token, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricBootstrapCallback operation middleware
+func (siw *ServerInterfaceWrapper) FabricBootstrapCallback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricBootstrapCallback(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // FabricGetPlan operation middleware
 func (siw *ServerInterfaceWrapper) FabricGetPlan(w http.ResponseWriter, r *http.Request) {
 
@@ -37759,6 +38184,345 @@ func (siw *ServerInterfaceWrapper) FabricAcceptInput(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FabricAcceptInput(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricListZTPBatches operation middleware
+func (siw *ServerInterfaceWrapper) FabricListZTPBatches(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricListZTPBatchesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricListZTPBatches(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricCreateZTPBatch operation middleware
+func (siw *ServerInterfaceWrapper) FabricCreateZTPBatch(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricCreateZTPBatchParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricCreateZTPBatch(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricGetZTPBatch operation middleware
+func (siw *ServerInterfaceWrapper) FabricGetZTPBatch(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGetZTPBatch(w, r, batchId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricRecordDHCPPublication operation middleware
+func (siw *ServerInterfaceWrapper) FabricRecordDHCPPublication(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricRecordDHCPPublicationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricRecordDHCPPublication(w, r, batchId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricListZTPProfiles operation middleware
+func (siw *ServerInterfaceWrapper) FabricListZTPProfiles(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricListZTPProfilesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricListZTPProfiles(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricCreateZTPProfile operation middleware
+func (siw *ServerInterfaceWrapper) FabricCreateZTPProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricCreateZTPProfileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricCreateZTPProfile(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricReviseZTPProfile operation middleware
+func (siw *ServerInterfaceWrapper) FabricReviseZTPProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "profile_id" -------------
+	var profileId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "profile_id", r.PathValue("profile_id"), &profileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricReviseZTPProfileParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricReviseZTPProfile(w, r, profileId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -51375,6 +52139,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.UpdateDeployment)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/deployments/{deployment_id}/archive", wrapper.ArchiveDeployment)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/assistant", wrapper.FabricAssist)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/bootstrap/{token}", wrapper.FabricDownloadBootstrap)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/bootstrap/{token}/callback", wrapper.FabricBootstrapCallback)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan", wrapper.FabricGetPlan)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/plan", wrapper.FabricSavePlan)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan/diff", wrapper.FabricDiffPlan)
@@ -51386,6 +52152,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/tasks/{task_id}/launch", wrapper.FabricLaunchTask)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/workspace", wrapper.FabricGetWorkspace)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/workspace", wrapper.FabricAcceptInput)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/batches", wrapper.FabricListZTPBatches)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/batches", wrapper.FabricCreateZTPBatch)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/batches/{batch_id}", wrapper.FabricGetZTPBatch)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/batches/{batch_id}/dhcp-publication", wrapper.FabricRecordDHCPPublication)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/profiles", wrapper.FabricListZTPProfiles)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/profiles", wrapper.FabricCreateZTPProfile)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/ztp/profiles/{profile_id}", wrapper.FabricReviseZTPProfile)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/assistant", wrapper.AssistFlowAuthoring)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/bindings", wrapper.ListFlowBindings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/flows/bindings", wrapper.SaveFlowBinding)

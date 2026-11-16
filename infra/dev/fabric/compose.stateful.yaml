@@ -1,0 +1,138 @@
+name: keel-fabric-acceptance
+services:
+  switch-01:
+    build:
+      context: .
+      dockerfile: stateful/Dockerfile
+    image: keel-fabric-stateful:f5
+    container_name: keel-fabric-switch-01
+    hostname: switch-01
+    environment:
+      MOCK_INDEX: '1'
+    volumes:
+    - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
+    - switch-01:/var/lib/keel-mock
+    networks:
+    - keel-v2-dev-net
+  switch-02:
+    build:
+      context: .
+      dockerfile: stateful/Dockerfile
+    image: keel-fabric-stateful:f5
+    container_name: keel-fabric-switch-02
+    hostname: switch-02
+    environment:
+      MOCK_INDEX: '2'
+    volumes:
+    - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
+    - switch-02:/var/lib/keel-mock
+    networks:
+    - keel-v2-dev-net
+  switch-03:
+    build:
+      context: .
+      dockerfile: stateful/Dockerfile
+    image: keel-fabric-stateful:f5
+    container_name: keel-fabric-switch-03
+    hostname: switch-03
+    environment:
+      MOCK_INDEX: '3'
+    volumes:
+    - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
+    - switch-03:/var/lib/keel-mock
+    networks:
+    - keel-v2-dev-net
+  switch-04:
+    build:
+      context: .
+      dockerfile: stateful/Dockerfile
+    image: keel-fabric-stateful:f5
+    container_name: keel-fabric-switch-04
+    hostname: switch-04
+    environment:
+      MOCK_INDEX: '4'
+    volumes:
+    - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
+    - switch-04:/var/lib/keel-mock
+    networks:
+    - keel-v2-dev-net
+  switch-05:
+    build:
+      context: .
+      dockerfile: stateful/Dockerfile
+    image: keel-fabric-stateful:f5
+    container_name: keel-fabric-switch-05
+    hostname: switch-05
+    environment:
+      MOCK_INDEX: '5'
+    volumes:
+    - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
+    - switch-05:/var/lib/keel-mock
+    networks:
+    - keel-v2-dev-net
+  switch-06:
+    build:
+      context: .
+      dockerfile: stateful/Dockerfile
+    image: keel-fabric-stateful:f5
+    container_name: keel-fabric-switch-06
+    hostname: switch-06
+    environment:
+      MOCK_INDEX: '6'
+    volumes:
+    - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
+    - switch-06:/var/lib/keel-mock
+    networks:
+    - keel-v2-dev-net
+  switch-07:
+    build:
+      context: .
+      dockerfile: stateful/Dockerfile
+    image: keel-fabric-stateful:f5
+    container_name: keel-fabric-switch-07
+    hostname: switch-07
+    environment:
+      MOCK_INDEX: '7'
+    volumes:
+    - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
+    - switch-07:/var/lib/keel-mock
+    networks:
+    - keel-v2-dev-net
+  switch-08:
+    build:
+      context: .
+      dockerfile: stateful/Dockerfile
+    image: keel-fabric-stateful:f5
+    container_name: keel-fabric-switch-08
+    hostname: switch-08
+    environment:
+      MOCK_INDEX: '8'
+    volumes:
+    - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
+    - switch-08:/var/lib/keel-mock
+    networks:
+    - keel-v2-dev-net
+  dhcp:
+    image: python:3.12-alpine
+    container_name: keel-fabric-dhcp
+    command:
+    - python
+    - /app/dhcp.py
+    volumes:
+    - ./stateful/dhcp.py:/app/dhcp.py:ro
+    - ../../../.keys/fabric-acceptance:/fixtures:ro
+    networks:
+    - keel-v2-dev-net
+volumes:
+  switch-01: {}
+  switch-02: {}
+  switch-03: {}
+  switch-04: {}
+  switch-05: {}
+  switch-06: {}
+  switch-07: {}
+  switch-08: {}
+networks:
+  keel-v2-dev-net:
+    external: true
+    name: keel-v2-dev-net
