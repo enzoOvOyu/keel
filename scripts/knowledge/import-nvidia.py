@@ -29,7 +29,7 @@ for source in catalog["sources"]:
     for key in ("title", "publisher", "canonical_url", "document_version", "applicability", "domain_tags", "license_note"):
         value = json.dumps(source[key]) if key == "domain_tags" else source[key]
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
-    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{source["key"]}.pdf"\r\nContent-Type: {mime}\r\n\r\n'.encode() + data + b"\r\n")
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{source["key"]}{suffix}"\r\nContent-Type: {mime}\r\n\r\n'.encode() + data + b"\r\n")
     parts.append(f"--{boundary}--\r\n".encode())
     headers = {"Cookie": "keel_session=" + cookie, "X-CSRF-Token": csrf,
                "Idempotency-Key": "nvidia-acquisition-" + source["checksum"],
