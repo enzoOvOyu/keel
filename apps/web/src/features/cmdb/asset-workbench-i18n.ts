@@ -7,7 +7,7 @@ const words: Record<string, [string, string]> = {
     "Select a real catalog model to filter assets.",
   ],
   model: ["型号 / 配置", "Model / configuration"],
-  serial: ["序列号 / 身份", "Serial / identity"],
+  serial: ["序列号", "Serial number"],
   composition: ["组件：登记 / 预期", "Components: registered / expected"],
   location: ["机柜 / U 位", "Rack / U position"],
   registeredExpected: [
@@ -17,10 +17,10 @@ const words: Record<string, [string, string]> = {
   filters: ["更多筛选", "More filters"],
   all: ["全部", "All"],
   identity_unknown: ["未登记 SN", "No recorded serial"],
-  identity_unverified: ["身份未核实", "Identity unverified"],
-  identity_verified: ["身份已核实", "Identity verified"],
-  identity_conflict: ["多个 SN 待核查", "Multiple serials need review"],
-  pinnedAssets: ["查看版本内资产", "View captured assets"],
+  identity_unverified: ["序列号未核实", "Serial unverified"],
+  identity_verified: ["序列号已核实", "Serial verified"],
+  identity_conflict: ["存在多个序列号", "Multiple recorded serials"],
+  pinnedAssets: ["查看快照内资产", "View snapshot assets"],
   pinnedHelp: [
     "这里读取保存时的资产版本。打开当前资产会进入实时详情，不会修改此快照。",
     "These are captured asset versions. Opening a current asset shows live details without changing this snapshot.",

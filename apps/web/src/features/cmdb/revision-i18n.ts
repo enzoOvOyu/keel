@@ -1,40 +1,40 @@
 import i18n from "i18next";
 const words: Record<string, [string, string]> = {
-  copied: ["版本链接已复制", "Revision link copied"],
+  copied: ["快照链接已复制", "Snapshot link copied"],
   copyFailed: [
     "复制失败，可从地址栏复制链接",
     "Copy failed. Copy the link from the address bar.",
   ],
   noPermission: ["需要资产编辑权限", "Asset update permission required"],
-  title: ["工程事实版本", "Engineering fact revision"],
+  title: ["工程快照", "Engineering snapshot"],
   help: [
-    "将已关联资产、精确型号与时态关系固定为可追溯的工程事实版本。实时资产工作区继续展示当前数据。",
-    "Pin assigned assets, exact models and temporal relationships to a traceable engineering revision. The live asset workspace continues to show current data.",
+    "保存某一时刻的项目资产、型号与关系，供后续读取同一版本。资产清单仍展示当前记录。",
+    "Preserve project assets, exact models and relationships at a point in time. The asset inventory continues to show current records.",
   ],
-  capture: ["保存事实版本", "Capture revision"],
+  capture: ["保存当前快照", "Save current snapshot"],
   empty: [
-    "尚未选择事实版本。保存后可通过此页面链接重新读取同一份版本清单。",
-    "No revision selected. Capture a revision and use this page link to read the same manifest later.",
+    "尚未选择工程快照。保存后可通过快照链接重新读取同一份资产与关系。",
+    "No engineering snapshot selected. Save one and use its link to read the same assets and relationships later.",
   ],
   valid: ["工程有效时间", "Effective at"],
   known: ["记录截止时间", "Knowledge cut"],
-  immutable: ["不可变版本", "Immutable revision"],
-  reference: ["版本引用与校验值", "Reference and checksum"],
-  copyLink: ["复制版本链接", "Copy revision link"],
+  immutable: ["固定快照", "Fixed snapshot"],
+  reference: ["快照明细与技术标识", "Snapshot details and references"],
+  copyLink: ["复制快照链接", "Copy snapshot link"],
   description: [
-    "保存当前工程范围内已授权、已关联的资产及其事实。后续变更不会覆盖此版本。",
-    "Capture authorized, assigned assets and facts in the current engineering scope. Later changes do not overwrite this revision.",
+    "保存当前项目已关联资产及其工程事实，后续修改不会覆盖此快照。",
+    "Save the assigned assets and facts in the current project. Later changes do not overwrite this snapshot.",
   ],
   validOptional: [
     "工程有效时间（留空为当前）",
     "Effective time (current if blank)",
   ],
   boundary: [
-    "待关联资产不进入版本。此操作不创建 Kickoff Release，也不执行 IP 分配或设备验收。",
-    "Pending assets are excluded. This does not create a Kickoff Release, allocate IP addresses or verify hardware.",
+    "这只保存已有数据，不执行入库、发布或验收。待关联资产不进入快照。",
+    "This only captures existing data; it does not import, publish or accept delivery. Unassigned assets are excluded.",
   ],
   scopeMismatch: [
-    "此版本属于其他工程范围，请切换对应项目或部署后查看。",
+    "此快照属于其他工程范围，请切换对应项目或部署后查看。",
     "This revision belongs to another engineering scope. Select its project or deployment.",
   ],
 };
@@ -42,7 +42,7 @@ const sections: Record<string, [string, string]> = {
   assets: ["资产", "Assets"],
   assignments: ["项目归属", "Assignments"],
   bindings: ["型号绑定", "Model bindings"],
-  components: ["实际组件", "Components"],
+  components: ["登记组件", "Registered components"],
   slots: ["物理槽位", "Physical slots"],
   installations: ["组件安装", "Installations"],
   realizations: ["预期对账关联", "Realizations"],
@@ -85,7 +85,7 @@ const errors: Record<string, [string, string]> = {
     "A concurrent capture completed. Retry to recover the saved revision.",
   ],
   REVISION_NOT_FOUND: [
-    "未找到此工程事实版本，不会改为读取最新数据。",
+    "未找到此工程快照，不会改为读取最新数据。",
     "Engineering revision not found. No latest-data fallback is used.",
   ],
   REVISION_ASSET_SCOPE_MISMATCH: [

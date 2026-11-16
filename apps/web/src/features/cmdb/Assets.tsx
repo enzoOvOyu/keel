@@ -89,6 +89,7 @@ function AssetList() {
   const [params, setParams] = useSearchParams();
   const [create, setCreate] = useState(false);
   const [advanced, setAdvanced] = useState(false);
+  const [showLifecycle, setShowLifecycle] = useState(false);
   const [filterModel, setFilterModel] = useState(false);
   const [batchEdit, setBatchEdit] = useState<Asset[]>();
   const [batchRetire, setBatchRetire] = useState<Asset[]>();
@@ -232,13 +233,7 @@ function AssetList() {
     ["lifecycle_state", state ? t("cm." + state, { defaultValue: state }) : ""],
     [
       "fact_state",
-      params.get("fact_state")
-        ? t(
-            params.get("fact_state") === "observed"
-              ? "cm.observedFact"
-              : "cm." + params.get("fact_state"),
-          )
-        : "",
+      params.get("fact_state") ? t("cm.fact_" + params.get("fact_state")) : "",
     ],
     [
       "model_id",
@@ -410,12 +405,7 @@ function AssetList() {
           {row.original.locations?.length
             ? row.original.locations.map((p) => (
                 <div key={p.rack_id + p.fact_state}>
-                  {p.rack_name} · U{p.u_start} ·{" "}
-                  {t(
-                    p.fact_state === "observed"
-                      ? "cm.observedFact"
-                      : "cm." + p.fact_state,
-                  )}
+                  {p.rack_name} · U{p.u_start} · {t("cm.fact_" + p.fact_state)}
                 </div>
               ))
             : ["cable", "rack"].includes(row.original.asset_type)
@@ -453,15 +443,13 @@ function AssetList() {
     },
     {
       accessorKey: "fact_state",
-      header: t("cm.fact"),
+      header: t("cm.assetFact"),
       cell: ({ row }) => (
-        <span className="text-xs text-muted-foreground">
-          {t(
-            "cm." +
-              (row.original.fact_state === "observed"
-                ? "observedFact"
-                : row.original.fact_state),
-          )}
+        <span
+          className="text-xs text-muted-foreground"
+          title={t("cm.assetFactHelp")}
+        >
+          {t("cm.fact_" + row.original.fact_state)}
         </span>
       ),
     },
@@ -496,6 +484,7 @@ function AssetList() {
     state: {
       columnVisibility: {
         asset_type: false,
+        lifecycle_state: showLifecycle || !!state,
         components: [
           "server",
           "compute_tray",
@@ -689,7 +678,7 @@ function AssetList() {
                         q: w("搜索", "Search"),
                         asset_type: w("类型", "Type"),
                         lifecycle_state: w("生命周期", "Lifecycle"),
-                        fact_state: w("事实", "Fact"),
+                        fact_state: t("cm.assetFact"),
                         model_id: w("型号", "Model"),
                         rack_id: w("机柜", "Rack"),
                         manufacturer_id: w("厂商", "Manufacturer"),
@@ -797,7 +786,19 @@ function AssetList() {
                 )}
               </div>
               <div className="space-y-2">
-                <label className="text-sm">{t("cm.lifecycle")}</label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-sm">{t("cm.lifecycle")}</label>
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Checkbox
+                      checked={showLifecycle || !!state}
+                      disabled={!!state}
+                      onCheckedChange={(checked) =>
+                        setShowLifecycle(checked === true)
+                      }
+                    />
+                    {t("cm.showLifecycle")}
+                  </label>
+                </div>
                 <Select
                   value={state || "all"}
                   onValueChange={(v) =>
@@ -829,7 +830,7 @@ function AssetList() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <label className="text-sm">{t("cm.fact")}</label>
+                <label className="text-sm">{t("cm.assetFact")}</label>
                 <Select
                   value={params.get("fact_state") || "all"}
                   onValueChange={(v) =>
@@ -844,7 +845,7 @@ function AssetList() {
                     {["planned", "expected", "observed", "verified"].map(
                       (v) => (
                         <SelectItem value={v} key={v}>
-                          {t(v === "observed" ? "cm.observedFact" : "cm." + v)}
+                          {t("cm.fact_" + v)}
                         </SelectItem>
                       ),
                     )}

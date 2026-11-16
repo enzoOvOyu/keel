@@ -154,13 +154,14 @@ export function AssetQuickPreview({ asset }: { asset: Asset }) {
         <span className="rounded-lg border bg-muted/30 p-2">
           <AssetTypeIcon type={asset.asset_type} className="size-5" />
         </span>
-        <Badge variant="outline">{t("cm." + asset.lifecycle_state)}</Badge>
         <span className="text-xs text-muted-foreground">
-          {t(
-            asset.fact_state === "observed"
-              ? "cm.observedFact"
-              : "cm." + asset.fact_state,
-          )}
+          {t("cm.lifecycle")}: {t("cm." + asset.lifecycle_state)}
+        </span>
+        <span
+          className="text-xs text-muted-foreground"
+          title={t("cm.assetFactHelp")}
+        >
+          {t("cm.assetFact")}: {t("cm.fact_" + asset.fact_state)}
         </span>
       </div>
       <dl className="grid grid-cols-2 gap-5">
@@ -174,7 +175,7 @@ export function AssetQuickPreview({ asset }: { asset: Asset }) {
       {asset.asset_type !== "cable" && (
         <div className="rounded-lg border p-4">
           <h3 className="mb-2 text-xs text-muted-foreground">
-            {w("序列号 / 身份", "Serial / identity")}
+            {w("序列号", "Serial number")}
           </h3>
           <div className="break-all text-sm">
             {asset.primary_serial || unknown}
@@ -198,11 +199,7 @@ export function AssetQuickPreview({ asset }: { asset: Asset }) {
               >
                 {p.rack_name} · U {p.u_start} · {p.u_height} U{" "}
                 <span className="ml-2 text-xs text-muted-foreground">
-                  {t(
-                    p.fact_state === "observed"
-                      ? "cm.observedFact"
-                      : "cm." + p.fact_state,
-                  )}
+                  {t("cm.fact_" + p.fact_state)}
                 </span>
               </div>
             ))

@@ -190,7 +190,7 @@ function ProjectOverview() {
             onClick={() => setVersions((v) => !v)}
           >
             <Archive className="size-4" />
-            {w("工程事实版本", "Fact versions")}
+            {t("cmr.title")}
           </Button>
           <Button asChild>
             <Link to="/cmdb/assets">
@@ -331,7 +331,10 @@ function ProjectOverview() {
                   </div>
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t bg-muted/20 px-5 py-3 text-xs sm:px-6">
                     <span className="text-muted-foreground">
-                      {w("资产事实", "Asset facts")}
+                      {w(
+                        "资产记录类型 · 按资产计数",
+                        "Asset record types · asset counts",
+                      )}
                     </span>
                     {data.fact_counts.map((fact) => (
                       <Link
@@ -339,13 +342,7 @@ function ProjectOverview() {
                         key={fact.fact_state}
                         to={`/cmdb/assets?fact_state=${fact.fact_state}`}
                       >
-                        <span>
-                          {t(
-                            fact.fact_state === "observed"
-                              ? "cm.observedFact"
-                              : "cm." + fact.fact_state,
-                          )}
-                        </span>
+                        <span>{t("cm.fact_" + fact.fact_state)}</span>
                         <span className="tabular-nums">
                           {fact.count.toLocaleString()}
                         </span>
@@ -461,11 +458,7 @@ function ProjectOverview() {
                                 variant="outline"
                                 className="mb-1 text-[11px]"
                               >
-                                {t(
-                                  asset.fact_state === "observed"
-                                    ? "cm.observedFact"
-                                    : "cm." + asset.fact_state,
-                                )}
+                                {t("cm.fact_" + asset.fact_state)}
                               </Badge>
                               <div className="text-[11px] text-muted-foreground">
                                 <DateValue value={asset.updated_at} />

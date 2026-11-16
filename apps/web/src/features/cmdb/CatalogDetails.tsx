@@ -320,8 +320,8 @@ export function BoundModelAssets({ modelId }: { modelId: string }) {
           { accessorKey: "asset_type", header: t("cm.type") },
           {
             accessorKey: "fact_state",
-            header: t("cm.fact"),
-            cell: ({ row }) => t("cm." + row.original.fact_state),
+            header: t("cm.assetFact"),
+            cell: ({ row }) => t("cm.fact_" + row.original.fact_state),
           },
           {
             id: "model",

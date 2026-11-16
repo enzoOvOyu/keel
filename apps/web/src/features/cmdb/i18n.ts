@@ -10,7 +10,17 @@ const words: Record<string, [string, string]> = {
   name: ["资产名称", "Asset name"],
   type: ["资产类型", "Asset type"],
   lifecycle: ["生命周期", "Lifecycle"],
-  fact: ["事实状态", "Fact state"],
+  fact: ["事实类型", "Fact type"],
+  assetFact: ["资产记录类型", "Asset record type"],
+  assetFactHelp: [
+    "仅描述资产记录本身；组件、端口、位置和连接分别保留自己的事实类型。",
+    "Describes this asset record only. Components, ports, placements and connections retain their own fact types.",
+  ],
+  fact_planned: ["项目规划", "Project plan"],
+  fact_expected: ["型号预期", "Model expectation"],
+  fact_observed: ["实际观测", "Observation"],
+  fact_verified: ["已核验", "Verified"],
+  showLifecycle: ["显示生命周期列", "Show lifecycle column"],
   updated: ["最近更新", "Last updated"],
   evidence: ["规划依据", "Planning evidence"],
   evidenceHelp: [

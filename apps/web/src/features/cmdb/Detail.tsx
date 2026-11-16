@@ -84,15 +84,8 @@ export function AssetSummary({ asset }: { asset: Asset }) {
       <dd>
         <Badge variant="outline">{t("cm." + asset.lifecycle_state)}</Badge>
       </dd>
-      <dt className="text-muted-foreground">{t("cm.fact")}</dt>
-      <dd>
-        {t(
-          "cm." +
-            (asset.fact_state === "observed"
-              ? "observedFact"
-              : asset.fact_state),
-        )}
-      </dd>
+      <dt className="text-muted-foreground">{t("cm.assetFact")}</dt>
+      <dd>{t("cm.fact_" + asset.fact_state)}</dd>
       <dt className="text-muted-foreground">{t("cm.revision")}</dt>
       <dd className="font-mono tabular-nums">{asset.revision}</dd>
       <dt className="text-muted-foreground">{t("cm.createdAt")}</dt>
@@ -361,10 +354,11 @@ function AssetDetailContent() {
                     <span>
                       {t("cm." + a.asset_type, { defaultValue: a.asset_type })}
                     </span>
-                    <span>·</span>
-                    <Badge variant="outline">
-                      {t("cm." + a.lifecycle_state)}
-                    </Badge>
+                    {a.lifecycle_state !== "planned" && (
+                      <span className="text-muted-foreground">
+                        · {t("cm.lifecycle")}: {t("cm." + a.lifecycle_state)}
+                      </span>
+                    )}
                     <span>·</span>
                     <span>
                       {a.model_name ||

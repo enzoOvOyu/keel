@@ -1,0 +1,27 @@
+{
+  "project": "76cd3c7c-9648-4418-b437-f04f466086e6",
+  "asset": "b88970a6-af54-4116-9153-f58c7c97c3d7",
+  "snapshot": "e9963b2e-b472-47db-be54-ced40d4fea45",
+  "viewports": [
+    "1440x900",
+    "1920x1080"
+  ],
+  "checks": [
+    "Lifecycle column secondary; can opt in through advanced filters",
+    "Lifecycle URL filter still works and restores on refresh",
+    "Root fact filter retains API values; readable project planning label",
+    "Quick preview and Escape retain functionality",
+    "Asset360 distinguishes root record from child facts",
+    "Existing snapshot remains readable; save form opens without submitting",
+    "Snapshot is distinct from import/publish/acceptance",
+    "Bilingual labels and no raw keys",
+    "No API/schema/data changes or business writes"
+  ],
+  "pageErrors": [],
+  "apiErrors": [],
+  "writes": [],
+  "limitations": [
+    "No new observed or verified sample records created; their labels checked statically",
+    "No snapshot creation, retirement, import or AI task executed"
+  ]
+}

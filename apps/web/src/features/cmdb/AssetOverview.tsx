@@ -251,14 +251,9 @@ export function AssetOverview({
                   })
                 : source?.device_role || unknown}
             </Value>
-            <Value label={w("事实状态", "Fact state")}>
-              <Badge variant="outline">
-                {t(
-                  "cm." +
-                    (asset.fact_state === "observed"
-                      ? "observedFact"
-                      : asset.fact_state),
-                )}
+            <Value label={t("cm.assetFact")}>
+              <Badge variant="outline" title={t("cm.assetFactHelp")}>
+                {t("cm.fact_" + asset.fact_state)}
               </Badge>
             </Value>
             <Value label={w("最近更新", "Last updated")}>
@@ -270,6 +265,9 @@ export function AssetOverview({
               {w("稳定身份与版本", "Stable identity and version")}
             </summary>
             <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-muted-foreground">
+                {t("cm.lifecycle")}: {t("cm." + asset.lifecycle_state)}
+              </span>
               <code className="break-all">{asset.ci_id}</code>
               <CopyValue value={asset.ci_id} />
               <span>
@@ -360,7 +358,9 @@ export function AssetOverview({
                       U {p.u_start} · {p.u_height} U
                     </p>
                   </div>
-                  <Badge variant="outline">{t("cm." + p.fact_state)}</Badge>
+                  <Badge variant="outline">
+                    {t("cm.fact_" + p.fact_state)}
+                  </Badge>
                 </div>
               ))}
             </div>
