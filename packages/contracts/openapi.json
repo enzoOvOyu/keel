@@ -22153,6 +22153,7 @@
     "/cmdb/assets/{assetId}/interfaces": {
       "get": {
         "operationId": "cmdbListAssetInterfaces",
+        "description": "Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.",
         "summary": "资产接口 / Asset interfaces",
         "tags": [
           "Hardware"
@@ -22252,7 +22253,6 @@
             }
           }
         ],
-        "description": "资产接口 / Asset interfaces",
         "security": [
           {
             "sessionCookie": []
@@ -22338,6 +22338,7 @@
     "/cmdb/assets/{assetId}/ports": {
       "get": {
         "operationId": "cmdbListAssetPorts",
+        "description": "Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.",
         "summary": "资产端口 / Asset ports",
         "tags": [
           "Hardware"
@@ -22437,7 +22438,6 @@
             }
           }
         ],
-        "description": "资产端口 / Asset ports",
         "security": [
           {
             "sessionCookie": []

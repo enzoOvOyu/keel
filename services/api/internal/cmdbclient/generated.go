@@ -11125,6 +11125,8 @@ type ClientInterface interface {
 
 	// CmdbListAssetInterfaces 资产接口 / Asset interfaces
 	//
+	// Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.
+	//
 	// Corresponds with GET /cmdb/assets/{assetId}/interfaces (the `CmdbListAssetInterfaces` operationId).
 	CmdbListAssetInterfaces(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetInterfacesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -11196,6 +11198,8 @@ type ClientInterface interface {
 	CmdbListAssetPlacements(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPlacementsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CmdbListAssetPorts 资产端口 / Asset ports
+	//
+	// Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.
 	//
 	// Corresponds with GET /cmdb/assets/{assetId}/ports (the `CmdbListAssetPorts` operationId).
 	CmdbListAssetPorts(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPortsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -12587,6 +12591,8 @@ func (c *Client) CmdbListAssetComponents(ctx context.Context, assetId openapi_ty
 
 // CmdbListAssetInterfaces 资产接口 / Asset interfaces
 //
+// Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.
+//
 // Corresponds with GET /cmdb/assets/{assetId}/interfaces (the `CmdbListAssetInterfaces` operationId).
 func (c *Client) CmdbListAssetInterfaces(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetInterfacesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbListAssetInterfacesRequest(c.Server, assetId, params)
@@ -12758,6 +12764,8 @@ func (c *Client) CmdbListAssetPlacements(ctx context.Context, assetId openapi_ty
 }
 
 // CmdbListAssetPorts 资产端口 / Asset ports
+//
+// Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.
 //
 // Corresponds with GET /cmdb/assets/{assetId}/ports (the `CmdbListAssetPorts` operationId).
 func (c *Client) CmdbListAssetPorts(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPortsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -24618,6 +24626,8 @@ type ClientWithResponsesInterface interface {
 
 	// CmdbListAssetInterfacesWithResponse 资产接口 / Asset interfaces
 	//
+	// Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /cmdb/assets/{assetId}/interfaces (the `CmdbListAssetInterfaces` operationId).
@@ -24697,6 +24707,8 @@ type ClientWithResponsesInterface interface {
 	CmdbListAssetPlacementsWithResponse(ctx context.Context, assetId openapi_types.UUID, params *CmdbListAssetPlacementsParams, reqEditors ...RequestEditorFn) (*CmdbListAssetPlacementsResponse, error)
 
 	// CmdbListAssetPortsWithResponse 资产端口 / Asset ports
+	//
+	// Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -36949,6 +36961,8 @@ func (c *ClientWithResponses) CmdbListAssetComponentsWithResponse(ctx context.Co
 
 // CmdbListAssetInterfacesWithResponse 资产接口 / Asset interfaces
 //
+// Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /cmdb/assets/{assetId}/interfaces (the `CmdbListAssetInterfaces` operationId).
@@ -37088,6 +37102,8 @@ func (c *ClientWithResponses) CmdbListAssetPlacementsWithResponse(ctx context.Co
 }
 
 // CmdbListAssetPortsWithResponse 资产端口 / Asset ports
+//
+// Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.
 //
 // Returns a wrapper object for the known response body format(s).
 //

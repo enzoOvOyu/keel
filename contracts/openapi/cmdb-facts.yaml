@@ -1795,7 +1795,6 @@ paths:
         schema:
           type: string
           format: date-time
-      description: 资产接口 / Asset interfaces
       security:
       - sessionCookie: []
     post:
@@ -1918,7 +1917,6 @@ paths:
         schema:
           type: string
           format: date-time
-      description: 资产端口 / Asset ports
       security:
       - sessionCookie: []
     post:

@@ -4095,7 +4095,7 @@ export interface paths {
         };
         /**
          * 资产接口 / Asset interfaces
-         * @description 资产接口 / Asset interfaces
+         * @description Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.
          */
         get: operations["cmdbListAssetInterfaces"];
         put?: never;
@@ -4119,7 +4119,7 @@ export interface paths {
         };
         /**
          * 资产端口 / Asset ports
-         * @description 资产端口 / Asset ports
+         * @description Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted. An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored; unfiltered paging never duplicates stable endpoint identities.
          */
         get: operations["cmdbListAssetPorts"];
         put?: never;
