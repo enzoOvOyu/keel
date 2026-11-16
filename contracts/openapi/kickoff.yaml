@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.9.0
+  version: 1.10.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -7603,6 +7603,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        platform:
+          type: string
+          enum: [h100, h200, b200, b300, gb200, gb300]
+          description: One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
+
         group_key:
           type: string
           minLength: 1
@@ -8022,6 +8027,7 @@ components:
           - port
           - interface
           - physical_connection
+          - asset_assembly
         model_revision_id:
           type: string
           format: uuid
@@ -8029,6 +8035,11 @@ components:
           type: object
           additionalProperties: false
           properties:
+            parent_asset_name:
+              type: string
+            assembly_template_path:
+              type: string
+
             engineering:
               type: object
               additionalProperties: {type: string}
@@ -8579,11 +8590,19 @@ components:
       type: object
       additionalProperties: false
       properties:
+        parent_label:
+          type: string
+        assembly_template_path:
+          type: string
+        compute_platform:
+          type: string
+
         record_key:
           type: string
         kind:
           type: string
           enum:
+          - assembly
           - resource
           - demand
           - port

@@ -17,7 +17,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-15.6"
+const Version = "planning-2026-11-16.1"
 
 func ptr[T any](v T) *T { return &v }
 func value[T any](p *T) (v T) {
@@ -60,7 +60,9 @@ type Result struct {
 	Metrics   map[string]float32
 }
 type device struct {
+	externalPurposes             []string
 	key, group, role, kind, face string
+	parent, assemblyPath         string
 	model                        cm.CmdbModelRevision
 	height                       float32
 	power                        *float32
@@ -69,6 +71,8 @@ type device struct {
 	start                        float32
 }
 type rack struct {
+	assemblyReserved        bool
+	assemblyModelID         *uuid.UUID
 	input                   c.KickoffInteractiveRackResource
 	room                    *roomRack
 	heightU, depthM, widthM float32
@@ -346,6 +350,9 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			devices = append(devices, device{key: fmt.Sprintf("%s-%05d", g.GroupKey, n+1), group: g.GroupKey, kind: g.AssetType, role: role, face: face, model: m, height: height, power: Power(m, policy), groupInput: g})
 		}
 	}
+	var assemblyIssues []c.KickoffPlanningIssue
+	devices, assemblyIssues = expandAssemblyDevices(devices, models)
+	baseIssues = append(baseIssues, assemblyIssues...)
 	// 初始配对只提供组级邻近性权重；每个落位候选随后按实际位置重排规划端接。
 	demandPairs, _ := network(append([]device{}, devices...), proposal)
 	signatures := map[string]bool{}
@@ -353,6 +360,8 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		ds := append([]device(nil), devices...)
 		rs, rackIssues := makeRacks(in, models, policy)
 		issues := append(append([]c.KickoffPlanningIssue{}, baseIssues...), rackIssues...)
+		issues = append(issues, reserveAssemblies(ds, rs, policy)...)
+		refreshAssemblyGeometry(in, rs, models)
 		if err := notify("placement/" + strategy); err != nil {
 			return out, err
 		}
@@ -454,11 +463,27 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			if group := value(d.groupInput.NetworkGroup); group != "" {
 				attrs["engineering"] = map[string]string{"network.group": group}
 			}
+			if d.parent != "" {
+				attrs["parent_asset_name"] = d.parent
+				attrs["assembly_template_path"] = d.assemblyPath
+			}
 			model := d.groupInput.ModelRevisionId
 			records = append(records, c.KickoffPlanningRecord{RecordKey: "10-device:" + d.key, Kind: "device", AssetType: ptr(d.kind), DeviceRole: ptr(d.role), ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(string(policy.PowerBasis)), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), Status: "planned", ModelRevisionId: model, Item: item("device:"+d.key, "device", attrs, model)})
+			last := &records[len(records)-1]
+			if d.groupInput.Platform != nil {
+				last.ComputePlatform = ptr(string(*d.groupInput.Platform))
+			}
+			if d.parent != "" {
+				last.ParentLabel = ptr(d.parent)
+				last.AssemblyTemplatePath = ptr(d.assemblyPath)
+				records = append(records, c.KickoffPlanningRecord{RecordKey: "25-assembly:" + d.key, Kind: "assembly", Label: d.key, ParentLabel: ptr(d.parent), AssemblyTemplatePath: ptr(d.assemblyPath), RackKey: ptr(d.rack), Status: "planned", Item: item("assembly:"+d.key, "asset_assembly", map[string]interface{}{"display_name": d.key, "parent_asset_name": d.parent, "assembly_template_path": d.assemblyPath}, nil)})
+			}
 			solution.DeviceCount++
 			if d.rack == "" {
 				solution.UnplacedCount++
+				continue
+			}
+			if d.kind == "rack_scale_system" || (d.parent != "" && (d.start <= 0 || d.height <= 0)) {
 				continue
 			}
 			attrs = map[string]interface{}{"display_name": d.key, "rack_name": d.rack, "u_start": d.start, "u_height": d.height, "mounting_face": d.face}
@@ -471,6 +496,9 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		}
 		demands := map[string]*c.KickoffPlanningRecord{}
 		for _, d := range ds {
+			if d.kind != "rack_scale_system" && d.parent != "" {
+				continue
+			}
 			if demands[d.group] == nil {
 				demands[d.group] = &c.KickoffPlanningRecord{RecordKey: "05-demand:" + d.group, Kind: "demand", Label: d.group, GroupKey: ptr(d.group), AssetType: ptr(d.kind), DeviceRole: ptr(d.role), ModelLabel: ptr(d.groupInput.ModelDescription), Purpose: ptr(d.groupInput.Purpose), ModelRevisionId: d.groupInput.ModelRevisionId, Quantity: ptr(0), PlacedQuantity: ptr(0), UnplacedQuantity: ptr(0), Status: "planned"}
 			}
@@ -641,6 +669,9 @@ func bestSlot(r *rack, d device) (float32, int) {
 }
 
 func feasible(r *rack, d device, p c.KickoffPlanningPolicy) (float32, int) {
+	if r.assemblyReserved {
+		return 0, 0
+	}
 	if value(d.groupInput.FixedRack) != "" && value(d.groupInput.FixedRack) != r.input.ResourceKey {
 		return 0, 0
 	}
@@ -759,10 +790,16 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 	for oi := 0; oi < len(order); oi++ {
 		n := order[oi]
 		d := &ds[n]
+		if d.kind == "rack_scale_system" || d.parent != "" {
+			continue
+		}
 		var chosen *rack
 		var start float32
 		var score []float32
 		for _, r := range rs {
+			if r.assemblyReserved {
+				continue
+			}
 			if value(d.groupInput.SameRack) && groups[d.group] != nil && groups[d.group] != r {
 				continue
 			}
@@ -1324,12 +1361,14 @@ func anyStrings(v interface{}) []string {
 // function used by admission. A move is accepted only on lexicographic improvement.
 func rebuildRacks(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, p c.KickoffPlanningPolicy) ([]*rack, bool) {
 	rs, _ := makeRacks(in, models, p)
+	reserveAssemblies(ds, rs, p)
+	refreshAssemblyGeometry(in, rs, models)
 	by := map[string]*rack{}
 	for _, r := range rs {
 		by[r.input.ResourceKey] = r
 	}
 	for _, d := range ds {
-		if d.rack == "" {
+		if d.rack == "" || d.kind == "rack_scale_system" || d.parent != "" {
 			continue
 		}
 		r := by[d.rack]
@@ -1357,6 +1396,9 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 	groups := map[string]*batch{}
 	keys := []string{}
 	for i, d := range ds {
+		if d.kind == "rack_scale_system" || d.parent != "" {
+			continue
+		}
 		if value(d.groupInput.FixedRack) != "" || d.groupInput.FixedUStart != nil || value(d.groupInput.SameRack) || value(d.groupInput.SeparateRacks) {
 			continue
 		}
@@ -1565,13 +1607,13 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			continue
 		}
 		model, _ := planningModel(g, models[*g.ModelRevisionId])
-		ports := Slots(model, "compute")
+		ports := demandSlots(g, model, "compute")
 		computeEndpoints += g.Quantity * len(ports)
 		for _, port := range ports {
 			computeBps += int64(g.Quantity) * int64(speed(port))
 			endpointRate = max(endpointRate, speed(port))
 		}
-		rails = max(rails, len(ports))
+		rails = max(rails, demandRails(g, model))
 	}
 	choices := map[string]uuid.UUID{}
 	if p.SwitchModels != nil {
@@ -1693,7 +1735,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		for _, g := range groups {
 			if g.AssetType != "switch" && g.ModelRevisionId != nil {
 				model, _ := planningModel(g, models[*g.ModelRevisionId])
-				endpoints += g.Quantity * len(Slots(model, plane.purpose))
+				endpoints += g.Quantity * len(demandSlots(g, model, plane.purpose))
 			}
 		}
 		need[plane.role] = (endpoints + ports - 1) / ports
@@ -1762,21 +1804,37 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		}
 	}
 	for _, solution := range prior {
+		roots := []device{}
+		for _, r := range records[solution.SolutionKey] {
+			if r.Kind == "device" && value(r.AssetType) == "rack_scale_system" {
+				g := groupInputs[value(r.GroupKey)]
+				roots = append(roots, device{key: r.Label, group: value(r.GroupKey), kind: "rack_scale_system", model: groupModels[value(r.GroupKey)], groupInput: g, parent: value(r.ParentLabel), rack: value(r.RackKey), assemblyPath: value(r.AssemblyTemplatePath)})
+			}
+		}
+		expanded, _ := expandAssemblyDevices(roots, models)
+		assembly := map[string]device{}
+		for _, d := range expanded {
+			assembly[d.key] = d
+		}
 		ds := []device{}
 		byKey := map[string]int{}
 		kept := []c.KickoffPlanningRecord{}
 		pairs := []pair{}
 		for _, r := range records[solution.SolutionKey] {
 			if r.Kind == "device" {
-				d := device{key: r.Label, group: value(r.GroupKey), model: models[value(r.ModelRevisionId)], height: value(models[value(r.ModelRevisionId)].Specification.UHeight)}
+				d := device{key: r.Label, kind: value(r.AssetType), rack: value(r.RackKey), parent: value(r.ParentLabel), assemblyPath: value(r.AssemblyTemplatePath), group: value(r.GroupKey), model: models[value(r.ModelRevisionId)], height: value(models[value(r.ModelRevisionId)].Specification.UHeight)}
 				if model, ok := groupModels[d.group]; ok {
 					d.model = model
 					d.groupInput = groupInputs[d.group]
 				}
+				if member, ok := assembly[d.key]; ok {
+					member.rack = d.rack
+					d = member
+				}
 				ds = append(ds, d)
 				byKey[d.key] = len(ds) - 1
 			}
-			if r.Kind == "resource" || r.Kind == "demand" || r.Kind == "device" || r.Kind == "placement" {
+			if r.Kind == "resource" || r.Kind == "demand" || r.Kind == "device" || r.Kind == "placement" || r.Kind == "assembly" {
 				kept = append(kept, r)
 			}
 		}
@@ -1814,7 +1872,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			}
 			pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: value(groupInputs[ds[ai].group].NetworkGroup), technology: value(r.Technology), ap: ap, bp: bp})
 		}
-		rs, _ := makeRacks(in, models, Policy(in))
+		rs, _ := rebuildRacks(ds, in, models, Policy(in))
 		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, Policy(in), solution.SolutionKey, kinds)
 		retainOpticSelections(kept, connections)
 		kept = append(kept, connections...)

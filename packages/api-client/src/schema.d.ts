@@ -6021,6 +6021,11 @@ export interface components {
             mode_name: string;
         };
         KickoffInteractiveDeviceGroup: {
+            /**
+             * @description One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
+             * @enum {string}
+             */
+            platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300";
             group_key: string;
             asset_type: string;
             model_description: string;
@@ -6113,10 +6118,12 @@ export interface components {
         KickoffInteractiveItem: {
             item_key: string;
             /** @enum {string} */
-            entity_type: "device" | "rack_placement" | "port" | "interface" | "physical_connection";
+            entity_type: "device" | "rack_placement" | "port" | "interface" | "physical_connection" | "asset_assembly";
             /** Format: uuid */
             model_revision_id?: string;
             attributes: {
+                parent_asset_name?: string;
+                assembly_template_path?: string;
                 /** @description 既有审核工程字段，按现有CMDB入库适配消费。 / Existing reviewed engineering fields. */
                 engineering?: {
                     [key: string]: string;
@@ -6152,9 +6159,12 @@ export interface components {
             };
         };
         KickoffPlanningRecord: {
+            parent_label?: string;
+            assembly_template_path?: string;
+            compute_platform?: string;
             record_key: string;
             /** @enum {string} */
-            kind: "resource" | "demand" | "port" | "interface" | "device" | "placement" | "connection" | "connection_group" | "bom" | "issue";
+            kind: "assembly" | "resource" | "demand" | "port" | "interface" | "device" | "placement" | "connection" | "connection_group" | "bom" | "issue";
             label: string;
             group_key?: string;
             rack_key?: string;
@@ -6277,7 +6287,29 @@ export interface components {
             filename: string;
             sheets: components["schemas"]["KickoffPlanningSheet"][];
         };
+        CmdbAssemblyTemplate: {
+            /** @description Only explicitly declared member ports may be planned toward external networks. Factory-internal management/NVLink connections are not new external cable demands. */
+            external_network_purposes?: ("compute" | "oob" | "storage")[];
+            template_path: string;
+            /** @enum {string} */
+            asset_type: "compute_tray" | "switch_tray" | "power_shelf" | "switch" | "other";
+            quantity: number;
+            /** Format: uuid */
+            model_revision_id?: string;
+            /** @description Explicit member-owned port templates in the parent model. Not a port-count multiplier or a root-asset port. */
+            port_template_prefix?: string;
+            u_start?: number;
+            u_step?: number;
+            u_height?: number;
+            /** @enum {string} */
+            mounting_face?: "front" | "rear" | "both";
+        };
         CmdbInfrastructureProfile: {
+            /**
+             * @description Exact configuration platform, independently of model_type. GB200/GB300 here denote rack-scale configurations, not standalone GPU products.
+             * @enum {string}
+             */
+            compute_platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300";
             /** @enum {string} */
             schema_version: "cmdb.infrastructure.v1";
             /** @enum {string} */
@@ -6387,6 +6419,8 @@ export interface components {
             breakout_modes?: components["schemas"]["CmdbBreakoutMode"][];
         };
         CmdbModelRevision: {
+            /** @description Explicit planned child assets for a rack-scale model revision. Component totals remain Expected and are not discovered hardware. */
+            assembly_templates?: components["schemas"]["CmdbAssemblyTemplate"][];
             /** Format: uuid */
             model_revision_id: string;
             /** Format: uuid */
@@ -6914,6 +6948,10 @@ export interface components {
             authority_policy_revision: string;
         };
         CmdbAsset: {
+            /** @description Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement. */
+            parent_asset_id?: string | null;
+            /** @description Exact assembly member path within the containing model revision. */
+            assembly_template_path?: string | null;
             source_details?: components["schemas"]["CmdbReviewedImportDetails"];
             model_name?: string | null;
             variant_name?: string | null;
@@ -6988,6 +7026,7 @@ export interface components {
         };
         /** @description Exact immutable model engineering contents and templates. Mutable catalog lifecycle state is excluded. */
         CmdbPinnedModelRevision: {
+            assembly_templates?: components["schemas"]["CmdbAssemblyTemplate"][];
             /** Format: uuid */
             model_revision_id: string;
             /** Format: uuid */
@@ -8783,6 +8822,13 @@ export interface components {
         CmdbRevisionEngineeringPage: components["schemas"]["CmdbRevisionComponentsPage"] | components["schemas"]["CmdbRevisionRealizationsPage"] | components["schemas"]["CmdbRevisionInterfacesPage"] | components["schemas"]["CmdbRevisionPortsPage"] | components["schemas"]["CmdbRevisionPlacementsPage"] | components["schemas"]["CmdbRevisionCablesPage"] | components["schemas"]["CmdbRevisionConnectionsPage"] | components["schemas"]["CmdbRevisionRelationshipsPage"] | components["schemas"]["CmdbRevisionExpectedComponentsPage"] | components["schemas"]["CmdbRevisionSlotsPage"];
         /** @description Create a Tenant-owned CI/Asset. Tenant is derived from authenticated context. Project membership is created only through the temporal project-assignment endpoint. */
         CmdbAssetCreate: {
+            /**
+             * Format: uuid
+             * @description Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement.
+             */
+            parent_asset_id?: string;
+            /** @description Exact assembly member path within the containing model revision. */
+            assembly_template_path?: string;
             display_name: string;
             asset_type: string;
             device_subtype?: string;
@@ -9839,6 +9885,8 @@ export interface components {
         };
         /** @description Typed reviewed templates, not arbitrary BOM JSON. Published revision requires approved field-level evidence. extensions are sparse and validated by the versioned CI/model extension schema; never hide core identity/composition in extensions. */
         CmdbModelRevisionCreate: {
+            /** @description Explicit planned child assets for a rack-scale model revision. Component totals remain Expected and are not discovered hardware. */
+            assembly_templates?: components["schemas"]["CmdbAssemblyTemplate"][];
             revision_label: string;
             specification: components["schemas"]["CmdbModelSpecification"];
             component_templates?: components["schemas"]["CmdbComponentTemplate"][];
@@ -20917,6 +20965,8 @@ export interface operations {
     cmdbListModels: {
         parameters: {
             query?: {
+                /** @description Explicit configuration platform; model_type remains the sole resource classification. */
+                compute_platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300";
                 model_type?: components["schemas"]["CmdbModelType"];
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];

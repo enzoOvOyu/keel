@@ -893,6 +893,7 @@ export function CatalogRevisionForm({
         revision_label: v.revision_label,
         specification,
         component_templates: components,
+        assembly_templates: base?.assembly_templates,
         slot_templates,
         interface_templates,
         port_templates,

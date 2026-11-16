@@ -18,10 +18,13 @@ func projectEndpoints(ds []device, rs []*rack, order []int, p c.KickoffPlanningP
 	out := map[string]device{}
 	for _, index := range order {
 		d := ds[index]
-		if d.kind == "switch" {
+		if d.kind == "switch" || d.kind == "rack_scale_system" || d.parent != "" {
 			continue
 		}
 		for _, r := range simulated {
+			if r.assemblyReserved {
+				continue
+			}
 			if start, _ := feasible(r, d, p); start > 0 {
 				d.rack, d.start = r.input.ResourceKey, start
 				occupy(r, d)

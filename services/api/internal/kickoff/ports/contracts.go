@@ -104,6 +104,7 @@ type CMDBImports interface {
 }
 
 type ImportRelationQuery struct {
+	ParentName, AssemblyTemplatePath                      string
 	Action                                                string
 	EndpointName, PortKind, InterfaceKind, NetworkPurpose string
 	SupportedSpeeds                                       []int
@@ -116,7 +117,9 @@ type ImportRelationQuery struct {
 	MountingFace                                          string
 }
 type ImportRelationPlan struct {
-	SourceEndpoints []SourceEndpoint `json:"source_endpoints,omitempty"`
+	ParentAssetID         *uuid.UUID                       `json:"parent_asset_id,omitempty"`
+	AssemblyTemplatePath  string                           `json:"assembly_template_path,omitempty"`
+	SourceEndpoints       []SourceEndpoint                 `json:"source_endpoints,omitempty"`
 	Action                string                           `json:"action,omitempty"`
 	Previous              string                           `json:"previous,omitempty"`
 	EndPlacementID        *uuid.UUID                       `json:"end_placement_id,omitempty"`

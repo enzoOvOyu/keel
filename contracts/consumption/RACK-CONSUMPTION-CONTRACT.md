@@ -1,6 +1,6 @@
 # Rack-First Canonical Consumption Contract
 
-版本：`0.3.0` · 日期：2026-11-16 · **状态：用户已授权实施；Planning 机柜消费基线。**
+版本：`0.4.0` · 日期：2026-11-16 · **状态：用户已授权实施；Planning 机柜消费基线。**
 
 本契约是现有 CMDB 数据的消费规范，不是第二套 CMDB 模型或新的 HTTP API。完整契约由本文与同目录 [RACK-CONSUMPTION-FIELDS.csv](RACK-CONSUMPTION-FIELDS.csv) 字段字典组成。现有 wire 仍以 OpenAPI 为准。用户后续已批准按8080 Demo交互实施机柜工作区及查询重写。批准不代表所有缺项已实现；具体交付与保留边界见§14。
 
@@ -294,3 +294,9 @@ G02–G12、G14–G16中未提供的实测坐标、Full-depth、0U、实际Break
 - 缺坐标单独示意；缺外形仅外形示意，不阻塞已知位置。房间尺寸一致才画规划边界；未知朝向不画确定面向的设备条带。
 - Gallery/Room分页、稳定ID选择、入单柜及原控件保持；页面布局操作不写CMDB。没有引入测绘/碰撞/走线路径/配电领域能力。
 - 本扩展取代§14早期“Room仅示意”的实现结论；原测绘、0U/full_depth及真实面板锚点等未解决缺项保持。
+
+## 14.3 整柜系统与成员（2026-11-16）
+
+参见共享消费§18。Rack是机房规划位置/容器，rack_scale_system是独占该位置的系统资产，成员通过捕获父ID和模板路径关联。Inherited Rack只用于范围与目录，不代表已登记U位。Dual/Section不使用排列算法猜内部安装；Mapping允许通过明确父链读取成员Expected/Physical组件，各层语义继续分开。Room真实规划空间依然按原spatial契约；缺整柜外形时标示意外形，不偷用空柜尺寸。
+
+新增字段字典14行（599行）。型号assembly_templates定义预期子设备，不是PhysicalComponents或硬件发现。外部网络用途须显式声明；未提供用途的电源架/内部交换托盘不自动变成现场端接采购。只有Model Revision明确的u_start/u_step才生成子设备Placement；仅有u_height不能猜起点。

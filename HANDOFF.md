@@ -1,5 +1,20 @@
 # Keel 当前交接
 
+## 交互式开局 NVL72 独立建模整改 — 2026-11-16
+
+- **当前增量基线：CMDB1.4.0 / Kickoff1.10.0 / Rack消费0.4.0（599字段）；Topology HTTP仍1.6.0，五视图冻结视觉保持。** 下方旧版本是当时交接，不覆盖本节。原归档哈希证明保留为历史，新增兼容能力在contracts/BASELINE-VERIFICATION.json单列。
+- 依据当前用户授权、交互式任务书新增NVL72整改节、CMDB Canonical/Model Governance/Database与现有消费契约，以及全局Design System/Component Stack；未重写资料导入Skill/主体流程。
+- 工程输入每个计算组单选H100/H200/B200/B300/GB200 NVL72/GB300 NVL72；不同组允许混合。精确published Model Revision驱动类型/平台，型号选择按compute_platform过滤，RA不充当物理设备。切换平台清除不兼容配置；NVL数量以柜/套表达，不显示普通服务器整组同柜/U位约束。
+- Go规划用assembly_templates展开系统→计算托盘/交换托盘/电源架/管理TOR；整柜占独立规划柜位，不能放进已有实物机柜，预留贯穿分配/修复/优化与线缆重算。已知电力受可用功率/Feed/N-1约束，根系统功耗不按成员重复计；未知不作0。精确子型号可独立绑定，未知子型号不能复制根系统型号。外部端口归属计算托盘，external_network_purposes缺省/空不产生现场外联；工厂内部NVLink/管理连接不凭空采购。
+- 原整方案确认→后台准备/采用/入库继续使用；asset_assembly为Planning依赖分波提交，父ID/模板路径写asset与asset_version，固定Revision捕获。migration00060已在开发库goose执行：强类型模板表、父级FK/索引/同项目服务检查及数据库循环约束。没有将预期组件变成Physical GPU/NVSwitch发现，不替代未来实际安装双时态领域模型。
+- Topology仅兼容显式装配归属读取：同Revision/事实层继承Rack范围，Placement优先，内部U位未知保持未知；Global/Network/Matrix纳入Compute Tray，Rack成员目录/Mapping可读父链。Expected GPU只计根模型一次；目录资产数与placement_count分开，未修改冻结布局或增加新事实API。
+- 通过正常候选→审核→发布API发布8份精确DGX配置（含GB200/GB300 NVL72及H100/H200/B200/B300平台标签），未覆盖旧发布版本。完整来源/配置保存在04-cmdb/catalog-seed/rack-scale-configurations.json；发布回执见docs/qa/kickoff-rack-scale/catalog-publication.json。NVIDIA DGX参考装配18计算托盘/9交换托盘/8电源架/2管理TOR只用于该精确配置，不硬编码所有NVL72厂商。
+- **真实闭环**：首次隔离项目真实调用已配置AI一次；后续复用其审核架构进行确定性最终收口，不反复调用AI。最终项目`f133a65d-a5c5-44e2-8de3-388e26b1c0c7`，Plan `f7f2919c-6a59-40d9-99a7-3f9b108a7328`，Generation `01a1e27a-a105-7950-b4b3-beba581aacb7`，Import `065d0e09-a3ba-4e84-a48d-8804f1d6fa24`，固定Revision `c00edcd1-b319-4165-b9de-b76dffb89fb3`。2套系统、74个内部成员、76条父关系、11台独立交换机，16规划Rack；1630/1630候选全部入库（含288连接）。场景准备后台任务完成，Global/Network/Matrix/Gallery与单柜真实读取成功。两个系统位置各38资产/72 Expected GPU/0伪造Placement；原资料开局test-b300识别工作区只读回归通过。
+- 验证：目标Go领域/Skill/契约/HTTP测试、Go构建、TS/Vite构建、定向ESLint（0error，原库兼容warning2）、OpenAPI校验（原warning120）、正式生成链与漂移检查通过。实际DB循环写入验证事务回滚。1440/1920浏览器验证GB200↔B300平台/型号筛选、清除旧选择、装配目录、路由刷新、场景入口及导出父列，无pageerror；截图/载荷/查询时间在docs/qa/kickoff-rack-scale。查询时间仅此代表性样例，不宣称万级SLO。
+- **保留真实资料缺项**：精确系统最大功耗与柜体外形、内部U起点、工厂NVLink逐端关系、管理TOR精确端口/外部汇聚边界尚无完整可用模板；当前外部交换机管理能力、故障域及部分线缆/模块适配也有目录缺项。已明确组成与端接照常入库；不猜generic52U、近似120kW最大值、内部U顺序或线缆SKU。不将此称为NVLink实际互联/精确电力/全线缆采购已完成，缺项沿原消费§18、Rack§14.3和任务书记录。
+- 原用户未提交修改保留（A01a1e27a-a105-7950-b4b3-beba581aacb7TS、ports/contracts.go及设计包等），不混入本功能提交；无push。当前部署仍为keel-v2-dev开发容器。
+
+
 ## 登录页工程船体骨架 — 2026-11-16
 
 - 按用户授权改为明确横截船尾、上扬船首、底部龙骨与U形横向肋架，补充淡纵向结构线，保留蓝色线描及现有登录版式。主梁/肋架/船舷按12秒周期依序描亮，完成后流光掠过并静息；reduced-motion禁用全部新增动画。

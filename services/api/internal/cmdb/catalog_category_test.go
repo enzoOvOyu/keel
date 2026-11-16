@@ -49,6 +49,7 @@ func TestModelAssetConsumerCompatibility(t *testing.T) {
 		{"cable", "cable", "", true}, {"optic", "other", "optic", true}, {"power_shelf", "other", "power_shelf", true},
 		{"optic", "cable", "", false}, {"cable", "server", "", false}, {"power_shelf", "other", "unknown", false},
 		{"other", "server", "", true}, {"server", "server", "", true},
+		{"tray_module", "compute_tray", "", true}, {"tray_module", "switch_tray", "", true}, {"rack_scale_system", "compute_tray", "", false}, {"server", "switch_tray", "", false},
 	} {
 		if modelMatchesAsset(v.model, v.asset, v.subtype) != v.want {
 			t.Fatalf("incompatible mapping: %+v", v)

@@ -21,6 +21,7 @@ import { useEngineering } from "../project/context";
 // snapshot. The backend still validates exact revision state and device type.
 export function ModelConfigurationPicker({
   modelType,
+  computePlatform,
   initialSearch = "",
   value,
   onChange,
@@ -28,8 +29,13 @@ export function ModelConfigurationPicker({
   onSelect,
 }: {
   modelType: string;
+  computePlatform?: components["schemas"]["CmdbInfrastructureProfile"]["compute_platform"];
   compact?: boolean;
-  onSelect?: (revision: string, label: string) => void;
+  onSelect?: (
+    revision: string,
+    label: string,
+    configuration?: components["schemas"]["CmdbModelRevision"],
+  ) => void;
   initialSearch?: string;
   value: string;
   onChange: (revision: string) => void;
@@ -48,7 +54,7 @@ export function ModelConfigurationPicker({
     context.data?.project_id,
   ];
   const models = useInfiniteQuery({
-    queryKey: [...key, modelType, query],
+    queryKey: [...key, modelType, computePlatform, query],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
       unwrap(
@@ -56,6 +62,7 @@ export function ModelConfigurationPicker({
           params: {
             query: {
               q: query || undefined,
+              compute_platform: computePlatform,
               model_type: modelType as components["schemas"]["CmdbModelType"],
               limit: 50,
               cursor: pageParam,
@@ -212,6 +219,7 @@ export function ModelConfigurationPicker({
                   [selected.model_name, variant?.name, revision.revision_label]
                     .filter(Boolean)
                     .join(" · "),
+                  revision,
                 );
               else onChange(id);
             }}
@@ -228,6 +236,12 @@ export function ModelConfigurationPicker({
             <SelectContent>
               {revisions.data?.pages
                 .flatMap((p) => p.items)
+                .filter(
+                  (r) =>
+                    !computePlatform ||
+                    r.specification.infrastructure?.compute_platform ===
+                      computePlatform,
+                )
                 .map((r) => (
                   <SelectItem
                     key={r.model_revision_id}

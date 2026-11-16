@@ -54,6 +54,7 @@ func (s *Service) updateInteractivePlan(w http.ResponseWriter, r *http.Request) 
 	if e = iam.Decode(r, &in); e != nil {
 		return e
 	}
+	normalizeComputeGroups(&in.Input)
 	if e = validatePlanningInput(in.Input); e != nil {
 		return e
 	}
@@ -366,6 +367,49 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	models, e := reader.ImportModelTemplates(ctx, *principal, ids)
 	if e != nil {
 		return e
+	}
+	for i := range input.DeviceGroups {
+		g := &input.DeviceGroups[i]
+		m, exists := models[deref(g.ModelRevisionId)]
+		if !exists || m.Specification.Infrastructure == nil {
+			continue
+		}
+		profile := m.Specification.Infrastructure
+		if profile.ComputePlatform != nil {
+			platform := c.KickoffInteractiveDeviceGroupPlatform(*profile.ComputePlatform)
+			if g.Platform != nil && *g.Platform != platform {
+				return planningError("PLATFORM_MODEL_CONFLICT", g.GroupKey+": 所选平台与型号配置不一致 / Platform differs from selected model revision")
+			}
+			g.Platform = &platform
+		}
+		if profile.Category == "server" && (g.Purpose == "compute" || g.Purpose == "training" || g.Purpose == "inference") {
+			g.AssetType = "server"
+		}
+		if profile.Category == "rack_scale_system" {
+			g.AssetType = "rack_scale_system"
+			g.Purpose = "compute"
+			g.FixedUStart = nil
+			g.SameRack = nil
+			g.SeparateRacks = nil
+		}
+	}
+	normalizeComputeGroups(&input)
+	childIDs := []uuid.UUID{}
+	for _, model := range models {
+		for _, member := range deref(model.AssemblyTemplates) {
+			if member.ModelRevisionId != nil {
+				childIDs = append(childIDs, *member.ModelRevisionId)
+			}
+		}
+	}
+	if len(childIDs) > 0 {
+		children, err := reader.ImportModelTemplates(ctx, *principal, childIDs)
+		if err != nil {
+			return err
+		}
+		for id, m := range children {
+			models[id] = m
+		}
 	}
 	if pinnedCatalog != nil {
 		// Only matching, explicitly requested revisions may extend a pinned snapshot.
@@ -802,7 +846,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 	}
 	headers := [][]any{
 		{"Rack", "Rack CI", "Model Revision", "Site", "Room", "Row", "Row order", "Available U", "Occupied U", "Reserved U", "Available power W", "Feeds (capacity/existing/reserved W)", "PDUs", "Path entry", "Planning X m", "Planning Y m", "Width m", "Depth m", "Facing", "Room layout ID"},
-		{"Planning key", "Group", "Asset type", "Role", "Model description", "Model Revision", "Rack", "U start", "U height", "Mounting face", "Status"},
+		{"Planning key", "Group", "Asset type", "Role", "Model description", "Model Revision", "Rack", "U start", "U height", "Mounting face", "Status", "Parent asset", "Assembly member path", "Compute platform"},
 		{"Planning key", "Endpoint A device/port", "Endpoint B device/port", "Network plane", "Technology", "Length min m", "Length max m", "Length basis", "Cable Model Revision", "Procurement length m", "Status"},
 		{"Cable SKU / requirement", "Model Revision", "Quantity", "Standard length m", "Status", "Procurement kind", "Quantity basis", "Connector A", "Connector B", "Target speed bps", "Details"},
 	}
@@ -941,7 +985,12 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 			role = deref(d.Item.Attributes.DeviceRole)
 			description = deref(d.Item.Attributes.ModelName)
 		}
-		if e = put(1, []any{key, deref(d.GroupKey), kind, role, description, excelUUID(d.ModelRevisionId), deref(p.RackKey), excelOptional(p.UStart), excelOptional(p.UHeight), deref(p.MountingFace), d.Status}); e != nil {
+		if e = put(1, []any{key, deref(d.GroupKey), kind, role, description, excelUUID(d.ModelRevisionId), func() string {
+			if p.RackKey != nil {
+				return *p.RackKey
+			}
+			return deref(d.RackKey)
+		}(), excelOptional(p.UStart), excelOptional(p.UHeight), deref(p.MountingFace), d.Status, deref(d.ParentLabel), deref(d.AssemblyTemplatePath), deref(d.ComputePlatform)}); e != nil {
 			return e
 		}
 	}

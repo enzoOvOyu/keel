@@ -1,0 +1,45 @@
+import type { components } from "@keel/api-client/schema";
+type Input = components["schemas"]["KickoffInteractiveInput"];
+export const computePlatforms = [
+  "h100",
+  "h200",
+  "b200",
+  "b300",
+  "gb200",
+  "gb300",
+] as const;
+export type ComputePlatform = (typeof computePlatforms)[number];
+export const platformName = (p: string) =>
+  p === "gb200" || p === "gb300" ? `${p.toUpperCase()} NVL72` : p.toUpperCase();
+export const rackScale = (p?: string) => p === "gb200" || p === "gb300";
+export function computeProfiles(input: Input): Input {
+  const profiles = [
+    ...new Set(
+      input.device_groups.flatMap((g) => (g.platform ? [g.platform] : [])),
+    ),
+  ];
+  return {
+    ...input,
+    equipment_profiles:
+      profiles.length ||
+      !input.device_groups.some(
+        (g) => g.model_revision_id && !g.platform && g.purpose === "compute",
+      )
+        ? profiles
+        : input.equipment_profiles,
+  };
+}
+export function computeSummary(input: Input, zh: boolean): string {
+  const systems = input.device_groups
+    .filter((g) => g.asset_type === "rack_scale_system")
+    .reduce((n, g) => n + g.quantity, 0);
+  const devices = input.device_groups
+    .filter((g) => g.asset_type !== "rack_scale_system")
+    .reduce((n, g) => n + g.quantity, 0);
+  return [
+    systems ? `${systems} ${zh ? "柜整柜系统" : "rack-scale systems"}` : "",
+    devices ? `${devices} ${zh ? "台独立设备" : "standalone devices"}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}

@@ -61,7 +61,7 @@ func validateModelCategory(model contract.CmdbModel, in contract.CmdbModelRevisi
 }
 
 func modelMatchesAsset(kind, assetType, subtype string) bool {
-	if kind == "other" || kind == assetType {
+	if kind == "other" || kind == assetType || (kind == "tray_module" && (assetType == "compute_tray" || assetType == "switch_tray")) {
 		return true
 	}
 	// Auxiliary infrastructure may be an explicitly typed subtype of the existing
@@ -86,5 +86,5 @@ func importModelCompatibilitySQL() string {
 	for i, kind := range auxiliaryModelTypes {
 		quoted[i] = "'" + kind + "'"
 	}
-	return "(m.model_type=i.asset_type OR m.model_type='other' OR (i.asset_type='other' AND m.model_type=i.asset_subtype AND m.model_type IN(" + strings.Join(quoted, ",") + ")))"
+	return "(m.model_type=i.asset_type OR m.model_type='other' OR (m.model_type='tray_module' AND i.asset_type IN('compute_tray','switch_tray')) OR (i.asset_type='other' AND m.model_type=i.asset_subtype AND m.model_type IN(" + strings.Join(quoted, ",") + ")))"
 }

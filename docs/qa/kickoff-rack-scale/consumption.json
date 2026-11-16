@@ -1,0 +1,651 @@
+{
+  "project_id": "4cc834be-9e08-4a01-aa4a-26fd0768a0d4",
+  "plan_id": "8aaa1424-7db7-4f81-bb0d-7d1b0bdb409b",
+  "generation_id": "01a1e261-d497-7d7e-be8b-c6e0963f63f4",
+  "cmdb_revision_id": "1f8ee554-1b63-4b0a-a10b-33ac27b49c85",
+  "counts": {
+    "switch": 15,
+    "switch_tray": 18,
+    "cable": 288,
+    "compute_tray": 36,
+    "power_shelf": 16,
+    "rack": 16,
+    "rack_scale_system": 2
+  },
+  "assembly_memberships": 76,
+  "expected_member_assets": 74,
+  "queries": [
+    {
+      "operation": "/topology/global",
+      "duration_s": 0.041,
+      "coverage": {
+        "excluded": 0,
+        "included": 103,
+        "partial": false,
+        "total": 103,
+        "unit": "asset",
+        "visible": 103
+      },
+      "rows": 0,
+      "groups": 16
+    },
+    {
+      "operation": "/topology/network",
+      "duration_s": 0.258,
+      "coverage": {
+        "excluded": 41,
+        "included": 46,
+        "partial": false,
+        "total": 87,
+        "unit": "asset",
+        "visible": 46
+      },
+      "rows": 0,
+      "groups": 3
+    },
+    {
+      "operation": "/topology/matrix",
+      "duration_s": 0.222,
+      "coverage": {
+        "excluded": 144,
+        "included": 144,
+        "partial": true,
+        "total": 288
+      },
+      "rows": 0,
+      "groups": 0
+    },
+    {
+      "operation": "/topology/subgraph",
+      "duration_s": 0.086,
+      "coverage": {
+        "excluded": 0,
+        "included": 16,
+        "partial": false,
+        "total": 16,
+        "unit": "rack",
+        "visible": 16
+      },
+      "rows": 0,
+      "groups": 0
+    }
+  ],
+  "assets": [
+    {
+      "asset_id": "0202c9e6-def6-4eca-9026-3adf3352da2c",
+      "name": "NVL-00002/switch-trays-003",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "switch-trays/3",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "02f8f3aa-931f-456d-8a34-dbf55f30bbf9",
+      "name": "NVL-00001/switch-trays-009",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "switch-trays/9",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "042f3399-3eda-418a-8a55-589ae92c6cab",
+      "name": "NVL-00001/compute-trays-005",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/5",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "09fe9cb5-af34-4b4e-8486-067169d750d4",
+      "name": "NVL-00002/power-shelves-002",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "power-shelves/2",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "0c9fe1d5-2f51-46ce-a928-888502c98ffd",
+      "name": "NVL-00002/compute-trays-018",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/18",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "16382ee5-e283-40a7-8efb-676bd14181a9",
+      "name": "NVL-00002/compute-trays-005",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/5",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "1b82690f-954a-41e4-9a34-cbd56bb40694",
+      "name": "NVL-00001/power-shelves-006",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "power-shelves/6",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "1c46be5c-f4e0-4048-87db-f211f6f30f88",
+      "name": "NVL-00001/compute-trays-003",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/3",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "1ce9e2cc-bec2-4b5b-99c4-f132013b10e9",
+      "name": "NVL-00002/power-shelves-008",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "power-shelves/8",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "244fe69e-9bca-48af-88a7-70f4d5b6e31e",
+      "name": "NVL-00002/compute-trays-013",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/13",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "290ede60-93cc-4259-ab68-afb1a50e2c6a",
+      "name": "NVL-00002/compute-trays-014",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/14",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "29cffd04-c762-4c9e-a83e-c2c9d8fca657",
+      "name": "NVL-00001/switch-trays-002",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "switch-trays/2",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "2d425fd2-5c97-41a1-9f20-91f8086dace7",
+      "name": "NVL-00001/switch-trays-006",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "switch-trays/6",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "2d8bc73b-5dca-4ada-90f2-a3dbdbedc1e2",
+      "name": "NVL-00002/switch-trays-005",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "switch-trays/5",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "3356f9d8-2843-4181-8a18-cfb6b5f0b6d4",
+      "name": "NVL-00002/compute-trays-002",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/2",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "358c9768-b291-4365-b606-27d14a323241",
+      "name": "NVL-00001/compute-trays-001",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/1",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "36765a50-2375-45f5-87e7-5ee56f7b0948",
+      "name": "NVL-00001/power-shelves-001",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "power-shelves/1",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "379b5094-f1b4-432a-be99-0befa65e0269",
+      "name": "NVL-00002/switch-trays-004",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "switch-trays/4",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "380c7010-4fe9-42f7-b2ce-473284a77760",
+      "name": "NVL-00001/switch-trays-001",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "switch-trays/1",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "3ae1d412-4735-4d29-a945-dc447aa02847",
+      "name": "NVL-00001/compute-trays-012",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/12",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "3b2db70d-4fa9-4ed1-8b92-b86cd952bcbb",
+      "name": "NVL-00002/compute-trays-003",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/3",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "3ba9a1fa-9430-45f2-b7bd-24a17d90957b",
+      "name": "NVL-00001/power-shelves-002",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "power-shelves/2",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "name": "NVL-00001",
+      "asset_type": "rack_scale_system",
+      "parent_asset_id": "10d37022-5225-4474-beac-932063b0ea67",
+      "assembly_template_path": "rack-scale-system",
+      "model_revision_id": "42bb3759-3a5f-49f0-90cf-19e369230571"
+    },
+    {
+      "asset_id": "3dd73e89-d094-465d-b916-dc90b9a221c2",
+      "name": "NVL-00001/switch-trays-005",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "switch-trays/5",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "3ec059d9-c830-4388-882f-db0468c492ff",
+      "name": "NVL-00002/compute-trays-006",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/6",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "45585c39-8d9e-4f07-808c-46298a9bb936",
+      "name": "NVL-00002/compute-trays-001",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/1",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "482a84b6-99ed-44b8-bbff-08f40980379c",
+      "name": "NVL-00001/compute-trays-014",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/14",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "4b07029b-68ac-4e4b-bfe8-58a56a0bf6f7",
+      "name": "NVL-00001/switch-trays-003",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "switch-trays/3",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "4b7808fb-37d2-4626-b3bc-fd3d1e449974",
+      "name": "NVL-00001/compute-trays-013",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/13",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "577a30f8-a49a-436b-8cb2-c801954a4e8d",
+      "name": "NVL-00001/compute-trays-011",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/11",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "5a1dfd98-9ccf-4094-b259-b208c4788488",
+      "name": "NVL-00001/compute-trays-006",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/6",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "5ccec358-0aa6-4152-90a5-23f90324e0d2",
+      "name": "NVL-00002/compute-trays-004",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/4",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "5e57a9e0-73b3-4fc4-a609-fb2031491365",
+      "name": "NVL-00001/switch-trays-004",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "switch-trays/4",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "5e693d77-172a-45dd-ab82-2676204a6561",
+      "name": "NVL-00001/power-shelves-003",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "power-shelves/3",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "6f2c950d-4658-4571-8f3d-9943e2a2f51b",
+      "name": "NVL-00002/compute-trays-017",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/17",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "6fb51f8d-2ce4-468b-b360-c24a1991c184",
+      "name": "NVL-00001/compute-trays-004",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/4",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "71658a24-a4d6-4825-9da9-86c8ccd68829",
+      "name": "NVL-00002/switch-trays-002",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "switch-trays/2",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "759a06cf-0349-4598-9968-856e9912597d",
+      "name": "NVL-00001/compute-trays-007",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/7",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "78ae7377-14bd-4e3d-a31e-6d451ee0bbb5",
+      "name": "NVL-00001/compute-trays-002",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/2",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "7a723167-d47d-47bd-9ad5-cad522897882",
+      "name": "NVL-00001/power-shelves-004",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "power-shelves/4",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "8072281d-d04d-400b-ad8c-ad318911faa2",
+      "name": "NVL-00002/power-shelves-006",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "power-shelves/6",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "809479b8-42c1-4749-a8a5-68e1ff6ccf87",
+      "name": "NVL-00002/compute-trays-011",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/11",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "81fa7bfe-68e4-4f3c-b286-0a962d10df80",
+      "name": "NVL-00001/power-shelves-005",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "power-shelves/5",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "87592371-2c5f-424e-a98b-dcbef49d9ffe",
+      "name": "NVL-00002/switch-trays-006",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "switch-trays/6",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "8d662b7f-f33e-44d9-a020-54d749e61cc8",
+      "name": "NVL-00002/compute-trays-016",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/16",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "90b7f03a-41c8-4d71-8d40-1ddaf654fb95",
+      "name": "NVL-00002/compute-trays-009",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/9",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "95a3e9ed-18fe-4235-8ded-334ab7df10df",
+      "name": "NVL-00002/compute-trays-015",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/15",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "981f493a-0859-492e-886c-7dcf6dcaf8d6",
+      "name": "NVL-00001/compute-trays-015",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/15",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "name": "NVL-00002",
+      "asset_type": "rack_scale_system",
+      "parent_asset_id": "9507ad3a-2178-4191-8917-de320ff8c6c9",
+      "assembly_template_path": "rack-scale-system",
+      "model_revision_id": "42bb3759-3a5f-49f0-90cf-19e369230571"
+    },
+    {
+      "asset_id": "9b16b1d6-0ec6-4d06-ba6a-66d528742a10",
+      "name": "NVL-00002/switch-trays-008",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "switch-trays/8",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "9fa4761b-a19d-4d94-acdc-5b905dd004e4",
+      "name": "NVL-00001/compute-trays-008",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/8",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "9ffde34f-f878-4b36-ac59-25e7c9310b7a",
+      "name": "NVL-00001/power-shelves-007",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "power-shelves/7",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "a1a501aa-f6cb-420a-9075-99be3150cd3e",
+      "name": "NVL-00001/switch-trays-007",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "switch-trays/7",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "a20e5dfe-22fe-4ef1-9521-52f98884cca3",
+      "name": "NVL-00002/power-shelves-005",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "power-shelves/5",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "a618ef16-4367-437d-bd51-8d50861dfae2",
+      "name": "NVL-00002/compute-trays-007",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/7",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "aaae9fe6-0f18-46b6-82ee-22e05b4a6eb6",
+      "name": "NVL-00001/compute-trays-016",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/16",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "ad36c348-7948-496d-8344-0632003bc2d1",
+      "name": "NVL-00002/switch-trays-001",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "switch-trays/1",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "b1996d47-554e-4c04-af96-c67724890c66",
+      "name": "NVL-00001/power-shelves-008",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "power-shelves/8",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "c1c814c2-68c1-4fba-bc65-025dd0577a22",
+      "name": "NVL-00001/switch-trays-008",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "switch-trays/8",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "c20de4f2-4fc4-4e54-8cde-cd8e851bd6e2",
+      "name": "NVL-00001/compute-trays-017",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/17",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "c415f75c-df65-4783-a8cb-8804e2b116e7",
+      "name": "NVL-00001/compute-trays-009",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/9",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "cc71d599-a478-46c3-981f-80a01d309980",
+      "name": "NVL-00002/switch-trays-009",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "switch-trays/9",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "cfd94256-fb42-4edb-8d59-f0c89ddabb2a",
+      "name": "NVL-00002/power-shelves-007",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "power-shelves/7",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "d886577e-f68c-4781-b4d5-384f20b38120",
+      "name": "NVL-00002/power-shelves-003",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "power-shelves/3",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "dc704a82-b8d9-4d77-ad05-43edd47e2bec",
+      "name": "NVL-00002/switch-trays-007",
+      "asset_type": "switch_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "switch-trays/7",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "dc76db14-1982-4462-811f-c6bff1801690",
+      "name": "NVL-00001/compute-trays-010",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/10",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "dc906ddb-c2f8-4437-a3a7-a6a384f4f4d2",
+      "name": "NVL-00002/power-shelves-004",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "power-shelves/4",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "e674c098-9dfc-49e5-864c-82294a22a29e",
+      "name": "NVL-00002/compute-trays-010",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/10",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "efeabf7d-3355-4f1d-b362-53a8dca419fa",
+      "name": "NVL-00001/compute-trays-018",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "3d8a4cec-8f77-4d79-8065-0f95ab30b874",
+      "assembly_template_path": "compute-trays/18",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "f3bf7573-622c-4709-b43f-475b0fa023c6",
+      "name": "NVL-00002/power-shelves-001",
+      "asset_type": "power_shelf",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "power-shelves/1",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "f7a7403e-9952-4e61-8855-d05546dcd5b6",
+      "name": "NVL-00002/compute-trays-008",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/8",
+      "model_revision_id": null
+    },
+    {
+      "asset_id": "fb9ba8a0-f948-41ba-9724-f18e6ddea490",
+      "name": "NVL-00002/compute-trays-012",
+      "asset_type": "compute_tray",
+      "parent_asset_id": "99b17d93-1ede-44a1-8069-5261bb040251",
+      "assembly_template_path": "compute-trays/12",
+      "model_revision_id": null
+    }
+  ]
+}

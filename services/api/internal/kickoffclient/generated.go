@@ -19,6 +19,75 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for CmdbAssemblyTemplateAssetType.
+const (
+	CmdbAssemblyTemplateAssetTypeComputeTray CmdbAssemblyTemplateAssetType = "compute_tray"
+	CmdbAssemblyTemplateAssetTypeOther       CmdbAssemblyTemplateAssetType = "other"
+	CmdbAssemblyTemplateAssetTypePowerShelf  CmdbAssemblyTemplateAssetType = "power_shelf"
+	CmdbAssemblyTemplateAssetTypeSwitch      CmdbAssemblyTemplateAssetType = "switch"
+	CmdbAssemblyTemplateAssetTypeSwitchTray  CmdbAssemblyTemplateAssetType = "switch_tray"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAssemblyTemplateAssetType enum.
+func (e CmdbAssemblyTemplateAssetType) Valid() bool {
+	switch e {
+	case CmdbAssemblyTemplateAssetTypeComputeTray:
+		return true
+	case CmdbAssemblyTemplateAssetTypeOther:
+		return true
+	case CmdbAssemblyTemplateAssetTypePowerShelf:
+		return true
+	case CmdbAssemblyTemplateAssetTypeSwitch:
+		return true
+	case CmdbAssemblyTemplateAssetTypeSwitchTray:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbAssemblyTemplateExternalNetworkPurposes.
+const (
+	CmdbAssemblyTemplateExternalNetworkPurposesCompute CmdbAssemblyTemplateExternalNetworkPurposes = "compute"
+	CmdbAssemblyTemplateExternalNetworkPurposesOob     CmdbAssemblyTemplateExternalNetworkPurposes = "oob"
+	CmdbAssemblyTemplateExternalNetworkPurposesStorage CmdbAssemblyTemplateExternalNetworkPurposes = "storage"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAssemblyTemplateExternalNetworkPurposes enum.
+func (e CmdbAssemblyTemplateExternalNetworkPurposes) Valid() bool {
+	switch e {
+	case CmdbAssemblyTemplateExternalNetworkPurposesCompute:
+		return true
+	case CmdbAssemblyTemplateExternalNetworkPurposesOob:
+		return true
+	case CmdbAssemblyTemplateExternalNetworkPurposesStorage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbAssemblyTemplateMountingFace.
+const (
+	CmdbAssemblyTemplateMountingFaceBoth  CmdbAssemblyTemplateMountingFace = "both"
+	CmdbAssemblyTemplateMountingFaceFront CmdbAssemblyTemplateMountingFace = "front"
+	CmdbAssemblyTemplateMountingFaceRear  CmdbAssemblyTemplateMountingFace = "rear"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAssemblyTemplateMountingFace enum.
+func (e CmdbAssemblyTemplateMountingFace) Valid() bool {
+	switch e {
+	case CmdbAssemblyTemplateMountingFaceBoth:
+		return true
+	case CmdbAssemblyTemplateMountingFaceFront:
+		return true
+	case CmdbAssemblyTemplateMountingFaceRear:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbComponentTemplateComponentType.
 const (
 	CmdbComponentTemplateComponentTypeBoard             CmdbComponentTemplateComponentType = "board"
@@ -112,6 +181,36 @@ func (e CmdbInfrastructureProfileCategory) Valid() bool {
 	case CmdbInfrastructureProfileCategorySwitch:
 		return true
 	case CmdbInfrastructureProfileCategoryUps:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbInfrastructureProfileComputePlatform.
+const (
+	CmdbInfrastructureProfileComputePlatformB200  CmdbInfrastructureProfileComputePlatform = "b200"
+	CmdbInfrastructureProfileComputePlatformB300  CmdbInfrastructureProfileComputePlatform = "b300"
+	CmdbInfrastructureProfileComputePlatformGb200 CmdbInfrastructureProfileComputePlatform = "gb200"
+	CmdbInfrastructureProfileComputePlatformGb300 CmdbInfrastructureProfileComputePlatform = "gb300"
+	CmdbInfrastructureProfileComputePlatformH100  CmdbInfrastructureProfileComputePlatform = "h100"
+	CmdbInfrastructureProfileComputePlatformH200  CmdbInfrastructureProfileComputePlatform = "h200"
+)
+
+// Valid indicates whether the value is a known member of the CmdbInfrastructureProfileComputePlatform enum.
+func (e CmdbInfrastructureProfileComputePlatform) Valid() bool {
+	switch e {
+	case CmdbInfrastructureProfileComputePlatformB200:
+		return true
+	case CmdbInfrastructureProfileComputePlatformB300:
+		return true
+	case CmdbInfrastructureProfileComputePlatformGb200:
+		return true
+	case CmdbInfrastructureProfileComputePlatformGb300:
+		return true
+	case CmdbInfrastructureProfileComputePlatformH100:
+		return true
+	case CmdbInfrastructureProfileComputePlatformH200:
 		return true
 	default:
 		return false
@@ -510,19 +609,19 @@ func (e KickoffEngineeringPlanRegionsKind) Valid() bool {
 
 // Defines values for KickoffEngineeringProposalSwitchModelsNetworkPlane.
 const (
-	Compute KickoffEngineeringProposalSwitchModelsNetworkPlane = "compute"
-	Oob     KickoffEngineeringProposalSwitchModelsNetworkPlane = "oob"
-	Storage KickoffEngineeringProposalSwitchModelsNetworkPlane = "storage"
+	KickoffEngineeringProposalSwitchModelsNetworkPlaneCompute KickoffEngineeringProposalSwitchModelsNetworkPlane = "compute"
+	KickoffEngineeringProposalSwitchModelsNetworkPlaneOob     KickoffEngineeringProposalSwitchModelsNetworkPlane = "oob"
+	KickoffEngineeringProposalSwitchModelsNetworkPlaneStorage KickoffEngineeringProposalSwitchModelsNetworkPlane = "storage"
 )
 
 // Valid indicates whether the value is a known member of the KickoffEngineeringProposalSwitchModelsNetworkPlane enum.
 func (e KickoffEngineeringProposalSwitchModelsNetworkPlane) Valid() bool {
 	switch e {
-	case Compute:
+	case KickoffEngineeringProposalSwitchModelsNetworkPlaneCompute:
 		return true
-	case Oob:
+	case KickoffEngineeringProposalSwitchModelsNetworkPlaneOob:
 		return true
-	case Storage:
+	case KickoffEngineeringProposalSwitchModelsNetworkPlaneStorage:
 		return true
 	default:
 		return false
@@ -751,6 +850,36 @@ func (e KickoffInteractiveDeviceGroupMountingFace) Valid() bool {
 	}
 }
 
+// Defines values for KickoffInteractiveDeviceGroupPlatform.
+const (
+	KickoffInteractiveDeviceGroupPlatformB200  KickoffInteractiveDeviceGroupPlatform = "b200"
+	KickoffInteractiveDeviceGroupPlatformB300  KickoffInteractiveDeviceGroupPlatform = "b300"
+	KickoffInteractiveDeviceGroupPlatformGb200 KickoffInteractiveDeviceGroupPlatform = "gb200"
+	KickoffInteractiveDeviceGroupPlatformGb300 KickoffInteractiveDeviceGroupPlatform = "gb300"
+	KickoffInteractiveDeviceGroupPlatformH100  KickoffInteractiveDeviceGroupPlatform = "h100"
+	KickoffInteractiveDeviceGroupPlatformH200  KickoffInteractiveDeviceGroupPlatform = "h200"
+)
+
+// Valid indicates whether the value is a known member of the KickoffInteractiveDeviceGroupPlatform enum.
+func (e KickoffInteractiveDeviceGroupPlatform) Valid() bool {
+	switch e {
+	case KickoffInteractiveDeviceGroupPlatformB200:
+		return true
+	case KickoffInteractiveDeviceGroupPlatformB300:
+		return true
+	case KickoffInteractiveDeviceGroupPlatformGb200:
+		return true
+	case KickoffInteractiveDeviceGroupPlatformGb300:
+		return true
+	case KickoffInteractiveDeviceGroupPlatformH100:
+		return true
+	case KickoffInteractiveDeviceGroupPlatformH200:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffInteractiveDeviceGroupProcurement.
 const (
 	KickoffInteractiveDeviceGroupProcurementExisting KickoffInteractiveDeviceGroupProcurement = "existing"
@@ -816,28 +945,28 @@ func (e KickoffInteractiveInputComputePattern) Valid() bool {
 
 // Defines values for KickoffInteractiveInputEquipmentProfiles.
 const (
-	B200  KickoffInteractiveInputEquipmentProfiles = "b200"
-	B300  KickoffInteractiveInputEquipmentProfiles = "b300"
-	Gb200 KickoffInteractiveInputEquipmentProfiles = "gb200"
-	Gb300 KickoffInteractiveInputEquipmentProfiles = "gb300"
-	H100  KickoffInteractiveInputEquipmentProfiles = "h100"
-	H200  KickoffInteractiveInputEquipmentProfiles = "h200"
+	KickoffInteractiveInputEquipmentProfilesB200  KickoffInteractiveInputEquipmentProfiles = "b200"
+	KickoffInteractiveInputEquipmentProfilesB300  KickoffInteractiveInputEquipmentProfiles = "b300"
+	KickoffInteractiveInputEquipmentProfilesGb200 KickoffInteractiveInputEquipmentProfiles = "gb200"
+	KickoffInteractiveInputEquipmentProfilesGb300 KickoffInteractiveInputEquipmentProfiles = "gb300"
+	KickoffInteractiveInputEquipmentProfilesH100  KickoffInteractiveInputEquipmentProfiles = "h100"
+	KickoffInteractiveInputEquipmentProfilesH200  KickoffInteractiveInputEquipmentProfiles = "h200"
 )
 
 // Valid indicates whether the value is a known member of the KickoffInteractiveInputEquipmentProfiles enum.
 func (e KickoffInteractiveInputEquipmentProfiles) Valid() bool {
 	switch e {
-	case B200:
+	case KickoffInteractiveInputEquipmentProfilesB200:
 		return true
-	case B300:
+	case KickoffInteractiveInputEquipmentProfilesB300:
 		return true
-	case Gb200:
+	case KickoffInteractiveInputEquipmentProfilesGb200:
 		return true
-	case Gb300:
+	case KickoffInteractiveInputEquipmentProfilesGb300:
 		return true
-	case H100:
+	case KickoffInteractiveInputEquipmentProfilesH100:
 		return true
-	case H200:
+	case KickoffInteractiveInputEquipmentProfilesH200:
 		return true
 	default:
 		return false
@@ -891,6 +1020,7 @@ func (e KickoffInteractiveInputWorkload) Valid() bool {
 
 // Defines values for KickoffInteractiveItemEntityType.
 const (
+	KickoffInteractiveItemEntityTypeAssetAssembly      KickoffInteractiveItemEntityType = "asset_assembly"
 	KickoffInteractiveItemEntityTypeDevice             KickoffInteractiveItemEntityType = "device"
 	KickoffInteractiveItemEntityTypeInterface          KickoffInteractiveItemEntityType = "interface"
 	KickoffInteractiveItemEntityTypePhysicalConnection KickoffInteractiveItemEntityType = "physical_connection"
@@ -901,6 +1031,8 @@ const (
 // Valid indicates whether the value is a known member of the KickoffInteractiveItemEntityType enum.
 func (e KickoffInteractiveItemEntityType) Valid() bool {
 	switch e {
+	case KickoffInteractiveItemEntityTypeAssetAssembly:
+		return true
 	case KickoffInteractiveItemEntityTypeDevice:
 		return true
 	case KickoffInteractiveItemEntityTypeInterface:
@@ -1338,6 +1470,7 @@ func (e KickoffPlanningPolicyPowerBasis) Valid() bool {
 
 // Defines values for KickoffPlanningRecordKind.
 const (
+	KickoffPlanningRecordKindAssembly        KickoffPlanningRecordKind = "assembly"
 	KickoffPlanningRecordKindBom             KickoffPlanningRecordKind = "bom"
 	KickoffPlanningRecordKindConnection      KickoffPlanningRecordKind = "connection"
 	KickoffPlanningRecordKindConnectionGroup KickoffPlanningRecordKind = "connection_group"
@@ -1353,6 +1486,8 @@ const (
 // Valid indicates whether the value is a known member of the KickoffPlanningRecordKind enum.
 func (e KickoffPlanningRecordKind) Valid() bool {
 	switch e {
+	case KickoffPlanningRecordKindAssembly:
+		return true
 	case KickoffPlanningRecordKindBom:
 		return true
 	case KickoffPlanningRecordKindConnection:
@@ -2587,6 +2722,33 @@ func (e KickoffCreatePreparationTaskJSONBodyViewScope) Valid() bool {
 	}
 }
 
+// CmdbAssemblyTemplate defines model for CmdbAssemblyTemplate.
+type CmdbAssemblyTemplate struct {
+	AssetType CmdbAssemblyTemplateAssetType `json:"asset_type"`
+
+	// ExternalNetworkPurposes Only explicitly declared member ports may be planned toward external networks. Factory-internal management/NVLink connections are not new external cable demands.
+	ExternalNetworkPurposes *[]CmdbAssemblyTemplateExternalNetworkPurposes `json:"external_network_purposes,omitempty"`
+	ModelRevisionId         *openapi_types.UUID                            `json:"model_revision_id,omitempty"`
+	MountingFace            *CmdbAssemblyTemplateMountingFace              `json:"mounting_face,omitempty"`
+
+	// PortTemplatePrefix Explicit member-owned port templates in the parent model. Not a port-count multiplier or a root-asset port.
+	PortTemplatePrefix *string  `json:"port_template_prefix,omitempty"`
+	Quantity           int      `json:"quantity"`
+	TemplatePath       string   `json:"template_path"`
+	UHeight            *float32 `json:"u_height,omitempty"`
+	UStart             *float32 `json:"u_start,omitempty"`
+	UStep              *float32 `json:"u_step,omitempty"`
+}
+
+// CmdbAssemblyTemplateAssetType defines model for CmdbAssemblyTemplate.AssetType.
+type CmdbAssemblyTemplateAssetType string
+
+// CmdbAssemblyTemplateExternalNetworkPurposes defines model for CmdbAssemblyTemplate.ExternalNetworkPurposes.
+type CmdbAssemblyTemplateExternalNetworkPurposes string
+
+// CmdbAssemblyTemplateMountingFace defines model for CmdbAssemblyTemplate.MountingFace.
+type CmdbAssemblyTemplateMountingFace string
+
 // CmdbBreakoutMode defines model for CmdbBreakoutMode.
 type CmdbBreakoutMode struct {
 	ChildCount                    int      `json:"child_count"`
@@ -2612,6 +2774,9 @@ type CmdbComponentTemplateComponentType string
 type CmdbInfrastructureProfile struct {
 	Airflow  *string                           `json:"airflow,omitempty"`
 	Category CmdbInfrastructureProfileCategory `json:"category"`
+
+	// ComputePlatform Exact configuration platform, independently of model_type. GB200/GB300 here denote rack-scale configurations, not standalone GPU products.
+	ComputePlatform *CmdbInfrastructureProfileComputePlatform `json:"compute_platform,omitempty"`
 
 	// DynamicLoadKg kg
 	DynamicLoadKg *float32 `json:"dynamic_load_kg,omitempty"`
@@ -2661,6 +2826,9 @@ type CmdbInfrastructureProfile struct {
 // CmdbInfrastructureProfileCategory defines model for CmdbInfrastructureProfile.Category.
 type CmdbInfrastructureProfileCategory string
 
+// CmdbInfrastructureProfileComputePlatform Exact configuration platform, independently of model_type. GB200/GB300 here denote rack-scale configurations, not standalone GPU products.
+type CmdbInfrastructureProfileComputePlatform string
+
 // CmdbInfrastructureProfilePhaseCount defines model for CmdbInfrastructureProfile.PhaseCount.
 type CmdbInfrastructureProfilePhaseCount int
 
@@ -2678,6 +2846,9 @@ type CmdbInterfaceTemplate struct {
 
 // CmdbModelRevision defines model for CmdbModelRevision.
 type CmdbModelRevision struct {
+	// AssemblyTemplates Explicit planned child assets for a rack-scale model revision. Component totals remain Expected and are not discovered hardware.
+	AssemblyTemplates *[]CmdbAssemblyTemplate `json:"assembly_templates,omitempty"`
+
 	// BasedOnRevisionId Readable source revision explicitly copied; no automatic updates.
 	BasedOnRevisionId  *openapi_types.UUID           `json:"based_on_revision_id,omitempty"`
 	CatalogScope       CmdbModelRevisionCatalogScope `json:"catalog_scope"`
@@ -3175,6 +3346,9 @@ type KickoffInteractiveDeviceGroup struct {
 	MountingFace     *KickoffInteractiveDeviceGroupMountingFace `json:"mounting_face,omitempty"`
 	NetworkGroup     *string                                    `json:"network_group,omitempty"`
 
+	// Platform One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
+	Platform *KickoffInteractiveDeviceGroupPlatform `json:"platform,omitempty"`
+
 	// PortModes Explicit alternative from the bound model Revision. Applies to an exact template path across this device group; omitted templates stay native. Expected planning channels, not installed breakout configuration.
 	PortModes     *[]KickoffPlanningPortMode                `json:"port_modes,omitempty"`
 	Procurement   *KickoffInteractiveDeviceGroupProcurement `json:"procurement,omitempty"`
@@ -3187,6 +3361,9 @@ type KickoffInteractiveDeviceGroup struct {
 
 // KickoffInteractiveDeviceGroupMountingFace defines model for KickoffInteractiveDeviceGroup.MountingFace.
 type KickoffInteractiveDeviceGroupMountingFace string
+
+// KickoffInteractiveDeviceGroupPlatform One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
+type KickoffInteractiveDeviceGroupPlatform string
 
 // KickoffInteractiveDeviceGroupProcurement defines model for KickoffInteractiveDeviceGroup.Procurement.
 type KickoffInteractiveDeviceGroupProcurement string
@@ -3249,16 +3426,17 @@ type KickoffInteractiveInputWorkload string
 // KickoffInteractiveItem defines model for KickoffInteractiveItem.
 type KickoffInteractiveItem struct {
 	Attributes struct {
-		AssetId         *openapi_types.UUID `json:"asset_id,omitempty"`
-		AssetType       *string             `json:"asset_type,omitempty"`
-		DeviceRole      *string             `json:"device_role,omitempty"`
-		DisplayName     *string             `json:"display_name,omitempty"`
-		EndpointA       *string             `json:"endpoint_a,omitempty"`
-		EndpointADevice *string             `json:"endpoint_a_device,omitempty"`
-		EndpointAPort   *string             `json:"endpoint_a_port,omitempty"`
-		EndpointB       *string             `json:"endpoint_b,omitempty"`
-		EndpointBDevice *string             `json:"endpoint_b_device,omitempty"`
-		EndpointBPort   *string             `json:"endpoint_b_port,omitempty"`
+		AssemblyTemplatePath *string             `json:"assembly_template_path,omitempty"`
+		AssetId              *openapi_types.UUID `json:"asset_id,omitempty"`
+		AssetType            *string             `json:"asset_type,omitempty"`
+		DeviceRole           *string             `json:"device_role,omitempty"`
+		DisplayName          *string             `json:"display_name,omitempty"`
+		EndpointA            *string             `json:"endpoint_a,omitempty"`
+		EndpointADevice      *string             `json:"endpoint_a_device,omitempty"`
+		EndpointAPort        *string             `json:"endpoint_a_port,omitempty"`
+		EndpointB            *string             `json:"endpoint_b,omitempty"`
+		EndpointBDevice      *string             `json:"endpoint_b_device,omitempty"`
+		EndpointBPort        *string             `json:"endpoint_b_port,omitempty"`
 
 		// Engineering 既有审核工程字段，按现有CMDB入库适配消费。 / Existing reviewed engineering fields.
 		Engineering       *map[string]string  `json:"engineering,omitempty"`
@@ -3269,6 +3447,7 @@ type KickoffInteractiveItem struct {
 		ModelName         *string             `json:"model_name,omitempty"`
 		MountingFace      *string             `json:"mounting_face,omitempty"`
 		NetworkPurpose    *string             `json:"network_purpose,omitempty"`
+		ParentAssetName   *string             `json:"parent_asset_name,omitempty"`
 		PortKind          *string             `json:"port_kind,omitempty"`
 		PortName          *string             `json:"port_name,omitempty"`
 		RackId            *openapi_types.UUID `json:"rack_id,omitempty"`
@@ -3824,13 +4003,15 @@ type KickoffPlanningRackReuseResult struct {
 
 // KickoffPlanningRecord defines model for KickoffPlanningRecord.
 type KickoffPlanningRecord struct {
-	AssetType        *string                          `json:"asset_type,omitempty"`
-	CableCandidates  *[]KickoffPlanningCableCandidate `json:"cable_candidates,omitempty"`
-	CompatibilityKey *string                          `json:"compatibility_key,omitempty"`
-	ConnectorA       *string                          `json:"connector_a,omitempty"`
-	ConnectorB       *string                          `json:"connector_b,omitempty"`
-	DeviceRole       *string                          `json:"device_role,omitempty"`
-	EndpointA        *string                          `json:"endpoint_a,omitempty"`
+	AssemblyTemplatePath *string                          `json:"assembly_template_path,omitempty"`
+	AssetType            *string                          `json:"asset_type,omitempty"`
+	CableCandidates      *[]KickoffPlanningCableCandidate `json:"cable_candidates,omitempty"`
+	CompatibilityKey     *string                          `json:"compatibility_key,omitempty"`
+	ComputePlatform      *string                          `json:"compute_platform,omitempty"`
+	ConnectorA           *string                          `json:"connector_a,omitempty"`
+	ConnectorB           *string                          `json:"connector_b,omitempty"`
+	DeviceRole           *string                          `json:"device_role,omitempty"`
+	EndpointA            *string                          `json:"endpoint_a,omitempty"`
 
 	// EndpointAGroup Exact generated device group for a connection_group read projection; never a physical endpoint.
 	EndpointAGroup *string `json:"endpoint_a_group,omitempty"`
@@ -3853,6 +4034,7 @@ type KickoffPlanningRecord struct {
 	ModelLabel      *string             `json:"model_label,omitempty"`
 	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
 	MountingFace    *string             `json:"mounting_face,omitempty"`
+	ParentLabel     *string             `json:"parent_label,omitempty"`
 	PlacedQuantity  *int                `json:"placed_quantity,omitempty"`
 	Plane           *string             `json:"plane,omitempty"`
 	PlanningPowerW  *float32            `json:"planning_power_w,omitempty"`

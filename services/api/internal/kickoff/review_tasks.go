@@ -636,6 +636,9 @@ func planningDependency(v reviewCandidate) bool {
 	a := attributes(v)
 	kind := textField(v.Content, "entity_type")
 	expected := ""
+	if kind == "asset_assembly" && textField(a, "display_name") != "" && textField(a, "parent_asset_name") != "" {
+		expected = "ASSEMBLY_IDENTITIES_REQUIRED"
+	}
 	if (kind == "port" || kind == "interface") && textField(a, "display_name") != "" && textField(a, "port_name") != "" {
 		expected = "ENDPOINT_OWNER_REQUIRED"
 	}

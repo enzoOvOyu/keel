@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.3.0
+  version: 1.4.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -892,6 +892,13 @@ paths:
         "500":
           $ref: "#/components/responses/Error500"
       parameters:
+        - name: compute_platform
+          in: query
+          description: Explicit configuration platform; model_type remains the sole resource classification.
+          schema:
+            type: string
+            enum: [h100, h200, b200, b300, gb200, gb300]
+
         - name: model_type
           in: query
           schema:
@@ -6983,6 +6990,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        assembly_templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CmdbAssemblyTemplate'
+
         model_revision_id:
           type: string
           format: uuid
@@ -7309,6 +7321,14 @@ components:
       type: object
       additionalProperties: false
       properties:
+        parent_asset_id:
+          type: string
+          format: uuid
+          description: Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement.
+        assembly_template_path:
+          type: string
+          description: Exact assembly member path within the containing model revision.
+
         display_name:
           type: string
         asset_type:
@@ -7404,6 +7424,15 @@ components:
       type: object
       additionalProperties: false
       properties:
+        parent_asset_id:
+          anyOf:
+          - {type: string, format: uuid}
+          - {type: 'null'}
+          description: Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement.
+        assembly_template_path:
+          type: [string, 'null']
+          description: Exact assembly member path within the containing model revision.
+
         source_details:
           $ref: '#/components/schemas/CmdbReviewedImportDetails'
         model_name:
@@ -8003,6 +8032,12 @@ components:
       type: object
       additionalProperties: false
       properties:
+        assembly_templates:
+          type: array
+          description: Explicit planned child assets for a rack-scale model revision. Component totals remain Expected and are not discovered hardware.
+          items:
+            $ref: '#/components/schemas/CmdbAssemblyTemplate'
+
         revision_label:
           type: string
         specification:
@@ -14334,6 +14369,12 @@ components:
       type: object
       additionalProperties: false
       properties:
+        assembly_templates:
+          type: array
+          description: Explicit planned child assets for a rack-scale model revision. Component totals remain Expected and are not discovered hardware.
+          items:
+            $ref: '#/components/schemas/CmdbAssemblyTemplate'
+
         model_revision_id:
           type: string
           format: uuid
@@ -15147,6 +15188,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        compute_platform:
+          type: string
+          enum: [h100, h200, b200, b300, gb200, gb300]
+          description: Exact configuration platform, independently of model_type. GB200/GB300 here denote rack-scale configurations, not standalone GPU products.
+
         schema_version:
           type: string
           enum:
@@ -15393,6 +15439,50 @@ components:
           type: string
           format: uuid
       required: []
+    CmdbAssemblyTemplate:
+      type: object
+      additionalProperties: false
+      required: [template_path, asset_type, quantity]
+      properties:
+        external_network_purposes:
+          type: array
+          description: Only explicitly declared member ports may be planned toward external networks. Factory-internal management/NVLink connections are not new external cable demands.
+          items:
+            type: string
+            enum: [compute, oob, storage]
+
+        template_path:
+          type: string
+          minLength: 1
+        asset_type:
+          type: string
+          enum: [compute_tray, switch_tray, power_shelf, switch, other]
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        model_revision_id:
+          type: string
+          format: uuid
+        port_template_prefix:
+          type: string
+          description: Explicit member-owned port templates in the parent model. Not a port-count multiplier or a root-asset port.
+        u_start:
+          type: number
+          minimum: 1
+          multipleOf: 0.5
+        u_step:
+          type: number
+          minimum: 0.5
+          multipleOf: 0.5
+        u_height:
+          type: number
+          minimum: 0.5
+          multipleOf: 0.5
+        mounting_face:
+          type: string
+          enum: [front, rear, both]
+
     CmdbComponentTemplate:
       type: object
       additionalProperties: false

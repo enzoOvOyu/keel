@@ -1,0 +1,392 @@
+{
+  "error": null,
+  "stage": "review",
+  "state": "succeeded",
+  "metrics": {
+    "devices": 87,
+    "cable_ms": 23.463001,
+    "total_ms": 181.46,
+    "connections": 288,
+    "allocation_ms": 96.244,
+    "validation_ms": 0.182,
+    "process_heap_bytes": 16744584,
+    "candidate_solutions": 2,
+    "process_allocated_bytes_delta": 79029520
+  },
+  "plan_id": "8aaa1424-7db7-4f81-bb0d-7d1b0bdb409b",
+  "proposal": {
+    "warnings": [
+      "端口用途映射尚不完整：compute-tray 前缀下的 800G、400G 和 RJ45 能力没有分别标明计算、存储、客户网络或管理用途。必须补齐成员端口到网络平面的映射，才能确定外部网络需求；不得将上述端口库存全部连接到计算叶交换机或机架根资产。",
+      "官方示例为每套系统 144 路 400G GPU 连接和36 路 400G CPU 连接；当前目录每套系统列出72 个原生 800G 端口及72 个 400G 端口。两者的通道映射未获证实，不能将原生 800G 自动解释为 2x400G。当前系统修订未提供端点 breakout_modes，故不提出 group_port_modes。",
+      "尽管指定 SN5610 修订支持精确模板路径上的 2x400G 和4x200G，端点映射尚未确定，不能据此任意选择交换机分拆端口。固定叶脊数量是否足够，应由 Go 在需求明确后验证，不能宣称已经实现非阻塞或完整参考架构等效。",
+      "OOB 模式已选，但 management-tor 未提供端口能力、内部管理连接或外部上联模板，其 external_network_purposes 也为空。36 个托盘 RJ45 端口不能直接算作新增外部 OOB 线缆；需补充管理汇聚边界及实际外部管理端点。指定计算交换机修订也未显式提供 management 用途端口，不能借用另一同名修订补齐。",
+      "nvlink-internal 仅为既有内部域的候选模式。官方证据支持每套系统含9 个 NVLink 交换托盘，但当前目录缺少该模式要求的 explicit_domain_template，无法生成或验证内部链接。不得将既有内部背板连接计入新增现场线缆采购。",
+      "单台指定 OOB 交换机不提供交换机级冗余；本方案不宣称 OOB 高可用。"
+    ],
+    "rationale": "采用 GB300 NVL72 机架级参考，而非 HGX 服务器参考。官方证据区分机架内 NVLink、东西向计算网络与南北向客户/存储网络，并给出双平面 GPU 网络，因此选择基于 RoCE 的 ethernet-dual-plane，保留独立 OOB，不建设存储平面。计算网络使用用户指定的 LEAF 与 SPINE 组形成两个独立平面，不能以平面内无上联的扇出替代叶脊网络；Go 应验证固定设备数量能否满足端口、上联和故障域要求。官方两柜示例提供架构依据，但其 SN5600 数量和 400G 通道配置不能直接替换当前精确 SN5610 修订或端点配置。NVLink 仅表示既有机架内部域，不新增内部线缆采购。",
+    "assumptions": [
+      "NVL 组修订 42bb3759-3a5f-49f0-90cf-19e369230571 的数量 2 表示两套完整系统。LEAF 4 台、SPINE 2 台及 OOB 1 台均为固定输入，不自动替换修订或增加数量。",
+      "按 assembly_templates 展开，两套系统拥有 36 个 compute-trays 成员、4 个 management-tor 成员、16 个 power-shelves 成员和18 个 switch-trays 成员；compute-tray 前缀端口归属于对应计算托盘，而非机架根资产。",
+      "依据每个计算托盘的精确端口能力，成员级端口清单合计为 144 个原生 800G OSFP 端口、144 个 400G 端口及36 个 1G RJ45 端口。这是待分类的成员端口库存，不是已确认的计算网络或外部布线需求。",
+      "include_storage=false，不选择 storage-fanout 或存储交换机。计算托盘允许 compute、storage 外联并不意味着所有端口都应接入计算网络。",
+      "双平面的独立故障域及端点局部性由所选模式表达；实际机架位置、平面端口分配和容量校验由 Go 完成。",
+      "16 个机柜位置是场地规划输入，不改变两套 NVL72 系统的数量。最大功率基准、30% 电力预留及不要求 N-1 均作为规划约束，不作为实测功耗或冗余证明。",
+      "布线由 Go 计算路径并计入 1 米服务余量及最多 3 米额外余量，之后再进行目录选型；本候选不指定材料、长度或采购 SKU。"
+    ],
+    "pattern_ids": [
+      "ethernet-dual-plane",
+      "oob-fanout",
+      "nvlink-internal"
+    ],
+    "reference_id": "gb300-nvl72",
+    "switch_models": [
+      {
+        "role": "leaf",
+        "network_plane": "compute",
+        "model_revision_id": "3e4a1dfa-550f-4949-bd90-c3b04d6a19d1"
+      },
+      {
+        "role": "spine",
+        "network_plane": "compute",
+        "model_revision_id": "3e4a1dfa-550f-4949-bd90-c3b04d6a19d1"
+      },
+      {
+        "role": "oob_switch",
+        "network_plane": "oob",
+        "model_revision_id": "3427cace-975f-45e3-a808-c601b5e577b7"
+      }
+    ],
+    "network_planes": [
+      "compute",
+      "oob",
+      "nvlink"
+    ],
+    "knowledge_evidence_refs": [
+      "10cdffbe-49ca-522d-9e22-0c0a6879054f",
+      "18369cff-0652-5410-85e3-0318aafd9e12",
+      "777bab07-dcbe-551a-9940-222f4a35d937"
+    ]
+  },
+  "solutions": [
+    {
+      "racks": [
+        {
+          "used_u": 0,
+          "rack_key": "Closure-R01",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 38,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        },
+        {
+          "used_u": 0,
+          "rack_key": "Closure-R02",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 38,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        },
+        {
+          "used_u": 21,
+          "rack_key": "Closure-R03",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 11,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        }
+      ],
+      "title": "balanced",
+      "issues": [
+        {
+          "code": "FAILURE_DOMAIN_UNEVALUATED",
+          "count": 1,
+          "scope": "network",
+          "message": "规划端口已分配到不同交换机；未以序号冒充现场故障域 / Distinct switches do not assert field failure domains",
+          "subject": "",
+          "severity": "warning"
+        },
+        {
+          "code": "ENDPOINT_CAPACITY_GAP",
+          "count": 10,
+          "scope": "network",
+          "message": "端点能力或交换机容量不足；有效配对已保留 / Valid pairs retained; endpoint capacity incomplete",
+          "subject": "oob/",
+          "severity": "warning"
+        },
+        {
+          "code": "NVL72_CONTRACT_GAP",
+          "count": 1,
+          "scope": "contract",
+          "message": "已展开整柜组成；尚无厂内 NVLink 精确端接模板，内部连接不计入现场线缆 / Assembly expanded; factory NVLink pairings are not field cable demands",
+          "subject": "nvlink",
+          "severity": "warning"
+        },
+        {
+          "code": "POWER_UNKNOWN",
+          "count": 13,
+          "scope": "power",
+          "message": "所选功率口径缺失，负载不是零 / Unknown selected power basis",
+          "subject": "Closure-R01 / Closure-R02 / Closure-R03",
+          "severity": "warning"
+        },
+        {
+          "code": "CABLE_QUALIFICATION_REQUIRED",
+          "count": 288,
+          "scope": "cable",
+          "message": "部分连接待选标准线缆或光模块组合；连接数量已保留在采购需求中 / Cable specification or assembly pending",
+          "subject": "cables",
+          "severity": "warning"
+        },
+        {
+          "code": "PATH_OR_INTERNAL_ESTIMATE_REQUIRED",
+          "count": 144,
+          "scope": "cable",
+          "message": "已保留规格匹配；缺少空间/路径依据的连接暂不自动选择标准长度 / Specifications retained; length selection remains open",
+          "subject": "paths",
+          "severity": "warning"
+        }
+      ],
+      "slack_m": null,
+      "objective": [
+        0,
+        0,
+        0,
+        3
+      ],
+      "sku_count": 0,
+      "rack_count": 3,
+      "cable_count": 0,
+      "device_count": 87,
+      "solution_key": "balanced",
+      "unplaced_count": 0,
+      "cross_row_count": 0,
+      "connection_count": 288,
+      "algorithm_version": "planning-2026-11-16.1",
+      "procurement_length_m": null
+    },
+    {
+      "racks": [
+        {
+          "used_u": 0,
+          "rack_key": "Closure-R01",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 38,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        },
+        {
+          "used_u": 0,
+          "rack_key": "Closure-R02",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 38,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        },
+        {
+          "used_u": 4,
+          "rack_key": "Closure-R03",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 2,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        },
+        {
+          "used_u": 4,
+          "rack_key": "Closure-R04",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 2,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        },
+        {
+          "used_u": 4,
+          "rack_key": "Closure-R05",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 2,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        },
+        {
+          "used_u": 4,
+          "rack_key": "Closure-R06",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 2,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        },
+        {
+          "used_u": 1,
+          "rack_key": "Closure-R07",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 1,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        },
+        {
+          "used_u": 2,
+          "rack_key": "Closure-R08",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 1,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        },
+        {
+          "used_u": 2,
+          "rack_key": "Closure-R09",
+          "feed_loads": {},
+          "power_basis": "maximum",
+          "device_count": 1,
+          "power_coverage": "partial",
+          "planning_power_w": null
+        }
+      ],
+      "title": "cable_optimized",
+      "issues": [
+        {
+          "code": "FAILURE_DOMAIN_UNEVALUATED",
+          "count": 1,
+          "scope": "network",
+          "message": "规划端口已分配到不同交换机；未以序号冒充现场故障域 / Distinct switches do not assert field failure domains",
+          "subject": "",
+          "severity": "warning"
+        },
+        {
+          "code": "ENDPOINT_CAPACITY_GAP",
+          "count": 10,
+          "scope": "network",
+          "message": "端点能力或交换机容量不足；有效配对已保留 / Valid pairs retained; endpoint capacity incomplete",
+          "subject": "oob/",
+          "severity": "warning"
+        },
+        {
+          "code": "NVL72_CONTRACT_GAP",
+          "count": 1,
+          "scope": "contract",
+          "message": "已展开整柜组成；尚无厂内 NVLink 精确端接模板，内部连接不计入现场线缆 / Assembly expanded; factory NVLink pairings are not field cable demands",
+          "subject": "nvlink",
+          "severity": "warning"
+        },
+        {
+          "code": "POWER_UNKNOWN",
+          "count": 13,
+          "scope": "power",
+          "message": "所选功率口径缺失，负载不是零 / Unknown selected power basis",
+          "subject": "Closure-R01 / Closure-R02 / Closure-R03 / Closure-R04 / Closure-R05 / Closure-R06 / Closure-R07 / Closure-R08 / Closure-R09",
+          "severity": "warning"
+        },
+        {
+          "code": "CABLE_QUALIFICATION_REQUIRED",
+          "count": 288,
+          "scope": "cable",
+          "message": "部分连接待选标准线缆或光模块组合；连接数量已保留在采购需求中 / Cable specification or assembly pending",
+          "subject": "cables",
+          "severity": "warning"
+        },
+        {
+          "code": "PATH_OR_INTERNAL_ESTIMATE_REQUIRED",
+          "count": 160,
+          "scope": "cable",
+          "message": "已保留规格匹配；缺少空间/路径依据的连接暂不自动选择标准长度 / Specifications retained; length selection remains open",
+          "subject": "paths",
+          "severity": "warning"
+        }
+      ],
+      "slack_m": null,
+      "objective": [
+        0,
+        16,
+        0,
+        9
+      ],
+      "sku_count": 0,
+      "rack_count": 9,
+      "cable_count": 0,
+      "device_count": 87,
+      "solution_key": "cable_optimized",
+      "unplaced_count": 0,
+      "cross_row_count": 16,
+      "connection_count": 288,
+      "algorithm_version": "planning-2026-11-16.1",
+      "procurement_length_m": null
+    }
+  ],
+  "created_at": "2026-11-16T03:46:38.778404+00:00",
+  "stage_error": null,
+  "record_count": 3288,
+  "staged_count": 0,
+  "generation_id": "01a1e276-cc3b-7a1d-b524-a9148986aa5a",
+  "input_version": 1,
+  "staging_state": null,
+  "matched_groups": [
+    {
+      "purpose": "compute",
+      "platform": "gb300",
+      "quantity": 2,
+      "group_key": "NVL",
+      "asset_type": "rack_scale_system",
+      "model_description": "NVIDIA DGX GB300 NVL72",
+      "model_revision_id": "42bb3759-3a5f-49f0-90cf-19e369230571"
+    },
+    {
+      "role": "leaf",
+      "purpose": "compute",
+      "quantity": 4,
+      "group_key": "LEAF",
+      "asset_type": "switch",
+      "model_description": "NVIDIA SN5610 exact existing catalog",
+      "model_revision_id": "3e4a1dfa-550f-4949-bd90-c3b04d6a19d1"
+    },
+    {
+      "role": "spine",
+      "purpose": "compute",
+      "quantity": 2,
+      "group_key": "SPINE",
+      "asset_type": "switch",
+      "model_description": "NVIDIA SN5610 exact existing catalog",
+      "model_revision_id": "3e4a1dfa-550f-4949-bd90-c3b04d6a19d1"
+    },
+    {
+      "role": "oob_switch",
+      "purpose": "oob",
+      "quantity": 1,
+      "group_key": "OOB",
+      "asset_type": "switch",
+      "model_description": "Existing catalog OOB switch",
+      "model_revision_id": "3427cace-975f-45e3-a808-c601b5e577b7"
+    },
+    {
+      "role": "leaf",
+      "purpose": "leaf",
+      "quantity": 2,
+      "group_key": "recommended-leaf",
+      "asset_type": "switch",
+      "procurement": "purchase",
+      "model_description": "NVIDIA SN5610",
+      "model_revision_id": "3e4a1dfa-550f-4949-bd90-c3b04d6a19d1"
+    },
+    {
+      "role": "spine",
+      "purpose": "spine",
+      "quantity": 2,
+      "group_key": "recommended-spine",
+      "asset_type": "switch",
+      "procurement": "purchase",
+      "model_description": "NVIDIA SN5610",
+      "model_revision_id": "3e4a1dfa-550f-4949-bd90-c3b04d6a19d1"
+    }
+  ],
+  "staged_solution": null,
+  "proposal_revision": 1,
+  "staging_import_id": null
+}

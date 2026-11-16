@@ -446,3 +446,11 @@ One statement builds the visible current-project asset set before aggregates. `t
 `coverage` explicitly returns each eligible and recorded count: model and serial coverage use non-cable equipment/facilities; location applies only to rack-placeable server/switch/router/storage/compute-tray/switch-tray/network-device/management-server categories and requires a current visible rack placement. Serial registration is not verification. These are registration statistics, not health, delivery or acceptance scores. `generated_at` labels live statement time; this endpoint does not accept or imply a fixed historical Revision. Saved engineering-fact manifests continue through their existing exact Revision operation, never mixed with live dashboard totals.
 
 The actual consumer is project `/cmdb/overview`; it fetches one aggregate and eight recent rows, not full inventory/ports/cables. Go and TypeScript generated clients include the new operation. Empty/project isolation, denominator/count consistency and generated Go HTTP client usage are covered by `TestProjectOverviewScopeAndCounts`; desktop real API/chart navigation evidence is in `docs/qa/cmdb-overview/`.
+
+## 2026-11-16 兼容增量：CMDB 1.4.0 整柜装配
+
+唯一HTTP正文仍为../../openapi/cmdb-facts.yaml。GET /cmdb/models新增可选compute_platform，绑定分页条件；CmdbInfrastructureProfile增加明确平台枚举。CmdbModelRevisionCreate/Revision/PinnedModelRevision增加assembly_templates：template_path、asset_type、quantity、可选成员Model Revision、port_template_prefix、external_network_purposes、半U精度u_start/u_step/u_height与mounting_face。未给位置/几何即未知，不由数量填满机柜。
+
+CmdbAssetCreate/Asset增加成对parent_asset_id、assembly_template_path。父级必须在同租户和授权项目；有向装配不得循环；Planning命令不能覆盖Observed资产。Model Revision引用的成员型号必须published、可见且类型兼容；compute_tray/switch_tray复用既有tray_module型号类别，其他成员沿既有类型规则，禁止绑定根rack_scale_system型号。父关系是版本化资产装配身份，当前不等于新增完整双时态安装关系/PhysicalComponent。
+
+创建、草稿编辑、发布证据、模型复制、精确Revision捕获与生成客户端均保留这些字段。原有客户端省略新增字段仍按原语义工作。根系统Model Revision含聚合Expected硬件；子设备没有精确型号不能绑定根Model Revision。正式接口不增加一套NVL72专用资产API。

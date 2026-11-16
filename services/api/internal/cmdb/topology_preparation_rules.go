@@ -45,12 +45,12 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
  LEFT JOIN rack_sources p ON p.rack_id=a.ci_id WHERE a.asset_type='rack'
  GROUP BY a.ci_id,a.model_revision_id,ip.rack_height_u
 ), targets AS (
- SELECT a.ci_id,a.asset_type,a.source_role role,a.model_revision_id FROM assets a WHERE a.ci_id=ANY($6::uuid[])
+ SELECT a.ci_id,a.asset_type,a.source_role role,a.model_revision_id,a.parent_asset_id FROM assets a WHERE a.ci_id=ANY($6::uuid[])
  UNION ALL
- SELECT v.ci_id,v.asset_type,''::text,NULL::uuid FROM members m JOIN cmdb.asset_version v
+ SELECT v.ci_id,v.asset_type,''::text,NULL::uuid,NULL::uuid FROM members m JOIN cmdb.asset_version v
  ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number
  WHERE m.section='assets' AND v.asset_type='cable' AND v.ci_id=ANY($6::uuid[])
-) SELECT a.ci_id,a.asset_type,a.role,a.model_revision_id,p.placement_id,0,g.height IS NOT NULL,coalesce(g.conflict,false)
+) SELECT a.ci_id,a.asset_type,a.role,a.model_revision_id,p.placement_id,0,g.height IS NOT NULL,coalesce(g.conflict,false),a.parent_asset_id
  FROM targets a LEFT JOIN placements p ON p.asset_id=a.ci_id LEFT JOIN rack_geometry g ON g.ci_id=a.ci_id ORDER BY a.ci_id`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
 	if e != nil {
 		return nil, e
@@ -60,15 +60,15 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 	for rows.Next() {
 		var id uuid.UUID
 		var kind, role string
-		var model, placement *uuid.UUID
+		var model, placement, parent *uuid.UUID
 		var count int
 		var geometry *bool
 		var geometryConflict bool
-		if e = rows.Scan(&id, &kind, &role, &model, &placement, &count, &geometry, &geometryConflict); e != nil {
+		if e = rows.Scan(&id, &kind, &role, &model, &placement, &count, &geometry, &geometryConflict, &parent); e != nil {
 			return nil, e
 		}
 		seen[id] = true
-		appendTopologyPreparationGaps(id, kind, role, model, placement, count, geometry, wanted, add)
+		appendTopologyPreparationGaps(id, kind, role, model, placement, count, geometry, wanted, add, parent)
 		if wanted["rack_detail"] && kind == "rack" && geometryConflict {
 			add(id, "placement.rack_model_revision_id", "RACK_GEOMETRY_CONFLICT", "Captured placements and the rack binding have different geometry versions; review the existing placement geometry without replacing it", false)
 		}
@@ -86,7 +86,7 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 
 // Only missing facts for the requested planning display become user tasks.
 // The placement identity alone establishes rack location; Pod ancestry is separate.
-func appendTopologyPreparationGaps(id uuid.UUID, kind, role string, model, placement *uuid.UUID, count int, geometry *bool, wanted map[string]bool, add func(uuid.UUID, string, string, string, bool)) {
+func appendTopologyPreparationGaps(id uuid.UUID, kind, role string, model, placement *uuid.UUID, count int, geometry *bool, wanted map[string]bool, add func(uuid.UUID, string, string, string, bool), assemblyParent ...*uuid.UUID) {
 	// Cable inventory is consumed by connection edges, not device placement/model gates.
 	if kind == "cable" {
 		return
@@ -94,7 +94,7 @@ func appendTopologyPreparationGaps(id uuid.UUID, kind, role string, model, place
 	if wanted["rack_detail"] && kind == "rack" && model == nil && (geometry == nil || !*geometry) {
 		add(id, "model_revision_id", "MODEL_REQUIRED", "R01: associate a reviewed rack model for an exact elevation; the rack directory and other planning views remain available", false)
 	}
-	if (wanted["rack_detail"] || wanted["global"]) && kind != "rack" && placement == nil {
+	if (wanted["rack_detail"] || wanted["global"]) && kind != "rack" && placement == nil && (len(assemblyParent) == 0 || assemblyParent[0] == nil) {
 		add(id, "placement", "PLACEMENT_REQUIRED", "G02/R02: no planned rack placement is recorded; retain the device in the unplaced directory", false)
 	}
 	if wanted["rack_detail"] && kind == "rack" && model != nil && (geometry == nil || !*geometry) {

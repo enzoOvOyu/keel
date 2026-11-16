@@ -280,3 +280,11 @@ GET /kickoff/interactive/patterns gains optional repeated model_revision_id (max
 quantity_basis distinguishes catalog_sku, logical connection_requirement and physical_endpoint_requirement. The latter is unique physical optic-cage or branch/twin-assembly demand, not logical channel count and not installed/confirmed procurement. Branch assemblies remain explicit qualification candidates when their full physical composition/reach is unresolved; they are not silently materialized as one-to-one Cable assets. Planning ports retain original template path plus separate channel/mode/parent metadata. No modification to frozen CMDB or Topology wire semantics.
 
 The frontend and deterministic tests are the actual consumers; current real UI/capability checks and known old-model mode gaps are recorded in the original Interactive Taskbook appendix and HANDOFF. All pre-existing HTTP operations remain except the additive parameters/response of this same patterns operation.
+
+## 2026-11-16 兼容增量：Kickoff 1.10.0
+
+原HTTP入口/任务/四步骤不变。DeviceGroup.platform为每组单选六平台；equipment_profiles由已选择组归纳，旧草稿无新字段时保留旧上下文。最终生成以精确Model Revision的category/compute_platform校验与归一，不靠名称猜测。GB200/GB300使用rack_scale_system数量与独立机柜位置。
+
+PlanningRecord增加assembly种类、parent_label、assembly_template_path、compute_platform；device记录保留rack_key但内部U位可未知。InteractiveItem增加asset_assembly及parent_asset_name/assembly_template_path，走原共享采用/入库服务。模板、架构候选、导入意图留在Kickoff；CMDB只接收已确认、具稳定ID的Planning资产/装配/端点/端接。Cable-only重算必须保留assembly意图和成员端口归属。
+
+AI不会生成正式GPU UUID、NVSwitch发现事实或内部工厂线缆。内部成员外联用途由模板显式声明，不把整柜端口库存都连到计算交换机。服务器资料导入流程和模式互斥不变。

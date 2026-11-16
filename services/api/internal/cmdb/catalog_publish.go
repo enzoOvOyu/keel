@@ -62,6 +62,9 @@ func modelEvidenceIssues(v contract.CmdbModelRevision, approving bool) []contrac
 		}
 		fields = append(fields, "specification."+name)
 	}
+	for _, c := range sliceOrEmpty(v.AssemblyTemplates) {
+		fields = append(fields, "assembly_templates."+c.TemplatePath)
+	}
 	for _, c := range sliceOrEmpty(v.ComponentTemplates) {
 		fields = append(fields, "component_templates."+c.TemplatePath)
 	}

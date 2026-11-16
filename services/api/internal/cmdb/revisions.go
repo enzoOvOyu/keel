@@ -249,7 +249,10 @@ func (s *Service) applyRevisionCapture(r *http.Request, tx pgx.Tx, in contract.C
 	rows, e = tx.Query(r.Context(), `WITH RECURSIVE models(id) AS (
  SELECT b.model_revision_id FROM cmdb.model_binding_period b JOIN cmdb.revision_member rm ON rm.bindings_ref=b.period_id WHERE rm.revision_id=$1
  UNION SELECT h.model_revision_id FROM cmdb.hardware_component_period h JOIN cmdb.revision_member rm ON rm.components_ref=h.period_id WHERE rm.revision_id=$1 AND h.model_revision_id IS NOT NULL
- UNION SELECT t.component_model_revision_id FROM cmdb.component_template t JOIN models m ON m.id=t.model_revision_id WHERE t.component_model_revision_id IS NOT NULL)
+ UNION SELECT edge.child FROM models m JOIN (
+ SELECT model_revision_id parent,component_model_revision_id child FROM cmdb.component_template WHERE component_model_revision_id IS NOT NULL
+ UNION ALL SELECT model_revision_id,member_model_revision_id FROM cmdb.assembly_template WHERE member_model_revision_id IS NOT NULL
+ ) edge ON edge.parent=m.id)
  SELECT p.model_revision_id,p.model_revision_id,0::bigint,to_jsonb(p)-'state' FROM cmdb.model_revision p WHERE p.model_revision_id IN(SELECT id FROM models)`, id)
 	if e != nil {
 		return result, e

@@ -23,6 +23,9 @@ func validateRevision(in contract.CmdbModelRevisionCreate) error {
 	if strings.TrimSpace(in.RevisionLabel) == "" || in.VariantId == uuid.Nil {
 		return iam.Invalid
 	}
+	if e := validateAssemblyTemplates(in); e != nil {
+		return e
+	}
 	spec := in.Specification
 	for _, v := range []*float32{spec.UHeight, spec.WidthMm, spec.HeightMm, spec.DepthMm, spec.WeightKg, spec.PowerW} {
 		if v != nil && (*v < 0 || math.IsNaN(float64(*v)) || math.IsInf(float64(*v), 0)) {
@@ -187,6 +190,11 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 				refs = append(refs, *c.ModelRevisionId)
 			}
 		}
+		for _, member := range sliceOrEmpty(in.AssemblyTemplates) {
+			if member.ModelRevisionId != nil {
+				refs = append(refs, *member.ModelRevisionId)
+			}
+		}
 		// Resolve each distinct model once for the complete template batch.
 		rows, err := tx.Query(r.Context(), `SELECT r.model_revision_id,m.model_type FROM cmdb.model_revision r JOIN cmdb.product_model m USING(model_id) WHERE r.model_revision_id=ANY($1::uuid[]) AND r.state='published' AND (r.tenant_id IS NULL OR r.tenant_id=$2)`, refs, tenant)
 		if err != nil {
@@ -219,6 +227,17 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 				return commandResult{}, failure(422, "MODEL_CATEGORY_MISMATCH", "Component template must reference a compatible component model")
 			}
 		}
+		for _, member := range sliceOrEmpty(in.AssemblyTemplates) {
+			if member.ModelRevisionId != nil {
+				kind, ok := modelTypes[*member.ModelRevisionId]
+				if !ok {
+					return commandResult{}, failure(422, "MODEL_REVISION_UNAVAILABLE", "Assembly member model must be published and visible")
+				}
+				if !modelMatchesAsset(kind, string(member.AssetType), "") {
+					return commandResult{}, failure(422, "MODEL_CATEGORY_MISMATCH", "Assembly member model must match its asset type")
+				}
+			}
+		}
 		if e = s.validateModelExtensions(r, tx, in, tenant); e != nil {
 			return commandResult{}, e
 		}
@@ -244,7 +263,7 @@ func (s *Service) createModelRevision(w http.ResponseWriter, r *http.Request) er
 				return commandResult{}, failure(422, "MODEL_VARIANT_MISMATCH", "Editing cannot move content to another configuration")
 			}
 			in.BasedOnRevisionId = old.BasedOnRevisionId
-			for _, table := range []string{"port_breakout_mode", "port_template", "interface_template", "component_template", "slot_template", "model_source_evidence", "infrastructure_profile"} {
+			for _, table := range []string{"assembly_template", "port_breakout_mode", "port_template", "interface_template", "component_template", "slot_template", "model_source_evidence", "infrastructure_profile"} {
 				if _, err = tx.Exec(r.Context(), "DELETE FROM cmdb."+table+" WHERE model_revision_id=$1", id); err != nil {
 					return commandResult{}, err
 				}
@@ -294,6 +313,13 @@ func (s *Service) copyTemplates(r *http.Request, tx pgx.Tx, id uuid.UUID, tenant
 		return e
 	}
 	rows := [][]any{}
+	for _, v := range sliceOrEmpty(in.AssemblyTemplates) {
+		rows = append(rows, []any{id, v.TemplatePath, string(v.AssetType), v.Quantity, v.ModelRevisionId, v.PortTemplatePrefix, v.UStart, v.UStep, v.UHeight, v.MountingFace, assemblyPurposes(v)})
+	}
+	if e := copyRows("assembly_template", []string{"model_revision_id", "template_path", "asset_type", "quantity", "member_model_revision_id", "port_template_prefix", "u_start", "u_step", "u_height", "mounting_face", "external_network_purposes"}, rows); e != nil {
+		return e
+	}
+	rows = [][]any{}
 	for _, v := range sliceOrEmpty(in.SlotTemplates) {
 		rows = append(rows, []any{id, v.TemplatePath, v.SlotType, v.SlotName, v.Capacity, v.SupportedComponentTypes, scope, tenant})
 	}

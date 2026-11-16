@@ -45,7 +45,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 		case "storage-fanout":
 			plane = "storage"
 		case "nvlink-internal":
-			issues = append(issues, issue("contract", "NVL72_CONTRACT_GAP", "nvlink", "内部域仍需明确模板；不伪造实际组件 / Internal domain needs explicit templates", 1))
+			issues = append(issues, issue("contract", "NVL72_CONTRACT_GAP", "nvlink", "已展开整柜组成；尚无厂内 NVLink 精确端接模板，内部连接不计入现场线缆 / Assembly expanded; factory NVLink pairings are not field cable demands", 1))
 			continue
 		default:
 			continue
@@ -72,6 +72,9 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			rails := 1
 			for _, d := range ds {
 				if value(d.groupInput.NetworkGroup) != group {
+					continue
+				}
+				if d.parent != "" && d.kind != "rack_scale_system" && !hasAssemblyPurpose(d.externalPurposes, plane) {
 					continue
 				}
 				role := networkRole(d.role)

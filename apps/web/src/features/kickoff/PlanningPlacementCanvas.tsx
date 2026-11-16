@@ -46,7 +46,7 @@ function RackDrawing({ data }: NodeProps<RackNode>) {
       <b className="max-w-full truncate text-xs">{data.record.label}</b>
       <span className="text-[11px] text-muted-foreground">
         {data.metric
-          ? `${data.metric.device_count} ${w("台", "devices")} · ${data.metric.used_u} U`
+          ? `${data.metric.device_count} ${w("个资产", "assets")} · ${data.record.rack_capacity_u == null ? w("U位未知", "U unknown") : `${data.metric.used_u} U`}`
           : w("备用机柜", "Standby")}
       </span>
       <div className="h-1 w-full overflow-hidden rounded bg-muted">
@@ -133,11 +133,25 @@ export function PlanningPlacementCanvas({
     planId,
     runId,
     solution.solution_key,
+    "device",
+    { rack: selected?.label },
+    !!selected,
+  );
+  const placementRows = usePlanningRecords(
+    planId,
+    runId,
+    solution.solution_key,
     "placement",
     { rack: selected?.label },
     !!selected,
   );
-  const devices = recordRows(placements.data?.pages);
+  const byAsset = new Map(
+    recordRows(placementRows.data?.pages).map((r) => [r.label, r]),
+  );
+  const devices = recordRows(placements.data?.pages).map((d) => ({
+    ...d,
+    ...byAsset.get(d.label),
+  }));
   const metric = solution.racks.find((r) => r.rack_key === selected?.label);
   const nodes = useMemo<RackNode[]>(
     () =>
@@ -185,7 +199,7 @@ export function PlanningPlacementCanvas({
             {w("已加载", "Loaded")} {members.length} {w("个机柜", "racks")} ·{" "}
             {roomMetrics.length} {w("个使用中", "in use")} ·{" "}
             {roomMetrics.reduce((n, r) => n + r.device_count, 0)}{" "}
-            {w("台已落位", "devices placed")}
+            {w("个资产已分配到机柜", "assets assigned to racks")}
           </p>
         </div>
         <div className="min-w-48">
@@ -271,7 +285,8 @@ export function PlanningPlacementCanvas({
                     {w("U位占用", "U occupancy")}
                   </span>
                   <p className="mt-1 font-medium">
-                    {metric?.used_u ?? 0} / {capacity ?? "—"} U
+                    {capacity == null ? "—" : (metric?.used_u ?? 0)} /{" "}
+                    {capacity ?? "—"} U
                   </p>
                 </div>
                 <div>
@@ -326,11 +341,30 @@ export function PlanningPlacementCanvas({
                         {d.label}
                       </div>
                       <div className="mt-1 text-muted-foreground">
-                        U{d.u_start}–
-                        {d.u_start != null && d.u_height != null
-                          ? d.u_start + d.u_height - 1
-                          : "—"}{" "}
-                        · {name(d.mounting_face)}
+                        {name(d.asset_type)}
+                      </div>
+                      {d.parent_label && (
+                        <div
+                          className="mt-1 truncate text-muted-foreground"
+                          title={d.parent_label}
+                        >
+                          {w("所属", "Part of")}: {d.parent_label}
+                        </div>
+                      )}
+                      <div className="mt-1 text-muted-foreground">
+                        {d.asset_type === "rack_scale_system"
+                          ? w(
+                              "整柜系统 · 独占规划位置",
+                              "Rack-scale system · dedicated position",
+                            )
+                          : d.u_start != null && d.u_height != null
+                            ? `U${d.u_start}–${d.u_start + d.u_height - 1} · ${name(d.mounting_face)}`
+                            : d.parent_label
+                              ? w(
+                                  "内部设备 · 具体U位未提供",
+                                  "Assembly member · U position not supplied",
+                                )
+                              : w("位置未提供", "Position not supplied")}
                       </div>
                       <div className="mt-1 text-muted-foreground">
                         {power(d.planning_power_w)}

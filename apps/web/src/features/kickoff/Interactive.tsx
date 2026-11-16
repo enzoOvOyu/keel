@@ -1,3 +1,4 @@
+import { computeSummary } from "./compute-platform";
 import "./interactive-i18n";
 import { planningHeaders } from "./interactive-api";
 import { useState, useEffect, useMemo } from "react";
@@ -168,7 +169,7 @@ function InteractiveProject() {
     reference ||
     catalog.data?.references.find(
       (r) =>
-        input.equipment_profiles.every((p) => r.platforms.includes(p)) &&
+        input.equipment_profiles.some((p) => r.platforms.includes(p)) &&
         (!input.compute_pattern ||
           r.pattern_ids.includes(input.compute_pattern)) &&
         (input.network_technology !== "infiniband" ||
@@ -524,6 +525,7 @@ function InteractiveProject() {
                   (r) => !r.available_power_w || r.available_power_w <= 0,
                 ) ||
                 !input.device_groups.length ||
+                !input.equipment_profiles.length ||
                 !input.display_name
               }
               onClick={() => {
@@ -755,8 +757,7 @@ function InteractiveProject() {
               <span>{p.input.display_name}</span>
               <span className="text-muted-foreground">
                 {p.input.resources.length} {tr("racks")} ·{" "}
-                {p.input.device_groups.reduce((a, g) => a + g.quantity, 0)}{" "}
-                {tr("devices")}
+                {computeSummary(p.input, i18n.language.startsWith("zh"))}
               </span>
               <ChevronRight className="size-4" />
             </button>

@@ -18,18 +18,18 @@ import (
 // Wide evidence and JSON are expanded after the cursor page has been selected.
 // Materialize the narrow captured asset/placement/port indexes once: inlined
 // endpoint joins otherwise rescan revision_member for every connection endpoint.
-const topologyCTE = `WITH members AS NOT MATERIALIZED (
+const topologyCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  SELECT * FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2
 ), placements AS MATERIALIZED (
  SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face,p.rack_height_u,p.rack_model_revision_id
  FROM members r JOIN cmdb.rack_placement_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.placements_ref WHERE r.section='placements' AND p.fact_state=$3
 ), assets AS MATERIALIZED (
- SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,
+ SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,v.parent_asset_id,v.fact_state,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,
  CASE WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mleaf\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mspine\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') END role,b.model_revision_id
  FROM members r JOIN cmdb.asset_version v ON v.tenant_id=r.tenant_id AND v.ci_id=r.assets_ref AND v.revision=r.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id
  LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE r.section='assets' AND v.asset_type<>'cable'
-), aliases AS MATERIALIZED (
+)` + topologyAssemblyLocations + `, aliases AS MATERIALIZED (
  SELECT x.ci_id,x.identifier_type,x.raw_value,x.normalized_value FROM members rm
  JOIN cmdb.external_ref x ON x.tenant_id=rm.tenant_id AND x.external_ref_id=rm.external_refs_ref
  WHERE rm.section='external_refs' AND x.identifier_type IN('hostname','serial_number')
@@ -59,7 +59,7 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
  JOIN cmdb.physical_connection c ON c.tenant_id=p.tenant_id AND c.ci_id=p.connection_id
  JOIN assets aa ON aa.ci_id=p.owner_asset_a_id JOIN assets bb ON bb.ci_id=p.owner_asset_b_id
  LEFT JOIN ports ap ON ap.ci_id=c.physical_port_a_id LEFT JOIN ports bp ON bp.ci_id=c.physical_port_b_id
- LEFT JOIN placements pa ON pa.asset_id=aa.ci_id LEFT JOIN placements pb ON pb.asset_id=bb.ci_id
+ LEFT JOIN asset_locations pa ON pa.asset_id=aa.ci_id LEFT JOIN asset_locations pb ON pb.asset_id=bb.ci_id
  LEFT JOIN members cr ON cr.section='cables' AND cr.object_id=c.cable_id
  LEFT JOIN cmdb.cable_period cp ON cp.tenant_id=cr.tenant_id AND cp.period_id=cr.cables_ref
  LEFT JOIN purpose_index ia ON ia.endpoint_kind='interface' AND ia.endpoint_id=c.endpoint_a_id LEFT JOIN purpose_index ib ON ib.endpoint_kind='interface' AND ib.endpoint_id=c.endpoint_b_id
@@ -73,7 +73,7 @@ const topologyCTE = `WITH members AS NOT MATERIALIZED (
 // Preserve the public asset contract, without serializing the raw attributes a
 // second time alongside source_details (the raw attributes are not wire fields).
 func topologyAssetBody(alias, model, role string, summary bool) string {
-	body := `jsonb_build_object('ci_id',v.ci_id,'asset_id',v.ci_id,'tenant_id',v.tenant_id,'display_name',v.display_name,'asset_type',v.asset_type,'device_subtype',v.device_subtype,'fact_state',v.fact_state,'lifecycle_state',v.lifecycle_state,'revision',v.revision,'provenance',v.provenance,'created_at',v.created_at,'updated_at',v.updated_at,'source_details',v.attributes->'reviewed_import','model_revision_id',MODEL_REF,'model_name',(SELECT pm.model_name FROM cmdb.model_revision mr JOIN cmdb.product_model pm ON pm.model_id=mr.model_id WHERE mr.model_revision_id=MODEL_REF),'device_role',ROLE_REF)`
+	body := `jsonb_build_object('ci_id',v.ci_id,'asset_id',v.ci_id,'tenant_id',v.tenant_id,'display_name',v.display_name,'asset_type',v.asset_type,'parent_asset_id',v.parent_asset_id,'assembly_template_path',v.assembly_template_path,'device_subtype',v.device_subtype,'fact_state',v.fact_state,'lifecycle_state',v.lifecycle_state,'revision',v.revision,'provenance',v.provenance,'created_at',v.created_at,'updated_at',v.updated_at,'source_details',v.attributes->'reviewed_import','model_revision_id',MODEL_REF,'model_name',(SELECT pm.model_name FROM cmdb.model_revision mr JOIN cmdb.product_model pm ON pm.model_id=mr.model_id WHERE mr.model_revision_id=MODEL_REF),'device_role',ROLE_REF)`
 	if summary {
 		body = strings.ReplaceAll(body, "v.provenance", topologyFirstEvidence("v.provenance"))
 		body = strings.ReplaceAll(body, "v.attributes->'reviewed_import'", "NULL")
@@ -260,8 +260,8 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 		placementBody = strings.ReplaceAll(placementBody, "to_jsonb(pp)", "(to_jsonb(pp)||jsonb_build_object('provenance',"+topologyFirstEvidence("pp.provenance")+"))")
 	}
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
-	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
- WHERE a.asset_type<>'cable' AND (` + topologyNetworkAssetPredicate(t.NetworkScope, "a", true) + `) AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')) OR ($8='rack' AND a.ci_id IN(SELECT pl.rack_id FROM placements pl JOIN assets child ON child.ci_id=pl.asset_id LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=child.model_revision_id LEFT JOIN cmdb.product_model model ON model.model_id=mr.model_id WHERE child.display_name ILIKE '%'||$5||'%' OR child.ci_id::text=$5 OR model.model_name ILIKE '%'||$5||'%' OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=child.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%'))))) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.placement_id IS NULL AND a.asset_type<>'rack'))),
+	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
+ WHERE a.asset_type<>'cable' AND (` + topologyNetworkAssetPredicate(t.NetworkScope, "a", true) + `) AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')) OR ($8='rack' AND a.ci_id IN(SELECT pl.rack_id FROM asset_locations pl JOIN assets child ON child.ci_id=pl.asset_id LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=child.model_revision_id LEFT JOIN cmdb.product_model model ON model.model_id=mr.model_id WHERE child.display_name ILIKE '%'||$5||'%' OR child.ci_id::text=$5 OR model.model_name ILIKE '%'||$5||'%' OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=child.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%'))))) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.rack_id IS NULL AND a.asset_type<>'rack'))),
  page AS MATERIALIZED (SELECT ci_id FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7),
  page_ports AS (SELECT p.owner_asset_id,count(*)::integer n FROM ports p JOIN page ON page.ci_id=p.owner_asset_id GROUP BY p.owner_asset_id),
  page_hardware AS (SELECT p.root_asset_id,h.component_type,count(DISTINCT p.ci_id)::integer n FROM members rm JOIN cmdb.hardware_component_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.components_ref JOIN cmdb.hardware_component h ON h.tenant_id=p.tenant_id AND h.ci_id=p.ci_id JOIN page ON page.ci_id=p.root_asset_id WHERE rm.section='components' GROUP BY p.root_asset_id,h.component_type),
@@ -272,7 +272,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
  SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary) + `,'placement',` + placementBody + `,'expected_gpu_count',pm.gpu_count,'port_count',coalesce((SELECT n FROM page_ports pc WHERE pc.owner_asset_id=a.ci_id),0),'component_counts',coalesce((SELECT jsonb_agg(jsonb_build_object('component_type',component_type,'count',n) ORDER BY component_type) FROM page_hardware hc WHERE hc.root_asset_id=a.ci_id),'[]'),'model',pm.body,'details_deferred',` + map[bool]string{true: "true", false: "false"}[t.Summary] + `) ORDER BY a.ci_id)
  FROM page JOIN assets a USING(ci_id)
  JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
- LEFT JOIN placements p ON p.asset_id=a.ci_id
+ LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
  LEFT JOIN cmdb.rack_placement_period pp ON pp.tenant_id=a.tenant_id AND pp.period_id=p.period_id
  LEFT JOIN page_models pm ON pm.model_revision_id=a.model_revision_id),'[]'::jsonb)`
 	var raw []byte
@@ -326,12 +326,12 @@ func topologyMatrixSQL(axes string) (string, error) {
 	left, right, valid := `least(physical_port_a_id,physical_port_b_id)`, `greatest(physical_port_a_id,physical_port_b_id)`, `true`
 	switch axes {
 	case "server_switch", "server_leaf", "rack_leaf":
-		left = `CASE WHEN a_type='server' THEN owner_asset_a_id ELSE owner_asset_b_id END`
-		right = `CASE WHEN a_type='server' THEN owner_asset_b_id ELSE owner_asset_a_id END`
-		valid = `((a_type='server' AND b_type='switch') OR (b_type='server' AND a_type='switch'))`
+		left = `CASE WHEN a_type IN('server','compute_tray') THEN owner_asset_a_id ELSE owner_asset_b_id END`
+		right = `CASE WHEN a_type IN('server','compute_tray') THEN owner_asset_b_id ELSE owner_asset_a_id END`
+		valid = `((a_type IN('server','compute_tray') AND b_type='switch') OR (b_type IN('server','compute_tray') AND a_type='switch'))`
 		if axes == "rack_leaf" || axes == "server_leaf" {
 			if axes == "rack_leaf" {
-				left = `CASE WHEN a_type='server' THEN a_rack ELSE b_rack END`
+				left = `CASE WHEN a_type IN('server','compute_tray') THEN a_rack ELSE b_rack END`
 			}
 			valid += ` AND ((a_type='switch' AND a_role='leaf') OR (b_type='switch' AND b_role='leaf'))`
 		}

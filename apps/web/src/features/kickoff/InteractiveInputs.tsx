@@ -1,3 +1,11 @@
+import {
+  computeProfiles,
+  computePlatforms,
+  platformName,
+  rackScale,
+  computeSummary,
+  type ComputePlatform,
+} from "./compute-platform";
 import "./interactive-i18n";
 import {
   useReactTable,
@@ -46,10 +54,7 @@ import {
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
-import {
-  NetworkPlanningInputs,
-  hasStorageDemand,
-} from "./InteractiveNetwork";
+import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
 export { Field, Choice } from "./InteractiveFields";
 import {
@@ -69,7 +74,7 @@ type Rack = S["KickoffInteractiveRackResource"];
 type Group = S["KickoffInteractiveDeviceGroup"];
 export const initialPlanningInput = (): PlanningInput => ({
   display_name: "",
-  equipment_profiles: ["b300"],
+  equipment_profiles: [],
   device_groups: [],
   resources: [],
   constraints: [],
@@ -256,6 +261,7 @@ export function PlanningInputs({
   const change = (v: PlanningInput) => {
     setGroupSelection({});
     setHistory((h) => [...h.slice(-19), value]);
+    v = computeProfiles(v);
     onChange(
       v.device_groups !== value.device_groups && !hasStorageDemand(v)
         ? { ...v, include_storage: false }
@@ -534,31 +540,30 @@ export function PlanningInputs({
               disabled={disabled}
             />
           </Field>
-          <Field label={tr("profiles")}>
-            <div className="flex flex-wrap gap-2">
-              {["h100", "h200", "b200", "b300", "gb200", "gb300"].map((p) => (
-                <Button
+          <Field label={w("计算平台", "Compute platforms")}>
+            <div className="flex min-h-9 flex-wrap items-center gap-2">
+              {[
+                ...new Set(
+                  value.device_groups.flatMap((g) =>
+                    g.platform ? [g.platform] : [],
+                  ),
+                ),
+              ].map((p) => (
+                <span
                   key={p}
-                  size="sm"
-                  variant={
-                    value.equipment_profiles.includes(p as never)
-                      ? "secondary"
-                      : "outline"
-                  }
-                  onClick={() =>
-                    change({
-                      ...value,
-                      equipment_profiles: value.equipment_profiles.includes(
-                        p as never,
-                      )
-                        ? value.equipment_profiles.filter((x) => x !== p)
-                        : [...value.equipment_profiles, p as never],
-                    })
-                  }
+                  className="rounded-md bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
                 >
-                  {p.toUpperCase()}
-                </Button>
+                  {platformName(p)}
+                </span>
               ))}
+              {!value.device_groups.some((g) => g.platform) && (
+                <span className="text-sm text-muted-foreground">
+                  {w(
+                    "在设备需求中选择平台与型号",
+                    "Choose a platform and configuration in equipment requirements",
+                  )}
+                </span>
+              )}
             </div>
           </Field>
         </div>
@@ -773,7 +778,7 @@ export function PlanningInputs({
               </span>
               {tr("devices")}
               <span className="text-sm font-normal text-muted-foreground">
-                {value.device_groups.reduce((a, g) => a + g.quantity, 0)}
+                {computeSummary(value, i18n.language.startsWith("zh"))}
               </span>
             </h2>
             <div className="flex gap-2">
@@ -947,6 +952,7 @@ export function PlanningInputs({
                           onChange={(v) =>
                             group(n, {
                               asset_type: v,
+                              platform: undefined,
                               model_revision_id: undefined,
                               model_description: "",
                               role: undefined,
@@ -987,9 +993,55 @@ export function PlanningInputs({
                         />
                       </td>
                       <td className="px-4 py-2">
+                        {["server", "rack_scale_system"].includes(
+                          g.asset_type,
+                        ) &&
+                          ["compute", "training", "inference"].includes(
+                            g.purpose,
+                          ) && (
+                            <div className="mb-2">
+                              <Choice
+                                label={w("计算平台", "Compute platform")}
+                                value={g.platform || "unselected"}
+                                options={[
+                                  [
+                                    "unselected",
+                                    w(
+                                      "选择计算平台",
+                                      "Choose compute platform",
+                                    ),
+                                  ],
+                                  ...computePlatforms.map(
+                                    (p) =>
+                                      [p, platformName(p)] as [string, string],
+                                  ),
+                                ]}
+                                onChange={(v) =>
+                                  group(n, {
+                                    platform:
+                                      v === "unselected"
+                                        ? undefined
+                                        : (v as ComputePlatform),
+                                    asset_type: rackScale(v)
+                                      ? "rack_scale_system"
+                                      : "server",
+                                    model_revision_id: undefined,
+                                    model_description: "",
+                                    port_modes: undefined,
+                                    fixed_u_start: undefined,
+                                    same_rack: undefined,
+                                    separate_racks: undefined,
+                                  })
+                                }
+                              />
+                            </div>
+                          )}
                         <Button
                           variant="outline"
                           className="h-auto min-h-9 max-w-80 justify-start whitespace-normal text-left"
+                          disabled={
+                            g.asset_type === "rack_scale_system" && !g.platform
+                          }
                           onClick={(event) =>
                             openEditor("group", n, event.currentTarget)
                           }
@@ -998,7 +1050,13 @@ export function PlanningInputs({
                           {g.model_revision_id
                             ? g.model_description ||
                               w("已选配置", "Selected configuration")
-                            : w("从型号库选择", "Choose from catalog")}
+                            : g.asset_type === "rack_scale_system" &&
+                                !g.platform
+                              ? w(
+                                  "先选择计算平台",
+                                  "Choose compute platform first",
+                                )
+                              : w("从型号库选择", "Choose from catalog")}
                         </Button>
                       </td>
                       <td className="px-4 py-2">
@@ -1007,11 +1065,21 @@ export function PlanningInputs({
                           min="1"
                           max="100000"
                           className="h-9 w-24"
+                          aria-label={
+                            g.asset_type === "rack_scale_system"
+                              ? w("整柜数量", "Rack-scale quantity")
+                              : w("设备数量", "Device quantity")
+                          }
                           value={g.quantity}
                           onChange={(e) =>
                             group(n, { quantity: Number(e.target.value) })
                           }
                         />
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {g.asset_type === "rack_scale_system"
+                            ? w("柜 / 套", "systems")
+                            : w("台", "devices")}
+                        </span>
                       </td>
                       <td className="px-4 py-2">
                         {["pdu", "ups"].includes(g.asset_type) ? (
@@ -1124,7 +1192,18 @@ export function PlanningInputs({
               <div className="space-y-5 p-5">
                 {edit.kind !== "constraints" && (
                   <ModelConfigurationPicker
-                    key={edit.kind + edit.index}
+                    key={
+                      edit.kind +
+                      edit.index +
+                      (edit.kind === "group"
+                        ? value.device_groups[edit.index].platform || ""
+                        : "")
+                    }
+                    computePlatform={
+                      edit.kind === "group"
+                        ? value.device_groups[edit.index].platform
+                        : undefined
+                    }
                     modelType={
                       edit.kind === "rack"
                         ? "rack"
@@ -1142,13 +1221,17 @@ export function PlanningInputs({
                         : value.device_groups[edit.index]
                       ).model_revision_id || ""
                     }
-                    onSelect={(id, label) => {
+                    onSelect={(id, label, revision) => {
                       if (edit.kind === "rack")
                         rack(edit.index, { model_revision_id: id });
                       else
                         group(edit.index, {
                           model_revision_id: id,
                           model_description: label,
+                          platform:
+                            revision?.specification.infrastructure
+                              ?.compute_platform ||
+                            value.device_groups[edit.index].platform,
                         });
                     }}
                     onChange={(v) => {
@@ -1298,48 +1381,49 @@ export function PlanningInputs({
                                 }
                               />
                             </Field>
-                            {(g.same_rack || g.separate_racks) && (
-                              <div className="space-y-2 rounded-lg border p-3 text-sm">
-                                <p>
-                                  {w(
-                                    "已有落位限制",
-                                    "Existing placement constraints",
-                                  )}
-                                  :{" "}
-                                  {[
-                                    g.same_rack
-                                      ? w(
-                                          "整组同柜",
-                                          "Entire group in one rack",
-                                        )
-                                      : null,
-                                    g.separate_racks
-                                      ? w(
-                                          "每台使用不同机柜",
-                                          "One device per rack",
-                                        )
-                                      : null,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                                </p>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() =>
-                                    group(edit.index, {
-                                      same_rack: false,
-                                      separate_racks: false,
-                                    })
-                                  }
-                                >
-                                  {w(
-                                    "移除这些限制",
-                                    "Remove these constraints",
-                                  )}
-                                </Button>
-                              </div>
-                            )}
+                            {g.asset_type !== "rack_scale_system" &&
+                              (g.same_rack || g.separate_racks) && (
+                                <div className="space-y-2 rounded-lg border p-3 text-sm">
+                                  <p>
+                                    {w(
+                                      "已有落位限制",
+                                      "Existing placement constraints",
+                                    )}
+                                    :{" "}
+                                    {[
+                                      g.same_rack
+                                        ? w(
+                                            "整组同柜",
+                                            "Entire group in one rack",
+                                          )
+                                        : null,
+                                      g.separate_racks
+                                        ? w(
+                                            "每台使用不同机柜",
+                                            "One device per rack",
+                                          )
+                                        : null,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                  </p>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                      group(edit.index, {
+                                        same_rack: false,
+                                        separate_racks: false,
+                                      })
+                                    }
+                                  >
+                                    {w(
+                                      "移除这些限制",
+                                      "Remove these constraints",
+                                    )}
+                                  </Button>
+                                </div>
+                              )}
                           </>
                         );
                       })()

@@ -153,6 +153,7 @@ func (s *Service) createInteractivePlan(w http.ResponseWriter, r *http.Request) 
 	if err := iam.Decode(r, &in); err != nil {
 		return err
 	}
+	normalizeComputeGroups(&in)
 	if err := validatePlanningInput(in); err != nil {
 		return err
 	}
@@ -419,7 +420,7 @@ func (s *Service) stageInteractive(w http.ResponseWriter, r *http.Request) error
 		}
 		seen[item.ItemKey] = true
 		switch item.EntityType {
-		case "device", "port", "interface", "rack_placement", "physical_connection":
+		case "device", "port", "interface", "rack_placement", "physical_connection", "asset_assembly":
 		default:
 			return iam.Invalid
 		}

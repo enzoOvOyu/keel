@@ -67,6 +67,14 @@ export function NetworkPlanningInputs({
               ))}
             </div>
             <div className="grid gap-5 md:grid-cols-2">
+              {compute.some((g) => g.asset_type === "rack_scale_system") && (
+                <p className="rounded-lg bg-primary/5 px-3 py-2 text-sm text-muted-foreground">
+                  {w(
+                    "整柜内部组成随型号配置继承；此处设置计算、管理及存储的外部连接要求。",
+                    "Internal assembly follows the model revision; configure external compute, management and storage connections here.",
+                  )}
+                </p>
+              )}
               {compute.length > 0 && (
                 <Field
                   label={w("计算网络技术偏好", "Compute network preference")}
@@ -148,8 +156,8 @@ export function NetworkPlanningInputs({
         </h2>
         <p className="text-sm text-muted-foreground">
           {w(
-            "填写希望规划满足的结果，并注明设备组或网络。例如：计算网络允许单台交换机故障；GPU设备组未来扩容至128台。没有明确要求可留空。",
-            "Describe the desired outcome and its device group or network. For example: tolerate one compute switch failure; expand the GPU group to 128 servers. Leave blank if unspecified.",
+            "填写希望规划满足的结果，并注明设备组或网络。例如：计算网络允许单台交换机故障；扩容至128台服务器或8柜整柜系统。没有明确要求可留空。",
+            "Describe the desired result and group: tolerate one compute switch failure; expand to 128 servers or 8 rack-scale systems. Leave blank if unspecified.",
           )}
         </p>
         <Field

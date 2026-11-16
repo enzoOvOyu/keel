@@ -1,0 +1,87 @@
+package planning
+
+import (
+	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
+	c "keel/services/api/internal/kickoffclient"
+	"strings"
+	"testing"
+)
+
+func TestRackScalePositionsMembersAndExternalDemand(t *testing.T) {
+	in, models := fixture(2, 3)
+	rootID := *in.DeviceGroups[0].ModelRevisionId
+	g := &in.DeviceGroups[0]
+	g.AssetType = "rack_scale_system"
+	g.Purpose = "compute"
+	g.Platform = ptr(c.KickoffInteractiveDeviceGroupPlatform("gb300"))
+	m := models[rootID]
+	m.Specification.UHeight = nil
+	m.Specification.Infrastructure = &cm.CmdbInfrastructureProfile{Category: "rack_scale_system", MaximumPowerW: ptr(float32(100000))}
+	m.AssemblyTemplates = &[]cm.CmdbAssemblyTemplate{{ExternalNetworkPurposes: ptr([]cm.CmdbAssemblyTemplateExternalNetworkPurposes{"compute"}), TemplatePath: "compute", AssetType: "compute_tray", Quantity: 2, PortTemplatePrefix: ptr("compute-tray"), UHeight: ptr(float32(1))}, {TemplatePath: "fabric", AssetType: "switch_tray", Quantity: 1}, {TemplatePath: "power", AssetType: "power_shelf", Quantity: 1}}
+	m.PortTemplates = &[]cm.CmdbPortTemplate{{TemplatePath: "compute-tray/cluster/p1", Name: "p1", PortKind: "ethernet", SupportedSpeedBps: []int{800000000000}}}
+	models[rootID] = m
+	leafID := uuid.New()
+	ps := []cm.CmdbPortTemplate{}
+	for n := 0; n < 8; n++ {
+		name := string(rune('a' + n))
+		ps = append(ps, cm.CmdbPortTemplate{TemplatePath: "data/" + name, Name: name, PortKind: "ethernet", SupportedSpeedBps: []int{800000000000}})
+	}
+	models[leafID] = cm.CmdbModelRevision{ModelRevisionId: leafID, Specification: cm.CmdbModelSpecification{UHeight: ptr(float32(1)), Infrastructure: &cm.CmdbInfrastructureProfile{Category: "switch", MaximumPowerW: ptr(float32(1000))}}, PortTemplates: &ps}
+	in.DeviceGroups = append(in.DeviceGroups, c.KickoffInteractiveDeviceGroup{GroupKey: "LEAF", AssetType: "switch", Role: ptr("leaf"), Quantity: 1, ModelRevisionId: &leafID, Purpose: "compute"})
+	for i := range in.Resources {
+		in.Resources[i].AvailablePowerW = ptr(float32(200000))
+	}
+	in.Resources[0].AvailablePowerW = ptr(float32(50000))
+	out := Compute(in, c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine"}}, models, nil, nil)
+	if len(out.Solutions) == 0 {
+		t.Fatal("no solution")
+	}
+	replan := RecalculateCables(in, models, nil, out.Solutions, out.Records, nil)
+	for _, s := range replan.Solutions {
+		n := 0
+		for _, r := range replan.Records[s.SolutionKey] {
+			if r.Kind == "assembly" {
+				n++
+			}
+		}
+		if n != 10 {
+			t.Fatalf("cable-only recomputation lost assembly intents: %d", n)
+		}
+	}
+	for _, solution := range out.Solutions {
+		if solution.RackCount < 3 {
+			t.Fatalf("reserved rack positions lost during optimization: %d", solution.RackCount)
+		}
+		if solution.ConnectionCount != 4 {
+			t.Fatalf("per-member external demand lost: %d", solution.ConnectionCount)
+		}
+		systems, members, membership, rootDemand := 0, 0, 0, 0
+		for _, r := range out.Records[solution.SolutionKey] {
+			if r.Kind == "device" && r.AssetType != nil && *r.AssetType == "rack_scale_system" {
+				systems++
+				if value(r.RackKey) == in.Resources[0].ResourceKey {
+					t.Fatal("rack-scale system placed beyond declared site power")
+				}
+			}
+			if r.Kind == "device" && r.ParentLabel != nil && r.AssetType != nil && *r.AssetType != "rack_scale_system" {
+				members++
+				if r.ModelRevisionId != nil {
+					t.Fatal("root model bound onto child")
+				}
+			}
+			if r.Kind == "assembly" {
+				membership++
+			}
+			if r.Kind == "placement" && strings.HasPrefix(r.Label, "GPU-") {
+				t.Fatal("rack-scale system or unknown child position allocated as a normal server")
+			}
+			if r.Kind == "demand" && r.AssetType != nil && *r.AssetType == "rack_scale_system" {
+				rootDemand = value(r.Quantity)
+			}
+		}
+		if systems != 2 || members != 8 || membership != 10 || rootDemand != 2 {
+			t.Fatalf("invalid assembly quantities: systems=%d members=%d links=%d demand=%d", systems, members, membership, rootDemand)
+		}
+	}
+}

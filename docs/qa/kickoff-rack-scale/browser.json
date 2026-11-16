@@ -1,0 +1,18 @@
+{
+  "viewports": [
+    "1440x900",
+    "1920x1080"
+  ],
+  "platform_filter_requests": [
+    "/cmdb/models?compute_platform=gb200&model_type=rack_scale_system&limit=50",
+    "/cmdb/models?compute_platform=b300&model_type=server&limit=50"
+  ],
+  "assertions": [
+    "GB200 exact model filter",
+    "B300 restores ordinary server model filter",
+    "switching platform clears incompatible selected revision",
+    "rack directory contains assembly member identities",
+    "refresh restores route context"
+  ],
+  "page_errors": []
+}

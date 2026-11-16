@@ -1,0 +1,20 @@
+{
+  "error": null,
+  "stage": "matching",
+  "state": "queued",
+  "metrics": {},
+  "plan_id": "8aaa1424-7db7-4f81-bb0d-7d1b0bdb409b",
+  "proposal": null,
+  "solutions": [],
+  "created_at": "2026-11-16T03:46:38.778404+00:00",
+  "stage_error": null,
+  "record_count": 0,
+  "staged_count": 0,
+  "generation_id": "01a1e276-cc3b-7a1d-b524-a9148986aa5a",
+  "input_version": 1,
+  "staging_state": null,
+  "matched_groups": [],
+  "staged_solution": null,
+  "proposal_revision": 1,
+  "staging_import_id": null
+}

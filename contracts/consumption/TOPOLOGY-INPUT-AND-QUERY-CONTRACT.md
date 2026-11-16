@@ -262,3 +262,13 @@ Network scope grouping uses only recorded Interface purpose, reviewed role or Co
 `layer=physical|logical|operational` is explicit. Currently logical/operational projections return `support_state=unsupported`, no nodes/bundles, and precise `missing_fields`; they do not relabel physical Cables. Physical catalogue remains available while selecting an unsupported layer. Approved future producer lifecycle semantics remain unchanged. Existing captured sources do not yet establish canonical upper location hierarchy, actual Fabric/rail identity, or qualified logical/operational projections; these are recorded source/adapter gaps, not gates blocking valid Planning endpoints or Rack drawings.
 
 Execution: dedicated narrow assets/placements/ports/interface-purpose/Connection indexes; each captured section read once per query, post-window evidence/model lookup. Global summary does not concatenate any connection CTE. Directory/search does not download model template trees or ports. `TestTopologyOverviewReadPlans` provides opt-in **read-only** EXPLAIN ANALYZE over an existing revision; UI regression uses the same immutable project. Representative timings are evidence, not a 10k or concurrent production SLO.
+
+## 18. 整柜系统Planning兼容消费（2026-11-16）
+
+CMDB 1.4.0，Topology HTTP仍1.6.0；不改变五视图既有视觉。Asset的parent_asset_id/assembly_template_path来自捕获asset_version，型号assembly_templates来自锁定Model Revision。Rack→rack_scale_system→compute_tray/switch_tray/power_shelf/switch是明确装配归属，不是从设备名推位置或新增网络边。
+
+Global/Network/Subgraph/Matrix/Connections/Mapping在同一Revision与fact_state内使用显式父链继承机柜范围；已有Placement优先。仅有父关系时u_start/u_height/face未知，不合成Placement、不占已确认U位、不伪绘实际内部安装。计算端点范围包含compute_tray；物理Cable仍只连实际登记端口。Server统计保持字面server数量；Expected GPU根系统聚合只计一次，不在36托盘反复复制72。Rack摘要资产数可包含内部成员，placement_count仍仅实际登记Placement。
+
+装配不等同NVLink连接：没有明确内部端接不得画NVLink边；没有后续发现不得生成Physical GPU/NVSwitch身份。未提供整柜几何/U起点时仅相应精确绘制能力缺失，不阻断已有外部端接、目录和矩阵。Gallery/单柜成员/组件Mapping按原分页按需读取，不全量下载项目硬件。
+
+当前演示目录的精确柜体几何、最大功耗、内部U位置及工厂管理/NVLink端接不足；缺项留在型号来源/后续富化，不转成每个托盘必填U位和型号任务。规划位置与系统资产保留各自稳定ID，前者保存机房空间、后者保存整柜Model Revision。

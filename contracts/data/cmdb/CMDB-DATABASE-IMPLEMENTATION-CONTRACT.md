@@ -273,3 +273,11 @@ Migration 42 adds `unknown` to the internal physical connection technology categ
 A planned rack placement with known U start, device height and mounting face does not require a published rack model. Migration 44 permits null rack model/capacity for this planned case, returning `u_validation=not_evaluable`; known capacity, face/U overlap, asset occupancy, tenant scope and temporal immutability remain enforced. Observed placement retains its geometry requirement. Unknown device height/face is never replaced with invented defaults.
 
 The existing versioned `asset.attributes.reviewed_import` stores the closed `CmdbReviewedImportDetails` structure exposed as `source_details`, not arbitrary candidate JSON. Source detail enrichment uses the CMDB domain adapter and existing asset-version/event/outbox writers. Source cable profiles use typed cable periods and Kickoff provenance. Supplementary evidence does not mutate a frozen CMDB Revision or make source template text an observed component identity.
+
+## 2026-11-16 / migration 00060：型号装配与Planning资产归属
+
+- cmdb.assembly_template为Model Revision下的强类型模板表；模板路径主键、资产类型、数量、成员型号FK、端口前缀、外联用途、半U参数和face，published后沿原模板不可变规则。
+- infrastructure_profile.compute_platform为可选受控六平台枚举；不增加第二套型号类型。
+- asset与asset_version成对增加parent_asset_id/assembly_template_path；同租户父FK、非空路径、父索引；领域服务检查父级授权项目。循环检测在数据库内用同租户装配事务锁，防止并发各写半条环。
+- 资产创建、COPY批量入库和每次版本捕获均显式列清单。规划装配变更写新asset_version/变更事件；既有Revision继续读旧版本。不是对实际安装领域关系的完整双时态替代。
+- 不迁移已确认旧服务器为整柜，不修改旧发布型号或历史项目事实。新精确发布版本由正常审核发布API写入。

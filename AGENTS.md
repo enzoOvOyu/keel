@@ -1,3 +1,12 @@
+## 交互式 NVL72 当前兼容基线（2026-11-16）
+
+当前用户授权增量：CMDB **1.4.0**、Kickoff **1.10.0**、Rack消费 **0.4.0/599字段**；Topology HTTP保持 **1.6.0**。以下旧归档/冻结段落版本是历史锚点，当前增量以本节及HANDOFF置顶为准。
+
+- 先读HANDOFF“交互式开局 NVL72 独立建模整改”，原交互任务书的同名整改节；契约唯一正文仍在contracts/，消费见Topology§18/Rack§14.3。
+- 平台每计算组单选，精确Model Revision决定设备类型；rack_scale_system占独立Planning位置，assembly_templates生成子资产，父ID/模板路径固定版本捕获。不得退回普通server U位分配或把根型号绑定每个托盘。
+- 外联按明确成员端口和external_network_purposes；内部工厂连接不是现场采购。Expected不等于Physical，父链只提供明确Rack上下文，未知内部U位/几何/最大功耗不能猜；资料开局主体及Topology冻结视觉不因本次整改重写。
+- 真正缺少的型号资料、内部端接与未来实际发现沿原契约登记，不扩张为入库门禁；实际发布配置/官方来源和验收回执见04-cmdb/catalog-seed/rack-scale-configurations.json、docs/qa/kickoff-rack-scale/。
+
 
 
 ## 契约统一入口与当前收口（2026-11-16）

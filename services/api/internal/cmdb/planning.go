@@ -146,10 +146,39 @@ func (s *Service) evaluatePlanning(ctx context.Context, tx pgx.Tx, principal *ia
 	if e != nil {
 		return out, nil, e
 	}
+	parents := []uuid.UUID{}
+	for _, v := range in.Items {
+		if v.Asset.ParentAssetId != nil {
+			parents = append(parents, *v.Asset.ParentAssetId)
+		}
+	}
+	allowedParents := map[uuid.UUID]bool{}
+	if len(parents) > 0 {
+		rows, e := tx.Query(ctx, `SELECT ci_id FROM cmdb.project_ci_assignment WHERE tenant_id=$1 AND project_id=$2 AND ci_id=ANY($3::uuid[]) AND recorded_to IS NULL AND tstzrange(valid_from,valid_to,'[)') @> now()`, principal.TenantID, in.ProjectId, parents)
+		if e != nil {
+			return out, nil, e
+		}
+		for rows.Next() {
+			var id uuid.UUID
+			if e := rows.Scan(&id); e != nil {
+				rows.Close()
+				return out, nil, e
+			}
+			allowedParents[id] = true
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return out, nil, e
+		}
+	}
 	for i := range in.Items {
 		v := &in.Items[i]
 		rule, field, message := "PLAN-CREATE-001", "asset", "Planning creation rules passed"
 		e := validatePlanningAssetSource(&v.Asset, source)
+		if e == nil && v.Asset.ParentAssetId != nil && !allowedParents[*v.Asset.ParentAssetId] {
+			e = failure(422, "ASSEMBLY_PARENT_SCOPE_MISMATCH", "Assembly parent must belong to this project")
+		}
 		if e != nil {
 			message = e.Error()
 		} else if v.Asset.PlannedAssetKey == nil || strings.TrimSpace(*v.Asset.PlannedAssetKey) == "" {
@@ -198,7 +227,7 @@ func (s *Service) evaluatePlanning(ctx context.Context, tx pgx.Tx, principal *ia
 
 func (s *Service) applyPlanning(ctx context.Context, tx pgx.Tx, principal *iam.Principal, in contract.CmdbPlanningBatch, validation contract.CmdbPlanningValidation, ok []bool) (contract.CmdbPlanningBatchResult, error) {
 	out := contract.CmdbPlanningBatchResult{Validation: validation, Result: contract.CmdbBulkResult{BatchId: uuid.New(), AcceptedCount: len(in.Items), Items: []contract.CmdbBulkItemResult{}}}
-	_, e := tx.Exec(ctx, `CREATE TEMP TABLE IF NOT EXISTS planning_stage(ci_id uuid,asset_type text,display_name text,device_subtype text,planned_asset_key text,provenance jsonb) ON COMMIT DROP; TRUNCATE planning_stage`)
+	_, e := tx.Exec(ctx, `CREATE TEMP TABLE IF NOT EXISTS planning_stage(ci_id uuid,asset_type text,display_name text,device_subtype text,planned_asset_key text,provenance jsonb,parent_asset_id uuid,assembly_template_path text) ON COMMIT DROP; TRUNCATE planning_stage`)
 	if e != nil {
 		return contract.CmdbPlanningBatchResult{}, e
 	}
@@ -211,7 +240,7 @@ func (s *Service) applyPlanning(ctx context.Context, tx pgx.Tx, principal *iam.P
 			entry.ResultRef = &id
 			out.Result.SucceededCount++
 			prov, _ := json.Marshal(v.Asset.Provenance)
-			data = append(data, []any{id, v.Asset.AssetType, v.Asset.DisplayName, v.Asset.DeviceSubtype, *v.Asset.PlannedAssetKey, prov})
+			data = append(data, []any{id, v.Asset.AssetType, v.Asset.DisplayName, v.Asset.DeviceSubtype, *v.Asset.PlannedAssetKey, prov, v.Asset.ParentAssetId, v.Asset.AssemblyTemplatePath})
 		} else {
 			out.Result.FailedCount++
 			code := validation.Results[i].RuleId
@@ -222,14 +251,14 @@ func (s *Service) applyPlanning(ctx context.Context, tx pgx.Tx, principal *iam.P
 		out.Result.Items = append(out.Result.Items, entry)
 	}
 	if len(data) > 0 {
-		if _, e = tx.CopyFrom(ctx, pgx.Identifier{"planning_stage"}, []string{"ci_id", "asset_type", "display_name", "device_subtype", "planned_asset_key", "provenance"}, pgx.CopyFromRows(data)); e != nil {
+		if _, e = tx.CopyFrom(ctx, pgx.Identifier{"planning_stage"}, []string{"ci_id", "asset_type", "display_name", "device_subtype", "planned_asset_key", "provenance", "parent_asset_id", "assembly_template_path"}, pgx.CopyFromRows(data)); e != nil {
 			return contract.CmdbPlanningBatchResult{}, e
 		}
 		queries := []string{
 			`INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name,lifecycle_state) SELECT ci_id,$1,asset_type,display_name,'planned' FROM planning_stage`,
-			`INSERT INTO cmdb.asset(ci_id,tenant_id,asset_type,device_subtype,fact_state,planned_asset_key,provenance) SELECT ci_id,$1,asset_type,device_subtype,'planned',planned_asset_key,provenance FROM planning_stage`,
+			`INSERT INTO cmdb.asset(ci_id,tenant_id,asset_type,device_subtype,fact_state,planned_asset_key,provenance,parent_asset_id,assembly_template_path) SELECT ci_id,$1,asset_type,device_subtype,'planned',planned_asset_key,provenance,parent_asset_id,assembly_template_path FROM planning_stage`,
 			`INSERT INTO cmdb.pending_asset_access(tenant_id,ci_id,creator_id,authorization_project_id,authorization_deployment_id,planned_asset_key) SELECT $1,ci_id,$2,$3,$4,planned_asset_key FROM planning_stage`,
-			`INSERT INTO cmdb.asset_version SELECT c.tenant_id,c.ci_id,c.revision,c.ci_type,c.display_name,c.lifecycle_state,a.asset_type,a.device_subtype,a.fact_state,a.planned_asset_key,a.provenance,a.attributes,c.created_at,c.updated_at FROM cmdb.ci c JOIN cmdb.asset a USING(tenant_id,ci_id) JOIN planning_stage p USING(ci_id)`,
+			`INSERT INTO cmdb.asset_version(tenant_id,ci_id,revision,ci_type,display_name,lifecycle_state,asset_type,device_subtype,fact_state,planned_asset_key,provenance,attributes,created_at,updated_at,parent_asset_id,assembly_template_path) SELECT c.tenant_id,c.ci_id,c.revision,c.ci_type,c.display_name,c.lifecycle_state,a.asset_type,a.device_subtype,a.fact_state,a.planned_asset_key,a.provenance,a.attributes,c.created_at,c.updated_at,a.parent_asset_id,a.assembly_template_path FROM cmdb.ci c JOIN cmdb.asset a USING(tenant_id,ci_id) JOIN planning_stage p USING(ci_id)`,
 			`WITH events AS(INSERT INTO cmdb.ci_change_event(event_id,tenant_id,ci_id,aggregate_revision,event_type,changed_fields,actor_id) SELECT gen_random_uuid(),$1,ci_id,1,'AssetCreated',ARRAY['display_name','asset_type','fact_state'],$2 FROM planning_stage RETURNING *) INSERT INTO integration.outbox_event(event_id,tenant_id,aggregate_ci_id,aggregate_revision,event_type) SELECT event_id,tenant_id,ci_id,aggregate_revision,event_type FROM events`,
 		}
 		args := [][]any{{principal.TenantID}, {principal.TenantID}, {principal.TenantID, principal.UserID, in.ProjectId, in.DeploymentId}, {}, {principal.TenantID, principal.UserID}}

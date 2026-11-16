@@ -12,15 +12,31 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type CmdbAssemblyTemplate struct {
+	ModelRevisionID         uuid.UUID
+	TemplatePath            string
+	AssetType               string
+	Quantity                int32
+	MemberModelRevisionID   pgtype.UUID
+	PortTemplatePrefix      pgtype.Text
+	ExternalNetworkPurposes []string
+	UStart                  pgtype.Numeric
+	UStep                   pgtype.Numeric
+	UHeight                 pgtype.Numeric
+	MountingFace            pgtype.Text
+}
+
 type CmdbAsset struct {
-	CiID            uuid.UUID
-	TenantID        uuid.UUID
-	AssetType       string
-	DeviceSubtype   pgtype.Text
-	FactState       string
-	PlannedAssetKey string
-	Provenance      []byte
-	Attributes      []byte
+	CiID                 uuid.UUID
+	TenantID             uuid.UUID
+	AssetType            string
+	DeviceSubtype        pgtype.Text
+	FactState            string
+	PlannedAssetKey      string
+	Provenance           []byte
+	Attributes           []byte
+	ParentAssetID        pgtype.UUID
+	AssemblyTemplatePath pgtype.Text
 }
 
 type CmdbAssetRetirement struct {
@@ -35,21 +51,23 @@ type CmdbAssetRetirement struct {
 }
 
 type CmdbAssetVersion struct {
-	TenantID        uuid.UUID
-	CiID            uuid.UUID
-	Revision        int64
-	CiType          string
-	DisplayName     string
-	LifecycleState  string
-	AssetType       string
-	DeviceSubtype   pgtype.Text
-	FactState       string
-	PlannedAssetKey string
-	Provenance      []byte
-	Attributes      []byte
-	CreatedAt       pgtype.Timestamptz
-	UpdatedAt       pgtype.Timestamptz
-	ModelRevisionID pgtype.UUID
+	TenantID             uuid.UUID
+	CiID                 uuid.UUID
+	Revision             int64
+	CiType               string
+	DisplayName          string
+	LifecycleState       string
+	AssetType            string
+	DeviceSubtype        pgtype.Text
+	FactState            string
+	PlannedAssetKey      string
+	Provenance           []byte
+	Attributes           []byte
+	CreatedAt            pgtype.Timestamptz
+	UpdatedAt            pgtype.Timestamptz
+	ModelRevisionID      pgtype.UUID
+	ParentAssetID        pgtype.UUID
+	AssemblyTemplatePath pgtype.Text
 }
 
 type CmdbCablePeriod struct {
@@ -381,6 +399,7 @@ type CmdbInfrastructureProfile struct {
 	TypicalPowerW       pgtype.Numeric
 	MaximumPowerW       pgtype.Numeric
 	PowerCondition      pgtype.Text
+	ComputePlatform     pgtype.Text
 }
 
 type CmdbInterfaceTemplate struct {

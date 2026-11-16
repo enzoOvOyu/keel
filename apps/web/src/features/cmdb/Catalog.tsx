@@ -655,6 +655,7 @@ export function ModelDetail() {
             based_on_revision_id: source.model_revision_id,
             specification: source.specification,
             component_templates: source.component_templates,
+            assembly_templates: source.assembly_templates,
             slot_templates: source.slot_templates,
             interface_templates: source.interface_templates,
             port_templates: source.port_templates,

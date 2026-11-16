@@ -21,8 +21,8 @@ func overviewNetworkSQL(t topologyRead, mode, grouping string) string {
 	groupID := `jsonb_build_array('role',a.asset_type,a.source_role)::text`
 	kind := `'role_group'::text`
 	if grouping == "architecture" {
-		groupID = `CASE WHEN a.asset_type='server' THEN jsonb_build_array('rack-role',a.source_role,a.rack_id)::text ELSE jsonb_build_array('role',a.asset_type,a.source_role)::text END`
-		kind = `CASE WHEN a.asset_type='server' THEN 'host_group' ELSE 'role_group' END`
+		groupID = `CASE WHEN a.asset_type IN('server','compute_tray') THEN jsonb_build_array('rack-role',a.source_role,a.rack_id)::text ELSE jsonb_build_array('role',a.asset_type,a.source_role)::text END`
+		kind = `CASE WHEN a.asset_type IN('server','compute_tray') THEN 'host_group' ELSE 'role_group' END`
 	}
 	if mode == "global" {
 		groupID = `CASE WHEN a.asset_type='rack' THEN 'rack:'||a.ci_id::text WHEN a.rack_id IS NOT NULL THEN 'rack:'||a.rack_id::text ELSE 'unplaced' END`

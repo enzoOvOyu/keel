@@ -2,19 +2,19 @@ package cmdb
 
 // 概览只扫描当前Revision的必要section；宽字段在选页后展开。
 // 与旧通用子图查询解耦：Global默认不会拼接任何端口/线缆CTE。
-const overviewAssetsCTE = `WITH members AS NOT MATERIALIZED(
+const overviewAssetsCTE = `WITH RECURSIVE members AS NOT MATERIALIZED(
  SELECT * FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2
 ), placements AS MATERIALIZED(
  SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face FROM members m JOIN cmdb.rack_placement_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.placements_ref WHERE m.section='placements' AND p.fact_state=$3
 ), assets AS MATERIALIZED(
- SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,b.model_revision_id
+ SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,v.parent_asset_id,v.fact_state,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,b.model_revision_id
  FROM members m JOIN cmdb.asset_version v ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE m.section='assets' AND v.asset_type<>'cable'
-), aliases AS MATERIALIZED(
+)` + topologyAssemblyLocations + `, aliases AS MATERIALIZED(
  SELECT x.ci_id,x.raw_value,x.normalized_value FROM members m JOIN cmdb.external_ref x ON x.tenant_id=m.tenant_id AND x.external_ref_id=m.external_refs_ref WHERE m.section='external_refs' AND x.identifier_type IN('hostname','serial_number')
 )`
 const overviewScopeAssets = `, scoped_assets AS MATERIALIZED(
- SELECT a.*,p.rack_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
+ SELECT a.*,p.rack_id FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
  WHERE ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4)
  AND ($5::text='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM cmdb.model_revision mr JOIN cmdb.product_model pm ON pm.model_id=mr.model_id WHERE mr.model_revision_id=a.model_revision_id AND pm.model_name ILIKE '%'||$5||'%') OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')))
 )`
@@ -36,7 +36,7 @@ const overviewLinksCTE = `, ports AS MATERIALIZED(
  CASE WHEN pa.ci_id IS NULL OR pb.ci_id IS NULL THEN 'incomplete' ELSE 'complete' END integrity
  FROM members m JOIN cmdb.connection_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.connections_ref JOIN cmdb.physical_connection c ON c.tenant_id=p.tenant_id AND c.ci_id=p.connection_id
  JOIN assets a ON a.ci_id=p.owner_asset_a_id JOIN assets b ON b.ci_id=p.owner_asset_b_id
- LEFT JOIN placements la ON la.asset_id=a.ci_id LEFT JOIN placements lb ON lb.asset_id=b.ci_id LEFT JOIN ports pa ON pa.ci_id=c.physical_port_a_id LEFT JOIN ports pb ON pb.ci_id=c.physical_port_b_id
+ LEFT JOIN asset_locations la ON la.asset_id=a.ci_id LEFT JOIN asset_locations lb ON lb.asset_id=b.ci_id LEFT JOIN ports pa ON pa.ci_id=c.physical_port_a_id LEFT JOIN ports pb ON pb.ci_id=c.physical_port_b_id
  LEFT JOIN members cm ON cm.section='cables' AND cm.object_id=c.cable_id LEFT JOIN cmdb.cable_period cp ON cp.tenant_id=cm.tenant_id AND cp.period_id=cm.cables_ref
  LEFT JOIN purpose_index ia ON ia.kind='interface' AND ia.id=c.endpoint_a_id LEFT JOIN purpose_index ib ON ib.kind='interface' AND ib.id=c.endpoint_b_id LEFT JOIN purpose_index ipa ON ipa.kind='port' AND ipa.id=c.physical_port_a_id LEFT JOIN purpose_index ipb ON ipb.kind='port' AND ipb.id=c.physical_port_b_id
  LEFT JOIN LATERAL(SELECT count(DISTINCT purpose) n,min(purpose) purpose FROM unnest(coalesce(ia.purposes,'{}'::text[])||coalesce(ib.purposes,'{}'::text[])||coalesce(ipa.purposes,'{}'::text[])||coalesce(ipb.purposes,'{}'::text[])) purpose) ns ON true

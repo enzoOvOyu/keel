@@ -140,7 +140,7 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 	relationInputs := []ports.ImportRelationQuery{}
 	for _, v := range vs {
 		entity := textField(v.Content, "entity_type")
-		if entity != "rack_placement" && entity != "physical_connection" && entity != "port" && entity != "interface" {
+		if entity != "asset_assembly" && entity != "rack_placement" && entity != "physical_connection" && entity != "port" && entity != "interface" {
 			continue
 		}
 		a := attributes(v)
@@ -149,6 +149,8 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		relationInputs = append(relationInputs, ports.ImportRelationQuery{ItemID: v.ID.String(), Kind: entity, AssetName: textField(a, "display_name"), AssetID: idField(a, "asset_id"), RackName: textField(a, "rack_name"), RackID: idField(a, "rack_id"), UStart: start, UHeight: height, MountingFace: textField(a, "mounting_face"), EndpointA: textField(a, "endpoint_a"), EndpointB: textField(a, "endpoint_b")})
 		q := &relationInputs[len(relationInputs)-1]
 		q.Action = textField(a, "relationship_action")
+		q.ParentName = textField(a, "parent_asset_name")
+		q.AssemblyTemplatePath = textField(a, "assembly_template_path")
 		q.EndpointName = textField(a, "port_name")
 		if entity == "interface" {
 			q.EndpointName = textField(a, "interface_name")

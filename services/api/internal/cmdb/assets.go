@@ -17,6 +17,13 @@ import (
 
 func assetValue(c database.CmdbCi, a database.CmdbAsset) contract.CmdbAsset {
 	out := contract.CmdbAsset{AssetId: c.CiID, CiId: c.CiID, TenantId: c.TenantID, DisplayName: c.DisplayName, AssetType: a.AssetType, LifecycleState: contract.CmdbLifecycleState(c.LifecycleState), Revision: int(c.Revision), FactState: contract.CmdbFactState(a.FactState), CreatedAt: &c.CreatedAt.Time, UpdatedAt: &c.UpdatedAt.Time, Provenance: []contract.CmdbProvenanceRef{}}
+	if a.ParentAssetID.Valid {
+		id := uuid.UUID(a.ParentAssetID.Bytes)
+		out.ParentAssetId = &id
+	}
+	if a.AssemblyTemplatePath.Valid {
+		out.AssemblyTemplatePath = &a.AssemblyTemplatePath.String
+	}
 	if a.DeviceSubtype.Valid {
 		out.DeviceSubtype = &a.DeviceSubtype.String
 	}
@@ -142,6 +149,21 @@ func (s *Service) createAsset(w http.ResponseWriter, r *http.Request) error {
 		if e != nil {
 			return commandResult{}, e
 		}
+		if in.ParentAssetId != nil {
+			var assigned bool
+			if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.project_ci_assignment WHERE tenant_id=$1 AND project_id=$2 AND ci_id=$3 AND recorded_to IS NULL AND tstzrange(valid_from,valid_to,'[)') @> now())`, principal.TenantID, project, in.ParentAssetId).Scan(&assigned); e != nil {
+				return commandResult{}, e
+			}
+			if !assigned {
+				return commandResult{}, failure(422, "ASSEMBLY_PARENT_SCOPE_MISMATCH", "Assembly parent must belong to this project")
+			}
+			if _, e := s.authorize(r, tx, *in.ParentAssetId, "cmdb.assets.update"); e != nil {
+				return commandResult{}, e
+			}
+			if _, e := tx.Exec(r.Context(), `UPDATE cmdb.asset SET parent_asset_id=$3,assembly_template_path=$4 WHERE tenant_id=$1 AND ci_id=$2`, principal.TenantID, id, in.ParentAssetId, in.AssemblyTemplatePath); e != nil {
+				return commandResult{}, e
+			}
+		}
 		_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.pending_asset_access(tenant_id,ci_id,creator_id,authorization_project_id,authorization_deployment_id,planned_asset_key) VALUES($1,$2,$3,$4,$5,$6)`, principal.TenantID, id, principal.UserID, project, deployment, planning)
 		if e != nil {
 			return commandResult{}, e
@@ -260,7 +282,7 @@ type listCursor struct {
 	ID    uuid.UUID `json:"id"`
 }
 
-const assetJSON = `jsonb_build_object('ci_id',c.ci_id,'asset_id',c.ci_id,'tenant_id',c.tenant_id,'display_name',c.display_name,'asset_type',a.asset_type,'source_details',a.attributes->'reviewed_import','device_role',coalesce(nullif(a.attributes->>'device_role',''),a.attributes#>>'{reviewed_import,engineering,device.role}'),'device_subtype',a.device_subtype,'lifecycle_state',c.lifecycle_state,'fact_state',a.fact_state,'revision',c.revision,'provenance',a.provenance,'created_at',c.created_at,'updated_at',c.updated_at,'model_revision_id',mb.model_revision_id,'manufacturer_id',pm.manufacturer_id,'project_assignments',(SELECT coalesce(jsonb_agg(pa.assignment_id),'[]'::jsonb) FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()))`
+const assetJSON = `jsonb_build_object('ci_id',c.ci_id,'asset_id',c.ci_id,'tenant_id',c.tenant_id,'display_name',c.display_name,'asset_type',a.asset_type,'parent_asset_id',a.parent_asset_id,'assembly_template_path',a.assembly_template_path,'source_details',a.attributes->'reviewed_import','device_role',coalesce(nullif(a.attributes->>'device_role',''),a.attributes#>>'{reviewed_import,engineering,device.role}'),'device_subtype',a.device_subtype,'lifecycle_state',c.lifecycle_state,'fact_state',a.fact_state,'revision',c.revision,'provenance',a.provenance,'created_at',c.created_at,'updated_at',c.updated_at,'model_revision_id',mb.model_revision_id,'manufacturer_id',pm.manufacturer_id,'project_assignments',(SELECT coalesce(jsonb_agg(pa.assignment_id),'[]'::jsonb) FROM cmdb.project_ci_assignment pa WHERE pa.ci_id=c.ci_id AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()))`
 
 func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 	scope, e := s.scope(r, "cmdb.assets.read")
@@ -424,6 +446,9 @@ func validatePlanningAsset(in *contract.CmdbAssetCreate) error {
 
 // source is selected by the domain adapter, never by the HTTP caller.
 func validatePlanningAssetSource(in *contract.CmdbAssetCreate, source string) error {
+	if (in.ParentAssetId == nil) != (in.AssemblyTemplatePath == nil) {
+		return iam.Invalid
+	}
 	in.DisplayName = strings.TrimSpace(in.DisplayName)
 	if in.DisplayName == "" || strings.TrimSpace(in.AssetType) == "" || in.FactState != "planned" || len(in.Provenance) == 0 {
 		return iam.Invalid

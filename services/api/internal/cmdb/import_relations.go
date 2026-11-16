@@ -44,7 +44,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 	names := []string{}
 	ids := []uuid.UUID{}
 	for _, q := range inputs {
-		names = append(names, q.AssetName, q.RackName)
+		names = append(names, q.AssetName, q.RackName, q.ParentName)
 		if q.AssetID != nil {
 			ids = append(ids, *q.AssetID)
 		}
@@ -212,6 +212,23 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 			continue
 		}
 		switch q.Kind {
+		case "asset_assembly":
+			child, cok := lookup(q.AssetName, q.AssetID)
+			parent, pok := lookup(q.ParentName, nil)
+			if !cok || !pok {
+				plan.Issue = "ASSEMBLY_IDENTITIES_REQUIRED"
+				plan.Summary = "Await committed assembly assets"
+				break
+			}
+			if child.id == parent.id || strings.TrimSpace(q.AssemblyTemplatePath) == "" {
+				return nil, iam.Invalid
+			}
+			plan.OwnerID = &child.id
+			plan.ParentAssetID = &parent.id
+			plan.AssemblyTemplatePath = q.AssemblyTemplatePath
+			plan.Revisions[child.id.String()] = child.revision
+			plan.Revisions[parent.id.String()] = parent.revision
+			plan.Summary = parent.name + " → " + child.name
 		case "port", "interface":
 			owner, ok := lookup(q.AssetName, q.AssetID)
 			if !ok {
@@ -469,6 +486,28 @@ func (s *Service) ApplyImportRelation(ctx context.Context, tx pgx.Tx, p iam.Prin
 		}
 	}
 	var result commandResult
+	if plan.ParentAssetID != nil && plan.OwnerID != nil {
+		id := *plan.OwnerID
+		tag, e := tx.Exec(ctx, `UPDATE cmdb.asset SET parent_asset_id=$3,assembly_template_path=$4 WHERE tenant_id=$1 AND ci_id=$2 AND fact_state='planned'`, p.TenantID, id, plan.ParentAssetID, plan.AssemblyTemplatePath)
+		if e != nil {
+			return out, e
+		}
+		if tag.RowsAffected() != 1 {
+			return out, failure(409, "ASSEMBLY_FACT_AUTHORITY_REQUIRED", "Observed asset assembly cannot be changed by planning")
+		}
+
+		revision := plan.Revisions[id.String()] + 1
+		if _, e := tx.Exec(ctx, `UPDATE cmdb.ci SET revision=$3,updated_at=clock_timestamp() WHERE tenant_id=$1 AND ci_id=$2`, p.TenantID, id, revision); e != nil {
+			return out, e
+		}
+		if e := s.change(r, tx, id, revision, "AssetAssemblyLinked", []string{"parent_asset_id", "assembly_template_path"}); e != nil {
+			return out, e
+		}
+		out.CIID = id
+		out.Revision = revision
+		out.Revisions = map[string]int64{id.String(): revision}
+		return out, nil
+	}
 	if plan.Port != nil || plan.Interface != nil {
 		if plan.OwnerID == nil {
 			return out, iam.Invalid

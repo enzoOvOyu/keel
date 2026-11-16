@@ -48,7 +48,7 @@ func (s *Service) topologyRackMapping(r *http.Request, t topologyRead, rack uuid
 	query := cte + `, eligible AS MATERIALIZED (
  SELECT rm.version_ref FROM members rm ` + projection.join + ` WHERE rm.section=` + topologyLiteral(projection.section) + ` AND ` + filter + `
  ), page AS MATERIALIZED(SELECT version_ref FROM eligible WHERE version_ref>$8 ORDER BY version_ref LIMIT $9)
- SELECT EXISTS(SELECT 1 FROM assets a JOIN placements p ON p.asset_id=a.ci_id WHERE a.ci_id=$6 AND p.rack_id=$7),
+ SELECT EXISTS(SELECT 1 FROM assets a JOIN asset_locations p ON p.asset_id=a.ci_id WHERE a.ci_id=$6 AND p.rack_id=$7),
  (SELECT count(*) FROM eligible),
  coalesce((SELECT jsonb_agg(jsonb_build_object('ref',page.version_ref,'item',` + body + `) ORDER BY page.version_ref) FROM page JOIN members rm ON rm.version_ref=page.version_ref AND rm.section=` + topologyLiteral(projection.section) + ` ` + projection.join + `),'[]')`
 	var authorized bool

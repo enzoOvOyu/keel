@@ -118,7 +118,7 @@ func (s *Service) topologyGetContext(w http.ResponseWriter, r *http.Request) err
 
 // Scope filtering is separate from display pagination; no page becomes the engineering denominator.
 const topologyScopedAssets = `, scoped_assets AS MATERIALIZED (
- SELECT a.*,p.rack_id FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
+ SELECT a.*,p.rack_id FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
  WHERE a.asset_type<>'cable' AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4)
  AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')))
 )`
@@ -139,7 +139,7 @@ func topologyFabricOptions(view, groupBy, relationship string) (string, string, 
 func topologyRelationshipPredicate(relationship string) string {
 	switch relationship {
 	case "server_leaf":
-		return `((a_type='server' AND b_type='switch' AND b_role='leaf') OR (b_type='server' AND a_type='switch' AND a_role='leaf'))`
+		return `((a_type IN('server','compute_tray') AND b_type='switch' AND b_role='leaf') OR (b_type IN('server','compute_tray') AND a_type='switch' AND a_role='leaf'))`
 	case "leaf_spine":
 		return `(a_type='switch' AND b_type='switch' AND ((a_role='leaf' AND b_role='spine') OR (a_role='spine' AND b_role='leaf')))`
 	default:
@@ -163,7 +163,7 @@ func topologyNetworkAssetPredicate(networkScope, alias string, racks bool) strin
 		p += ` OR ` + alias + `.ci_id IN(SELECT owner_asset_id FROM interfaces WHERE network_purpose=` + topologyLiteral(strings.TrimPrefix(networkScope, "purpose:")) + `)`
 	}
 	if racks {
-		p = `(` + p + `) OR (` + alias + `.asset_type='rack' AND ` + alias + `.ci_id IN(SELECT pl.rack_id FROM placements pl JOIN assets member ON member.ci_id=pl.asset_id WHERE (` + topologyNetworkAssetPredicate(networkScope, "member", false) + `)))`
+		p = `(` + p + `) OR (` + alias + `.asset_type='rack' AND ` + alias + `.ci_id IN(SELECT pl.rack_id FROM asset_locations pl JOIN assets member ON member.ci_id=pl.asset_id WHERE (` + topologyNetworkAssetPredicate(networkScope, "member", false) + `)))`
 	}
 	return p
 }
@@ -173,7 +173,7 @@ func topologyGrouping(view, expand, groupBy, relationship, networkScope string) 
 	if view == "fabric" {
 		base = `'device:'||a.ci_id::text`
 		if groupBy == "role" {
-			base = `CASE WHEN a.asset_type='server' THEN 'hosts:'||coalesce(a.rack_id::text,'unplaced') WHEN a.source_role<>'' THEN 'role:'||a.source_role ELSE 'role:unclassified' END`
+			base = `CASE WHEN a.asset_type IN('server','compute_tray') THEN 'hosts:'||coalesce(a.rack_id::text,'unplaced') WHEN a.source_role<>'' THEN 'role:'||a.source_role ELSE 'role:unclassified' END`
 		}
 	}
 	where := ""
@@ -190,7 +190,7 @@ func topologyGrouping(view, expand, groupBy, relationship, networkScope string) 
 	return topologyScopedAssets + `, filtered_links AS MATERIALIZED(SELECT * FROM links WHERE ` + topologyRelationshipPredicate(relationship) + `),
  display_assets AS MATERIALIZED (
  SELECT a.*,p.rack_id,EXISTS(SELECT 1 FROM scoped_assets s WHERE s.ci_id=a.ci_id) is_primary
- FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
+ FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
  WHERE EXISTS(SELECT 1 FROM scoped_assets s WHERE s.ci_id=a.ci_id)
  OR a.ci_id IN(SELECT owner_asset_a_id FROM filtered_links UNION SELECT owner_asset_b_id FROM filtered_links)
  ), grouped_assets AS MATERIALIZED(SELECT a.*,` + base + ` group_id,` + parent + ` group_parent_id FROM display_assets a WHERE (` + scopePredicate + `)` + where + `),
@@ -386,7 +386,7 @@ func topologyAxisSQL(axes string, row bool) string {
 			filter = "a.asset_type='switch' AND a.role='leaf'"
 		}
 		if row {
-			filter = "a.asset_type='server'"
+			filter = "a.asset_type IN('server','compute_tray')"
 		}
 	case "rack_leaf":
 		if row {
@@ -402,9 +402,9 @@ func topologyAxisSQL(axes string, row bool) string {
 			filter = "a.role='spine'"
 		}
 	case "port_pair":
-		return `SELECT p.ci_id id,p.name label,'port'::text kind,NULL::text role,p.owner_asset_id,a.display_name owner_name,pl.rack_id,pl.u_start,r.display_name rack_name FROM ports p JOIN assets a ON a.ci_id=p.owner_asset_id LEFT JOIN placements pl ON pl.asset_id=a.ci_id LEFT JOIN assets r ON r.ci_id=pl.rack_id WHERE p.owner_asset_id IN(SELECT ci_id FROM scoped_assets) OR p.ci_id IN(SELECT ` + endpoint + ` FROM matrix_members)`
+		return `SELECT p.ci_id id,p.name label,'port'::text kind,NULL::text role,p.owner_asset_id,a.display_name owner_name,pl.rack_id,pl.u_start,r.display_name rack_name FROM ports p JOIN assets a ON a.ci_id=p.owner_asset_id LEFT JOIN asset_locations pl ON pl.asset_id=a.ci_id LEFT JOIN assets r ON r.ci_id=pl.rack_id WHERE p.owner_asset_id IN(SELECT ci_id FROM scoped_assets) OR p.ci_id IN(SELECT ` + endpoint + ` FROM matrix_members)`
 	}
-	return `SELECT a.ci_id id,a.display_name label,` + topologyLiteral(kind) + `::text kind,nullif(a.role,'') role,a.ci_id owner_asset_id,a.display_name owner_name,pl.rack_id,pl.u_start,r.display_name rack_name FROM assets a LEFT JOIN placements pl ON pl.asset_id=a.ci_id LEFT JOIN assets r ON r.ci_id=pl.rack_id WHERE ` + membership + ` AND (` + filter + `)`
+	return `SELECT a.ci_id id,a.display_name label,` + topologyLiteral(kind) + `::text kind,nullif(a.role,'') role,a.ci_id owner_asset_id,a.display_name owner_name,pl.rack_id,pl.u_start,r.display_name rack_name FROM assets a LEFT JOIN asset_locations pl ON pl.asset_id=a.ci_id LEFT JOIN assets r ON r.ci_id=pl.rack_id WHERE ` + membership + ` AND (` + filter + `)`
 }
 func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t topologyRead, axes, extra string) error {
 	rl, e := topologyLimit(r, "row_limit", 24, 100)
@@ -538,9 +538,9 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  SELECT p.*,coalesce(p.rack_height_u,h.rack_height_u) source_height
  FROM placements p LEFT JOIN cmdb.infrastructure_profile h ON h.model_revision_id=p.rack_model_revision_id AND h.category='rack'
  ), rack_inventory AS (
- SELECT p.rack_id,p.asset_id,(SELECT count(*) FROM ports port WHERE port.owner_asset_id=p.asset_id) port_count,
+ SELECT p.rack_id,p.asset_id,a.asset_type,a.model_revision_id,(SELECT count(*) FROM ports port WHERE port.owner_asset_id=p.asset_id) port_count,
  (SELECT count(DISTINCT component.ci_id) FROM members rm JOIN cmdb.hardware_component_period component ON component.tenant_id=rm.tenant_id AND component.period_id=rm.components_ref JOIN cmdb.hardware_component h ON h.tenant_id=component.tenant_id AND h.ci_id=component.ci_id WHERE rm.section='components' AND component.root_asset_id=p.asset_id AND h.component_type='gpu') gpu_count
- FROM placements p WHERE p.rack_id=ANY($6::uuid[])
+ FROM asset_locations p JOIN assets a ON a.ci_id=p.asset_id WHERE a.asset_type<>'rack' AND p.rack_id=ANY($6::uuid[])
  ), rack_stats AS(
  SELECT a.ci_id,a.display_name,a.model_revision_id,
  count(p.placement_id)::integer placement_count,
@@ -552,7 +552,7 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  FROM assets a LEFT JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.category='rack'
  LEFT JOIN rack_placements p ON p.rack_id=a.ci_id LEFT JOIN assets d ON d.ci_id=p.asset_id WHERE a.ci_id=ANY($6::uuid[]) AND a.asset_type='rack'
  GROUP BY a.ci_id,a.display_name,a.model_revision_id,ip.rack_height_u
- ) SELECT coalesce(jsonb_agg(jsonb_build_object('spatial_input',jsonb_build_object('engineering',av.attributes#>'{reviewed_import,engineering}','fact_state',av.fact_state,'width_mm',gm.width_mm,'depth_mm',gm.depth_mm,'height_mm',gm.height_mm),'rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',device_count,'server_count',server_count,'switch_count',switch_count,'expected_gpu_count',expected_gpu_count,'port_count',coalesce((SELECT sum(port_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'registered_gpu_count',coalesce((SELECT sum(gpu_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face,a.source_role device_role,(SELECT sum(quantity) FROM cmdb.component_template WHERE model_revision_id=a.model_revision_id AND component_type='gpu')::integer expected_gpu_count FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s JOIN assets captured ON captured.ci_id=s.ci_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=s.ci_id AND av.revision=captured.asset_revision LEFT JOIN cmdb.model_revision gm ON gm.model_revision_id=s.geometry_model`
+ ) SELECT coalesce(jsonb_agg(jsonb_build_object('spatial_input',jsonb_build_object('engineering',av.attributes#>'{reviewed_import,engineering}','fact_state',av.fact_state,'width_mm',gm.width_mm,'depth_mm',gm.depth_mm,'height_mm',gm.height_mm),'rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id),'server_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='server'),'switch_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='switch'),'expected_gpu_count',CASE WHEN EXISTS(SELECT 1 FROM rack_inventory ri WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system') AND NOT EXISTS(SELECT 1 FROM cmdb.component_template ct WHERE ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu')) THEN NULL ELSE (SELECT coalesce(sum(ct.quantity),0) FROM rack_inventory ri JOIN cmdb.component_template ct ON ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu' WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system')) END,'port_count',coalesce((SELECT sum(port_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'registered_gpu_count',coalesce((SELECT sum(gpu_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face,a.source_role device_role,(SELECT sum(quantity) FROM cmdb.component_template WHERE model_revision_id=a.model_revision_id AND component_type='gpu')::integer expected_gpu_count FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s JOIN assets captured ON captured.ci_id=s.ci_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=s.ci_id AND av.revision=captured.asset_revision LEFT JOIN cmdb.model_revision gm ON gm.model_revision_id=s.geometry_model`
 	var raw []byte
 	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&raw); e != nil {
 		return nil, e

@@ -53,7 +53,12 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		if m.Specification.Infrastructure != nil {
 			category = string(m.Specification.Infrastructure.Category)
 		}
-		summaries[id] = map[string]any{"model_revision_id": m.ModelRevisionId, "label": label, "category": category, "ports_by_capability": ports, "u_height": m.Specification.UHeight}
+		summaries[id] = map[string]any{"model_revision_id": m.ModelRevisionId, "label": label, "category": category, "assembly_templates": m.AssemblyTemplates, "compute_platform": func() any {
+			if m.Specification.Infrastructure != nil {
+				return m.Specification.Infrastructure.ComputePlatform
+			}
+			return nil
+		}(), "ports_by_capability": ports, "u_height": m.Specification.UHeight}
 	}
 	rooms := map[string]int{}
 	for _, r := range input.Resources {

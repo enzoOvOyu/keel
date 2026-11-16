@@ -68,5 +68,17 @@
     "browser visual acceptance (no UI change)",
     "production scale SLO tests"
   ],
-  "existing_user_changes": "Retained. Inventory current worktree edits relocated to contracts/governance/ACTIVE-MODULE-API-INVENTORY.md; only committed inventory baseline staged for relocation. AGENTS existing edits remain unstaged."
+  "existing_user_changes": "Retained. Inventory current worktree edits relocated to contracts/governance/ACTIVE-MODULE-API-INVENTORY.md; only committed inventory baseline staged for relocation. AGENTS existing edits remain unstaged.",
+  "compatible_updates": [
+    {
+      "date": "2026-11-16",
+      "cmdb": "1.4.0",
+      "kickoff": "1.10.0",
+      "topology_http": "1.6.0",
+      "rack_consumption": "0.4.0",
+      "rack_dictionary_rows": 599,
+      "scope": "Interactive rack-scale assemblies; original relocation equality proof above remains historical, not a hash claim for these expanded schemas",
+      "evidence": "docs/qa/kickoff-rack-scale/"
+    }
+  ]
 }

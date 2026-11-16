@@ -19464,6 +19464,22 @@
         },
         "parameters": [
           {
+            "name": "compute_platform",
+            "in": "query",
+            "description": "Explicit configuration platform; model_type remains the sole resource classification.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "h100",
+                "h200",
+                "b200",
+                "b300",
+                "gb200",
+                "gb300"
+              ]
+            }
+          },
+          {
             "name": "model_type",
             "in": "query",
             "schema": {
@@ -32108,6 +32124,18 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "h100",
+              "h200",
+              "b200",
+              "b300",
+              "gb200",
+              "gb300"
+            ],
+            "description": "One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand."
+          },
           "group_key": {
             "type": "string",
             "minLength": 1,
@@ -32505,7 +32533,8 @@
               "rack_placement",
               "port",
               "interface",
-              "physical_connection"
+              "physical_connection",
+              "asset_assembly"
             ]
           },
           "model_revision_id": {
@@ -32516,6 +32545,12 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "parent_asset_name": {
+                "type": "string"
+              },
+              "assembly_template_path": {
+                "type": "string"
+              },
               "engineering": {
                 "type": "object",
                 "additionalProperties": {
@@ -32622,12 +32657,22 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "parent_label": {
+            "type": "string"
+          },
+          "assembly_template_path": {
+            "type": "string"
+          },
+          "compute_platform": {
+            "type": "string"
+          },
           "record_key": {
             "type": "string"
           },
           "kind": {
             "type": "string",
             "enum": [
+              "assembly",
               "resource",
               "demand",
               "port",
@@ -33096,10 +33141,95 @@
           "sheets"
         ]
       },
+      "CmdbAssemblyTemplate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "template_path",
+          "asset_type",
+          "quantity"
+        ],
+        "properties": {
+          "external_network_purposes": {
+            "type": "array",
+            "description": "Only explicitly declared member ports may be planned toward external networks. Factory-internal management/NVLink connections are not new external cable demands.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "compute",
+                "oob",
+                "storage"
+              ]
+            }
+          },
+          "template_path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "asset_type": {
+            "type": "string",
+            "enum": [
+              "compute_tray",
+              "switch_tray",
+              "power_shelf",
+              "switch",
+              "other"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "port_template_prefix": {
+            "type": "string",
+            "description": "Explicit member-owned port templates in the parent model. Not a port-count multiplier or a root-asset port."
+          },
+          "u_start": {
+            "type": "number",
+            "minimum": 1,
+            "multipleOf": 0.5
+          },
+          "u_step": {
+            "type": "number",
+            "minimum": 0.5,
+            "multipleOf": 0.5
+          },
+          "u_height": {
+            "type": "number",
+            "minimum": 0.5,
+            "multipleOf": 0.5
+          },
+          "mounting_face": {
+            "type": "string",
+            "enum": [
+              "front",
+              "rear",
+              "both"
+            ]
+          }
+        }
+      },
       "CmdbInfrastructureProfile": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "compute_platform": {
+            "type": "string",
+            "enum": [
+              "h100",
+              "h200",
+              "b200",
+              "b300",
+              "gb200",
+              "gb300"
+            ],
+            "description": "Exact configuration platform, independently of model_type. GB200/GB300 here denote rack-scale configurations, not standalone GPU products."
+          },
           "schema_version": {
             "type": "string",
             "enum": [
@@ -33759,6 +33889,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "assembly_templates": {
+            "type": "array",
+            "description": "Explicit planned child assets for a rack-scale model revision. Component totals remain Expected and are not discovered hardware.",
+            "items": {
+              "$ref": "#/components/schemas/CmdbAssemblyTemplate"
+            }
+          },
           "model_revision_id": {
             "type": "string",
             "format": "uuid"
@@ -35964,6 +36101,25 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "parent_asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement."
+          },
+          "assembly_template_path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exact assembly member path within the containing model revision."
+          },
           "source_details": {
             "$ref": "#/components/schemas/CmdbReviewedImportDetails"
           },
@@ -36274,6 +36430,12 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "assembly_templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbAssemblyTemplate"
+            }
+          },
           "model_revision_id": {
             "type": "string",
             "format": "uuid"
@@ -44240,6 +44402,15 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "parent_asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement."
+          },
+          "assembly_template_path": {
+            "type": "string",
+            "description": "Exact assembly member path within the containing model revision."
+          },
           "display_name": {
             "type": "string"
           },
@@ -48662,6 +48833,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "assembly_templates": {
+            "type": "array",
+            "description": "Explicit planned child assets for a rack-scale model revision. Component totals remain Expected and are not discovered hardware.",
+            "items": {
+              "$ref": "#/components/schemas/CmdbAssemblyTemplate"
+            }
+          },
           "revision_label": {
             "type": "string"
           },

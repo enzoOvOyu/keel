@@ -1,0 +1,14 @@
+[
+  {
+    "rack_id": "857f20d4-8ba7-461d-8fc8-b4cdbd88aa25",
+    "member_count": 38,
+    "no_fabricated_u_placement": true,
+    "expected_gpu_count": 72
+  },
+  {
+    "rack_id": "a914c193-c5ad-4112-857d-8382f1030ee0",
+    "member_count": 38,
+    "no_fabricated_u_placement": true,
+    "expected_gpu_count": 72
+  }
+]

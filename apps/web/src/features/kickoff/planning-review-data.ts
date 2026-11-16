@@ -12,6 +12,14 @@ export function useReviewText() {
     i18n.language.startsWith("zh") ? zh : en;
   const name = (v?: string | null) => {
     const values: Record<string, [string, string]> = {
+      rack_scale_system: ["整柜系统", "Rack-scale system"],
+      compute_tray: ["计算托盘", "Compute tray"],
+      switch_tray: ["NVLink交换托盘", "NVLink switch tray"],
+      power_shelf: ["电源架", "Power shelf"],
+      assembly_management_switch: [
+        "柜内管理交换机",
+        "Internal management switch",
+      ],
       server: ["服务器", "Server"],
       switch: ["交换机", "Switch"],
       rack: ["机柜", "Rack"],

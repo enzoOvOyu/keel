@@ -305,7 +305,11 @@ export function PlanningReview({
       </>
     )),
     col(w("型号配置", "Model configuration"), model),
-    col(w("需求数量", "Requested"), (r) => r.quantity),
+    col(
+      w("需求数量", "Requested"),
+      (r) =>
+        `${r.quantity ?? 0} ${r.asset_type === "rack_scale_system" ? w("柜 / 套", "systems") : w("台", "devices")}`,
+    ),
     col(w("已落位", "Placed"), (r) => r.placed_quantity),
     col(w("待落位", "Unplaced"), (r) => (
       <span
@@ -594,7 +598,7 @@ export function PlanningReview({
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
                 <span>
-                  {s.device_count} {w("台设备", "devices")}
+                  {s.device_count} {w("个规划资产", "planned assets")}
                 </span>
                 <span>
                   {s.connection_count} {w("条连接", "connections")}
@@ -702,8 +706,12 @@ export function PlanningReview({
                 {w("本方案设备汇总", "Solution device totals")}
               </h3>
               <span className="text-xs text-muted-foreground">
-                {solution.device_count} {w("台规划设备", "planned devices")} ·{" "}
-                {solution.unplaced_count} {w("台待落位", "unplaced")}
+                {solution.device_count}{" "}
+                {w(
+                  "个规划资产（含整柜成员）",
+                  "planned assets including assembly members",
+                )}{" "}
+                · {solution.unplaced_count} {w("台待落位", "unplaced")}
               </span>
             </div>
             {demands.isPending ? (
@@ -1126,7 +1134,7 @@ export function PlanningReview({
           <div className="rounded-lg bg-muted/40 p-4 text-sm">
             <b>{name(selectedSolution)}</b>
             <p className="mt-2 text-muted-foreground">
-              {solution.device_count} {w("台设备", "devices")} ·{" "}
+              {solution.device_count} {w("个规划资产", "planned assets")} ·{" "}
               {solution.rack_count} {w("个使用机柜", "racks used")} ·{" "}
               {solution.connection_count} {w("条连接", "connections")}
             </p>

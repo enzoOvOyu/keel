@@ -835,3 +835,21 @@ Kickoff原OpenAPI增量至1.6.0，生成Go/TS类型与客户端同步。供电�
 覆盖前述界面三步安排：工程输入→规划生成→集中核查→场景准备；数据生成、确认入库与发布的领域边界不变。第四步在同一交互式页面中使用左侧Topology/Fabric/Provision三个分类卡片、右侧详情，分类支持键盘及URL刷新恢复。Topology按需挂载原准备工作台且不重复Shell；Fabric/Provision维持当前真实开放状态。任务记录保留在步骤栏最右侧并同页展示，退出任务面板恢复原分类。
 
 原项目路由采用step=scenarios、scenario=topology/fabric/provisioning，保留plan/generation及部署参数。旧场景路由仅兼容恢复第四步；不与资料开局混用导航。不新增API、领域模型、业务能力或写入动作。依据全局设计/组件规范，验证及截图见docs/qa/kickoff-scenarios-step4/。
+
+## NVL72 交互式开局整改（2026-11-16，用户授权覆盖）
+
+本节覆盖旧版§9中“本阶段不扩展NVL72契约”的限制；只扩展支撑当前交互式规划所需的型号装配与Planning父子身份，不新增Agent工作流或实际硬件发现。
+
+| 工程输入 / 生成 / 核查 / 入库要求 | 实现与验收入口 |
+| --- | --- |
+| 每个计算组选择H100/H200/B200/B300或GB200/GB300 NVL72，同组单选；不同组允许混合，管理/存储组独立 | InteractiveInputs / compute-platform；型号按精确compute_platform和类型过滤，最终锁定published Model Revision |
+| NVL72数量是整柜系统套数，服务器数量是台数 | 输入、方案、设备汇总、导出；普通U位/整组同柜约束不用于整柜 |
+| 整柜占独立规划位置，不能装入既有实物空柜 | planning/assembly.go；预留贯穿allocation、repair、improve与cable-only重算，计入机柜与电力摘要 |
+| 系统→Compute Tray / Switch Tray / Power Shelf / 管理TOR | assembly_templates精确展开；子设备稳定Planning key、父ID/模板路径；无单独子型号时保持未绑定，不复制根系统Model Revision |
+| 端口归属与外部网络 | port_template_prefix指定成员模板；external_network_purposes明确外联用途；没有声明外联用途的内部设备不产生外部线缆需求。内部工厂连接不算现场采购 |
+| 核查与CMDB正式写入 | 已有整方案确认→资产/端口/接口/装配/落位/连接分波提交；未知内部U位不编造。导出保留父级、模板路径与平台 |
+| Topology消费 | 捕获asset_version父级与路径；继承固定版本的明确机柜上下文，不等同U位Placement；compute_tray纳入计算端点查询，Expected GPU总量仅计根模型一次 |
+
+AI依据官方知识与精确模板提架构候选；Go决定数量、位置、端口与正式事实。参考架构RA不是可购买整机规格；不得靠GB名称推端口、72GPU硬件UUID、NVLink现场连接或功耗。已发布NVIDIA DGX精确模板及证据见04-cmdb/catalog-seed/rack-scale-configurations.json；这不是通用所有厂商NVL72的固定装配。
+
+当前真实资料缺项：精确版本最大功耗/柜体尺寸、内部U起点、工厂管理汇聚上联及NVLink逐端端接仍未知。可入库已明确的Planning组成与外部端接，不将这些未知写成0、generic 52U或已实装事实；无法可靠测距的连接不自动采购固定长度。

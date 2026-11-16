@@ -1,0 +1,178 @@
+[
+  {
+    "model_name": "NVIDIA DGX B200 System",
+    "model_id": "05c56846-351f-44bc-a5c5-0ebfcdc01265",
+    "revision_id": "c84986a7-78de-4f55-aa14-b10adca0cb5b",
+    "based_on_revision_id": "76953317-a708-4d99-b4d5-b0ac29d60351",
+    "state": "published",
+    "compute_platform": "b200",
+    "assembly_templates": [],
+    "source_urls": []
+  },
+  {
+    "model_name": "NVIDIA DGX B300 System",
+    "model_id": "22d2d008-7f9a-53a9-be9d-9c204bb69193",
+    "revision_id": "6b828897-05fe-4fd8-9716-9d0b26232fba",
+    "based_on_revision_id": "f3eeca4a-5f09-4b90-a66b-40a5927ecb37",
+    "state": "published",
+    "compute_platform": "b300",
+    "assembly_templates": [],
+    "source_urls": []
+  },
+  {
+    "model_name": "NVIDIA DGX H200 System",
+    "model_id": "2aa16539-7bf5-57ab-b5bc-947fb2c1fb08",
+    "revision_id": "fc4a2c09-e25c-4670-8c1b-8064cf0cbb1f",
+    "based_on_revision_id": "58c1119f-4e64-44be-8bf4-ed1d5f7a0584",
+    "state": "published",
+    "compute_platform": "h200",
+    "assembly_templates": [],
+    "source_urls": []
+  },
+  {
+    "model_name": "GB300 NVL72",
+    "model_id": "55edc5af-bdd8-5c4c-8e25-fdebe6c5647c",
+    "revision_id": "25a5d397-f31f-449a-b16c-43c329f34824",
+    "state": "published",
+    "compute_platform": "gb300",
+    "assembly_templates": [
+      {
+        "asset_type": "compute_tray",
+        "external_network_purposes": [
+          "compute",
+          "storage"
+        ],
+        "port_template_prefix": "compute-tray",
+        "quantity": 18,
+        "template_path": "compute-trays",
+        "u_height": 1
+      },
+      {
+        "asset_type": "switch",
+        "external_network_purposes": [],
+        "quantity": 2,
+        "template_path": "management-tor"
+      },
+      {
+        "asset_type": "power_shelf",
+        "external_network_purposes": [],
+        "quantity": 8,
+        "template_path": "power-shelves"
+      },
+      {
+        "asset_type": "switch_tray",
+        "external_network_purposes": [],
+        "quantity": 9,
+        "template_path": "switch-trays",
+        "u_height": 1
+      }
+    ],
+    "source_urls": [
+      "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html"
+    ]
+  },
+  {
+    "model_name": "DGX B200 System",
+    "model_id": "7b904901-3919-5db1-bf5d-418190ac78cb",
+    "revision_id": "0cca4a05-a3c8-4fe6-bf5e-bc538e57a513",
+    "based_on_revision_id": "8eab5dcb-3322-5b2a-854c-9d39cdfdbca0",
+    "state": "published",
+    "compute_platform": "b200",
+    "assembly_templates": [],
+    "source_urls": []
+  },
+  {
+    "model_name": "NVIDIA DGX GB300 NVL72",
+    "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+    "revision_id": "42bb3759-3a5f-49f0-90cf-19e369230571",
+    "state": "published",
+    "compute_platform": "gb300",
+    "assembly_templates": [
+      {
+        "asset_type": "compute_tray",
+        "external_network_purposes": [
+          "compute",
+          "storage"
+        ],
+        "port_template_prefix": "compute-tray",
+        "quantity": 18,
+        "template_path": "compute-trays",
+        "u_height": 1
+      },
+      {
+        "asset_type": "switch",
+        "external_network_purposes": [],
+        "quantity": 2,
+        "template_path": "management-tor"
+      },
+      {
+        "asset_type": "power_shelf",
+        "external_network_purposes": [],
+        "quantity": 8,
+        "template_path": "power-shelves"
+      },
+      {
+        "asset_type": "switch_tray",
+        "external_network_purposes": [],
+        "quantity": 9,
+        "template_path": "switch-trays",
+        "u_height": 1
+      }
+    ],
+    "source_urls": [
+      "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html"
+    ]
+  },
+  {
+    "model_name": "DGX GB200 NVL72",
+    "model_id": "e1225982-5eda-52e5-853b-8b6e37320a63",
+    "revision_id": "ed5934d4-d9d0-4827-8bf9-8103c2c9ee0c",
+    "state": "published",
+    "compute_platform": "gb200",
+    "assembly_templates": [
+      {
+        "asset_type": "compute_tray",
+        "external_network_purposes": [
+          "compute",
+          "storage"
+        ],
+        "port_template_prefix": "compute-tray",
+        "quantity": 18,
+        "template_path": "compute-trays",
+        "u_height": 1
+      },
+      {
+        "asset_type": "switch",
+        "external_network_purposes": [],
+        "quantity": 2,
+        "template_path": "management-tor"
+      },
+      {
+        "asset_type": "power_shelf",
+        "external_network_purposes": [],
+        "quantity": 8,
+        "template_path": "power-shelves"
+      },
+      {
+        "asset_type": "switch_tray",
+        "external_network_purposes": [],
+        "quantity": 9,
+        "template_path": "switch-trays",
+        "u_height": 1
+      }
+    ],
+    "source_urls": [
+      "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html"
+    ]
+  },
+  {
+    "model_name": "NVIDIA DGX H100 System",
+    "model_id": "eb439d87-7169-4498-ae58-5515862b98db",
+    "revision_id": "f4399230-3077-41ae-8dc5-b72a5d808df5",
+    "based_on_revision_id": "c5506ba0-9ba6-4ffd-9fe9-f86f909ab493",
+    "state": "published",
+    "compute_platform": "h100",
+    "assembly_templates": [],
+    "source_urls": []
+  }
+]
