@@ -144,3 +144,23 @@ Direct assignment bulk is atomic but does not itself publish a plan/Release. Lar
 设备仍为 planned、未安装、无 MAC/运行态/核验结论不阻断工作区和 Blueprint 编制；仅具体构建/执行需要的缺项由 Fabric 在对应设备/操作检查。
 CMDB 返回事实和固定版本，Fabric 负责 Intent/能力/审批与执行准备度；不增加 CMDB 资产总就绪状态。
 保留 §9 的正式 Release/Revision/IPAM 依赖及恢复要求。新版本只使相关依赖可能 STALE，历史快照和已有 Release 不自动失效。观察/任务成功不等于实际物理核验或最终 Acceptance。
+
+
+## 11. 设备实施进度与正式接入前置清单（2026-11-16）
+
+设备成功发现并确定关联当前项目CI后显示“网络实施中”，实施及必要核查完成后显示“网络实施完成”；无实施记录时为“规划中”。来源、聚合与运维边界统一遵循 `../governance/API-CONTRACT-GOVERNANCE.md` §14.6，不定义另一套状态。Fabric负责权威进度，CMDB读侧供其资产页面及驾驶舱复用；本次语义固化不是运行时功能声明。
+
+按实际代码核对的准备情况：
+
+| 条件 | 当前证据/状态 | 最小落地动作与时机 |
+| --- | --- | --- |
+| 项目权限、稳定CI、型号、固定Revision、IPAM与原生成客户端 | 已有工程基础，沿当前CMDB1.5.0/Kickoff1.11.0/Flows2.2.0复用；不表示Fabric业务已实现 | 不重新建设项目/租户/型号/资产库；按正式契约读取实际需要的section |
+| 正式Network Input Release及fabric-input读投影 | **设计批准、运行时未完成**：releases.go的发布检查仅允许topology；CMDB service.go没有注册fabric-input路由，OpenAPI/生成Client存在不等于可调用 | Fabric第一段实现必要Network场景发布、精确Release/Revision/IPAM绑定与原fabric-input端点，遵循§9；不能伪造Topology Release或偷偷读latest替代 |
+| Fabric自身正式API与项目权限 | **当前没有fabric.yaml及Fabric运行时模块**，不能把未来设计当作可调用功能 | 随首段真实工作区/接入/进度操作建立Fabric OpenAPI、Go/TS生成代码和原RBAC权限接入；复用项目路由/会话，不预造整包无消费者接口 |
+| Fabric Producer及实际网络事实回写 | **基础已有、闭环未完成**：当前公开producer注册为manual；Observation bulk留存多数结果为candidate，未自动完成全部网络领域物化 | 复用原Producer/Authority和批量Observation接入，登记Fabric来源及字段权限；确定身份、权威和时序后自动调用现有领域服务落对应实际事实，仅真实冲突留人工。最先贯通SN/NOS、端口/接口及LLDP；配置引用/必要逻辑投影随对应实际功能补齐 |
+| 项目设备实施进度 | **语义已确认、尚未实现** | Fabric接入记录驱动项目设备实施进度，CMDB只读投影/资产页面/驾驶舱复用；不靠job成功或根资产fact_state推测 |
+| Auto Jobs执行 | **适配基础已交付，Fabric任务未交付**：正式任务仍是Adapter验收任务，见FLOWS-API-BASELINE§3 | 为首个真实设备采集任务登记任务定义、独立Input/Output Schema、Flow Binding及结果映射；复用Keel Execution，不直连Kestra，不重建Worker/Secret Manager |
+| 实际版本向Topology交付 | **契约边界存在、当前仅Planning运行时开放** | 第一个实际回写闭环中形成固定实际Revision和Fabric交付引用，再接Network Implementation的数据选择/覆盖；保留规划参照，不提前解除stage保护或重绘五视图 |
+| 真实设备验证条件 | 不从当前样例CMDB推断现场环境可用 | 首次真机联调前明确一个可访问目标的厂商/型号/NOS版本、管理地址、凭据的安全引用、允许操作范围；先做只读发现，写配置再按设备能力与授权执行。不要求开工前备齐全项目全部设备 |
+
+以上按一个有实际消费者的首个闭环推进：**固定输入 → 真实识别/稳定CI关联 → 自动回写实际事实及实施中进度 → 新版本 → Topology真实消费**。这不是新增一轮全面CMDB审查，不要求先做运维、采购/库存、所有厂商适配、全项目人工核验或全部网络意图。Blueprint/配置/审批/实施仍在Fabric自身迭代，不把这些准备项变成全项目总门禁。

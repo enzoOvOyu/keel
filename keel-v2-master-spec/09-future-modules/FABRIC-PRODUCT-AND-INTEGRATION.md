@@ -207,3 +207,12 @@ The UI inherits Keel Global Design System and reuses shared components. Speciali
 
 ## 10. Future Fabric scope
 The existing detailed Fabric requirements remain in scope: multi-plane, ZTP, NVUE, DMS, host networking, QoS/RoCE, BGP/BFD, EVPN/VXLAN, config compilation, validation, ChangeSet, approval, rollout and assurance. Their availability is conditional on actual device/NOS capability and project requirements, not a universal mandatory configuration checklist.
+
+
+## 11. 用户确认的设备交付进度与开工基线 — 2026-11-16
+
+项目内目标设备由Fabric成功发现并确定关联原稳定CI后，用户可见主进度为“网络实施中”；完成该目标实际实施及必要核查后为“网络实施完成”。无实施记录时显示“规划中”。无歧义结果自动关联/回写，不再要求全量人工确认；实际冲突按对象处理。
+
+这不是CMDB资产生命周期或fact_state的升级：planned/expected/observed/verified可分别存在，运行中/维护/退役仍有自己的业务含义；Flow成功不等于设备完成，更不等于项目Acceptance。
+
+唯一共享状态规则及CMDB读侧投影归属：仓库根目录 `contracts/governance/API-CONTRACT-GOVERNANCE.md` §14.6；原输入消费契约 `contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md` §11记录实际运行时缺口及最小落地动作。该节与本设计§3/§6/§7共同指导首个开发闭环，不表示当前Fabric/Network Implementation已实现，不提前创建无消费者API。
