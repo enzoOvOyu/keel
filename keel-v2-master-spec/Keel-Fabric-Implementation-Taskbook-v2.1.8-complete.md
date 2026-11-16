@@ -924,3 +924,21 @@ UI继承全局Design System、Component Stack及本任务书专业信息架构�
 ### 后续实施增量（2026-11-16）
 
 用户随后要求主体优先、AI不作卡点。首个Cumulus只读发现→原CI→CMDB正式观测→网络实施中及统一Asset/List/360/驾驶舱投影已实现，连同Group/Port Intent、Diff、CSV/XLSX意图导入和固定Flows任务/批次/后台结果工作台。当前Fabric0.2.0/CMDB1.6.0、Flows2.2.0兼容Binding CAS；细节/真实证据/未完成范围唯一记录在contracts/FABRIC-API-BASELINE.md当前增量及HANDOFF置顶。不把Docker命令fixture称真机UAT，不将Flow成功判完成，不宣称ZTP/配置/Routing/RoCE/F8实际交付及整个Fabric已完成。
+
+
+### 当前实施交付回执（2026-11-16，取代上方旧阶段“下一步”）
+
+实现提交 `e9e8ef1`，前序ZTP提交 `96204d5`。当前正式契约及边界唯一入口为 `contracts/FABRIC-API-BASELINE.md` 最终配置/交付增量与HANDOFF置顶；不复制另一份字段/API规范。
+
+| 路线 | 当前实际交付 | 真实验收边界 |
+| --- | --- | --- |
+| F0–F4 | 设备版正式Network Input、固定Workspace/Plan、意图/差异、辅助AI、原CI发现及原生Flows批量工作台 | 原阶段证据；IP依赖发布不因设备版通过而变完成 |
+| F5 | 已运行支持NOS的Cumulus固定文件Profile/DHCP239/脚本/回调/事实关联 | 8台独立状态Docker实际协议链通过；ONIE镜像安装/NOS升级适配及硬件UAT未冒充完成 |
+| F6 | Baseline/Port/Routing/BFD的版本化策略、参数/差异/审批、原生任务、实际回采与类型化落库；BFD时序可录入 | 8台Baseline/Port、6台适用Routing/BFD；已有目标不重复下发，不适用上下文不阻断有效目标 |
+| F7 | NVUE5.16按兼容ASIC应用RoCE预置，回采PFC/ECN/TC映射/Buffer及正式事实 | 6台真实状态变化/读回；不是任意ASIC调参、端到端无损性能或MLAG通用适配的验收 |
+| F8 | 显式适用目标完成记录、统一读侧进度、固定实际Revision/合格交付、Topology实际周期与Planning返回 | 8台明确完成；16条精确LLDP观测、down端口、旧实际快照/Planning不变；只提示受影响目标的输入/Plan变更，不新增状态门禁 |
+| F9 | Docker协议/原生Kestra/CMDB/前后端闭环、逐设备故障隔离和结果重接收 | SSH不可达/超时/命令失败/NOS不符与正常目标并存；1440/1920真实浏览器、五工作区实际上下文、配置草稿表单和历史返回通过；硬件UAT仍须真实目标条件 |
+
+正式证据：`docs/qa/fabric-completion/`。正式契约当前Fabric0.5.0/CMDB1.7.0/Topology1.7.0/Flows2.3.0，Kickoff1.11.0不变。生成/客户端编译/漂移、goose空库至68、独立数据库领域/权限/幂等/历史、前端TS/ESLint/构建通过；API lint零错误、124警告。未宣称万级生产SLO。
+
+**不得将本回执改写成所有条件任务书100%或真机通过。** 当前交付闭环适用于已安装支持Cumulus的设备版输入；ONIE/NOS初态及镜像条件、IP依赖的上游正式发布、其他NOS/ASIC/MLAG适配、实机ASIC与现场物理UAT仍按其真实条件处理。缺少这些条件不影响已交付的设备版流程，也不得扩大成强制全项目预检。Provision和独立Acceptance继续保持模块边界。

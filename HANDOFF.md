@@ -1,5 +1,7 @@
 ## Fabric 首族配置、实际版本交付与 Docker 闭环 — 2026-11-16
 
+实现提交：`e9e8ef1`；ZTP前序：`96204d5`。原任务书末尾已增加实际交付/条件验收映射，旧阶段“下一步”不覆盖当前记录。
+
 - **当前入口**：`contracts/FABRIC-API-BASELINE.md` 最后“Configuration, qualified delivery and Docker acceptance”及本节；旧F0–F5“下一步/未实现”是历史，不得据此重做。当前 **Fabric0.5.0 / CMDB1.7.0 / Topology1.7.0 / Flows2.3.0**，Kickoff1.11.0不变。用户授权持续完成主体；AI不作卡点，没有重写其他模块或更改冻结Planning的视觉。
 - 已实施：不可变Baseline/Port/Routing/RoCE Profile与发布；原CI/实际Port身份展开、当前/目标/差异；真正原生Kestra Loop+SSH配置/只读回采；低风险一次确认，高风险独立审批；逐设备实际比较和正式CMDB类型化写回；后台持续对账/同Execution结果重接收，不重发设备命令。已相符目标不下发变更。首族为Cumulus NVUE5.16；RoCE应用官方ASIC预置并读取真实PFC/ECN/映射/Buffer，不冒充任意ASIC调参或端到端无损性能。
 - 当前方案/固定输入变化只对关联CI显示版本差异提示；忽略名称等非工程变动，不废弃完成历史、不追加执行门禁。读取按目标批量签名，未变化方案不反复反序列化整份Plan。Routing表单已支持BFD Profile/检测倍数/收发间隔，沿原类型化API。
