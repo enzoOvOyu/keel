@@ -36684,6 +36684,71 @@
         },
         "description": "Exact compatible connection set, undirected A/B normalization. Group by scope/revision/fact/network/media/technology/endpoint groups. internal=true belongs to group matrix/member surface, NOT a self-loop on overview. Count is not bandwidth or health. Every emitted endpoint group must be present in groups/boundary_groups. bundle_id stable across highlight/layout changes."
       },
+      "TopologyRackSpatial": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Fixed-revision rack spatial read projection. Coordinates are metres at the footprint minimum-X/minimum-Y corner; scene X/Z map to planning X/Y. Layout IDs identify separate frames, not Room CI identities. Planned coordinates are not surveyed coordinates. Missing fields remain unknown.",
+        "required": [
+          "fact_state"
+        ],
+        "properties": {
+          "fact_state": {
+            "$ref": "#/components/schemas/CmdbFactState"
+          },
+          "coordinate_basis": {
+            "type": "string",
+            "enum": [
+              "kickoff_room_layout"
+            ]
+          },
+          "layout_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "site": {
+            "type": "string"
+          },
+          "room": {
+            "type": "string"
+          },
+          "row": {
+            "type": "string"
+          },
+          "x_m": {
+            "type": "number"
+          },
+          "y_m": {
+            "type": "number"
+          },
+          "facing": {
+            "type": "string",
+            "enum": [
+              "positive_y",
+              "negative_y"
+            ]
+          },
+          "width_m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "depth_m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "height_m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "room_width_m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "room_depth_m": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      },
       "TopologyRackPlacementPreview": {
         "type": "object",
         "additionalProperties": false,
@@ -36749,6 +36814,9 @@
           "placement_count"
         ],
         "properties": {
+          "spatial": {
+            "$ref": "#/components/schemas/TopologyRackSpatial"
+          },
           "rack_id": {
             "type": "string",
             "format": "uuid"

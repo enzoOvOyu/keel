@@ -6580,6 +6580,39 @@ func (e TopologyRackMappingSection) Valid() bool {
 	}
 }
 
+// Defines values for TopologyRackSpatialCoordinateBasis.
+const (
+	KickoffRoomLayout TopologyRackSpatialCoordinateBasis = "kickoff_room_layout"
+)
+
+// Valid indicates whether the value is a known member of the TopologyRackSpatialCoordinateBasis enum.
+func (e TopologyRackSpatialCoordinateBasis) Valid() bool {
+	switch e {
+	case KickoffRoomLayout:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TopologyRackSpatialFacing.
+const (
+	TopologyRackSpatialFacingNegativeY TopologyRackSpatialFacing = "negative_y"
+	TopologyRackSpatialFacingPositiveY TopologyRackSpatialFacing = "positive_y"
+)
+
+// Valid indicates whether the value is a known member of the TopologyRackSpatialFacing enum.
+func (e TopologyRackSpatialFacing) Valid() bool {
+	switch e {
+	case TopologyRackSpatialFacingNegativeY:
+		return true
+	case TopologyRackSpatialFacingPositiveY:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyRequirementGapAction.
 const (
 	TopologyRequirementGapPropertiesActionAwaitProducer  TopologyRequirementGapAction = "await_producer"
@@ -15314,6 +15347,30 @@ type TopologyRackPlacementPreview struct {
 	UStart           float32            `json:"u_start"`
 }
 
+// TopologyRackSpatial Fixed-revision rack spatial read projection. Coordinates are metres at the footprint minimum-X/minimum-Y corner; scene X/Z map to planning X/Y. Layout IDs identify separate frames, not Room CI identities. Planned coordinates are not surveyed coordinates. Missing fields remain unknown.
+type TopologyRackSpatial struct {
+	CoordinateBasis *TopologyRackSpatialCoordinateBasis `json:"coordinate_basis,omitempty"`
+	DepthM          *float32                            `json:"depth_m,omitempty"`
+	Facing          *TopologyRackSpatialFacing          `json:"facing,omitempty"`
+	FactState       CmdbFactState                       `json:"fact_state"`
+	HeightM         *float32                            `json:"height_m,omitempty"`
+	LayoutId        *openapi_types.UUID                 `json:"layout_id,omitempty"`
+	Room            *string                             `json:"room,omitempty"`
+	RoomDepthM      *float32                            `json:"room_depth_m,omitempty"`
+	RoomWidthM      *float32                            `json:"room_width_m,omitempty"`
+	Row             *string                             `json:"row,omitempty"`
+	Site            *string                             `json:"site,omitempty"`
+	WidthM          *float32                            `json:"width_m,omitempty"`
+	XM              *float32                            `json:"x_m,omitempty"`
+	YM              *float32                            `json:"y_m,omitempty"`
+}
+
+// TopologyRackSpatialCoordinateBasis defines model for TopologyRackSpatial.CoordinateBasis.
+type TopologyRackSpatialCoordinateBasis string
+
+// TopologyRackSpatialFacing defines model for TopologyRackSpatial.Facing.
+type TopologyRackSpatialFacing string
+
 // TopologyRackSummary Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts never imply actual component count. No false 52U default.
 type TopologyRackSummary struct {
 	// DeviceCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
@@ -15334,6 +15391,9 @@ type TopologyRackSummary struct {
 
 	// ServerCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	ServerCount int `json:"server_count"`
+
+	// Spatial Fixed-revision rack spatial read projection. Coordinates are metres at the footprint minimum-X/minimum-Y corner; scene X/Z map to planning X/Y. Layout IDs identify separate frames, not Room CI identities. Planned coordinates are not surveyed coordinates. Missing fields remain unknown.
+	Spatial *TopologyRackSpatial `json:"spatial,omitempty"`
 
 	// SwitchCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	SwitchCount         int  `json:"switch_count"`

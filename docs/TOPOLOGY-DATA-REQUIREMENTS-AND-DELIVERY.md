@@ -1073,3 +1073,12 @@ API：Topology1.5新增`/global`与`/network`正式operation，复用原生成Sc
 验证：独立库`TestTopologyPreparationFrozenContract`覆盖Cable、已有部分端口仍缺来源端点、未确认/晚于快照的来源不参与建议、选择Global不增加未选择的关系任务、来源待入库/回执差集、能力项不阻断及计算/读取计数一致；原`TestReviewCommitTransaction`通过，覆盖采用/入库和持久补录任务；CMDB适用缺项单测通过。定向ESLint、TS检查、Vite构建通过，既有大chunk提示保留；测试库均清理。
 
 当前环境test-b300实际计算任务`01a1d59f-70e8-701e-919a-0d9edfd31c6c`成功，1234个项目对象，固定Revision `e9963b2e-b472-47db-be54-ced40d4fea45`：人工项0、阻塞0、能力依赖3。只新增准备任务/不可变快照与检查记录，没有运行AI识别、采用或事实写入。1440×900、1920×1080真实浏览器验证刷新恢复、固定项目/Revision链接，无pageerror、HTTP失败或页面写请求；[截图1440](qa/kickoff-topology-preparation/ready-1440.png)、[截图1920](qa/kickoff-topology-preparation/ready-1920.png)、[证据](qa/kickoff-topology-preparation/evidence.json)。未发布Release；旧v4检查保留追溯，其他项目需显式重新计算生成v5，不覆盖历史。
+
+
+## 20. Room 3D 已审核规划空间消费 — 2026-11-16
+
+Topology 1.6.0兼容扩展原分页机柜摘要spatial；字段级定义/来源/坐标边界见共享消费契约§14.2、Rack消费0.3.0§14.2。此前§17的Room仅示意结论由本节更新：已有CMDB规划坐标按固定Revision消费，缺坐标才示意，不能宣称已实测。不同layout_id分别查看，型号尺寸不冒充现场测量；缺尺寸仅外形示意。没有修改核心模型、迁移或引入平行事实API。
+
+真实读验证使用已有隔离QA项目4593bf2a-8cd5-4815-86a7-b73527b01820、固定Revision1f0c9ee8-da7b-433b-8030-d0e4316c22eb；原已入库6柜分属3个独立布局，0坐标、0.7m间距、10×6m房间及0.6×1.222×2.4364m型号外形实际返回。test-b300原固定版本验证无坐标示意回退。仅读取现有数据，未重跑识别/规划/入库。查询新增空间字段由当前机柜页批量读取；不扩大全图、不逐柜查询。Go测试、构建、TS/Vite、定向ESLint与OpenAPI校验通过，截图/结果见docs/qa/topology-room-spatial/。小QA耗时不等于生产规模SLO。
+
+未交付仍包括现场测绘来源/精度与其他坐标生产者适配；沿原G04登记，不阻断已有规划或示意模式。

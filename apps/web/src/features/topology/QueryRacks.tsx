@@ -546,7 +546,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
               {t("rack.devices")} · {t("rack.currentPage")}
             </span>
             <span className="ml-auto">
-              {t(mode === "room" ? "rack.schematic" : "rack.capacityNote")}
+              {t(mode === "room" ? "rack.room" : "rack.capacityNote")}
             </span>
           </div>
           {mode === "room" && rackList.length > 0 ? (

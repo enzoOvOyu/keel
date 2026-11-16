@@ -1,0 +1,162 @@
+{
+  "planning": {
+    "project_id": "4593bf2a-8cd5-4815-86a7-b73527b01820",
+    "revision_id": "1f0c9ee8-da7b-433b-8030-d0e4316c22eb",
+    "racks": [
+      {
+        "rack_id": "20c6146c-50fe-44e6-825f-eb59033dd510",
+        "name": "Bound-R2",
+        "spatial": {
+          "coordinate_basis": "kickoff_room_layout",
+          "depth_m": 1.222,
+          "facing": "positive_y",
+          "fact_state": "planned",
+          "height_m": 2.4364,
+          "layout_id": "98941517-ebfe-4b56-b2c2-704cb1739152",
+          "room": "QA Room",
+          "room_depth_m": 6,
+          "room_width_m": 10,
+          "row": "A",
+          "site": "QA Site",
+          "width_m": 0.6,
+          "x_m": 0.70000005,
+          "y_m": 0
+        }
+      },
+      {
+        "rack_id": "2f1dd76f-4d6f-4c71-8667-d976ad8ea4e3",
+        "name": "QA-R1",
+        "spatial": {
+          "coordinate_basis": "kickoff_room_layout",
+          "depth_m": 1.222,
+          "facing": "positive_y",
+          "fact_state": "planned",
+          "height_m": 2.4364,
+          "layout_id": "648dc761-1a1e-4c58-ab04-941d1d7dc76f",
+          "room": "QA Room",
+          "room_depth_m": 6,
+          "room_width_m": 10,
+          "row": "A",
+          "site": "QA Site",
+          "width_m": 0.6,
+          "x_m": 0,
+          "y_m": 0
+        }
+      },
+      {
+        "rack_id": "9cad5077-19b1-4919-a677-85b8eaec86e5",
+        "name": "Bound-R1",
+        "spatial": {
+          "coordinate_basis": "kickoff_room_layout",
+          "depth_m": 1.222,
+          "facing": "positive_y",
+          "fact_state": "planned",
+          "height_m": 2.4364,
+          "layout_id": "98941517-ebfe-4b56-b2c2-704cb1739152",
+          "room": "QA Room",
+          "room_depth_m": 6,
+          "room_width_m": 10,
+          "row": "A",
+          "site": "QA Site",
+          "width_m": 0.6,
+          "x_m": 0,
+          "y_m": 0
+        }
+      },
+      {
+        "rack_id": "b1aad5aa-1549-4eb1-87d4-2537491adf38",
+        "name": "Final-R2",
+        "spatial": {
+          "coordinate_basis": "kickoff_room_layout",
+          "depth_m": 1.222,
+          "facing": "positive_y",
+          "fact_state": "planned",
+          "height_m": 2.4364,
+          "layout_id": "2b4fbaba-a46c-4337-af26-ff207b4fb220",
+          "room": "QA Room",
+          "room_depth_m": 6,
+          "room_width_m": 10,
+          "row": "A",
+          "site": "QA Site",
+          "width_m": 0.6,
+          "x_m": 0.70000005,
+          "y_m": 0
+        }
+      },
+      {
+        "rack_id": "c2020235-9a1a-4bcc-9d99-163040db1d5b",
+        "name": "QA-R2",
+        "spatial": {
+          "coordinate_basis": "kickoff_room_layout",
+          "depth_m": 1.222,
+          "facing": "positive_y",
+          "fact_state": "planned",
+          "height_m": 2.4364,
+          "layout_id": "648dc761-1a1e-4c58-ab04-941d1d7dc76f",
+          "room": "QA Room",
+          "room_depth_m": 6,
+          "room_width_m": 10,
+          "row": "A",
+          "site": "QA Site",
+          "width_m": 0.6,
+          "x_m": 0.70000005,
+          "y_m": 0
+        }
+      },
+      {
+        "rack_id": "cfac2635-0de2-450f-ad3e-81f17bf304da",
+        "name": "Final-R1",
+        "spatial": {
+          "coordinate_basis": "kickoff_room_layout",
+          "depth_m": 1.222,
+          "facing": "positive_y",
+          "fact_state": "planned",
+          "height_m": 2.4364,
+          "layout_id": "2b4fbaba-a46c-4337-af26-ff207b4fb220",
+          "room": "QA Room",
+          "room_depth_m": 6,
+          "room_width_m": 10,
+          "row": "A",
+          "site": "QA Site",
+          "width_m": 0.6,
+          "x_m": 0,
+          "y_m": 0
+        }
+      }
+    ],
+    "layout_count": 3
+  },
+  "schematic": {
+    "project_id": "76cd3c7c-9648-4418-b437-f04f466086e6",
+    "revision_id": "e9963b2e-b472-47db-be54-ced40d4fea45",
+    "racks_returned": 20,
+    "coordinate_frames": 0
+  },
+  "browser": {
+    "page_errors": [],
+    "api_statuses": [
+      {
+        "url": "/api/v1/topology/context?include_networks=true&project_id=76cd3c7c-9648-4418-b437-f04f466086e6&scope_type=project&cmdb_revision_id=e9963b2e-b472-47db-be54-ced40d4fea45&stage=planning",
+        "status": 200
+      },
+      {
+        "url": "/api/v1/topology/subgraph?project_id=76cd3c7c-9648-4418-b437-f04f466086e6&scope_type=project&cmdb_revision_id=e9963b2e-b472-47db-be54-ced40d4fea45&stage=planning&detail=summary&view=racks&limit=24",
+        "status": 200
+      }
+    ]
+  },
+  "checks": [
+    "zero XY retained",
+    "separate layout IDs selectable",
+    "planning label rather than surveyed",
+    "page refresh restores fixed revision",
+    "stable rack selection opens existing spatial workspace",
+    "fallback remains schematic with unknown-dimension label"
+  ],
+  "viewports": [
+    "1440x900",
+    "1920x1080"
+  ],
+  "writes": "none to engineering data; temporary authorized QA session only",
+  "performance_scope": "small existing QA projects; no production SLO claim"
+}

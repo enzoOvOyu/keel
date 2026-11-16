@@ -7090,6 +7090,26 @@ export interface components {
             cable_count: number;
             member_query_ref: string;
         };
+        /** @description Fixed-revision rack spatial read projection. Coordinates are metres at the footprint minimum-X/minimum-Y corner; scene X/Z map to planning X/Y. Layout IDs identify separate frames, not Room CI identities. Planned coordinates are not surveyed coordinates. Missing fields remain unknown. */
+        TopologyRackSpatial: {
+            fact_state: components["schemas"]["CmdbFactState"];
+            /** @enum {string} */
+            coordinate_basis?: "kickoff_room_layout";
+            /** Format: uuid */
+            layout_id?: string;
+            site?: string;
+            room?: string;
+            row?: string;
+            x_m?: number;
+            y_m?: number;
+            /** @enum {string} */
+            facing?: "positive_y" | "negative_y";
+            width_m?: number;
+            depth_m?: number;
+            height_m?: number;
+            room_width_m?: number;
+            room_depth_m?: number;
+        };
         /** @description Lightweight occupied geometry, no ports/evidence fanout. Only actual captured placement; never fabricated from device names. */
         TopologyRackPlacementPreview: {
             /** Format: uuid */
@@ -7104,6 +7124,7 @@ export interface components {
         };
         /** @description Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts never imply actual component count. No false 52U default. */
         TopologyRackSummary: {
+            spatial?: components["schemas"]["TopologyRackSpatial"];
             /** Format: uuid */
             rack_id: string;
             name: string;

@@ -1,12 +1,20 @@
 import "./rack-i18n";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@keel/ui/components/button";
 import { Box, Maximize, ArrowRight } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@keel/ui/components/select";
+import { roomFrame, roomGeometry } from "./room-layout";
 import type { S } from "./query";
-// Demand-rendered schematic scene. These layout coordinates are never CMDB measurements.
+// Demand-rendered fixed-revision scene; independent planning frames never overlap.
 export default function RackRoom({
   racks,
   selected,
@@ -20,7 +28,38 @@ export default function RackRoom({
 }) {
   const { t } = useTranslation();
   const mount = useRef<HTMLDivElement>(null);
-  const positions = useRef(new Map<string, number>());
+  const [chosenFrame, setChosenFrame] = useState<{
+    frame: string;
+    selected: string;
+  } | null>(null);
+  const frames = useMemo(
+    () => [...new Set(racks.map(roomFrame))].sort(),
+    [racks],
+  );
+  const selectedFrame = racks.find((r) => r.rack_id === selected);
+  const activeFrame =
+    chosenFrame &&
+    chosenFrame.selected === selected &&
+    frames.includes(chosenFrame.frame)
+      ? chosenFrame.frame
+      : selectedFrame
+        ? roomFrame(selectedFrame)
+        : frames[0];
+  const visibleRacks = useMemo(
+    () =>
+      racks
+        .filter((r) => roomFrame(r) === activeFrame)
+        .sort((a, b) => a.rack_id.localeCompare(b.rack_id)),
+    [racks, activeFrame],
+  );
+  const frameName = (frame: string) => {
+    if (frame === "schematic") return t("rack.schematic");
+    const r = racks.find((r) => roomFrame(r) === frame);
+    return (
+      [r?.spatial?.site, r?.spatial?.room].filter(Boolean).join(" / ") ||
+      t("rack.planningLayout")
+    );
+  };
   const controls = useRef<{
     top: () => void;
     fit: () => void;
@@ -31,7 +70,8 @@ export default function RackRoom({
     pickRef.current = onPick;
   }, [onPick]);
   const [unsupported, setUnsupported] = useState(false);
-  const picked = racks.find((r) => r.rack_id === selected) ?? racks[0];
+  const picked =
+    visibleRacks.find((r) => r.rack_id === selected) ?? visibleRacks[0];
   const pickedId = picked?.rack_id;
   useEffect(() => {
     const host = mount.current;
@@ -83,6 +123,30 @@ export default function RackRoom({
     scene.add(light);
     const group = new THREE.Group();
     scene.add(group);
+    const room = visibleRacks[0]?.spatial;
+    if (
+      activeFrame !== "schematic" &&
+      room?.room_width_m &&
+      room.room_depth_m &&
+      visibleRacks.every(
+        (r) =>
+          r.spatial?.room_width_m === room.room_width_m &&
+          r.spatial?.room_depth_m === room.room_depth_m,
+      )
+    ) {
+      const floor = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, -0.01, 0),
+        new THREE.Vector3(room.room_width_m, -0.01, 0),
+        new THREE.Vector3(room.room_width_m, -0.01, room.room_depth_m),
+        new THREE.Vector3(0, -0.01, room.room_depth_m),
+      ]);
+      group.add(
+        new THREE.LineLoop(
+          floor,
+          new THREE.LineBasicMaterial({ color: secondary }),
+        ),
+      );
+    }
     const targets: THREE.Object3D[] = [];
     const markers: {
       id: string;
@@ -90,18 +154,15 @@ export default function RackRoom({
       top: THREE.MeshStandardMaterial;
     }[] = [];
     const labels: { node: HTMLButtonElement; position: THREE.Vector3 }[] = [];
-    for (const rack of racks) {
-      if (!positions.current.has(rack.rack_id))
-        positions.current.set(rack.rack_id, positions.current.size);
-      const slot = positions.current.get(rack.rack_id)!,
-        x = (slot % 6) * 1.7,
-        z = Math.floor(slot / 6) * 2.1;
+    for (const [slot, rack] of visibleRacks.entries()) {
+      const geometry = roomGeometry(rack, slot);
+      const { x, z, width, depth, height: h } = geometry;
       const frame = new THREE.Group();
       frame.position.set(x, 0, z);
+      frame.rotation.y = geometry.rotation;
       group.add(frame);
-      const h = rack.rack_height_u ? Math.max(1.5, rack.rack_height_u / 24) : 2;
       const body = new THREE.Mesh(
-        new THREE.BoxGeometry(1, h, 0.9),
+        new THREE.BoxGeometry(width, h, depth),
         new THREE.MeshStandardMaterial({ color: cabinet, roughness: 0.7 }),
       );
       body.position.y = h / 2;
@@ -117,7 +178,7 @@ export default function RackRoom({
       outline.position.copy(body.position);
       frame.add(outline);
       const top = new THREE.Mesh(
-        new THREE.BoxGeometry(1.04, 0.045, 0.94),
+        new THREE.BoxGeometry(width + 0.04, 0.045, depth + 0.04),
         new THREE.MeshStandardMaterial({
           color: secondary,
         }),
@@ -129,11 +190,18 @@ export default function RackRoom({
         edge: outline.material,
         top: top.material,
       });
-      if (rack.rack_height_u)
+      if (
+        rack.rack_height_u &&
+        (activeFrame === "schematic" || rack.spatial?.facing)
+      )
         for (const item of rack.placement_preview) {
           const height = (item.u_height / rack.rack_height_u) * h;
           const stripe = new THREE.Mesh(
-            new THREE.BoxGeometry(0.86, Math.max(0.01, height - 0.008), 0.025),
+            new THREE.BoxGeometry(
+              width * 0.86,
+              Math.max(0.01, height - 0.008),
+              0.025,
+            ),
             new THREE.MeshStandardMaterial({
               color: item.asset_type === "switch" ? primary : surface,
               roughness: 0.9,
@@ -142,7 +210,7 @@ export default function RackRoom({
           stripe.position.set(
             0,
             ((item.u_start - 1 + item.u_height / 2) / rack.rack_height_u) * h,
-            item.mounting_face === "rear" ? -0.466 : 0.466,
+            (item.mounting_face === "rear" ? -1 : 1) * (depth / 2 + 0.016),
           );
           frame.add(stripe);
         }
@@ -150,7 +218,9 @@ export default function RackRoom({
       label.className =
         "absolute z-10 rounded border bg-surface/95 px-2 py-1 text-xs font-medium shadow-sm hover:border-primary";
       label.textContent = rack.name;
-      label.title = rack.name;
+      label.title = geometry.dimensionsKnown
+        ? rack.name
+        : `${rack.name} · ${t("rack.geometrySchematic")}`;
       label.setAttribute("aria-label", rack.name);
       label.onclick = () => pickRef.current(rack.rack_id);
       host.appendChild(label);
@@ -173,6 +243,8 @@ export default function RackRoom({
     scene.add(grid);
     orbit.target.copy(center);
     const span = Math.max(size.x, size.z, 5) * 0.8;
+    const distance = Math.max(size.length() * 2, 20);
+    camera.far = distance * 4;
     const render = () => {
       const w = host.clientWidth,
         h = host.clientHeight;
@@ -184,16 +256,32 @@ export default function RackRoom({
       camera.bottom = -span;
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
+      const placed: { x: number; y: number; width: number; height: number }[] =
+        [];
       for (const l of labels) {
         const v = l.position.clone().project(camera);
-        l.node.style.left = ((v.x + 1) * w) / 2 + "px";
-        l.node.style.top = ((-v.y + 1) * h) / 2 + "px";
+        const x = ((v.x + 1) * w) / 2;
+        let y = ((-v.y + 1) * h) / 2;
+        const width = l.node.offsetWidth,
+          height = l.node.offsetHeight;
+        for (const previous of placed) {
+          if (
+            Math.abs(x - previous.x) < (width + previous.width) / 2 + 4 &&
+            Math.abs(y - previous.y) < (height + previous.height) / 2 + 4
+          )
+            y = previous.y - (height + previous.height) / 2 - 4;
+        }
+        placed.push({ x, y, width, height });
+        l.node.style.left = x + "px";
+        l.node.style.top = y + "px";
         l.node.style.transform = "translate(-50%,-50%)";
         l.node.hidden = v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1;
       }
     };
     const fit = () => {
-      camera.position.copy(center).add(new THREE.Vector3(7, 10, 11));
+      camera.position
+        .copy(center)
+        .add(new THREE.Vector3(7, 10, 11).normalize().multiplyScalar(distance));
       camera.zoom = 1;
       camera.lookAt(center);
       orbit.update();
@@ -209,7 +297,7 @@ export default function RackRoom({
         render();
       },
       top: () => {
-        camera.position.copy(center).add(new THREE.Vector3(0, 15, 0.01));
+        camera.position.copy(center).add(new THREE.Vector3(0, distance, 0.01));
         camera.lookAt(center);
         orbit.update();
         render();
@@ -260,8 +348,11 @@ export default function RackRoom({
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [racks]);
-  useEffect(() => controls.current?.select(pickedId ?? ""), [pickedId, racks]);
+  }, [visibleRacks, activeFrame, t]);
+  useEffect(
+    () => controls.current?.select(pickedId ?? ""),
+    [pickedId, visibleRacks],
+  );
   return (
     <div className="relative h-[min(720px,calc(100dvh-290px))] min-h-[520px] overflow-hidden rounded-xl border bg-surface">
       <div
@@ -294,6 +385,27 @@ export default function RackRoom({
           <Maximize className="size-4" />
         </Button>
       </div>
+      {frames.length > 1 && (
+        <div className="absolute right-3 top-3 z-20 max-w-72 rounded-lg bg-surface">
+          <Select
+            value={activeFrame}
+            onValueChange={(frame) => setChosenFrame({ frame, selected })}
+          >
+            <SelectTrigger aria-label={t("rack.roomFrame")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {frames.map((f, i) => (
+                <SelectItem key={f} value={f}>
+                  {frameName(f)}
+                  {f === "schematic" ? "" : ` · ${i + 1}`} (
+                  {racks.filter((r) => roomFrame(r) === f).length})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
       {unsupported && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface">
           <Button onClick={() => picked && onSelect(picked.rack_id)}>
@@ -327,7 +439,11 @@ export default function RackRoom({
         </div>
       )}
       <p className="absolute bottom-4 left-4 z-20 rounded bg-surface/90 px-2 py-1 text-xs text-muted-foreground">
-        {t("rack.schematic")}
+        {activeFrame === "schematic"
+          ? t("rack.schematic")
+          : `${frameName(activeFrame)} · ${t(picked?.spatial?.fact_state === "planned" ? "rack.planningLayout" : "rack.registeredLayout")}`}
+        {visibleRacks.some((r) => !roomGeometry(r, 0).dimensionsKnown) &&
+          ` · ${t("rack.geometrySchematic")}`}
       </p>
     </div>
   );

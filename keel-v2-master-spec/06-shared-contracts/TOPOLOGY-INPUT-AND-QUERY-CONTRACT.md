@@ -191,6 +191,25 @@ The user-requested field-level Rack consumption contract is `10-topology/RACK-CO
 交互与字段缺项以`10-topology/RACK-CONSUMPTION-CONTRACT.md`§12/§14为准；模型额定电力不等于实际负载，Room示意坐标不等于现场坐标。
 
 
+### 14.2 Room 3D 空间读取兼容扩展 — Topology 1.6.0（2026-11-16）
+
+用户授权对冻结基线作此兼容富化。操作不变：`GET /topology/subgraph?view=racks` 的分页 `rack_summaries[]` 增加可选 `spatial: TopologyRackSpatial`；旧消费者继续可用，不新增资产API、不改CMDB模型/迁移。Go/TypeScript由原OpenAPI生成。
+
+| 响应字段 | 类型 / 单位 | CMDB精确来源与语义 |
+| --- | --- | --- |
+| spatial.fact_state | CmdbFactState（planned/expected/observed/verified），必需 | 当前Revision捕获的asset_version.fact_state；planned不得显示成实测 |
+| coordinate_basis / layout_id | 可选枚举kickoff_room_layout / UUID | 同版asset_version.attributes.reviewed_import.engineering中的location.planning_coordinate_basis / planning_layout_id；仅明确支持的生产者语义才解释坐标。layout_id是坐标系，不是Room CI |
+| site / room / row | 可选string | 同工程来源location.site / room / row；仅显示标签，不用于身份匹配/分组合并坐标系 |
+| x_m / y_m | 可选number，m | location.planning_x_m / planning_y_m；零是有效原点。XY为机柜平面包围矩形的最小X/Y角，非中心；Three场景X/Z对应此X/Y，中心加半宽/半深 |
+| facing | 可选positive_y / negative_y | location.planning_facing，机柜正面对布局Y正/负方向；未知不假画已确定的设备朝向 |
+| width_m / depth_m / height_m | 可选正number，m | 本摘要geometry_model锁定的ModelRevision.width_mm / depth_mm / height_mm除1000；不读live绑定，不由型号名称/U数推算外形 |
+| room_width_m / room_depth_m | 可选正number，m | 同版来源location.room_width_m / room_depth_m；同坐标系且值一致时只描绘规划边界，不宣称墙体/桥架/安全净空 |
+
+缺失字段省略，不以0替未知；没有坐标或未知basis的机柜进独立示意区域，不阻断其余机柜。有坐标但缺型号尺寸时保持登记位置，以明确标注的示意外形展示；此时图形中心/体积不可用于测距或净空核验。不同layout_id分别查看，不能因房间同名重叠。Room与Gallery保留机柜分页、真实总量及当前页提示，不全量下载。
+
+坐标投影仅在当前游标页机柜上批量关联捕获asset_version与锁定型号；不扩大全局窄列CTE、不逐柜查询、不加载端口/线缆。授权、Revision/Snapshot、cursor/缓存隔离、旧请求取消沿§12执行。Topology只读；拖拽/示意坐标不回写。当前只完成规划空间消费；无测绘源/精度，不能宣称实测模式或自动支持未来任意坐标生产者。
+
+
 ## 15. Cabling / Trace query implementation baseline — v1.4.0 (2026-11-13)
 
 This compatible read-projection extension implements §12 and the approved `10-topology/topology.md` §4.3–4.4 / five-workspace §3.3–3.4. It does not revise canonical CMDB identities, facts, model templates, relationships or lifecycle semantics. Source: `contracts/openapi/topology.yaml`; generated Go HTTP and TypeScript clients remain the wire authority. Existing v1.3 operations and Rack shapes remain available.

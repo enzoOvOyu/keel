@@ -1,6 +1,6 @@
 # Rack-First Canonical Consumption Contract
 
-版本：`0.2.0` · 日期：2026-11-13 · **状态：用户已授权实施；Planning 机柜消费基线。**
+版本：`0.3.0` · 日期：2026-11-16 · **状态：用户已授权实施；Planning 机柜消费基线。**
 
 本契约是现有 CMDB 数据的消费规范，不是第二套 CMDB 模型或新的 HTTP API。完整契约由本文与同目录 [RACK-CONSUMPTION-FIELDS.csv](RACK-CONSUMPTION-FIELDS.csv) 字段字典组成。现有 wire 仍以 OpenAPI 为准。用户后续已批准按8080 Demo交互实施机柜工作区及查询重写。批准不代表所有缺项已实现；具体交付与保留边界见§14。
 
@@ -216,7 +216,7 @@ Demo中的SYNTHETIC状态、缺端/过期/冲突案例只说明期望如何表�
 | 审核规划坐标 | 正式room/coordinate frame、单位、轴向/原点、rack origin/朝向、适用外形、有效版本与审核规划值 | 明确标为规划坐标的房间布局 | 已实装或已测量 |
 | 测绘坐标 | 同上，另有现场测量来源/时间/精度及实际事实版本 | 相应精度范围内的真实布局 | 超出输入精度的碰撞/维护/消防/净空通过 |
 
-当前没有完整强类型坐标领域/固定消费API，后两种模式属于缺项，不因Canonical文档写过 `x_mm` 就宣称实现。示意坐标只在Topology展示状态，不能写入CMDB或与mm字段混用。真实模式不可用不阻断示意模式、Gallery和单柜U位；WebGL失败返回既有2D。原型的Three.js版本、16柜样例和历史审核数字不约束生产项目。
+2026-11-16兼容扩展：已有审核规划的kickoff_room_layout通过固定Revision只读投影消费，字段见§14.2；不要求另建坐标主库。其他来源的坐标系和现场测绘仍属缺项，不因Canonical文档写过 `x_mm` 就宣称实现。示意坐标只在Topology展示状态，不能写入CMDB或与mm字段混用。真实模式不可用不阻断示意模式、Gallery和单柜U位；WebGL失败返回既有2D。原型的Three.js版本、16柜样例和历史审核数字不约束生产项目。
 
 ## 12. 缺项、冲突与最小修复清单
 
@@ -228,7 +228,7 @@ Demo中的SYNTHETIC状态、缺端/过期/冲突案例只说明期望如何表�
 | G01 **INCOMPLETE** | `CmdbPinnedModelRevision`有model_id/variant_id，无完整捕获的历史厂商/变体标签；普通catalog/live asset摘要不是快照事实 | 复用已捕获绑定/型号ID；有需要时在现有Revision读投影补确切目录引用/捕获标签；不建第二型号库 | 历史完整目录名称；身份/几何已知值继续消费 |
 | G02 **INCOMPLETE** | 型号width/depth/usable/rail range已有；机柜/设备实测几何、导轨安装基准、精度/门净空无完整typed领域API | 先消费型号已知规格；仅为真实需求给现有Facility/Hardware补类型化实例断言、单位/来源和固定捕获 | 精确空间/净空；不阻断已知U |
 | G03 **INCOMPLETE** | `CmdbPlacement`只有front/rear/both、正height；无unknown face、0U侧挂或独立full_depth | 保留不完整来源/未定位对象；将来最小扩展既有Facility对象和捕获；不把both当full_depth，不给Cable补机柜 | 0U/未知面/对面兼容精确绘制 |
-| G04 **BLOCKED（仅真实Room3D）** | 无完整room frame/测绘XY朝向/精度/版本输入 | 已知身份支持确定性示意；真实坐标模式等正式强类型坐标记录与版本读取，禁止用示意回填 | 真实坐标模式；其他模式可用 |
+| G04 **READY（既有规划源）/ INCOMPLETE（测绘源）** | 已有kickoff_room_layout坐标/朝向/房间尺寸可固定读取；现场测绘来源/精度及其他坐标生产者尚缺 | 沿§14.2消费规划空间；缺坐标保留示意，测绘待正式来源，禁止用示意回填 | 规划坐标已可用；测绘能力未交付，不阻断其他模式 |
 | G05 **INCOMPLETE** | PortTemplate connector/breakout能力已有，实际启用lane map/实例Connector/型号面板锚点无完整模型 | 读取已登记Port；后续由Fabric与CMDB端点域补活动配置和真实映射，素材按ModelRevision绑定 | 精确端口面板/Breakout；编号索引可用 |
 | G06 **INCOMPLETE** | 正式TP身份存在，Connection可引用；Revision engineering未提供独立完整TP section/名称时态捕获 | 在现有Revision/消费者section最小补捕获与读映射；仅ID不应作为可变名称历史替代 | 完整固定TP详情；已可解析Connection继续显示 |
 | G07 **INCOMPLETE** | `installations_ref`、MIG等有捕获；现有Revision engineering discriminator无installations/MIG，Expected interface/port也未完整导出；不同slot/expectation DTO不能互换 | 复用既有typed FK和DTO，为确需的现有读侧补section；明确`CmdbPhysicalSlot`与`CmdbTopologySlot`、两类Expected DTO适用路径；不去读live填旧版本 | 完整Mapping/组件安装/动态资源历史；不影响基础物理计数 |
@@ -284,3 +284,13 @@ G02–G12、G14–G16中未提供的实测坐标、Full-depth、0U、实际Break
 - SVG导出内联当前计算后的材质、字体、线型及视图尺寸，保留当前版本/规划/草稿说明，不因下载后缺少CSS而改变外观。
 
 本次无新增API、数据库结构或写入命令。真实来源仍是既有Topology v1.3正式读投影；本节新增的是绘图与交互映射，不改变冻结CMDB核心模型或上游补录要求。
+
+
+## 14.2 Room 3D 规划空间消费（2026-11-16，OpenAPI 1.6.0）
+
+原Q1 RackSummary增加可选typed spatial，完整字段级映射、单位、原点、朝向、缺失处理及查询边界见`06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md`§14.2及字段字典TopologyRackSpatial行。CMDB已审核来源→捕获asset_version→分页摘要→Room3D；不直接读取Kickoff计划，不读取live资产替换历史。
+
+- 已知布局按米制位置与锁定型号外形展示；planned标为规划布局，不能当作实测。不同坐标系独立选择，不猜同房间同坐标系。
+- 缺坐标单独示意；缺外形仅外形示意，不阻塞已知位置。房间尺寸一致才画规划边界；未知朝向不画确定面向的设备条带。
+- Gallery/Room分页、稳定ID选择、入单柜及原控件保持；页面布局操作不写CMDB。没有引入测绘/碰撞/走线路径/配电领域能力。
+- 本扩展取代§14早期“Room仅示意”的实现结论；原测绘、0U/full_depth及真实面板锚点等未解决缺项保持。

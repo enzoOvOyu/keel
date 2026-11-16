@@ -6,6 +6,15 @@
 - 真实浏览器1440×900/1920×1080/1280×800/390×844检查无横向溢出，1440/1920页面适配整屏；主要标题、图注及表单标题计算字体一致。截图docs/qa/login-brand/compact-*.png。仅Login.tsx/login-art.css展示变化，无API/schema/migration变更。
 
 
+## Room 3D 固定版本规划空间消费 — 2026-11-16
+
+- 用户授权冻结后兼容扩展：Topology OpenAPI **1.6.0**、Rack消费契约**0.3.0**；只补原RackSummary可选spatial，不变更CMDB核心、数据库或Kickoff流程。冻结基线a8fe18c其他五视图语义/视觉保持，当前Room空间能力以此记录及共享契约§14.2为准。
+- 原因：CMDB已保留审核规划坐标，但原摘要丢弃，Room恒用示意网格。现从固定Revision捕获asset_version提取已定义kickoff_room_layout及锁定geometry_model尺寸，当前机柜页一次批量富化，无逐柜/端口/线缆请求。Go/TS契约重新生成。
+- Room按登记XY、朝向、米制型号外形绘制，规划房间尺寸一致时画边界；同名不同layout_id分开选择。planned明确规划布局，非实测。缺坐标进示意布局；缺外形标注示意外形；未知朝向不伪画面向条带。原分页、稳定Rack选择、进入单柜、俯视/透视保留。
+- 原共享消费契约§14.2、Rack契约§11/12/G04/14.2及字段字典记录14个新增投影字段（共585字段行）。测绘精度/来源、其他坐标生产者及原0U/full_depth等缺项保持，不新增门禁。
+- 验证：目标Go测试与服务构建、TS/Vite构建、定向ESLint、OpenAPI校验通过。真实固定Revision读取空间字段；1440×900/1920×1080规划/俯视、布局切换/刷新/稳定Rack进入单柜、无坐标项目示意回退实际浏览器验收。截图与脱敏读结果在docs/qa/topology-room-spatial/；没有重新导入/执行AI或修改项目业务数据，不宣称万级SLO。
+
+
 ## 登录页品牌动效与文案 — 2026-11-16
 
 - 按用户指定的 enzoOvOyu/keel main/web 登录参考，适配 KeelStructure 船体/龙骨 SVG、肋骨分段描线与主梁流光；独立 login-art 样式限定登录品牌区，使用现有 sidebar/primary 蓝色系列 tokens。保留来源注释，未引入依赖。
@@ -334,9 +343,9 @@
 
 ## Topology 模块最终冻结交接 — 2026-11-13
 
-**状态：FROZEN；用户明确冻结。实现锚点：`a8fe18c`；Topology OpenAPI：`1.5.0`；Rack Consumption Contract：`0.2.0`。**
+**状态：FROZEN；用户明确冻结。实现锚点：`a8fe18c`；原冻结Topology OpenAPI：`1.5.0`；Rack Consumption Contract：`0.2.0`；2026-11-16用户授权Room兼容扩展至`1.6.0`/`0.3.0`，见置顶记录。**
 
-本节是Topology唯一当前交接，已合并30条独立阶段记录。当前五工作区的Planning代码、API消费语义、交互与视觉作为后续开发基线保留。三个生命周期的边界保留，未来Fabric/Provision富化及明确登记缺项不伪报交付；本地1120连接样例不代表万级/并发生产SLO已完成。本次仅合并文档，不重新执行运行时验收，不修改业务代码/API/数据库，不启动下一阶段。
+本节是Topology唯一当前交接，已合并30条独立阶段记录。当前五工作区的Planning代码、API消费语义、交互与视觉作为后续开发基线保留。三个生命周期的边界保留，未来Fabric/Provision富化及明确登记缺项不伪报交付；本地1120连接样例不代表万级/并发生产SLO已完成。原2026-11-13冻结动作仅合并文档；2026-11-16用户授权的Room兼容扩展及实际验收以置顶记录为准，不启动其他工作区或未来生命周期开发。
 
 旧记录中Mock默认、`paths:{}`、全量前端排空游标、`11f90df`整版回退、旧API版本、Stage A等待再次确认以及历史“继续开发”指令均不再作为执行入口。`11f90df`仅为历史视觉参照，不是当前恢复目标。保留在下方的CMDB/Kickoff历史属于其所属模块，不覆盖本节；完整历史可从`a8fe18c:HANDOFF.md`追溯。
 
@@ -344,12 +353,12 @@
 
 | 内容 | 当前唯一依据 |
 |---|---|
-| 正式HTTP | `contracts/openapi/topology.yaml`1.5.0；聚合入口`contracts/openapi/openapi.yaml` |
+| 正式HTTP | `contracts/openapi/topology.yaml`1.6.0（原冻结1.5.0+Room空间兼容投影）；聚合入口`contracts/openapi/openapi.yaml` |
 | 生成客户端/服务类型 | `packages/contracts/openapi.json`、`packages/api-client/src/schema.d.ts`、`services/api/internal/platform/httpapi/generated.go`；独立Topology Go Client实际生成/编译已验证，临时产物不入库 |
 | 统一消费/范围/计数/窗口 | `keel-v2-master-spec/06-shared-contracts/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md`§12–17；§14机柜、§15布线/追踪、§16 BioFabric、§17 Global/Network |
-| 机柜完整消费 | `10-topology/RACK-CONSUMPTION-CONTRACT.md`0.2.0，§12明确缺项、§14实施、§14.1 Demo画布/端接；`RACK-CONSUMPTION-FIELDS.csv`571字段行（543现有/嵌套/Release映射＋28缺项） |
+| 机柜完整消费 | `10-topology/RACK-CONSUMPTION-CONTRACT.md`0.3.0（Room空间见§14.2），§12明确缺项、§14实施、§14.1 Demo画布/端接；`RACK-CONSUMPTION-FIELDS.csv`585字段行（原571行+14个空间投影；G04规划读取已补，测绘仍缺） |
 | 专业产品及视觉 | 设计包`10-topology/topology.md`、`rack-visualization.md`、`TOPOLOGY-FIVE-WORKSPACES.md`与适用实施章节；全局Design System/Component Stack仍约束共享tokens/组件，不取代专业可视化方法 |
-| 实际交付/差异/截图 | `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md`§17–19；`docs/qa/topology-cabling-trace/`、`docs/qa/topology-overviews/` |
+| 实际交付/差异/截图 | `docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md`§17–20；`docs/qa/topology-cabling-trace/`、`docs/qa/topology-overviews/` |
 
 以上设计路径相对`keel-v2-master-spec/`（除已写明根路径的文件）。没有单独归档的`topology(1).md`，不得声称已读或从文件名猜内容。用户设计源`topology.md`、`rack-visualization.md`当前存在于工作区但尚未被Git跟踪；本次不擅自收录用户未提交文件，原件必须保留。哈希用于定位当前原件，不授权覆盖后来用户修订。
 
@@ -367,7 +376,7 @@
 
 ### 3. 冻结API及执行边界
 
-全部HTTP路径前缀`/api/v1`，具体参数/枚举/Schema以1.5.0 OpenAPI为准，禁止维护平行DTO。
+全部HTTP路径前缀`/api/v1`，具体参数/枚举/Schema以当前1.6.0 OpenAPI为准，禁止维护平行DTO。
 
 | 查询 | 负责的数据范围/加载时机 |
 |---|---|

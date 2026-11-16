@@ -552,14 +552,24 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  FROM assets a LEFT JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.category='rack'
  LEFT JOIN rack_placements p ON p.rack_id=a.ci_id LEFT JOIN assets d ON d.ci_id=p.asset_id WHERE a.ci_id=ANY($6::uuid[]) AND a.asset_type='rack'
  GROUP BY a.ci_id,a.display_name,a.model_revision_id,ip.rack_height_u
- ) SELECT coalesce(jsonb_agg(jsonb_build_object('rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',device_count,'server_count',server_count,'switch_count',switch_count,'expected_gpu_count',expected_gpu_count,'port_count',coalesce((SELECT sum(port_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'registered_gpu_count',coalesce((SELECT sum(gpu_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face,a.source_role device_role,(SELECT sum(quantity) FROM cmdb.component_template WHERE model_revision_id=a.model_revision_id AND component_type='gpu')::integer expected_gpu_count FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s`
+ ) SELECT coalesce(jsonb_agg(jsonb_build_object('spatial_input',jsonb_build_object('engineering',av.attributes#>'{reviewed_import,engineering}','fact_state',av.fact_state,'width_mm',gm.width_mm,'depth_mm',gm.depth_mm,'height_mm',gm.height_mm),'rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',device_count,'server_count',server_count,'switch_count',switch_count,'expected_gpu_count',expected_gpu_count,'port_count',coalesce((SELECT sum(port_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'registered_gpu_count',coalesce((SELECT sum(gpu_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face,a.source_role device_role,(SELECT sum(quantity) FROM cmdb.component_template WHERE model_revision_id=a.model_revision_id AND component_type='gpu')::integer expected_gpu_count FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s JOIN assets captured ON captured.ci_id=s.ci_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=s.ci_id AND av.revision=captured.asset_revision LEFT JOIN cmdb.model_revision gm ON gm.model_revision_id=s.geometry_model`
 	var raw []byte
 	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&raw); e != nil {
 		return nil, e
 	}
-	out := []api.TopologyRackSummary{}
-	e := json.Unmarshal(raw, &out)
-	return out, e
+	rows := []struct {
+		api.TopologyRackSummary
+		SpatialInput rackSpatialInput `json:"spatial_input"`
+	}{}
+	if e := json.Unmarshal(raw, &rows); e != nil {
+		return nil, e
+	}
+	out := make([]api.TopologyRackSummary, 0, len(rows))
+	for _, row := range rows {
+		row.TopologyRackSummary.Spatial = rackSpatial(row.SpatialInput)
+		out = append(out, row.TopologyRackSummary)
+	}
+	return out, nil
 }
 func (s *Service) topologyRackGallery(w http.ResponseWriter, r *http.Request, t topologyRead) error {
 	nodes, total, more, next, e := s.topologyNodes(r, t, t.Args[3].(uuid.UUID), "rack")
