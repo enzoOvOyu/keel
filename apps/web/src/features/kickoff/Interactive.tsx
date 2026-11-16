@@ -28,6 +28,7 @@ import { KickoffLayout } from "./Layout";
 import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
 import { PlanningReview } from "./PlanningReview";
+import { InteractiveScenarioWorkspace } from "./InteractiveScenarios";
 import { PlanningHistory } from "./PlanningHistory";
 import { PreparationTaskHistory } from "./PreparationTasks";
 import {
@@ -384,7 +385,7 @@ function InteractiveProject() {
         </div>
       </div>
       <div className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3">
-        {["input", "generate", "review"].map((s, n) => (
+        {["input", "generate", "review", "scenarios"].map((s, n) => (
           <div key={s} className="flex min-w-0 flex-1 items-center gap-2">
             <button
               onClick={() => action({ step: s, panel: undefined })}
@@ -398,7 +399,7 @@ function InteractiveProject() {
               </span>
               {tr(s)}
             </button>
-            {n < 2 && (
+            {n < 3 && (
               <ChevronRight className="ml-auto size-4 text-muted-foreground" />
             )}
           </div>
@@ -485,7 +486,9 @@ function InteractiveProject() {
             </Button>
           </div>
           {params.get("task_kind") === "preparation" ? (
-            <PreparationTaskHistory topologyPath="/kickoff/interactive/scenarios/topology" />
+            <PreparationTaskHistory
+              topologyPath={`/kickoff/interactive?plan=${id}&generation=${generation}&step=scenarios&scenario=topology`}
+            />
           ) : (
             <PlanningHistory embedded />
           )}
@@ -704,6 +707,8 @@ function InteractiveProject() {
             </div>
           </div>
         </section>
+      ) : step === "scenarios" ? (
+        <InteractiveScenarioWorkspace />
       ) : run.data ? (
         <PlanningReview
           planId={id}

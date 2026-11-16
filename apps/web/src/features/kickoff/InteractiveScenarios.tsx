@@ -1,173 +1,211 @@
-import { Link, useSearchParams } from "@/routing";
-import { TopologyPreparation } from "./TopologyPreparation";
+import { Navigate, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Network, Server, Workflow } from "lucide-react";
-import { Button } from "@keel/ui/components/button";
+import { Network, Server, Workflow, Clock3 } from "lucide-react";
 import { Badge } from "@keel/ui/components/badge";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardFooter,
-} from "@keel/ui/components/card";
-import { KickoffLayout } from "./Layout";
-export function InteractiveScenarios() {
-  const [params] = useSearchParams();
-  const back = new URLSearchParams(params);
-  back.set("step", "review");
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "@keel/ui/components/tabs";
+import { TopologyPreparation } from "./TopologyPreparation";
+
+export function InteractiveScenarioWorkspace() {
+  const [params, setParams] = useSearchParams();
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
+  const selected = ["topology", "fabric", "provisioning"].includes(
+    params.get("scenario") || "",
+  )
+    ? params.get("scenario")!
+    : "topology";
+  const target = (changes: Record<string, string>) => {
+    const next = new URLSearchParams(params);
+    next.delete("panel");
+    next.delete("task_kind");
+    for (const [key, value] of Object.entries(changes)) next.set(key, value);
+    return `/kickoff/interactive?${next}`;
+  };
   const scenarios = [
     {
       key: "topology",
       title: w("拓扑准备", "Topology preparation"),
-      name: "Topology",
+      product: "Topology",
       icon: Workflow,
+      summary: w("设备、位置与端接", "Devices, placement & connections"),
       description: w(
-        "准备设备、端口、端接与机柜信息，让五个拓扑视图消费同一套工程事实。",
-        "Prepare devices, ports, connections and racks for five views of shared engineering facts.",
-      ),
-      scope: w(
-        "全局拓扑 · 网络架构 · 物理布线 · 链路追踪 · 机柜详情",
-        "Global topology · Network architecture · Physical cabling · Link tracing · Rack detail",
+        "复用已入库的规划事实，补齐五个拓扑工作区真正缺少的信息。",
+        "Reuse committed planning facts and complete the gaps required by the five topology workspaces.",
       ),
       available: true,
     },
     {
       key: "fabric",
-      title: w("网络实施准备", "Network implementation preparation"),
-      name: "Fabric",
+      title: w("网络实施准备", "Network preparation"),
+      product: "Fabric",
       icon: Network,
+      summary: w("网络、接口与 IP 计划", "Networks, interfaces & IP plans"),
       description: w(
-        "围绕网络实施补充网络规划、接口映射与 IP 信息。",
+        "围绕网络实施准备网络规划、接口映射及 IP 信息。",
         "Prepare network plans, interface mappings and IP information for network implementation.",
-      ),
-      scope: w(
-        "网络规划 · 接口映射 · IP 计划",
-        "Network plans · Interface mappings · IP plans",
       ),
       available: false,
     },
     {
       key: "provisioning",
       title: w("装机准备", "Provisioning preparation"),
-      name: "Provision",
+      product: "Provision",
       icon: Server,
+      summary: w("设备组与装机配置", "Device groups & installation"),
       description: w(
-        "围绕装机目标补充设备组、系统与软件配置要求。",
-        "Prepare device groups, system targets and software configuration requirements for provisioning.",
-      ),
-      scope: w(
-        "设备组 · 系统镜像 · 固件与软件要求",
-        "Device groups · System images · Firmware and software requirements",
+        "围绕装机目标准备设备组、系统镜像、固件和软件配置要求。",
+        "Prepare device groups, OS images, firmware and software requirements for installation.",
       ),
       available: false,
     },
   ];
   return (
-    <KickoffLayout
-      title={w("场景准备", "Scenario preparation")}
-      description={w(
-        "复用本项目已确认入库的工程规划和型号配置，分别准备三个消费场景。",
-        "Reuse the committed engineering plan and model configurations to prepare three consumer scenarios.",
-      )}
+    <Tabs
+      orientation="vertical"
+      value={selected}
+      onValueChange={(value) =>
+        setParams(
+          (old) => {
+            const next = new URLSearchParams(old);
+            next.set("scenario", value);
+            return next;
+          },
+          { replace: true },
+        )
+      }
+      className="grid items-start gap-5 lg:grid-cols-[248px_minmax(0,1fr)]"
     >
-      <Button variant="ghost" size="sm" asChild>
-        <Link to={`/kickoff/interactive?${back}`}>
-          {w("返回集中核查", "Back to engineering review")}
-        </Link>
-      </Button>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <TabsList
+        aria-label={w("消费场景", "Consumer scenarios")}
+        className="grid h-auto w-full grid-cols-1 gap-3 bg-transparent p-0 sm:grid-cols-3 lg:flex lg:flex-col"
+      >
         {scenarios.map((s) => (
-          <Card
+          <TabsTrigger
             key={s.key}
-            className={
-              s.available
-                ? "lg:col-span-2 lg:grid lg:grid-cols-[1fr_1fr]"
-                : "h-full"
-            }
+            value={s.key}
+            className="h-auto w-full justify-start whitespace-normal rounded-xl border border-border bg-card p-4 text-left shadow-none transition-colors hover:border-primary/40 data-[state=active]:border-primary/50 data-[state=active]:bg-primary/5 data-[state=active]:shadow-none"
           >
-            <CardHeader>
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <s.icon className="size-5 text-muted-foreground" />
-                <Badge variant={s.available ? "secondary" : "outline"}>
-                  {s.available
-                    ? w("工作台已开放", "Workbench available")
-                    : w("尚未开放", "Not yet available")}
-                </Badge>
+            <div className="w-full">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <s.icon className="size-5 text-primary" />
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  {s.product}
+                </span>
               </div>
-              <p className="text-xs font-medium text-muted-foreground">
-                {s.name}
-              </p>
-              <CardTitle className="text-lg">{s.title}</CardTitle>
-              <CardDescription className="leading-6">
-                {s.description}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex-1">
-              <p className="border-t pt-4 text-xs leading-6 text-muted-foreground">
-                {s.scope}
-              </p>
-            </CardContent>
-            <CardFooter
-              className={
-                s.available ? "lg:col-span-2 lg:justify-end border-t pt-5" : ""
-              }
-            >
-              {s.available ? (
-                <Button asChild className="w-full sm:w-auto">
-                  <Link
-                    to={`/kickoff/interactive/scenarios/topology?${params}`}
-                  >
-                    {w("进入拓扑准备", "Open topology preparation")}
-                    <ArrowRight className="size-4" />
-                  </Link>
-                </Button>
-              ) : (
-                <Button variant="outline" disabled className="w-full">
-                  {w("后续阶段开放", "Available in a later phase")}
-                </Button>
-              )}
-            </CardFooter>
-          </Card>
+              <div className="text-sm font-semibold">{s.title}</div>
+              <div className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                {s.summary}
+              </div>
+              <div className="mt-4 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                {s.available ? (
+                  <>
+                    <span className="size-1.5 rounded-full bg-primary" />
+                    {w("可准备", "Available")}
+                  </>
+                ) : (
+                  <>
+                    <Clock3 className="size-3" />
+                    {w("后续开放", "Coming later")}
+                  </>
+                )}
+              </div>
+            </div>
+          </TabsTrigger>
         ))}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/20 px-5 py-4">
-        <p className="text-sm text-muted-foreground">
-          {w(
-            "识别结果是三个场景共同的来源，补录围绕各场景实际缺口展开。",
-            "Recognition results are shared across scenarios. Each preparation focuses on its actual remaining gaps.",
+      </TabsList>
+      {scenarios.map((s) => (
+        <TabsContent
+          key={s.key}
+          value={s.key}
+          className="mt-0 min-w-0 space-y-5"
+        >
+          <section className="rounded-xl border bg-card px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-semibold">{s.title}</h2>
+              <Badge variant="outline">{s.product}</Badge>
+            </div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {s.description}
+            </p>
+          </section>
+          {s.key === "topology" ? (
+            <TopologyPreparation
+              embedded
+              navigation={{
+                scenarios: target({ step: "scenarios", scenario: "topology" }),
+                review: target({ step: "review" }),
+                tasks: target({
+                  step: "scenarios",
+                  panel: "tasks",
+                  task_kind: "preparation",
+                }),
+              }}
+            />
+          ) : (
+            <section className="rounded-xl border bg-card p-7">
+              <div className="mb-5 flex items-center gap-3">
+                <div className="rounded-lg bg-muted p-3">
+                  <s.icon className="size-5 text-muted-foreground" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold">
+                    {w(
+                      "此场景准备尚未开放",
+                      "This preparation is not yet available",
+                    )}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {w(
+                      "已入库的工程规划继续保留，无需重新录入。",
+                      "Committed engineering plans remain available; no re-entry is needed.",
+                    )}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(s.key === "fabric"
+                  ? [
+                      w("网络规划", "Network plans"),
+                      w("接口映射", "Interface mapping"),
+                      w("IP 计划", "IP plans"),
+                    ]
+                  : [
+                      w("设备组", "Device groups"),
+                      w("系统镜像", "OS images"),
+                      w("固件与软件要求", "Firmware & software"),
+                    ]
+                ).map((label) => (
+                  <Badge key={label} variant="secondary">
+                    {label}
+                  </Badge>
+                ))}
+              </div>
+            </section>
           )}
-        </p>
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/kickoff/results">
-            {w("查看识别结果", "View recognition results")}
-            <ArrowRight className="size-4" />
-          </Link>
-        </Button>
-      </div>
-    </KickoffLayout>
+        </TabsContent>
+      ))}
+    </Tabs>
   );
 }
 
-export function InteractiveTopologyPreparation() {
+// 历史入口回到第四步，保留原项目、方案及版本参数。
+function ScenarioRedirect({ topology = false }: { topology?: boolean }) {
   const [params] = useSearchParams();
-  const review = new URLSearchParams(params);
-  review.set("step", "review");
-  review.delete("panel");
-  const tasks = new URLSearchParams(params);
-  tasks.set("panel", "tasks");
-  tasks.set("task_kind", "preparation");
-  return (
-    <TopologyPreparation
-      navigation={{
-        scenarios: `/kickoff/interactive/scenarios?${params}`,
-        review: `/kickoff/interactive?${review}`,
-        tasks: `/kickoff/interactive?${tasks}`,
-      }}
-    />
-  );
+  const next = new URLSearchParams(params);
+  next.set("step", "scenarios");
+  next.delete("panel");
+  if (topology) next.set("scenario", "topology");
+  return <Navigate to={`/kickoff/interactive?${next}`} replace />;
+}
+export function InteractiveScenarios() {
+  return <ScenarioRedirect />;
+}
+export function InteractiveTopologyPreparation() {
+  return <ScenarioRedirect topology />;
 }

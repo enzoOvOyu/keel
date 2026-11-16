@@ -52,24 +52,18 @@ export function KickoffLayout({
   if (
     mode.query.data?.mode === "interactive_engineering" &&
     pathname.startsWith("/kickoff/scenarios")
-  )
-    return (
-      <Navigate
-        to={
-          pathname.replace(
-            "/kickoff/scenarios",
-            "/kickoff/interactive/scenarios",
-          ) + search
-        }
-        replace
-      />
-    );
+  ) {
+    const next = new URLSearchParams(search);
+    next.set("step", "scenarios");
+    if (pathname.endsWith("/topology")) next.set("scenario", "topology");
+    return <Navigate to={`/kickoff/interactive?${next}`} replace />;
+  }
   const interactive = pathname.startsWith("/kickoff/interactive");
   const links =
     mode.query.data?.mode === "interactive_engineering"
       ? [
           ["/kickoff/interactive", w("工程规划", "Engineering planning")],
-          ["/kickoff/interactive/scenarios", w("场景准备", "Scenarios")],
+          ["/kickoff/interactive?step=scenarios", w("场景准备", "Scenarios")],
           ["/kickoff/interactive?panel=tasks", w("任务记录", "Task history")],
         ]
       : [

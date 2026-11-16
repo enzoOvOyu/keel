@@ -828,3 +828,10 @@ Kickoff原OpenAPI增量至1.6.0，生成Go/TS类型与客户端同步。供电�
 - Kickoff OpenAPI1.9.0原操作增量：select.confirm_commit可选（省略维持原仅准备行为）；records增加rack/q/plane过滤及只读connection_group分组投影，group用于准确成员查询。分组依据固定generation/solution中的真实设备记录，不从名称猜角色/设备组，不生成CMDB事实。Go/TS实际生成；无新资产API、迁移或核心模型变更。
 
 验收：真实浏览器导出XLSX、明确确认、离页到任务区后后台700/700成功；画布选柜/URL恢复、准确分组下钻、服务端过滤、双语、同页任务及独立场景路由通过。证据docs/qa/kickoff-review/；不宣称万级生产性能或Fabric/Provision已完成。
+
+
+## 场景准备第四步（2026-11-16，用户最新界面要求）
+
+覆盖前述界面三步安排：工程输入→规划生成→集中核查→场景准备；数据生成、确认入库与发布的领域边界不变。第四步在同一交互式页面中使用左侧Topology/Fabric/Provision三个分类卡片、右侧详情，分类支持键盘及URL刷新恢复。Topology按需挂载原准备工作台且不重复Shell；Fabric/Provision维持当前真实开放状态。任务记录保留在步骤栏最右侧并同页展示，退出任务面板恢复原分类。
+
+原项目路由采用step=scenarios、scenario=topology/fabric/provisioning，保留plan/generation及部署参数。旧场景路由仅兼容恢复第四步；不与资料开局混用导航。不新增API、领域模型、业务能力或写入动作。依据全局设计/组件规范，验证及截图见docs/qa/kickoff-scenarios-step4/。

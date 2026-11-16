@@ -1043,7 +1043,7 @@ export function PlanningReview({
             {done ? (
               <Button asChild>
                 <Link
-                  to={`/kickoff/interactive/scenarios?plan=${planId}&generation=${generation.generation_id}`}
+                  to={`/kickoff/interactive?plan=${planId}&generation=${generation.generation_id}&step=scenarios&scenario=topology`}
                 >
                   {w("进入场景准备", "Scenario preparation")}
                   <ArrowRight className="size-4" />

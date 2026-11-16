@@ -1,7 +1,13 @@
 import { usePreparationTasks } from "./PreparationTasks";
 import { KickoffLayout } from "./Layout";
 import { TopologyGapTask } from "./TopologyGapTask";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Link } from "@/routing";
 import {
   useQuery,
@@ -27,9 +33,23 @@ const views = [
   ["link_tracing", "链路追踪", "Link tracing"],
   ["rack_detail", "机柜详情", "Rack detail"],
 ] as const;
+function EmbeddedPreparation({
+  children,
+}: {
+  children: ReactNode;
+  title: string;
+  description: string;
+}) {
+  return <div className="space-y-5">{children}</div>;
+}
 export function TopologyPreparation({
   navigation,
-}: { navigation?: { scenarios: string; review: string; tasks: string } } = {}) {
+  embedded = false,
+}: {
+  navigation?: { scenarios: string; review: string; tasks: string };
+  embedded?: boolean;
+} = {}) {
+  const Shell = embedded ? EmbeddedPreparation : KickoffLayout;
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
@@ -250,7 +270,7 @@ export function TopologyPreparation({
       </div>
     );
   return (
-    <KickoffLayout
+    <Shell
       title={w("拓扑场景准备", "Topology preparation")}
       description={w(
         "复用已有工程信息和型号配置，只处理选定拓扑视图缺少的内容。",
@@ -273,29 +293,31 @@ export function TopologyPreparation({
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav
-          aria-label={w("场景位置", "Scenario breadcrumb")}
-          className="flex items-center gap-2 text-sm"
-        >
-          <Link
-            className="text-muted-foreground hover:text-foreground"
-            to={navigation?.scenarios || "/kickoff/scenarios"}
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav
+            aria-label={w("场景位置", "Scenario breadcrumb")}
+            className="flex items-center gap-2 text-sm"
           >
-            {w("场景准备", "Scenarios")}
-          </Link>
-          <span className="text-muted-foreground">/</span>
-          <span>Topology</span>
-        </nav>
-        <Button variant="outline" size="sm" asChild>
-          <Link to={navigation?.review || "/kickoff/results"}>
-            {navigation
-              ? w("集中核查", "Engineering review")
-              : w("识别工作区", "Recognition workspace")}
-            <ArrowRight className="size-4" />
-          </Link>
-        </Button>
-      </div>
+            <Link
+              className="text-muted-foreground hover:text-foreground"
+              to={navigation?.scenarios || "/kickoff/scenarios"}
+            >
+              {w("场景准备", "Scenarios")}
+            </Link>
+            <span className="text-muted-foreground">/</span>
+            <span>Topology</span>
+          </nav>
+          <Button variant="outline" size="sm" asChild>
+            <Link to={navigation?.review || "/kickoff/results"}>
+              {navigation
+                ? w("集中核查", "Engineering review")
+                : w("识别工作区", "Recognition workspace")}
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+        </div>
+      )}
       <ErrorNotice
         error={
           scenario.error ||
@@ -684,6 +706,6 @@ export function TopologyPreparation({
           </Button>
         </section>
       )}
-    </KickoffLayout>
+    </Shell>
   );
 }
