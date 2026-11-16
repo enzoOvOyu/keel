@@ -14,10 +14,12 @@ import (
 	f "keel/services/api/internal/fabricclient"
 	fl "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/knowledge"
 	"keel/services/api/internal/kickoff/ports"
 	k "keel/services/api/internal/kickoffclient"
 	"keel/services/api/internal/platform/aigateway"
+	"keel/services/api/internal/platform/storage"
 	"keel/services/api/internal/project"
 )
 
@@ -27,7 +29,15 @@ type Facts interface {
 	FabricDeviceIDs(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID) ([]uuid.UUID, error)
 	FabricDevices(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
 }
+type Jobs interface {
+	TaskBinding(context.Context, iam.Principal, string, map[string]any) (fl.AutoJobDefinition, fl.FlowBinding, error)
+	LaunchAutoJob(context.Context, iam.Principal, string, fl.AutoJobLaunch) (fl.KeelExecution, error)
+	ReadExecution(context.Context, iam.Principal, uuid.UUID) (fl.KeelExecution, error)
+}
 type Service struct {
+	Jobs      Jobs
+	Store     func(context.Context) (storage.ObjectStore, error)
+	Scanner   ingestion.FileScanner
 	IAM       *iam.Service
 	Projects  *project.Service
 	CMDB      Facts
@@ -42,6 +52,7 @@ func (s *Service) Register(m *http.ServeMux) {
 	for path, h := range map[string]iam.Handler{"GET /fabric/workspace": s.getWorkspace, "PUT /fabric/workspace": s.acceptInput, "GET /fabric/plan": s.getPlan, "PUT /fabric/plan": s.savePlan, "POST /fabric/assistant": s.assist} {
 		s.IAM.Route(m, strings.Replace(path, " /", " /api/v1/", 1), "", h)
 	}
+	s.registerImplementation(m)
 }
 func (s *Service) scope(r *http.Request, permission string, write bool) (uuid.UUID, error) {
 	p := iam.Current(r)
@@ -185,7 +196,7 @@ func (s *Service) getPlan(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 func validateIntent(in f.FabricPlanWrite, ids []uuid.UUID) error {
-	if in.WorkspaceRevision < 1 || in.ExpectedRevision < 0 || (strings.TrimSpace(in.ChangeNote) == "" || len([]rune(in.ChangeNote)) > 1000) || len(in.Planes) > 200 || len(in.Devices) > 2000 {
+	if in.WorkspaceRevision < 1 || in.ExpectedRevision < 0 || (strings.TrimSpace(in.ChangeNote) == "" || len([]rune(in.ChangeNote)) > 1000) || len(in.Planes) > 200 {
 		return iam.Invalid
 	}
 	planes := map[uuid.UUID]bool{}
@@ -207,6 +218,29 @@ func validateIntent(in f.FabricPlanWrite, ids []uuid.UUID) error {
 		}
 		seen[key] = true
 	}
+	groups := map[uuid.UUID]uuid.UUID{}
+	if in.Groups != nil {
+		for _, g := range *in.Groups {
+			if g.GroupId == uuid.Nil || !planes[g.PlaneId] || strings.TrimSpace(g.Name) == "" || groups[g.GroupId] != uuid.Nil {
+				return iam.Invalid
+			}
+			groups[g.GroupId] = g.PlaneId
+		}
+	}
+	for _, v := range in.Devices {
+		if v.GroupId != nil && groups[*v.GroupId] != v.PlaneId {
+			return taskError("INVALID_NETWORK_GROUP", "Device group must belong to the same plane")
+		}
+	}
+	if in.PortIntents != nil {
+		seenPorts := map[uuid.UUID]bool{}
+		for _, v := range *in.PortIntents {
+			if v.PortId == uuid.Nil || !allowed[v.AssetId] || !planes[v.PlaneId] || !v.Purpose.Valid() || seenPorts[v.PortId] {
+				return taskError("INVALID_PORT_INTENT", "Port intent must reference a distinct registered port, device and plane")
+			}
+			seenPorts[v.PortId] = true
+		}
+	}
 	return nil
 }
 func (s *Service) savePlan(w http.ResponseWriter, r *http.Request) error {
@@ -217,49 +251,94 @@ func (s *Service) savePlan(w http.ResponseWriter, r *http.Request) error {
 	if iam.Decode(r, &in) != nil {
 		return iam.Invalid
 	}
-	actor := *iam.Current(r)
-	workspace, err := s.workspace(r.Context(), actor)
-	if err != nil {
-		return err
-	}
-	ids, err := s.CMDB.FabricDeviceIDs(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId)
-	if err != nil {
-		return err
-	}
-	if err = validateIntent(in, ids); err != nil {
-		return err
-	}
-
-	var out f.FabricPlan
-	err = s.IAM.Transaction(r, "fabric.plan.save", workspace.WorkspaceId.String(), func(tx pgx.Tx) error {
-		var revision int64
-		if err := tx.QueryRow(r.Context(), `SELECT revision FROM fabric.workspace WHERE workspace_id=$1 FOR UPDATE`, workspace.WorkspaceId).Scan(&revision); err != nil {
-			return err
-		}
-		if revision != in.WorkspaceRevision {
-			return iam.Conflict
-		}
-		var latest int64
-		if err := tx.QueryRow(r.Context(), `SELECT coalesce(max(revision),0) FROM fabric.plan_revision WHERE workspace_id=$1`, workspace.WorkspaceId).Scan(&latest); err != nil {
-			return err
-		}
-		if latest != in.ExpectedRevision {
-			return iam.Conflict
-		}
-		out = f.FabricPlan{Revision: latest + 1, WorkspaceRevision: revision, Planes: in.Planes, Devices: in.Devices, ChangeNote: in.ChangeNote, CreatedAt: time.Now().UTC()}
-		raw, _ := json.Marshal(out)
-		_, err := tx.Exec(r.Context(), `INSERT INTO fabric.plan_revision(workspace_id,revision,workspace_revision,payload,created_by) VALUES($1,$2,$3,$4,$5)`, workspace.WorkspaceId, out.Revision, revision, raw, actor.UserID)
-		iam.Audit(r, nil, map[string]any{"workspace_id": workspace.WorkspaceId, "plan_revision": out.Revision})
-		return err
-	})
+	out, err := s.writePlan(r, in)
 	if err != nil {
 		return err
 	}
 	iam.JSON(w, 200, out)
 	return nil
 }
+func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.FabricPlan, err error) {
+	actor := *iam.Current(r)
+	workspace, err := s.workspace(r.Context(), actor)
+	if err != nil {
+		return out, err
+	}
+	ids, err := s.CMDB.FabricDeviceIDs(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId)
+	if err != nil {
+		return out, err
+	}
+	previous, err := s.plan(r.Context(), workspace)
+	if err != nil {
+		return out, err
+	}
+	// Omitted optional sections preserve previously authored intent for older clients.
+	if in.Groups == nil {
+		in.Groups = previous.Groups
+	}
+	if in.PortIntents == nil {
+		in.PortIntents = previous.PortIntents
+	}
+	if err = validateIntent(in, ids); err != nil {
+		return out, err
+	}
+	if in.PortIntents != nil && len(*in.PortIntents) > 0 {
+		validator, ok := s.CMDB.(interface {
+			ValidateFabricPortIntents(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID, map[uuid.UUID]uuid.UUID) error
+		})
+		if !ok {
+			return out, iam.Unavailable
+		}
+		owners := map[uuid.UUID]uuid.UUID{}
+		for _, v := range *in.PortIntents {
+			owners[v.PortId] = v.AssetId
+		}
+		if err = validator.ValidateFabricPortIntents(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, owners); err != nil {
+			return out, err
+		}
+	}
+	err = s.IAM.Transaction(r, "fabric.plan.save", workspace.WorkspaceId.String(), func(tx pgx.Tx) error {
+		var revision, latest int64
+		if e := tx.QueryRow(r.Context(), `SELECT revision FROM fabric.workspace WHERE workspace_id=$1 FOR UPDATE`, workspace.WorkspaceId).Scan(&revision); e != nil {
+			return e
+		}
+		if revision != in.WorkspaceRevision {
+			return iam.Conflict
+		}
+		if e := tx.QueryRow(r.Context(), `SELECT coalesce(max(revision),0) FROM fabric.plan_revision WHERE workspace_id=$1`, workspace.WorkspaceId).Scan(&latest); e != nil {
+			return e
+		}
+		if latest != in.ExpectedRevision {
+			return iam.Conflict
+		}
+		out = f.FabricPlan{Revision: latest + 1, WorkspaceRevision: revision, Planes: in.Planes, Devices: in.Devices, Groups: in.Groups, PortIntents: in.PortIntents, ChangeNote: in.ChangeNote, CreatedAt: time.Now().UTC()}
+		_, e := tx.Exec(r.Context(), `INSERT INTO fabric.plan_revision(workspace_id,revision,workspace_revision,payload,created_by) VALUES($1,$2,$3,$4,$5)`, workspace.WorkspaceId, out.Revision, revision, jsonBytes(out), actor.UserID)
+		iam.Audit(r, nil, map[string]any{"workspace_id": workspace.WorkspaceId, "plan_revision": out.Revision})
+		return e
+	})
+	return out, err
+}
 
 func (s *Service) captureInput(r *http.Request, tx pgx.Tx, id uuid.UUID) error {
 	_, err := tx.Exec(r.Context(), `INSERT INTO fabric.input_snapshot(workspace_id,revision,kickoff_release_id,cmdb_revision_id,ip_plan_revision_id,snapshot_hash,device_set_hash,accepted_by,accepted_at) SELECT workspace_id,revision,kickoff_release_id,cmdb_revision_id,ip_plan_revision_id,snapshot_hash,device_set_hash,$2,updated_at FROM fabric.workspace WHERE workspace_id=$1`, id, iam.Current(r).UserID)
 	return err
+}
+
+// ValidateExecutionRelease is the Fabric-owned application boundary supplied to
+// Auto Jobs. Flows and the composition root do not read Fabric's private tables.
+func (s *Service) ValidateExecutionRelease(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, release uuid.UUID, consumer string) error {
+	if consumer != "fabric" {
+		return &iam.Failure{Status: 422, Code: "RELEASE_CONSUMER_UNAVAILABLE", Message: "This consumer has no implemented Release adapter"}
+	}
+	var revision uuid.UUID
+	var ip *uuid.UUID
+	e := s.IAM.Pool.QueryRow(ctx, `SELECT i.cmdb_revision_id,i.ip_plan_revision_id FROM fabric.input_snapshot i JOIN fabric.workspace w USING(workspace_id) WHERE w.tenant_id=$1 AND w.project_id=$2 AND w.deployment_id IS NOT DISTINCT FROM $3::uuid AND i.kickoff_release_id=$4 ORDER BY i.revision DESC LIMIT 1`, p.TenantID, project, dep, release).Scan(&revision, &ip)
+	if e == pgx.ErrNoRows {
+		return iam.Missing
+	}
+	if e != nil {
+		return e
+	}
+	_, e = s.Releases.ReadPublished(ctx, p, ports.ReleaseBinding{Scope: k.KickoffScope{ProjectId: project, DeploymentId: dep}, ReleaseID: release, Consumer: "fabric", CMDBRevisionID: revision, IPPlanRevisionID: ip})
+	return e
 }

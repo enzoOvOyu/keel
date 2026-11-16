@@ -15,7 +15,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"keel/services/api/internal/cmdb"
+	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/fabric"
+	"keel/services/api/internal/flows"
+	fl "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff"
 	"keel/services/api/internal/platform/aigateway"
@@ -32,6 +35,42 @@ func (g *advice) GenerateStructured(_ context.Context, r aigateway.Request) (aig
 	g.request = r
 	return aigateway.Response{JSON: json.RawMessage(`{"summary":"Review compute and management separation","recommendations":[],"missing_information":[]}`), ProviderID: uuid.New(), ModelID: uuid.New()}, nil
 }
+
+// Only execution transport is substituted here; HTTP, authorization, original
+// CI/period/observation persistence and progress reads use real PostgreSQL.
+type collectedJobs struct {
+	pool          *pgxpool.Pool
+	user, project uuid.UUID
+	at            time.Time
+}
+
+func (j *collectedJobs) TaskBinding(ctx context.Context, p iam.Principal, key string, parameters map[string]any) (fl.AutoJobDefinition, fl.FlowBinding, error) {
+	return fl.AutoJobDefinition{Domain: "fabric", InputSchemaVersion: "fabric.collection.input.v1", TargetTypes: []string{"switch", "router"}}, fl.FlowBinding{FlowId: "fixture_readonly", FlowRevision: 1, BindingRevision: 1}, nil
+}
+func (j *collectedJobs) LaunchAutoJob(ctx context.Context, p iam.Principal, key string, in fl.AutoJobLaunch) (fl.KeelExecution, error) {
+	id := uuid.New()
+	_, err := j.pool.Exec(ctx, `INSERT INTO flows.execution(keel_execution_id,project_id,initiated_by,task_key,namespace,flow_id,flow_revision,binding_revision,idempotency_key,request_hash,request,status)VALUES($1,$2,$3,$4,'fixture','fixture_readonly',1,1,$5,'fixture',$6,'success')`, id, j.project, j.user, in.TaskKey, key, in)
+	if err != nil {
+		return fl.KeelExecution{}, err
+	}
+	devices := []any{}
+	for _, asset := range in.TargetAssets {
+		devices = append(devices, map[string]any{"asset_id": asset, "status": "success", "observed_at": j.at, "hostname": "collected-name", "manufacturer": nil, "model": nil, "serial_number": nil, "nos_name": "Cumulus Linux", "nos_version": "5.16.0", "interfaces": []any{map[string]any{"name": "qa-eth1", "kind": "ethernet", "physical_port": true, "mac_address": "02:00:00:00:00:01", "oper_state": "up", "oper_speed_bps": 100000000000, "supported_speed_bps": []int64{100000000000}}, map[string]any{"name": "lo", "kind": "loopback", "physical_port": false, "mac_address": nil, "oper_state": "unknown", "oper_speed_bps": nil, "supported_speed_bps": []int64{}}}, "neighbors": []any{}, "warnings": []string{}, "error": nil})
+	}
+	outputs := map[string]any{"schema_version": "fabric.collection.output.v1", "targets": devices}
+	valid := true
+	_, err = j.pool.Exec(ctx, `UPDATE flows.execution SET outputs=$2,result_valid=true WHERE keel_execution_id=$1`, id, outputs)
+	return fl.KeelExecution{KeelExecutionId: id, Status: "success", NativeState: "SUCCESS", ResultValid: &valid, Outputs: &outputs}, err
+}
+func (j *collectedJobs) ReadExecution(ctx context.Context, p iam.Principal, id uuid.UUID) (out fl.KeelExecution, err error) {
+	var raw []byte
+	err = j.pool.QueryRow(ctx, `SELECT to_jsonb(e) FROM flows.execution e WHERE keel_execution_id=$1 AND project_id=$2`, id, j.project).Scan(&raw)
+	if err == nil {
+		err = json.Unmarshal(raw, &out)
+	}
+	return
+}
+
 func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 	if os.Getenv("INTEGRATION") != "1" {
 		t.Skip("isolated PostgreSQL required")
@@ -66,7 +105,13 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 	gateway := &advice{}
 	facts.TopologyRelease = ingest.VerifyTopologyRelease
 	facts.FabricRelease = ingest.VerifyFabricRelease
+	exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id) SELECT $1,$2,role_id,$3,$4 FROM iam.role WHERE protected AND name='NE'`, uuid.New(), user, tenant, p)
+	flowService := &flows.Service{IAM: identity, Projects: projects}
+	if e := flowService.Bootstrap(ctx); e != nil {
+		t.Fatal(e)
+	}
 	module := &fabric.Service{IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Gateway: gateway}
+	facts.FabricDelivery = module.DeliveryProgress
 	identity.RegisterExtra = func(m *http.ServeMux) { facts.Register(m); ingest.Register(m); module.Register(m) }
 	mux := http.NewServeMux()
 	identity.Register(mux)
@@ -179,4 +224,82 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 	if err = pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.fact_observation WHERE tenant_id=$1`, tenant).Scan(&observed); err != nil || observed != 0 {
 		t.Fatal("advice wrote engineering facts", observed, err)
 	}
+	t.Run("discovery_original_CI_progress_and_history", func(t *testing.T) {
+		original := call("GET", "/cmdb/assets/"+ids[0].(string), nil, 200, "")["data"].(map[string]any)
+		module.Jobs = &collectedJobs{pool: pool, user: user, project: p, at: time.Now().UTC().Add(-time.Second)}
+		target := ids[0].(string)
+		parameters := map[string]any{"ssh_private_key_secret": "existing-secret-name", "targets": []any{map[string]any{"asset_id": target, "host": "192.0.2.10", "port": 22, "username": "cumulus"}}}
+		task := call("POST", "/fabric/tasks", map[string]any{"task_key": "fabric.switch_collect.v1", "input_schema_version": "fabric.collection.input.v1", "workspace_revision": workspace["revision"], "plan_revision": 1, "target_assets": []any{target}, "parameters": parameters, "batch_size": 20}, 200, "preview-discovery")
+		taskID := task["task_id"].(string)
+		asset := uuid.MustParse(target)
+		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &p}
+		progress := call("GET", "/cmdb/projects/"+p.String()+"/delivery-progress?asset_ids="+target, nil, 200, "")
+		if progress["network_implementing"] != float64(0) {
+			t.Fatal("preview changed progress", progress)
+		}
+		call("POST", "/fabric/tasks/"+taskID+"/launch", map[string]any{"expected_state": "preview"}, 200, "")
+		if e := module.ReconcileTask(ctx, principal, uuid.MustParse(taskID)); e != nil {
+			t.Fatal(e)
+		}
+		done := call("GET", "/fabric/tasks/"+taskID, nil, 200, "")
+		if done["state"] != "reconciled" {
+			t.Fatal("not reconciled", done)
+		}
+		after := call("GET", "/cmdb/assets/"+target, nil, 200, "")["data"].(map[string]any)
+		if after["ci_id"] != target || after["lifecycle_state"] != original["lifecycle_state"] || after["fact_state"] != original["fact_state"] {
+			t.Fatal("discovery changed original identity/lifecycle/planning", after)
+		}
+		if after["delivery_progress"].(map[string]any)["state"] != "network_implementing" {
+			t.Fatal("progress not visible", after)
+		}
+		overview := call("GET", "/cmdb/assets/"+target+"/overview", nil, 200, "")
+		if overview["asset"].(map[string]any)["delivery_progress"].(map[string]any)["state"] != "network_implementing" {
+			t.Fatal("360 differs")
+		}
+		var count int
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.network_port_period WHERE ci_id=$1 AND fact_state IN('planned','observed') AND recorded_to IS NULL`, portIDs[0]).Scan(&count); e != nil || count != 2 {
+			t.Fatal("planned/observed stable endpoint mismatch", count, e)
+		}
+		for _, layer := range []string{"", "planned", "observed"} {
+			suffix := ""
+			if layer != "" {
+				suffix = "?fact_state=" + layer
+			}
+			page := call("GET", "/cmdb/assets/"+target+"/ports"+suffix, nil, 200, "")
+			items := page["items"].([]any)
+			if len(items) != 1 || items[0].(map[string]any)["ci_id"] != portIDs[0] {
+				t.Fatal("stable endpoint listing duplicated/lost identity", layer, page)
+			}
+		}
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.fact_observation WHERE ci_id=$1 AND status='accepted' AND field_path='network.interface_state'`, asset).Scan(&count); e != nil || count != 2 {
+			t.Fatal("multiple interfaces lost", count, e)
+		}
+		if e := module.ReconcileTask(ctx, principal, uuid.MustParse(taskID)); e != nil {
+			t.Fatal(e)
+		}
+		summary := call("GET", "/cmdb/projects/"+p.String()+"/delivery-progress?asset_ids="+target, nil, 200, "")
+		if summary["network_implementing"] != float64(1) || summary["network_complete"] != float64(0) {
+			t.Fatal("Flow success incorrectly completed device", summary)
+		}
+		var snapshots int
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.revision_member WHERE revision_id=$1 AND section='ports'`, revision).Scan(&snapshots); e != nil || snapshots != 2 {
+			t.Fatal("old snapshot changed", snapshots, e)
+		}
+		// Subsequent observed values retain temporal history instead of rewriting planned facts.
+		second := cmdb.NetworkDiscovery{AssetID: asset, ExecutionID: uuid.New(), ObservedAt: time.Now().UTC().Add(-500 * time.Millisecond), CollectorVersion: "cumulus-readonly.v1", NOSVersion: "5.16.1", Endpoints: []cmdb.NetworkDiscoveredEndpoint{{Interface: cm.CmdbInterfaceRecord{Name: "qa-eth1", InterfaceKind: "ethernet", NetworkPurpose: "unknown"}, OperState: "down"}}}
+		if _, e := facts.ApplyNetworkDiscovery(ctx, principal, "second-observation", second); e != nil {
+			t.Fatal(e)
+		}
+		if _, e := facts.ApplyNetworkDiscovery(ctx, principal, "second-observation", second); e != nil {
+			t.Fatal("replay", e)
+		}
+		var mac *string
+		if e := pool.QueryRow(ctx, `SELECT mac_address::text FROM cmdb.network_interface_period WHERE tenant_id=$1 AND owner_asset_id=$2 AND name='qa-eth1' AND fact_state='observed' AND recorded_to IS NULL AND valid_to IS NULL`, tenant, asset).Scan(&mac); e != nil || mac == nil || *mac != "02:00:00:00:00:01" {
+			t.Fatal("missing collection cleared confirmed MAC", mac, e)
+		}
+		if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.network_software_period WHERE asset_id=$1 AND recorded_to IS NULL`, asset).Scan(&count); e != nil || count != 2 {
+			t.Fatal("software valid history lost", count, e)
+		}
+	})
+
 }

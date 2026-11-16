@@ -1,0 +1,14 @@
+# Opt-in test container, no host port; existing Kestra executes the native SSH task.
+services:
+  mock-switch:
+    build: ./mock-switch
+    image: keel-fabric-mock-switch:f4
+    container_name: keel-fabric-mock-switch
+    volumes:
+      - ../../../.keys/fabric-acceptance:/run/ssh-fixture:ro
+    networks:
+      - keel-v2-dev-net
+networks:
+  keel-v2-dev-net:
+    external: true
+    name: keel-v2-dev-net

@@ -1,0 +1,2 @@
+#!/bin/sh
+printf '%s\n' '{"tlv":[{"name":"Product Name","value":"Keel Docker switch fixture"},{"name":"Manufacturer","value":"NVIDIA"},{"name":"Serial Number","value":"KEEL-DOCKER-FABRIC-001"}]}'

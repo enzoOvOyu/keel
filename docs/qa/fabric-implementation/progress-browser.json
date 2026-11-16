@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "CMDB asset list authoritative progress",
+    "cockpit project-wide summary",
+    "select device and schema input",
+    "fixed Flow/batch preview",
+    "Escape closes without launching"
+  ],
+  "page_errors": [],
+  "actual_execution_launched": false
+}

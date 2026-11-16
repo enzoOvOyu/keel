@@ -1,0 +1,94 @@
+id: fabric_switch_collect_v1
+namespace: replaced_by_project_namespace
+description: Read-only Cumulus Linux discovery. No configuration or Cable writes. Native SSH and Loop; existing secret reference
+  only.
+inputs:
+- id: keel_request
+  type: JSON
+tasks:
+- id: devices
+  type: io.kestra.plugin.core.flow.Loop
+  values: '{{ inputs.keel_request.parameters.targets | toJson }}'
+  concurrencyLimit: 10
+  fetchType: FETCH
+  transmitFailed: false
+  tasks:
+  - id: collect
+    type: io.kestra.plugin.fs.ssh.Command
+    host: '{{ fromJson(item.value).host }}'
+    port: '{{ fromJson(item.value).port }}'
+    username: '{{ fromJson(item.value).username }}'
+    authMethod: PUBLIC_KEY
+    privateKey: '{{ secret(inputs.keel_request.parameters.ssh_private_key_secret) }}'
+    commands:
+    - |
+      python3 - <<'KEEL_READONLY'
+      # Read-only Cumulus Linux collector. Invoked by the native Kestra SSH task.
+      import base64, datetime, json, pathlib, socket, subprocess
+      asset_id=base64.b64decode('{{ fromJson(item.value).asset_id | base64encode }}').decode()
+      warnings=[]
+      def command(args):
+       try:
+        p=subprocess.run(args,capture_output=True,text=True,timeout=25)
+        if p.returncode: warnings.append(args[0]+': unavailable');return None
+        return json.loads(p.stdout)
+       except (OSError,ValueError,subprocess.TimeoutExpired): warnings.append(args[0]+': unavailable');return None
+      def read(path):
+       try:return pathlib.Path(path).read_text().strip()
+       except OSError:return None
+      os_release={}
+      for line in (read('/etc/os-release') or '').splitlines():
+       if '=' in line:
+        k,v=line.split('=',1);os_release[k]=v.strip('"')
+      result=dict(asset_id=asset_id,status='success',observed_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),hostname=socket.gethostname(),manufacturer=None,model=None,serial_number=None,nos_name=os_release.get('NAME'),nos_version=os_release.get('VERSION_ID'),interfaces=[],neighbors=[],warnings=warnings,error=None)
+      if 'cumulus' not in (os_release.get('NAME','')+' '+os_release.get('ID','')).lower():
+       result.update(status='unsupported',error='This collector supports Cumulus Linux only')
+      else:
+       syseeprom=command(['decode-syseeprom','-j']) or {}
+       # decode-syseeprom reports TLVs, not inferred catalog properties.
+       def entries(value):
+        if isinstance(value,dict):
+         name=value.get('name',value.get('Name'));v=value.get('value',value.get('Value'))
+         if name and v is not None:yield str(name).lower(),str(v)
+         for k,v in value.items():
+          if isinstance(v,(dict,list)):yield from entries(v)
+          elif isinstance(v,str):yield k.lower(),v
+        elif isinstance(value,list):
+         for v in value:yield from entries(v)
+       for key,value in entries(syseeprom):
+        if key in ['serial number','serial_number']:result['serial_number']=value
+        if key in ['manufacturer','manufacturer name','manufacturer_name']:result['manufacturer']=value
+        if key in ['product name','product_name']:result['model']=value
+       links=command(['ip','-d','-j','link','show']) or []
+       for link in links:
+        name=link['ifname'];info=link.get('linkinfo',{});kind=info.get('info_kind');physical=bool(link.get('phys_port_name') or read('/sys/class/net/'+name+'/phys_port_name'))
+        if kind not in ['bridge','bond','vlan']:kind='loopback' if link.get('link_type')=='loopback' else 'ethernet' if link.get('link_type')=='ether' else 'infiniband' if link.get('link_type')=='infiniband' else 'other'
+        speed=read('/sys/class/net/'+name+'/speed');speed=int(speed)*1000000 if speed and speed.isdigit() and int(speed)>0 else None
+        state=link.get('operstate','UNKNOWN').lower();state=state if state in ['up','down'] else 'unknown'
+        result['interfaces'].append(dict(name=name,kind=kind,physical_port=physical,mac_address=link.get('address') if kind!='infiniband' else None,oper_state=state,oper_speed_bps=speed,supported_speed_bps=[]))
+       lldp=command(['lldpctl','-f','json']) or {}
+       interfaces=lldp.get('lldp',{}).get('interface',[])
+       if isinstance(interfaces,dict):interfaces=[interfaces]
+       for item in interfaces:
+        for local,data in item.items():
+         if not isinstance(data,dict):continue
+         for chassis in data.get('chassis',{}).values():
+          identity=chassis.get('id',{}).get('value');port=data.get('port',{}).get('id',{}).get('value')
+          if identity and port:result['neighbors'].append(dict(local_interface=local,remote_chassis_id=identity,remote_port_name=port,protocol='lldp'))
+      print('::'+json.dumps({'outputs':{'device':result}},separators=(',',':'))+'::')
+      KEEL_READONLY
+    allowFailure: true
+  outputs:
+  - id: device
+    type: JSON
+    value: '{{ outputs.collect.vars.device ?? {''asset_id'': fromJson(item.value).asset_id, ''status'': ''failed'', ''observed_at'':
+      now(), ''hostname'': null, ''manufacturer'': null, ''model'': null, ''serial_number'': null, ''nos_name'': null, ''nos_version'':
+      null, ''interfaces'': [], ''neighbors'': [], ''warnings'': [], ''error'': ''SSH discovery failed; see execution logs''}
+      }}'
+outputs:
+- id: schema_version
+  type: STRING
+  value: fabric.collection.output.v1
+- id: targets
+  type: JSON
+  value: '{{ outputs.devices.outputs | jq(''.[].outputs.device'') }}'

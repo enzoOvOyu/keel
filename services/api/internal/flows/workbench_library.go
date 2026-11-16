@@ -261,6 +261,9 @@ func (s *Service) wbBlueprints(w http.ResponseWriter, r *http.Request) error {
 		return iam.Unavailable
 	}
 	items := []any{}
+	if q := strings.ToLower(r.URL.Query().Get("q")); q == "" || strings.Contains("fabric network discovery cumulus", q) {
+		items = append(items, wbObject{"blueprint_id": "keel_fabric_switch_collect_v1", "title": "Fabric · Cumulus Linux discovery", "description": "Read-only original-CI collection via native SSH", "tags": []string{"fabric", "network", "ssh"}, "catalog_revision": "fabric.collection.v1"})
+	}
 	q := strings.ToLower(r.URL.Query().Get("q"))
 	for _, v := range offlineCatalog.items {
 		if v["kind"] != "flow" || !strings.Contains(strings.ToLower(wbString(v["title"])+wbString(v["description"])), q) {
@@ -280,6 +283,9 @@ func (s *Service) wbBlueprint(w http.ResponseWriter, r *http.Request) error {
 		return iam.Invalid
 	}
 	b, e := os.ReadFile(filepath.Join(resourceRoot(), "flow", id+".yaml"))
+	if id == "keel_fabric_switch_collect_v1" {
+		b, e = fabricResources.ReadFile("fabric-switch-collect.yaml")
+	}
 	if e != nil {
 		return iam.Missing
 	}
@@ -289,7 +295,12 @@ func (s *Service) wbBlueprint(w http.ResponseWriter, r *http.Request) error {
 			lines[i] = "namespace: " + namespace(p)
 		}
 	}
-	return wbTyped[f.WorkbenchBlueprintDetail](w, 200, wbObject{"summary": wbObject{"blueprint_id": id, "title": id, "description": "", "tags": []any{}, "catalog_revision": "8dc29343076f5f672ad3ab827c1b6d5643691d94"}, "source": strings.Join(lines, "\n"), "attribution": "Kestra community blueprints · Apache-2.0"})
+	return wbTyped[f.WorkbenchBlueprintDetail](w, 200, wbObject{"summary": wbObject{"blueprint_id": id, "title": id, "description": "", "tags": []any{}, "catalog_revision": "8dc29343076f5f672ad3ab827c1b6d5643691d94"}, "source": strings.Join(lines, "\n"), "attribution": func() string {
+		if id == "keel_fabric_switch_collect_v1" {
+			return "Keel · Fabric read-only collector"
+		}
+		return "Kestra community blueprints · Apache-2.0"
+	}()})
 }
 func wbNativeTime(value any) any {
 	if milliseconds, ok := value.(float64); ok {

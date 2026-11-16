@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel CMDB & IPAM Domain API",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "description": "Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network intent/configuration; Provision owns installation plans/execution. This API exposes CMDB facts and consumer-specific read projections, not the other modules’ business resources. Tenant scope is derived from authenticated context.",
     "license": {
       "name": "Proprietary",
@@ -59,6 +59,79 @@
     }
   ],
   "paths": {
+    "/cmdb/projects/{projectId}/delivery-progress": {
+      "get": {
+        "operationId": "cmdbGetProjectDeliveryProgress",
+        "summary": "项目设备网络实施进度 / Project device network implementation progress",
+        "tags": ["Assets"],
+        "x-permission-code": "cmdb.assets.read",
+        "x-scope": "tenant/project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "asset_ids",
+            "in": "query",
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Optional current-page stable CI IDs; items include only authorized project assets. Totals remain project-wide."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Live summary from the owning business records; no lifecycle transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbProjectDeliverySummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "503": {
+            "description": "Progress source unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cmdb/overview": {
       "get": {
         "operationId": "cmdbProjectOverview",
@@ -7448,6 +7521,15 @@
           },
           {
             "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional exact device scope within the fixed Release; narrows ports/interfaces/devices, never widens authorization. Cursor binds this selection."
           }
         ],
         "responses": {
@@ -10042,65 +10124,220 @@
         "name": "keel_session"
       }
     },
-    "parameters": {
-      "XRequestId": {
-        "name": "X-Request-ID",
-        "in": "header",
-        "required": false,
-        "schema": {
-          "type": "string"
-        },
-        "description": "Correlation/request ID; server generates one if omitted."
-      },
-      "Cursor": {
-        "name": "cursor",
-        "in": "query",
-        "required": false,
-        "schema": {
-          "type": "string"
-        }
-      },
-      "Limit": {
-        "name": "limit",
-        "in": "query",
-        "required": false,
-        "schema": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 200,
-          "default": 50
-        }
-      },
-      "IdempotencyKey": {
-        "name": "Idempotency-Key",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 128
-        }
-      },
-      "CSRF": {
-        "name": "X-CSRF-Token",
-        "in": "header",
-        "required": true,
-        "schema": {
-          "type": "string"
-        },
-        "description": "会话 CSRF token / Required for cookie-authenticated writes."
-      },
-      "IfMatch": {
-        "name": "If-Match",
-        "in": "header",
-        "required": true,
-        "description": "当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag",
-        "schema": {
-          "type": "string"
-        }
-      }
-    },
     "schemas": {
+      "CmdbProjectDeliveryProgress": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["planning", "network_implementing", "network_complete"]
+          },
+          "source_record_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "source_version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "task_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "project_id",
+          "asset_id",
+          "state",
+          "source_record_id",
+          "source_version",
+          "updated_at",
+          "task_id"
+        ]
+      },
+      "CmdbProjectDeliverySummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Requested current-page projections; omitted when asset_ids is absent.",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProjectDeliveryProgress"
+            }
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "planning": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "network_implementing": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "network_complete": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "project_id",
+          "total",
+          "planning",
+          "network_implementing",
+          "network_complete"
+        ]
+      },
+      "CmdbIPAMConflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "address_domain_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "code",
+          "message",
+          "address_domain_id",
+          "ip_address"
+        ]
+      },
+      "CmdbErrorDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field_errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": ["field", "code", "message"]
+            }
+          },
+          "conflict_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "ipam_conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbIPAMConflict"
+            },
+            "maxItems": 200
+          },
+          "expected_revision": {
+            "type": "integer"
+          },
+          "actual_revision": {
+            "type": "integer"
+          },
+          "policy_revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflict_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "CmdbErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/CmdbErrorDetails"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": ["code", "message", "details", "request_id"]
+      },
       "CmdbOverviewTypeCount": {
         "type": "object",
         "additionalProperties": false,
@@ -10263,128 +10500,6 @@
             "$ref": "#/components/schemas/CmdbOverviewCoverage"
           }
         }
-      },
-      "CmdbIPAMConflict": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ip_address": {
-            "type": "string"
-          },
-          "address_domain_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "item_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "item_id",
-          "code",
-          "message",
-          "address_domain_id",
-          "ip_address"
-        ]
-      },
-      "CmdbErrorDetails": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "field_errors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "field": {
-                  "type": "string"
-                },
-                "code": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                }
-              },
-              "required": ["field", "code", "message"]
-            }
-          },
-          "conflict_refs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "ipam_conflicts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbIPAMConflict"
-            },
-            "maxItems": 200
-          },
-          "expected_revision": {
-            "type": "integer"
-          },
-          "actual_revision": {
-            "type": "integer"
-          },
-          "policy_revision": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflict_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "truncated": {
-            "type": "boolean"
-          }
-        },
-        "required": []
-      },
-      "CmdbErrorEnvelope": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "$ref": "#/components/schemas/CmdbErrorDetails"
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "required": ["code", "message", "details", "request_id"]
       },
       "CmdbRevisionRef": {
         "type": "object",
@@ -13737,6 +13852,17 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "delivery_progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbProjectDeliveryProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Live project delivery projection from Fabric authoritative records. Absent/null means unavailable or outside a live project read; never reinterpret asset fact_state as delivery progress. Not captured into historical asset facts."
+          },
           "parent_asset_id": {
             "anyOf": [
               {
@@ -24022,6 +24148,16 @@
       }
     },
     "responses": {
+      "Error403": {
+        "description": "Forbidden",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
       "Error400": {
         "description": "Invalid request",
         "content": {
@@ -24034,16 +24170,6 @@
       },
       "Error401": {
         "description": "Unauthenticated",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error403": {
-        "description": "Forbidden",
         "content": {
           "application/json": {
             "schema": {
@@ -24100,6 +24226,64 @@
               "$ref": "#/components/schemas/CmdbErrorEnvelope"
             }
           }
+        }
+      }
+    },
+    "parameters": {
+      "XRequestId": {
+        "name": "X-Request-ID",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Correlation/request ID; server generates one if omitted."
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        }
+      },
+      "CSRF": {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "会话 CSRF token / Required for cookie-authenticated writes."
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": true,
+        "description": "当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag",
+        "schema": {
+          "type": "string"
         }
       }
     }

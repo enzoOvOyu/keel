@@ -50,6 +50,20 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric
       and Provision; Kickoff releases remain Kickoff-owned.
 paths:
+  /cmdb/projects/{projectId}/delivery-progress:
+    $ref: ./cmdb-facts.yaml#/paths/~1cmdb~1projects~1{projectId}~1delivery-progress
+  /fabric/plan/imports/{import_id}/apply:
+    $ref: ./fabric.yaml#/paths/~1fabric~1plan~1imports~1{import_id}~1apply
+  /fabric/plan/imports:
+    $ref: ./fabric.yaml#/paths/~1fabric~1plan~1imports
+  /fabric/tasks/{task_id}/launch:
+    $ref: ./fabric.yaml#/paths/~1fabric~1tasks~1{task_id}~1launch
+  /fabric/tasks/{task_id}:
+    $ref: ./fabric.yaml#/paths/~1fabric~1tasks~1{task_id}
+  /fabric/tasks:
+    $ref: ./fabric.yaml#/paths/~1fabric~1tasks
+  /fabric/plan/diff:
+    $ref: ./fabric.yaml#/paths/~1fabric~1plan~1diff
   /fabric/workspace:
     $ref: ./fabric.yaml#/paths/~1fabric~1workspace
   /fabric/plan:
@@ -623,6 +637,11 @@ paths:
   /flows/workbench/flows/{flow_id}/dependencies:
     $ref: ./flows.yaml#/paths/~1flows~1workbench~1flows~1{flow_id}~1dependencies
 components:
+  schemas:
+    FabricCollectParameters:
+      $ref: ./fabric.yaml#/components/schemas/FabricCollectParameters
+    FabricCollectionOutput:
+      $ref: ./fabric.yaml#/components/schemas/FabricCollectionOutput
   securitySchemes:
     sessionCookie:
       type: apiKey

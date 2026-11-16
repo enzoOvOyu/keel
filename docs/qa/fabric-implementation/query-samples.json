@@ -1,0 +1,23 @@
+{
+  "profile": "Explicit QA project: 6 fixed-input assets, 4 current switch/router targets. Single local samples, not a production SLO.",
+  "samples": [
+    {
+      "route": "/fabric/workspace",
+      "http_status": 200,
+      "response_bytes": 541,
+      "elapsed_ms": 14.19
+    },
+    {
+      "route": "/fabric/tasks?limit=20",
+      "http_status": 200,
+      "response_bytes": 1307,
+      "elapsed_ms": 2.89
+    },
+    {
+      "route": "/cmdb/projects/9c8f7d93-6ba7-47c4-836c-7f9d071a5496/delivery-progress",
+      "http_status": 200,
+      "response_bytes": 123,
+      "elapsed_ms": 3.59
+    }
+  ]
+}

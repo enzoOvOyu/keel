@@ -112,6 +112,34 @@
         "Kickoff TestOperationsScopeAndPermissions: existing kickoffRunReviewTask missing CSRF metadata, operation unchanged from HEAD",
         "Old interactive Workbench fixture misses existing mandatory power/model input; not a snapshot API failure"
       ]
+    },
+    {
+      "date": "2026-11-16",
+      "cmdb": "1.6.0",
+      "fabric": "0.2.0",
+      "flows": "2.2.0",
+      "kickoff": "1.11.0",
+      "topology_http": "1.6.1",
+      "scope": "Fabric fixed intent/import/diff, real Cumulus read-only Auto Job and durable batch reconciliation, original-CI observed writeback and unified live delivery progress. Additive optional Flows binding CAS; original other-module consumers and Topology Planning preserved.",
+      "migrations": [
+        62,
+        63
+      ],
+      "checks": {
+        "openapi_lint": "PASS: 28 warnings across Fabric/CMDB/Flows; no errors",
+        "generated_drift": "PASS: scripts/check-generated.sh, including generated Job schemas",
+        "go": "PASS: Fabric/CMDB/Flows and server build",
+        "isolated_database": "PASS: empty goose to63 + real handler/PG original CI, scope, replay, temporal layers, unknown MAC preservation and live progress",
+        "native_execution": "PASS: real Kestra native Loop + SSH on explicit Docker command fixture; one successful target and partial two-target failure",
+        "browser": "PASS: 1440/1920, task/URL, CSV scan/store/import, Asset/360/cockpit progress and fixed Flow task preview; no page/API errors"
+      },
+      "evidence": "docs/qa/fabric-implementation/",
+      "not_delivered": [
+        "Real hardware UAT",
+        "ZTP/NOS deployment and configuration/Routing/RoCE completion",
+        "Qualified actual Revision/Topology later lifecycle",
+        "Production scale SLO"
+      ]
     }
   ]
 }

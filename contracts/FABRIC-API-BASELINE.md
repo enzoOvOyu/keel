@@ -64,3 +64,44 @@ These are not fabricated empty facts or broad workspace admission gates:
 `docs/qa/fabric-bootstrap/`: explicit independent QA project, six registered planning fixtures, actual snapshot/release/workspace/intent, real Provider advice, browser request timings and desktop screenshots. These are labeled test inputs, not hardware observations or production SLO proof. No hardware/configuration command was executed.
 
 Focused Go tests and isolated PostgreSQL HTTP integration cover release replay, fixed membership/counts/paging, cursor isolation, project isolation, optimistic intent revision, allowed references and no AI fact writes. Prior Topology publication is separately regression-tested. Builds/generation and exact results are recorded in HANDOFF; do not infer unrun tests from this checklist.
+
+## Discovery / intent / implementation-workbench increment — 2026-11-16
+
+Current additive contracts: **Fabric0.2.0 / CMDB1.6.0**. Flows remains **2.2.0** with optional `AutoJobLaunch.expected_binding_revision`; omission preserves existing consumers. Kickoff1.11.0 / Topology1.6.1 remain unchanged. The first-slice descriptions above remain historical; the following entries supersede only the corresponding remaining-dependency items.
+
+### Implemented consumption and ownership
+
+| Operation / boundary | Actual consumer and effect |
+| --- | --- |
+| `GET /fabric/plan/diff` | Network Plan compares exact immutable intent revisions by stable Plane/Device/Group/Port keys; no physical fact changes |
+| `POST /fabric/plan/imports`, `POST /fabric/plan/imports/{import_id}/apply` | XLSX/CSV upload/scan using the existing ingestion parser; source and parsed rows in existing object storage. Explicit column mapping applies stable CI/Port references and Fabric-only intent. Row issues are counted and sampled explicitly; no asset import or fuzzy name association |
+| Existing `PUT /fabric/plan` | Adds optional Group/failure-domain and typed Port Intent. Omitted new sections preserve older clients' intent; revision CAS and exact fixed-input port ownership remain enforced |
+| `POST /fabric/tasks` | Schema/target/Flow Binding preview, fixed input/plan/Flow/binding references, idempotent durable task and COPY target writes. Does not change device progress |
+| `POST /fabric/tasks/{task_id}/launch` | Explicit confirmation submits persisted business task; navigation/restart does not discard it. Device execution remains exclusively Flows/Kestra |
+| `GET /fabric/tasks`, `GET /fabric/tasks/{task_id}` | Project/deployment-scoped task history, chronological keyset paging, batches/KeelExecution references, per-device facts/identity errors. Native logs remain in Flows |
+| Existing Auto Jobs Definition/Binding/launch/read | New real `fabric.switch_collect.v1`, input `fabric.collection.input.v1`, output `fabric.collection.output.v1`, Cumulus Linux read-only collector. Versioned built-in blueprint is available through the existing Flows library and can be saved/bound by the existing Flows APIs |
+| `GET /cmdb/projects/{projectId}/delivery-progress` | Shared cockpit summary and optional current-page `asset_ids` projections. Totals are current assigned switch/router CIs in this project/deployment; optional items are the authorized intersection, not a global asset readiness state |
+| Existing CMDB Asset/List/360 | Optional live `delivery_progress`, sourced from the same authoritative Fabric reader. Absent/null means unavailable/out of live scope, not a fabricated Planning result |
+| Existing CMDB fabric-input | Optional exact `asset_id` narrows fixed-snapshot device/port/interface queries. Cursor binds that selection; network-plan port selector pages only its chosen device |
+
+`fabric.switch_collect.v1` uses the installed native SSH Command and Loop plugins, fixed concurrency, existing deployment-provided secret **names**, and read-only Cumulus/Linux commands. No credentials in browser, custom SSH worker, new DAG or second Secret Manager. Null/absent optional collected fields mean not reported; they never clear known configuration/identity values. Native Loop object values use `fromJson(item.value)`; values serialize with `toJson`, and aggregate outputs resolve the actual per-iteration `outputs.device` wrapper. Job input/output runtime schemas are generated from `fabric.yaml`, not independently maintained DTOs.
+
+The background reconciler resumes Fabric business results only. Flow transport/dependency errors retain the persisted execution/idempotency references; known scope/version/domain conflicts are shown against the affected task/target. Per-device failures do not undo successful neighbors or promote the whole project. Device endpoints are materialized before adjacency resolution, avoiding dependence on collection order. Unknown neighbors never become Cables.
+
+### Delivery semantics
+
+1. Preview, task submission, a successful transport or observed port-up alone do not complete implementation.
+2. Successful device discovery associated with the explicit original project CI creates the Fabric onboarding record and **network_implementing**. Facts can then reconcile/retry independently without rerunning device commands or undoing onboarding.
+3. CMDB lifecycle and root Planning facts remain unchanged. Canonical endpoints preserve stable CI and independent planned/observed periods. Wrong existing serial identity is a per-device conflict; no automatic duplicate asset creation.
+4. Asset list/360 and cockpit display the same source record/version. No record means **planning** for the supported network-device scope. Existing complete progress cannot regress merely because another read-only scan runs.
+5. **network_complete is not produced by this slice.** Applicable implementation/check completion and qualified actual Revision delivery remain later Fabric work; no Flow SUCCESS or Docker fixture is treated as completion/Acceptance.
+
+### Acceptance and remaining scope
+
+Real PostgreSQL integration covers preview/no progress change, exact original CI, same-ID planned/observed endpoints, multiple interface assertions, temporal software updates, unknown MAC preservation, receipt replay, fixed Planning snapshot integrity and consistent Asset/360/summary progress. Real Kestra/native SSH exercises an explicitly labeled Docker command fixture and partial two-target failure. Evidence: `docs/qa/fabric-implementation/`. No AI calls were made in this increment.
+
+The complete F5–F9 product is **not** delivered: ZTP/NOS deployment, config artifact/profile/approval/Port/Routing/RoCE execution, completion policy, qualified actual Revision/Topology later lifecycle and real hardware UAT remain separate implementation work. IPAM/remaining input sections retain the previous explicitly recorded limits. This intent UI is not a full configuration compiler, and no unsupported FILE task or retry capability is advertised; failed devices can be selected for a new discovery task while prior evidence remains intact.
+
+Official implementation references: [Kestra Loop object values](https://kestra.io/docs/best-practices/loop), [native SSH Command](https://kestra.io/plugins/plugin-fs/ssh-secure-shell/io.kestra.plugin.fs.ssh.command), [NVIDIA NVUE CLI](https://docs.nvidia.com/networking-ethernet-software/cumulus-linux/System-Configuration/NVIDIA-User-Experience-NVUE/NVUE-CLI/). Installed plugin schema/runtime acceptance takes precedence over assumptions based only on examples.
+
+Noncritical enrichment does not gate discovery: model binding, rack geometry, a complete Blueprint, AI availability and unreported capability fields are not prerequisites. Stable original CI, authorized project/target scope, actual execution credentials and exact execution/input versions remain meaningful constraints. Module cooperation is through owning application services; the composition root only wires them. Unfiltered endpoint pages prefer the observed representative per stable CI, while explicit fact_state selects the requested layer; this avoids duplicate endpoint rows/cursor loss without deleting Planning history.

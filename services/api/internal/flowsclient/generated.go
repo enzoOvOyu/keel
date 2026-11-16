@@ -470,14 +470,17 @@ type AutoJobDefinitionDomain string
 
 // AutoJobLaunch defines model for AutoJobLaunch.
 type AutoJobLaunch struct {
-	ConfigArtifactId   *openapi_types.UUID    `json:"config_artifact_id,omitempty"`
-	DryRun             *bool                  `json:"dry_run,omitempty"`
-	InputSchemaVersion string                 `json:"input_schema_version"`
-	Parameters         map[string]interface{} `json:"parameters"`
-	RequestId          openapi_types.UUID     `json:"request_id"`
-	SourceReleaseId    *openapi_types.UUID    `json:"source_release_id,omitempty"`
-	TargetAssets       []openapi_types.UUID   `json:"target_assets"`
-	TaskKey            string                 `json:"task_key"`
+	ConfigArtifactId *openapi_types.UUID `json:"config_artifact_id,omitempty"`
+	DryRun           *bool               `json:"dry_run,omitempty"`
+
+	// ExpectedBindingRevision Optional preview binding revision; a mismatch returns 409 before dispatch. Existing callers may omit it.
+	ExpectedBindingRevision *int                   `json:"expected_binding_revision,omitempty"`
+	InputSchemaVersion      string                 `json:"input_schema_version"`
+	Parameters              map[string]interface{} `json:"parameters"`
+	RequestId               openapi_types.UUID     `json:"request_id"`
+	SourceReleaseId         *openapi_types.UUID    `json:"source_release_id,omitempty"`
+	TargetAssets            []openapi_types.UUID   `json:"target_assets"`
+	TaskKey                 string                 `json:"task_key"`
 }
 
 // AutoJobPage defines model for AutoJobPage.

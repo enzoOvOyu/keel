@@ -920,3 +920,7 @@ UI继承全局Design System、Component Stack及本任务书专业信息架构�
 ## 当前实施交接（2026-11-16，用户已另行授权启动）
 
 前文“本轮仅约束校准”记录的是该任务书上次修订边界，后续用户已明确授权开发并接入AI。当前首段实现状态见仓库 `contracts/FABRIC-API-BASELINE.md` 及最新HANDOFF：设备版Network Release、固定输入工作区、五类现有事实分区、初始Plane/Role意图及独立AI建议/诊断入口已落地；不能将此标为F1全部分区或F2–F9完成。IP Plan固定提交/消费、真实发现/事实/进度闭环及配置实施仍按原路线继续，不增加无关前置平台、不改冻结CMDB/Topology主体。
+
+### 后续实施增量（2026-11-16）
+
+用户随后要求主体优先、AI不作卡点。首个Cumulus只读发现→原CI→CMDB正式观测→网络实施中及统一Asset/List/360/驾驶舱投影已实现，连同Group/Port Intent、Diff、CSV/XLSX意图导入和固定Flows任务/批次/后台结果工作台。当前Fabric0.2.0/CMDB1.6.0、Flows2.2.0兼容Binding CAS；细节/真实证据/未完成范围唯一记录在contracts/FABRIC-API-BASELINE.md当前增量及HANDOFF置顶。不把Docker命令fixture称真机UAT，不将Flow成功判完成，不宣称ZTP/配置/Routing/RoCE/F8实际交付及整个Fabric已完成。

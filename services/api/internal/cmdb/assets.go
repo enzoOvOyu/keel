@@ -75,6 +75,9 @@ func (s *Service) getAsset(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
+	values := []contract.CmdbAsset{a}
+	s.enrichDeliveryProgress(r, values)
+	a = values[0]
 	etag(w, int64(a.Revision))
 	iam.JSON(w, 200, contract.CmdbAssetResponse{Data: a})
 	return nil
@@ -415,6 +418,7 @@ func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) error {
 		out.NextCursor = &v
 	}
 	rows.Close()
+	s.enrichDeliveryProgress(r, out.Items)
 	if e = s.enrichAssetList(r, scope, out.Items); e != nil {
 		return e
 	}

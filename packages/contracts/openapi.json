@@ -70,6 +70,943 @@
     }
   ],
   "paths": {
+    "/cmdb/projects/{projectId}/delivery-progress": {
+      "get": {
+        "operationId": "cmdbGetProjectDeliveryProgress",
+        "summary": "项目设备网络实施进度 / Project device network implementation progress",
+        "tags": [
+          "Assets"
+        ],
+        "x-permission-code": "cmdb.assets.read",
+        "x-scope": "tenant/project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "asset_ids",
+            "in": "query",
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Optional current-page stable CI IDs; items include only authorized project assets. Totals remain project-wide."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Live summary from the owning business records; no lifecycle transition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbProjectDeliverySummary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "503": {
+            "description": "Progress source unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CmdbErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fabric/plan/imports/{import_id}/apply": {
+      "post": {
+        "operationId": "fabricApplyPlanImport",
+        "summary": "fabricApplyPlanImport",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.blueprint.write",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricImportResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "import_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FabricImportMapping"
+              }
+            }
+          }
+        },
+        "x-csrf-required": true
+      }
+    },
+    "/fabric/plan/imports": {
+      "post": {
+        "operationId": "fabricImportPlan",
+        "summary": "fabricImportPlan",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.blueprint.write",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricImport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "x-csrf-required": true,
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/fabric/tasks/{task_id}/launch": {
+      "post": {
+        "operationId": "fabricLaunchTask",
+        "summary": "fabricLaunchTask",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.deploy",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FabricLaunchTask"
+              }
+            }
+          }
+        },
+        "x-csrf-required": true
+      }
+    },
+    "/fabric/tasks/{task_id}": {
+      "get": {
+        "operationId": "fabricGetTask",
+        "summary": "fabricGetTask",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/fabric/tasks": {
+      "post": {
+        "operationId": "fabricPreviewTask",
+        "summary": "fabricPreviewTask",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.deploy",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FabricTaskPreview"
+              }
+            }
+          }
+        },
+        "x-csrf-required": true,
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      },
+      "get": {
+        "operationId": "fabricListTasks",
+        "summary": "fabricListTasks",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricTaskPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          }
+        ]
+      }
+    },
+    "/fabric/plan/diff": {
+      "get": {
+        "operationId": "fabricDiffPlan",
+        "summary": "fabricDiffPlan",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricPlanDiff"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "from_revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "to_revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ]
+      }
+    },
     "/fabric/workspace": {
       "get": {
         "operationId": "fabricGetWorkspace",
@@ -26001,6 +26938,15 @@
           },
           {
             "$ref": "#/components/parameters/XRequestId"
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional exact device scope within the fixed Release; narrows ports/interfaces/devices, never widens authorization. Cursor binds this selection."
           }
         ],
         "responses": {
@@ -31487,90 +32433,154 @@
     }
   },
   "components": {
-    "securitySchemes": {
-      "sessionCookie": {
-        "type": "apiKey",
-        "in": "cookie",
-        "name": "keel_session"
-      }
-    },
     "schemas": {
-      "FabricWorkspace": {
+      "FabricCollectParameters": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "workspace_id": {
+          "ssh_private_key_secret": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Existing Flows/Kestra secret name, never credential bytes."
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricTaskTargetInput"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "ssh_private_key_secret",
+          "targets"
+        ]
+      },
+      "FabricCollectionOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "fabric.collection.output.v1"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricCollectedDevice"
+            }
+          }
+        },
+        "required": [
+          "schema_version",
+          "targets"
+        ]
+      },
+      "CmdbProjectDeliveryProgress": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "network_implementing",
+              "network_complete"
+            ]
+          },
+          "source_record_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "source_version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "project_id",
+          "asset_id",
+          "state",
+          "source_record_id",
+          "source_version",
+          "updated_at",
+          "task_id"
+        ]
+      },
+      "CmdbProjectDeliverySummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Requested current-page projections; omitted when asset_ids is absent.",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProjectDeliveryProgress"
+            }
           },
           "project_id": {
             "type": "string",
             "format": "uuid"
           },
-          "deployment_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "kickoff_release_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "cmdb_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ip_plan_revision_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "snapshot_hash": {
-            "type": "string"
-          },
-          "device_set_hash": {
-            "type": "string"
-          },
-          "revision": {
+          "total": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 1
+            "minimum": 0
           },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
+          "planning": {
+            "type": "integer",
+            "minimum": 0
           },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
+          "network_implementing": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "network_complete": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
-          "workspace_id",
           "project_id",
-          "deployment_id",
-          "kickoff_release_id",
-          "cmdb_revision_id",
-          "ip_plan_revision_id",
-          "snapshot_hash",
-          "device_set_hash",
-          "revision",
-          "created_at",
-          "updated_at"
+          "total",
+          "planning",
+          "network_implementing",
+          "network_complete"
         ]
       },
-      "Error": {
+      "CmdbIPAMConflict": {
         "type": "object",
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
-        ],
+        "additionalProperties": false,
         "properties": {
           "code": {
             "type": "string"
@@ -31578,51 +32588,187 @@
           "message": {
             "type": "string"
           },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "address_domain_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "code",
+          "message",
+          "address_domain_id",
+          "ip_address"
+        ]
+      },
+      "CmdbErrorDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field_errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "code",
+                "message"
+              ]
+            }
+          },
+          "conflict_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "ipam_conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbIPAMConflict"
+            },
+            "maxItems": 200
+          },
+          "expected_revision": {
+            "type": "integer"
+          },
+          "actual_revision": {
+            "type": "integer"
+          },
+          "policy_revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflict_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "CmdbErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
+          },
+          "message": {
+            "type": "string"
+          },
           "details": {
-            "type": "object",
-            "additionalProperties": true
+            "$ref": "#/components/schemas/CmdbErrorDetails"
           },
           "request_id": {
             "type": "string"
           }
         },
-        "example": {
-          "code": "DEPENDENCY_UNAVAILABLE",
-          "message": "Service unavailable",
-          "details": {},
-          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-        }
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ]
       },
-      "FabricWorkspaceWrite": {
+      "FabricImportMapping": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "kickoff_release_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "cmdb_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ip_plan_revision_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "expected_revision": {
+          "expected_plan_revision": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
+          },
+          "asset_id_column": {
+            "type": "string"
+          },
+          "plane_column": {
+            "type": "string"
+          },
+          "purpose_column": {
+            "type": "string"
+          },
+          "technology_column": {
+            "type": "string"
+          },
+          "role_column": {
+            "type": "string"
+          },
+          "tier_column": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "group_column": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port_id_column": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port_purpose_column": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
-          "kickoff_release_id",
-          "cmdb_revision_id",
-          "ip_plan_revision_id",
-          "expected_revision"
+          "expected_plan_revision",
+          "asset_id_column",
+          "plane_column",
+          "purpose_column",
+          "technology_column",
+          "role_column",
+          "tier_column",
+          "group_column",
+          "port_id_column",
+          "port_purpose_column"
         ]
       },
       "FabricPlane": {
@@ -31694,6 +32840,13 @@
               "null"
             ],
             "maxLength": 80
+          },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         },
         "required": [
@@ -31701,6 +32854,79 @@
           "plane_id",
           "role",
           "tier"
+        ]
+      },
+      "FabricGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "failure_domain": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "plane_id",
+          "failure_domain"
+        ]
+      },
+      "FabricPortIntent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plane_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "server_downlink",
+              "switch_uplink",
+              "management",
+              "storage",
+              "interconnect",
+              "other"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "port_id",
+          "asset_id",
+          "plane_id",
+          "purpose",
+          "description"
         ]
       },
       "FabricPlan": {
@@ -31735,6 +32961,20 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricGroup"
+            },
+            "maxItems": 200
+          },
+          "port_intents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPortIntent"
+            },
+            "maxItems": 20000
           }
         },
         "required": [
@@ -31744,6 +32984,621 @@
           "devices",
           "change_note",
           "created_at"
+        ]
+      },
+      "FabricImportResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/FabricPlan"
+          },
+          "applied_rows": {
+            "type": "integer"
+          },
+          "unresolved_rows": {
+            "type": "integer"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "row": {
+                  "type": "integer"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "row",
+                "message"
+              ]
+            },
+            "maxItems": 200
+          },
+          "issues_truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "plan",
+          "applied_rows",
+          "unresolved_rows",
+          "issues",
+          "issues_truncated"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Service unavailable",
+          "details": {},
+          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+        }
+      },
+      "FabricImport": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "import_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "row_count": {
+            "type": "integer"
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "maxItems": 10
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "import_id",
+          "filename",
+          "sha256",
+          "row_count",
+          "headers",
+          "samples",
+          "workspace_revision",
+          "created_at"
+        ]
+      },
+      "FabricLaunchTask": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_state": {
+            "type": "string",
+            "const": "preview"
+          }
+        },
+        "required": [
+          "expected_state"
+        ]
+      },
+      "FabricTaskBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_assets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "execution_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "batch_id",
+          "target_assets",
+          "execution_id"
+        ]
+      },
+      "FabricTaskTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "collected",
+              "failed",
+              "identity_conflict",
+              "unsupported"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fact_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "onboarding_record_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "asset_id",
+          "status",
+          "message",
+          "observed_at",
+          "evidence_ref",
+          "fact_count",
+          "onboarding_record_id"
+        ]
+      },
+      "FabricTask": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "plan_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "task_key": {
+            "type": "string"
+          },
+          "input_schema_version": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "flow_id": {
+            "type": "string"
+          },
+          "flow_revision": {
+            "type": "integer"
+          },
+          "binding_revision": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "submitted",
+              "reconciled",
+              "needs_attention"
+            ]
+          },
+          "batches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricTaskBatch"
+            }
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricTaskTarget"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "task_id",
+          "project_id",
+          "workspace_id",
+          "workspace_revision",
+          "plan_revision",
+          "task_key",
+          "input_schema_version",
+          "parameters",
+          "flow_id",
+          "flow_revision",
+          "binding_revision",
+          "state",
+          "batches",
+          "targets",
+          "created_at",
+          "updated_at",
+          "message"
+        ]
+      },
+      "FabricTaskSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "task_key": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "submitted",
+              "reconciled",
+              "needs_attention"
+            ]
+          },
+          "target_count": {
+            "type": "integer"
+          },
+          "collected_count": {
+            "type": "integer"
+          },
+          "failed_count": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "task_id",
+          "task_key",
+          "state",
+          "target_count",
+          "collected_count",
+          "failed_count",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "FabricTaskPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricTaskSummary"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_cursor"
+        ]
+      },
+      "FabricTaskPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "task_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input_schema_version": {
+            "type": "string"
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "plan_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "target_assets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "batch_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 20
+          }
+        },
+        "required": [
+          "task_key",
+          "input_schema_version",
+          "workspace_revision",
+          "plan_revision",
+          "target_assets",
+          "parameters",
+          "batch_size"
+        ]
+      },
+      "FabricPlanChange": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "object_type": {
+            "type": "string",
+            "enum": [
+              "plane",
+              "device",
+              "group",
+              "port"
+            ]
+          },
+          "object_id": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "before": {},
+          "after": {}
+        },
+        "required": [
+          "object_type",
+          "object_id",
+          "field",
+          "before",
+          "after"
+        ]
+      },
+      "FabricPlanDiff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "to_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlanChange"
+            }
+          }
+        },
+        "required": [
+          "from_revision",
+          "to_revision",
+          "changes"
+        ]
+      },
+      "FabricWorkspace": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deployment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "kickoff_release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip_plan_revision_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "snapshot_hash": {
+            "type": "string"
+          },
+          "device_set_hash": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "project_id",
+          "deployment_id",
+          "kickoff_release_id",
+          "cmdb_revision_id",
+          "ip_plan_revision_id",
+          "snapshot_hash",
+          "device_set_hash",
+          "revision",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "FabricWorkspaceWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kickoff_release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip_plan_revision_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "kickoff_release_id",
+          "cmdb_revision_id",
+          "ip_plan_revision_id",
+          "expected_revision"
         ]
       },
       "FabricPlanWrite": {
@@ -31771,13 +33626,26 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FabricDeviceIntent"
-            },
-            "maxItems": 2000
+            }
           },
           "change_note": {
             "type": "string",
             "minLength": 1,
             "maxLength": 1000
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricGroup"
+            },
+            "maxItems": 200
+          },
+          "port_intents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPortIntent"
+            },
+            "maxItems": 20000
           }
         },
         "required": [
@@ -32145,137 +34013,6 @@
             "$ref": "#/components/schemas/CmdbOverviewCoverage"
           }
         }
-      },
-      "CmdbIPAMConflict": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ip_address": {
-            "type": "string"
-          },
-          "address_domain_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "item_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "item_id",
-          "code",
-          "message",
-          "address_domain_id",
-          "ip_address"
-        ]
-      },
-      "CmdbErrorDetails": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "field_errors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "field": {
-                  "type": "string"
-                },
-                "code": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "field",
-                "code",
-                "message"
-              ]
-            }
-          },
-          "conflict_refs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "ipam_conflicts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbIPAMConflict"
-            },
-            "maxItems": 200
-          },
-          "expected_revision": {
-            "type": "integer"
-          },
-          "actual_revision": {
-            "type": "integer"
-          },
-          "policy_revision": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflict_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "truncated": {
-            "type": "boolean"
-          }
-        },
-        "required": []
-      },
-      "CmdbErrorEnvelope": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "$ref": "#/components/schemas/CmdbErrorDetails"
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
-        ]
       },
       "KickoffPlanningRackReuseRequest": {
         "type": "object",
@@ -36025,6 +37762,11 @@
       "AutoJobLaunch": {
         "type": "object",
         "properties": {
+          "expected_binding_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional preview binding revision; a mismatch returns 409 before dispatch. Existing callers may omit it."
+          },
           "request_id": {
             "type": "string",
             "format": "uuid"
@@ -37040,6 +38782,17 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "delivery_progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CmdbProjectDeliveryProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Live project delivery projection from Fabric authoritative records. Absent/null means unavailable or outside a live project read; never reinterpret asset fact_state as delivery progress. Not captured into historical asset facts."
+          },
           "parent_asset_id": {
             "anyOf": [
               {
@@ -62392,6 +64145,335 @@
             "description": "True when unauthorized namespace dependencies were omitted. / 权限裁剪不伪装完整。"
           }
         }
+      },
+      "FabricTaskTargetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "host": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "default": 22
+          },
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "asset_id",
+          "host",
+          "port",
+          "username"
+        ]
+      },
+      "FabricCollectedInterface": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ethernet",
+              "infiniband",
+              "loopback",
+              "bridge",
+              "bond",
+              "vlan",
+              "other"
+            ]
+          },
+          "physical_port": {
+            "type": "boolean",
+            "description": "Only true when collected hardware evidence identifies a physical port."
+          },
+          "mac_address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact."
+          },
+          "oper_state": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "unknown"
+            ]
+          },
+          "oper_speed_bps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact."
+          },
+          "supported_speed_bps": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "physical_port",
+          "oper_state",
+          "supported_speed_bps"
+        ]
+      },
+      "FabricCollectedNeighbor": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "local_interface": {
+            "type": "string"
+          },
+          "remote_chassis_id": {
+            "type": "string"
+          },
+          "remote_port_name": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "lldp",
+              "ib_discovery"
+            ]
+          }
+        },
+        "required": [
+          "local_interface",
+          "remote_chassis_id",
+          "remote_port_name",
+          "protocol"
+        ]
+      },
+      "FabricCollectedDevice": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failed",
+              "unsupported"
+            ]
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "hostname": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact."
+          },
+          "manufacturer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact."
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact."
+          },
+          "serial_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact."
+          },
+          "nos_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact."
+          },
+          "nos_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact."
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricCollectedInterface"
+            }
+          },
+          "neighbors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricCollectedNeighbor"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact."
+          }
+        },
+        "required": [
+          "asset_id",
+          "status",
+          "observed_at",
+          "interfaces",
+          "neighbors",
+          "warnings"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "keel_session"
+      }
+    },
+    "responses": {
+      "Error403": {
+        "description": "Forbidden",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error400": {
+        "description": "Invalid request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Unauthenticated",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Revision or domain conflict",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Internal server error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error": {
+        "description": "服务错误 / Service error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error422": {
+        "description": "Domain validation failed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error412": {
+        "description": "Precondition failed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CmdbErrorEnvelope"
+            }
+          }
+        }
+      },
+      "WorkbenchError": {
+        "description": "错误 / Error; code, message, request_id and structured details.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/FlowError"
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -62518,108 +64600,6 @@
         "required": true,
         "schema": {
           "type": "string"
-        }
-      }
-    },
-    "responses": {
-      "Error400": {
-        "description": "Invalid request",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error401": {
-        "description": "Unauthenticated",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error403": {
-        "description": "Forbidden",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error404": {
-        "description": "Resource not found",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error409": {
-        "description": "Revision or domain conflict",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error500": {
-        "description": "Internal server error",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error": {
-        "description": "服务错误 / Service error",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/Error"
-            }
-          }
-        }
-      },
-      "Error422": {
-        "description": "Domain validation failed",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "Error412": {
-        "description": "Precondition failed",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/CmdbErrorEnvelope"
-            }
-          }
-        }
-      },
-      "WorkbenchError": {
-        "description": "错误 / Error; code, message, request_id and structured details.",
-        "content": {
-          "application/json": {
-            "schema": {
-              "$ref": "#/components/schemas/FlowError"
-            }
-          }
         }
       }
     }

@@ -43,7 +43,7 @@ func (s *Service) endpointPage(r *http.Request, db database.DBTX) (out map[strin
 	if state != "" && state != "planned" && state != "expected" && state != "observed" && state != "verified" {
 		return out, iam.Invalid
 	}
-	cursor, binding, limit, e := catalogCursor(r, table+":"+asset.String()+":"+state+":"+r.URL.Query().Get("valid_at")+":"+r.URL.Query().Get("known_at"))
+	cursor, binding, limit, e := catalogCursor(r, "endpoint-layered:v2:"+table+":"+asset.String()+":"+state+":"+r.URL.Query().Get("valid_at")+":"+r.URL.Query().Get("known_at"))
 	if e != nil {
 		return out, e
 	}
@@ -51,7 +51,7 @@ func (s *Service) endpointPage(r *http.Request, db database.DBTX) (out map[strin
 	if e != nil {
 		return out, e
 	}
-	rows, e := db.Query(r.Context(), `SELECT `+projection+` FROM cmdb.`+table+` p WHERE p.tenant_id=$1 AND p.owner_asset_id=$2 AND p.ci_id>$3 AND ($4='' OR p.fact_state=$4) AND tstzrange(p.valid_from,p.valid_to,'[)') @> $5::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $6::timestamptz ORDER BY p.ci_id LIMIT $7`, scope.Tenant, asset, cursor.ID, state, valid, known, limit+1)
+	rows, e := db.Query(r.Context(), `SELECT `+projection+` FROM(SELECT DISTINCT ON(p.ci_id) p.* FROM cmdb.`+table+` p WHERE p.tenant_id=$1 AND p.owner_asset_id=$2 AND p.ci_id>$3 AND ($4='' OR p.fact_state=$4) AND tstzrange(p.valid_from,p.valid_to,'[)') @> $5::timestamptz AND tstzrange(p.recorded_from,p.recorded_to,'[)') @> $6::timestamptz ORDER BY p.ci_id,CASE p.fact_state WHEN 'observed' THEN 0 ELSE 1 END,p.revision DESC,p.period_id) p ORDER BY p.ci_id LIMIT $7`, scope.Tenant, asset, cursor.ID, state, valid, known, limit+1)
 	if e != nil {
 		return out, e
 	}
@@ -133,6 +133,9 @@ func (s *Service) recordEndpoint(w http.ResponseWriter, r *http.Request, kind, n
 }
 func (s *Service) endpointAlias(r *http.Request, tx pgx.Tx, tenant, id, scope uuid.UUID, family, kind string, value *string, valid, known time.Time, source string) error {
 	provider := "manual"
+	if r.Context().Value(networkDiscoveryKey{}) != nil {
+		provider = "fabric"
+	}
 	if r.Context().Value(importEvidenceKey{}) != nil {
 		provider = "kickoff"
 	}
@@ -188,7 +191,7 @@ func (s *Service) applyEndpoint(r *http.Request, tx pgx.Tx, tenant, asset uuid.U
 		return nil, failure(422, "ENDPOINT_TIME_INVALID", "Endpoint facts cannot start in the future")
 	}
 	if component != nil {
-		if _, e = s.authorize(r, tx, *component, "cmdb.assets.update"); e != nil {
+		if _, e = s.authorize(r, tx, *component, networkReadPermission(r)); e != nil {
 			return nil, e
 		}
 	}
@@ -237,23 +240,33 @@ func (s *Service) applyEndpoint(r *http.Request, tx pgx.Tx, tenant, asset uuid.U
 		}
 		var oldStart time.Time
 		var oldState string
-		if e = tx.QueryRow(r.Context(), `SELECT period_id,valid_from,fact_state,revision FROM cmdb.`+table+` WHERE tenant_id=$1 AND ci_id=$2 AND recorded_to IS NULL AND valid_to IS NULL FOR UPDATE`, tenant, id).Scan(&oldPeriod, &oldStart, &oldState, &revision); e != nil {
+		e = tx.QueryRow(r.Context(), `SELECT period_id,valid_from,fact_state,revision FROM cmdb.`+table+` WHERE tenant_id=$1 AND ci_id=$2 AND fact_state=$3 AND recorded_to IS NULL AND valid_to IS NULL FOR UPDATE`, tenant, id, state).Scan(&oldPeriod, &oldStart, &oldState, &revision)
+		if e == pgx.ErrNoRows && state == "observed" {
+			if e = tx.QueryRow(r.Context(), `SELECT revision FROM cmdb.ci WHERE tenant_id=$1 AND ci_id=$2`, tenant, id).Scan(&revision); e != nil {
+				return nil, e
+			}
+		} else if e != nil {
 			return nil, e
 		}
-		if !valid.After(oldStart) || oldState != state {
-			return nil, failure(409, "ENDPOINT_VALIDITY_CONFLICT", "Correction needs a newer effective time and the same fact layer")
+		if oldPeriod != uuid.Nil {
+			if !valid.After(oldStart) || oldState != state {
+				return nil, failure(409, "ENDPOINT_VALIDITY_CONFLICT", "Correction needs a newer effective time and the same fact layer")
+			}
+			revision++
+			if _, e = tx.Exec(r.Context(), `UPDATE cmdb.`+table+` SET recorded_to=$3 WHERE tenant_id=$1 AND period_id=$2`, tenant, oldPeriod, known); e != nil {
+				return nil, e
+			}
+			if kind == "port" {
+				_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.network_port_period SELECT $3,tenant_id,ci_id,owner_asset_id,component_id,name,port_kind,ib_port_guid,supported_speed_bps,configured_speed_bps,oper_speed_bps,fact_state,revision,valid_from,$4,$5,NULL,provenance FROM cmdb.network_port_period WHERE tenant_id=$1 AND period_id=$2`, tenant, oldPeriod, uuid.New(), valid, known)
+			} else {
+				_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.network_interface_period SELECT $3,tenant_id,ci_id,owner_asset_id,component_id,name,interface_kind,network_purpose,mac_address,port_id,fact_state,revision,valid_from,$4,$5,NULL,provenance FROM cmdb.network_interface_period WHERE tenant_id=$1 AND period_id=$2`, tenant, oldPeriod, uuid.New(), valid, known)
+			}
+			if e != nil {
+				return nil, endpointError(e)
+			}
 		}
-		revision++
-		if _, e = tx.Exec(r.Context(), `UPDATE cmdb.`+table+` SET recorded_to=$3 WHERE tenant_id=$1 AND period_id=$2`, tenant, oldPeriod, known); e != nil {
-			return nil, e
-		}
-		if kind == "port" {
-			_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.network_port_period SELECT $3,tenant_id,ci_id,owner_asset_id,component_id,name,port_kind,ib_port_guid,supported_speed_bps,configured_speed_bps,oper_speed_bps,fact_state,revision,valid_from,$4,$5,NULL,provenance FROM cmdb.network_port_period WHERE tenant_id=$1 AND period_id=$2`, tenant, oldPeriod, uuid.New(), valid, known)
-		} else {
-			_, e = tx.Exec(r.Context(), `INSERT INTO cmdb.network_interface_period SELECT $3,tenant_id,ci_id,owner_asset_id,component_id,name,interface_kind,network_purpose,mac_address,port_id,fact_state,revision,valid_from,$4,$5,NULL,provenance FROM cmdb.network_interface_period WHERE tenant_id=$1 AND period_id=$2`, tenant, oldPeriod, uuid.New(), valid, known)
-		}
-		if e != nil {
-			return nil, endpointError(e)
+		if oldPeriod == uuid.Nil {
+			revision++
 		}
 		if _, e = tx.Exec(r.Context(), `UPDATE cmdb.ci SET display_name=$3,revision=$4,updated_at=$5 WHERE tenant_id=$1 AND ci_id=$2`, tenant, id, name, revision, known); e != nil {
 			return nil, e
@@ -271,7 +284,7 @@ func (s *Service) applyEndpoint(r *http.Request, tx pgx.Tx, tenant, asset uuid.U
 	} else {
 		v := input.(contract.CmdbInterfaceRecord)
 		if v.PortId != nil {
-			if _, e = s.authorize(r, tx, *v.PortId, "cmdb.assets.update"); e != nil {
+			if _, e = s.authorize(r, tx, *v.PortId, networkReadPermission(r)); e != nil {
 				return nil, e
 			}
 		}

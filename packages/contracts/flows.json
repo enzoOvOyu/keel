@@ -4335,6 +4335,11 @@
       "AutoJobLaunch": {
         "type": "object",
         "properties": {
+          "expected_binding_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional preview binding revision; a mismatch returns 409 before dispatch. Existing callers may omit it."
+          },
           "request_id": {
             "type": "string",
             "format": "uuid"

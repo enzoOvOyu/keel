@@ -85,7 +85,15 @@ func (s *Service) fabricInput(w http.ResponseWriter, r *http.Request) error {
 			return iam.Invalid
 		}
 	}
-	out, err := s.ReadFabricInput(r.Context(), *iam.Current(r), project, dep, revision, release, ip, r.URL.Query().Get("section"), r.URL.Query().Get("cursor"), limit)
+	selection := []uuid.UUID{}
+	if raw := r.URL.Query().Get("asset_id"); raw != "" {
+		id, e := uuid.Parse(raw)
+		if e != nil {
+			return iam.Invalid
+		}
+		selection = append(selection, id)
+	}
+	out, err := s.readFabricInput(r.Context(), *iam.Current(r), project, dep, revision, release, ip, r.URL.Query().Get("section"), r.URL.Query().Get("cursor"), limit, selection)
 	if err != nil {
 		return err
 	}
@@ -268,4 +276,46 @@ func (s *Service) FabricDevices(ctx context.Context, p iam.Principal, revision, 
 	}
 	typed, err := page.AsCmdbFabricDevicesPage()
 	return typed.Items, err
+}
+
+// ValidateFabricPortIntents resolves immutable port membership through its owner.
+func (s *Service) ValidateFabricPortIntents(ctx context.Context, p iam.Principal, revision, release uuid.UUID, ip *uuid.UUID, owners map[uuid.UUID]uuid.UUID) error {
+	ids, err := s.FabricDeviceIDs(ctx, p, revision, release, ip)
+	if err != nil {
+		return err
+	}
+	allowed := map[uuid.UUID]bool{}
+	for _, id := range ids {
+		allowed[id] = true
+	}
+	ports := []uuid.UUID{}
+	for port, owner := range owners {
+		if !allowed[owner] {
+			return iam.Denied
+		}
+		ports = append(ports, port)
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT rm.object_id,p.owner_asset_id FROM cmdb.revision_member rm JOIN cmdb.network_port_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.ports_ref WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='ports' AND rm.object_id=ANY($3)`, p.TenantID, revision, ports)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	seen := map[uuid.UUID]bool{}
+	for rows.Next() {
+		var port, owner uuid.UUID
+		if err = rows.Scan(&port, &owner); err != nil {
+			return err
+		}
+		if owners[port] != owner {
+			return failure(422, "PORT_OWNER_MISMATCH", "Intent port does not belong to the selected device")
+		}
+		seen[port] = true
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	if len(seen) != len(owners) {
+		return failure(422, "PORT_NOT_IN_INPUT", "Intent port is not captured in the fixed input revision")
+	}
+	return nil
 }

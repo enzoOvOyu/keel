@@ -281,3 +281,15 @@ The existing versioned `asset.attributes.reviewed_import` stores the closed `Cmd
 - asset与asset_version成对增加parent_asset_id/assembly_template_path；同租户父FK、非空路径、父索引；领域服务检查父级授权项目。循环检测在数据库内用同租户装配事务锁，防止并发各写半条环。
 - 资产创建、COPY批量入库和每次版本捕获均显式列清单。规划装配变更写新asset_version/变更事件；既有Revision继续读旧版本。不是对实际安装领域关系的完整双时态替代。
 - 不迁移已确认旧服务器为整柜，不修改旧发布型号或历史项目事实。新精确发布版本由正常审核发布API写入。
+
+## Fabric discovery implementation increment — 2026-11-16
+
+Implemented by goose00062/00063, without changing stable CI identity, Planning facts or the frozen Topology Planning query semantics:
+
+- The existing `network_port_period` / `network_interface_period` temporal exclusions include `fact_state`. The same stable endpoint may retain planned and observed periods concurrently; within each layer, the original identity and owner/component/name temporal uniqueness remains enforced. Unknown collector MAC, physical-port binding or supported speeds cannot clear previously confirmed actual values. An explicit correction remains distinct from missing collection data.
+- Typed `network_software_period`, `network_interface_state_period` and `network_adjacency_period` hold observed NOS, operational interface values and LLDP/IB adjacency respectively, with valid/recorded time and canonical provenance. They are not a second asset registry or arbitrary JSONB current-value store. Adjacency is not a Cable. Both neighbor endpoints resolve through exact authorized project identities; unresolved neighbors retain execution evidence, not invented edges.
+- Only the trusted Fabric application bridge registers its four granted observation fields and materializes deterministic values through CMDB-owned commands. Public browser observation intake remains subject to its original producer/authority/candidate rules. `accepted` means reconciled canonical observation; it does not mean verified, device implementation complete or engineering acceptance.
+- Fabric owns immutable onboarding/progress records referencing original CI, project/deployment, fixed input/intent and Keel Execution. CMDB composes a live read-only projection through the published Fabric application reader; no duplicate progress writer or manual lifecycle synchronization exists. The projection is not captured into historical asset versions. This first producer covers switches/routers; project summary totals explicitly count those current assigned network devices, not all project assets.
+- LLDP exact-name/MAC and current endpoint lookups use dedicated narrow indexes. There is no per-project full topology download or scan for task preview/progress reads.
+
+Full actual network delivery and capture of the new typed operational periods into a qualified actual Revision remain Fabric F8 work. This increment does not enable Topology's later lifecycle views or claim that they already consume these new typed periods.

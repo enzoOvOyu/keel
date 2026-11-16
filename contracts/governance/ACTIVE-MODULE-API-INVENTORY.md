@@ -393,3 +393,7 @@ Kickoff HTTP authority: repository `contracts/openapi/kickoff.yaml` **1.4.2**. `
 ## Fabric 首段运行时 — 2026-11-16
 
 新增正式 HTTP `contracts/openapi/fabric.yaml` **0.1.0**，聚合/Go/TS生成已接入。实际消费者为项目Fabric工作区：GET/PUT `/fabric/workspace`、GET/PUT `/fabric/plan`、POST `/fabric/assistant`。固定Network输入、初始Plane/Role意图、两类独立AI任务路由；不将建议作为事实或执行。运行时边界、原CMDB/Kickoff已实现分区与未交付项唯一交接入口为 `../FABRIC-API-BASELINE.md`。F2–F9/真实设备实施/CMDB实际富化及Topology实际周期不因本节变为完成。
+
+## Fabric discovery/workbench increment — 2026-11-16
+
+Current contracts: Fabric0.2.0, CMDB1.6.0, Flows2.2.0 compatible optional binding CAS; Kickoff1.11.0 and Topology1.6.1 unchanged. Actual intent/group/port/import/diff, durable batch preview/launch/read, native Cumulus collection, original-CI reconciliation and unified live delivery-progress consumers are implemented. New operations/owners/remaining F5–F9 scope and acceptance evidence are listed in `../FABRIC-API-BASELINE.md` current increment. Runtime operation authority remains the original OpenAPI, not this inventory. Unknown models/geometry/AI/optional collection fields do not gate discovery.

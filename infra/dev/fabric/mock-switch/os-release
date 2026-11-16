@@ -1,0 +1,4 @@
+NAME="Cumulus Linux"
+ID=cumulus-linux
+VERSION_ID="5.16.0"
+PRETTY_NAME="Keel explicit Cumulus SSH test fixture"

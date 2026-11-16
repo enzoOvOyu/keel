@@ -2398,6 +2398,27 @@ func (e CmdbPortRecordFactState) Valid() bool {
 	}
 }
 
+// Defines values for CmdbProjectDeliveryProgressState.
+const (
+	CmdbProjectDeliveryProgressStateNetworkComplete     CmdbProjectDeliveryProgressState = "network_complete"
+	CmdbProjectDeliveryProgressStateNetworkImplementing CmdbProjectDeliveryProgressState = "network_implementing"
+	CmdbProjectDeliveryProgressStatePlanning            CmdbProjectDeliveryProgressState = "planning"
+)
+
+// Valid indicates whether the value is a known member of the CmdbProjectDeliveryProgressState enum.
+func (e CmdbProjectDeliveryProgressState) Valid() bool {
+	switch e {
+	case CmdbProjectDeliveryProgressStateNetworkComplete:
+		return true
+	case CmdbProjectDeliveryProgressStateNetworkImplementing:
+		return true
+	case CmdbProjectDeliveryProgressStatePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbProvisionComponentsPageSchemaVersion.
 const (
 	CmdbProvisionComponentsPageSchemaVersionCmdbConsumerV1 CmdbProvisionComponentsPageSchemaVersion = "cmdb.consumer.v1"
@@ -3063,46 +3084,46 @@ func (e CmdbRevisionSlotsPageSection) Valid() bool {
 
 // Defines values for CmdbSourceBackedNetworkFactFactType.
 const (
-	Asn         CmdbSourceBackedNetworkFactFactType = "asn"
-	BgpNeighbor CmdbSourceBackedNetworkFactFactType = "bgp_neighbor"
-	Dns         CmdbSourceBackedNetworkFactFactType = "dns"
-	Gateway     CmdbSourceBackedNetworkFactFactType = "gateway"
-	Mtu         CmdbSourceBackedNetworkFactFactType = "mtu"
-	NetworkRole CmdbSourceBackedNetworkFactFactType = "network_role"
-	Plane       CmdbSourceBackedNetworkFactFactType = "plane"
-	Qos         CmdbSourceBackedNetworkFactFactType = "qos"
-	Tier        CmdbSourceBackedNetworkFactFactType = "tier"
-	Vlan        CmdbSourceBackedNetworkFactFactType = "vlan"
-	Vni         CmdbSourceBackedNetworkFactFactType = "vni"
-	Vrf         CmdbSourceBackedNetworkFactFactType = "vrf"
+	CmdbSourceBackedNetworkFactFactTypeAsn         CmdbSourceBackedNetworkFactFactType = "asn"
+	CmdbSourceBackedNetworkFactFactTypeBgpNeighbor CmdbSourceBackedNetworkFactFactType = "bgp_neighbor"
+	CmdbSourceBackedNetworkFactFactTypeDns         CmdbSourceBackedNetworkFactFactType = "dns"
+	CmdbSourceBackedNetworkFactFactTypeGateway     CmdbSourceBackedNetworkFactFactType = "gateway"
+	CmdbSourceBackedNetworkFactFactTypeMtu         CmdbSourceBackedNetworkFactFactType = "mtu"
+	CmdbSourceBackedNetworkFactFactTypeNetworkRole CmdbSourceBackedNetworkFactFactType = "network_role"
+	CmdbSourceBackedNetworkFactFactTypePlane       CmdbSourceBackedNetworkFactFactType = "plane"
+	CmdbSourceBackedNetworkFactFactTypeQos         CmdbSourceBackedNetworkFactFactType = "qos"
+	CmdbSourceBackedNetworkFactFactTypeTier        CmdbSourceBackedNetworkFactFactType = "tier"
+	CmdbSourceBackedNetworkFactFactTypeVlan        CmdbSourceBackedNetworkFactFactType = "vlan"
+	CmdbSourceBackedNetworkFactFactTypeVni         CmdbSourceBackedNetworkFactFactType = "vni"
+	CmdbSourceBackedNetworkFactFactTypeVrf         CmdbSourceBackedNetworkFactFactType = "vrf"
 )
 
 // Valid indicates whether the value is a known member of the CmdbSourceBackedNetworkFactFactType enum.
 func (e CmdbSourceBackedNetworkFactFactType) Valid() bool {
 	switch e {
-	case Asn:
+	case CmdbSourceBackedNetworkFactFactTypeAsn:
 		return true
-	case BgpNeighbor:
+	case CmdbSourceBackedNetworkFactFactTypeBgpNeighbor:
 		return true
-	case Dns:
+	case CmdbSourceBackedNetworkFactFactTypeDns:
 		return true
-	case Gateway:
+	case CmdbSourceBackedNetworkFactFactTypeGateway:
 		return true
-	case Mtu:
+	case CmdbSourceBackedNetworkFactFactTypeMtu:
 		return true
-	case NetworkRole:
+	case CmdbSourceBackedNetworkFactFactTypeNetworkRole:
 		return true
-	case Plane:
+	case CmdbSourceBackedNetworkFactFactTypePlane:
 		return true
-	case Qos:
+	case CmdbSourceBackedNetworkFactFactTypeQos:
 		return true
-	case Tier:
+	case CmdbSourceBackedNetworkFactFactTypeTier:
 		return true
-	case Vlan:
+	case CmdbSourceBackedNetworkFactFactTypeVlan:
 		return true
-	case Vni:
+	case CmdbSourceBackedNetworkFactFactTypeVni:
 		return true
-	case Vrf:
+	case CmdbSourceBackedNetworkFactFactTypeVrf:
 		return true
 	default:
 		return false
@@ -3810,16 +3831,55 @@ func (e EngineeringProjectStatus) Valid() bool {
 
 // Defines values for FabricAssistantRequestMode.
 const (
-	Diagnostics FabricAssistantRequestMode = "diagnostics"
-	Planning    FabricAssistantRequestMode = "planning"
+	FabricAssistantRequestModeDiagnostics FabricAssistantRequestMode = "diagnostics"
+	FabricAssistantRequestModePlanning    FabricAssistantRequestMode = "planning"
 )
 
 // Valid indicates whether the value is a known member of the FabricAssistantRequestMode enum.
 func (e FabricAssistantRequestMode) Valid() bool {
 	switch e {
-	case Diagnostics:
+	case FabricAssistantRequestModeDiagnostics:
 		return true
-	case Planning:
+	case FabricAssistantRequestModePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricLaunchTaskExpectedState.
+const (
+	FabricLaunchTaskExpectedStatePreview FabricLaunchTaskExpectedState = "preview"
+)
+
+// Valid indicates whether the value is a known member of the FabricLaunchTaskExpectedState enum.
+func (e FabricLaunchTaskExpectedState) Valid() bool {
+	switch e {
+	case FabricLaunchTaskExpectedStatePreview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanChangeObjectType.
+const (
+	FabricPlanChangeObjectTypeDevice FabricPlanChangeObjectType = "device"
+	FabricPlanChangeObjectTypeGroup  FabricPlanChangeObjectType = "group"
+	FabricPlanChangeObjectTypePlane  FabricPlanChangeObjectType = "plane"
+	FabricPlanChangeObjectTypePort   FabricPlanChangeObjectType = "port"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanChangeObjectType enum.
+func (e FabricPlanChangeObjectType) Valid() bool {
+	switch e {
+	case FabricPlanChangeObjectTypeDevice:
+		return true
+	case FabricPlanChangeObjectTypeGroup:
+		return true
+	case FabricPlanChangeObjectTypePlane:
+		return true
+	case FabricPlanChangeObjectTypePort:
 		return true
 	default:
 		return false
@@ -3889,6 +3949,111 @@ func (e FabricPlaneTechnology) Valid() bool {
 	case FabricPlaneTechnologyOther:
 		return true
 	case FabricPlaneTechnologyProprietary:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPortIntentPurpose.
+const (
+	FabricPortIntentPurposeInterconnect   FabricPortIntentPurpose = "interconnect"
+	FabricPortIntentPurposeManagement     FabricPortIntentPurpose = "management"
+	FabricPortIntentPurposeOther          FabricPortIntentPurpose = "other"
+	FabricPortIntentPurposeServerDownlink FabricPortIntentPurpose = "server_downlink"
+	FabricPortIntentPurposeStorage        FabricPortIntentPurpose = "storage"
+	FabricPortIntentPurposeSwitchUplink   FabricPortIntentPurpose = "switch_uplink"
+)
+
+// Valid indicates whether the value is a known member of the FabricPortIntentPurpose enum.
+func (e FabricPortIntentPurpose) Valid() bool {
+	switch e {
+	case FabricPortIntentPurposeInterconnect:
+		return true
+	case FabricPortIntentPurposeManagement:
+		return true
+	case FabricPortIntentPurposeOther:
+		return true
+	case FabricPortIntentPurposeServerDownlink:
+		return true
+	case FabricPortIntentPurposeStorage:
+		return true
+	case FabricPortIntentPurposeSwitchUplink:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricTaskState.
+const (
+	FabricTaskStateNeedsAttention FabricTaskState = "needs_attention"
+	FabricTaskStatePreview        FabricTaskState = "preview"
+	FabricTaskStateReconciled     FabricTaskState = "reconciled"
+	FabricTaskStateSubmitted      FabricTaskState = "submitted"
+)
+
+// Valid indicates whether the value is a known member of the FabricTaskState enum.
+func (e FabricTaskState) Valid() bool {
+	switch e {
+	case FabricTaskStateNeedsAttention:
+		return true
+	case FabricTaskStatePreview:
+		return true
+	case FabricTaskStateReconciled:
+		return true
+	case FabricTaskStateSubmitted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricTaskSummaryState.
+const (
+	FabricTaskSummaryStateNeedsAttention FabricTaskSummaryState = "needs_attention"
+	FabricTaskSummaryStatePreview        FabricTaskSummaryState = "preview"
+	FabricTaskSummaryStateReconciled     FabricTaskSummaryState = "reconciled"
+	FabricTaskSummaryStateSubmitted      FabricTaskSummaryState = "submitted"
+)
+
+// Valid indicates whether the value is a known member of the FabricTaskSummaryState enum.
+func (e FabricTaskSummaryState) Valid() bool {
+	switch e {
+	case FabricTaskSummaryStateNeedsAttention:
+		return true
+	case FabricTaskSummaryStatePreview:
+		return true
+	case FabricTaskSummaryStateReconciled:
+		return true
+	case FabricTaskSummaryStateSubmitted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricTaskTargetStatus.
+const (
+	FabricTaskTargetStatusCollected        FabricTaskTargetStatus = "collected"
+	FabricTaskTargetStatusFailed           FabricTaskTargetStatus = "failed"
+	FabricTaskTargetStatusIdentityConflict FabricTaskTargetStatus = "identity_conflict"
+	FabricTaskTargetStatusPending          FabricTaskTargetStatus = "pending"
+	FabricTaskTargetStatusUnsupported      FabricTaskTargetStatus = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the FabricTaskTargetStatus enum.
+func (e FabricTaskTargetStatus) Valid() bool {
+	switch e {
+	case FabricTaskTargetStatusCollected:
+		return true
+	case FabricTaskTargetStatusFailed:
+		return true
+	case FabricTaskTargetStatusIdentityConflict:
+		return true
+	case FabricTaskTargetStatusPending:
+		return true
+	case FabricTaskTargetStatusUnsupported:
 		return true
 	default:
 		return false
@@ -9099,14 +9264,17 @@ type AutoJobDefinitionDomain string
 
 // AutoJobLaunch defines model for AutoJobLaunch.
 type AutoJobLaunch struct {
-	ConfigArtifactId   *openapi_types.UUID    `json:"config_artifact_id,omitempty"`
-	DryRun             *bool                  `json:"dry_run,omitempty"`
-	InputSchemaVersion string                 `json:"input_schema_version"`
-	Parameters         map[string]interface{} `json:"parameters"`
-	RequestId          openapi_types.UUID     `json:"request_id"`
-	SourceReleaseId    *openapi_types.UUID    `json:"source_release_id,omitempty"`
-	TargetAssets       []openapi_types.UUID   `json:"target_assets"`
-	TaskKey            string                 `json:"task_key"`
+	ConfigArtifactId *openapi_types.UUID `json:"config_artifact_id,omitempty"`
+	DryRun           *bool               `json:"dry_run,omitempty"`
+
+	// ExpectedBindingRevision Optional preview binding revision; a mismatch returns 409 before dispatch. Existing callers may omit it.
+	ExpectedBindingRevision *int                   `json:"expected_binding_revision,omitempty"`
+	InputSchemaVersion      string                 `json:"input_schema_version"`
+	Parameters              map[string]interface{} `json:"parameters"`
+	RequestId               openapi_types.UUID     `json:"request_id"`
+	SourceReleaseId         *openapi_types.UUID    `json:"source_release_id,omitempty"`
+	TargetAssets            []openapi_types.UUID   `json:"target_assets"`
+	TaskKey                 string                 `json:"task_key"`
 }
 
 // AutoJobPage defines model for AutoJobPage.
@@ -9223,15 +9391,18 @@ type CmdbAssemblyTemplateMountingFace string
 // CmdbAsset defines model for CmdbAsset.
 type CmdbAsset struct {
 	// AssemblyTemplatePath Exact assembly member path within the containing model revision.
-	AssemblyTemplatePath   *string            `json:"assembly_template_path,omitempty"`
-	AssetId                openapi_types.UUID `json:"asset_id"`
-	AssetType              string             `json:"asset_type"`
-	CiId                   openapi_types.UUID `json:"ci_id"`
-	CreatedAt              *time.Time         `json:"created_at,omitempty"`
-	DeviceRole             *string            `json:"device_role,omitempty"`
-	DeviceSubtype          *string            `json:"device_subtype,omitempty"`
-	DisplayName            string             `json:"display_name"`
-	ExpectedComponentCount *int               `json:"expected_component_count,omitempty"`
+	AssemblyTemplatePath *string            `json:"assembly_template_path,omitempty"`
+	AssetId              openapi_types.UUID `json:"asset_id"`
+	AssetType            string             `json:"asset_type"`
+	CiId                 openapi_types.UUID `json:"ci_id"`
+	CreatedAt            *time.Time         `json:"created_at,omitempty"`
+
+	// DeliveryProgress Live project delivery projection from Fabric authoritative records. Absent/null means unavailable or outside a live project read; never reinterpret asset fact_state as delivery progress. Not captured into historical asset facts.
+	DeliveryProgress       *CmdbProjectDeliveryProgress `json:"delivery_progress,omitempty"`
+	DeviceRole             *string                      `json:"device_role,omitempty"`
+	DeviceSubtype          *string                      `json:"device_subtype,omitempty"`
+	DisplayName            string                       `json:"display_name"`
+	ExpectedComponentCount *int                         `json:"expected_component_count,omitempty"`
 
 	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
 	FactState      CmdbFactState            `json:"fact_state"`
@@ -11546,6 +11717,31 @@ type CmdbProjectCIAssignmentResponse struct {
 	Data CmdbProjectCIAssignment `json:"data"`
 }
 
+// CmdbProjectDeliveryProgress defines model for CmdbProjectDeliveryProgress.
+type CmdbProjectDeliveryProgress struct {
+	AssetId        openapi_types.UUID               `json:"asset_id"`
+	ProjectId      openapi_types.UUID               `json:"project_id"`
+	SourceRecordId *openapi_types.UUID              `json:"source_record_id"`
+	SourceVersion  int64                            `json:"source_version"`
+	State          CmdbProjectDeliveryProgressState `json:"state"`
+	TaskId         *openapi_types.UUID              `json:"task_id"`
+	UpdatedAt      *time.Time                       `json:"updated_at"`
+}
+
+// CmdbProjectDeliveryProgressState defines model for CmdbProjectDeliveryProgress.State.
+type CmdbProjectDeliveryProgressState string
+
+// CmdbProjectDeliverySummary defines model for CmdbProjectDeliverySummary.
+type CmdbProjectDeliverySummary struct {
+	// Items Requested current-page projections; omitted when asset_ids is absent.
+	Items               *[]CmdbProjectDeliveryProgress `json:"items,omitempty"`
+	NetworkComplete     int                            `json:"network_complete"`
+	NetworkImplementing int                            `json:"network_implementing"`
+	Planning            int                            `json:"planning"`
+	ProjectId           openapi_types.UUID             `json:"project_id"`
+	Total               int                            `json:"total"`
+}
+
 // CmdbProjectOverview defines model for CmdbProjectOverview.
 type CmdbProjectOverview struct {
 	CableAssets      int                      `json:"cable_assets"`
@@ -12840,10 +13036,57 @@ type FabricAssistantResponse struct {
 
 // FabricDeviceIntent defines model for FabricDeviceIntent.
 type FabricDeviceIntent struct {
-	AssetId openapi_types.UUID `json:"asset_id"`
-	PlaneId openapi_types.UUID `json:"plane_id"`
-	Role    string             `json:"role"`
-	Tier    *string            `json:"tier"`
+	AssetId openapi_types.UUID  `json:"asset_id"`
+	GroupId *openapi_types.UUID `json:"group_id,omitempty"`
+	PlaneId openapi_types.UUID  `json:"plane_id"`
+	Role    string              `json:"role"`
+	Tier    *string             `json:"tier"`
+}
+
+// FabricGroup defines model for FabricGroup.
+type FabricGroup struct {
+	FailureDomain *string            `json:"failure_domain"`
+	GroupId       openapi_types.UUID `json:"group_id"`
+	Name          string             `json:"name"`
+	PlaneId       openapi_types.UUID `json:"plane_id"`
+}
+
+// FabricImport defines model for FabricImport.
+type FabricImport struct {
+	CreatedAt         time.Time           `json:"created_at"`
+	Filename          string              `json:"filename"`
+	Headers           []string            `json:"headers"`
+	ImportId          openapi_types.UUID  `json:"import_id"`
+	RowCount          int                 `json:"row_count"`
+	Samples           []map[string]string `json:"samples"`
+	Sha256            string              `json:"sha256"`
+	WorkspaceRevision int64               `json:"workspace_revision"`
+}
+
+// FabricImportMapping defines model for FabricImportMapping.
+type FabricImportMapping struct {
+	AssetIdColumn        string  `json:"asset_id_column"`
+	ExpectedPlanRevision int64   `json:"expected_plan_revision"`
+	GroupColumn          *string `json:"group_column"`
+	PlaneColumn          string  `json:"plane_column"`
+	PortIdColumn         *string `json:"port_id_column"`
+	PortPurposeColumn    *string `json:"port_purpose_column"`
+	PurposeColumn        string  `json:"purpose_column"`
+	RoleColumn           string  `json:"role_column"`
+	TechnologyColumn     string  `json:"technology_column"`
+	TierColumn           *string `json:"tier_column"`
+}
+
+// FabricImportResult defines model for FabricImportResult.
+type FabricImportResult struct {
+	AppliedRows int `json:"applied_rows"`
+	Issues      []struct {
+		Message string `json:"message"`
+		Row     int    `json:"row"`
+	} `json:"issues"`
+	IssuesTruncated bool       `json:"issues_truncated"`
+	Plan            FabricPlan `json:"plan"`
+	UnresolvedRows  int        `json:"unresolved_rows"`
 }
 
 // FabricKnowledgeReference defines model for FabricKnowledgeReference.
@@ -12856,14 +13099,43 @@ type FabricKnowledgeReference struct {
 	Title            string             `json:"title"`
 }
 
+// FabricLaunchTask defines model for FabricLaunchTask.
+type FabricLaunchTask struct {
+	ExpectedState FabricLaunchTaskExpectedState `json:"expected_state"`
+}
+
+// FabricLaunchTaskExpectedState defines model for FabricLaunchTask.ExpectedState.
+type FabricLaunchTaskExpectedState string
+
 // FabricPlan defines model for FabricPlan.
 type FabricPlan struct {
 	ChangeNote        string               `json:"change_note"`
 	CreatedAt         time.Time            `json:"created_at"`
 	Devices           []FabricDeviceIntent `json:"devices"`
+	Groups            *[]FabricGroup       `json:"groups,omitempty"`
 	Planes            []FabricPlane        `json:"planes"`
+	PortIntents       *[]FabricPortIntent  `json:"port_intents,omitempty"`
 	Revision          int64                `json:"revision"`
 	WorkspaceRevision int64                `json:"workspace_revision"`
+}
+
+// FabricPlanChange defines model for FabricPlanChange.
+type FabricPlanChange struct {
+	After      interface{}                `json:"after"`
+	Before     interface{}                `json:"before"`
+	Field      string                     `json:"field"`
+	ObjectId   string                     `json:"object_id"`
+	ObjectType FabricPlanChangeObjectType `json:"object_type"`
+}
+
+// FabricPlanChangeObjectType defines model for FabricPlanChange.ObjectType.
+type FabricPlanChangeObjectType string
+
+// FabricPlanDiff defines model for FabricPlanDiff.
+type FabricPlanDiff struct {
+	Changes      []FabricPlanChange `json:"changes"`
+	FromRevision int64              `json:"from_revision"`
+	ToRevision   int64              `json:"to_revision"`
 }
 
 // FabricPlanWrite defines model for FabricPlanWrite.
@@ -12871,7 +13143,9 @@ type FabricPlanWrite struct {
 	ChangeNote        string               `json:"change_note"`
 	Devices           []FabricDeviceIntent `json:"devices"`
 	ExpectedRevision  int64                `json:"expected_revision"`
+	Groups            *[]FabricGroup       `json:"groups,omitempty"`
 	Planes            []FabricPlane        `json:"planes"`
+	PortIntents       *[]FabricPortIntent  `json:"port_intents,omitempty"`
 	WorkspaceRevision int64                `json:"workspace_revision"`
 }
 
@@ -12889,6 +13163,18 @@ type FabricPlanePurpose string
 // FabricPlaneTechnology defines model for FabricPlane.Technology.
 type FabricPlaneTechnology string
 
+// FabricPortIntent defines model for FabricPortIntent.
+type FabricPortIntent struct {
+	AssetId     openapi_types.UUID      `json:"asset_id"`
+	Description *string                 `json:"description"`
+	PlaneId     openapi_types.UUID      `json:"plane_id"`
+	PortId      openapi_types.UUID      `json:"port_id"`
+	Purpose     FabricPortIntentPurpose `json:"purpose"`
+}
+
+// FabricPortIntentPurpose defines model for FabricPortIntent.Purpose.
+type FabricPortIntentPurpose string
+
 // FabricRecommendation defines model for FabricRecommendation.
 type FabricRecommendation struct {
 	AssetIds          []openapi_types.UUID `json:"asset_ids"`
@@ -12896,6 +13182,84 @@ type FabricRecommendation struct {
 	KnowledgeChunkIds []openapi_types.UUID `json:"knowledge_chunk_ids"`
 	Title             string               `json:"title"`
 }
+
+// FabricTask defines model for FabricTask.
+type FabricTask struct {
+	Batches            []FabricTaskBatch      `json:"batches"`
+	BindingRevision    int                    `json:"binding_revision"`
+	CreatedAt          time.Time              `json:"created_at"`
+	FlowId             string                 `json:"flow_id"`
+	FlowRevision       int                    `json:"flow_revision"`
+	InputSchemaVersion string                 `json:"input_schema_version"`
+	Message            *string                `json:"message"`
+	Parameters         map[string]interface{} `json:"parameters"`
+	PlanRevision       int64                  `json:"plan_revision"`
+	ProjectId          openapi_types.UUID     `json:"project_id"`
+	State              FabricTaskState        `json:"state"`
+	Targets            []FabricTaskTarget     `json:"targets"`
+	TaskId             openapi_types.UUID     `json:"task_id"`
+	TaskKey            string                 `json:"task_key"`
+	UpdatedAt          time.Time              `json:"updated_at"`
+	WorkspaceId        openapi_types.UUID     `json:"workspace_id"`
+	WorkspaceRevision  int64                  `json:"workspace_revision"`
+}
+
+// FabricTaskState defines model for FabricTask.State.
+type FabricTaskState string
+
+// FabricTaskBatch defines model for FabricTaskBatch.
+type FabricTaskBatch struct {
+	BatchId      openapi_types.UUID   `json:"batch_id"`
+	ExecutionId  *openapi_types.UUID  `json:"execution_id"`
+	TargetAssets []openapi_types.UUID `json:"target_assets"`
+}
+
+// FabricTaskPage defines model for FabricTaskPage.
+type FabricTaskPage struct {
+	HasMore    bool                `json:"has_more"`
+	Items      []FabricTaskSummary `json:"items"`
+	NextCursor *string             `json:"next_cursor"`
+}
+
+// FabricTaskPreview defines model for FabricTaskPreview.
+type FabricTaskPreview struct {
+	BatchSize          int                    `json:"batch_size"`
+	InputSchemaVersion string                 `json:"input_schema_version"`
+	Parameters         map[string]interface{} `json:"parameters"`
+	PlanRevision       int64                  `json:"plan_revision"`
+	TargetAssets       []openapi_types.UUID   `json:"target_assets"`
+	TaskKey            string                 `json:"task_key"`
+	WorkspaceRevision  int64                  `json:"workspace_revision"`
+}
+
+// FabricTaskSummary defines model for FabricTaskSummary.
+type FabricTaskSummary struct {
+	CollectedCount int                    `json:"collected_count"`
+	CreatedAt      time.Time              `json:"created_at"`
+	FailedCount    int                    `json:"failed_count"`
+	State          FabricTaskSummaryState `json:"state"`
+	TargetCount    int                    `json:"target_count"`
+	TaskId         openapi_types.UUID     `json:"task_id"`
+	TaskKey        string                 `json:"task_key"`
+	UpdatedAt      time.Time              `json:"updated_at"`
+}
+
+// FabricTaskSummaryState defines model for FabricTaskSummary.State.
+type FabricTaskSummaryState string
+
+// FabricTaskTarget defines model for FabricTaskTarget.
+type FabricTaskTarget struct {
+	AssetId            openapi_types.UUID     `json:"asset_id"`
+	EvidenceRef        *string                `json:"evidence_ref"`
+	FactCount          int                    `json:"fact_count"`
+	Message            *string                `json:"message"`
+	ObservedAt         *time.Time             `json:"observed_at"`
+	OnboardingRecordId *openapi_types.UUID    `json:"onboarding_record_id"`
+	Status             FabricTaskTargetStatus `json:"status"`
+}
+
+// FabricTaskTargetStatus defines model for FabricTaskTarget.Status.
+type FabricTaskTargetStatus string
 
 // FabricWorkspace defines model for FabricWorkspace.
 type FabricWorkspace struct {
@@ -18008,6 +18372,14 @@ type CmdbClosePlacementParams struct {
 	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
+// CmdbGetProjectDeliveryProgressParams defines parameters for CmdbGetProjectDeliveryProgress.
+type CmdbGetProjectDeliveryProgressParams struct {
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+
+	// AssetIds Optional current-page stable CI IDs; items include only authorized project assets. Totals remain project-wide.
+	AssetIds *[]openapi_types.UUID `form:"asset_ids,omitempty" json:"asset_ids,omitempty"`
+}
+
 // CmdbGetFabricInputSnapshotParams defines parameters for CmdbGetFabricInputSnapshot.
 type CmdbGetFabricInputSnapshotParams struct {
 	DeploymentId     *openapi_types.UUID                     `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
@@ -18019,6 +18391,9 @@ type CmdbGetFabricInputSnapshotParams struct {
 
 	// IpPlanRevisionId Required when pinned Network Release declares an IP dependency; must equal its revision. No IP dependency => omit and response null. Never infer latest.
 	IpPlanRevisionId *openapi_types.UUID `form:"ip_plan_revision_id,omitempty" json:"ip_plan_revision_id,omitempty"`
+
+	// AssetId Optional exact device scope within the fixed Release; narrows ports/interfaces/devices, never widens authorization. Cursor binds this selection.
+	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -18165,6 +18540,44 @@ type UpdateDeploymentParams struct {
 
 // ArchiveDeploymentParams defines parameters for ArchiveDeployment.
 type ArchiveDeploymentParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricDiffPlanParams defines parameters for FabricDiffPlan.
+type FabricDiffPlanParams struct {
+	FromRevision int64  `form:"from_revision" json:"from_revision"`
+	ToRevision   *int64 `form:"to_revision,omitempty" json:"to_revision,omitempty"`
+}
+
+// FabricImportPlanMultipartBody defines parameters for FabricImportPlan.
+type FabricImportPlanMultipartBody struct {
+	File openapi_types.File `json:"file"`
+}
+
+// FabricImportPlanParams defines parameters for FabricImportPlan.
+type FabricImportPlanParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricApplyPlanImportParams defines parameters for FabricApplyPlanImport.
+type FabricApplyPlanImportParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricListTasksParams defines parameters for FabricListTasks.
+type FabricListTasksParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// FabricPreviewTaskParams defines parameters for FabricPreviewTask.
+type FabricPreviewTaskParams struct {
+	IdempotencyKey string `json:"Idempotency-Key"`
+	XCSRFToken     string `json:"X-CSRF-Token"`
+}
+
+// FabricLaunchTaskParams defines parameters for FabricLaunchTask.
+type FabricLaunchTaskParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
@@ -19879,6 +20292,18 @@ type FabricAssistJSONRequestBody = FabricAssistantRequest
 
 // FabricSavePlanJSONRequestBody defines body for FabricSavePlan for application/json ContentType.
 type FabricSavePlanJSONRequestBody = FabricPlanWrite
+
+// FabricImportPlanMultipartRequestBody defines body for FabricImportPlan for multipart/form-data ContentType.
+type FabricImportPlanMultipartRequestBody FabricImportPlanMultipartBody
+
+// FabricApplyPlanImportJSONRequestBody defines body for FabricApplyPlanImport for application/json ContentType.
+type FabricApplyPlanImportJSONRequestBody = FabricImportMapping
+
+// FabricPreviewTaskJSONRequestBody defines body for FabricPreviewTask for application/json ContentType.
+type FabricPreviewTaskJSONRequestBody = FabricTaskPreview
+
+// FabricLaunchTaskJSONRequestBody defines body for FabricLaunchTask for application/json ContentType.
+type FabricLaunchTaskJSONRequestBody = FabricLaunchTask
 
 // FabricAcceptInputJSONRequestBody defines body for FabricAcceptInput for application/json ContentType.
 type FabricAcceptInputJSONRequestBody = FabricWorkspaceWrite
@@ -22850,6 +23275,9 @@ type ServerInterface interface {
 	// CmdbClosePlacement 结束上架位置 / End rack placement
 	// (POST /cmdb/placements/{id}/close)
 	CmdbClosePlacement(w http.ResponseWriter, r *http.Request, id openapi_types.UUID, params CmdbClosePlacementParams)
+	// CmdbGetProjectDeliveryProgress 项目设备网络实施进度 / Project device network implementation progress
+	// (GET /cmdb/projects/{projectId}/delivery-progress)
+	CmdbGetProjectDeliveryProgress(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params CmdbGetProjectDeliveryProgressParams)
 	// CmdbGetFabricInputSnapshot 读取 Fabric 网络输入事实 / Get Fabric network input facts
 	// (GET /cmdb/projects/{projectId}/fabric-input)
 	CmdbGetFabricInputSnapshot(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params CmdbGetFabricInputSnapshotParams)
@@ -22910,6 +23338,27 @@ type ServerInterface interface {
 	// FabricSavePlan fabricSavePlan
 	// (PUT /fabric/plan)
 	FabricSavePlan(w http.ResponseWriter, r *http.Request)
+	// FabricDiffPlan fabricDiffPlan
+	// (GET /fabric/plan/diff)
+	FabricDiffPlan(w http.ResponseWriter, r *http.Request, params FabricDiffPlanParams)
+	// FabricImportPlan fabricImportPlan
+	// (POST /fabric/plan/imports)
+	FabricImportPlan(w http.ResponseWriter, r *http.Request, params FabricImportPlanParams)
+	// FabricApplyPlanImport fabricApplyPlanImport
+	// (POST /fabric/plan/imports/{import_id}/apply)
+	FabricApplyPlanImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params FabricApplyPlanImportParams)
+	// FabricListTasks fabricListTasks
+	// (GET /fabric/tasks)
+	FabricListTasks(w http.ResponseWriter, r *http.Request, params FabricListTasksParams)
+	// FabricPreviewTask fabricPreviewTask
+	// (POST /fabric/tasks)
+	FabricPreviewTask(w http.ResponseWriter, r *http.Request, params FabricPreviewTaskParams)
+	// FabricGetTask fabricGetTask
+	// (GET /fabric/tasks/{task_id})
+	FabricGetTask(w http.ResponseWriter, r *http.Request, taskId openapi_types.UUID)
+	// FabricLaunchTask fabricLaunchTask
+	// (POST /fabric/tasks/{task_id}/launch)
+	FabricLaunchTask(w http.ResponseWriter, r *http.Request, taskId openapi_types.UUID, params FabricLaunchTaskParams)
 	// FabricGetWorkspace fabricGetWorkspace
 	// (GET /fabric/workspace)
 	FabricGetWorkspace(w http.ResponseWriter, r *http.Request)
@@ -35452,6 +35901,61 @@ func (siw *ServerInterfaceWrapper) CmdbClosePlacement(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbGetProjectDeliveryProgress operation middleware
+func (siw *ServerInterfaceWrapper) CmdbGetProjectDeliveryProgress(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", r.PathValue("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbGetProjectDeliveryProgressParams
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_ids" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "asset_ids", r.URL.Query(), &params.AssetIds, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_ids"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_ids", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbGetProjectDeliveryProgress(w, r, projectId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbGetFabricInputSnapshot operation middleware
 func (siw *ServerInterfaceWrapper) CmdbGetFabricInputSnapshot(w http.ResponseWriter, r *http.Request) {
 
@@ -35557,6 +36061,19 @@ func (siw *ServerInterfaceWrapper) CmdbGetFabricInputSnapshot(w http.ResponseWri
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "ip_plan_revision_id"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "ip_plan_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
 		}
 		return
 	}
@@ -36875,6 +37392,345 @@ func (siw *ServerInterfaceWrapper) FabricSavePlan(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FabricSavePlan(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricDiffPlan operation middleware
+func (siw *ServerInterfaceWrapper) FabricDiffPlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricDiffPlanParams
+
+	// ------------- Required query parameter "from_revision" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from_revision", r.URL.Query(), &params.FromRevision, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from_revision"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from_revision", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to_revision" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to_revision", r.URL.Query(), &params.ToRevision, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to_revision"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to_revision", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricDiffPlan(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricImportPlan operation middleware
+func (siw *ServerInterfaceWrapper) FabricImportPlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricImportPlanParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricImportPlan(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricApplyPlanImport operation middleware
+func (siw *ServerInterfaceWrapper) FabricApplyPlanImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "import_id" -------------
+	var importId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "import_id", r.PathValue("import_id"), &importId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "import_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricApplyPlanImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricApplyPlanImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricListTasks operation middleware
+func (siw *ServerInterfaceWrapper) FabricListTasks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricListTasksParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricListTasks(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricPreviewTask operation middleware
+func (siw *ServerInterfaceWrapper) FabricPreviewTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricPreviewTaskParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricPreviewTask(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricGetTask operation middleware
+func (siw *ServerInterfaceWrapper) FabricGetTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task_id" -------------
+	var taskId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task_id", r.PathValue("task_id"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGetTask(w, r, taskId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricLaunchTask operation middleware
+func (siw *ServerInterfaceWrapper) FabricLaunchTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task_id" -------------
+	var taskId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task_id", r.PathValue("task_id"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricLaunchTaskParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricLaunchTask(w, r, taskId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -50500,6 +51356,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/placements", wrapper.CmdbCreatePlacement)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/cmdb/placements/{id}", wrapper.CmdbUpdatePlacement)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/placements/{id}/close", wrapper.CmdbClosePlacement)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/projects/{projectId}/delivery-progress", wrapper.CmdbGetProjectDeliveryProgress)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/projects/{projectId}/fabric-input", wrapper.CmdbGetFabricInputSnapshot)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/projects/{projectId}/provision-input", wrapper.CmdbGetProvisionInputSnapshot)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/projects/{projectId}/topology-input", wrapper.CmdbGetTopologyInputSnapshot)
@@ -50520,6 +51377,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/assistant", wrapper.FabricAssist)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan", wrapper.FabricGetPlan)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/plan", wrapper.FabricSavePlan)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan/diff", wrapper.FabricDiffPlan)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/imports", wrapper.FabricImportPlan)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/imports/{import_id}/apply", wrapper.FabricApplyPlanImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/tasks", wrapper.FabricListTasks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/tasks", wrapper.FabricPreviewTask)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/tasks/{task_id}", wrapper.FabricGetTask)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/tasks/{task_id}/launch", wrapper.FabricLaunchTask)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/workspace", wrapper.FabricGetWorkspace)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/workspace", wrapper.FabricAcceptInput)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/assistant", wrapper.AssistFlowAuthoring)

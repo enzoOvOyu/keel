@@ -1,0 +1,86 @@
+{
+  "fixture": true,
+  "hardware_uat": false,
+  "project_id": "9c8f7d93-6ba7-47c4-836c-7f9d071a5496",
+  "asset_id": "36d3bd44-c02c-461e-804b-217af711ed06",
+  "flow_id": "fabric_collect_acceptance_706b989e",
+  "flow_revision": 3,
+  "binding_revision": 3,
+  "task": {
+    "batches": [
+      {
+        "batch_id": "cc4f37b0-229b-4bea-8ed0-73b9c103725e",
+        "execution_id": "141da3e5-4dfc-4490-8c38-3e1e2cf68697",
+        "target_assets": [
+          "36d3bd44-c02c-461e-804b-217af711ed06"
+        ]
+      }
+    ],
+    "binding_revision": 3,
+    "created_at": "2026-11-16T13:49:23.43156Z",
+    "flow_id": "fabric_collect_acceptance_706b989e",
+    "flow_revision": 3,
+    "input_schema_version": "fabric.collection.input.v1",
+    "message": null,
+    "parameters": {
+      "ssh_private_key_secret": "KEEL_SSH_PRIVATE_KEY",
+      "targets": [
+        {
+          "asset_id": "36d3bd44-c02c-461e-804b-217af711ed06",
+          "host": "keel-fabric-mock-switch",
+          "port": 22,
+          "username": "keeltest"
+        }
+      ]
+    },
+    "plan_revision": 0,
+    "project_id": "9c8f7d93-6ba7-47c4-836c-7f9d071a5496",
+    "state": "reconciled",
+    "targets": [
+      {
+        "asset_id": "36d3bd44-c02c-461e-804b-217af711ed06",
+        "evidence_ref": "keel://flows/executions/141da3e5-4dfc-4490-8c38-3e1e2cf68697/devices/36d3bd44-c02c-461e-804b-217af711ed06",
+        "fact_count": 4,
+        "message": null,
+        "observed_at": "2026-11-16T13:49:27.188128Z",
+        "onboarding_record_id": "972c3277-650c-4ba9-8bd0-59839c866c72",
+        "status": "collected"
+      }
+    ],
+    "task_id": "aa857e55-b490-4857-a2d7-2ca826391e32",
+    "task_key": "fabric.switch_collect.v1",
+    "updated_at": "2026-11-16T13:49:38.035021Z",
+    "workspace_id": "698321eb-6008-4507-883b-cedec20763b7",
+    "workspace_revision": 1
+  },
+  "progress": {
+    "items": [
+      {
+        "asset_id": "36d3bd44-c02c-461e-804b-217af711ed06",
+        "project_id": "9c8f7d93-6ba7-47c4-836c-7f9d071a5496",
+        "source_record_id": "972c3277-650c-4ba9-8bd0-59839c866c72",
+        "source_version": 1,
+        "state": "network_implementing",
+        "task_id": "aa857e55-b490-4857-a2d7-2ca826391e32",
+        "updated_at": "2026-11-16T13:49:37.805543Z"
+      }
+    ],
+    "network_complete": 0,
+    "network_implementing": 1,
+    "planning": 3,
+    "project_id": "9c8f7d93-6ba7-47c4-836c-7f9d071a5496",
+    "total": 4
+  },
+  "identity_preserved": true,
+  "lifecycle_preserved": true,
+  "planning_preserved": true,
+  "cmdb_delivery_progress": {
+    "asset_id": "36d3bd44-c02c-461e-804b-217af711ed06",
+    "project_id": "9c8f7d93-6ba7-47c4-836c-7f9d071a5496",
+    "source_record_id": "972c3277-650c-4ba9-8bd0-59839c866c72",
+    "source_version": 1,
+    "state": "network_implementing",
+    "task_id": "aa857e55-b490-4857-a2d7-2ca826391e32",
+    "updated_at": "2026-11-16T13:49:37.805543Z"
+  }
+}

@@ -1,3 +1,6 @@
+import { PlanTools } from "./PlanTools";
+import { ImplementationTasks } from "./Implementation";
+import { DeliveryBadge } from "../cmdb/DeliveryProgress";
 import "./i18n";
 import { useState } from "react";
 import {
@@ -125,7 +128,12 @@ function useFabricCan() {
     !!context.data?.permissions.includes(permission);
 }
 export function FabricWorkspace() {
-  return <ProjectWorkspace key={projectFromURL()} />;
+  const [params] = useSearchParams();
+  return (
+    <ProjectWorkspace
+      key={`${projectFromURL()}:${params.get("deployment_id") || ""}`}
+    />
+  );
 }
 function ProjectWorkspace() {
   const engineering = useEngineering();
@@ -573,6 +581,26 @@ function Workbench({
     retry: false,
   });
   const data = devices.data?.section === "devices" ? devices.data : undefined;
+  const progress = useQuery({
+    queryKey: [...queryKey, "device-progress", data?.items.map((a) => a.ci_id)],
+    enabled: !!data?.items.length,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/cmdb/projects/{projectId}/delivery-progress", {
+          signal,
+          querySerializer: { array: { style: "form", explode: false } },
+          params: {
+            path: { projectId: workspace.project_id },
+            query: {
+              deployment_id: workspace.deployment_id || undefined,
+              asset_ids: data?.items.map((a) => a.ci_id),
+            },
+          },
+        })
+        .then(unwrap),
+    refetchInterval: 10000,
+    retry: false,
+  });
   const displayed = draft || plan.data;
   const save = useMutation({
     mutationFn: async () => {
@@ -584,6 +612,8 @@ function Workbench({
             workspace_revision: workspace.revision,
             planes: displayed.planes,
             devices: displayed.devices,
+            groups: displayed.groups,
+            port_intents: displayed.port_intents,
             change_note: displayed.change_note,
           },
         }),
@@ -613,7 +643,7 @@ function Workbench({
               {workspace.cmdb_revision_id.slice(0, 8)}
             </span>
           </span>
-          <Badge variant="outline">{t("fabricUI.planning")}</Badge>
+          <Badge variant="outline">{t("fabricUI.planningInput")}</Badge>
         </div>
         <div className="flex items-center gap-4 text-sm">
           {data?.total !== undefined && (
@@ -655,6 +685,17 @@ function Workbench({
           </TabsTrigger>
         </TabsList>
         <TabsContent value="devices" className="mt-4 space-y-3">
+          <ImplementationTasks
+            workspace={workspace}
+            selected={selected}
+            devices={data?.items || []}
+            queryKey={queryKey}
+          />
+          <ErrorNotice
+            error={progress.error}
+            retry={() => progress.refetch()}
+          />
+
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">
               {t("fabricUI.selected")}{" "}
@@ -778,9 +819,14 @@ function Workbench({
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline">
+                        <DeliveryBadge
+                          progress={progress.data?.items?.find(
+                            (p) => p.asset_id === a.ci_id,
+                          )}
+                        />
+                        <span className="mt-1 block text-xs text-muted-foreground">
                           {t(`fabricUI.${a.fact_state}Fact`)}
-                        </Badge>
+                        </span>
                       </TableCell>
                       <TableCell>
                         <Link
@@ -832,6 +878,19 @@ function Workbench({
           </p>
         </TabsContent>
         <TabsContent value="plan" className="mt-4 space-y-5">
+          {displayed && (
+            <PlanTools
+              workspace={workspace}
+              plan={displayed}
+              queryKey={queryKey}
+              devices={data?.items || []}
+              edit={edit}
+              reload={() => {
+                setDraft(null);
+                plan.refetch();
+              }}
+            />
+          )}
           {plan.isPending && <Skeleton className="h-60" />}
           {plan.error && (
             <ErrorNotice error={plan.error} retry={() => plan.refetch()} />

@@ -1,0 +1,63 @@
+{
+  "$ref": "#/components/schemas/FabricCollectParameters",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "components": {
+    "schemas": {
+      "FabricCollectParameters": {
+        "additionalProperties": false,
+        "properties": {
+          "ssh_private_key_secret": {
+            "description": "Existing Flows/Kestra secret name, never credential bytes.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/FabricTaskTargetInput"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "ssh_private_key_secret",
+          "targets"
+        ],
+        "type": "object"
+      },
+      "FabricTaskTargetInput": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "host": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "port": {
+            "default": 22,
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "username": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "host",
+          "port",
+          "username"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

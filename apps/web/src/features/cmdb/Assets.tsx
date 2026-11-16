@@ -1,3 +1,4 @@
+import { DeliveryBadge } from "./DeliveryProgress";
 import { AssetModelFilter, AssetQuickPreview } from "./AssetListControls";
 import { AssetTypeIcon } from "./AssetOverview";
 import { useCatalogScope } from "./catalog-api";
@@ -439,6 +440,13 @@ function AssetList() {
         <Badge variant="outline">
           {t("cm." + row.original.lifecycle_state)}
         </Badge>
+      ),
+    },
+    {
+      id: "delivery_progress",
+      header: w("实施进度", "Implementation progress"),
+      cell: ({ row }) => (
+        <DeliveryBadge progress={row.original.delivery_progress} />
       ),
     },
     {

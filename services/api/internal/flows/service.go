@@ -134,111 +134,130 @@ func hash(v any) string {
 	return hex.EncodeToString(h[:])
 }
 func (s *Service) launch(w http.ResponseWriter, r *http.Request) error {
-	p, e := s.scope(r, "autojobs.execution.launch", true)
-	if e != nil {
-		return e
-	}
 	var in f.AutoJobLaunch
-	if iam.Decode(r, &in) != nil || in.RequestId == uuid.Nil {
+	if iam.Decode(r, &in) != nil {
 		return iam.Invalid
 	}
-	key := r.Header.Get("Idempotency-Key")
-	if key == "" || len(key) > 128 {
-		return iam.Invalid
+	out, err := s.LaunchAutoJob(r.Context(), *iam.Current(r), r.Header.Get("Idempotency-Key"), in)
+	if err != nil {
+		return err
 	}
-	d, e := s.definition(r.Context(), in.TaskKey)
-	if e != nil {
-		return e
-	}
-	if in.InputSchemaVersion != d.InputSchemaVersion {
-		return &iam.Failure{Status: 422, Code: "JOB_SCHEMA_VERSION", Message: "Unsupported input schema version"}
-	}
-	if e = validate(d.InputSchema, in.Parameters); e != nil {
-		return &iam.Failure{Status: 422, Code: "JOB_INPUT_INVALID", Message: e.Error()}
-	}
-	if in.DryRun != nil && *in.DryRun && !d.Capabilities.SupportsDryRun {
-		return iam.Invalid
-	}
-	actor := iam.Current(r)
-	for _, perm := range d.RequiredPermissions {
-		if !s.IAM.Allowed(r.Context(), actor.UserID, perm, actor.TenantID, &p, actor.DeploymentID) {
-			return iam.Denied
-		}
-	}
-	if len(in.TargetAssets) > 0 {
-		if e = s.ValidateTargets(r.Context(), *actor, p, actor.DeploymentID, in.TargetAssets, d.TargetTypes); e != nil {
-			return e
-		}
-	}
-	if in.SourceReleaseId != nil {
-		if s.ValidateRelease == nil {
-			return iam.Unavailable
-		}
-		if e = s.ValidateRelease(r.Context(), *actor, p, actor.DeploymentID, *in.SourceReleaseId, string(d.Domain)); e != nil {
-			return e
-		}
-	}
-	// Artifact validation belongs to Fabric/Provision; no artifact producer exists in this phase.
-	if in.ConfigArtifactId != nil {
-		return &iam.Failure{Status: 422, Code: "ARTIFACT_PRODUCER_UNAVAILABLE", Message: "No configuration artifact producer is registered"}
-	}
-	var id uuid.UUID
-	created := false
-	fingerprint := hash(struct {
-		Input      f.AutoJobLaunch
-		Deployment *uuid.UUID
-	}{in, actor.DeploymentID})
-	e = s.IAM.Transaction(r, "autojobs.execution.launch", in.TaskKey, func(tx pgx.Tx) error {
-		_, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, p.String()+key)
-		if e != nil {
-			return e
-		}
-		var old string
-		e = tx.QueryRow(r.Context(), `SELECT keel_execution_id,request_hash FROM flows.execution WHERE project_id=$1 AND idempotency_key=$2`, p, key).Scan(&id, &old)
-		if e == nil {
-			if old != fingerprint {
-				return iam.Conflict
-			}
-			return nil
-		}
-		if e != pgx.ErrNoRows {
-			return e
-		}
-		var b f.FlowBinding
-		e = tx.QueryRow(r.Context(), `SELECT namespace,flow_id,flow_revision,binding_revision FROM flows.binding WHERE project_id=$1 AND task_key=$2 FOR SHARE`, p, in.TaskKey).Scan(&b.Namespace, &b.FlowId, &b.FlowRevision, &b.BindingRevision)
-		if e != nil {
-			return &iam.Failure{Status: 409, Code: "FLOW_BINDING_REQUIRED", Message: "Bind a published Flow revision to this Job first"}
-		}
-		id = uuid.New()
-		request, _ := json.Marshal(in)
-		_, e = tx.Exec(r.Context(), `INSERT INTO flows.execution(keel_execution_id,project_id,deployment_id,initiated_by,task_key,namespace,flow_id,flow_revision,binding_revision,idempotency_key,request_hash,request) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, id, p, actor.DeploymentID, actor.UserID, in.TaskKey, b.Namespace, b.FlowId, b.FlowRevision, b.BindingRevision, key, fingerprint, request)
-		created = e == nil
-		iam.Audit(r, nil, map[string]any{"keel_execution_id": id, "task_key": in.TaskKey, "target_count": len(in.TargetAssets)})
-		return e
-	})
-	if e != nil {
-		return e
-	}
-	if created {
-		dispatch, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 30*time.Second)
-		defer cancel()
-		ex, e := s.execution(dispatch, p, id)
-		if e != nil {
-			return e
-		}
-		env := map[string]any{"request_id": in.RequestId, "project_id": p, "deployment_id": actor.DeploymentID, "initiated_by": actor.UserID, "target_assets": in.TargetAssets, "source_release_id": in.SourceReleaseId, "config_artifact_id": in.ConfigArtifactId, "task_key": in.TaskKey, "input_schema_version": in.InputSchemaVersion, "parameters": in.Parameters, "idempotency_key": key, "dry_run": in.DryRun, "keel_execution_id": id}
-		native, err := s.Adapter.Launch(dispatch, ex.Namespace, ex.FlowId, ex.FlowRevision, id.String(), env)
-		if err != nil {
-			_, e = s.IAM.Pool.Exec(dispatch, `UPDATE flows.execution SET status='unknown',error=$2 WHERE keel_execution_id=$1`, id, err.Error())
-		} else {
-			_, _, e = s.sync(dispatch, id, native, d)
-		}
-		if e != nil {
-			return e
-		}
-	}
-	return s.respondExecution(w, r, p, id, true)
+	iam.JSON(w, 200, out)
+	return nil
 }
+
+// LaunchAutoJob is the owning module's authenticated domain boundary, shared by HTTP and Fabric.
+func (s *Service) LaunchAutoJob(ctx context.Context, actor iam.Principal, key string, in f.AutoJobLaunch) (out f.KeelExecution, err error) {
+	r, _ := http.NewRequestWithContext(iam.WithPrincipal(ctx, &actor), http.MethodPost, "http://keel.internal/api/v1/auto-jobs/executions", nil)
+	r.Header.Set("Idempotency-Key", key)
+	err = func() error {
+		p, e := s.scope(r, "autojobs.execution.launch", true)
+		if e != nil {
+			return e
+		}
+		if in.RequestId == uuid.Nil || key == "" || len(key) > 128 {
+			return iam.Invalid
+		}
+		d, e := s.definition(r.Context(), in.TaskKey)
+		if e != nil {
+			return e
+		}
+		if in.InputSchemaVersion != d.InputSchemaVersion {
+			return &iam.Failure{Status: 422, Code: "JOB_SCHEMA_VERSION", Message: "Unsupported input schema version"}
+		}
+		if e = validate(d.InputSchema, in.Parameters); e != nil {
+			return &iam.Failure{Status: 422, Code: "JOB_INPUT_INVALID", Message: e.Error()}
+		}
+		if in.DryRun != nil && *in.DryRun && !d.Capabilities.SupportsDryRun {
+			return iam.Invalid
+		}
+		actor := iam.Current(r)
+		for _, perm := range d.RequiredPermissions {
+			if !s.IAM.Allowed(r.Context(), actor.UserID, perm, actor.TenantID, &p, actor.DeploymentID) {
+				return iam.Denied
+			}
+		}
+		if len(in.TargetAssets) > 0 {
+			if e = s.ValidateTargets(r.Context(), *actor, p, actor.DeploymentID, in.TargetAssets, d.TargetTypes); e != nil {
+				return e
+			}
+		}
+		if in.SourceReleaseId != nil {
+			if s.ValidateRelease == nil {
+				return iam.Unavailable
+			}
+			if e = s.ValidateRelease(r.Context(), *actor, p, actor.DeploymentID, *in.SourceReleaseId, string(d.Domain)); e != nil {
+				return e
+			}
+		}
+		// Artifact validation belongs to Fabric/Provision; no artifact producer exists in this phase.
+		if in.ConfigArtifactId != nil {
+			return &iam.Failure{Status: 422, Code: "ARTIFACT_PRODUCER_UNAVAILABLE", Message: "No configuration artifact producer is registered"}
+		}
+		var id uuid.UUID
+		created := false
+		fingerprint := hash(struct {
+			Input      f.AutoJobLaunch
+			Deployment *uuid.UUID
+		}{in, actor.DeploymentID})
+		e = s.IAM.Transaction(r, "autojobs.execution.launch", in.TaskKey, func(tx pgx.Tx) error {
+			_, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, p.String()+key)
+			if e != nil {
+				return e
+			}
+			var old string
+			e = tx.QueryRow(r.Context(), `SELECT keel_execution_id,request_hash FROM flows.execution WHERE project_id=$1 AND idempotency_key=$2`, p, key).Scan(&id, &old)
+			if e == nil {
+				if old != fingerprint {
+					return iam.Conflict
+				}
+				return nil
+			}
+			if e != pgx.ErrNoRows {
+				return e
+			}
+			var b f.FlowBinding
+			e = tx.QueryRow(r.Context(), `SELECT namespace,flow_id,flow_revision,binding_revision FROM flows.binding WHERE project_id=$1 AND task_key=$2 FOR SHARE`, p, in.TaskKey).Scan(&b.Namespace, &b.FlowId, &b.FlowRevision, &b.BindingRevision)
+			if e != nil {
+				return &iam.Failure{Status: 409, Code: "FLOW_BINDING_REQUIRED", Message: "Bind a published Flow revision to this Job first"}
+			}
+			if in.ExpectedBindingRevision != nil && b.BindingRevision != *in.ExpectedBindingRevision {
+				return &iam.Failure{Status: 409, Code: "FLOW_BINDING_CHANGED", Message: "Flow binding changed after preview; create a new preview"}
+			}
+			id = uuid.New()
+			request, _ := json.Marshal(in)
+			_, e = tx.Exec(r.Context(), `INSERT INTO flows.execution(keel_execution_id,project_id,deployment_id,initiated_by,task_key,namespace,flow_id,flow_revision,binding_revision,idempotency_key,request_hash,request) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, id, p, actor.DeploymentID, actor.UserID, in.TaskKey, b.Namespace, b.FlowId, b.FlowRevision, b.BindingRevision, key, fingerprint, request)
+			created = e == nil
+			iam.Audit(r, nil, map[string]any{"keel_execution_id": id, "task_key": in.TaskKey, "target_count": len(in.TargetAssets)})
+			return e
+		})
+		if e != nil {
+			return e
+		}
+		if created {
+			dispatch, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 30*time.Second)
+			defer cancel()
+			ex, e := s.execution(dispatch, p, id)
+			if e != nil {
+				return e
+			}
+			env := map[string]any{"request_id": in.RequestId, "project_id": p, "deployment_id": actor.DeploymentID, "initiated_by": actor.UserID, "target_assets": in.TargetAssets, "source_release_id": in.SourceReleaseId, "config_artifact_id": in.ConfigArtifactId, "task_key": in.TaskKey, "input_schema_version": in.InputSchemaVersion, "parameters": in.Parameters, "idempotency_key": key, "dry_run": in.DryRun, "keel_execution_id": id}
+			native, err := s.Adapter.Launch(dispatch, ex.Namespace, ex.FlowId, ex.FlowRevision, id.String(), env)
+			if err != nil {
+				_, e = s.IAM.Pool.Exec(dispatch, `UPDATE flows.execution SET status='unknown',error=$2 WHERE keel_execution_id=$1`, id, err.Error())
+			} else {
+				_, _, e = s.sync(dispatch, id, native, d)
+			}
+			if e != nil {
+				return e
+			}
+		}
+		out, e = s.readExecution(r.Context(), p, id, true)
+		return e
+	}()
+	return out, err
+}
+
 func (s *Service) execution(ctx context.Context, p, id uuid.UUID) (out f.KeelExecution, e error) {
 	var b []byte
 	e = s.IAM.Pool.QueryRow(ctx, `SELECT to_jsonb(e)-'idempotency_key'-'request_hash' FROM flows.execution e WHERE project_id=$1 AND keel_execution_id=$2`, p, id).Scan(&b)
@@ -250,7 +269,7 @@ func (s *Service) execution(ctx context.Context, p, id uuid.UUID) (out f.KeelExe
 func (s *Service) sync(ctx context.Context, id uuid.UUID, n nativeExecution, d f.AutoJobDefinition) (*bool, *string, error) {
 	var valid *bool
 	var problem *string
-	if state(n.State.Current) == "success" {
+	if state(n.State.Current) == "success" || state(n.State.Current) == "warning" {
 		if e := s.Adapter.JSON(ctx, "GET", "/api/v1/main/outputs/executions/"+n.ID, nil, &n.Outputs); e != nil {
 			return nil, nil, dependency(e)
 		}
@@ -265,22 +284,53 @@ func (s *Service) sync(ctx context.Context, id uuid.UUID, n nativeExecution, d f
 	return valid, problem, e
 }
 func (s *Service) respondExecution(w http.ResponseWriter, r *http.Request, p, id uuid.UUID, refresh bool) error {
-	ex, e := s.execution(r.Context(), p, id)
-	if e != nil {
-		return e
+	out, err := s.readExecution(r.Context(), p, id, refresh)
+	if err != nil {
+		return err
 	}
-	if refresh && ex.KestraExecutionId == nil && time.Since(ex.CreatedAt) > 5*time.Second {
-		q := url.Values{"filters[namespace][EQUALS]": {namespace(p)}, "filters[labels][EQUALS][keel_execution_id]": {id.String()}, "size": {"2"}}
-		var found struct{ Results []nativeExecution }
-		if e = s.Adapter.JSON(r.Context(), "GET", "/api/v1/main/executions/search?"+q.Encode(), nil, &found); e != nil {
-			return dependency(e)
+	iam.JSON(w, 200, out)
+	return nil
+}
+func (s *Service) readExecution(ctx context.Context, p, id uuid.UUID, refresh bool) (out f.KeelExecution, err error) {
+	r, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://keel.internal/auto-jobs/executions", nil)
+	err = func() error {
+		ex, e := s.execution(r.Context(), p, id)
+		if e != nil {
+			return e
 		}
-		if len(found.Results) == 1 && found.Results[0].Namespace == namespace(p) {
+		if refresh && ex.KestraExecutionId == nil && time.Since(ex.CreatedAt) > 5*time.Second {
+			q := url.Values{"filters[namespace][EQUALS]": {namespace(p)}, "filters[labels][EQUALS][keel_execution_id]": {id.String()}, "size": {"2"}}
+			var found struct{ Results []nativeExecution }
+			if e = s.Adapter.JSON(r.Context(), "GET", "/api/v1/main/executions/search?"+q.Encode(), nil, &found); e != nil {
+				return dependency(e)
+			}
+			if len(found.Results) == 1 && found.Results[0].Namespace == namespace(p) {
+				d, e := s.definition(r.Context(), ex.TaskKey)
+				if e != nil {
+					return e
+				}
+				if _, _, e = s.sync(r.Context(), id, found.Results[0], d); e != nil {
+					return e
+				}
+				ex, e = s.execution(r.Context(), p, id)
+				if e != nil {
+					return e
+				}
+			}
+		}
+		if refresh && ex.KestraExecutionId != nil && ((!terminalState(string(ex.Status))) || (ex.Status == f.KeelExecutionStatusSuccess && ex.Outputs == nil)) {
+			var n nativeExecution
+			if e = s.Adapter.JSON(r.Context(), "GET", "/api/v1/main/executions/"+*ex.KestraExecutionId, nil, &n); e != nil {
+				return dependency(e)
+			}
+			if n.Namespace != namespace(p) {
+				return iam.Denied
+			}
 			d, e := s.definition(r.Context(), ex.TaskKey)
 			if e != nil {
 				return e
 			}
-			if _, _, e = s.sync(r.Context(), id, found.Results[0], d); e != nil {
+			if _, _, e = s.sync(r.Context(), id, n, d); e != nil {
 				return e
 			}
 			ex, e = s.execution(r.Context(), p, id)
@@ -288,30 +338,12 @@ func (s *Service) respondExecution(w http.ResponseWriter, r *http.Request, p, id
 				return e
 			}
 		}
-	}
-	if refresh && ex.KestraExecutionId != nil && ((!terminalState(string(ex.Status))) || (ex.Status == f.KeelExecutionStatusSuccess && ex.Outputs == nil)) {
-		var n nativeExecution
-		if e = s.Adapter.JSON(r.Context(), "GET", "/api/v1/main/executions/"+*ex.KestraExecutionId, nil, &n); e != nil {
-			return dependency(e)
-		}
-		if n.Namespace != namespace(p) {
-			return iam.Denied
-		}
-		d, e := s.definition(r.Context(), ex.TaskKey)
-		if e != nil {
-			return e
-		}
-		if _, _, e = s.sync(r.Context(), id, n, d); e != nil {
-			return e
-		}
-		ex, e = s.execution(r.Context(), p, id)
-		if e != nil {
-			return e
-		}
-	}
-	iam.JSON(w, 200, ex)
-	return nil
+		out = ex
+		return nil
+	}()
+	return out, err
 }
+
 func (s *Service) get(w http.ResponseWriter, r *http.Request) error {
 	p, e := s.scope(r, "autojobs.execution.read", false)
 	if e != nil {
@@ -511,5 +543,28 @@ func (s *Service) ReadExecution(ctx context.Context, p iam.Principal, id uuid.UU
 	if err := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, *p.ProjectID, p.DeploymentID, "autojobs.execution.read", false); err != nil {
 		return f.KeelExecution{}, err
 	}
-	return s.execution(ctx, *p.ProjectID, id)
+	return s.readExecution(ctx, *p.ProjectID, id, true)
+}
+
+// TaskBinding resolves actual schema and fixed project binding for a business preview.
+func (s *Service) TaskBinding(ctx context.Context, p iam.Principal, key string, parameters map[string]any) (f.AutoJobDefinition, f.FlowBinding, error) {
+	var b f.FlowBinding
+	if p.ProjectID == nil {
+		return f.AutoJobDefinition{}, b, iam.Denied
+	}
+	if e := s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, &p, *p.ProjectID, p.DeploymentID, "flows.read", false); e != nil {
+		return f.AutoJobDefinition{}, b, e
+	}
+	d, e := s.definition(ctx, key)
+	if e != nil {
+		return d, b, e
+	}
+	if e = validate(d.InputSchema, parameters); e != nil {
+		return d, b, &iam.Failure{Status: 422, Code: "JOB_INPUT_INVALID", Message: e.Error()}
+	}
+	e = s.IAM.Pool.QueryRow(ctx, `SELECT project_id,task_key,namespace,flow_id,flow_revision,binding_revision FROM flows.binding WHERE project_id=$1 AND task_key=$2`, p.ProjectID, key).Scan(&b.ProjectId, &b.TaskKey, &b.Namespace, &b.FlowId, &b.FlowRevision, &b.BindingRevision)
+	if e == pgx.ErrNoRows {
+		return d, b, &iam.Failure{Status: 409, Code: "FLOW_BINDING_REQUIRED", Message: "Bind a saved Flow revision to this task in Flows"}
+	}
+	return d, b, e
 }

@@ -22,7 +22,7 @@ func definitions() []f.AutoJobDefinition {
 		}
 		out = append(out, f.AutoJobDefinition{TaskKey: domain + ".adapter_check.v1", DisplayName: strings.Title(domain) + " adapter check", Domain: f.AutoJobDefinitionDomain(domain), InputSchemaVersion: domain + ".adapter-check.input.v1", OutputSchemaVersion: domain + ".adapter-check.output.v1", TargetTypes: []string{}, RequiredPermissions: []string{"autojobs.execution.launch"}, Capabilities: f.FlowCapabilities{SupportsCancel: true, SupportsDryRun: true}, DocumentationRef: "09-future-modules/KESTRA-ADOPTION-AND-INTEGRATION.md#8-implementation-order", InputSchema: map[string]any{"type": "object", "additionalProperties": false, "required": []string{field}, "properties": map[string]any{field: map[string]any{"type": "string", "minLength": 1, "maxLength": 2000}}}, OutputSchema: map[string]any{"type": "object", "required": []string{"domain", field}, "properties": map[string]any{"domain": map[string]any{"const": domain}, field: map[string]any{"type": "string"}}}})
 	}
-	return out
+	return append(out, fabricCollectionDefinition())
 }
 func validate(schema map[string]any, value any) error {
 	data, e := json.Marshal(schema)
@@ -34,6 +34,7 @@ func validate(schema map[string]any, value any) error {
 		return e
 	}
 	c := jsonschema.NewCompiler()
+	c.AssertFormat()
 	if e := c.AddResource("urn:keel:job", resource); e != nil {
 		return e
 	}
@@ -46,7 +47,11 @@ func validate(schema map[string]any, value any) error {
 func (s *Service) Bootstrap(ctx context.Context) error {
 	for _, d := range definitions() {
 		b, _ := json.Marshal(d)
-		_, e := s.IAM.Pool.Exec(ctx, `INSERT INTO flows.job_definition(task_key,domain,definition) VALUES($1,$2,$3) ON CONFLICT(task_key) DO NOTHING`, d.TaskKey, d.Domain, b)
+		conflict := " ON CONFLICT(task_key) DO NOTHING"
+		if d.TaskKey == "fabric.switch_collect.v1" {
+			conflict = " ON CONFLICT(task_key) DO UPDATE SET definition=excluded.definition WHERE flows.job_definition.domain=excluded.domain"
+		}
+		_, e := s.IAM.Pool.Exec(ctx, `INSERT INTO flows.job_definition(task_key,domain,definition) VALUES($1,$2,$3)`+conflict, d.TaskKey, d.Domain, b)
 		if e != nil {
 			return e
 		}

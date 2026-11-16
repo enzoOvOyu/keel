@@ -1,0 +1,216 @@
+{
+  "$ref": "#/components/schemas/FabricCollectionOutput",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "components": {
+    "schemas": {
+      "FabricCollectedDevice": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "error": {
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hostname": {
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "interfaces": {
+            "items": {
+              "$ref": "#/components/schemas/FabricCollectedInterface"
+            },
+            "type": "array"
+          },
+          "manufacturer": {
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "neighbors": {
+            "items": {
+              "$ref": "#/components/schemas/FabricCollectedNeighbor"
+            },
+            "type": "array"
+          },
+          "nos_name": {
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nos_version": {
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "observed_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "serial_number": {
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "success",
+              "failed",
+              "unsupported"
+            ],
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "asset_id",
+          "status",
+          "observed_at",
+          "interfaces",
+          "neighbors",
+          "warnings"
+        ],
+        "type": "object"
+      },
+      "FabricCollectedInterface": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "ethernet",
+              "infiniband",
+              "loopback",
+              "bridge",
+              "bond",
+              "vlan",
+              "other"
+            ],
+            "type": "string"
+          },
+          "mac_address": {
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "oper_speed_bps": {
+            "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "oper_state": {
+            "enum": [
+              "up",
+              "down",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "physical_port": {
+            "description": "Only true when collected hardware evidence identifies a physical port.",
+            "type": "boolean"
+          },
+          "supported_speed_bps": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "physical_port",
+          "oper_state",
+          "supported_speed_bps"
+        ],
+        "type": "object"
+      },
+      "FabricCollectedNeighbor": {
+        "additionalProperties": false,
+        "properties": {
+          "local_interface": {
+            "type": "string"
+          },
+          "protocol": {
+            "enum": [
+              "lldp",
+              "ib_discovery"
+            ],
+            "type": "string"
+          },
+          "remote_chassis_id": {
+            "type": "string"
+          },
+          "remote_port_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "local_interface",
+          "remote_chassis_id",
+          "remote_port_name",
+          "protocol"
+        ],
+        "type": "object"
+      },
+      "FabricCollectionOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "fabric.collection.output.v1",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/FabricCollectedDevice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema_version",
+          "targets"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

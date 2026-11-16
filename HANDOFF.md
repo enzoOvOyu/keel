@@ -1,5 +1,19 @@
 # Keel 当前交接
 
+## Fabric 发现／回写／实施工作台闭环 — 2026-11-16
+
+- 用户明确要求Fabric主体优先、AI不作卡点。本轮承接首段并完成首个Cumulus设备族的真实只读发现闭环及必要意图/批量工作台：**Fabric0.2.0 / CMDB1.6.0 / Flows2.2.0兼容增量**；Kickoff1.11.0、Topology1.6.1及其冻结Planning视图不改。原阶段记录保留历史，本节和 `contracts/FABRIC-API-BASELINE.md` 新增段为当前继续入口，不能据旧“尚未发现”重新实施。
+- Fabric原Plan增加Group/故障域、Port Intent、稳定引用验证、版本Diff；XLSX/CSV复用原解析/ClamAV/对象存储，映射只写Fabric Intent，不导第二套资产或物理关系。既有客户端省略新增可选段时保留原内容。原CMDB fabric-input增加精确asset_id收窄及游标绑定，端口选择按单设备分页，不取项目首200条充全量。
+- 正式注册 `fabric.switch_collect.v1`（input/output `fabric.collection.*.v1`），沿既有Flows Library/Flow保存/项目Binding/AutoJobs/API执行。原生Kestra Loop + SSH Command，固定版本/并发和部署Secret名称；不建SSH Worker/DAG/Secret Manager。输入/输出Schema由fabric.yaml生成并校验实际格式，适配原生Loop对象字符串/输出包装和空字段省略；不改Skill/Kickoff或调用AI。
+- 新Fabric任务预览/确认/分页/详情，COPY目标写入，业务结果后台持续对账；固定原Input/Plan/Flow/Binding，稳定幂等键映射KeelExecution，切页/重启可恢复，不重复执行设备。先落各目标端点再解析精确邻接，真实冲突只影响本设备。日志沿原Flows，不复制执行中心；当前已开放实施设备/网络规划两区，未假开放未来ZTP/配置功能。
+- **进度语义已落地**：没有接入记录为规划中；成功发现且关联当前项目原CI后自动网络实施中；本轮不产生网络实施完成，更不冒充Acceptance。Fabric为权威；CMDB通过同一只读应用投影供Asset/List/360及驾驶舱实时读，按页批量，不让用户手工同步/改生命周期。未知/失败目标不推进其他资产，已接入者富化失败不撤销接入，后续只读发现不回退已有完成历史。
+- CMDB由 owning command物化四类受权观测（identity.external_ref、network.switch_software、network.interface_state、network.adjacency），公开候选接收规则不放开。goose62补齐强类型软件/接口运行状态/邻接时态表及Fabric业务记录，修复原端口排斥约束缺fact_state导致同CI无法保留规划+实际的问题；每层原身份/时态唯一性保留，不覆盖规划、不从型号猜实际、不将LLDP造Cable。缺报MAC/物理Port关联/速率能力保留既有确定值，PostgreSQL统一微秒精度避免时态区间舍入重叠。63仅补精确MAC/alias索引，不扫描全图。
+- 实际验证：受影响Go包/服务构建、TS/ESLint/Vite、OpenAPI、生成漂移；全新独立PostgreSQL空库到63，真实handler/DB验证固定范围、回放、稳定端点双事实层、多个接口、时态软件/未知MAC和三处同口径进度。真实Keel→Kestra→SSH在明确Docker命令fixture中成功，双目标部分失败不影响成功目标；不是交换机真机UAT。1440/1920实际浏览器验证任务/URL、CSV扫描存储映射保存、CMDB列表/360/驾驶舱及Flow/批次预览，0页面/API错误。未反复全库/GPU审查，无AI调用。证据 `docs/qa/fabric-implementation/`，样例查询字节/耗时仅该6资产QA项目，不宣称生产SLO。
+- 后续解耦纪律：型号/几何/完整Blueprint/AI/未采集能力不是发现准入；关键权限、稳定CI及执行版本保留。装配层只连应用接口，不含Fabric私表查询。端口未筛事实层时按稳定CI取实际优先代表，显式fact_state仍读原层，避免双层记录出现重复UI行或分页遗漏；规划历史不删。
+- **下一边界**：原F5–F9的ZTP/NOS部署、配置Profile/Artifact/审批/Port/Routing/RoCE、适用核查/完成判定、合格实际Revision捕获/Topology后续周期及真机UAT仍未交付；已有IPAM/剩余输入分区缺项继续沿原契约记录。本轮不是整个Fabric完成，也未把Intent编辑器说成完整配置编译器。当前正式消费入口/限制在contracts，不另造规范。
+- 交付保留原用户全部未提交改动；测试项目、Flow版本/失败痕迹和接入证据保留。临时验证凭据/测试容器与独立数据库收尾清理；不提交密钥、不推送。
+
+
 ## Fabric 首段：固定输入、网络意图与 AI 辅助 — 2026-11-16
 
 - 用户授权启动 Fabric 并接入AI。本次交付 **Fabric HTTP0.1.0的首段闭环**，不是F0–F9完成：正式设备版Network Input Release→CMDB固定分区→项目工作区/回执→初始Plane/Role网络意图→AI辅助。主任务书与F0Repository Map/后续真实依赖已指向 `contracts/FABRIC-API-BASELINE.md`，不另建架构。CMDB1.5.0 / Kickoff1.11.0 / Topology1.6.1 / Flows2.2.0既有wire字段不变，Topology冻结视图未改。

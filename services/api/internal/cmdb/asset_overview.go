@@ -47,5 +47,8 @@ func (s *Service) assetOverviewValue(r *http.Request, db database.DBTX) (out con
 	if e = json.Unmarshal(raw, &out); e != nil {
 		return out, e
 	}
+	values := []contract.CmdbAsset{out.Asset}
+	s.enrichDeliveryProgress(r, values)
+	out.Asset = values[0]
 	return out, nil
 }

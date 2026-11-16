@@ -2824,6 +2824,10 @@ components:
     AutoJobLaunch:
       type: object
       properties:
+        expected_binding_revision:
+          type: integer
+          minimum: 1
+          description: Optional preview binding revision; a mismatch returns 409 before dispatch. Existing callers may omit it.
         request_id: *id005
         task_key: *id004
         input_schema_version: *id004

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Synthetic command output only, visibly labeled in fixture/acceptance artifacts.
+printf '%s\n' '[{"ifname":"swp1","link_type":"ether","phys_port_name":"p1","address":"02:00:00:00:00:01","operstate":"UP"},{"ifname":"eth0","link_type":"ether","address":"02:00:00:00:00:02","operstate":"UP"}]'

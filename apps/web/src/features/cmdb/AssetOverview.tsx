@@ -1,3 +1,4 @@
+import { DeliveryBadge } from "./DeliveryProgress";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -251,6 +252,11 @@ export function AssetOverview({
                   })
                 : source?.device_role || unknown}
             </Value>
+            {asset.delivery_progress && (
+              <Value label={w("实施进度", "Implementation progress")}>
+                <DeliveryBadge progress={asset.delivery_progress} />
+              </Value>
+            )}
             <Value label={t("cm.assetFact")}>
               <Badge variant="outline" title={t("cm.assetFactHelp")}>
                 {t("cm.fact_" + asset.fact_state)}

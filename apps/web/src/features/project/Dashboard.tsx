@@ -416,6 +416,21 @@ function ProjectCockpit({
     staleTime: 30000,
     retry: false,
   });
+  const networkProgress = useQuery({
+    queryKey: [...scope, "network-progress"],
+    enabled: can("cmdb.assets.read"),
+    queryFn: ({ signal }) =>
+      api
+        .GET("/cmdb/projects/{projectId}/delivery-progress", {
+          signal,
+          headers,
+          params: { path: { projectId }, query: { deployment_id: deployment } },
+        })
+        .then(unwrap),
+    staleTime: 10000,
+    refetchInterval: 10000,
+    retry: false,
+  });
   const imports = useQuery({
     queryKey: [...scope, "imports"],
     enabled: can("kickoff.import.read"),
@@ -952,6 +967,46 @@ function ProjectCockpit({
               </div>
             </section>
           </div>
+          <section className="dashboard-module">
+            <div className="mb-5 flex items-center justify-between">
+              <h3 className="font-semibold">Fabric</h3>
+              <Button asChild size="sm" variant="ghost">
+                <Link to={to("/fabric")}>
+                  {w("设备实施", "Device implementation")}
+                  <ArrowUpRight className="size-4" />
+                </Link>
+              </Button>
+            </div>
+            <ErrorNotice error={networkProgress.error} />
+            {networkProgress.data ? (
+              <div className="grid grid-cols-3 gap-5">
+                {[
+                  [w("规划中", "Planning"), networkProgress.data.planning],
+                  [
+                    w("网络实施中", "Implementing"),
+                    networkProgress.data.network_implementing,
+                  ],
+                  [
+                    w("网络实施完成", "Implemented"),
+                    networkProgress.data.network_complete,
+                  ],
+                ].map(([label, count]) => (
+                  <div key={String(label)}>
+                    <p className="text-2xl font-semibold tabular-nums">
+                      {count}
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {w("暂无可用实施进度", "Implementation progress unavailable")}
+              </p>
+            )}
+          </section>
           <section className="dashboard-module">
             <div className="mb-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">

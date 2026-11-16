@@ -1,3 +1,4 @@
+import { DeliveryBadge } from "./DeliveryProgress";
 import "./asset360-i18n";
 import { RetireAsset } from "./RetireAsset";
 import { AssetHistory } from "./AssetHistory";
@@ -354,6 +355,7 @@ function AssetDetailContent() {
                     <span>
                       {t("cm." + a.asset_type, { defaultValue: a.asset_type })}
                     </span>
+                    <DeliveryBadge progress={a.delivery_progress} />
                     {a.lifecycle_state !== "planned" && (
                       <span className="text-muted-foreground">
                         · {t("cm.lifecycle")}: {t("cm." + a.lifecycle_state)}

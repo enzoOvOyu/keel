@@ -10,8 +10,9 @@
 | 平台基础 | 0.1.0 | [openapi/platform.yaml](openapi/platform.yaml) |
 | 身份与 AI Provider | 0.2.0 | [openapi/identity.yaml](openapi/identity.yaml) |
 | 项目 | 0.2.0 | [openapi/project.yaml](openapi/project.yaml) |
-| CMDB / IPAM / 型号库 | 1.5.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
+| CMDB / IPAM / 型号库 | 1.6.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
 | Kickoff | 1.11.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
+| Fabric | 0.2.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
 | Topology | 1.6.1 | [openapi/topology.yaml](openapi/topology.yaml)，含 Room 3D 固定 Revision 空间投影与端点身份兼容修复 |
 | Fabric（固定输入／初始网络意图／AI辅助首段） | 0.1.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；[实现边界与后续入口](FABRIC-API-BASELINE.md) |
 | Flows / Auto Jobs | 2.2.0 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |
@@ -46,10 +47,10 @@ HTTP 请求/响应以正式 OpenAPI 为准。Markdown 是消费语义或设计�
 
 ## 4. 生成产物与当前执行链
 
-- `packages/contracts/{openapi,cmdb,kickoff,flows}.json`：打包产物，不是可编辑源。
+- `packages/contracts/{openapi,cmdb,kickoff,flows,fabric}.json`：打包产物，不是可编辑源。
 - `packages/api-client/src/schema.d.ts`：TypeScript生成类型；沿现有共享请求客户端消费。
 - `services/api/internal/platform/httpapi/generated.go`：Go生成服务端类型/接口。
-- `services/api/internal/{cmdbclient,kickoffclient,flowsclient}/generated.go`：Go生成HTTP客户端。
+- `services/api/internal/{cmdbclient,kickoffclient,flowsclient,fabricclient}/generated.go`：Go生成HTTP客户端。
 - `services/api/internal/kickoff/skill/extraction-candidate.schema.json`：运行时嵌入副本；与本目录候选Schema逐字漂移校验，不能独立修改。
 
 仓库根目录执行：

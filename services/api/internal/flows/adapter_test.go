@@ -6,6 +6,8 @@ import (
 	"github.com/google/uuid"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -104,5 +106,39 @@ func TestNativeScopeDoesNotBlockDraftValidation(t *testing.T) {
 	}
 	if validateNativeSources([]byte("id: allowed\nnamespace: own\ntasks: []\n---\nid: foreign\nnamespace: other\ntasks: []"), "own") == nil {
 		t.Fatal("second YAML document escaped namespace ownership")
+	}
+}
+
+// The native SSH plugin omits null object members; both omission and explicit
+// null must retain "not reported", not reject an otherwise valid discovery.
+func TestFabricNativeCollectionContract(t *testing.T) {
+	d := fabricCollectionDefinition()
+	for _, entry := range []struct {
+		file   string
+		schema map[string]any
+	}{{"FabricCollectParameters.json", d.InputSchema}, {"FabricCollectionOutput.json", d.OutputSchema}} {
+		raw, e := os.ReadFile(filepath.Join("..", "..", "..", "..", "contracts", "examples", "payloads", entry.file))
+		if e != nil {
+			t.Fatal(e)
+		}
+		var payload map[string]any
+		if e = json.Unmarshal(raw, &payload); e != nil {
+			t.Fatal(e)
+		}
+		if e = validate(entry.schema, payload); e != nil {
+			t.Fatal(entry.file, e)
+		}
+		if entry.file == "FabricCollectionOutput.json" {
+			targets := payload["targets"].([]any)
+			target := targets[0].(map[string]any)
+			target["error"] = nil
+			if e = validate(entry.schema, payload); e != nil {
+				t.Fatal("nullable value", e)
+			}
+			target["asset_id"] = "hostname-is-not-a-stable-ci"
+			if validate(entry.schema, payload) == nil {
+				t.Fatal("invalid target identity accepted")
+			}
+		}
 	}
 }

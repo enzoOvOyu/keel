@@ -4,6 +4,126 @@
  */
 
 export interface paths {
+    "/cmdb/projects/{projectId}/delivery-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 项目设备网络实施进度 / Project device network implementation progress */
+        get: operations["cmdbGetProjectDeliveryProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/plan/imports/{import_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** fabricApplyPlanImport */
+        post: operations["fabricApplyPlanImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/plan/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** fabricImportPlan */
+        post: operations["fabricImportPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/tasks/{task_id}/launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** fabricLaunchTask */
+        post: operations["fabricLaunchTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** fabricGetTask */
+        get: operations["fabricGetTask"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** fabricListTasks */
+        get: operations["fabricListTasks"];
+        put?: never;
+        /** fabricPreviewTask */
+        post: operations["fabricPreviewTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/plan/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** fabricDiffPlan */
+        get: operations["fabricDiffPlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fabric/workspace": {
         parameters: {
             query?: never;
@@ -5780,6 +5900,284 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        FabricCollectParameters: {
+            /** @description Existing Flows/Kestra secret name, never credential bytes. */
+            ssh_private_key_secret: string;
+            targets: components["schemas"]["FabricTaskTargetInput"][];
+        };
+        FabricCollectionOutput: {
+            /** @constant */
+            schema_version: "fabric.collection.output.v1";
+            targets: components["schemas"]["FabricCollectedDevice"][];
+        };
+        CmdbProjectDeliveryProgress: {
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            state: "planning" | "network_implementing" | "network_complete";
+            /** Format: uuid */
+            source_record_id: string | null;
+            /** Format: int64 */
+            source_version: number;
+            updated_at: string | null;
+            /** Format: uuid */
+            task_id: string | null;
+        };
+        CmdbProjectDeliverySummary: {
+            /** @description Requested current-page projections; omitted when asset_ids is absent. */
+            items?: components["schemas"]["CmdbProjectDeliveryProgress"][];
+            /** Format: uuid */
+            project_id: string;
+            total: number;
+            planning: number;
+            network_implementing: number;
+            network_complete: number;
+        };
+        CmdbIPAMConflict: {
+            code: string;
+            message: string;
+            /** Format: uuid */
+            assignment_id?: string;
+            /** Format: uuid */
+            conflicting_assignment_id?: string;
+            ip_address: string;
+            /** Format: uuid */
+            address_domain_id: string;
+            /** Format: uuid */
+            interface_ci_id?: string;
+            /** Format: uuid */
+            conflicting_interface_ci_id?: string;
+            item_id: string;
+        };
+        CmdbErrorDetails: {
+            field_errors?: {
+                field: string;
+                code: string;
+                message: string;
+            }[];
+            conflict_refs?: string[];
+            ipam_conflicts?: components["schemas"]["CmdbIPAMConflict"][];
+            expected_revision?: number;
+            actual_revision?: number;
+            /** Format: uuid */
+            policy_revision?: string;
+            conflict_count?: number;
+            truncated?: boolean;
+        };
+        CmdbErrorEnvelope: {
+            /** @description Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes. */
+            code: string;
+            message: string;
+            details: components["schemas"]["CmdbErrorDetails"];
+            request_id: string;
+        };
+        FabricImportMapping: {
+            /** Format: int64 */
+            expected_plan_revision: number;
+            asset_id_column: string;
+            plane_column: string;
+            purpose_column: string;
+            technology_column: string;
+            role_column: string;
+            tier_column: string | null;
+            group_column: string | null;
+            port_id_column: string | null;
+            port_purpose_column: string | null;
+        };
+        FabricPlane: {
+            /** Format: uuid */
+            plane_id: string;
+            name: string;
+            /** @enum {string} */
+            purpose: "compute" | "storage" | "inband_management" | "out_of_band_management" | "provisioning" | "tenant_access" | "service" | "monitoring" | "cluster_interconnect" | "other";
+            /** @enum {string} */
+            technology: "ethernet" | "infiniband" | "nvlink" | "proprietary" | "other";
+        };
+        FabricDeviceIntent: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            plane_id: string;
+            role: string;
+            tier: string | null;
+            /** Format: uuid */
+            group_id?: string | null;
+        };
+        FabricGroup: {
+            /** Format: uuid */
+            group_id: string;
+            name: string;
+            /** Format: uuid */
+            plane_id: string;
+            failure_domain: string | null;
+        };
+        FabricPortIntent: {
+            /** Format: uuid */
+            port_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            plane_id: string;
+            /** @enum {string} */
+            purpose: "server_downlink" | "switch_uplink" | "management" | "storage" | "interconnect" | "other";
+            description: string | null;
+        };
+        FabricPlan: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            workspace_revision: number;
+            planes: components["schemas"]["FabricPlane"][];
+            devices: components["schemas"]["FabricDeviceIntent"][];
+            change_note: string;
+            /** Format: date-time */
+            created_at: string;
+            groups?: components["schemas"]["FabricGroup"][];
+            port_intents?: components["schemas"]["FabricPortIntent"][];
+        };
+        FabricImportResult: {
+            plan: components["schemas"]["FabricPlan"];
+            applied_rows: number;
+            unresolved_rows: number;
+            issues: {
+                row: number;
+                message: string;
+            }[];
+            issues_truncated: boolean;
+        };
+        /**
+         * @example {
+         *       "code": "DEPENDENCY_UNAVAILABLE",
+         *       "message": "Service unavailable",
+         *       "details": {},
+         *       "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+         *     }
+         */
+        Error: {
+            code: string;
+            message: string;
+            details: {
+                [key: string]: unknown;
+            };
+            request_id: string;
+        };
+        FabricImport: {
+            /** Format: uuid */
+            import_id: string;
+            filename: string;
+            sha256: string;
+            row_count: number;
+            headers: string[];
+            samples: {
+                [key: string]: string;
+            }[];
+            /** Format: int64 */
+            workspace_revision: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FabricLaunchTask: {
+            /** @constant */
+            expected_state: "preview";
+        };
+        FabricTaskBatch: {
+            /** Format: uuid */
+            batch_id: string;
+            target_assets: string[];
+            /** Format: uuid */
+            execution_id: string | null;
+        };
+        FabricTaskTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            status: "pending" | "collected" | "failed" | "identity_conflict" | "unsupported";
+            message: string | null;
+            observed_at: string | null;
+            evidence_ref: string | null;
+            fact_count: number;
+            /** Format: uuid */
+            onboarding_record_id: string | null;
+        };
+        FabricTask: {
+            /** Format: uuid */
+            task_id: string;
+            /** Format: uuid */
+            project_id: string;
+            /** Format: uuid */
+            workspace_id: string;
+            /** Format: int64 */
+            workspace_revision: number;
+            /** Format: int64 */
+            plan_revision: number;
+            task_key: string;
+            input_schema_version: string;
+            parameters: {
+                [key: string]: unknown;
+            };
+            flow_id: string;
+            flow_revision: number;
+            binding_revision: number;
+            /** @enum {string} */
+            state: "preview" | "submitted" | "reconciled" | "needs_attention";
+            batches: components["schemas"]["FabricTaskBatch"][];
+            targets: components["schemas"]["FabricTaskTarget"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            message: string | null;
+        };
+        FabricTaskSummary: {
+            /** Format: uuid */
+            task_id: string;
+            task_key: string;
+            /** @enum {string} */
+            state: "preview" | "submitted" | "reconciled" | "needs_attention";
+            target_count: number;
+            collected_count: number;
+            failed_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        FabricTaskPage: {
+            items: components["schemas"]["FabricTaskSummary"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        FabricTaskPreview: {
+            task_key: string;
+            input_schema_version: string;
+            /** Format: int64 */
+            workspace_revision: number;
+            /** Format: int64 */
+            plan_revision: number;
+            target_assets: string[];
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** @default 20 */
+            batch_size: number;
+        };
+        FabricPlanChange: {
+            /** @enum {string} */
+            object_type: "plane" | "device" | "group" | "port";
+            object_id: string;
+            field: string;
+            before: unknown;
+            after: unknown;
+        };
+        FabricPlanDiff: {
+            /** Format: int64 */
+            from_revision: number;
+            /** Format: int64 */
+            to_revision: number;
+            changes: components["schemas"]["FabricPlanChange"][];
+        };
         FabricWorkspace: {
             /** Format: uuid */
             workspace_id: string;
@@ -5802,22 +6200,6 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        /**
-         * @example {
-         *       "code": "DEPENDENCY_UNAVAILABLE",
-         *       "message": "Service unavailable",
-         *       "details": {},
-         *       "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-         *     }
-         */
-        Error: {
-            code: string;
-            message: string;
-            details: {
-                [key: string]: unknown;
-            };
-            request_id: string;
-        };
         FabricWorkspaceWrite: {
             /** Format: uuid */
             kickoff_release_id: string;
@@ -5828,34 +6210,6 @@ export interface components {
             /** Format: int64 */
             expected_revision: number;
         };
-        FabricPlane: {
-            /** Format: uuid */
-            plane_id: string;
-            name: string;
-            /** @enum {string} */
-            purpose: "compute" | "storage" | "inband_management" | "out_of_band_management" | "provisioning" | "tenant_access" | "service" | "monitoring" | "cluster_interconnect" | "other";
-            /** @enum {string} */
-            technology: "ethernet" | "infiniband" | "nvlink" | "proprietary" | "other";
-        };
-        FabricDeviceIntent: {
-            /** Format: uuid */
-            asset_id: string;
-            /** Format: uuid */
-            plane_id: string;
-            role: string;
-            tier: string | null;
-        };
-        FabricPlan: {
-            /** Format: int64 */
-            revision: number;
-            /** Format: int64 */
-            workspace_revision: number;
-            planes: components["schemas"]["FabricPlane"][];
-            devices: components["schemas"]["FabricDeviceIntent"][];
-            change_note: string;
-            /** Format: date-time */
-            created_at: string;
-        };
         FabricPlanWrite: {
             /** Format: int64 */
             expected_revision: number;
@@ -5864,6 +6218,8 @@ export interface components {
             planes: components["schemas"]["FabricPlane"][];
             devices: components["schemas"]["FabricDeviceIntent"][];
             change_note: string;
+            groups?: components["schemas"]["FabricGroup"][];
+            port_intents?: components["schemas"]["FabricPortIntent"][];
         };
         FabricAssistantRequest: {
             /** @enum {string} */
@@ -5950,44 +6306,6 @@ export interface components {
             model_counts: components["schemas"]["CmdbOverviewModelCount"][];
             model_other_count: number;
             coverage: components["schemas"]["CmdbOverviewCoverage"];
-        };
-        CmdbIPAMConflict: {
-            code: string;
-            message: string;
-            /** Format: uuid */
-            assignment_id?: string;
-            /** Format: uuid */
-            conflicting_assignment_id?: string;
-            ip_address: string;
-            /** Format: uuid */
-            address_domain_id: string;
-            /** Format: uuid */
-            interface_ci_id?: string;
-            /** Format: uuid */
-            conflicting_interface_ci_id?: string;
-            item_id: string;
-        };
-        CmdbErrorDetails: {
-            field_errors?: {
-                field: string;
-                code: string;
-                message: string;
-            }[];
-            conflict_refs?: string[];
-            ipam_conflicts?: components["schemas"]["CmdbIPAMConflict"][];
-            expected_revision?: number;
-            actual_revision?: number;
-            /** Format: uuid */
-            policy_revision?: string;
-            conflict_count?: number;
-            truncated?: boolean;
-        };
-        CmdbErrorEnvelope: {
-            /** @description Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes. */
-            code: string;
-            message: string;
-            details: components["schemas"]["CmdbErrorDetails"];
-            request_id: string;
         };
         KickoffPlanningRackReuseRequest: {
             rack_ids: string[];
@@ -6902,6 +7220,8 @@ export interface components {
             has_more: boolean;
         };
         AutoJobLaunch: {
+            /** @description Optional preview binding revision; a mismatch returns 409 before dispatch. Existing callers may omit it. */
+            expected_binding_revision?: number;
             /** Format: uuid */
             request_id: string;
             task_key: string;
@@ -7122,6 +7442,8 @@ export interface components {
             authority_policy_revision: string;
         };
         CmdbAsset: {
+            /** @description Live project delivery projection from Fabric authoritative records. Absent/null means unavailable or outside a live project read; never reinterpret asset fact_state as delivery progress. Not captured into historical asset facts. */
+            delivery_progress?: components["schemas"]["CmdbProjectDeliveryProgress"] | null;
             /** @description Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement. */
             parent_asset_id?: string | null;
             /** @description Exact assembly member path within the containing model revision. */
@@ -12634,8 +12956,71 @@ export interface components {
             /** @description True when unauthorized namespace dependencies were omitted. / 权限裁剪不伪装完整。 */
             partial: boolean;
         };
+        FabricTaskTargetInput: {
+            /** Format: uuid */
+            asset_id: string;
+            host: string;
+            /** @default 22 */
+            port: number;
+            username: string;
+        };
+        FabricCollectedInterface: {
+            name: string;
+            /** @enum {string} */
+            kind: "ethernet" | "infiniband" | "loopback" | "bridge" | "bond" | "vlan" | "other";
+            /** @description Only true when collected hardware evidence identifies a physical port. */
+            physical_port: boolean;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            mac_address?: string | null;
+            /** @enum {string} */
+            oper_state: "up" | "down" | "unknown";
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            oper_speed_bps?: number | null;
+            supported_speed_bps: number[];
+        };
+        FabricCollectedNeighbor: {
+            local_interface: string;
+            remote_chassis_id: string;
+            remote_port_name: string;
+            /** @enum {string} */
+            protocol: "lldp" | "ib_discovery";
+        };
+        FabricCollectedDevice: {
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            status: "success" | "failed" | "unsupported";
+            /** Format: date-time */
+            observed_at: string;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            hostname?: string | null;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            manufacturer?: string | null;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            model?: string | null;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            serial_number?: string | null;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            nos_name?: string | null;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            nos_version?: string | null;
+            interfaces: components["schemas"]["FabricCollectedInterface"][];
+            neighbors: components["schemas"]["FabricCollectedNeighbor"][];
+            warnings: string[];
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            error?: string | null;
+        };
     };
     responses: {
+        /** @description Forbidden */
+        Error403: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["CmdbErrorEnvelope"];
+            };
+        };
         /** @description Invalid request */
         Error400: {
             headers: {
@@ -12647,15 +13032,6 @@ export interface components {
         };
         /** @description Unauthenticated */
         Error401: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["CmdbErrorEnvelope"];
-            };
-        };
-        /** @description Forbidden */
-        Error403: {
             headers: {
                 [name: string]: unknown;
             };
@@ -12752,6 +13128,663 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cmdbGetProjectDeliveryProgress: {
+        parameters: {
+            query?: {
+                deployment_id?: string;
+                /** @description Optional current-page stable CI IDs; items include only authorized project assets. Totals remain project-wide. */
+                asset_ids?: string[];
+            };
+            header?: never;
+            path: {
+                projectId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Live summary from the owning business records; no lifecycle transition */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbProjectDeliverySummary"];
+                };
+            };
+            403: components["responses"]["Error403"];
+            /** @description Progress source unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbErrorEnvelope"];
+                };
+            };
+        };
+    };
+    fabricApplyPlanImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricImportMapping"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricImportResult"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricImportPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricImport"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricLaunchTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricLaunchTask"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricTask"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricGetTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricTask"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricListTasks: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricTaskPage"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricPreviewTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricTaskPreview"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricTask"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricDiffPlan: {
+        parameters: {
+            query: {
+                from_revision: number;
+                to_revision?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricPlanDiff"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     fabricGetWorkspace: {
         parameters: {
             query?: never;
@@ -24044,6 +25077,8 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Required when pinned Network Release declares an IP dependency; must equal its revision. No IP dependency => omit and response null. Never infer latest. */
                 ip_plan_revision_id?: string;
+                /** @description Optional exact device scope within the fixed Release; narrows ports/interfaces/devices, never widens authorization. Cursor binds this selection. */
+                asset_id?: string;
             };
             header?: {
                 /** @description Correlation/request ID; server generates one if omitted. */

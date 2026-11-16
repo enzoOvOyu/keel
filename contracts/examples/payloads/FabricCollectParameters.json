@@ -1,0 +1,11 @@
+{
+  "ssh_private_key_secret": "KEEL_SSH_PRIVATE_KEY",
+  "targets": [
+    {
+      "asset_id": "36d3bd44-c02c-461e-804b-217af711ed06",
+      "host": "keel-fabric-mock-switch",
+      "port": 22,
+      "username": "keeltest"
+    }
+  ]
+}

@@ -2362,6 +2362,27 @@ func (e CmdbPortRecordFactState) Valid() bool {
 	}
 }
 
+// Defines values for CmdbProjectDeliveryProgressState.
+const (
+	NetworkComplete     CmdbProjectDeliveryProgressState = "network_complete"
+	NetworkImplementing CmdbProjectDeliveryProgressState = "network_implementing"
+	Planning            CmdbProjectDeliveryProgressState = "planning"
+)
+
+// Valid indicates whether the value is a known member of the CmdbProjectDeliveryProgressState enum.
+func (e CmdbProjectDeliveryProgressState) Valid() bool {
+	switch e {
+	case NetworkComplete:
+		return true
+	case NetworkImplementing:
+		return true
+	case Planning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CmdbProvisionComponentsPageSchemaVersion.
 const (
 	CmdbProvisionComponentsPageSchemaVersionCmdbConsumerV1 CmdbProvisionComponentsPageSchemaVersion = "cmdb.consumer.v1"
@@ -4150,15 +4171,18 @@ type CmdbAssemblyTemplateMountingFace string
 // CmdbAsset defines model for CmdbAsset.
 type CmdbAsset struct {
 	// AssemblyTemplatePath Exact assembly member path within the containing model revision.
-	AssemblyTemplatePath   *string            `json:"assembly_template_path,omitempty"`
-	AssetId                openapi_types.UUID `json:"asset_id"`
-	AssetType              string             `json:"asset_type"`
-	CiId                   openapi_types.UUID `json:"ci_id"`
-	CreatedAt              *time.Time         `json:"created_at,omitempty"`
-	DeviceRole             *string            `json:"device_role,omitempty"`
-	DeviceSubtype          *string            `json:"device_subtype,omitempty"`
-	DisplayName            string             `json:"display_name"`
-	ExpectedComponentCount *int               `json:"expected_component_count,omitempty"`
+	AssemblyTemplatePath *string            `json:"assembly_template_path,omitempty"`
+	AssetId              openapi_types.UUID `json:"asset_id"`
+	AssetType            string             `json:"asset_type"`
+	CiId                 openapi_types.UUID `json:"ci_id"`
+	CreatedAt            *time.Time         `json:"created_at,omitempty"`
+
+	// DeliveryProgress Live project delivery projection from Fabric authoritative records. Absent/null means unavailable or outside a live project read; never reinterpret asset fact_state as delivery progress. Not captured into historical asset facts.
+	DeliveryProgress       *CmdbProjectDeliveryProgress `json:"delivery_progress,omitempty"`
+	DeviceRole             *string                      `json:"device_role,omitempty"`
+	DeviceSubtype          *string                      `json:"device_subtype,omitempty"`
+	DisplayName            string                       `json:"display_name"`
+	ExpectedComponentCount *int                         `json:"expected_component_count,omitempty"`
 
 	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
 	FactState      CmdbFactState            `json:"fact_state"`
@@ -6473,6 +6497,31 @@ type CmdbProjectCIAssignmentResponse struct {
 	Data CmdbProjectCIAssignment `json:"data"`
 }
 
+// CmdbProjectDeliveryProgress defines model for CmdbProjectDeliveryProgress.
+type CmdbProjectDeliveryProgress struct {
+	AssetId        openapi_types.UUID               `json:"asset_id"`
+	ProjectId      openapi_types.UUID               `json:"project_id"`
+	SourceRecordId *openapi_types.UUID              `json:"source_record_id"`
+	SourceVersion  int64                            `json:"source_version"`
+	State          CmdbProjectDeliveryProgressState `json:"state"`
+	TaskId         *openapi_types.UUID              `json:"task_id"`
+	UpdatedAt      *time.Time                       `json:"updated_at"`
+}
+
+// CmdbProjectDeliveryProgressState defines model for CmdbProjectDeliveryProgress.State.
+type CmdbProjectDeliveryProgressState string
+
+// CmdbProjectDeliverySummary defines model for CmdbProjectDeliverySummary.
+type CmdbProjectDeliverySummary struct {
+	// Items Requested current-page projections; omitted when asset_ids is absent.
+	Items               *[]CmdbProjectDeliveryProgress `json:"items,omitempty"`
+	NetworkComplete     int                            `json:"network_complete"`
+	NetworkImplementing int                            `json:"network_implementing"`
+	Planning            int                            `json:"planning"`
+	ProjectId           openapi_types.UUID             `json:"project_id"`
+	Total               int                            `json:"total"`
+}
+
 // CmdbProjectOverview defines model for CmdbProjectOverview.
 type CmdbProjectOverview struct {
 	CableAssets      int                      `json:"cable_assets"`
@@ -8421,6 +8470,14 @@ type CmdbClosePlacementParams struct {
 	XCSRFToken CSRF `json:"X-CSRF-Token"`
 }
 
+// CmdbGetProjectDeliveryProgressParams defines parameters for CmdbGetProjectDeliveryProgress.
+type CmdbGetProjectDeliveryProgressParams struct {
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+
+	// AssetIds Optional current-page stable CI IDs; items include only authorized project assets. Totals remain project-wide.
+	AssetIds *[]openapi_types.UUID `form:"asset_ids,omitempty" json:"asset_ids,omitempty"`
+}
+
 // CmdbGetFabricInputSnapshotParams defines parameters for CmdbGetFabricInputSnapshot.
 type CmdbGetFabricInputSnapshotParams struct {
 	DeploymentId     *openapi_types.UUID                     `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
@@ -8432,6 +8489,9 @@ type CmdbGetFabricInputSnapshotParams struct {
 
 	// IpPlanRevisionId Required when pinned Network Release declares an IP dependency; must equal its revision. No IP dependency => omit and response null. Never infer latest.
 	IpPlanRevisionId *openapi_types.UUID `form:"ip_plan_revision_id,omitempty" json:"ip_plan_revision_id,omitempty"`
+
+	// AssetId Optional exact device scope within the fixed Release; narrows ports/interfaces/devices, never widens authorization. Cursor binds this selection.
+	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -11675,6 +11735,11 @@ type ClientInterface interface {
 	// Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
 	CmdbClosePlacement(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, body CmdbClosePlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbGetProjectDeliveryProgress 项目设备网络实施进度 / Project device network implementation progress
+	//
+	// Corresponds with GET /cmdb/projects/{projectId}/delivery-progress (the `CmdbGetProjectDeliveryProgress` operationId).
+	CmdbGetProjectDeliveryProgress(ctx context.Context, projectId openapi_types.UUID, params *CmdbGetProjectDeliveryProgressParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbGetFabricInputSnapshot 读取 Fabric 网络输入事实 / Get Fabric network input facts
 	//
 	// 固定版本分区读取 / Fabric fact section. Verify the authenticated tenant/project/deployment and Kickoff published Release type, asset set and exact CMDB revision via published service contract. 409 RELEASE_REVISION_MISMATCH or RELEASE_NOT_PUBLISHED on mismatch; 404 REVISION_NOT_FOUND, never latest. Read only immutable member versions from the revision manifest. Cursor binds tenant, scope, release, revision, section, limit and last stable record ID; changed context => 409 CURSOR_SCOPE_MISMATCH. No truncation or unbounded nested collections. Each page hash refers to the full immutable snapshot, not page contents. Consumer-owned target/config/layout fields remain in its Release/workspace.
@@ -13942,6 +14007,21 @@ func (c *Client) CmdbClosePlacementWithBody(ctx context.Context, id openapi_type
 // Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
 func (c *Client) CmdbClosePlacement(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, body CmdbClosePlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbClosePlacementRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbGetProjectDeliveryProgress 项目设备网络实施进度 / Project device network implementation progress
+//
+// Corresponds with GET /cmdb/projects/{projectId}/delivery-progress (the `CmdbGetProjectDeliveryProgress` operationId).
+func (c *Client) CmdbGetProjectDeliveryProgress(ctx context.Context, projectId openapi_types.UUID, params *CmdbGetProjectDeliveryProgressParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbGetProjectDeliveryProgressRequest(c.Server, projectId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -21342,6 +21422,79 @@ func NewCmdbClosePlacementRequestWithBody(server string, id openapi_types.UUID, 
 	return req, nil
 }
 
+// NewCmdbGetProjectDeliveryProgressRequest constructs an http.Request for the CmdbGetProjectDeliveryProgress method
+func NewCmdbGetProjectDeliveryProgressRequest(server string, projectId openapi_types.UUID, params *CmdbGetProjectDeliveryProgressParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "projectId", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/projects/%s/delivery-progress", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.AssetIds != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "asset_ids", *params.AssetIds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewCmdbGetFabricInputSnapshotRequest constructs an http.Request for the CmdbGetFabricInputSnapshot method
 func NewCmdbGetFabricInputSnapshotRequest(server string, projectId openapi_types.UUID, params *CmdbGetFabricInputSnapshotParams) (*http.Request, error) {
 	var err error
@@ -21440,6 +21593,18 @@ func NewCmdbGetFabricInputSnapshotRequest(server string, projectId openapi_types
 		if params.IpPlanRevisionId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ip_plan_revision_id", *params.IpPlanRevisionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.AssetId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_id", *params.AssetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -25122,6 +25287,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /cmdb/placements/{id}/close (the `CmdbClosePlacement` operationId).
 	CmdbClosePlacementWithResponse(ctx context.Context, id openapi_types.UUID, params *CmdbClosePlacementParams, body CmdbClosePlacementJSONRequestBody, reqEditors ...RequestEditorFn) (*CmdbClosePlacementResponse, error)
+
+	// CmdbGetProjectDeliveryProgressWithResponse 项目设备网络实施进度 / Project device network implementation progress
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/projects/{projectId}/delivery-progress (the `CmdbGetProjectDeliveryProgress` operationId).
+	CmdbGetProjectDeliveryProgressWithResponse(ctx context.Context, projectId openapi_types.UUID, params *CmdbGetProjectDeliveryProgressParams, reqEditors ...RequestEditorFn) (*CmdbGetProjectDeliveryProgressResponse, error)
 
 	// CmdbGetFabricInputSnapshotWithResponse 读取 Fabric 网络输入事实 / Get Fabric network input facts
 	//
@@ -33056,6 +33228,61 @@ func (r CmdbClosePlacementResponse) ContentType() string {
 	return ""
 }
 
+type CmdbGetProjectDeliveryProgressResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbProjectDeliverySummary
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *CmdbErrorEnvelope
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbGetProjectDeliveryProgressResponse) GetJSON200() *CmdbProjectDeliverySummary {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbGetProjectDeliveryProgressResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r CmdbGetProjectDeliveryProgressResponse) GetJSON503() *CmdbErrorEnvelope {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbGetProjectDeliveryProgressResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbGetProjectDeliveryProgressResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbGetProjectDeliveryProgressResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbGetProjectDeliveryProgressResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbGetFabricInputSnapshotResponse200Headers the declared response headers of an HTTP 200 response for CmdbGetFabricInputSnapshot
 type CmdbGetFabricInputSnapshotResponse200Headers struct {
 	ETag       *string
@@ -37882,6 +38109,19 @@ func (c *ClientWithResponses) CmdbClosePlacementWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseCmdbClosePlacementResponse(rsp)
+}
+
+// CmdbGetProjectDeliveryProgressWithResponse 项目设备网络实施进度 / Project device network implementation progress
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/projects/{projectId}/delivery-progress (the `CmdbGetProjectDeliveryProgress` operationId).
+func (c *ClientWithResponses) CmdbGetProjectDeliveryProgressWithResponse(ctx context.Context, projectId openapi_types.UUID, params *CmdbGetProjectDeliveryProgressParams, reqEditors ...RequestEditorFn) (*CmdbGetProjectDeliveryProgressResponse, error) {
+	rsp, err := c.CmdbGetProjectDeliveryProgress(ctx, projectId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbGetProjectDeliveryProgressResponse(rsp)
 }
 
 // CmdbGetFabricInputSnapshotWithResponse 读取 Fabric 网络输入事实 / Get Fabric network input facts
@@ -45489,6 +45729,46 @@ func ParseCmdbClosePlacementResponse(rsp *http.Response) (*CmdbClosePlacementRes
 			return nil, err
 		}
 		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCmdbGetProjectDeliveryProgressResponse parses an HTTP response from a CmdbGetProjectDeliveryProgressWithResponse call
+func ParseCmdbGetProjectDeliveryProgressResponse(rsp *http.Response) (*CmdbGetProjectDeliveryProgressResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbGetProjectDeliveryProgressResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbProjectDeliverySummary
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest CmdbErrorEnvelope
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
 
 	}
 

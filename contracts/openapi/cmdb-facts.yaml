@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.5.0
+  version: 1.6.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -37,6 +37,54 @@ tags:
 security:
   - sessionCookie: []
 paths:
+  /cmdb/projects/{projectId}/delivery-progress:
+    get:
+      operationId: cmdbGetProjectDeliveryProgress
+      summary: 项目设备网络实施进度 / Project device network implementation progress
+      tags:
+      - Assets
+      x-permission-code: cmdb.assets.read
+      x-scope: tenant/project
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: deployment_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: asset_ids
+        in: query
+        style: form
+        explode: false
+        schema:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+        description: Optional current-page stable CI IDs; items include only authorized project assets. Totals remain project-wide.
+      responses:
+        '200':
+          description: Live summary from the owning business records; no lifecycle transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbProjectDeliverySummary'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '503':
+          description: Progress source unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CmdbErrorEnvelope'
   /cmdb/overview:
     get:
       operationId: cmdbProjectOverview
@@ -1680,6 +1728,10 @@ paths:
   /cmdb/assets/{assetId}/interfaces:
     get:
       operationId: cmdbListAssetInterfaces
+      description: >-
+        Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted.
+        An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored;
+        unfiltered paging never duplicates stable endpoint identities.
       summary: 资产接口 / Asset interfaces
       tags:
       - Hardware
@@ -1799,6 +1851,10 @@ paths:
   /cmdb/assets/{assetId}/ports:
     get:
       operationId: cmdbListAssetPorts
+      description: >-
+        Returns one representative period per stable CI, preferring observed over planned when fact_state is omitted.
+        An explicit fact_state selects that exact layer. Both facts and their immutable history remain stored;
+        unfiltered paging never duplicates stable endpoint identities.
       summary: 资产端口 / Asset ports
       tags:
       - Hardware
@@ -4647,6 +4703,12 @@ paths:
             Required when pinned Network Release declares an IP dependency; must equal its revision. No
             IP dependency => omit and response null. Never infer latest.
         - $ref: "#/components/parameters/XRequestId"
+        - name: asset_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+          description: Optional exact device scope within the fixed Release; narrows ports/interfaces/devices, never widens authorization. Cursor binds this selection.
       responses:
         "200":
           description: Success
@@ -7467,10 +7529,88 @@ components:
           type: object
           additionalProperties:
             type: string
+    CmdbProjectDeliveryProgress:
+      type: object
+      additionalProperties: false
+      properties:
+        project_id:
+          type: string
+          format: uuid
+        asset_id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+          - planning
+          - network_implementing
+          - network_complete
+        source_record_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        source_version:
+          type: integer
+          format: int64
+          minimum: 0
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        task_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - project_id
+      - asset_id
+      - state
+      - source_record_id
+      - source_version
+      - updated_at
+      - task_id
+    CmdbProjectDeliverySummary:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: Requested current-page projections; omitted when asset_ids is absent.
+          items:
+            $ref: '#/components/schemas/CmdbProjectDeliveryProgress'
+        project_id:
+          type: string
+          format: uuid
+        total:
+          type: integer
+          minimum: 0
+        planning:
+          type: integer
+          minimum: 0
+        network_implementing:
+          type: integer
+          minimum: 0
+        network_complete:
+          type: integer
+          minimum: 0
+      required:
+      - project_id
+      - total
+      - planning
+      - network_implementing
+      - network_complete
     CmdbAsset:
       type: object
       additionalProperties: false
       properties:
+        delivery_progress:
+          anyOf:
+            - $ref: '#/components/schemas/CmdbProjectDeliveryProgress'
+            - type: 'null'
+          description: Live project delivery projection from Fabric authoritative records. Absent/null means unavailable or outside a live project read; never reinterpret asset fact_state as delivery progress. Not captured into historical asset facts.
         parent_asset_id:
           anyOf:
           - {type: string, format: uuid}

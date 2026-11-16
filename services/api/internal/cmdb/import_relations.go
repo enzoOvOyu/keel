@@ -19,6 +19,14 @@ import (
 type importEvidenceKey struct{}
 
 func domainProvenance(r *http.Request, now time.Time, ref string) []byte {
+	if source, ok := r.Context().Value(networkDiscoveryKey{}).(networkDiscoverySource); ok {
+		v := source.Provenance
+		v.ReceivedAt = now
+		v.EvidenceRef = ref
+		raw, _ := json.Marshal([]c.CmdbProvenanceRef{v})
+		return raw
+	}
+
 	evidence, ok := r.Context().Value(importEvidenceKey{}).(ports.ImportEvidence)
 	if !ok {
 		return manualHardwareProvenance(now, ref)

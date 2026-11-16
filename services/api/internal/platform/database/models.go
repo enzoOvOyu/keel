@@ -605,6 +605,20 @@ type CmdbModelVariant struct {
 	OwnerScope       pgtype.UUID
 }
 
+type CmdbNetworkAdjacencyPeriod struct {
+	PeriodID     uuid.UUID
+	TenantID     uuid.UUID
+	LocalPortID  uuid.UUID
+	RemotePortID uuid.UUID
+	Protocol     string
+	FactState    string
+	ValidFrom    pgtype.Timestamptz
+	ValidTo      pgtype.Timestamptz
+	RecordedFrom pgtype.Timestamptz
+	RecordedTo   pgtype.Timestamptz
+	Provenance   []byte
+}
+
 type CmdbNetworkInterfacePeriod struct {
 	PeriodID       uuid.UUID
 	TenantID       uuid.UUID
@@ -623,6 +637,21 @@ type CmdbNetworkInterfacePeriod struct {
 	RecordedFrom   pgtype.Timestamptz
 	RecordedTo     pgtype.Timestamptz
 	Provenance     []byte
+}
+
+type CmdbNetworkInterfaceStatePeriod struct {
+	PeriodID     uuid.UUID
+	TenantID     uuid.UUID
+	InterfaceID  uuid.UUID
+	MacAddress   net.HardwareAddr
+	OperState    string
+	OperSpeedBps pgtype.Int8
+	FactState    string
+	ValidFrom    pgtype.Timestamptz
+	ValidTo      pgtype.Timestamptz
+	RecordedFrom pgtype.Timestamptz
+	RecordedTo   pgtype.Timestamptz
+	Provenance   []byte
 }
 
 type CmdbNetworkPortPeriod struct {
@@ -644,6 +673,20 @@ type CmdbNetworkPortPeriod struct {
 	RecordedFrom       pgtype.Timestamptz
 	RecordedTo         pgtype.Timestamptz
 	Provenance         []byte
+}
+
+type CmdbNetworkSoftwarePeriod struct {
+	PeriodID       uuid.UUID
+	TenantID       uuid.UUID
+	AssetID        uuid.UUID
+	SoftwareFamily string
+	Version        string
+	FactState      string
+	ValidFrom      pgtype.Timestamptz
+	ValidTo        pgtype.Timestamptz
+	RecordedFrom   pgtype.Timestamptz
+	RecordedTo     pgtype.Timestamptz
+	Provenance     []byte
 }
 
 type CmdbObservationBatch struct {
@@ -883,6 +926,47 @@ type CmdbTerminationPoint struct {
 	IbPortGuid       pgtype.Text
 }
 
+type FabricDeviceProgressRecord struct {
+	RecordID          uuid.UUID
+	SourceVersion     pgtype.Int8
+	TenantID          uuid.UUID
+	ProjectID         uuid.UUID
+	DeploymentID      pgtype.UUID
+	AssetID           uuid.UUID
+	WorkspaceID       uuid.UUID
+	WorkspaceRevision int64
+	PlanRevision      int64
+	TaskID            uuid.UUID
+	ExecutionID       uuid.UUID
+	State             string
+	EvidenceRef       string
+	OccurredAt        pgtype.Timestamptz
+}
+
+type FabricImplementationTask struct {
+	TaskID             uuid.UUID
+	TenantID           uuid.UUID
+	ProjectID          uuid.UUID
+	DeploymentID       pgtype.UUID
+	WorkspaceID        uuid.UUID
+	WorkspaceRevision  int64
+	PlanRevision       int64
+	TaskKey            string
+	InputSchemaVersion string
+	Parameters         []byte
+	FlowID             string
+	FlowRevision       int32
+	BindingRevision    int64
+	State              string
+	ActorID            uuid.UUID
+	RequestKey         string
+	RequestHash        string
+	Message            pgtype.Text
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+	NextPollAt         pgtype.Timestamptz
+}
+
 type FabricInputSnapshot struct {
 	WorkspaceID      uuid.UUID
 	Revision         int64
@@ -895,6 +979,21 @@ type FabricInputSnapshot struct {
 	AcceptedAt       pgtype.Timestamptz
 }
 
+type FabricPlanImport struct {
+	ImportID          uuid.UUID
+	WorkspaceID       uuid.UUID
+	WorkspaceRevision int64
+	Filename          string
+	Sha256            string
+	SourceKey         string
+	RowsKey           string
+	RowCount          int32
+	Headers           []string
+	Preview           []byte
+	CreatedBy         uuid.UUID
+	CreatedAt         pgtype.Timestamptz
+}
+
 type FabricPlanRevision struct {
 	WorkspaceID       uuid.UUID
 	Revision          int64
@@ -902,6 +1001,24 @@ type FabricPlanRevision struct {
 	Payload           []byte
 	CreatedBy         uuid.UUID
 	CreatedAt         pgtype.Timestamptz
+}
+
+type FabricTaskBatch struct {
+	BatchID      uuid.UUID
+	TaskID       uuid.UUID
+	TargetAssets []uuid.UUID
+	ExecutionID  pgtype.UUID
+}
+
+type FabricTaskTarget struct {
+	TaskID             uuid.UUID
+	AssetID            uuid.UUID
+	Status             string
+	Message            pgtype.Text
+	ObservedAt         pgtype.Timestamptz
+	EvidenceRef        pgtype.Text
+	FactCount          int32
+	OnboardingRecordID pgtype.UUID
 }
 
 type FabricWorkspace struct {

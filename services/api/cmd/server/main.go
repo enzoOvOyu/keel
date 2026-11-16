@@ -193,7 +193,10 @@ func run() error {
 	if err = flowService.Bootstrap(ctx); err != nil {
 		return err
 	}
-	fabricService := &fabric.Service{IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution}
+	fabricService := &fabric.Service{IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution, Jobs: flowService, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
+	cmdbService.FabricDelivery = fabricService.DeliveryProgress
+	flowService.ValidateRelease = fabricService.ValidateExecutionRelease
+	go fabricService.Run(ctx)
 	identity.RegisterExtra = func(mux *http.ServeMux) {
 		fabricService.Register(mux)
 		flowService.Register(mux)

@@ -1,0 +1,37 @@
+{
+  "schema_version": "fabric.collection.output.v1",
+  "targets": [
+    {
+      "asset_id": "36d3bd44-c02c-461e-804b-217af711ed06",
+      "hostname": "4269c93931f4",
+      "interfaces": [
+        {
+          "kind": "ethernet",
+          "mac_address": "02:00:00:00:00:01",
+          "name": "swp1",
+          "oper_state": "up",
+          "physical_port": true,
+          "supported_speed_bps": []
+        },
+        {
+          "kind": "ethernet",
+          "mac_address": "02:00:00:00:00:02",
+          "name": "eth0",
+          "oper_speed_bps": 10000000000,
+          "oper_state": "up",
+          "physical_port": false,
+          "supported_speed_bps": []
+        }
+      ],
+      "manufacturer": "NVIDIA",
+      "model": "Keel Docker switch fixture",
+      "neighbors": [],
+      "nos_name": "Cumulus Linux",
+      "nos_version": "5.16.0",
+      "observed_at": "2026-11-16T13:49:27.188128+00:00",
+      "serial_number": "KEEL-DOCKER-FABRIC-001",
+      "status": "success",
+      "warnings": []
+    }
+  ]
+}
