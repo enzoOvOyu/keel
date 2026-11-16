@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Eye, EyeOff, ArrowRight, Languages, Loader2 } from "lucide-react";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
+import { KeelStructure } from "./KeelStructure";
 import { Brand } from "@keel/ui/brand";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
@@ -65,83 +66,29 @@ export function Login() {
             <span className="h-px w-7 bg-current" />
             GPU DATA CENTER ENGINEERING
           </p>
-          <h2 className="login-brand-heading">{t("p1.brandTitle")}</h2>
-          <p className="mt-6 max-w-sm text-sm leading-7 text-sidebar-foreground">
+          <h2 className="login-brand-heading">
+            Knowledge-led Execution,
+            <br />
+            Enforcement &amp; Lifecycle
+          </h2>
+          <p className="mt-6 max-w-lg text-sm leading-7 text-sidebar-foreground">
             {t("p1.brandHelp")}
           </p>
-          <svg
-            viewBox="0 0 520 180"
-            className="mt-12 w-full max-w-lg text-brand-highlight"
-            fill="none"
-            aria-hidden="true"
+          <KeelStructure />
+          <div
+            className="login-lifecycle"
+            aria-label={t("p1.deliveryLifecycle")}
           >
-            <defs>
-              <linearGradient
-                id="topology-line"
-                x1="0"
-                y1="0"
-                x2="520"
-                y2="180"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="currentColor" stopOpacity=".15" />
-                <stop offset=".5" stopColor="currentColor" stopOpacity=".65" />
-                <stop offset="1" stopColor="currentColor" stopOpacity=".15" />
-              </linearGradient>
-            </defs>
-            <g stroke="url(#topology-line)" strokeWidth="1">
-              {[100, 260, 420].map((x) =>
-                [50, 155, 260, 365, 470].map((y) => (
-                  <path
-                    key={`${x}-${y}`}
-                    d={`M${x} 40 C${x} 90 ${y} 85 ${y} 125`}
-                  />
-                )),
-              )}
-            </g>
-            {[100, 260, 420].map((x) => (
-              <g key={x}>
-                <rect
-                  x={x - 32}
-                  y="21"
-                  width="64"
-                  height="36"
-                  rx="7"
-                  fill="var(--sidebar)"
-                  stroke="currentColor"
-                  strokeOpacity=".4"
-                />
-                <path
-                  d={`M${x - 18} 39h23`}
-                  stroke="currentColor"
-                  strokeOpacity=".7"
-                />
-                <circle cx={x + 17} cy="39" r="2" fill="currentColor" />
-              </g>
+            {["plan", "implement", "verify", "evolve"].map((stage, index) => (
+              <span key={stage}>
+                <b aria-hidden="true">0{index + 1}</b>
+                {t(`p1.loginStage_${stage}`)}
+              </span>
             ))}
-            {[50, 155, 260, 365, 470].map((x) => (
-              <g key={x}>
-                <rect
-                  x={x - 22}
-                  y="125"
-                  width="44"
-                  height="32"
-                  rx="6"
-                  fill="var(--sidebar)"
-                  stroke="currentColor"
-                  strokeOpacity=".35"
-                />
-                <path
-                  d={`M${x - 10} 136h20 M${x - 10} 146h20`}
-                  stroke="currentColor"
-                  strokeOpacity=".5"
-                />
-              </g>
-            ))}
-          </svg>
+          </div>
         </div>
         <p className="login-brand-story text-xs text-sidebar-muted">
-          Keel · Engineering Workspace
+          {t("p1.loginFoundation")}
         </p>
       </aside>
       <div className="login-content">

@@ -71,16 +71,25 @@ const words: Record<string, [string, string]> = {
   signingIn: ["正在登录…", "Signing in…"],
   welcome: ["欢迎回到 Keel", "Welcome to Keel"],
   loginHelp: [
-    "登录，开始你的工程交付。",
+    "进入 GPU 数据中心工程交付工作空间。",
     "Sign in to your engineering workspace.",
+  ],
+  deliveryLifecycle: ["工程交付生命周期", "Engineering delivery lifecycle"],
+  loginStage_plan: ["规划", "Plan"],
+  loginStage_implement: ["实施", "Implement"],
+  loginStage_verify: ["核验", "Verify"],
+  loginStage_evolve: ["演进", "Evolve"],
+  loginFoundation: [
+    "统一工程事实，贯穿交付全程。",
+    "One engineering foundation. Every stage of delivery.",
   ],
   brandTitle: [
     "让复杂工程，有序交付。",
     "Complex infrastructure. Clear delivery.",
   ],
   brandHelp: [
-    "连接规划、实施与工程事实，为 GPU 数据中心建立清晰、可信的交付工作空间。",
-    "A shared workspace for planning, implementation and engineering evidence in GPU data centers.",
+    "以知识引导规划，以执行落实设计，以工程事实贯穿 GPU 数据中心的交付与全生命周期。",
+    "Turn knowledge into engineering plans, carry design through execution, and connect every stage of GPU data center delivery with traceable facts.",
   ],
   accessHelp: [
     "需要账号？请联系平台管理员。",

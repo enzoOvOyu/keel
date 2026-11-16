@@ -1,5 +1,12 @@
 # Keel 当前交接
 
+## 登录页品牌动效与文案 — 2026-11-16
+
+- 按用户指定的 enzoOvOyu/keel main/web 登录参考，适配 KeelStructure 船体/龙骨 SVG、肋骨分段描线与主梁流光；独立 login-art 样式限定登录品牌区，使用现有 sidebar/primary 蓝色系列 tokens。保留来源注释，未引入依赖。
+- Slogan 为 Knowledge-led Execution, Enforcement & Lifecycle；中英文说明围绕 GPU 数据中心知识引导规划、设计实施、工程事实与全生命周期；补充规划/实施/核验/演进展示。登录 API、表单校验、SSO 和会话流程沿用现状。
+- 权威：用户本次样式覆盖要求、全局 KEEL-GLOBAL-DESIGN-SYSTEM/COMPONENT-STACK-AND-REUSE、Login/Admin 登录行为规范。浏览器实际检查 1440/1920/390 宽度无横向溢出、无 pageerror；英文、Tab 焦点、密码显隐及 reduced-motion 通过。截图 docs/qa/login-brand/。TypeScript/Vite 构建及定向 ESLint 通过（构建既有分包体积/混合导入提示）；无 API/schema/migration 修改。
+
+
 ## 智能资料开局导航与场景菜单样式对齐 — 2026-11-16
 
 - 用户范围仅两处前台：资料开局顶部沿原“资料开局概览/资料导入/识别工作区/场景准备”入口改为与交互式一致的编号圆点、箭头、选中/hover/focus样式，任务链接保持最右侧及原路由；没有改候选、采用、入库或任务记录功能。
