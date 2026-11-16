@@ -1,4 +1,5 @@
-import { Navigate, useSearchParams } from "@/routing";
+import { Link, Navigate, useSearchParams } from "@/routing";
+import { Button } from "@keel/ui/components/button";
 import { useTranslation } from "react-i18next";
 import { Network, Server, Workflow, Clock3 } from "lucide-react";
 import { Badge } from "@keel/ui/components/badge";
@@ -10,7 +11,9 @@ import {
 } from "@keel/ui/components/tabs";
 import { TopologyPreparation } from "./TopologyPreparation";
 
-export function InteractiveScenarioWorkspace() {
+export function ScenarioPreparationWorkspace({
+  sourceImport = false,
+}: { sourceImport?: boolean } = {}) {
   const [params, setParams] = useSearchParams();
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
@@ -34,10 +37,15 @@ export function InteractiveScenarioWorkspace() {
       product: "Topology",
       icon: Workflow,
       summary: w("设备、位置与端接", "Devices, placement & connections"),
-      description: w(
-        "复用已入库的规划事实，补齐五个拓扑工作区真正缺少的信息。",
-        "Reuse committed planning facts and complete the gaps required by the five topology workspaces.",
-      ),
+      description: sourceImport
+        ? w(
+            "复用已识别资料与已入库工程事实，整理五个拓扑工作区真正缺少的信息。",
+            "Reuse recognized sources and committed engineering facts to prepare the five topology workspaces.",
+          )
+        : w(
+            "复用已入库的规划事实，补齐五个拓扑工作区真正缺少的信息。",
+            "Reuse committed planning facts and complete the gaps required by the five topology workspaces.",
+          ),
       available: true,
     },
     {
@@ -128,7 +136,16 @@ export function InteractiveScenarioWorkspace() {
           <section className="rounded-xl border bg-card px-5 py-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-semibold">{s.title}</h2>
-              <Badge variant="outline">{s.product}</Badge>
+              <div className="flex items-center gap-2">
+                {sourceImport && s.key === "topology" && (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to="/kickoff/results">
+                      {w("识别工作区", "Recognition workspace")}
+                    </Link>
+                  </Button>
+                )}
+                <Badge variant="outline">{s.product}</Badge>
+              </div>
             </div>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {s.description}
@@ -137,15 +154,22 @@ export function InteractiveScenarioWorkspace() {
           {s.key === "topology" ? (
             <TopologyPreparation
               embedded
-              navigation={{
-                scenarios: target({ step: "scenarios", scenario: "topology" }),
-                review: target({ step: "review" }),
-                tasks: target({
-                  step: "scenarios",
-                  panel: "tasks",
-                  task_kind: "preparation",
-                }),
-              }}
+              navigation={
+                sourceImport
+                  ? undefined
+                  : {
+                      scenarios: target({
+                        step: "scenarios",
+                        scenario: "topology",
+                      }),
+                      review: target({ step: "review" }),
+                      tasks: target({
+                        step: "scenarios",
+                        panel: "tasks",
+                        task_kind: "preparation",
+                      }),
+                    }
+              }
             />
           ) : (
             <section className="rounded-xl border bg-card p-7">
@@ -192,6 +216,10 @@ export function InteractiveScenarioWorkspace() {
       ))}
     </Tabs>
   );
+}
+
+export function InteractiveScenarioWorkspace() {
+  return <ScenarioPreparationWorkspace />;
 }
 
 // 历史入口回到第四步，保留原项目、方案及版本参数。

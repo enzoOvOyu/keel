@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, Navigate, useLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Layers3 } from "lucide-react";
+import { ArrowLeft, Layers3, ChevronRight } from "lucide-react";
 import { useKickoffMode } from "./mode";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { ErrorNotice } from "../admin/common";
@@ -97,21 +97,42 @@ export function KickoffLayout({
       {!entry && !interactive && (
         <nav
           aria-label={w("开局导航", "Kickoff navigation")}
-          className="flex gap-6 overflow-x-auto border-b text-sm"
+          className="flex items-center gap-2 overflow-x-auto rounded-xl border bg-card px-4 py-3 text-sm"
         >
-          {links.map(([to, label]) => {
-            const active = pathname === to || pathname.startsWith(to + "/");
-            return (
-              <Link
-                key={to}
-                to={to}
-                aria-current={active ? "page" : undefined}
-                className={`whitespace-nowrap border-b-2 pb-3 ${active ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-              >
-                {label}
-              </Link>
-            );
-          })}
+          {links
+            .filter(([to]) => to !== "/kickoff/tasks")
+            .map(([to, label], index, steps) => {
+              const active = pathname === to || pathname.startsWith(to + "/");
+              return (
+                <div
+                  key={to}
+                  className="flex min-w-0 flex-1 items-center gap-2"
+                >
+                  <Link
+                    to={to}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+                  >
+                    <span
+                      className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-xs ${active ? "border-primary/40" : ""}`}
+                    >
+                      {index + 1}
+                    </span>
+                    {label}
+                  </Link>
+                  {index < steps.length - 1 && (
+                    <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
+                  )}
+                </div>
+              );
+            })}
+          <Link
+            to="/kickoff/tasks"
+            aria-current={pathname === "/kickoff/tasks" ? "page" : undefined}
+            className={`ml-auto shrink-0 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${pathname === "/kickoff/tasks" ? "bg-secondary" : ""}`}
+          >
+            {w("任务记录", "Task history")}
+          </Link>
         </nav>
       )}
       {children}

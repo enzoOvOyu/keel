@@ -14,8 +14,8 @@ const KickoffScenarios = lazy(() =>
   })),
 );
 const TopologyPreparation = lazy(() =>
-  import("./features/kickoff/TopologyPreparation").then((m) => ({
-    default: m.TopologyPreparation,
+  import("./features/kickoff/Scenarios").then((m) => ({
+    default: m.SourceTopologyPreparation,
   })),
 );
 import { lazy, Suspense } from "react";
