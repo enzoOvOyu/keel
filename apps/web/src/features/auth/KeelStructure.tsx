@@ -2,15 +2,26 @@
 import { useId } from "react";
 import "./login-art.css";
 
-// The two gunwales and the load-bearing keel share the same stern and bow.
-// Every transverse rib meets all three curves, so this remains a hull skeleton
-// at every size rather than an abstract network or a pair of railway tracks.
+// 船尾保留独立横截面，船首上扬；三条纵向曲线共用参数以保证肋架连续相接。
 type Point = [number, number];
-const stern: Point = [78, 151];
-const bow: Point = [527, 73];
-const far: Point[] = [stern, [192, 34], [378, 12], bow];
-const near: Point[] = [stern, [188, 215], [378, 174], bow];
-const keel: Point[] = [stern, [169, 273], [382, 224], bow];
+const far: Point[] = [
+  [78, 111],
+  [188, 58],
+  [408, 23],
+  [534, 62],
+];
+const near: Point[] = [
+  [142, 165],
+  [246, 222],
+  [449, 167],
+  [534, 62],
+];
+const keel: Point[] = [
+  [115, 199],
+  [245, 277],
+  [444, 227],
+  [519, 112],
+];
 function point(points: Point[], t: number): Point {
   const a = 1 - t;
   return [0, 1].map(
@@ -24,13 +35,25 @@ function point(points: Point[], t: number): Point {
 function curve(points: Point[]) {
   return `M${points[0]} C${points[1]} ${points[2]} ${points[3]}`;
 }
-const ribs = Array.from({ length: 11 }, (_, index) => {
-  const t = (index + 1) / 12;
+function frame(t: number) {
   const f = point(far, t),
     n = point(near, t),
     k = point(keel, t);
-  return `M${f} Q${k[0] - 31},${k[1] - 8} ${k} Q${n[0] - 7},${n[1] + 12} ${n}`;
-});
+  return `M${f} C${f[0] + 3},${f[1] + (k[1] - f[1]) * 0.7} ${k[0] - 23},${k[1] - 3} ${k} C${k[0] + 19},${k[1] + 2} ${n[0] - 4},${n[1] + (k[1] - n[1]) * 0.6} ${n}`;
+}
+const ribs = Array.from({ length: 10 }, (_, i) => frame((i + 1) / 12));
+const transom = frame(0);
+function stringer(side: Point[]) {
+  return curve(
+    side.map(
+      (p, i) =>
+        [
+          p[0] * 0.45 + keel[i][0] * 0.55,
+          p[1] * 0.45 + keel[i][1] * 0.55,
+        ] as Point,
+    ),
+  );
+}
 
 export function KeelStructure() {
   const gradient = useId();
@@ -46,10 +69,10 @@ export function KeelStructure() {
         <defs>
           <linearGradient
             id={gradient}
-            x1="78"
-            y1="202"
-            x2="527"
-            y2="73"
+            x1="115"
+            y1="199"
+            x2="534"
+            y2="62"
             gradientUnits="userSpaceOnUse"
           >
             <stop stopColor="var(--sidebar-ring)" />
@@ -58,12 +81,19 @@ export function KeelStructure() {
         </defs>
         <path className="hull-shadow" d={curve(keel)} />
         <path className="hull-gunwale hull-far" d={curve(far)} />
+        <g className="hull-stringers">
+          <path d={stringer(far)} />
+          <path d={stringer(near)} />
+        </g>
         <g className="hull-ribs">
           {ribs.map((d, index) => (
             <path key={index} d={d} />
           ))}
         </g>
+        <path className="hull-transom" d={transom} />
+        <path className="hull-transom" d={`M${far[0]} L${near[0]}`} />
         <path className="hull-gunwale" d={curve(near)} />
+        <path className="hull-gunwale-light" d={curve(near)} pathLength="100" />
         <path
           className="hull-keel"
           d={curve(keel)}
@@ -75,14 +105,20 @@ export function KeelStructure() {
               key={index}
               d={d}
               pathLength="100"
-              style={{ animationDelay: `${0.4 + index * 0.4}s` }}
+              style={{ animationDelay: `${1.2 + index * 0.18}s` }}
             />
           ))}
         </g>
+        <path
+          className="hull-keel-build"
+          d={curve(keel)}
+          pathLength="100"
+          stroke={`url(#${gradient})`}
+        />
         <path className="hull-keel-light" d={curve(keel)} pathLength="100" />
         <path
           className="hull-stem"
-          d="M514 87 527 73 537 55"
+          d="M519 112 Q534 88 534 62 L537 49"
           stroke={`url(#${gradient})`}
         />
       </svg>
