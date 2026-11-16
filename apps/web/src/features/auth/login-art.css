@@ -1,8 +1,8 @@
 /* Hull geometry and animation adapted from the user-selected enzoOvOyu/keel reference. */
 .login-keel-art {
   position: relative;
-  height: 265px;
-  margin: 24px calc(32px * -1) 0;
+  height: clamp(300px, 25vw, 400px);
+  margin: 12px -32px 0;
   flex: 0 0 auto;
 }
 .login-keel-art .diagram-grid {
@@ -78,7 +78,7 @@
 }
 .login-keel-art .hull-label {
   fill: var(--sidebar-foreground);
-  font-family: monospace;
+  font-family: inherit;
   font-size: 12px;
   letter-spacing: 1.5px;
 }
@@ -88,7 +88,7 @@
   left: 0;
   right: 0;
   text-align: center;
-  font-family: monospace;
+  font-family: inherit;
   font-size: 12px;
   letter-spacing: 1px;
   color: var(--sidebar-foreground);
@@ -118,13 +118,17 @@
     opacity: 0;
   }
 }
+.login-layout {
+  grid-template-columns: minmax(0, 3fr) minmax(400px, 2fr);
+}
 .login-layout .login-brand-heading {
+  max-width: none;
   font-size: clamp(26px, 2.55vw, 42px);
   line-height: 1.35;
   letter-spacing: -0.035em;
 }
 .login-layout .login-brand-story {
-  padding-block: 32px;
+  padding-block: 16px;
 }
 .login-layout .login-lifecycle {
   display: flex;
@@ -143,7 +147,7 @@
 }
 .login-lifecycle b {
   color: var(--brand-highlight);
-  font-family: monospace;
+  font-family: inherit;
   font-weight: 400;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -157,6 +161,9 @@
   }
 }
 @media (max-width: 1023px) {
+  .login-layout {
+    grid-template-columns: 1fr;
+  }
   .login-layout .login-brand-story {
     display: none;
   }

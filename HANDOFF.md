@@ -1,5 +1,11 @@
 # Keel 当前交接
 
+## 登录页比例与统一字体 — 2026-11-16
+
+- 按用户要求将左右比例调整为约60/40，表单最大宽度400→360px，龙骨画布265→300–400px；压缩品牌区上下留白。所有注释/阶段编号继承全局Inter/Noto Sans SC字体，不再混用monospace；继续遵守全局Design System及原登录行为规范。
+- 真实浏览器1440×900/1920×1080/1280×800/390×844检查无横向溢出，1440/1920页面适配整屏；主要标题、图注及表单标题计算字体一致。截图docs/qa/login-brand/compact-*.png。仅Login.tsx/login-art.css展示变化，无API/schema/migration变更。
+
+
 ## 登录页品牌动效与文案 — 2026-11-16
 
 - 按用户指定的 enzoOvOyu/keel main/web 登录参考，适配 KeelStructure 船体/龙骨 SVG、肋骨分段描线与主梁流光；独立 login-art 样式限定登录品牌区，使用现有 sidebar/primary 蓝色系列 tokens。保留来源注释，未引入依赖。

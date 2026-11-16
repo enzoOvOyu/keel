@@ -96,7 +96,7 @@ export function Login() {
           <Language />
         </div>
         <main className="flex flex-1 items-center justify-center py-12">
-          <div className="w-full max-w-[400px]">
+          <div className="w-full max-w-[360px]">
             <div className="mb-9">
               <h1 className="login-heading">{t("p1.welcome")}</h1>
               <p className="mt-3 text-sm text-muted-foreground">
