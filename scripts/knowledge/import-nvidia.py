@@ -16,7 +16,12 @@ catalog = json.loads((root / "docs/knowledge/nvidia-source-manifest.json").read_
 for source in catalog["sources"]:
     if source["state"] == "excluded_deprecated_notice":
         continue
-    data = (root / source["local_path"]).read_bytes()
+    source_path = root / source["local_path"]
+    suffix = source_path.suffix.lower()
+    mime = {".pdf": "application/pdf", ".md": "text/markdown", ".txt": "text/plain"}.get(suffix)
+    if mime is None:
+        raise ValueError("Unsupported retained source format: " + source_path.name)
+    data = source_path.read_bytes()
     if hashlib.sha256(data).hexdigest() != source["checksum"]:
         raise ValueError("Original checksum mismatch: " + source["key"])
     boundary = "keel-" + uuid.uuid4().hex
@@ -24,7 +29,7 @@ for source in catalog["sources"]:
     for key in ("title", "publisher", "canonical_url", "document_version", "applicability", "domain_tags", "license_note"):
         value = json.dumps(source[key]) if key == "domain_tags" else source[key]
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
-    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{source["key"]}.pdf"\r\nContent-Type: application/pdf\r\n\r\n'.encode() + data + b"\r\n")
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{source["key"]}.pdf"\r\nContent-Type: {mime}\r\n\r\n'.encode() + data + b"\r\n")
     parts.append(f"--{boundary}--\r\n".encode())
     headers = {"Cookie": "keel_session=" + cookie, "X-CSRF-Token": csrf,
                "Idempotency-Key": "nvidia-acquisition-" + source["checksum"],

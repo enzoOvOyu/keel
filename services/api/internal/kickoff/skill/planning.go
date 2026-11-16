@@ -12,7 +12,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/santhosh-tekuri/jsonschema/v6"
-	"keel/services/api/internal/kickoff/knowledge"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -140,28 +139,15 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 	if in.PackRevision == nil {
 		return out, nil, errors.New("KNOWLEDGE_PACK_REQUIRED")
 	}
-	// Retrieve each platform independently from the exact approved pack. Do not let
-	// one broad mixed-platform query bury a smaller equipment family.
+	referenceKnowledge := planningKnowledge{Catalog: EngineeringCatalog()}
 	if r.Knowledge != nil {
-		used := map[uuid.UUID]bool{}
-		for _, ev := range in.Evidence {
-			used[ev.ID] = true
-		}
-		for _, family := range platforms {
-			term := strings.ToUpper(family)
-			chunks, err := r.Knowledge.Search(ctx, *in.PackRevision, term+" network OR "+term+" architecture OR "+term+" rail", knowledge.Filter{Publisher: "NVIDIA"}, 4)
-			if err != nil {
-				return out, nil, err
-			}
-			for _, chunk := range chunks {
-				if used[chunk.ChunkId] {
-					continue
-				}
-				used[chunk.ChunkId] = true
-				in.Evidence = append(in.Evidence, Evidence{ID: chunk.ChunkId, Kind: "knowledge_pack", PackRevision: *in.PackRevision, Approved: true, Text: chunk.Text, Locator: map[string]any{"source_revision_id": chunk.SourceRevisionId, "page": chunk.Page, "section": chunk.Section, "content_hash": chunk.ContentHash, "title": chunk.Title, "document_version": chunk.DocumentVersion}})
-			}
+		var err error
+		referenceKnowledge, err = r.addPlanningKnowledge(ctx, &in, platforms)
+		if err != nil {
+			return out, nil, err
 		}
 	}
+
 	refs := map[uuid.UUID]bool{}
 	hasProject := false
 	evidence := []map[string]any{}
@@ -197,6 +183,17 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 	sort.Strings(allowedRefs)
 	schemaObject := doc.(map[string]any)
 	properties := schemaObject["properties"].(map[string]any)
+	if r.Knowledge != nil {
+		ids := []any{}
+		for _, ref := range referenceKnowledge.Catalog.References {
+			ids = append(ids, ref.ReferenceId)
+		}
+		if len(ids) == 0 {
+			return out, nil, errors.New("KNOWLEDGE_EVIDENCE_REQUIRED: no applicable published architecture source; existing manual planning remains available")
+		}
+		properties["reference_id"].(map[string]any)["enum"] = ids
+		properties["reference_ids"].(map[string]any)["items"].(map[string]any)["enum"] = ids
+	}
 	citations := properties["knowledge_evidence_refs"].(map[string]any)
 	citations["minItems"] = float64(1)
 	enumRefs := []any{}
@@ -222,7 +219,7 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 	defer cancel()
 	var safeContext any
 	_ = json.Unmarshal(marshal(in.Context), &safeContext)
-	response, err := r.Gateway.GenerateStructured(ctx, Request{TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID, ImportID: in.ImportID, PackRevision: in.PackRevision, Task: "interactive_engineering_plan", Prompt: planningPrompt, PromptVersion: "interactive-plan-v4", SkillVersion: Version, SchemaVersion: "1.0.0", Schema: runtimeSchema, Context: marshal(map[string]any{"project": redactContext(safeContext), "evidence": evidence, "engineering_catalog": EngineeringCatalog()})})
+	response, err := r.Gateway.GenerateStructured(ctx, Request{TenantID: in.TenantID, ActorID: in.ActorID, ProjectID: in.ProjectID, ImportID: in.ImportID, PackRevision: in.PackRevision, Task: "interactive_engineering_plan", Prompt: planningPrompt, PromptVersion: "interactive-plan-v5", SkillVersion: Version, SchemaVersion: "1.0.0", Schema: runtimeSchema, Context: marshal(map[string]any{"project": redactContext(safeContext), "evidence": evidence, "engineering_catalog": referenceKnowledge.Catalog})})
 	if err != nil {
 		return out, nil, err
 	}
@@ -257,12 +254,60 @@ func (r EngineeringSkillRunner) Propose(ctx context.Context, in Input, platforms
 			return out, nil, ErrEvidence
 		}
 	}
+	if r.Knowledge != nil {
+		selected := []string{p.ReferenceId}
+		if p.ReferenceIds != nil {
+			selected = append(selected, (*p.ReferenceIds)...)
+		}
+		// 合法引用仍须属于所选参考；不能用同一包里的旁支资料替代方案依据。
+		allowedForSelected := map[uuid.UUID]bool{}
+		for _, reference := range selected {
+			for _, ref := range referenceKnowledge.Support[reference] {
+				allowedForSelected[ref] = true
+			}
+		}
+		kept := []uuid.UUID{}
+		seen := map[uuid.UUID]bool{}
+		for _, ref := range p.KnowledgeEvidenceRefs {
+			if allowedForSelected[ref] && !seen[ref] {
+				kept = append(kept, ref)
+				seen[ref] = true
+			}
+		}
+		p.KnowledgeEvidenceRefs = kept
+		cited := map[uuid.UUID]bool{}
+		for _, id := range p.KnowledgeEvidenceRefs {
+			cited[id] = true
+		}
+		for _, id := range selected {
+			supporting := referenceKnowledge.Support[id]
+			if len(supporting) == 0 {
+				return out, nil, ErrEvidence
+			}
+			matched := false
+			for _, ref := range supporting {
+				if cited[ref] {
+					matched = true
+				}
+			}
+			// 模型漏引时补已提供的对应官方证据，不编造来源，也不新增人工确认。
+			if !matched {
+				p.KnowledgeEvidenceRefs = append(p.KnowledgeEvidenceRefs, supporting[0])
+				cited[supporting[0]] = true
+			}
+			for _, gap := range referenceKnowledge.Missing {
+				if strings.HasPrefix(gap, id+":") {
+					p.Warnings = append(p.Warnings, "官方参考章节未完整覆盖 / Reference topic gap: "+gap)
+				}
+			}
+		}
+	}
 	out.State = "proposed"
 	out.Envelope = marshal(p)
 	return out, &p, nil
 }
 
-const planningPrompt = `You are Keel's candidate-only engineering planning Skill. Select an applicable Reference Model and finite Engineering Patterns from the supplied catalog, supported by supplied approved knowledge evidence IDs. knowledge_evidence_refs must include at least one exact evidence_ref whose kind is knowledge_pack; never use a source_revision_id or pack revision as a citation. Explain architecture choices, assumptions and missing capabilities. Match the exact server versus rack-scale platform. Rack-scale quantities are complete systems, never individual servers. assembly_templates identify the owned member assets and their port prefixes. Compute external network demand from these exact members; do not attach every tray port to the rack root or count a supplied internal assembly as new field cable procurement. Use additional reference_ids for distinct platform groups when needed. Mixed incompatible reference families require separate proposals, never pretend a reference applies to all. Output only the supplied JSON Schema. Do not invent model IDs, port counts, capacities, devices, paths or evidence. Select exactly one compute pattern; honor include_oob/include_storage and explicit network intent, including compute_pattern. All user-selected model Revision IDs and equipment quantities are authoritative input, never fuzzy-match or silently replace them. Use the supplied official evidence to justify reference architecture and network-plane choices. Propose group_port_modes only when the exact supplied template_paths and breakout_modes support the official architecture; preserve explicit user modes. Native 800G and 2x400G channels are different demands, never derive a hardware mode from the model name. Keep compute, management and storage device purposes distinct. Recommend locality and resilience through applicable finite patterns; the optimizer determines actual rack counts and positions. Supply capacity and power reserve are declared planning constraints, not measured consumption or proof of N-1. Cable lengths include installation/service allowance and must be calculated by Go before catalog selection; never choose a cable material or length from project scale alone. Natural-language constraints are project context: interpret meaningful requirements in the proposal; do not blanket-mark every note for manual review. Keep separately named network groups separate. Select switch_models only from supplied exact authorized switch revisions, separated by compute/oob/storage and leaf/spine roles. Omit uncertain choices; For dual-plane clusters spanning multiple leaves per plane, include spine model candidates so the two independent planes can have real uplinks; a flat fanout is not a leaf-spine fabric. Go calculates required counts. Do not compute rack placement, power, shortest paths, cable lengths, procurement SKUs or final NOS configuration. Those belong to deterministic Go services. Do not use tools or write facts.`
+const planningPrompt = `You are Keel's candidate-only engineering planning Skill. Select an applicable Reference Model and finite Engineering Patterns from the supplied catalog, supported by supplied approved knowledge evidence IDs. knowledge_evidence_refs must include at least one exact evidence_ref whose kind is knowledge_pack; never use a source_revision_id or pack revision as a citation. Use reference_knowledge_support to connect every selected reference to its own approved source evidence; a citation for another platform is not support. Treat knowledge_gaps as local missing support, never invent a vendor assertion to fill it. Respect each source applicability: HGX/MGX reference diagrams are not an exact DGX/OEM BOM or a hardware compatibility certification. Explain architecture choices, assumptions and missing capabilities. Match the exact server versus rack-scale platform. Rack-scale quantities are complete systems, never individual servers. assembly_templates identify the owned member assets and their port prefixes. Compute external network demand from these exact members; do not attach every tray port to the rack root or count a supplied internal assembly as new field cable procurement. Use additional reference_ids for distinct platform groups when needed. Mixed incompatible reference families require separate proposals, never pretend a reference applies to all. Output only the supplied JSON Schema. Do not invent model IDs, port counts, capacities, devices, paths or evidence. Select exactly one compute pattern; honor include_oob/include_storage and explicit network intent, including compute_pattern. All user-selected model Revision IDs and equipment quantities are authoritative input, never fuzzy-match or silently replace them. Use the supplied official evidence to justify reference architecture and network-plane choices. Propose group_port_modes only when the exact supplied template_paths and breakout_modes support the official architecture; preserve explicit user modes. Native 800G and 2x400G channels are different demands, never derive a hardware mode from the model name. Keep compute, management and storage device purposes distinct. Recommend locality and resilience through applicable finite patterns; the optimizer determines actual rack counts and positions. Supply capacity and power reserve are declared planning constraints, not measured consumption or proof of N-1. Cable lengths include installation/service allowance and must be calculated by Go before catalog selection; never choose a cable material or length from project scale alone. Natural-language constraints are project context: interpret meaningful requirements in the proposal; do not blanket-mark every note for manual review. Keep separately named network groups separate. Select switch_models only from supplied exact authorized switch revisions, separated by compute/oob/storage and leaf/spine roles. Omit uncertain choices; For dual-plane clusters spanning multiple leaves per plane, include spine model candidates so the two independent planes can have real uplinks; a flat fanout is not a leaf-spine fabric. Go calculates required counts. Do not compute rack placement, power, shortest paths, cable lengths, procurement SKUs or final NOS configuration. Those belong to deterministic Go services. Do not use tools or write facts.`
 
 // PatternCapacity is a calculation input from exact model capabilities, never a new catalog.
 type PatternCapacity struct{ Devices, EndpointsPerDevice, Rails, LeafDownlinks, LeafUplinks, SpinePorts int }

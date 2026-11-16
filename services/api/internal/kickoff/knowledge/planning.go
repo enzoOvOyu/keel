@@ -1,0 +1,69 @@
+package knowledge
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+)
+
+// PlanningSource is approved source metadata, not another engineering catalog.
+type PlanningSource struct {
+	Revision                  uuid.UUID
+	URL, Title, Applicability string
+}
+
+func (s *Service) PlanningSources(ctx context.Context, pack uuid.UUID) ([]PlanningSource, error) {
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT s.source_revision_id,s.canonical_url,s.title,s.applicability
+ FROM platform.knowledge_source s JOIN platform.knowledge_pack p ON s.source_revision_id=ANY(p.source_revision_ids)
+ WHERE p.revision_id=$1 AND p.state='passed' AND s.state IN ('approved','superseded') AND s.publisher='NVIDIA' ORDER BY s.canonical_url,s.source_revision_id`, pack)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []PlanningSource{}
+	for rows.Next() {
+		var v PlanningSource
+		if err = rows.Scan(&v.Revision, &v.URL, &v.Title, &v.Applicability); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+type PlanningQuery struct {
+	Source uuid.UUID `json:"source"`
+	Query  string    `json:"query"`
+	Topic  string    `json:"topic"`
+}
+type PlanningChunk struct {
+	RetrievedChunk
+	Topic string
+}
+
+// Query all exact sources/topics in one round trip, using the existing indexes.
+// A shared GPU word in an unrelated manual cannot expand the source allowlist.
+func (s *Service) PlanningSearch(ctx context.Context, pack uuid.UUID, queries []PlanningQuery) ([]PlanningChunk, error) {
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT c.chunk_id,c.source_revision_id,c.text,c.page,c.section,c.content_hash,s.title,s.publisher,s.canonical_url,s.document_version,q.topic
+ FROM jsonb_to_recordset($2::jsonb) AS q(source uuid,query text,topic text)
+ JOIN platform.knowledge_source s ON s.source_revision_id=q.source
+ JOIN platform.knowledge_pack p ON p.revision_id=$1 AND s.source_revision_id=ANY(p.source_revision_ids)
+ CROSS JOIN LATERAL (SELECT c.* FROM platform.knowledge_chunk c
+ WHERE c.source_revision_id=q.source AND c.search_vector @@ websearch_to_tsquery('english',q.query)
+ ORDER BY ts_rank_cd(c.search_vector,websearch_to_tsquery('english',q.query)) DESC,c.ordinal LIMIT 2) c
+ WHERE p.state='passed' AND s.state IN ('approved','superseded') AND s.publisher='NVIDIA'
+ ORDER BY q.topic,s.canonical_url,c.ordinal`, pack, marshal(queries))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []PlanningChunk{}
+	for rows.Next() {
+		var v PlanningChunk
+		if err = rows.Scan(&v.ChunkId, &v.SourceRevisionId, &v.Text, &v.Page, &v.Section, &v.ContentHash, &v.Title, &v.Publisher, &v.CanonicalURL, &v.DocumentVersion, &v.Topic); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}

@@ -1,0 +1,748 @@
+{
+  "previous_pack_revision": "01a1defe-4e89-7547-a9c7-91ffce2bc8a7",
+  "pack_revision": "01a1e325-8cc6-76a7-9634-df276b8f9a64",
+  "state": "passed",
+  "active": true,
+  "source_count": 48,
+  "removed_from_new_pack_only": [
+    "63d09f7b-dfa5-4c33-953c-7cdb5b21610d",
+    "65489c00-bfdb-4f4e-95f9-66f4eac8ac16",
+    "ae1b05be-4c3b-499e-a3f4-cd485cee6686",
+    "b6cb1dde-d618-4c01-8abf-55913c72211b"
+  ],
+  "sources": [
+    {
+      "key": "hgx-implementation-page1",
+      "original_path": "var/knowledge-sources/nvidia/hgx-implementation-source-v2-1-8db5c1cb160c.html",
+      "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+      "title": "NVIDIA HGX AI Factory Implementation Reference — components.html",
+      "document_version": "Retrieved 2026-11-12; latest snapshot; no stable revision shown",
+      "applicability": "HGX B300 reference architecture; H200/B200 comparison only where explicitly stated",
+      "domain_tags": [
+        "hgx",
+        "network",
+        "roce",
+        "deployment"
+      ],
+      "replaces_in_new_pack": "ae1b05be-4c3b-499e-a3f4-cd485cee6686",
+      "local_path": "var/knowledge-sources/nvidia/hgx-implementation-page1-article-v2-e7dc265994e2.md",
+      "checksum": "e7dc265994e2a0dd67cb63c7e244a64d849d8ffd7a71b7e2c0df26fc411cca8b",
+      "size_bytes": 12749,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e144-766b-a73e-72df4c5ee39e",
+      "source_revision_id": "e930458b-50ae-4d90-b74f-3eb7b20b1699",
+      "state": "approved",
+      "original_checksum": "8db5c1cb160cfb3935d36324a112155d827a9b2e32768e59540ebd56f40840ec",
+      "extracted_chunk_count": 11
+    },
+    {
+      "key": "hgx-implementation-page2",
+      "original_path": "var/knowledge-sources/nvidia/hgx-implementation-source-v2-2-7e03602a894c.html",
+      "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/networking-physical-topologies.html",
+      "title": "NVIDIA HGX AI Factory Implementation Reference — networking-physical-topologies.html",
+      "document_version": "Retrieved 2026-11-12; latest snapshot; no stable revision shown",
+      "applicability": "HGX B300 reference architecture; H200/B200 comparison only where explicitly stated",
+      "domain_tags": [
+        "hgx",
+        "network",
+        "roce",
+        "deployment"
+      ],
+      "replaces_in_new_pack": "ae1b05be-4c3b-499e-a3f4-cd485cee6686",
+      "local_path": "var/knowledge-sources/nvidia/hgx-implementation-page2-article-v2-cd87c16b2e04.md",
+      "checksum": "cd87c16b2e04ac8e09a75cca232605d6b7e034be2ff11ef99fb33f9b8e9a5987",
+      "size_bytes": 8007,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e162-7ead-8f21-7736972340ee",
+      "source_revision_id": "eed439cf-6f99-41e1-9baa-19ea67119111",
+      "state": "approved",
+      "original_checksum": "7e03602a894c9462103c7c5df243e87b1751380d0f47aeb5af7b57667b454d3c",
+      "extracted_chunk_count": 10
+    },
+    {
+      "key": "hgx-implementation-page3",
+      "original_path": "var/knowledge-sources/nvidia/hgx-implementation-source-v2-3-dad0afffb4c8.html",
+      "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html",
+      "title": "NVIDIA HGX AI Factory Implementation Reference — network-logical-architecture.html",
+      "document_version": "Retrieved 2026-11-12; latest snapshot; no stable revision shown",
+      "applicability": "HGX B300 reference architecture; H200/B200 comparison only where explicitly stated",
+      "domain_tags": [
+        "hgx",
+        "network",
+        "roce",
+        "deployment"
+      ],
+      "replaces_in_new_pack": "ae1b05be-4c3b-499e-a3f4-cd485cee6686",
+      "local_path": "var/knowledge-sources/nvidia/hgx-implementation-page3-article-v2-4956f76851c5.md",
+      "checksum": "4956f76851c540f0e015537be01a38dbb7eef2634ebd2eeae9b605c3bd46f766",
+      "size_bytes": 14103,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e177-7f1a-b94e-e87c26d3825d",
+      "source_revision_id": "e4ef1378-105c-44e7-83e6-3839e5bd8b0f",
+      "state": "approved",
+      "original_checksum": "dad0afffb4c87223f0ec1fc47371321aa97b921ae2d37e4be5c53023e7a51a8e",
+      "extracted_chunk_count": 16
+    },
+    {
+      "key": "hgx-h100-h200-b200-impl-page1",
+      "original_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-source1-babb2c5ca3de.html",
+      "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/components.html",
+      "title": "NVIDIA HGX H100 H200 B200 Enterprise Implementation Reference — components.html",
+      "document_version": "Snapshot 2026-11-12; site updated Aug 31 2026",
+      "applicability": "NVIDIA HGX H100/H200/B200 8-GPU reference systems; OEM implementation differs",
+      "domain_tags": [
+        "hgx",
+        "deployment",
+        "roce",
+        "ethernet"
+      ],
+      "replaces_in_new_pack": "b6cb1dde-d618-4c01-8abf-55913c72211b",
+      "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-page1-article-v2-52d44596e492.md",
+      "checksum": "52d44596e492c6c7b58287785b00ff42afca7e659dee844a30c76f76f121dae6",
+      "size_bytes": 14571,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e18d-7600-a55c-3f502d28ca0b",
+      "source_revision_id": "f5682a68-e42a-418e-99fb-00649d1553d9",
+      "state": "approved",
+      "original_checksum": "babb2c5ca3de322f86ee4a6934b1eb5b021a95fcf6246136eaacc6dc16cbab4f",
+      "extracted_chunk_count": 13
+    },
+    {
+      "key": "hgx-h100-h200-b200-impl-page2",
+      "original_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-source2-fb41f01cf631.html",
+      "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/networking-hardware.html",
+      "title": "NVIDIA HGX H100 H200 B200 Enterprise Implementation Reference — networking-hardware.html",
+      "document_version": "Snapshot 2026-11-12; site updated Aug 31 2026",
+      "applicability": "NVIDIA HGX H100/H200/B200 8-GPU reference systems; OEM implementation differs",
+      "domain_tags": [
+        "hgx",
+        "deployment",
+        "roce",
+        "ethernet"
+      ],
+      "replaces_in_new_pack": "b6cb1dde-d618-4c01-8abf-55913c72211b",
+      "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-page2-article-v2-09dfacffc296.md",
+      "checksum": "09dfacffc2966506a92df05d9f7a25c68e243b40e6fe8399ed4cb1a0cfdd1f5f",
+      "size_bytes": 2817,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e1a0-73e0-a639-67c7754a2576",
+      "source_revision_id": "53a1fa72-dc5c-45bf-99e1-975ff6163deb",
+      "state": "approved",
+      "original_checksum": "fb41f01cf63155c3bad0022bf3016802594323583fc234e1faed9fd5ee52489e",
+      "extracted_chunk_count": 8
+    },
+    {
+      "key": "hgx-h100-h200-b200-impl-page3",
+      "original_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-source3-34bc0d175427.html",
+      "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/networking-physical-topologies.html",
+      "title": "NVIDIA HGX H100 H200 B200 Enterprise Implementation Reference — networking-physical-topologies.html",
+      "document_version": "Snapshot 2026-11-12; site updated Aug 31 2026",
+      "applicability": "NVIDIA HGX H100/H200/B200 8-GPU reference systems; OEM implementation differs",
+      "domain_tags": [
+        "hgx",
+        "deployment",
+        "roce",
+        "ethernet"
+      ],
+      "replaces_in_new_pack": "b6cb1dde-d618-4c01-8abf-55913c72211b",
+      "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-page3-article-v2-02d03538ed39.md",
+      "checksum": "02d03538ed39870c8a6f213196f8c10e5ac3d8a2af795d9b7b79bcfb4e38ef4f",
+      "size_bytes": 4600,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e1b3-7da0-8010-7eceff1fdd6d",
+      "source_revision_id": "f9e361a3-bb0d-4c82-9017-5850bdfc9684",
+      "state": "approved",
+      "original_checksum": "34bc0d175427716d5d6dad6b4be45a00fc09502964702e21662f2005f33c396b",
+      "extracted_chunk_count": 6
+    },
+    {
+      "key": "hgx-h100-h200-b200-impl-page4",
+      "original_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-source4-44bcd5c0c556.html",
+      "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/network-logical-architecture.html",
+      "title": "NVIDIA HGX H100 H200 B200 Enterprise Implementation Reference — network-logical-architecture.html",
+      "document_version": "Snapshot 2026-11-12; site updated Aug 31 2026",
+      "applicability": "NVIDIA HGX H100/H200/B200 8-GPU reference systems; OEM implementation differs",
+      "domain_tags": [
+        "hgx",
+        "deployment",
+        "roce",
+        "ethernet"
+      ],
+      "replaces_in_new_pack": "b6cb1dde-d618-4c01-8abf-55913c72211b",
+      "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-page4-article-v2-f56bfb647305.md",
+      "checksum": "f56bfb6473056d102ae8db2d030a3c51c0d6a7ef88f83f3d27f4c9dcb7f9104f",
+      "size_bytes": 15141,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e1c8-7a32-8768-78ce476bd7fd",
+      "source_revision_id": "cb9cf9b7-e8f5-493d-83e1-794a94df2229",
+      "state": "approved",
+      "original_checksum": "44bcd5c0c556a35a19eafce1101074c5b2243b0d0559fac99b6948da4fb010a1",
+      "extracted_chunk_count": 16
+    },
+    {
+      "key": "b200-b300-nmc-deploy-page1",
+      "original_path": "var/knowledge-sources/nvidia/b200-b300-nmc-deploy-source1-e652176d8223.html",
+      "url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b200-nmc-2-0.html",
+      "title": "NVIDIA DGX B200 B300 BasePOD SuperPOD Deployment and Networking Guides — b200-nmc-2-0.html",
+      "document_version": "Snapshot 2026-11-12; deployment collection updated Sep 10 2026",
+      "applicability": "DGX B200/B300 only; exact NMC/BCM versions and platform differences in individual sections",
+      "domain_tags": [
+        "deployment",
+        "dgx",
+        "network",
+        "b200",
+        "b300"
+      ],
+      "replaces_in_new_pack": "65489c00-bfdb-4f4e-95f9-66f4eac8ac16",
+      "local_path": "var/knowledge-sources/nvidia/b200-b300-nmc-deploy-page1-article-v2-bbe5a7aadf8e.md",
+      "checksum": "bbe5a7aadf8e2ca013961135277ed06a6d18a2eb7c23a500cd004f2b3732fecb",
+      "size_bytes": 114410,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e1de-7caa-ad6f-e9456da78347",
+      "source_revision_id": "b9214673-9366-4029-95ae-318648501a16",
+      "state": "approved",
+      "original_checksum": "e652176d822329173dc7f0b572550d4f91d5d5c98e00a181d7f1c0f2ed868565",
+      "extracted_chunk_count": 200
+    },
+    {
+      "key": "b200-b300-nmc-deploy-page2",
+      "original_path": "var/knowledge-sources/nvidia/b200-b300-nmc-deploy-source2-4316262f27d6.html",
+      "url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b300/b300-nmc.html",
+      "title": "NVIDIA DGX B200 B300 BasePOD SuperPOD Deployment and Networking Guides — b300-nmc.html",
+      "document_version": "Snapshot 2026-11-12; deployment collection updated Sep 10 2026",
+      "applicability": "DGX B200/B300 only; exact NMC/BCM versions and platform differences in individual sections",
+      "domain_tags": [
+        "deployment",
+        "dgx",
+        "network",
+        "b200",
+        "b300"
+      ],
+      "replaces_in_new_pack": "65489c00-bfdb-4f4e-95f9-66f4eac8ac16",
+      "local_path": "var/knowledge-sources/nvidia/b200-b300-nmc-deploy-page2-article-v2-5ef47c6b7604.md",
+      "checksum": "5ef47c6b76048fe716a451ae5db7afbc598a870b2b6d2f2f9e2aaac9fd4328cd",
+      "size_bytes": 77920,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e1f9-769f-9adc-f3a9f5a88cba",
+      "source_revision_id": "2fce2519-6f60-440c-933b-87feed74e87e",
+      "state": "approved",
+      "original_checksum": "4316262f27d6d49ccd8aab6c04fbdbe728946bdfea6ec80e4ddc42e48d3af410",
+      "extracted_chunk_count": 174
+    },
+    {
+      "key": "b200-b300-nmc-deploy-page3",
+      "original_path": "var/knowledge-sources/nvidia/b200-b300-nmc-deploy-source3-9a6b2f141d54.html",
+      "url": "https://docs.nvidia.com/dgx-basepod/deployment-guides/dgx-basepod-b200/latest/b300/b300-network.html",
+      "title": "NVIDIA DGX B200 B300 BasePOD SuperPOD Deployment and Networking Guides — b300-network.html",
+      "document_version": "Snapshot 2026-11-12; deployment collection updated Sep 10 2026",
+      "applicability": "DGX B200/B300 only; exact NMC/BCM versions and platform differences in individual sections",
+      "domain_tags": [
+        "deployment",
+        "dgx",
+        "network",
+        "b200",
+        "b300"
+      ],
+      "replaces_in_new_pack": "65489c00-bfdb-4f4e-95f9-66f4eac8ac16",
+      "local_path": "var/knowledge-sources/nvidia/b200-b300-nmc-deploy-page3-article-v2-1cd29b7ea82f.md",
+      "checksum": "1cd29b7ea82ff0bb306a7d36dedbd0029f2e7497c785f79ae1c612676eb9eead",
+      "size_bytes": 143406,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e213-74ae-8898-49c0be2fc4f2",
+      "source_revision_id": "988a7f3d-b5ce-4f5c-9839-38591369e4cc",
+      "state": "approved",
+      "original_checksum": "9a6b2f141d548b4d145c227a5effc3a0171b3b4687d5e517d2917ce51fa6f7c3",
+      "extracted_chunk_count": 169
+    },
+    {
+      "key": "hgx-b300-physical-topologies-page1",
+      "original_path": "var/knowledge-sources/nvidia/hgx-b300-physical-topologies-7e03602a894c.html",
+      "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/networking-physical-topologies.html",
+      "title": "NVIDIA HGX B300 AI Factory Networking Physical Topologies — networking-physical-topologies.html",
+      "document_version": "Latest page snapshot retrieved 2026-11-15",
+      "applicability": "HGX B300 reference architecture; rail-optimized and dual-plane compute fabric, server rack variability",
+      "domain_tags": [
+        "b300",
+        "network",
+        "rail",
+        "dual-plane",
+        "placement"
+      ],
+      "replaces_in_new_pack": "63d09f7b-dfa5-4c33-953c-7cdb5b21610d",
+      "local_path": "var/knowledge-sources/nvidia/hgx-b300-physical-topologies-page1-article-v2-e2bc229f482c.md",
+      "checksum": "e2bc229f482c253023043510113708ef3bf5d1943279c0eb56a53d1625baf2fb",
+      "size_bytes": 8018,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e22f-7954-af82-4ec8944bc765",
+      "source_revision_id": "724112a9-3fce-44da-86cc-ebcf0f569076",
+      "state": "approved",
+      "original_checksum": "7e03602a894c9462103c7c5df243e87b1751380d0f47aeb5af7b57667b454d3c",
+      "extracted_chunk_count": 10
+    },
+    {
+      "key": "dgx-h200-ib-dgx-superpod-architecture",
+      "original_path": "var/knowledge-sources/nvidia/dgx-h200-dgx-superpod-architecture-d838a10fdc7d.html",
+      "url": "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/dgx-superpod-architecture.html",
+      "title": "NVIDIA DGX H200 SuperPOD InfiniBand Reference — dgx-superpod-architecture",
+      "document_version": "Official latest snapshot retrieved 2026-11-16; review exact article content",
+      "applicability": "NVIDIA DGX H200 SuperPOD only; 32-system SU reference, not a generic OEM hardware BOM",
+      "domain_tags": [
+        "h200",
+        "dgx",
+        "infiniband",
+        "network",
+        "architecture"
+      ],
+      "local_path": "var/knowledge-sources/nvidia/dgx-h200-ib-dgx-superpod-architecture-article-v2-605afe6817be.md",
+      "checksum": "605afe6817be57f334470c2cf2803c1e4df96053129f58c24598e892bb1ece85",
+      "size_bytes": 1873,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e244-7986-b8b4-47ffe44b21b5",
+      "source_revision_id": "c7b67180-092b-4073-bcb9-afba172f77d2",
+      "state": "approved",
+      "original_checksum": "d838a10fdc7dfbb740f81bb31ec9a27e7b47de2435e4dd152f61b56631c2475b",
+      "extracted_chunk_count": 2
+    },
+    {
+      "key": "dgx-h200-ib-network-fabrics",
+      "original_path": "var/knowledge-sources/nvidia/dgx-h200-network-fabrics-97f360018afc.html",
+      "url": "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/network-fabrics.html",
+      "title": "NVIDIA DGX H200 SuperPOD InfiniBand Reference — network-fabrics",
+      "document_version": "Official latest snapshot retrieved 2026-11-16; review exact article content",
+      "applicability": "NVIDIA DGX H200 SuperPOD only; 32-system SU reference, not a generic OEM hardware BOM",
+      "domain_tags": [
+        "h200",
+        "dgx",
+        "infiniband",
+        "network",
+        "architecture"
+      ],
+      "local_path": "var/knowledge-sources/nvidia/dgx-h200-ib-network-fabrics-article-v2-327f7741fecc.md",
+      "checksum": "327f7741fecc102f0c8c6bdd0476f76200e254e3b44b0bcfd79bff8d9009de17",
+      "size_bytes": 4756,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e25a-72ad-a7be-dc715141b055",
+      "source_revision_id": "31c63fc5-2bbf-4d58-8bab-20119721c17c",
+      "state": "approved",
+      "original_checksum": "97f360018afcefed1740ee11214dc17f67ff56f7f4a635596f85c1fb1af03bec",
+      "extracted_chunk_count": 6
+    },
+    {
+      "key": "dgx-h200-ib-components",
+      "original_path": "var/knowledge-sources/nvidia/dgx-h200-components-32c05e4ce5e2.html",
+      "url": "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/components.html",
+      "title": "NVIDIA DGX H200 SuperPOD InfiniBand Reference — components",
+      "document_version": "Official latest snapshot retrieved 2026-11-16; review exact article content",
+      "applicability": "NVIDIA DGX H200 SuperPOD only; 32-system SU reference, not a generic OEM hardware BOM",
+      "domain_tags": [
+        "h200",
+        "dgx",
+        "infiniband",
+        "network",
+        "architecture"
+      ],
+      "local_path": "var/knowledge-sources/nvidia/dgx-h200-ib-components-article-v2-87f7abbbe397.md",
+      "checksum": "87f7abbbe3974cf1e9c44e7f159d3b0abf7cf9f3ad56a4eb2376d3ae86844b30",
+      "size_bytes": 3494,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e26d-7649-a4d0-b642a277aeb1",
+      "source_revision_id": "d2b9ff4e-0404-4460-a793-904a26f051bc",
+      "state": "approved",
+      "original_checksum": "32c05e4ce5e2cf6c8a6c14d98ff198ede930dacb3139fb624c1883c2004149a6",
+      "extracted_chunk_count": 3
+    },
+    {
+      "key": "dgx-b200-ib-dgx-superpod-architecture",
+      "original_path": "var/knowledge-sources/nvidia/dgx-b200-dgx-superpod-architecture-b00f1781afed.html",
+      "url": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-architecture.html",
+      "title": "NVIDIA DGX B200 SuperPOD InfiniBand Reference — dgx-superpod-architecture",
+      "document_version": "Official latest snapshot retrieved 2026-11-16; review exact article content",
+      "applicability": "NVIDIA DGX B200 SuperPOD only; 32-system SU reference, not a generic OEM hardware BOM",
+      "domain_tags": [
+        "b200",
+        "dgx",
+        "infiniband",
+        "network",
+        "architecture"
+      ],
+      "local_path": "var/knowledge-sources/nvidia/dgx-b200-ib-dgx-superpod-architecture-article-v2-56f78d2f401a.md",
+      "checksum": "56f78d2f401a5c6fc9cd53f6c80446e4da91b462cc2f16f76806e1bef1c1acac",
+      "size_bytes": 1903,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e282-78bb-a786-411216b39014",
+      "source_revision_id": "77d0f3d5-84b8-44bf-96cc-d9912c109b23",
+      "state": "approved",
+      "original_checksum": "b00f1781afedbab65754e2a28e1784ae3bb46dc4ff9c84424b09c7c44fc7b080",
+      "extracted_chunk_count": 2
+    },
+    {
+      "key": "dgx-b200-ib-network-fabrics",
+      "original_path": "var/knowledge-sources/nvidia/dgx-b200-network-fabrics-9377dec9c7a3.html",
+      "url": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html",
+      "title": "NVIDIA DGX B200 SuperPOD InfiniBand Reference — network-fabrics",
+      "document_version": "Official latest snapshot retrieved 2026-11-16; review exact article content",
+      "applicability": "NVIDIA DGX B200 SuperPOD only; 32-system SU reference, not a generic OEM hardware BOM",
+      "domain_tags": [
+        "b200",
+        "dgx",
+        "infiniband",
+        "network",
+        "architecture"
+      ],
+      "local_path": "var/knowledge-sources/nvidia/dgx-b200-ib-network-fabrics-article-v2-4fb0c61d63e1.md",
+      "checksum": "4fb0c61d63e14e1af5531dfa394df0782921aaca8a6365bd6a793bcdb77cee38",
+      "size_bytes": 5942,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e296-7de2-b9f8-fe3fea94d34d",
+      "source_revision_id": "4d7d6af5-70b7-4b40-9ec3-b6e48c8b6b4d",
+      "state": "approved",
+      "original_checksum": "9377dec9c7a3106713ee32159af4cb412788c60f39e2d5a0cf0e2ed4e8b77b05",
+      "extracted_chunk_count": 7
+    },
+    {
+      "key": "dgx-b200-ib-dgx-superpod-components",
+      "original_path": "var/knowledge-sources/nvidia/dgx-b200-dgx-superpod-components-de1ab281bb27.html",
+      "url": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-components.html",
+      "title": "NVIDIA DGX B200 SuperPOD InfiniBand Reference — dgx-superpod-components",
+      "document_version": "Official latest snapshot retrieved 2026-11-16; review exact article content",
+      "applicability": "NVIDIA DGX B200 SuperPOD only; 32-system SU reference, not a generic OEM hardware BOM",
+      "domain_tags": [
+        "b200",
+        "dgx",
+        "infiniband",
+        "network",
+        "architecture"
+      ],
+      "local_path": "var/knowledge-sources/nvidia/dgx-b200-ib-dgx-superpod-components-article-v2-df6eaabb3118.md",
+      "checksum": "df6eaabb31188fc9bfd07eb15e5ed6bf9a11073e4d9c3c2f7d31d24c41917975",
+      "size_bytes": 12036,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e313-e2b1-74b4-91e2-6f5436ca3042",
+      "source_revision_id": "b61c249a-a1f7-410c-a465-a1e693e4775d",
+      "state": "approved",
+      "original_checksum": "de1ab281bb27b2b49fd9abdcfcd65a932eda9b9145f641959be723f9da61d3d3",
+      "extracted_chunk_count": 17
+    },
+    {
+      "key": "hgx-h100-h200-b200-software-preserved",
+      "original_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-impl-source5-a10f997eac98.html",
+      "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/software.html",
+      "title": "NVIDIA HGX H100 H200 B200 Reference — Software",
+      "document_version": "Snapshot 2026-11-12; site updated Aug 31 2026",
+      "applicability": "NVIDIA HGX H100/H200/B200 8-GPU reference systems; OEM implementation differs",
+      "domain_tags": [
+        "hgx",
+        "deployment",
+        "roce",
+        "ethernet"
+      ],
+      "replaces_in_new_pack": "b6cb1dde-d618-4c01-8abf-55913c72211b",
+      "local_path": "var/knowledge-sources/nvidia/hgx-h100-h200-b200-software-preserved-article-v2-fa1b3441197e.md",
+      "checksum": "fa1b3441197e0b2066c0c86125197fff67285d6307745f90f56ecfe776e09067",
+      "size_bytes": 2197,
+      "export_version": "article-tables-v2",
+      "source_id": "01a1e325-88ae-7ddd-8799-e3c72a319f7d",
+      "source_revision_id": "a419fed2-899a-424e-a5d6-14d387b6c8b5",
+      "state": "approved",
+      "extracted_chunk_count": 3,
+      "original_checksum": "a10f997eac98911da4b74883c24ec738251d578c72c12844f2a1e35426a079f9"
+    }
+  ],
+  "limitations": [
+    "Images and diagram connections are not extracted as facts.",
+    "Built-in pack probes are not architecture-quality certification.",
+    "Existing imports/plans retain their original fixed pack."
+  ],
+  "pack_content_hash": "3072bf6c8bf2a8584b131780f7cf38860e06155c07b0859fe90cbbc12f1f4ebc",
+  "regression_results": [
+    {
+      "code": "LABELED_RETRIEVAL",
+      "query": "power supply redundancy",
+      "passed": true,
+      "source_revision_id": "0593db98-9dff-45a3-adb8-46f6bc7eaf7d"
+    },
+    {
+      "code": "LABELED_RETRIEVAL",
+      "query": "network ports",
+      "passed": true,
+      "source_revision_id": "926a6c1d-6d73-4244-a755-a1861b8d9f17"
+    },
+    {
+      "code": "LABELED_RETRIEVAL",
+      "query": "SXM NVL",
+      "passed": true,
+      "source_revision_id": "b9423e09-70b0-4ee7-8e7a-eb68216c2049"
+    },
+    {
+      "code": "LABELED_RETRIEVAL",
+      "query": "SN5610 ports",
+      "passed": true,
+      "source_revision_id": "5fc57440-909f-4fb2-8b82-b7c65d47db5d"
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "7ec0cfbe-a525-4b0b-88d1-df362ac7fb1a",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "LABELED_RETRIEVAL",
+      "query": "GUID MAC",
+      "passed": true,
+      "source_revision_id": "4675e8fb-5dd3-4f9d-9000-b4480ea9277d"
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "118336cf-547d-4f86-a183-458435bf7a61",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "b1c1be27-a1db-4c34-ae5e-d39d357896c2",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "3e16abee-4c0a-4a5b-bbe3-0048d9d29645",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "LABELED_RETRIEVAL",
+      "query": "power supply redundancy",
+      "passed": true,
+      "source_revision_id": "fff1d1a6-cab9-4a98-8988-e447b890dcea"
+    },
+    {
+      "code": "LABELED_RETRIEVAL",
+      "query": "NVLink compute tray",
+      "passed": true,
+      "source_revision_id": "d9323d30-0ea2-4032-9bcd-cec5610cbf7d"
+    },
+    {
+      "code": "LABELED_RETRIEVAL",
+      "query": "cooling airflow",
+      "passed": true,
+      "source_revision_id": "f33af24a-18c4-41be-a13d-29562ddd0f74"
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "f4b2d3ba-01e2-42e4-b97e-28de7afeb444",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "c86504aa-f0fb-4c52-8597-1a6d83439b69",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "LABELED_RETRIEVAL",
+      "query": "800 ports",
+      "passed": true,
+      "source_revision_id": "b91c09ee-b269-4745-b1dd-5ddfb19cb972"
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "2eaa84ca-c882-435d-a4e2-f6877ebd13dd",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "3677c7db-9c9b-46f8-a25d-2edb44f8bb83",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "7ba48f4b-4fa6-49ef-a825-d10f32d9818f",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "df1bf5ed-9dac-4b45-b6f3-94ef24bd203c",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "8247b81f-65ba-4a9a-a983-db72379ee7fc",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "e3583149-344d-4cff-b346-c6f136c65e60",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "0aad6f07-9aa6-46f1-9bdd-aaf4492e761e",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "LABELED_RETRIEVAL",
+      "query": "OSFP ports",
+      "passed": true,
+      "source_revision_id": "798c5a86-b62e-4d28-bbfe-69b5584aa99e"
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "608a33c3-ba13-49ab-be5f-da344437392e",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "fcca0d40-c45b-4004-bf51-ac3b8b482972",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "b3814c20-cecb-4a8b-ac4f-820abeeba1db",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "3b5dba21-a22d-4419-a2a2-1730163a1983",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "12728956-1bfa-44f8-a100-47fa4057b36f",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "d735a82f-b8e3-405a-931e-2a4c092d3b28",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "2e2f5eff-9662-41fb-8225-a30e8325efc6",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "53a1fa72-dc5c-45bf-99e1-975ff6163deb",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "cb9cf9b7-e8f5-493d-83e1-794a94df2229",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "2fce2519-6f60-440c-933b-87feed74e87e",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "f5682a68-e42a-418e-99fb-00649d1553d9",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "4d7d6af5-70b7-4b40-9ec3-b6e48c8b6b4d",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "31c63fc5-2bbf-4d58-8bab-20119721c17c",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "724112a9-3fce-44da-86cc-ebcf0f569076",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "e930458b-50ae-4d90-b74f-3eb7b20b1699",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "eed439cf-6f99-41e1-9baa-19ea67119111",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "988a7f3d-b5ce-4f5c-9839-38591369e4cc",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "b9214673-9366-4029-95ae-318648501a16",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "d2b9ff4e-0404-4460-a793-904a26f051bc",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "e4ef1378-105c-44e7-83e6-3839e5bd8b0f",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "f9e361a3-bb0d-4c82-9017-5850bdfc9684",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "c7b67180-092b-4073-bcb9-afba172f77d2",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "77d0f3d5-84b8-44bf-96cc-d9912c109b23",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "b61c249a-a1f7-410c-a465-a1e693e4775d",
+      "semantic_probe_covered": false
+    },
+    {
+      "code": "APPROVED_CONTENT_READY",
+      "passed": true,
+      "source_revision_id": "a419fed2-899a-424e-a5d6-14d387b6c8b5",
+      "semantic_probe_covered": false
+    }
+  ],
+  "intermediate_pack_revision": "01a1e314-06e4-775b-8bad-0607e5a2f61a"
+}

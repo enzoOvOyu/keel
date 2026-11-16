@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-15.1",
+  "version": "2026-11-16.1",
   "references": [
     {
       "reference_id": "hgx-h100-h200-b200",
@@ -49,7 +49,7 @@
       ],
       "form_factor": "rack_scale_system",
       "source_urls": [
-        "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory/latest/network-logical-architecture.html"
+        "https://docs.nvidia.com/enterprise-reference-architectures/nvl72-ai-factory-with-gb300-nvl72-dual-plane-networking-architecture.pdf"
       ],
       "pattern_ids": [
         "roce-rail-leaf-spine",
@@ -69,7 +69,8 @@
       ],
       "form_factor": "rack_scale_system",
       "source_urls": [
-        "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html"
+        "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/dgx-superpod-architecture.html"
       ],
       "pattern_ids": [
         "ib-rail-leaf-spine",
@@ -90,7 +91,46 @@
       "form_factor": "server",
       "source_urls": [
         "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/dgx-superpod-components.html",
-        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html"
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html",
+        "https://docs.nvidia.com/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf"
+      ],
+      "pattern_ids": [
+        "ib-rail-leaf-spine",
+        "oob-fanout",
+        "storage-fanout"
+      ],
+      "scalable_unit_kind": "server",
+      "scalable_unit_size": 32
+    },
+    {
+      "reference_id": "dgx-h200-superpod-ib",
+      "version": "2026-11-16.1",
+      "platforms": [
+        "h200"
+      ],
+      "form_factor": "server",
+      "source_urls": [
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/dgx-superpod-architecture.html",
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-h200/latest/network-fabrics.html"
+      ],
+      "pattern_ids": [
+        "ib-rail-leaf-spine",
+        "oob-fanout",
+        "storage-fanout"
+      ],
+      "scalable_unit_kind": "server",
+      "scalable_unit_size": 32
+    },
+    {
+      "reference_id": "dgx-b200-superpod-ib",
+      "version": "2026-11-16.1",
+      "platforms": [
+        "b200"
+      ],
+      "form_factor": "server",
+      "source_urls": [
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/dgx-superpod-architecture.html",
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-b200/latest/network-fabrics.html"
       ],
       "pattern_ids": [
         "ib-rail-leaf-spine",
