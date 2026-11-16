@@ -300,3 +300,12 @@ G02–G12、G14–G16中未提供的实测坐标、Full-depth、0U、实际Break
 参见共享消费§18。Rack是机房规划位置/容器，rack_scale_system是独占该位置的系统资产，成员通过捕获父ID和模板路径关联。Inherited Rack只用于范围与目录，不代表已登记U位。Dual/Section不使用排列算法猜内部安装；Mapping允许通过明确父链读取成员Expected/Physical组件，各层语义继续分开。Room真实规划空间依然按原spatial契约；缺整柜外形时标示意外形，不偷用空柜尺寸。
 
 新增字段字典14行（599行）。型号assembly_templates定义预期子设备，不是PhysicalComponents或硬件发现。外部网络用途须显式声明；未提供用途的电源架/内部交换托盘不自动变成现场端接采购。只有Model Revision明确的u_start/u_step才生成子设备Placement；仅有u_height不能猜起点。
+
+## 14.4 NVL72 专用单柜展示分支（2026-11-16，用户授权新增）
+
+- 识别只使用当前Rack Detail捕获的`rack_scale_system`资产及锁定Model Revision的`compute_platform=gb200|gb300`。不通过名称、GPU数量或机柜尺寸猜测。其他机柜沿原RackCanvas/交互，Gallery和Room原查询/布局不变。
+- 单柜以System→显式parent_asset_id成员组织，计算托盘、NVLink交换托盘、电源架、管理交换机分区；数量来自本柜真实节点，型号预期数量单列，Expected GPU与登记GPU分开。未知子型号不复制根型号。
+- Spatial/Front/Rear/Dual/Section共用稳定成员选择。只有成员完整登记有效U位且型号提供柜高时才绘制U刻度；否则采用明确标记的组成示意，分区次序是呈现层，不是内部安装坐标。已有精确外形按锁定根型号消费，未知尺寸不替换为通用52U或其他OEM。剖面缺深度为开放边界。
+- 后视端口是按需登记索引，不是实体面板坐标；只绘制已选择的真实Connection关联，远端沿原稳定Asset/Port/Rack与项目路由跳转，A/B不暗示流向。厂内NVLink/管理端接未登记时不造线，不把装配包含关系画成网络边。
+- 同一项目/授权/Revision查询上下文，精确根Model Revision只按需读一次；不新增Topology事实API、数据库或平行DTO。型号详情、成员详情、端口/线缆分页与来源继续复用现有组件/操作。缩放/模式/选择可恢复，不写CMDB；普通机柜草稿功能保持，专用组成示意不提供虚构U位拖拽。
+- UI需求映射：原rack-visualization§4.2/4.3/5、本契约§6/§10/§14.3、全局Design System/Component Stack；本节是新增消费者展示说明，不修改CMDB或Topology HTTP字段/版本。实测截图与验收记录见docs/qa/topology-nvl72/。

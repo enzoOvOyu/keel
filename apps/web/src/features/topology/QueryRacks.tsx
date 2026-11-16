@@ -35,6 +35,8 @@ import {
   type useTopologySource,
 } from "./query";
 import { type SetView, Choice } from "./shared";
+import { NVL72RackWorkspace } from "./NVL72RackWorkspace";
+import { nvl72Systems } from "./rack-scale";
 import { RackCanvas } from "./RackCanvas";
 import { Elevation } from "./RackElevation";
 import { RackInformation } from "./RackInformation";
@@ -201,6 +203,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       })),
     [nodes],
   );
+  const isNVL72 = nvl72Systems(nodes).length > 0;
   const selectedAsset =
     (p.get("selected_kind") ?? "asset") === "asset"
       ? p.get("selected")
@@ -244,12 +247,12 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       limit: 48,
       cursor: p.get("port_cursor") ?? undefined,
     },
-    !!device && !isGallery && (mode === "rear" || mode === "dual"),
+    !!device && !isGallery && !isNVL72 && (mode === "rear" || mode === "dual"),
   );
   const currentConnection = useConnections(
     rackSource,
     { connection_id: p.get("selected") ?? undefined, limit: 1 },
-    !isGallery && p.get("selected_kind") === "connection",
+    !isGallery && !isNVL72 && p.get("selected_kind") === "connection",
   );
   const portConnections = useConnections(
     rackSource,
@@ -260,7 +263,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       limit: 12,
       cursor: p.get("member_cursor") ?? undefined,
     },
-    !isGallery && !!device && !!p.get("port"),
+    !isGallery && !isNVL72 && !!device && !!p.get("port"),
   );
   const exactPort = useConnections(
     rackSource,
@@ -271,6 +274,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       limit: 1,
     },
     !isGallery &&
+      !isNVL72 &&
       !!device &&
       !!p.get("port") &&
       !ports.data?.ports?.some((x) => x.port_id === p.get("port")),
@@ -660,7 +664,17 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
               {t(searchQuery ? "rack.noMatch" : "rack.noRacks")}
             </p>
           )}
-          {detail.data && (
+          {detail.data && isNVL72 && (
+            <NVL72RackWorkspace
+              key={id}
+              source={rackSource}
+              nodes={nodes}
+              rackNode={detail.data.rack}
+              summary={summary}
+              set={set}
+            />
+          )}
+          {detail.data && !isNVL72 && (
             <div
               className="overflow-hidden rounded-xl border bg-surface"
               data-testid="rack-spatial-workspace"

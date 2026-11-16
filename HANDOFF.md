@@ -1,5 +1,14 @@
 # Keel 当前交接
 
+## Topology NVL72 专用单柜展示 — 2026-11-16
+
+- 用户授权在冻结机柜工作区新增独立NVL72分支。仅根据捕获资产rack_scale_system及精确Model Revision.compute_platform=gb200/gb300识别；QueryRacks中的普通机柜原画布/草稿/Room/Gallery保留，不按名称识别。
+- 新增NVL72RackWorkspace / NVL72Scene / rack-scale ViewModel和局部CSS；按显式父ID展示系统→计算托盘/交换托盘/电源架/管理交换机。专用Spatial/Front/Rear/Dual/Section；完整有效Placement才用真实U刻度，缺内部U位显示组成示意，外形/功耗来自锁定型号，Expected GPU与登记GPU分开，不造工厂内部P2P/实际硬件。
+- 复用原RackInformation、Connections和项目路由；选择成员、端口、Cable、远端柜均传稳定ID。一个精确根型号请求、当前成员端口/Connection分页按需；没有全项目硬件下载或每成员请求。缩放/模式/对象URL恢复及SVG导出保持。装配示意不写CMDB、不提供虚构U位拖拽；普通机柜草稿不变。
+- 依据原rack-visualization§4.2/4.3/5、Rack消费§6/§10/§14.3与全局Design System/Component Stack；新增说明记录原Rack契约§14.4。没有HTTP/API/schema/migration修改，无Kickoff或项目数据写入。
+- 验证：范围/稳定父链/未知U位的2项Node测试，TypeScript/Vite构建与定向ESLint；真实项目f133a65d-a5c5-44e2-8de3-388e26b1c0c7的固定Revision c00edcd1-b319-4165-b9de-b76dffb89fb3验证37成员、五投影、端口/真实连接、远端普通机柜跳转、URL刷新恢复与普通画布、中英文、1440/1920桌面及SVG导出。证据docs/qa/topology-nvl72/；不重复AI/入库或全库审查，不宣称已具完整内部U位/P2P数据。
+
+
 ## NVL72 官方资料富化与发布 — 2026-11-16
 
 - 用户授权核查并补型号库。按CMDB Model Governance的精确厂商/配置/证据与不可变发布要求，正常API候选→审核→发布5份配置；没有修改业务代码、API、数据库结构、前台或已有项目绑定。

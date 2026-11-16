@@ -1,0 +1,445 @@
+import { useMemo, type RefObject } from "react";
+import {
+  assemblySections,
+  assemblyGeometry,
+  type RackNode,
+} from "./rack-scale";
+import type { S } from "./query";
+export function NVL72Scene({
+  root,
+  members,
+  selected,
+  mode,
+  zoom,
+  ports,
+  connection,
+  svgRef,
+  onSelect,
+  onPort,
+  onEndpoint,
+  zh,
+}: {
+  root: RackNode;
+  members: RackNode[];
+  selected: string;
+  mode: string;
+  zoom: number;
+  ports: S["CmdbPort"][];
+  connection?: S["TopologyConnectionMember"];
+  svgRef: RefObject<SVGSVGElement | null>;
+  onSelect: (id: string, rear?: boolean) => void;
+  onPort: (port: S["CmdbPort"]) => void;
+  onEndpoint: (
+    asset: string,
+    port: string | undefined,
+    rack: string | null | undefined,
+  ) => void;
+  zh: boolean;
+}) {
+  const w = (a: string, b: string) => (zh ? a : b);
+  const geo = assemblyGeometry(root, members);
+  const sections = assemblySections(members);
+  const dual = mode === "dual",
+    back = mode === "rear",
+    space = mode === "spatial",
+    section = mode === "section";
+  const labels: Record<string, [string, string]> = {
+    compute_tray: ["计算托盘", "COMPUTE TRAYS"],
+    switch_tray: ["NVLink 交换托盘", "NVLINK SWITCH TRAYS"],
+    power_shelf: ["电源架", "POWER SHELVES"],
+    switch: ["管理交换机", "MANAGEMENT"],
+    other: ["其他成员", "OTHER MEMBERS"],
+  };
+  const frameH = Math.max(960, members.length * 23 + sections.length * 32 + 45),
+    frameW = geo.width && geo.height ? (frameH * geo.width) / geo.height : 284;
+  const left = dual ? 48 : 105,
+    top = 158,
+    right = dual ? left + frameW + 130 : left;
+  const svgW = dual ? frameW * 2 + 460 : 720,
+    svgH = frameH + 245;
+  const rows = useMemo(() => {
+    return sections.flatMap((s, groupIndex) => {
+      const groupY =
+        top +
+        50 +
+        sections
+          .slice(0, groupIndex)
+          .reduce((n, g) => n + g.members.length * 23 + 30, 0);
+      return s.members.map((n, i) => {
+        const at =
+          geo.placed && n.placement && geo.heightU
+            ? top +
+              ((geo.heightU - n.placement.u_start - n.placement.u_height + 1) /
+                geo.heightU) *
+                frameH
+            : groupY + i * 23;
+        const h =
+          geo.placed && n.placement && geo.heightU
+            ? (n.placement.u_height / geo.heightU) * frameH
+            : 21;
+        return { n, y: at, h, index: i + 1, kind: s.kind };
+      });
+    });
+  }, [sections, geo.placed, geo.heightU, frameH]);
+  const rowY = (id: string) => rows.find((r) => r.n.asset.asset_id === id)?.y;
+  const selectedRow = rows.find((r) => r.n.asset.asset_id === selected);
+  const open = (n: RackNode, rear: boolean) => ({
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-label": n.asset.display_name,
+    "aria-pressed": n.asset.asset_id === selected,
+    "data-rack-asset": n.asset.asset_id,
+    onClick: () => onSelect(n.asset.asset_id, rear),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onSelect(n.asset.asset_id, rear);
+      }
+    },
+  });
+  const draw = (x: number, rear: boolean) => (
+    <g key={rear ? "rear" : "front"}>
+      {space && (
+        <>
+          <path
+            d={`M${x},${top} l68,-38 h${frameW} l-68,38Z`}
+            className="nvl-roof"
+          />
+          <path
+            d={`M${x + frameW},${top} l68,-38 v${frameH} l-68,38Z`}
+            className="nvl-side"
+          />
+        </>
+      )}
+      <text
+        x={x + frameW / 2}
+        y={top - 58}
+        textAnchor="middle"
+        className="nvl-view-label"
+      >
+        {section
+          ? w("安装剖面", "SECTION")
+          : rear
+            ? w("背面 · 端接索引", "REAR · CONNECTION INDEX")
+            : w("正面 · 系统组成", "FRONT · ASSEMBLY")}
+      </text>
+      <rect
+        x={x - 12}
+        y={top - 22}
+        width={frameW + 24}
+        height={frameH + 48}
+        rx="7"
+        className="nvl-frame"
+      />
+      <rect
+        x={x}
+        y={top}
+        width={frameW}
+        height={frameH}
+        rx="3"
+        className="nvl-interior"
+      />
+      <text x={x + 8} y={top - 8} className="nvl-frame-label">
+        {root.model?.specification.infrastructure?.compute_platform?.toUpperCase()}{" "}
+        NVL72
+      </text>
+      <circle cx={x + frameW - 8} cy={top - 13} r="3" className="nvl-marker" />
+      {geo.placed &&
+        Array.from({ length: Math.floor(geo.heightU ?? 0) }, (_, i) => (
+          <g key={i}>
+            <line
+              x1={x}
+              x2={x + frameW}
+              y1={top + ((i + 1) / geo.heightU!) * frameH}
+              y2={top + ((i + 1) / geo.heightU!) * frameH}
+              className="nvl-grid"
+            />
+            <text
+              x={x - 20}
+              y={top + ((i + 0.7) / geo.heightU!) * frameH}
+              textAnchor="end"
+              className="nvl-unit"
+            >
+              U{geo.heightU! - i}
+            </text>
+          </g>
+        ))}
+      {sections.map((s) => {
+        const first = rows.find((r) => r.kind === s.kind);
+        return !first || geo.placed ? null : (
+          <g key={s.kind}>
+            <text x={x + 8} y={first.y - 10} className="nvl-group-label">
+              {labels[s.kind] ? w(...labels[s.kind]) : s.kind}
+            </text>
+            <text
+              x={x + frameW - 8}
+              y={first.y - 10}
+              textAnchor="end"
+              className="nvl-group-label"
+            >
+              {s.members.length}
+            </text>
+          </g>
+        );
+      })}
+      {rows.map(({ n, y, h, index, kind }) => {
+        const active = n.asset.asset_id === selected;
+        const depth = n.model?.specification.depth_mm;
+        const ww =
+          section && depth && geo.depth
+            ? Math.min(frameW, (frameW * depth) / geo.depth)
+            : frameW;
+        return (
+          <g
+            key={n.asset.asset_id}
+            {...open(n, rear)}
+            className={`nvl-member ${kind} ${active ? "selected" : ""}`}
+          >
+            <title>
+              {n.asset.display_name}
+              {n.placement ? ` · U${n.placement.u_start}` : ""}
+            </title>
+            <rect
+              x={x + 4}
+              y={y}
+              width={ww - 8}
+              height={Math.max(14, h - 2)}
+              rx="2"
+              className={section && !depth ? "nvl-tray uncertain" : "nvl-tray"}
+            />
+            <rect
+              x={x + 5}
+              y={y + 2}
+              width="3"
+              height={Math.max(10, h - 6)}
+              className="nvl-handle"
+            />
+            <text x={x + 15} y={y + h / 2 + 4} className="nvl-tray-label">
+              {String(index).padStart(2, "0")} ·{" "}
+              {n.asset.display_name.split("/").at(-1)?.slice(0, 27)}
+            </text>
+            {rear ? (
+              <>
+                <line
+                  x1={x + ww - 40}
+                  x2={x + ww - 16}
+                  y1={y + h / 2}
+                  y2={y + h / 2}
+                  className="nvl-port-index"
+                />
+                <text
+                  x={x + ww - 46}
+                  y={y + h / 2 + 4}
+                  textAnchor="end"
+                  className="nvl-count"
+                >
+                  {n.port_count ?? 0}
+                </text>
+              </>
+            ) : (
+              <g className="nvl-vents">
+                {Array.from({ length: 4 }, (_, v) => (
+                  <line
+                    key={v}
+                    x1={x + ww - 28 + v * 4}
+                    x2={x + ww - 28 + v * 4}
+                    y1={y + 5}
+                    y2={y + h - 6}
+                  />
+                ))}
+              </g>
+            )}
+          </g>
+        );
+      })}
+      {members.length === 0 && (
+        <text
+          x={x + frameW / 2}
+          y={top + frameH / 2}
+          textAnchor="middle"
+          className="nvl-group-label"
+        >
+          {w("尚无登记成员", "No registered members")}
+        </text>
+      )}
+      {section && !geo.depth && (
+        <text
+          x={x + frameW / 2}
+          y={top + frameH - 15}
+          textAnchor="middle"
+          className="nvl-group-label"
+        >
+          {w("深度未提供 · 开放边界", "Depth unknown · open boundary")}
+        </text>
+      )}
+      <path
+        d={`M${x - 7},${top + frameH + 29} v12 h${frameW + 14} v-12`}
+        className="nvl-dimension"
+      />
+      <text
+        x={x + frameW / 2}
+        y={top + frameH + 60}
+        textAnchor="middle"
+        className="nvl-dimension-label"
+      >
+        {section
+          ? geo.depth
+            ? `${geo.depth} mm ${w("柜深", "depth")}`
+            : w("剖面示意", "Schematic section")
+          : geo.width
+            ? `${geo.width} mm ${w("柜宽", "width")}`
+            : w("柜体外形未标定", "Enclosure dimensions uncalibrated")}
+      </text>
+    </g>
+  );
+  const local =
+    connection &&
+    [connection.asset_a, connection.asset_b].find(
+      (a) => a && rowY(a.asset_id) != null,
+    );
+  const other =
+    connection &&
+    (local?.asset_id === connection.asset_a?.asset_id
+      ? connection.asset_b
+      : connection.asset_a);
+  const remotePort =
+    connection &&
+    (local?.asset_id === connection.asset_a?.asset_id
+      ? connection.endpoint_b
+      : connection.endpoint_a);
+  const remoteLocation =
+    connection &&
+    (local?.asset_id === connection.asset_a?.asset_id
+      ? connection.location_b
+      : connection.location_a);
+  const remoteY = Math.min(
+    svgH - 70,
+    (local ? (rowY(local.asset_id) ?? top) : top) + 240,
+  );
+  return (
+    <svg
+      ref={svgRef}
+      className="nvl-canvas"
+      style={{
+        width: Math.max(dual ? 900 : 600, svgW) * zoom,
+        height: svgH * zoom,
+      }}
+      viewBox={`0 0 ${svgW} ${svgH}`}
+      role="img"
+      aria-label={w("NVL72 整柜系统图", "NVL72 rack-scale assembly")}
+      data-testid="nvl72-canvas"
+    >
+      <title>
+        {root.asset.display_name} ·{" "}
+        {geo.placed
+          ? w("登记落位", "Registered placement")
+          : w(
+              "装配结构示意，非内部安装位置",
+              "Assembly schematic; internal installation positions not asserted",
+            )}
+      </title>
+      <text x="28" y="36" className="nvl-scene-title">
+        {root.asset.display_name}
+      </text>
+      <text x="28" y="61" className="nvl-scene-note">
+        {geo.placed
+          ? w("固定版本登记落位", "Captured revision placements")
+          : w(
+              "按成员类型排列 · 非 U 位坐标",
+              "Grouped by member type · not U coordinates",
+            )}
+        {geo.height ? ` · ${geo.height} mm ${w("柜高", "height")}` : ""}
+      </text>
+      {draw(left, back)}
+      {dual && draw(right, true)}
+      {(back || dual) && selectedRow && (
+        <g>
+          {(ports.length ? ports.slice(0, 4) : []).map((port, i) => {
+            const x = dual ? right + frameW + 24 : left + frameW + 45,
+              y = selectedRow.y + 30 + i * 33;
+            return (
+              <g
+                key={port.port_id}
+                role="button"
+                tabIndex={0}
+                aria-label={port.name}
+                className="nvl-endpoint"
+                onClick={() => onPort(port)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") onPort(port);
+                }}
+              >
+                <path
+                  d={`M${(dual ? right : left) + frameW - 8},${selectedRow.y + 10} H${x - 12} V${y} H${x}`}
+                  className="nvl-guide"
+                />
+                <rect
+                  x={x}
+                  y={y - 12}
+                  width="145"
+                  height="26"
+                  rx="4"
+                  className="nvl-endpoint-box"
+                />
+                <text x={x + 8} y={y + 5} className="nvl-endpoint-label">
+                  {port.name.slice(0, 21)}
+                </text>
+              </g>
+            );
+          })}
+          {ports.length > 4 && (
+            <text
+              x={(dual ? right : left) + frameW + 45}
+              y={selectedRow.y + 30 + 4 * 33}
+              className="nvl-scene-note"
+            >
+              +{ports.length - 4} {w("端口见详情", "ports in details")}
+            </text>
+          )}
+        </g>
+      )}
+      {connection && local && other && (
+        <g
+          className="nvl-endpoint"
+          role="button"
+          tabIndex={0}
+          aria-label={other.display_name}
+          onClick={() =>
+            onEndpoint(
+              other.asset_id,
+              remotePort?.port_id,
+              remoteLocation?.rack_id,
+            )
+          }
+          onKeyDown={(e) => {
+            if (e.key === "Enter")
+              onEndpoint(
+                other.asset_id,
+                remotePort?.port_id,
+                remoteLocation?.rack_id,
+              );
+          }}
+        >
+          <path
+            d={`M${(dual ? right : left) + frameW},${(rowY(local.asset_id) ?? top) + 10} H${svgW - 30} V${remoteY + 20} H${svgW - 270}`}
+            className="nvl-cable"
+          />
+          <rect
+            x={svgW - 270}
+            y={remoteY}
+            width="240"
+            height="44"
+            rx="5"
+            className="nvl-endpoint-box"
+          />
+          <text x={svgW - 258} y={remoteY + 18} className="nvl-endpoint-label">
+            {other.display_name.slice(0, 29)}
+          </text>
+          <text x={svgW - 258} y={remoteY + 35} className="nvl-scene-note">
+            {remotePort?.name ?? w("远端端口未知", "Remote port unknown")}
+          </text>
+        </g>
+      )}
+    </svg>
+  );
+}

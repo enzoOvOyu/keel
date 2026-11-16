@@ -35,6 +35,7 @@ export function RackInformation({
   tab,
   setTab,
   set,
+  assemblyContext,
 }: {
   source: Source;
   rackId: string;
@@ -43,6 +44,7 @@ export function RackInformation({
   tab: string;
   setTab: (tab: string) => void;
   set: SetView;
+  assemblyContext?: { typeLabel: string; systemLabel: string };
 }) {
   const { t } = useTranslation();
   const p = source.params,
@@ -197,7 +199,8 @@ export function RackInformation({
           ) : (
             <Network className="size-3.5" />
           )}
-          {node?.asset.device_role ??
+          {assemblyContext?.typeLabel ??
+            node?.asset.device_role ??
             node?.asset.device_subtype ??
             node?.asset.asset_type ??
             t("rack.selectDevice")}
@@ -209,7 +212,9 @@ export function RackInformation({
           className="mt-1 truncate text-xs text-muted-foreground"
           title={node?.asset.model_name ?? undefined}
         >
-          {node?.asset.model_name ?? t("rack.model") + " " + t("rack.unknown")}
+          {node?.asset.model_name ??
+            assemblyContext?.systemLabel ??
+            t("rack.model") + " " + t("rack.unknown")}
         </p>
       </header>
       <Tabs

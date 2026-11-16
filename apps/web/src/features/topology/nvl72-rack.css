@@ -1,0 +1,144 @@
+.nvl-scroll {
+  background-image: radial-gradient(var(--border) 0.7px, transparent 0.7px);
+  background-size: 20px 20px;
+}
+.nvl-canvas {
+  display: block;
+  margin: 0 auto;
+  font-family: inherit;
+  overflow: visible;
+}
+.nvl-canvas .nvl-frame {
+  fill: var(--foreground);
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}
+.nvl-canvas .nvl-interior {
+  fill: color-mix(in srgb, var(--foreground) 94%, var(--primary));
+}
+.nvl-canvas .nvl-roof {
+  fill: color-mix(in srgb, var(--foreground) 75%, var(--muted-foreground));
+  stroke: var(--muted-foreground);
+}
+.nvl-canvas .nvl-side {
+  fill: color-mix(in srgb, var(--foreground) 86%, var(--muted-foreground));
+  stroke: var(--muted-foreground);
+}
+.nvl-canvas .nvl-tray {
+  fill: color-mix(in srgb, var(--primary) 35%, var(--foreground));
+  stroke: color-mix(in srgb, var(--primary) 30%, var(--muted-foreground));
+  stroke-width: 1;
+}
+.nvl-canvas .switch_tray .nvl-tray {
+  fill: color-mix(in srgb, var(--muted-foreground) 40%, var(--foreground));
+}
+.nvl-canvas .power_shelf .nvl-tray {
+  fill: color-mix(in srgb, var(--muted-foreground) 28%, var(--foreground));
+}
+.nvl-canvas .nvl-member {
+  cursor: pointer;
+  outline: none;
+}
+.nvl-canvas .nvl-member:hover .nvl-tray,
+.nvl-canvas .nvl-member:focus-visible .nvl-tray {
+  stroke: var(--ring);
+  stroke-width: 2;
+}
+.nvl-canvas .nvl-member.selected .nvl-tray {
+  fill: var(--primary);
+  stroke: var(--primary-foreground);
+  stroke-width: 1.5;
+}
+.nvl-canvas .nvl-handle,
+.nvl-canvas .nvl-marker {
+  fill: var(--primary-foreground);
+  opacity: 0.65;
+}
+.nvl-canvas .nvl-tray-label {
+  fill: var(--primary-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+.nvl-canvas .nvl-group-label {
+  fill: var(--primary-foreground);
+  font-size: 12px;
+  opacity: 0.65;
+  letter-spacing: 0.4px;
+}
+.nvl-canvas .nvl-frame-label {
+  fill: var(--primary-foreground);
+  font-size: 12px;
+  letter-spacing: 1.2px;
+  font-weight: 600;
+}
+.nvl-canvas .nvl-vents line,
+.nvl-canvas .nvl-port-index {
+  stroke: var(--primary-foreground);
+  opacity: 0.45;
+}
+.nvl-canvas .nvl-count {
+  fill: var(--primary-foreground);
+  font-size: 11px;
+}
+.nvl-canvas .nvl-view-label {
+  fill: var(--muted-foreground);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.nvl-canvas .nvl-unit {
+  fill: var(--muted-foreground);
+  font-size: 11px;
+}
+.nvl-canvas .nvl-grid {
+  stroke: var(--border);
+  opacity: 0.12;
+}
+.nvl-canvas .nvl-scene-title {
+  fill: var(--foreground);
+  font-size: 17px;
+  font-weight: 600;
+}
+.nvl-canvas .nvl-scene-note {
+  fill: var(--muted-foreground);
+  font-size: 12px;
+}
+.nvl-canvas .nvl-dimension {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}
+.nvl-canvas .nvl-dimension-label {
+  fill: var(--muted-foreground);
+  font-size: 12px;
+}
+.nvl-canvas .nvl-tray.uncertain {
+  stroke-dasharray: 5 3;
+  fill: none;
+}
+.nvl-canvas .nvl-guide {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-dasharray: 4 3;
+}
+.nvl-canvas .nvl-cable {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+}
+.nvl-canvas .nvl-endpoint {
+  cursor: pointer;
+  outline: none;
+}
+.nvl-canvas .nvl-endpoint-box {
+  fill: var(--card);
+  stroke: var(--border);
+}
+.nvl-canvas .nvl-endpoint:hover .nvl-endpoint-box,
+.nvl-canvas .nvl-endpoint:focus-visible .nvl-endpoint-box {
+  stroke: var(--ring);
+  stroke-width: 2;
+}
+.nvl-canvas .nvl-endpoint-label {
+  fill: var(--foreground);
+  font-size: 12px;
+}
