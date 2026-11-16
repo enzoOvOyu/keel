@@ -75,7 +75,7 @@ export function KeelStructure() {
               key={index}
               d={d}
               pathLength="100"
-              className={`rib-phase-${index % 4}`}
+              style={{ animationDelay: `${0.4 + index * 0.4}s` }}
             />
           ))}
         </g>
@@ -85,14 +85,8 @@ export function KeelStructure() {
           d="M514 87 527 73 537 55"
           stroke={`url(#${gradient})`}
         />
-        <path className="hull-annotation" d="M291 215v24h42" />
-        <text className="hull-label" x="343" y="243">
-          KEEL / FOUNDATION
-        </text>
       </svg>
-      <span className="diagram-caption">
-        KNOWLEDGE INTO ACTION. EVIDENCE THROUGH LIFECYCLE.
-      </span>
+      <span className="diagram-caption">KEEL / THE FOUNDATION OF DELIVERY</span>
     </div>
   );
 }
