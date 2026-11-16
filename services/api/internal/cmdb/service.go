@@ -52,6 +52,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		"GET /cmdb/search":                                                           s.search,
 		"GET /cmdb/cables/{id}":                                                      s.getCable,
 		"PUT /cmdb/cables/{id}":                                                      s.recordCable,
+		"GET /cmdb/revisions":                                                        s.listCMDBRevisions,
 		"POST /cmdb/revisions":                                                       s.captureCMDBRevision,
 		"GET /cmdb/revisions/{revisionId}":                                           s.getCMDBRevision,
 		"GET /ipam/address-domains/{domainId}":                                       s.getAddressDomain,

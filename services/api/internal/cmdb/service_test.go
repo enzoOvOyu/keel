@@ -579,6 +579,22 @@ func TestCMDBPendingAssignmentAndIdentityConstraints(t *testing.T) {
 		call(owner, "POST", "/cmdb/ci/"+id+"/project-assignments", map[string]any{"project_id": pr, "valid_from": time.Now().UTC()}, "delivery-lifecycle-assign", 0, 201)
 		manifest := call(owner, "POST", "/cmdb/revisions", map[string]any{"project_id": pr, "asset_ids": []string{id}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"delivery-planning-fixture"}}, "delivery-lifecycle-capture", 0, 201)["data"].(map[string]any)
 		rid := manifest["cmdb_revision"].(map[string]any)["revision_id"].(string)
+		newer := call(owner, "POST", "/cmdb/revisions", map[string]any{"project_id": pr, "asset_ids": []string{id}, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"delivery-newer-snapshot"}}, "delivery-newer-capture", 0, 201)["data"].(map[string]any)
+		listPath := "/cmdb/revisions?project_id=" + pr.String() + "&limit=1"
+		page := call(owner, "GET", listPath, nil, "", 0, 200)
+		items := page["items"].([]any)
+		if len(items) != 1 || page["has_more"] != true || items[0].(map[string]any)["asset_count"] != float64(1) || !reflect.DeepEqual(items[0].(map[string]any)["cmdb_revision"], newer["cmdb_revision"]) {
+			t.Fatal("snapshot summaries must be scoped and newest first", page)
+		}
+		cursor := url.QueryEscape(page["next_cursor"].(string))
+		older := call(owner, "GET", listPath+"&cursor="+cursor, nil, "", 0, 200)["items"].([]any)
+		if older[0].(map[string]any)["cmdb_revision"].(map[string]any)["revision_id"] != rid {
+			t.Fatal("snapshot cursor lost the older fixed revision", older)
+		}
+		call(owner, "GET", "/cmdb/revisions?project_id="+pr.String()+"&limit=2&cursor="+cursor, nil, "", 0, 409)
+		call(owner, "GET", "/cmdb/revisions", nil, "", 0, 400)
+		call(foreign, "GET", listPath, nil, "", 0, 403)
+		call(owner, "GET", "/cmdb/revisions?project_id="+pr2.String()+"&cursor="+cursor, nil, "", 0, 403)
 		query := "?project_id=" + pr.String() + "&scope_type=project&cmdb_revision_id=" + rid
 		before := call(owner, "GET", "/topology/subgraph"+query, nil, "", 0, 200)
 		captured := before["nodes"].([]any)[0].(map[string]any)["asset"].(map[string]any)

@@ -381,3 +381,10 @@ Kickoff HTTP authority: repository `contracts/openapi/kickoff.yaml` **1.4.2**. `
 ### CMDB live project overview — additive API1.3.0 (2026-11-15)
 
 - `GET /api/v1/cmdb/overview` (`cmdbProjectOverview`): required authorized project, optional intersected deployment; live asset/type/fact counts, distinct actual GPU count, stable-model Top5 and neutral registration denominators. Read-only consumer: project CMDB overview. Existing fixed-Revision consumer projections and prior operations remain unchanged. Exact request/response is in the original CMDB OpenAPI; no new asset store or migration.
+
+
+## 2026-11-16 用户授权快照选择兼容增量
+
+- CMDB **1.5.0**：`GET /cmdb/revisions` / `cmdbListCMDBRevisions` 已实现，消费者为Topology共用快照选择；授权项目/精确Deployment、分页摘要、固定引用及资产可见性，不下载工程图。
+- Kickoff **1.11.0**：既有 `GET /kickoff/scenarios/{scenarioKey}/releases` / `kickoffListReleases` 增加可选 `cmdb_revision_id` 精确筛选；Topology查证所选快照的发布引用，不跨模块私表读取、不新建发布状态。
+- Topology HTTP仍 **1.6.1**，五视图原查询不改；消费§20、HANDOFF及docs/qa/topology-snapshots为实际交付记录。未来Fabric/Provision周期未因本次只读入口而交付。

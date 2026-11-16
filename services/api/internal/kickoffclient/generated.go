@@ -5451,8 +5451,11 @@ type KickoffListReadinessResultsParams struct {
 type KickoffListReleasesParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
 	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
-	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// CmdbRevisionId 按精确快照查找已发布Release；省略时保留原列表语义 / Exact snapshot release lookup; omission preserves existing list behavior.
+	CmdbRevisionId *openapi_types.UUID `form:"cmdb_revision_id,omitempty" json:"cmdb_revision_id,omitempty"`
+	Cursor         *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *int                `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // KickoffPublishScenarioParams defines parameters for KickoffPublishScenario.
@@ -14209,6 +14212,18 @@ func NewKickoffListReleasesRequest(server string, scenarioKey KickoffScenarioKey
 		if params.DeploymentId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.CmdbRevisionId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cmdb_revision_id", *params.CmdbRevisionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

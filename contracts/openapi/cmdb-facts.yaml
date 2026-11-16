@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.4.1
+  version: 1.5.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -4809,6 +4809,48 @@ paths:
         observed_facts: "#/components/schemas/CmdbEngineeringFact"
         observed_software_facts: "#/components/schemas/CmdbObservedSoftwareFact"
   /cmdb/revisions:
+    get:
+      operationId: cmdbListCMDBRevisions
+      summary: 项目工程快照 / List project engineering snapshots
+      description: >-
+        分页读取当前授权项目/部署的不可变快照摘要，按创建时间及ID倒序。
+        List immutable snapshot summaries for one authorized project and exact deployment scope, newest first.
+        Omitted deployment_id means project-level snapshots only. Revisions containing assets not currently readable
+        by the caller are excluded, matching exact manifest access. No latest selection, publication or fact mutation.
+      tags: [Queries]
+      security: [{sessionCookie: []}]
+      x-permission-code: cmdb.assets.read
+      x-scope: tenant/project
+      parameters:
+        - name: project_id
+          in: query
+          required: true
+          schema: {type: string, format: uuid}
+        - name: deployment_id
+          in: query
+          required: false
+          schema: {type: string, format: uuid}
+        - name: cursor
+          in: query
+          required: false
+          schema: {type: string}
+        - name: limit
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: 快照摘要 / Snapshot summaries
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CmdbRevisionListResponse'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '404': {$ref: '#/components/responses/Error404'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '500': {$ref: '#/components/responses/Error500'}
     post:
       operationId: cmdbCaptureCMDBRevision
       summary: 工程事实 / captureCMDBRevision
@@ -11779,6 +11821,32 @@ components:
         - model_revision_ids
         - ip_plan_revision_ids
         - sections
+    CmdbRevisionSummary:
+      type: object
+      additionalProperties: false
+      required: [cmdb_revision, project_id, deployment_id, valid_at, known_at, asset_count]
+      properties:
+        cmdb_revision: {$ref: '#/components/schemas/CmdbRevisionRef'}
+        project_id: {type: string, format: uuid}
+        deployment_id:
+          anyOf: [{type: string, format: uuid}, {type: 'null'}]
+        valid_at: {type: string, format: date-time}
+        known_at: {type: string, format: date-time}
+        asset_count:
+          type: integer
+          minimum: 0
+          description: 快照捕获的资产数，不代表实装或验收数量 / Captured assets, not installed or accepted assets.
+    CmdbRevisionListResponse:
+      type: object
+      additionalProperties: false
+      required: [items, has_more, next_cursor]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/CmdbRevisionSummary'}
+        has_more: {type: boolean}
+        next_cursor:
+          anyOf: [{type: string}, {type: 'null'}]
     CmdbRevisionResponse:
       type: object
       additionalProperties: false

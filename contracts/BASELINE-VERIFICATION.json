@@ -94,6 +94,24 @@
         "development_backend": "DEPLOYED: keel-v2-dev-backend; /readyz ready; no queued/running Kickoff jobs at restart"
       },
       "not_delivered": "No Fabric/Provision actual-stage producer, verification workflow, Acceptance or operations feature is claimed."
+    },
+    {
+      "date": "2026-11-16",
+      "cmdb": "1.5.0",
+      "kickoff": "1.11.0",
+      "topology_http": "1.6.1",
+      "scope": "User-approved read-only snapshot selector; GET CMDB revisions summaries and exact revision filter on existing Kickoff releases. No business fact/schema writes or migration.",
+      "evidence": "docs/qa/topology-snapshots/",
+      "checks": {
+        "cmdb_scoped_pagination_integration": "PASS; isolated PostgreSQL + real handler",
+        "kickoff_real_commit_release_lookup": "PASS; isolated TestTopologySnapshotReleaseLookup",
+        "generation_drift_lint_compile": "PASS; OpenAPI has original 120 warnings",
+        "browser": "PASS; actual project, five workspaces, refresh, return, bilingual, focus, 1440/1920; no business writes"
+      },
+      "known_existing_failures": [
+        "Kickoff TestOperationsScopeAndPermissions: existing kickoffRunReviewTask missing CSRF metadata, operation unchanged from HEAD",
+        "Old interactive Workbench fixture misses existing mandatory power/model input; not a snapshot API failure"
+      ]
     }
   ]
 }

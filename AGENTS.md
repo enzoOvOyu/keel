@@ -1,3 +1,7 @@
+## Topology 快照查看增量（2026-11-16）
+
+当前用户授权基线：CMDB **1.5.0**、Kickoff **1.11.0**、Topology HTTP仍 **1.6.1**。五工作区共用只读快照切换，默认场景绑定版本，可查看授权项目历史/未发布快照并返回当前。新GET /cmdb/revisions只列分页摘要；Release仍归Kickoff，原列表按精确cmdb_revision_id查询。切换清旧Release/member/cursor/对象/组与return_to，按同一新Revision读取，不改场景绑定/工程事实/发布、不重绘画布、不开放未来周期。唯一消费增量在contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md §20及HANDOFF；下方旧版本为历史锚点。
+
 ## 交付阶段消费状态冻结（2026-11-16）
 
 当前用户批准兼容基线：CMDB **1.4.1**、Topology **1.6.1**；字段/枚举/操作不变。共享状态规则唯一正文为 `contracts/governance/API-CONTRACT-GOVERNANCE.md` §14，Topology消费§19、Fabric输入§10与当前HANDOFF为入口。生命周期不是采购到投产的交付准入链；Planning可直接消费已确认固定Revision事实，型号Expected独立辅助，Observed/Verified不能覆盖规划。Connection可引用同快照已发现Port身份，保留各自事实层；unverified不等于待审批。消费者按具体操作判断缺项，不新增CMDB总就绪状态。运维变更保留身份与历史，未来生产者未交付不伪造实际周期；本次不授权运维功能或重绘页面。以下旧版本为历史锚点。

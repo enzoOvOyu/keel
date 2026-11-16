@@ -27,3 +27,62 @@ export function topologySelection(params: URLSearchParams) {
     rack_id: params.get("rack"),
   } as const;
 }
+
+// 快照切换只改变查看范围。清除旧成员、游标、对象与Release，保留搜索和画布显示偏好。
+export function topologySnapshotChange(
+  params: URLSearchParams,
+  revision: string,
+) {
+  const keys = [
+    "cmdb_revision",
+    "release",
+    "release_id",
+    "root",
+    "scope",
+    "network",
+    "selected",
+    "selected_kind",
+    "owner",
+    "asset",
+    "rack",
+    "port",
+    "cable",
+    "connection",
+    "start_port",
+    "end_port",
+    "candidate",
+    "bundle",
+    "member",
+    "member_root",
+    "member_query_ref",
+    "row",
+    "col",
+    "group",
+    "group_id",
+    "global_rack",
+    "global_cluster",
+    "global_pod",
+    "global_detail",
+    "global_focus",
+    "network_group",
+    "graph_device",
+    "network_asset",
+    "network_tier",
+    "bio_column",
+    "focus",
+    "return_to",
+  ];
+  for (const key of params.keys()) {
+    if (
+      key.endsWith("cursor") ||
+      key.startsWith("global_rows_") ||
+      key.startsWith("global_columns_")
+    )
+      keys.push(key);
+  }
+  return {
+    ...Object.fromEntries(keys.map((key) => [key, null])),
+    revision,
+    stage: "planning",
+  };
+}

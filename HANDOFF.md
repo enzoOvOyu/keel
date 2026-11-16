@@ -1,5 +1,16 @@
 # Keel 当前交接
 
+## Topology 统一工程快照切换 — 2026-11-16
+
+- 用户授权在冻结Topology共用顶部增加只读切换入口。新SnapshotSwitcher复用共享Dialog/按钮/Badge，保留原刷新；默认当前场景绑定版本，项目已有快照按时间/资产数/短ID呈现，历史查看标记、返回当前规划、URL刷新及五Sidebar工作区共享来源。不会改场景绑定/发布/资产事实，不开放未来两个无生产者周期，不重绘五视图。
+- **当前兼容基线：CMDB1.5.0 / Kickoff1.11.0；Topology HTTP保持1.6.1。** 新GET /cmdb/revisions为授权项目/精确Deployment的分页摘要，采用原CmdbRevisionRef/生成DTO；同精确读取的资产可见性，分页前裁剪、按created_at/ID倒序，cursor绑定主体/权限/范围。只读manifest元数据，无工程全图下载/新资产库/数据库迁移。
+- 原Kickoff Release列表增加可选cmdb_revision_id精确筛选，省略保留旧语义。查看快照只匹配自身Release并将其固定到URL；无发布时可Planning绘制；无权限/查询失败标明发布信息未确认，不假称未发布或借用旧Release。CMDB不访问Kickoff私表、不复制发布状态。
+- 快照切换清理旧Release及别名、root/network、对象/端口/机柜/线缆、member/bundle、局部组/矩阵窗口、所有cursor及旧return_to，重置Planning；保留搜索/表现偏好，不未经确认继承新版本未知对象。旧请求沿原AbortSignal取消，URL写回Release时再次核对当前Revision。切换与返回均不执行业务写入。
+- 权威：Topology五工作区/原topology的稳定ID、范围、URL与版本设计、Rack§1/§5边界、全局Design System/Component Stack、API Governance§14；只读增量记入原消费契约§20、README和API清单。OpenAPI及Go/TS按原链实际生成，未手写重复DTO。
+- 验证：新增列表/分页/权限/游标及真实入库→固定版本→发布→精确Release匹配在独立临时PostgreSQL库通过，测试库已删除。定向Go、构建、OpenAPI（原120warnings）、生成漂移、TS/Vite、ESLint及URL清理测试通过。真实test-b300现有1234资产历史快照验证五视图、刷新、返回当前、中英、1440/1920、Dialog Escape/焦点；0pageerror/API错误/业务写请求。后端重启前无queued/running任务，readyz ready；临时浏览器session已清理。截图/回执及限制见docs/qa/topology-snapshots/。
+- 已知既存检查失败单独记录：Kickoff契约TestOperationsScopeAndPermissions的kickoffRunReviewTask缺CSRF声明（该操作与HEAD完全一致）；原交互Workbench集成fixture缺已有必填功率/精确型号。本轮未借机修改这些无关业务，复用原真实提交/发布链新增独立TestTopologySnapshotReleaseLookup通过，不能声称旧Workbench全验收通过。用户已有改动保持，旧迁移归档证明不改。
+
+
 ## CMDB 交付状态前端表达收口 — 2026-11-16
 
 - 依据用户批准的交付语义、API Governance§14、CMDB UX§3–5/Asset360收口与全局Design System§7–9/§12–14、Component Stack，仅调整前端展示。沿用原React/shadcn/TanStack/i18next，没有后端、API/schema、生成类型、数据库迁移或工程数据变更。

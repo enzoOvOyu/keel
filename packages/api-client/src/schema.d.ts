@@ -4753,7 +4753,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * 项目工程快照 / List project engineering snapshots
+         * @description 分页读取当前授权项目/部署的不可变快照摘要，按创建时间及ID倒序。 List immutable snapshot summaries for one authorized project and exact deployment scope, newest first. Omitted deployment_id means project-level snapshots only. Revisions containing assets not currently readable by the caller are excluded, matching exact manifest access. No latest selection, publication or fact mutation.
+         */
+        get: operations["cmdbListCMDBRevisions"];
         put?: never;
         /**
          * 工程事实 / captureCMDBRevision
@@ -11793,6 +11797,23 @@ export interface components {
             has_more: boolean;
             next_cursor?: string | null;
         };
+        CmdbRevisionSummary: {
+            cmdb_revision: components["schemas"]["CmdbRevisionRef"];
+            /** Format: uuid */
+            project_id: string;
+            deployment_id: string | null;
+            /** Format: date-time */
+            valid_at: string;
+            /** Format: date-time */
+            known_at: string;
+            /** @description 快照捕获的资产数，不代表实装或验收数量 / Captured assets, not installed or accepted assets. */
+            asset_count: number;
+        };
+        CmdbRevisionListResponse: {
+            items: components["schemas"]["CmdbRevisionSummary"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
         CmdbRevisionCreate: {
             /** Format: uuid */
             project_id: string;
@@ -16291,6 +16312,8 @@ export interface operations {
             query: {
                 project_id: string;
                 deployment_id?: string;
+                /** @description 按精确快照查找已发布Release；省略时保留原列表语义 / Exact snapshot release lookup; omission preserves existing list behavior. */
+                cmdb_revision_id?: string;
                 cursor?: string;
                 limit?: number;
             };
@@ -23528,6 +23551,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CmdbRevisionAssetPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            500: components["responses"]["Error500"];
+        };
+    };
+    cmdbListCMDBRevisions: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: {
+                /** @description Correlation/request ID; server generates one if omitted. */
+                "X-Request-ID"?: components["parameters"]["XRequestId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 快照摘要 / Snapshot summaries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CmdbRevisionListResponse"];
                 };
             };
             400: components["responses"]["Error400"];

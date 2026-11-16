@@ -6984,6 +6984,13 @@ type CmdbRevisionInterfacesPage struct {
 // CmdbRevisionInterfacesPageSection defines model for CmdbRevisionInterfacesPage.Section.
 type CmdbRevisionInterfacesPageSection string
 
+// CmdbRevisionListResponse defines model for CmdbRevisionListResponse.
+type CmdbRevisionListResponse struct {
+	HasMore    bool                  `json:"has_more"`
+	Items      []CmdbRevisionSummary `json:"items"`
+	NextCursor *string               `json:"next_cursor"`
+}
+
 // CmdbRevisionManifest defines model for CmdbRevisionManifest.
 type CmdbRevisionManifest struct {
 	AssetSetHash      string               `json:"asset_set_hash"`
@@ -7084,6 +7091,17 @@ type CmdbRevisionSlotsPage struct {
 
 // CmdbRevisionSlotsPageSection defines model for CmdbRevisionSlotsPage.Section.
 type CmdbRevisionSlotsPageSection string
+
+// CmdbRevisionSummary defines model for CmdbRevisionSummary.
+type CmdbRevisionSummary struct {
+	// AssetCount 快照捕获的资产数，不代表实装或验收数量 / Captured assets, not installed or accepted assets.
+	AssetCount   int                 `json:"asset_count"`
+	CmdbRevision CmdbRevisionRef     `json:"cmdb_revision"`
+	DeploymentId *openapi_types.UUID `json:"deployment_id"`
+	KnownAt      time.Time           `json:"known_at"`
+	ProjectId    openapi_types.UUID  `json:"project_id"`
+	ValidAt      time.Time           `json:"valid_at"`
+}
 
 // CmdbSearchResponse defines model for CmdbSearchResponse.
 type CmdbSearchResponse struct {
@@ -8470,6 +8488,17 @@ type CmdbListRackPlacementsParams struct {
 	Limit     *Limit         `form:"limit,omitempty" json:"limit,omitempty"`
 	KnownAt   *time.Time     `form:"known_at,omitempty" json:"known_at,omitempty"`
 	FactState *CmdbFactState `form:"fact_state,omitempty" json:"fact_state,omitempty"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
+// CmdbListCMDBRevisionsParams defines parameters for CmdbListCMDBRevisions.
+type CmdbListCMDBRevisionsParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// XRequestID Correlation/request ID; server generates one if omitted.
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
@@ -11679,6 +11708,13 @@ type ClientInterface interface {
 	// Corresponds with GET /cmdb/racks/{rackId}/placements (the `CmdbListRackPlacements` operationId).
 	CmdbListRackPlacements(ctx context.Context, rackId openapi_types.UUID, params *CmdbListRackPlacementsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CmdbListCMDBRevisions 项目工程快照 / List project engineering snapshots
+	//
+	// 分页读取当前授权项目/部署的不可变快照摘要，按创建时间及ID倒序。 List immutable snapshot summaries for one authorized project and exact deployment scope, newest first. Omitted deployment_id means project-level snapshots only. Revisions containing assets not currently readable by the caller are excluded, matching exact manifest access. No latest selection, publication or fact mutation.
+	//
+	// Corresponds with GET /cmdb/revisions (the `CmdbListCMDBRevisions` operationId).
+	CmdbListCMDBRevisions(ctx context.Context, params *CmdbListCMDBRevisionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CmdbCaptureCMDBRevisionWithBody 工程事实 / captureCMDBRevision
 	//
 	// 冻结工程事实版本 / Capture a consistent repeatable-read cut of authorized project/deployment assets, temporal membership, typed facts, exact model revisions and observations. Store immutable manifest/member-version references and hash in one transaction. No Kickoff release is created. Same idempotency key and payload returns the same revision; different payload returns 409. References remain readable while pinned by a Release; no implicit latest fallback.
@@ -13989,6 +14025,23 @@ func (c *Client) CmdbGetRackGeometry(ctx context.Context, rackId openapi_types.U
 // Corresponds with GET /cmdb/racks/{rackId}/placements (the `CmdbListRackPlacements` operationId).
 func (c *Client) CmdbListRackPlacements(ctx context.Context, rackId openapi_types.UUID, params *CmdbListRackPlacementsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCmdbListRackPlacementsRequest(c.Server, rackId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CmdbListCMDBRevisions 项目工程快照 / List project engineering snapshots
+//
+// 分页读取当前授权项目/部署的不可变快照摘要，按创建时间及ID倒序。 List immutable snapshot summaries for one authorized project and exact deployment scope, newest first. Omitted deployment_id means project-level snapshots only. Revisions containing assets not currently readable by the caller are excluded, matching exact manifest access. No latest selection, publication or fact mutation.
+//
+// Corresponds with GET /cmdb/revisions (the `CmdbListCMDBRevisions` operationId).
+func (c *Client) CmdbListCMDBRevisions(ctx context.Context, params *CmdbListCMDBRevisionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCmdbListCMDBRevisionsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -21885,6 +21938,107 @@ func NewCmdbListRackPlacementsRequest(server string, rackId openapi_types.UUID, 
 	return req, nil
 }
 
+// NewCmdbListCMDBRevisionsRequest constructs an http.Request for the CmdbListCMDBRevisions method
+func NewCmdbListCMDBRevisionsRequest(server string, params *CmdbListCMDBRevisionsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/cmdb/revisions")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XRequestID != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Request-ID", *params.XRequestID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam0)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewCmdbCaptureCMDBRevisionRequest calls the generic CmdbCaptureCMDBRevision builder with application/json body
 func NewCmdbCaptureCMDBRevisionRequest(server string, params *CmdbCaptureCMDBRevisionParams, body CmdbCaptureCMDBRevisionJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -25011,6 +25165,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /cmdb/racks/{rackId}/placements (the `CmdbListRackPlacements` operationId).
 	CmdbListRackPlacementsWithResponse(ctx context.Context, rackId openapi_types.UUID, params *CmdbListRackPlacementsParams, reqEditors ...RequestEditorFn) (*CmdbListRackPlacementsResponse, error)
+
+	// CmdbListCMDBRevisionsWithResponse 项目工程快照 / List project engineering snapshots
+	//
+	// 分页读取当前授权项目/部署的不可变快照摘要，按创建时间及ID倒序。 List immutable snapshot summaries for one authorized project and exact deployment scope, newest first. Omitted deployment_id means project-level snapshots only. Revisions containing assets not currently readable by the caller are excluded, matching exact manifest access. No latest selection, publication or fact mutation.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /cmdb/revisions (the `CmdbListCMDBRevisions` operationId).
+	CmdbListCMDBRevisionsWithResponse(ctx context.Context, params *CmdbListCMDBRevisionsParams, reqEditors ...RequestEditorFn) (*CmdbListCMDBRevisionsResponse, error)
 
 	// CmdbCaptureCMDBRevisionWithBodyWithResponse 工程事实 / captureCMDBRevision
 	//
@@ -33418,6 +33581,89 @@ func (r CmdbListRackPlacementsResponse) ContentType() string {
 	return ""
 }
 
+type CmdbListCMDBRevisionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CmdbRevisionListResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *Error500
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CmdbListCMDBRevisionsResponse) GetJSON200() *CmdbRevisionListResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CmdbListCMDBRevisionsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CmdbListCMDBRevisionsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CmdbListCMDBRevisionsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CmdbListCMDBRevisionsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CmdbListCMDBRevisionsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CmdbListCMDBRevisionsResponse) GetJSON500() *Error500 {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CmdbListCMDBRevisionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CmdbListCMDBRevisionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CmdbListCMDBRevisionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CmdbListCMDBRevisionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // CmdbCaptureCMDBRevisionResponse201Headers the declared response headers of an HTTP 201 response for CmdbCaptureCMDBRevision
 type CmdbCaptureCMDBRevisionResponse201Headers struct {
 	ETag       *string
@@ -37709,6 +37955,21 @@ func (c *ClientWithResponses) CmdbListRackPlacementsWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseCmdbListRackPlacementsResponse(rsp)
+}
+
+// CmdbListCMDBRevisionsWithResponse 项目工程快照 / List project engineering snapshots
+//
+// 分页读取当前授权项目/部署的不可变快照摘要，按创建时间及ID倒序。 List immutable snapshot summaries for one authorized project and exact deployment scope, newest first. Omitted deployment_id means project-level snapshots only. Revisions containing assets not currently readable by the caller are excluded, matching exact manifest access. No latest selection, publication or fact mutation.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /cmdb/revisions (the `CmdbListCMDBRevisions` operationId).
+func (c *ClientWithResponses) CmdbListCMDBRevisionsWithResponse(ctx context.Context, params *CmdbListCMDBRevisionsParams, reqEditors ...RequestEditorFn) (*CmdbListCMDBRevisionsResponse, error) {
+	rsp, err := c.CmdbListCMDBRevisions(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCmdbListCMDBRevisionsResponse(rsp)
 }
 
 // CmdbCaptureCMDBRevisionWithBodyWithResponse 工程事实 / captureCMDBRevision
@@ -45739,6 +46000,74 @@ func ParseCmdbListRackPlacementsResponse(rsp *http.Response) (*CmdbListRackPlace
 			headers.XRequestID = &value
 		}
 		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCmdbListCMDBRevisionsResponse parses an HTTP response from a CmdbListCMDBRevisionsWithResponse call
+func ParseCmdbListCMDBRevisionsResponse(rsp *http.Response) (*CmdbListCMDBRevisionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CmdbListCMDBRevisionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CmdbRevisionListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest Error500
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
 	}
 
 	return response, nil

@@ -286,3 +286,16 @@ Global/Network/Subgraph/Matrix/Connections/Mapping在同一Revision与fact_state
 - 更新端点选择语义后使旧 cursor/member-ref 失效，客户端重新获取当前查询页；不改旧 Revision 成员、不替换最新值、不扩大授权范围。
 
 可执行验收：相同快照的 planned Connection + observed Port 在 Subgraph、Network、Matrix、Connections 的数目/ID 一致；端口原 observed 与 Connection planned 均保留；连接无核验结果仍可消费；后续端口/资产修改不改旧快照；跨范围 cursor 仍拒绝。
+
+
+## 20. 五工作区统一快照查看切换（2026-11-16）
+
+Topology 共用顶部提供只读工程快照切换；五个工作区复用同一来源上下文，不分别建立版本系统。
+
+- 默认仍是 Kickoff Topology 场景绑定的固定 CMDB Revision；有明确 URL `revision` / 兼容 `cmdb_revision` 时按所选版本读取，不偷偷切 latest。当前规划版本与历史快照查看清楚区分，可返回当前场景绑定版本。
+- 列表使用 `GET /cmdb/revisions?project_id=...&deployment_id?&cursor?&limit=20`。服务端强制项目授权，省略 deployment 只列项目级快照；摘要含已有 CmdbRevisionRef、项目/部署、valid_at/known_at、捕获资产数，按created_at/ID倒序分页。返回列表不扫描全项目端口/连接，资产可见性与精确manifest读取一致；游标绑定调用主体、授权及项目/部署/limit，不能跨范围复用。
+- Release 来源仍属于 Kickoff：既有 `GET /kickoff/scenarios/topology/releases` 支持可选精确 `cmdb_revision_id` 筛选。只读取对应快照且同项目/部署的已发布Release，并固定其ID到URL。列表查证成功且无记录才显示未发布；权限不足/查询错误显示发布信息未确认，不能用上一个快照的Release填补。不在CMDB复制发布表/发布状态，不由查看操作创建发布或回执。
+- 切换清除旧版本的Release别名、root/network、设备/端口/线缆/机柜选择、bundle/member引用、所有分页游标、局部矩阵窗口及旧return_to；回到Planning，保留搜索和表现层偏好。全部后续查询重新使用同一新Revision/匹配Release，旧请求取消，旧响应不能写回新URL。未确认在新版本存在的对象不保留选择。
+- 没有规划绑定时仍可选已有授权快照查看Planning；不要求先发布。其他两个生命周期的生产者边界不因增加历史入口而开放。查看/返回当前版本都不修改场景绑定、CMDB事实、规划生成、入库或发布。
+
+本次为用户授权的冻结后只读兼容增量：CMDB HTTP 1.5.0新增快照摘要GET；Kickoff 1.11.0为原Release列表增加筛选参数；Topology HTTP仍1.6.1，原八类查询及五视图画布保持。生成客户端同步，不维护手写DTO。

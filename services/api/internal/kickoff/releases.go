@@ -198,7 +198,15 @@ func (s *Service) listReleases(w http.ResponseWriter, r *http.Request) error {
 	if key != "topology" && key != "fabric" && key != "provisioning" {
 		return iam.Invalid
 	}
-	return s.page(w, r, `SELECT payload,release_id::text FROM kickoff.scenario_release WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid AND scenario_key=$4 AND ($5='' OR release_id::text>$5) ORDER BY release_id LIMIT $6`, iam.Current(r).TenantID, project, dep, key)
+	var revision *uuid.UUID
+	if raw := r.URL.Query().Get("cmdb_revision_id"); raw != "" {
+		id, err := uuid.Parse(raw)
+		if err != nil || id == uuid.Nil {
+			return iam.Invalid
+		}
+		revision = &id
+	}
+	return s.page(w, r, `SELECT payload,release_id::text FROM kickoff.scenario_release WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid AND scenario_key=$4 AND ($5::uuid IS NULL OR cmdb_revision_id=$5) AND ($6='' OR release_id::text>$6) ORDER BY release_id LIMIT $7`, iam.Current(r).TenantID, project, dep, key, revision)
 }
 func (s *Service) releaseStatus(w http.ResponseWriter, r *http.Request) error {
 	id, err := iam.ID(r, "releaseId")

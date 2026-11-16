@@ -1,17 +1,10 @@
+import { SnapshotSwitcher, snapshotPublication } from "./SnapshotSwitcher";
 import "./i18n";
 import "./topology.css";
 import { CopyValue, DateValue } from "../admin/common";
 import { useTranslation } from "react-i18next";
 import { useParams, Link } from "@/routing";
-import {
-  Layers,
-  Network,
-  Grid2X2,
-  Route,
-  Server,
-  X,
-  RefreshCw,
-} from "lucide-react";
+import { Layers, Network, Grid2X2, Route, Server, X } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import {
   Sheet,
@@ -111,53 +104,7 @@ export function TopologyWorkspace() {
             </Button>
           )}
           <h1 className="text-xl">{t("topo." + view)}</h1>
-          {c && (
-            <span
-              className="ml-auto text-xs text-muted-foreground"
-              title={c.cmdb_revision.revision_id}
-            >
-              {t("topo.pinnedRevisionLabel")}{" "}
-              <span className="font-mono">
-                {c.cmdb_revision.revision_id.slice(0, 8)}
-              </span>
-              {" · "}
-              <time dateTime={c.known_at}>
-                {new Date(c.known_at).toLocaleString()}
-              </time>
-            </span>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={async () => {
-              const current = await source.scenario.refetch();
-              if (current.data?.cmdb_revision_id)
-                set({
-                  revision: current.data.cmdb_revision_id,
-                  ...Object.fromEntries(
-                    [...p.keys()]
-                      .filter(
-                        (key) =>
-                          key.endsWith("cursor") ||
-                          key.startsWith("global_rows_") ||
-                          key.startsWith("global_columns_"),
-                      )
-                      .map((key) => [key, null]),
-                  ),
-                  bundle: null,
-                  selected: null,
-                  member: null,
-                  row_cursor: null,
-                  column_cursor: null,
-                  cursor: null,
-                  bundle_cursor: null,
-                  rack: null,
-                });
-            }}
-          >
-            <RefreshCw className="size-4" />
-            {t("topo.refresh")}
-          </Button>
+          <SnapshotSwitcher source={source} context={c} set={set} />
         </div>
       </header>
       <div className="topo-lifecycle flex flex-wrap gap-2 border-b bg-surface px-4 py-1 text-xs md:px-6">
@@ -200,9 +147,7 @@ export function TopologyWorkspace() {
               {label}
               <span className="text-xs text-muted-foreground">
                 {stage === "planning"
-                  ? c?.release_id
-                    ? t("topo.published")
-                    : t("topo.unpublished")
+                  ? t("topo." + snapshotPublication(source, c))
                   : disabled
                     ? stage === "installed"
                       ? t("topo.notDelivered")
@@ -216,12 +161,18 @@ export function TopologyWorkspace() {
         })}
       </div>
       <div className="space-y-4 p-4 md:p-6">
-        {!source.enabled && <QueryState query={source.scenario} />}
-        {!source.enabled &&
+        {!source.enabled && (
+          <QueryState
+            query={
+              source.source.cmdb_revision_id ? source.release : source.scenario
+            }
+          />
+        )}
+        {!source.source.cmdb_revision_id &&
           !source.scenario.isPending &&
           !source.scenario.error && (
             <div className="topo-surface p-6 text-sm">
-              当前项目尚未准备 Topology 固定版本，请在 Kickoff 完成拓扑准备。
+              {t("topo.snapshotNoPlanning")}
             </div>
           )}
         {source.enabled && (

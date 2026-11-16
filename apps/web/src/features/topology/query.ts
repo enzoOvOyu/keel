@@ -28,7 +28,7 @@ export function useTopologySource() {
     ],
     enabled:
       !!context.data?.project_id &&
-      !(params.get("revision") || params.get("cmdb_revision")),
+      !!context.data?.permissions.includes("kickoff.scenario.read"),
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/kickoff/scenarios/{scenarioKey}", {
@@ -63,6 +63,66 @@ export function useTopologySource() {
         { replace: true },
       );
   }, [params, scenario.data?.cmdb_revision_id, setParams]);
+  const explicitRelease = params.get("release") ?? params.get("release_id");
+  const canReadReleases = !!context.data?.permissions.includes(
+    "kickoff.scenario.read",
+  );
+  const release = useQuery({
+    queryKey: [
+      "topology-snapshot-release",
+      session?.user.user_id,
+      context.data?.tenant_id,
+      context.data?.project_id,
+      context.data?.deployment_id,
+      context.data?.revision,
+      context.data?.permissions,
+      revision,
+    ],
+    enabled:
+      !!revision &&
+      !!context.data?.project_id &&
+      canReadReleases &&
+      !explicitRelease,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/kickoff/scenarios/{scenarioKey}/releases", {
+          params: {
+            path: { scenarioKey: "topology" },
+            query: {
+              project_id: context.data!.project_id!,
+              deployment_id: context.data?.deployment_id ?? undefined,
+              cmdb_revision_id: revision,
+              limit: 1,
+            },
+          },
+          signal,
+        }),
+      ),
+    staleTime: 30_000,
+    retry: false,
+  });
+  const published = release.data?.items.find(
+    (r) => r.cmdb_revision_id === revision,
+  );
+  const releaseId = explicitRelease ?? published?.release_id;
+  // 发布引用一旦选定就固定到URL；旧请求不得给新快照写回Release。
+  useEffect(() => {
+    if (!published || explicitRelease) return;
+    setParams(
+      (old) => {
+        if (
+          (old.get("revision") ?? old.get("cmdb_revision")) !== revision ||
+          old.get("release") ||
+          old.get("release_id")
+        )
+          return old;
+        const next = new URLSearchParams(old);
+        next.set("release", published.release_id);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [published, explicitRelease, revision, setParams]);
   const source: Source = {
     project_id: context.data?.project_id ?? "",
     deployment_id: context.data?.deployment_id ?? undefined,
@@ -72,7 +132,7 @@ export function useTopologySource() {
       (["planning", "network_implementation", "installed"] as const).find(
         (stage) => stage === params.get("stage"),
       ) ?? "planning",
-    release_id: params.get("release") ?? params.get("release_id") ?? undefined,
+    release_id: releaseId,
     detail: "summary",
     network_scope: params.get("network") || undefined,
     root_id: params.get("root") || undefined,
@@ -117,10 +177,15 @@ export function useTopologySource() {
   return {
     source,
     key,
-    enabled: !!revision && !!source.project_id,
+    enabled:
+      !!revision &&
+      !!source.project_id &&
+      (!canReadReleases || !!explicitRelease || !release.isPending),
     context,
     params,
     scenario,
+    release,
+    canReadReleases,
   };
 }
 export function useTopologyContext(

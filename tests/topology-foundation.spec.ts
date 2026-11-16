@@ -3,6 +3,7 @@ import { scopedTopologyQuery } from "../apps/web/src/features/topology/query-sco
 import {
   safeTopologyReturnTo,
   topologySelection,
+  topologySnapshotChange,
 } from "../apps/web/src/features/topology/state-model";
 import type { Source } from "../apps/web/src/features/topology/query";
 
@@ -212,4 +213,47 @@ test("typed network planes adapt roles without renaming canonical devices", asyn
   const a = networkOverviewLayout(groups, [], "unknown"),
     b = networkOverviewLayout([...groups].reverse(), [], "unknown");
   expect([...a.placements]).toEqual([...b.placements]);
+});
+
+test("snapshot switch retains display preferences but clears old scope and evidence references", () => {
+  const params = new URLSearchParams({
+    revision: "old",
+    cmdb_revision: "legacy",
+    release: "old-release",
+    release_id: "old-alias",
+    q: "gpu24",
+    mode: "dual",
+    face: "rear",
+    root: "old-rack",
+    rack: "old-rack",
+    network: "old-plane",
+    global_rack: "old-rack",
+    network_group: "old-role-group",
+    selected: "old-port",
+    selected_kind: "port",
+    port: "old-port",
+    owner: "old-asset",
+    cable: "old-cable",
+    bundle: "old-bundle",
+    member: "old-ref",
+    member_root: "old-rack",
+    row: "old-row",
+    col: "old-column",
+    bio_member_cursor: "old-cursor",
+    global_rows_old: "old-position",
+    stage: "installed",
+    return_to: "/projects/a/topology/racks?revision=old",
+  });
+  const change = topologySnapshotChange(params, "new");
+  for (const [key, value] of Object.entries(change)) {
+    if (value === null) params.delete(key);
+    else params.set(key, value);
+  }
+  expect(Object.fromEntries(params)).toEqual({
+    revision: "new",
+    q: "gpu24",
+    mode: "dual",
+    face: "rear",
+    stage: "planning",
+  });
 });

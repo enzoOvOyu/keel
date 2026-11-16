@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.10.0",
+    "version": "1.11.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -3680,6 +3680,16 @@
             "name": "deployment_id",
             "in": "query",
             "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cmdb_revision_id",
+            "in": "query",
+            "required": false,
+            "description": "按精确快照查找已发布Release；省略时保留原列表语义 / Exact snapshot release lookup; omission preserves existing list behavior.",
             "schema": {
               "type": "string",
               "format": "uuid"

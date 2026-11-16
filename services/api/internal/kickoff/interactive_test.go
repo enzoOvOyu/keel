@@ -42,6 +42,14 @@ func (s *planningTestStore) Delete(_ context.Context, k string) error {
 }
 
 func TestInteractiveSharedCommitAndRelease(t *testing.T) {
+	testInteractiveCommitRelease(t, true)
+}
+
+func TestTopologySnapshotReleaseLookup(t *testing.T) {
+	testInteractiveCommitRelease(t, false)
+}
+
+func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 	if os.Getenv("INTEGRATION") != "1" {
 		t.Skip("isolated PostgreSQL required")
 	}
@@ -160,6 +168,15 @@ func TestInteractiveSharedCommitAndRelease(t *testing.T) {
 	pub := map[string]any{"expected_revision": draft["revision"], "readiness_id": ready["readiness_id"], "scenario_revision_id": ready["scenario_revision_id"], "cmdb_revision_id": revision, "ip_plan_revision_id": nil, "acknowledged_warning_ids": []any{}, "reason": "Planning fixture publication"}
 	release := call("POST", "/kickoff/scenarios/topology/releases?project_id="+projectID.String(), pub, "publish", 201)
 	call("POST", "/kickoff/scenarios/topology/releases?project_id="+projectID.String(), pub, "publish", 201)
+	listed := call("GET", "/kickoff/scenarios/topology/releases?project_id="+projectID.String()+"&cmdb_revision_id="+revision+"&limit=1", nil, "", 200)
+	if len(listed["items"].([]any)) != 1 || listed["items"].([]any)[0].(map[string]any)["cmdb_revision_id"] != revision {
+		t.Fatal("published snapshot lookup did not return exact release", listed)
+	}
+	unpublished := call("GET", "/kickoff/scenarios/topology/releases?project_id="+projectID.String()+"&cmdb_revision_id="+uuid.NewString(), nil, "", 200)
+	if len(unpublished["items"].([]any)) != 0 {
+		t.Fatal("unpublished snapshot borrowed another release", unpublished)
+	}
+	call("GET", "/kickoff/scenarios/topology/releases?project_id="+projectID.String()+"&cmdb_revision_id=invalid", nil, "", 400)
 	relID := release["release_id"].(string)
 	call("GET", "/kickoff/releases/"+relID, nil, "", 200)
 	requestProject = other
@@ -184,6 +201,9 @@ func TestInteractiveSharedCommitAndRelease(t *testing.T) {
 		t.Fatal(result)
 	}
 	call("GET", "/kickoff/releases/"+relID+"/status", nil, "", 200)
+	if !workbench {
+		return
+	}
 	// New workbench generation runs through the same persisted worker without source import.
 	input["display_name"] = "workbench"
 	input["resources"] = []any{map[string]any{"resource_key": "R01", "available_u": []any{map[string]any{"start": 1, "height": 52}}}}

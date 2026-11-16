@@ -1,5 +1,26 @@
 import i18n from "../../i18n";
 const copy: Record<string, [string, string]> = {
+  snapshotSwitch: ["切换工程快照", "Switch engineering snapshot"],
+  snapshotCurrent: ["当前规划版本", "Current planning version"],
+  snapshotHistory: ["历史快照查看", "Historical snapshot"],
+  snapshotReturn: ["返回当前规划版本", "Return to current plan"],
+  snapshotHelp: [
+    "仅切换查看版本，不修改场景绑定、发布或工程数据。",
+    "Changes the viewing version only, without changing scenario bindings, releases or engineering data.",
+  ],
+  snapshotViewing: ["正在查看", "Viewing"],
+  snapshotPublicationUnknown: ["发布信息未确认", "Publication unconfirmed"],
+  snapshotAssets: ["{{count}} 项资产", "{{count}} assets"],
+  snapshotEffective: ["有效时间", "Effective at"],
+  snapshotNoPlanning: [
+    "当前尚无绑定的规划版本，可选择已有工程快照，或在 Kickoff 完成拓扑准备。",
+    "No planning version is bound yet. Select an existing snapshot or prepare Topology in Kickoff.",
+  ],
+  snapshotEmpty: [
+    "当前项目范围尚无可读取的工程快照。",
+    "No readable engineering snapshots in this project scope.",
+  ],
+  snapshotMore: ["加载更多快照", "Load more snapshots"],
   unit_asset: ["资产", "assets"],
   unit_connection: ["连接", "connections"],
   unit_rack: ["机柜", "racks"],

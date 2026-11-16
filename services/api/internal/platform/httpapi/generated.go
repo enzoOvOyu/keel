@@ -11970,6 +11970,13 @@ type CmdbRevisionInterfacesPage struct {
 // CmdbRevisionInterfacesPageSection defines model for CmdbRevisionInterfacesPage.Section.
 type CmdbRevisionInterfacesPageSection string
 
+// CmdbRevisionListResponse defines model for CmdbRevisionListResponse.
+type CmdbRevisionListResponse struct {
+	HasMore    bool                  `json:"has_more"`
+	Items      []CmdbRevisionSummary `json:"items"`
+	NextCursor *string               `json:"next_cursor"`
+}
+
 // CmdbRevisionManifest defines model for CmdbRevisionManifest.
 type CmdbRevisionManifest struct {
 	AssetSetHash      string               `json:"asset_set_hash"`
@@ -12070,6 +12077,17 @@ type CmdbRevisionSlotsPage struct {
 
 // CmdbRevisionSlotsPageSection defines model for CmdbRevisionSlotsPage.Section.
 type CmdbRevisionSlotsPageSection string
+
+// CmdbRevisionSummary defines model for CmdbRevisionSummary.
+type CmdbRevisionSummary struct {
+	// AssetCount 快照捕获的资产数，不代表实装或验收数量 / Captured assets, not installed or accepted assets.
+	AssetCount   int                 `json:"asset_count"`
+	CmdbRevision CmdbRevisionRef     `json:"cmdb_revision"`
+	DeploymentId *openapi_types.UUID `json:"deployment_id"`
+	KnownAt      time.Time           `json:"known_at"`
+	ProjectId    openapi_types.UUID  `json:"project_id"`
+	ValidAt      time.Time           `json:"valid_at"`
+}
 
 // CmdbSearchResponse defines model for CmdbSearchResponse.
 type CmdbSearchResponse struct {
@@ -17868,6 +17886,17 @@ type CmdbListRackPlacementsParams struct {
 	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
 }
 
+// CmdbListCMDBRevisionsParams defines parameters for CmdbListCMDBRevisions.
+type CmdbListCMDBRevisionsParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// XRequestID Correlation/request ID; server generates one if omitted.
+	XRequestID *XRequestId `json:"X-Request-ID,omitempty"`
+}
+
 // CmdbCaptureCMDBRevisionParams defines parameters for CmdbCaptureCMDBRevision.
 type CmdbCaptureCMDBRevisionParams struct {
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
@@ -18836,8 +18865,11 @@ type KickoffListReadinessResultsParams struct {
 type KickoffListReleasesParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
 	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
-	Cursor       *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit        *int                `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// CmdbRevisionId 按精确快照查找已发布Release；省略时保留原列表语义 / Exact snapshot release lookup; omission preserves existing list behavior.
+	CmdbRevisionId *openapi_types.UUID `form:"cmdb_revision_id,omitempty" json:"cmdb_revision_id,omitempty"`
+	Cursor         *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit          *int                `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // KickoffPublishScenarioParams defines parameters for KickoffPublishScenario.
@@ -22630,6 +22662,9 @@ type ServerInterface interface {
 	// CmdbListRackPlacements 机柜位置列表 / List rack placements
 	// (GET /cmdb/racks/{rackId}/placements)
 	CmdbListRackPlacements(w http.ResponseWriter, r *http.Request, rackId openapi_types.UUID, params CmdbListRackPlacementsParams)
+	// CmdbListCMDBRevisions 项目工程快照 / List project engineering snapshots
+	// (GET /cmdb/revisions)
+	CmdbListCMDBRevisions(w http.ResponseWriter, r *http.Request, params CmdbListCMDBRevisionsParams)
 	// CmdbCaptureCMDBRevision 工程事实 / captureCMDBRevision
 	// (POST /cmdb/revisions)
 	CmdbCaptureCMDBRevision(w http.ResponseWriter, r *http.Request, params CmdbCaptureCMDBRevisionParams)
@@ -35787,6 +35822,99 @@ func (siw *ServerInterfaceWrapper) CmdbListRackPlacements(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// CmdbListCMDBRevisions operation middleware
+func (siw *ServerInterfaceWrapper) CmdbListCMDBRevisions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CmdbListCMDBRevisionsParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Request-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Request-ID")]; found {
+		var XRequestID XRequestId
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Request-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Request-ID", valueList[0], &XRequestID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Request-ID", Err: err})
+			return
+		}
+
+		params.XRequestID = &XRequestID
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CmdbListCMDBRevisions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CmdbCaptureCMDBRevision operation middleware
 func (siw *ServerInterfaceWrapper) CmdbCaptureCMDBRevision(w http.ResponseWriter, r *http.Request) {
 
@@ -45681,6 +45809,19 @@ func (siw *ServerInterfaceWrapper) KickoffListReleases(w http.ResponseWriter, r 
 		return
 	}
 
+	// ------------- Optional query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "cursor" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -50076,6 +50217,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/projects/{projectId}/topology-input", wrapper.CmdbGetTopologyInputSnapshot)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/racks/{rackId}/geometry", wrapper.CmdbGetRackGeometry)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/racks/{rackId}/placements", wrapper.CmdbListRackPlacements)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/revisions", wrapper.CmdbListCMDBRevisions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/cmdb/revisions", wrapper.CmdbCaptureCMDBRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/revisions/{revisionId}", wrapper.CmdbGetCMDBRevision)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/cmdb/revisions/{revisionId}/assets", wrapper.CmdbListRevisionAssets)
