@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Flows & Auto Jobs
-  version: 2.4.0
+  version: 2.5.0
   description: Keel 脚本优先工作台与保留的工程任务 API / Script-first Keel workbench and existing Auto Jobs
   license:
     name: Proprietary
@@ -3773,10 +3773,26 @@ components:
       required:
       - request_id
       - dispatch_state
+    WorkbenchDispatchMetadata:
+      type: object
+      additionalProperties: false
+      description: Persisted Keel submission metadata, not a device acknowledgement. Omitted when no matching receipt exists or Auto Jobs read permission is absent. / 持久提交记录，不代表设备收到命令；无精确关联或无业务执行读取权限时省略。
+      required: [submitted_at, initiated_by, initiator_name, scope_kind, target_count]
+      properties:
+        submitted_at: {type: string, format: date-time}
+        initiated_by: {type: string, format: uuid}
+        initiator_name: {type: [string, 'null']}
+        scope_kind: {type: string, enum: [assets, flow_inputs, local_container]}
+        target_count: {type: [integer, 'null'], minimum: 0}
+        task_key: {type: [string, 'null']}
+        job_name: {type: [string, 'null']}
+        module: {type: [string, 'null'], enum: [fabric, provision, null]}
     WorkbenchExecutionSummary:
       type: object
       additionalProperties: false
       properties:
+        dispatch:
+          $ref: '#/components/schemas/WorkbenchDispatchMetadata'
         execution_id:
           type: string
         parent_execution_id:

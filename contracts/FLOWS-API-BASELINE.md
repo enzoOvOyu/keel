@@ -1,6 +1,6 @@
 # Flows / Auto Jobs — 已交付 API 接入基线
 
-当前脚本容器试运行增量：2026-11-17，正式 HTTP 契约 **2.4.0**，Kestra OSS **2.0.7**。原2026-11-14/2.2.0/`29048a0`是历史接入锚点；新增能力和边界见§7，字段仍以原OpenAPI为唯一正文。
+当前脚本容器试运行增量：2026-11-17，正式 HTTP 契约 **2.5.0**，Kestra OSS **2.0.7**。原2026-11-14/2.2.0/`29048a0`是历史接入锚点；新增能力和边界见§7，字段仍以原OpenAPI为唯一正文。
 
 ## 1. 权威与生成产物
 
@@ -172,3 +172,18 @@ Cookie: <existing-authenticated-session>
 ### 当前环境合入（2026-11-17）
 
 用户已授权合入主工作区。合并保留当前Fabric HTTP0.13.0，原Flows契约2.4.0与当前聚合OpenAPI共同生成Go/TypeScript，不覆盖其他模块新字段；没有新增HTTP路径、权限或迁移超出本节两个接口。5174/8082使用同一正式契约，当前环境的真实浏览器/API验收独立存放于`docs/qa/flows/container-dry-run/current-environment/`。上方“独立预览不合入”仅描述先前开发阶段。
+
+## 8. 2.5.0：执行中心按下发范围和时间组织
+
+本次用户授权在独立worktree整改执行中心，以任务范围、提交/执行时间和实际返回结果为主视图；图/TaskRun/日志/文件等现有能力保留按需查看。
+
+- 原GET `/flows/workbench/executions`及GET详情的`WorkbenchExecutionSummary`增加**可选**`dispatch: WorkbenchDispatchMetadata`；没有新增端点或迁移。新增字段为`submitted_at`、`initiated_by`、`initiator_name`、`scope_kind`（assets/flow_inputs/local_container）、可空`target_count`，以及业务作业的task_key/job_name/module。时间是Keel原持久记录的提交时间，不是设备收到命令的时间；发起人名称是当前IAM名称，身份以稳定ID为准。
+- 当前原生分页完成后，一次批量读取同项目Keel提交记录，精确匹配Kestra ID、Flow ID及提交时Revision。普通提交还匹配真实request标签，操作回执不能冒充原始下发。业务信息额外要求`autojobs.execution.read`；没有该权限、没有精确记录或只有原生触发器执行时，不猜造提交信息。Context权限集合增加既有的该权限供页面控制读取，不新增权限代码。
+- assets的target_count是原始提交目标资产ID去重后的数量。列表只补摘要；详情沿**既有**GET `/auto-jobs/executions/{execution_id}`读取原请求中的完整稳定目标引用，并分页展示；不解析脚本推断范围，不把TaskRun/Loop条数当设备数，不读CMDB私表或复制设备事实。资产详情沿原项目路由链接，未知名称/IP/锚点/逐设备时间不补造。
+- 已有started_after/started_before现开放为页面时间筛选，验证RFC3339及上下限。修复Kestra2.0.7适配：其工具层会把两个startDate操作数重写为同一边界，因此采用原生startDate下界/endDate上界，并显式dateFilter=START_DATE；公共语义仍是**开始时间区间**，不是结束时间筛选，不在浏览器或分页后过滤。已实测开始时间命中但结束晚于上界的真实记录仍返回。源码依据为当前部署v2.0.7的QueryFilterUtils及AbstractJdbcExecutionRepository。
+- 本地容器试运行独立标识，原始脚本退出码沿现有结果文件读取；列表明确显示引擎状态。引擎SUCCESS不等于脚本或目标设备成功。逐设备结果仅按唯一、准确的target_id匹配原始提交引用；没有回报或重复不明时显示未知，不补齐成功、不计算伪造的整体设备进度。
+- Go Client、服务端类型、聚合JSON及TypeScript沿原工具链生成。权威验收与截图为`docs/qa/flows/execution-center/`。不声明当前字段已经覆盖执行锚点、计划下发时间、设备实际接收/开始/结束时间；这些仍需具体生产者提供正式事实。
+
+### 2.5.0 当前环境合入（2026-11-17）
+
+用户明确授权从独立分支合入主环境5174/8082。保持当前Fabric0.14.0及其他模块正式契约，按合并后的原OpenAPI重新生成聚合Go/TS；本次无新增接口或迁移超出§8。此前worktree-only表述仅描述开发阶段，当前运行验收见`docs/qa/flows/execution-center/current-environment/`。
