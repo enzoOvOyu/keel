@@ -1,3 +1,11 @@
+## Fabric 交换机关键详情抽屉 — 2026-11-17
+
+- 用户最新要求取代上条连接参数小抽屉：实施设备清单点名称/查看详情，打开宽版高密度只读交换机详情；移除清单及独立详情的连接参数按钮/编辑抽屉。已有Excel导入导出、设备选择、AI核查、规划/命令/实施流程保留。独立实施详情路由继续有效，抽屉内可进入，返回恢复inspect稳定CI；旧connection查询仅兼容打开信息详情，不恢复编辑表单。
+- 依据Fabric任务书§4.1/4.3/4.7、当前已确认工作台及全局Design System/Component Stack。共享SwitchEngineeringInfo展示型号/SN、角色/平面、机柜/U位、管理地址、设备MAC、管理IP/MAC、Loopback、当前NOS、目标系统及配置兼容版本；接口表按设备分页，普通接口地址按需查询。事实来自现有CMDB/接口身份/IPAM正式Client及Fabric固定Plan/真实执行结果，不从设备名猜接口类型，不把兼容版本当安装镜像版本，不新建DTO/资产API。当前没有正式安装镜像版本投影，明确显示暂无信息。
+- 修复真实遗漏：Auto Jobs正式输出直接是outputs.targets，旧详情误读outputs.result，已有成功回采NOS也显示为空。现在按精确CI读取direct输出，兼容历史result包装；失败/其他CI的输出不当作当前设备成功回采。验收项目现有设备实际显示Cumulus Linux 5.16.0，确认Plan兼容5.16；没有启动任何安装/生成/执行操作。
+- **真实查询缺口，不能伪装为数据未登记**：`GET /ipam/interfaces/{interfaceId}/assignments`虽然在当前冻结OpenAPI/生成Client存在，当前服务未实现（真实404）；项目级IP分配相关领域/表实现也未交付。本轮不扩张IPAM业务或修改冻结契约。管理IP/Loopback保留正式接口对接和分页，服务不可用显示“地址查询尚未接通”，不能将连接host/DNS伪装成接口IP，不能用空数组宣称没有地址。后续由IPAM所有者实现既有Operation后自动消费。管理地址和已登记MAC/接口/NOS现在正常展示。
+- TypeScript/Vite、受影响ESLint、6项导航/交换机语义定向测试通过；真实5174在既有验收项目6273789a-1f92-48db-9b45-10402741c46a，1440/1920截图及请求记录见`docs/qa/fabric-switch-details/`。验证抽屉字段/NOS、URL刷新、独立实施详情返回和Escape，0页面错误/业务写入；IPAM404按上述真实未交付项单独记录，不宣称全API通过。未改API/Schema/迁移/后端，不影响其他模块；临时验证session已清理。
+
 ## Flows 执行中心合入当前环境 — 2026-11-17
 
 - 合并f1867af已在master及当前5174/8082生效。合并后Go/TS生成无漂移、Go构建、TS/Vite、定向ESLint及21项Node测试通过；当前真实API2.5.0的8个响应按Schema校验，开始时间区间/非法时间/cursor隔离与提交元数据实测通过。当前浏览器1440/1920/1280、中英文、真实资产范围/结果、URL刷新及local试运行退出码通过，0页面/API错误；原chunk/Library和契约告警保留。仅GET业务历史，无新Execution/SSH/CMDB写入，临时验证session已清理。

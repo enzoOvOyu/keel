@@ -1,7 +1,6 @@
-import { useState } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Settings2 } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Link, useSearchParams, projectFromURL } from "@/routing";
@@ -12,18 +11,11 @@ import {
   TabsTrigger,
   TabsContent,
 } from "@keel/ui/components/tabs";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@keel/ui/components/sheet";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { ErrorNotice, DateValue } from "../admin/common";
 import { DeliveryBadge } from "../cmdb/DeliveryProgress";
 import { CodeEditor } from "../flows/CodeEditor";
-import { PreparationForm, issueName } from "./Preparation";
+import { issueName } from "./Preparation";
 import { PlanDeviceDetails } from "./PlanDeviceDetails";
 import { ExecutionResults } from "./ConfigurationWorkbench";
 import { TargetResult } from "./Configuration";
@@ -35,6 +27,7 @@ import {
   roleName,
 } from "./planPresentation";
 import { fabricDestination } from "./navigation";
+import { SwitchEngineeringInfo } from "./SwitchEngineeringInfo";
 type S = components["schemas"];
 export function DeviceImplementationDetail({
   id,
@@ -51,7 +44,6 @@ export function DeviceImplementationDetail({
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("en") ? en : zh;
   const [params, setParams] = useSearchParams();
-  const [edit, setEdit] = useState(false);
   const view = params.get("device_view") || "overview";
   const detail = useQuery({
     queryKey: [...queryKey, "device", workspace.revision, id],
@@ -212,29 +204,6 @@ export function DeviceImplementationDetail({
         .then(unwrap),
     retry: false,
   });
-  const executionId = activities.find((v) => v.execution_id)?.execution_id;
-  const execution = useQuery({
-    queryKey: [...queryKey, "device-latest-execution", executionId],
-    enabled: !!executionId,
-    queryFn: ({ signal }) =>
-      api
-        .GET("/auto-jobs/executions/{execution_id}", {
-          signal,
-          params: { path: { execution_id: executionId! } },
-        })
-        .then(unwrap),
-    retry: false,
-  });
-  const output = execution.data?.outputs?.result;
-  const observed =
-    output &&
-    typeof output === "object" &&
-    "targets" in output &&
-    Array.isArray(output.targets)
-      ? (output as S["FabricCollectionOutput"]).targets.find(
-          (v) => v.asset_id === id,
-        )
-      : undefined;
   const back = params.get("return_to");
   const project = projectFromURL();
   const backTo =
@@ -294,10 +263,6 @@ export function DeviceImplementationDetail({
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setEdit(true)}>
-            <Settings2 className="size-4" />
-            {w("连接参数", "Connection settings")}
-          </Button>
           <Button asChild>
             <Link to={fabricDestination("configuration", commandParams)}>
               {w("打开实施工作台", "Open workbench")}
@@ -306,40 +271,13 @@ export function DeviceImplementationDetail({
           </Button>
         </div>
       </header>
-      <div className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-3">
-        <div>
-          <p className="text-xs text-muted-foreground">
-            {w("管理地址", "Management address")}
-          </p>
-          <p className="mt-1 text-sm font-medium">
-            {preparation?.management_host || w("待补充", "Not provided")}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">
-            {w("实际 NOS", "Observed NOS")}
-          </p>
-          <p className="mt-1 text-sm font-medium">
-            {observed?.nos_version ||
-              w("尚无可用回采版本", "No collected version available")}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">
-            {w("最近实施活动", "Latest implementation activity")}
-          </p>
-          <p className="mt-1 text-sm">
-            {activities[0] ? (
-              <>
-                {activityLabel(activities[0].status, w)} ·{" "}
-                <DateValue value={activities[0].updated_at} />
-              </>
-            ) : (
-              w("尚未执行", "Not executed")
-            )}
-          </p>
-        </div>
-      </div>
+      <SwitchEngineeringInfo
+        device={device}
+        preparation={preparation}
+        plan={plan}
+        activities={activities}
+        queryKey={queryKey}
+      />
       <Tabs
         value={view}
         onValueChange={(v) =>
@@ -437,29 +375,9 @@ export function DeviceImplementationDetail({
                     className="flex items-center justify-between gap-3"
                   >
                     <span>{issueName(issue.field, w)}</span>
-                    {["management_host", "ssh_username"].includes(
-                      issue.field,
-                    ) ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setEdit(true)}
-                      >
-                        {w("连接参数", "Connection settings")}
-                      </Button>
-                    ) : (
-                      <Button size="sm" variant="ghost" asChild>
-                        <Link
-                          to={
-                            ["ports", "connections"].includes(issue.field)
-                              ? `/cmdb/assets/${id}`
-                              : fabricDestination("plan", params)
-                          }
-                        >
-                          {w("查看相关内容", "View related details")}
-                        </Link>
-                      </Button>
-                    )}
+                    <span className="text-xs text-muted-foreground">
+                      {issue.action}
+                    </span>
                   </li>
                 ))}
                 {target?.module_issues?.map((issue, i) => (
@@ -511,9 +429,7 @@ export function DeviceImplementationDetail({
         </TabsContent>
         <TabsContent value="configuration" className="space-y-4">
           <ErrorNotice
-            error={
-              change.error || targets.error || commands.error || execution.error
-            }
+            error={change.error || targets.error || commands.error}
           />
           {targets.isPending && changeId ? (
             <Skeleton className="h-64" />
@@ -610,24 +526,6 @@ export function DeviceImplementationDetail({
           )}
         </TabsContent>
       </Tabs>
-      <Sheet open={edit} onOpenChange={setEdit}>
-        <SheetContent className="sm:max-w-lg">
-          <SheetHeader>
-            <SheetTitle>{w("连接参数", "Connection settings")}</SheetTitle>
-            <SheetDescription>{device.display_name}</SheetDescription>
-          </SheetHeader>
-          <div className="p-6">
-            {preparation && (
-              <PreparationForm
-                key={`${id}:${preparation.revision}`}
-                workspace={workspace}
-                value={preparation}
-                queryKey={queryKey}
-              />
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
     </div>
   );
 }

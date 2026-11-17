@@ -33,7 +33,9 @@ import {
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { ErrorNotice } from "../admin/common";
 import { fabricDeviceDestination, fabricDestination } from "./navigation";
-import { PreparationTools, PreparationForm, issueName } from "./Preparation";
+import { SwitchEngineeringInfo } from "./SwitchEngineeringInfo";
+import { DeliveryBadge } from "../cmdb/DeliveryProgress";
+import { PreparationTools, issueName } from "./Preparation";
 type S = components["schemas"];
 export type DeviceFilters = {
   q: string;
@@ -53,6 +55,7 @@ export const emptyDeviceFilters: DeviceFilters = {
 };
 export function DeviceWorkbench({
   workspace,
+  plan,
   data,
   loading,
   error,
@@ -92,10 +95,10 @@ export function DeviceWorkbench({
   const location = useLocation();
   const items = data?.items || [];
   const prep = new Map(data?.preparation?.map((v) => [v.asset_id, v]));
-  const connectionId = params.get("connection");
+  const connectionId = params.get("inspect") || params.get("connection");
   const connection = useQuery({
     queryKey: [...queryKey, "device", workspace.revision, connectionId],
-    enabled: !!connectionId && !prep.has(connectionId),
+    enabled: !!connectionId && !items.some((d) => d.ci_id === connectionId),
     queryFn: ({ signal }) =>
       api
         .GET("/fabric/devices", {
@@ -109,12 +112,16 @@ export function DeviceWorkbench({
     ? prep.get(connectionId) ||
       connection.data?.preparation?.find((v) => v.asset_id === connectionId)
     : undefined;
+  const inspected =
+    items.find((d) => d.ci_id === connectionId) ||
+    connection.data?.items.find((d) => d.ci_id === connectionId);
   const chosen = new Set(selected);
   const open = (id: string | null) =>
     setParams(
       (p) => {
-        if (id) p.set("connection", id);
-        else p.delete("connection");
+        p.delete("connection");
+        if (id) p.set("inspect", id);
+        else p.delete("inspect");
         return p;
       },
       { replace: true },
@@ -287,17 +294,14 @@ export function DeviceWorkbench({
                       />
                     </TableCell>
                     <TableCell>
-                      <Link
+                      <button
+                        type="button"
+                        onClick={() => open(a.ci_id)}
                         className="inline-flex items-center gap-2 text-left font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        to={fabricDeviceDestination(
-                          a.ci_id,
-                          params,
-                          location.pathname + location.search,
-                        )}
                       >
                         <Server className="size-4 shrink-0 text-muted-foreground" />
                         {a.display_name}
-                      </Link>
+                      </button>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {a.model_name || w("未关联型号", "No model bound")}
                       </p>
@@ -371,7 +375,7 @@ export function DeviceWorkbench({
                         size="sm"
                         onClick={() => open(a.ci_id)}
                       >
-                        {w("连接参数", "Connection settings")}
+                        {w("查看详情", "View details")}
                         <ArrowRight className="size-3" />
                       </Button>
                     </TableCell>
@@ -414,45 +418,71 @@ export function DeviceWorkbench({
         </div>
       </div>
       <Sheet
-        open={!!params.get("connection")}
+        open={!!connectionId}
         onOpenChange={(v) => {
           if (!v) open(null);
         }}
       >
-        <SheetContent className="sm:max-w-lg">
+        <SheetContent className="overflow-y-auto sm:max-w-4xl">
           <SheetHeader>
-            <SheetTitle>{w("连接参数", "Connection settings")}</SheetTitle>
+            <SheetTitle className="flex items-center gap-3">
+              {inspected?.display_name || w("交换机详情", "Switch details")}
+              {inspected && (
+                <DeliveryBadge
+                  progress={inspected.delivery_progress || undefined}
+                />
+              )}
+            </SheetTitle>
             <SheetDescription>
-              {
-                items.find((a) => a.ci_id === params.get("connection"))
-                  ?.display_name
-              }
+              {w(
+                "设备身份、网络地址与 NOS 实施信息",
+                "Device identity, network addresses and NOS implementation",
+              )}
             </SheetDescription>
           </SheetHeader>
-          <div className="p-6">
+          <div className="space-y-4 p-6">
             <ErrorNotice error={connection.error} />
-            {connection.isFetching && !connectionValue && (
-              <Skeleton className="h-48" />
+            {!inspected && connection.isFetching && (
+              <Skeleton className="h-64" />
             )}
-            {connectionValue && (
-              <PreparationForm
-                key={connectionId}
-                readOnly={planning}
-                workspace={workspace}
-                value={connectionValue}
-                queryKey={queryKey}
-              />
+            {inspected && (
+              <>
+                <SwitchEngineeringInfo
+                  key={inspected.ci_id}
+                  device={inspected}
+                  preparation={connectionValue}
+                  plan={plan}
+                  activities={(
+                    data?.activities ||
+                    connection.data?.activities ||
+                    []
+                  ).filter((a) => a.asset_id === inspected.ci_id)}
+                  queryKey={queryKey}
+                />
+                <div className="flex justify-end">
+                  <Button variant="outline" asChild>
+                    <Link
+                      to={fabricDeviceDestination(
+                        inspected.ci_id,
+                        params,
+                        location.pathname + location.search,
+                      )}
+                    >
+                      {w("打开实施详情", "Open implementation details")}
+                      <ArrowRight className="size-3" />
+                    </Link>
+                  </Button>
+                </div>
+              </>
             )}
-            {!connection.isFetching &&
-              !connection.error &&
-              !connectionValue && (
-                <p className="text-sm text-muted-foreground">
-                  {w(
-                    "当前工程输入中没有这台设备",
-                    "This device is not in the accepted input",
-                  )}
-                </p>
-              )}
+            {!inspected && !connection.isFetching && !connection.error && (
+              <p className="text-sm text-muted-foreground">
+                {w(
+                  "当前工程输入中没有这台设备",
+                  "This device is not in the accepted input",
+                )}
+              </p>
+            )}
           </div>
         </SheetContent>
       </Sheet>

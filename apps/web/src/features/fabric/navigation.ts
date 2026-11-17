@@ -70,6 +70,7 @@ export function fabricDeviceDestination(
   const query = new URLSearchParams(params);
   query.delete("device");
   query.delete("connection");
+  query.delete("inspect");
   query.delete("device_view");
   if (returnTo) query.set("return_to", returnTo);
   return `/fabric/devices/${encodeURIComponent(id)}${query.size ? `?${query}` : ""}`;
