@@ -460,3 +460,7 @@ Existing execution list/detail summaries gain optional dispatch metadata from ex
 
 ### Flows 2.6.0 执行日志与生命周期增量（2026-11-17）
 正式来源 `contracts/openapi/flows.yaml`：新增 execution logs/follow SSE；原日志及下载增加一致的任务/尝试/关键字/最低级别筛选，原执行详情增加真实 histories。Go/TypeScript沿原工具链生成。项目授权、凭据边界、实时窗口及原生resume修复见 `contracts/FLOWS-API-BASELINE.md` §9；无数据库迁移。
+
+### Flows2.7.0 批次执行日志 — 2026-11-17
+
+正式原契约新增GET `/flows/workbench/executions/{execution_id}/batch`，由默认日志页实际消费：固定目标/Loop/TaskRun、整批进度先于分页、真实脚本时间、Schema验证后的设备结果。既有日志/输出/文件沿原授权按设备展开；无迁移/新引擎。生成与边界见 `../FLOWS-API-BASELINE.md` §10、HANDOFF和docs/qa/flows/batch-log/。

@@ -1,6 +1,6 @@
 # Flows / Auto Jobs — 已交付 API 接入基线
 
-当前脚本容器试运行增量：2026-11-17，正式 HTTP 契约 **2.6.0**，Kestra OSS **2.0.7**。原2026-11-14/2.2.0/`29048a0`是历史接入锚点；新增能力和边界见§7，字段仍以原OpenAPI为唯一正文。
+当前脚本容器试运行增量：2026-11-17，正式 HTTP 契约 **2.7.0**，Kestra OSS **2.0.7**。原2026-11-14/2.2.0/`29048a0`是历史接入锚点；新增能力和边界见§7，字段仍以原OpenAPI为唯一正文。
 
 ## 1. 权威与生成产物
 
@@ -196,3 +196,12 @@ Cookie: <existing-authenticated-session>
 - 实时显示保留最近1000行，历史按200行分页；完整筛选日志使用原下载接口。没有新增日志数据库、事件平台或工作流引擎。
 - 原 actions 接口不变：resume 修正为 Kestra2.0.7要求的 multipart 空表单；明确原生4xx回执为 failed，网络不确定仍为 unknown，不盲目重复。同版本 restart 不传原生可选 revision，仍沿原 Execution 固定版本原地重启，避开本地2.0.7显式 revision 创建新执行却返回旧 ID 的行为。
 - 页面默认完整日志区；执行过程展示真实状态变化及任务尝试；执行结果只展示实际输出。删除“范围与时间”页面，列表只保留一个发起时间、所属模块及关键执行信息。旧§8布局说明由本节及本轮用户指令取代。
+
+## 10. 批次执行日志（2026-11-17，2.7.0）
+
+- 新增 `GET /flows/workbench/executions/{execution_id}/batch`：沿现有项目/flows.read授权，将固定提交目标、原生Loop子执行和TaskRun投影为批次明细。整批total/completed/success/failed/running/pending/cancelled/warning/unknown先于目标分页；分页cursor沿原规则绑定项目、路径、筛选及limit。
+- 完成度包含已结束的失败/取消/警告，不等同成功率；等待和未报告不补造为成功。重复设备迭代保持独立记录并声明unit=iteration；无设备Loop时展示真实task单元，不冒充设备清单。
+- 已保存的Auto Jobs目标与结果只在原项目、原生执行ID、Flow及固定Revision精确匹配且有autojobs.execution.read时使用，返回结果必须通过注册Job输出Schema。设备失败覆盖行结果但保留native_state；不改变Fabric/Provision业务状态或CMDB。
+- Loop子执行继承的state.startDate不是脚本实际开始：开始时间取TaskRun真实RUNNING历史；无RUNNING记录时留空。排队/已提交显示等待执行，具体提交与运行时间在任务展开区保留。
+- Kestra2.0.7搜索仅提供轻执行，批次聚合需按200条原生分页读取全部直接Loop，再以最多4并发读取TaskRun快照，复用原3秒缓存；不把分页前20行当全批次。首期未声称万级SLO。命令文本、任务输出和文件仅按所选设备/任务读取；无新日志数据库、迁移、队列或执行引擎。
+- 前端默认日志页即批次明细，点击设备就地展开任务时间/尝试、结构化返回、stdout/stderr日志、输出文件。终态前后补读直至原生状态赶上，避免停止轮询时遗留运行中。既有日志SSE/筛选/复制下载接口不变。

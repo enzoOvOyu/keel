@@ -1,3 +1,11 @@
+## Flows 批次执行日志（独立 Worktree）— 2026-11-17
+
+- 用户最新要求取代上轮“文本日志占满默认页”的组织：只聚焦批量脚本的批次、时间、完成度、完成状态和按设备读取返回内容。新worktree `/tmp/keel-flows-batch-log`、分支 `fix/flows-batch-execution-log`，基于bc706e0；未合并主环境。
+- 默认日志页为BatchExecutionLog：整批计数/完成度先于分页，设备行展开TaskRun历史/尝试、结构化结果、stdout/stderr与输出文件。5kXL4XCS3e9XXlI9FeOYCs真实回归：引擎SUCCESS但设备身份冲突失败，1/1完成、失败1；空文本不再隐藏状态/结果。开始取TaskRun真实RUNNING历史，不用Loop继承的批次创建时间冒充脚本启动；等待时间留空。
+- 正式Flows2.7.0新增只读GET execution batch，原OpenAPI、API清单及contracts/FLOWS-API-BASELINE.md §10记录并生成Go/TS。复用原项目/RBAC、Loop、快照、日志SSE/输出/文件，无新引擎、队列、日志库或迁移；业务结果额外原权限与Schema验证，不改Fabric/Provision状态/CMDB。
+- 真实3目标断网Docker批次验证等待/运行/部分完成/成功2失败1、跨分页总数、stdout/stderr/文件返回与外项目拒绝；历史零日志失败回归。5项新Go投影测试、既有相关Go、生成漂移、TS/Vite/ESLint及21项Node回归通过；真实浏览器和截图见docs/qa/flows/batch-log/。仅安全QA执行，不下发设备命令。
+- 独立预览http://localhost:5194、API127.0.0.1:8090，唯一服务别名；禁用bootstrap/后台消费者/AI，复用基础服务但不重启主5174/8082/Kestra/PG/MinIO。首期聚合成本/复杂多层归并/万级SLO等边界见QA记录；工程任务目录尚未整改。
+
 ## Flows 生命周期与日志已在当前环境生效 — 2026-11-17
 
 - 合并09cd8d6已在master和5174/8082生效，保留Fabric0.15.0及用户/并行未提交改动。工程任务页面仅检查，未混入其整改。

@@ -204,6 +204,60 @@ func (e WorkbenchActionReceiptDispatchState) Valid() bool {
 	}
 }
 
+// Defines values for WorkbenchBatchPageUnit.
+const (
+	WorkbenchBatchPageUnitDevice    WorkbenchBatchPageUnit = "device"
+	WorkbenchBatchPageUnitIteration WorkbenchBatchPageUnit = "iteration"
+	WorkbenchBatchPageUnitTask      WorkbenchBatchPageUnit = "task"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchBatchPageUnit enum.
+func (e WorkbenchBatchPageUnit) Valid() bool {
+	switch e {
+	case WorkbenchBatchPageUnitDevice:
+		return true
+	case WorkbenchBatchPageUnitIteration:
+		return true
+	case WorkbenchBatchPageUnitTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchBatchTargetStatus.
+const (
+	WorkbenchBatchTargetStatusCancelled WorkbenchBatchTargetStatus = "cancelled"
+	WorkbenchBatchTargetStatusFailed    WorkbenchBatchTargetStatus = "failed"
+	WorkbenchBatchTargetStatusPending   WorkbenchBatchTargetStatus = "pending"
+	WorkbenchBatchTargetStatusRunning   WorkbenchBatchTargetStatus = "running"
+	WorkbenchBatchTargetStatusSuccess   WorkbenchBatchTargetStatus = "success"
+	WorkbenchBatchTargetStatusUnknown   WorkbenchBatchTargetStatus = "unknown"
+	WorkbenchBatchTargetStatusWarning   WorkbenchBatchTargetStatus = "warning"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchBatchTargetStatus enum.
+func (e WorkbenchBatchTargetStatus) Valid() bool {
+	switch e {
+	case WorkbenchBatchTargetStatusCancelled:
+		return true
+	case WorkbenchBatchTargetStatusFailed:
+		return true
+	case WorkbenchBatchTargetStatusPending:
+		return true
+	case WorkbenchBatchTargetStatusRunning:
+		return true
+	case WorkbenchBatchTargetStatusSuccess:
+		return true
+	case WorkbenchBatchTargetStatusUnknown:
+		return true
+	case WorkbenchBatchTargetStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkbenchDiagnosticSeverity.
 const (
 	WorkbenchDiagnosticSeverityError   WorkbenchDiagnosticSeverity = "error"
@@ -825,6 +879,48 @@ type WorkbenchActionReceipt struct {
 
 // WorkbenchActionReceiptDispatchState defines model for WorkbenchActionReceipt.DispatchState.
 type WorkbenchActionReceiptDispatchState string
+
+// WorkbenchBatchPage defines model for WorkbenchBatchPage.
+type WorkbenchBatchPage struct {
+	Counts struct {
+		Cancelled int `json:"cancelled"`
+		Completed int `json:"completed"`
+		Failed    int `json:"failed"`
+		Pending   int `json:"pending"`
+		Running   int `json:"running"`
+		Success   int `json:"success"`
+		Total     int `json:"total"`
+		Unknown   int `json:"unknown"`
+		Warning   int `json:"warning"`
+	} `json:"counts"`
+	ExecutionId string                 `json:"execution_id"`
+	HasMore     bool                   `json:"has_more"`
+	Items       []WorkbenchBatchTarget `json:"items"`
+	NextCursor  *string                `json:"next_cursor"`
+	ObservedAt  time.Time              `json:"observed_at"`
+	Unit        WorkbenchBatchPageUnit `json:"unit"`
+}
+
+// WorkbenchBatchPageUnit defines model for WorkbenchBatchPage.Unit.
+type WorkbenchBatchPageUnit string
+
+// WorkbenchBatchTarget defines model for WorkbenchBatchTarget.
+type WorkbenchBatchTarget struct {
+	Completed   bool                       `json:"completed"`
+	EndedAt     *time.Time                 `json:"ended_at"`
+	Error       *string                    `json:"error"`
+	ExecutionId *string                    `json:"execution_id"`
+	Label       string                     `json:"label"`
+	NativeState *string                    `json:"native_state"`
+	Result      *map[string]interface{}    `json:"result"`
+	StartedAt   *time.Time                 `json:"started_at"`
+	Status      WorkbenchBatchTargetStatus `json:"status"`
+	TargetId    string                     `json:"target_id"`
+	TaskRunId   *string                    `json:"task_run_id"`
+}
+
+// WorkbenchBatchTargetStatus defines model for WorkbenchBatchTarget.Status.
+type WorkbenchBatchTargetStatus string
 
 // WorkbenchBlueprintDetail defines model for WorkbenchBlueprintDetail.
 type WorkbenchBlueprintDetail struct {
@@ -1489,6 +1585,13 @@ type ApplyWorkbenchExecutionActionParams struct {
 	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
 }
 
+// GetWorkbenchBatchParams defines parameters for GetWorkbenchBatch.
+type GetWorkbenchBatchParams struct {
+	Limit      *int             `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor     *string          `form:"cursor,omitempty" json:"cursor,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
 // DownloadWorkbenchExecutionFileParams defines parameters for DownloadWorkbenchExecutionFile.
 type DownloadWorkbenchExecutionFileParams struct {
 	FileRef    string           `form:"file_ref" json:"file_ref"`
@@ -2080,6 +2183,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
 	ApplyWorkbenchExecutionAction(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, body ApplyWorkbenchExecutionActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetWorkbenchBatch 批次执行明细 / Batch execution progress
+	//
+	// Read-only submitted target and native Loop projection; whole-batch counts precede pagination. Registered business results require existing Auto Jobs read permission and valid schema. / 全批次统计先于分页，设备业务结果沿现有授权和Schema校验。
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/batch (the `GetWorkbenchBatch` operationId).
+	GetWorkbenchBatch(ctx context.Context, executionId string, params *GetWorkbenchBatchParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DownloadWorkbenchExecutionFile 下载文件 / Download file
 	//
@@ -2811,6 +2921,23 @@ func (c *Client) ApplyWorkbenchExecutionActionWithBody(ctx context.Context, exec
 // Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
 func (c *Client) ApplyWorkbenchExecutionAction(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, body ApplyWorkbenchExecutionActionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewApplyWorkbenchExecutionActionRequest(c.Server, executionId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetWorkbenchBatch 批次执行明细 / Batch execution progress
+//
+// Read-only submitted target and native Loop projection; whole-batch counts precede pagination. Registered business results require existing Auto Jobs read permission and valid schema. / 全批次统计先于分页，设备业务结果沿现有授权和Schema校验。
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/batch (the `GetWorkbenchBatch` operationId).
+func (c *Client) GetWorkbenchBatch(ctx context.Context, executionId string, params *GetWorkbenchBatchParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetWorkbenchBatchRequest(c.Server, executionId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -4799,6 +4926,92 @@ func NewApplyWorkbenchExecutionActionRequestWithBody(server string, executionId 
 		}
 
 		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewGetWorkbenchBatchRequest constructs an http.Request for the GetWorkbenchBatch method
+func NewGetWorkbenchBatchRequest(server string, executionId string, params *GetWorkbenchBatchParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/batch", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
 
 	}
 
@@ -7543,6 +7756,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /flows/workbench/executions/{execution_id}/actions (the `ApplyWorkbenchExecutionAction` operationId).
 	ApplyWorkbenchExecutionActionWithResponse(ctx context.Context, executionId string, params *ApplyWorkbenchExecutionActionParams, body ApplyWorkbenchExecutionActionJSONRequestBody, reqEditors ...RequestEditorFn) (*ApplyWorkbenchExecutionActionResponse, error)
 
+	// GetWorkbenchBatchWithResponse 批次执行明细 / Batch execution progress
+	//
+	// Read-only submitted target and native Loop projection; whole-batch counts precede pagination. Registered business results require existing Auto Jobs read permission and valid schema. / 全批次统计先于分页，设备业务结果沿现有授权和Schema校验。
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/batch (the `GetWorkbenchBatch` operationId).
+	GetWorkbenchBatchWithResponse(ctx context.Context, executionId string, params *GetWorkbenchBatchParams, reqEditors ...RequestEditorFn) (*GetWorkbenchBatchResponse, error)
+
 	// DownloadWorkbenchExecutionFileWithResponse 下载文件 / Download file
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -9702,6 +9924,82 @@ func (r ApplyWorkbenchExecutionActionResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ApplyWorkbenchExecutionActionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetWorkbenchBatchResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkbenchBatchPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetWorkbenchBatchResponse) GetJSON200() *WorkbenchBatchPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetWorkbenchBatchResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetWorkbenchBatchResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetWorkbenchBatchResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetWorkbenchBatchResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetWorkbenchBatchResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetWorkbenchBatchResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetWorkbenchBatchResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetWorkbenchBatchResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetWorkbenchBatchResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12930,6 +13228,21 @@ func (c *ClientWithResponses) ApplyWorkbenchExecutionActionWithResponse(ctx cont
 	return ParseApplyWorkbenchExecutionActionResponse(rsp)
 }
 
+// GetWorkbenchBatchWithResponse 批次执行明细 / Batch execution progress
+//
+// Read-only submitted target and native Loop projection; whole-batch counts precede pagination. Registered business results require existing Auto Jobs read permission and valid schema. / 全批次统计先于分页，设备业务结果沿现有授权和Schema校验。
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/batch (the `GetWorkbenchBatch` operationId).
+func (c *ClientWithResponses) GetWorkbenchBatchWithResponse(ctx context.Context, executionId string, params *GetWorkbenchBatchParams, reqEditors ...RequestEditorFn) (*GetWorkbenchBatchResponse, error) {
+	rsp, err := c.GetWorkbenchBatch(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetWorkbenchBatchResponse(rsp)
+}
+
 // DownloadWorkbenchExecutionFileWithResponse 下载文件 / Download file
 //
 // Returns a wrapper object for the known response body format(s).
@@ -14999,6 +15312,67 @@ func ParseApplyWorkbenchExecutionActionResponse(rsp *http.Response) (*ApplyWorkb
 			return nil, err
 		}
 		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetWorkbenchBatchResponse parses an HTTP response from a GetWorkbenchBatchWithResponse call
+func ParseGetWorkbenchBatchResponse(rsp *http.Response) (*GetWorkbenchBatchResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetWorkbenchBatchResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkbenchBatchPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
 
 	}
 

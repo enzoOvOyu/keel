@@ -698,6 +698,8 @@ paths:
     $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}~1launch
   /fabric/configuration/changesets/{changeset_id}/dry-run:
     $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}~1dry-run
+  /flows/workbench/executions/{execution_id}/batch:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1batch
 components:
   schemas:
     FabricCollectParameters:

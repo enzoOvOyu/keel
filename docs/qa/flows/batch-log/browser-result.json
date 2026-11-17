@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "errors": [],
+  "live_execution_id": "7APopw8eORvNHMAN6436zm",
+  "checks": [
+    "historical engine success versus device failure",
+    "empty stdout does not hide lifecycle",
+    "batch total and completion",
+    "per-device failure output",
+    "output file content",
+    "live batch progress reaches terminal without reload",
+    "1440/1920/1280"
+  ]
+}

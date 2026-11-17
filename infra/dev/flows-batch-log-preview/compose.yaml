@@ -1,0 +1,54 @@
+name: keel-v2-dev-flows-batch-log-preview
+services:
+  flows-batch-log-api:
+    image: keel-v2-dev-backend:development
+    container_name: keel-v2-dev-flows-batch-log-backend
+    command: [/usr/local/bin/keel-api]
+    env_file: ["${KEEL_FLOWS_PREVIEW_ENV:-/tmp/keel-flows-batch-log-backend.env}"]
+    cpus: 1.0
+    mem_limit: 1024m
+    ports: ['127.0.0.1:8090:8080']
+    volumes:
+      - ${KEEL_FLOWS_PREVIEW_BINARY:-/tmp/keel-flows-batch-server}:/usr/local/bin/keel-api:ro
+      - ../../../services/api/internal/flows/execution-environments.json:/run/keel/execution-environments.json:ro
+    labels:
+      com.keel.project: keel
+      com.keel.product: keel-v2
+      com.keel.environment: development
+      com.keel.purpose: flows-batch-log-preview
+    networks:
+      dev:
+        aliases: [flows-batch-log-api]
+  flows-batch-log-web:
+    image: keel-v2-dev-frontend:development
+    container_name: keel-v2-dev-flows-batch-log-preview
+    working_dir: /workspace
+    command: [node, node_modules/vite/bin/vite.js, preview, apps/web, --configLoader, runner, --config, infra/dev/flows-batch-log-preview/vite.config.mts, --host, 0.0.0.0, --port, '5173', --strictPort]
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.0
+    labels:
+      com.keel.project: keel
+      com.keel.product: keel-v2
+      com.keel.environment: development
+      com.keel.managed-by: docker-compose
+      com.keel.purpose: flows-batch-log-preview
+    environment:
+      API_PROXY_TARGET: http://flows-batch-log-api:8080
+    ports: ['0.0.0.0:5194:5173']
+    volumes:
+      - ../../..:/workspace
+      - node-modules:/workspace/node_modules:ro
+      - web-node-modules:/workspace/apps/web/node_modules:ro
+    networks: [dev]
+volumes:
+  node-modules:
+    external: true
+    name: keel-v2-dev-node-modules
+  web-node-modules:
+    external: true
+    name: keel-v2-dev-web-node-modules
+networks:
+  dev:
+    external: true
+    name: keel-v2-dev-net
