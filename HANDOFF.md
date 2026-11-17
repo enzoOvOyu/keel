@@ -1,3 +1,13 @@
+## Fabric ZTP：真实 Kea DHCP 与主动探活 — 2026-11-17
+
+- 用户授权采用Docker Kea，先建立DHCP与前端探活、初始化资源准备；脚本导入/批量执行留待后续Flows联调。本节取代旧“仅现场手工DHCP”的唯一接入方式，不删除旧批次/固定脚本/回调功能。
+- 当前Fabric HTTP **0.16.0**，原OpenAPI新增项目环境GET/PUT与Kea probe/apply四操作，Go/TS实际生成；goose75仅Fabric workspace设置及CAS版本。CMDB/Topology/Flows API与工程事实模型不变。
+- `infra/dev/kea/`为真实Kea DHCPv4与Control Agent **2.6.3**、Linux host网络、持久租约。私密配置与随机认证在git忽略的.keys/kea；后端经host gateway访问18080。默认不启用现场网卡，页面指定Kea主机网卡/网段/池/网关后显式应用。原生config-get/test/set/write保留其他项目网段，锁定共享服务配置更新；DHCP/租约仍归Kea，不自写服务器。
+- ZTP主页面展示管理网络和初始化资源、主动探活；服务可达与DHCP监听/本项目配置就绪分开。版本/时间/原生原因真实返回，不能把控制API连通说成现场交换机可达。原脚本与批次放在可展开的既有入口，batch URL仍可恢复。资源字段只保存NOS镜像URL、参数URL、固定脚本引用，不执行安装/导入/批量下发。
+- **后续明确边界**：本轮仅地址服务与资源准备；逐设备MAC/IP/Option239发布、镜像交付/安装、脚本导入及Flows联调尚未实现。旧ISC片段不是Kea配置，不能声称应用地址池已触发ZTP。不要把NOS未实现或资源未填变为现有发现/配置的额外门禁。
+- 真实2.6.3原生探活/配置持久化、独立Docker管理网DORA及分配198.18.75.100验证通过；QA项目6273789a-1f92-48db-9b45-10402741c46a。测试服务仅监听QA桥接网络，不配置物理ens5；现场VLAN/Relay及硬件未验证。浏览器1440/1920、中英文、刷新恢复/主动探活/旧入口通过；Go领域测试/服务器构建、TS/Vite/定向ESLint和生成检查见docs/qa/fabric-kea。未执行Flows设备任务、NOS安装或CMDB事实写入。
+- 后续入口contracts/FABRIC-API-BASELINE.md末节及infra/dev/kea/README.md。5174/8082保持，仅更新Keel后端并新增Kea，其他基础容器未重启；用户未提交变更保持。
+
 ## Flows 生命周期与日志已在当前环境生效 — 2026-11-17
 
 - 合并09cd8d6已在master和5174/8082生效，保留Fabric0.15.0及用户/并行未提交改动。工程任务页面仅检查，未混入其整改。

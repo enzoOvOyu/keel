@@ -362,3 +362,22 @@ Current compatible Fabric HTTP **0.15.0**. This increment supersedes the earlier
 - Forward migrations73/74 add controlled typed-goal/evidence storage and narrow page-query indexes in Fabric only. Runtime/Go/TypeScript/schema artifacts are generated from the existing OpenAPI source. Acceptance receipts and real1440/1920 screenshots: `docs/qa/fabric-address-planning/`.
 
 List/detail precision: `GET /fabric/devices` returns observed identity/NOS summaries by default, with `details_deferred=true`; it does not transfer every device's interfaces/addresses. The independent implementation detail and drawer use `include_observed_details=true` for one stable CI. Both the request shape and cache key retain the project/input context. Current local browser receipts record real response byte counts; no production SLO is claimed.
+
+## Managed Kea DHCP environment — 2026-11-17
+
+Fabric HTTP **0.16.0**. User-authorized increment to taskbook §7; CMDB/Topology/Flows contracts and existing ZTP batch operations remain unchanged.
+
+| Operation | Consumer / behavior |
+|---|---|
+| `GET /fabric/ztp/environment` | ZTP page: current project/deployment workspace network settings and optional initialization-resource references; revision0 means no settings saved. |
+| `PUT /fabric/ztp/environment` | `fabric.configure`, CSRF + expected `revision`; typed interface/subnet/pool/router/Keel URL, NOS image URL, parameter URL and script reference. Stores Fabric intent only; no lease, installation or task is created. |
+| `POST /fabric/ztp/kea/probe` | `fabric.read`, CSRF; probes backend-configured Control Agent and the actual DHCPv4 service. Returns checked_at/version/reachable/ready/native error and **only this workspace's** subnet names. `reachable` is not site-network reachability. |
+| `POST /fabric/ztp/kea/apply` | `fabric.deploy`, CSRF + exact saved environment; serial native config-get/test/set/write preserving other workspaces' subnets. Returns the actual post-apply probe, not synthetic success. |
+
+Migration75 is a Fabric-owned workspace settings record with CAS revision. No CMDB model, lifecycle or frozen consumer change. Generated Go/TypeScript types are the wire authority. One shared Kea DHCP service owns leases; passwords stay in private deployment configuration, not project API bodies. Network configuration is applied only on explicit action; resource changes do not execute a task or invalidate an unchanged DHCP network tag.
+
+Readiness means the service's native sockets are ready, DHCP is enabled and the project network matches the saved intent. Missing management VLAN/Relay connectivity remains a deployment fact, not an extra application approval gate. Native configuration/socket errors are surfaced. No additional readiness gate is added to legacy ZTP/discovery/configuration routes.
+
+**Reserved integration:** resource URLs/references are project metadata. New script import, NOS-image delivery/installation, per-device MAC/IP/Option239 reservation publication and Flows batch execution are not implemented by this increment. Existing ISC manifest/manual publication and fixed-script callback remain available under the existing batch UI. Do not feed an ISC fragment into Kea or assume a ready address pool starts provisioning. Subsequent integration uses existing Flows/CMDB owning interfaces; no second execution engine or IPAM is created.
+
+Implementation and native/browser proof: `infra/dev/kea/README.md`, `docs/qa/fabric-kea/`. Real DHCP DORA is validated on an isolated Docker network, not site hardware or production SLO.

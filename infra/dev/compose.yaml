@@ -77,6 +77,7 @@ services:
       context: ../..
       dockerfile: infra/dev/docker/backend.Dockerfile
       labels: *keel-labels
+    extra_hosts: ["host.docker.internal:host-gateway"]
     container_name: keel-v2-dev-backend
     restart: unless-stopped
     labels: *keel-labels
@@ -85,6 +86,8 @@ services:
       KEEL_ENVIRONMENT: development
       KESTRA_URL: ${KESTRA_URL:-}
       KEEL_AI_ENABLED: ${KEEL_AI_ENABLED:-false}
+      KEEL_KEA_CONTROL_URL: ${KEEL_KEA_CONTROL_URL:-http://host.docker.internal:18080}
+      KEEL_KEA_PASSWORD_FILE: /workspace/.keys/kea/password
       KEEL_PUBLIC_URL: ${KEEL_PUBLIC_URL:-http://localhost:5174}
       KEEL_TRUSTED_EGRESS_HOSTS: ${KEEL_TRUSTED_EGRESS_HOSTS:-}
       CLAMAV_ADDRESS: clamav:3310

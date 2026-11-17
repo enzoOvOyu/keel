@@ -460,3 +460,11 @@ Existing execution list/detail summaries gain optional dispatch metadata from ex
 
 ### Flows 2.6.0 执行日志与生命周期增量（2026-11-17）
 正式来源 `contracts/openapi/flows.yaml`：新增 execution logs/follow SSE；原日志及下载增加一致的任务/尝试/关键字/最低级别筛选，原执行详情增加真实 histories。Go/TypeScript沿原工具链生成。项目授权、凭据边界、实时窗口及原生resume修复见 `contracts/FLOWS-API-BASELINE.md` §9；无数据库迁移。
+
+
+## Fabric 0.16.0 — Managed Kea DHCP (2026-11-17)
+
+- GET/PUT `/fabric/ztp/environment`: ZTP project network and optional initialization resources; Fabric-owned CAS intent, not leases/CMDB facts.
+- POST `/fabric/ztp/kea/probe`: actual DHCPv4 native service/socket/project-config readiness; read permission and CSRF.
+- POST `/fabric/ztp/kea/apply`: deploy permission, explicit saved revision, native config-test/set/write preserving other projects.
+- Existing ZTP batch/Flows/CMDB/Topology APIs retained. Script import, per-target Option239/image delivery and Flows batch execution are reserved. Source: contracts/openapi/fabric.yaml 0.16.0 and contracts/FABRIC-API-BASELINE.md.

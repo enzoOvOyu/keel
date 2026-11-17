@@ -1339,6 +1339,13 @@ type FabricZtpBatch struct {
 	CreatedAt         pgtype.Timestamptz
 }
 
+type FabricZtpEnvironment struct {
+	WorkspaceID uuid.UUID
+	Revision    int64
+	Settings    []byte
+	UpdatedAt   pgtype.Timestamptz
+}
+
 type FabricZtpEvent struct {
 	EventID    uuid.UUID
 	BatchID    uuid.UUID

@@ -1,0 +1,1 @@
+{"dhcp_offer": true, "dhcp_ack": true, "assigned_ip": "198.18.75.100", "server": "198.18.75.1", "real_kea": true, "option239_configured": false, "note": "Bootstrap binding reserved; no device script or NOS installation executed"}

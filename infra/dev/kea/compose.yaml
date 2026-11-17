@@ -1,0 +1,13 @@
+name: keel-kea
+services:
+  kea:
+    build: .
+    image: keel-kea:2.6
+    container_name: keel-kea
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ../../../.keys/kea:/config
+      - kea-leases:/var/lib/kea
+volumes:
+  kea-leases: {}

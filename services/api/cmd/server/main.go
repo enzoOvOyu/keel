@@ -198,7 +198,14 @@ func run() error {
 			return err
 		}
 	}
-	fabricService := &fabric.Service{Worker: worker, IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution, ExecutionOutputs: flowService.ReadExecutionOutputs, Jobs: flowService, Files: flowService, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
+	keaURL := os.Getenv("KEEL_KEA_CONTROL_URL")
+	keaPassword := os.Getenv("KEEL_KEA_PASSWORD")
+	if path := os.Getenv("KEEL_KEA_PASSWORD_FILE"); path != "" {
+		if data, err := os.ReadFile(path); err == nil {
+			keaPassword = strings.TrimSpace(string(data))
+		}
+	}
+	fabricService := &fabric.Service{Kea: &fabric.KeaAdapter{URL: keaURL, Username: "keel", Password: keaPassword}, Worker: worker, IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution, ExecutionOutputs: flowService.ReadExecutionOutputs, Jobs: flowService, Files: flowService, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
 	cmdbService.FabricDelivery = fabricService.DeliveryProgress
 	cmdbService.FabricTopologyDelivery = fabricService.ReadTopologyDelivery
 	flowService.ValidateRelease = fabricService.ValidateExecutionRelease

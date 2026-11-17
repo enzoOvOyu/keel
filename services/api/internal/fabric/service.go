@@ -39,6 +39,7 @@ type ScriptFiles interface {
 	ReadNamespaceFile(context.Context, iam.Principal, string) (fl.WorkbenchNamespaceFile, []byte, error)
 }
 type Service struct {
+	Kea    *KeaAdapter
 	Worker *jobs.Worker
 	Files  ScriptFiles
 
@@ -63,6 +64,7 @@ func (s *Service) Register(m *http.ServeMux) {
 	s.registerBackgroundTasks(m)
 	s.registerImplementation(m)
 	s.registerZTP(m)
+	s.registerKea(m)
 	s.registerConfiguration(m)
 	s.IAM.Route(m, "GET /api/v1/fabric/deliveries", "", s.listDeliveries)
 	s.IAM.Route(m, "POST /api/v1/fabric/deliveries", "", s.createDelivery)

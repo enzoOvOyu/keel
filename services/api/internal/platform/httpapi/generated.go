@@ -15807,6 +15807,18 @@ type FabricInterfaceAddressTarget struct {
 // FabricInterfaceAddressTargetPurpose defines model for FabricInterfaceAddressTarget.Purpose.
 type FabricInterfaceAddressTargetPurpose string
 
+// FabricKeaProbe defines model for FabricKeaProbe.
+type FabricKeaProbe struct {
+	CheckedAt  time.Time `json:"checked_at"`
+	ControlUrl string    `json:"control_url"`
+	Interfaces []string  `json:"interfaces"`
+	Message    string    `json:"message"`
+	Reachable  bool      `json:"reachable"`
+	Ready      bool      `json:"ready"`
+	Subnets    []string  `json:"subnets"`
+	Version    string    `json:"version"`
+}
+
 // FabricKnowledgeReference defines model for FabricKnowledgeReference.
 type FabricKnowledgeReference struct {
 	CanonicalUrl     string             `json:"canonical_url"`
@@ -16401,6 +16413,20 @@ type FabricZTPDeviceInput struct {
 	AssetId        openapi_types.UUID `json:"asset_id"`
 	ExpectedSerial *string            `json:"expected_serial,omitempty"`
 	ManagementMac  string             `json:"management_mac"`
+}
+
+// FabricZTPEnvironment defines model for FabricZTPEnvironment.
+type FabricZTPEnvironment struct {
+	BootstrapBaseUrl string `json:"bootstrap_base_url"`
+	Interface        string `json:"interface"`
+	NosImageUrl      string `json:"nos_image_url"`
+	ParameterFileUrl string `json:"parameter_file_url"`
+	PoolEnd          string `json:"pool_end"`
+	PoolStart        string `json:"pool_start"`
+	Revision         int64  `json:"revision"`
+	Router           string `json:"router"`
+	ScriptFileRef    string `json:"script_file_ref"`
+	Subnet           string `json:"subnet"`
 }
 
 // FabricZTPEvent defines model for FabricZTPEvent.
@@ -22001,6 +22027,21 @@ type FabricRecordDHCPPublicationParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// FabricSaveZTPEnvironmentParams defines parameters for FabricSaveZTPEnvironment.
+type FabricSaveZTPEnvironmentParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricApplyKeaParams defines parameters for FabricApplyKea.
+type FabricApplyKeaParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricProbeKeaParams defines parameters for FabricProbeKea.
+type FabricProbeKeaParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // FabricListZTPProfilesParams defines parameters for FabricListZTPProfiles.
 type FabricListZTPProfilesParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -23866,6 +23907,12 @@ type FabricCreateZTPBatchJSONRequestBody = FabricZTPBatchCreate
 
 // FabricRecordDHCPPublicationJSONRequestBody defines body for FabricRecordDHCPPublication for application/json ContentType.
 type FabricRecordDHCPPublicationJSONRequestBody = FabricDHCPPublication
+
+// FabricSaveZTPEnvironmentJSONRequestBody defines body for FabricSaveZTPEnvironment for application/json ContentType.
+type FabricSaveZTPEnvironmentJSONRequestBody = FabricZTPEnvironment
+
+// FabricApplyKeaJSONRequestBody defines body for FabricApplyKea for application/json ContentType.
+type FabricApplyKeaJSONRequestBody = FabricZTPEnvironment
 
 // FabricCreateZTPProfileJSONRequestBody defines body for FabricCreateZTPProfile for application/json ContentType.
 type FabricCreateZTPProfileJSONRequestBody = FabricZTPProfileWrite
@@ -27113,6 +27160,18 @@ type ServerInterface interface {
 	// FabricRecordDHCPPublication fabricRecordDHCPPublication
 	// (POST /fabric/ztp/batches/{batch_id}/dhcp-publication)
 	FabricRecordDHCPPublication(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID, params FabricRecordDHCPPublicationParams)
+	// FabricGetZTPEnvironment fabricGetZTPEnvironment
+	// (GET /fabric/ztp/environment)
+	FabricGetZTPEnvironment(w http.ResponseWriter, r *http.Request)
+	// FabricSaveZTPEnvironment fabricSaveZTPEnvironment
+	// (PUT /fabric/ztp/environment)
+	FabricSaveZTPEnvironment(w http.ResponseWriter, r *http.Request, params FabricSaveZTPEnvironmentParams)
+	// FabricApplyKea fabricApplyKea
+	// (POST /fabric/ztp/kea/apply)
+	FabricApplyKea(w http.ResponseWriter, r *http.Request, params FabricApplyKeaParams)
+	// FabricProbeKea fabricProbeKea
+	// (POST /fabric/ztp/kea/probe)
+	FabricProbeKea(w http.ResponseWriter, r *http.Request, params FabricProbeKeaParams)
 	// FabricListZTPProfiles fabricListZTPProfiles
 	// (GET /fabric/ztp/profiles)
 	FabricListZTPProfiles(w http.ResponseWriter, r *http.Request, params FabricListZTPProfilesParams)
@@ -43251,6 +43310,155 @@ func (siw *ServerInterfaceWrapper) FabricRecordDHCPPublication(w http.ResponseWr
 	handler.ServeHTTP(w, r)
 }
 
+// FabricGetZTPEnvironment operation middleware
+func (siw *ServerInterfaceWrapper) FabricGetZTPEnvironment(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGetZTPEnvironment(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricSaveZTPEnvironment operation middleware
+func (siw *ServerInterfaceWrapper) FabricSaveZTPEnvironment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricSaveZTPEnvironmentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricSaveZTPEnvironment(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricApplyKea operation middleware
+func (siw *ServerInterfaceWrapper) FabricApplyKea(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricApplyKeaParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricApplyKea(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricProbeKea operation middleware
+func (siw *ServerInterfaceWrapper) FabricProbeKea(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricProbeKeaParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricProbeKea(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // FabricListZTPProfiles operation middleware
 func (siw *ServerInterfaceWrapper) FabricListZTPProfiles(w http.ResponseWriter, r *http.Request) {
 
@@ -57509,6 +57717,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/batches", wrapper.FabricCreateZTPBatch)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/batches/{batch_id}", wrapper.FabricGetZTPBatch)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/batches/{batch_id}/dhcp-publication", wrapper.FabricRecordDHCPPublication)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/environment", wrapper.FabricGetZTPEnvironment)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/ztp/environment", wrapper.FabricSaveZTPEnvironment)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/kea/apply", wrapper.FabricApplyKea)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/kea/probe", wrapper.FabricProbeKea)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/profiles", wrapper.FabricListZTPProfiles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/profiles", wrapper.FabricCreateZTPProfile)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/ztp/profiles/{profile_id}", wrapper.FabricReviseZTPProfile)

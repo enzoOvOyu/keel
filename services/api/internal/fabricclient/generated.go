@@ -2889,6 +2889,18 @@ type FabricInterfaceAddressTarget struct {
 // FabricInterfaceAddressTargetPurpose defines model for FabricInterfaceAddressTarget.Purpose.
 type FabricInterfaceAddressTargetPurpose string
 
+// FabricKeaProbe defines model for FabricKeaProbe.
+type FabricKeaProbe struct {
+	CheckedAt  time.Time `json:"checked_at"`
+	ControlUrl string    `json:"control_url"`
+	Interfaces []string  `json:"interfaces"`
+	Message    string    `json:"message"`
+	Reachable  bool      `json:"reachable"`
+	Ready      bool      `json:"ready"`
+	Subnets    []string  `json:"subnets"`
+	Version    string    `json:"version"`
+}
+
 // FabricKnowledgeReference defines model for FabricKnowledgeReference.
 type FabricKnowledgeReference struct {
 	CanonicalUrl     string             `json:"canonical_url"`
@@ -3485,6 +3497,20 @@ type FabricZTPDeviceInput struct {
 	ManagementMac  string             `json:"management_mac"`
 }
 
+// FabricZTPEnvironment defines model for FabricZTPEnvironment.
+type FabricZTPEnvironment struct {
+	BootstrapBaseUrl string `json:"bootstrap_base_url"`
+	Interface        string `json:"interface"`
+	NosImageUrl      string `json:"nos_image_url"`
+	ParameterFileUrl string `json:"parameter_file_url"`
+	PoolEnd          string `json:"pool_end"`
+	PoolStart        string `json:"pool_start"`
+	Revision         int64  `json:"revision"`
+	Router           string `json:"router"`
+	ScriptFileRef    string `json:"script_file_ref"`
+	Subnet           string `json:"subnet"`
+}
+
 // FabricZTPEvent defines model for FabricZTPEvent.
 type FabricZTPEvent struct {
 	AssetId    openapi_types.UUID `json:"asset_id"`
@@ -3765,6 +3791,21 @@ type FabricRecordDHCPPublicationParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// FabricSaveZTPEnvironmentParams defines parameters for FabricSaveZTPEnvironment.
+type FabricSaveZTPEnvironmentParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricApplyKeaParams defines parameters for FabricApplyKea.
+type FabricApplyKeaParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricProbeKeaParams defines parameters for FabricProbeKea.
+type FabricProbeKeaParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // FabricListZTPProfilesParams defines parameters for FabricListZTPProfiles.
 type FabricListZTPProfilesParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -3855,6 +3896,12 @@ type FabricCreateZTPBatchJSONRequestBody = FabricZTPBatchCreate
 
 // FabricRecordDHCPPublicationJSONRequestBody defines body for FabricRecordDHCPPublication for application/json ContentType.
 type FabricRecordDHCPPublicationJSONRequestBody = FabricDHCPPublication
+
+// FabricSaveZTPEnvironmentJSONRequestBody defines body for FabricSaveZTPEnvironment for application/json ContentType.
+type FabricSaveZTPEnvironmentJSONRequestBody = FabricZTPEnvironment
+
+// FabricApplyKeaJSONRequestBody defines body for FabricApplyKea for application/json ContentType.
+type FabricApplyKeaJSONRequestBody = FabricZTPEnvironment
 
 // FabricCreateZTPProfileJSONRequestBody defines body for FabricCreateZTPProfile for application/json ContentType.
 type FabricCreateZTPProfileJSONRequestBody = FabricZTPProfileWrite
@@ -4438,6 +4485,44 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /fabric/ztp/batches/{batch_id}/dhcp-publication (the `FabricRecordDHCPPublication` operationId).
 	FabricRecordDHCPPublication(ctx context.Context, batchId openapi_types.UUID, params *FabricRecordDHCPPublicationParams, body FabricRecordDHCPPublicationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricGetZTPEnvironment fabricGetZTPEnvironment
+	//
+	// Corresponds with GET /fabric/ztp/environment (the `FabricGetZTPEnvironment` operationId).
+	FabricGetZTPEnvironment(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricSaveZTPEnvironmentWithBody fabricSaveZTPEnvironment
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /fabric/ztp/environment (the `FabricSaveZTPEnvironment` operationId).
+	FabricSaveZTPEnvironmentWithBody(ctx context.Context, params *FabricSaveZTPEnvironmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricSaveZTPEnvironment fabricSaveZTPEnvironment
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /fabric/ztp/environment (the `FabricSaveZTPEnvironment` operationId).
+	FabricSaveZTPEnvironment(ctx context.Context, params *FabricSaveZTPEnvironmentParams, body FabricSaveZTPEnvironmentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricApplyKeaWithBody fabricApplyKea
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /fabric/ztp/kea/apply (the `FabricApplyKea` operationId).
+	FabricApplyKeaWithBody(ctx context.Context, params *FabricApplyKeaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricApplyKea fabricApplyKea
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /fabric/ztp/kea/apply (the `FabricApplyKea` operationId).
+	FabricApplyKea(ctx context.Context, params *FabricApplyKeaParams, body FabricApplyKeaJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricProbeKea fabricProbeKea
+	//
+	// Corresponds with POST /fabric/ztp/kea/probe (the `FabricProbeKea` operationId).
+	FabricProbeKea(ctx context.Context, params *FabricProbeKeaParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FabricListZTPProfiles fabricListZTPProfiles
 	//
@@ -5574,6 +5659,104 @@ func (c *Client) FabricRecordDHCPPublicationWithBody(ctx context.Context, batchI
 // Corresponds with POST /fabric/ztp/batches/{batch_id}/dhcp-publication (the `FabricRecordDHCPPublication` operationId).
 func (c *Client) FabricRecordDHCPPublication(ctx context.Context, batchId openapi_types.UUID, params *FabricRecordDHCPPublicationParams, body FabricRecordDHCPPublicationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFabricRecordDHCPPublicationRequest(c.Server, batchId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricGetZTPEnvironment fabricGetZTPEnvironment
+//
+// Corresponds with GET /fabric/ztp/environment (the `FabricGetZTPEnvironment` operationId).
+func (c *Client) FabricGetZTPEnvironment(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricGetZTPEnvironmentRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricSaveZTPEnvironmentWithBody fabricSaveZTPEnvironment
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /fabric/ztp/environment (the `FabricSaveZTPEnvironment` operationId).
+func (c *Client) FabricSaveZTPEnvironmentWithBody(ctx context.Context, params *FabricSaveZTPEnvironmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricSaveZTPEnvironmentRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricSaveZTPEnvironment fabricSaveZTPEnvironment
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /fabric/ztp/environment (the `FabricSaveZTPEnvironment` operationId).
+func (c *Client) FabricSaveZTPEnvironment(ctx context.Context, params *FabricSaveZTPEnvironmentParams, body FabricSaveZTPEnvironmentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricSaveZTPEnvironmentRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricApplyKeaWithBody fabricApplyKea
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /fabric/ztp/kea/apply (the `FabricApplyKea` operationId).
+func (c *Client) FabricApplyKeaWithBody(ctx context.Context, params *FabricApplyKeaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricApplyKeaRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricApplyKea fabricApplyKea
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /fabric/ztp/kea/apply (the `FabricApplyKea` operationId).
+func (c *Client) FabricApplyKea(ctx context.Context, params *FabricApplyKeaParams, body FabricApplyKeaJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricApplyKeaRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricProbeKea fabricProbeKea
+//
+// Corresponds with POST /fabric/ztp/kea/probe (the `FabricProbeKea` operationId).
+func (c *Client) FabricProbeKea(ctx context.Context, params *FabricProbeKeaParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricProbeKeaRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -8242,6 +8425,179 @@ func NewFabricRecordDHCPPublicationRequestWithBody(server string, batchId openap
 	return req, nil
 }
 
+// NewFabricGetZTPEnvironmentRequest constructs an http.Request for the FabricGetZTPEnvironment method
+func NewFabricGetZTPEnvironmentRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/ztp/environment")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewFabricSaveZTPEnvironmentRequest calls the generic FabricSaveZTPEnvironment builder with application/json body
+func NewFabricSaveZTPEnvironmentRequest(server string, params *FabricSaveZTPEnvironmentParams, body FabricSaveZTPEnvironmentJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFabricSaveZTPEnvironmentRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewFabricSaveZTPEnvironmentRequestWithBody constructs an http.Request for the FabricSaveZTPEnvironment method, with any body, and a specified content type
+func NewFabricSaveZTPEnvironmentRequestWithBody(server string, params *FabricSaveZTPEnvironmentParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/ztp/environment")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewFabricApplyKeaRequest calls the generic FabricApplyKea builder with application/json body
+func NewFabricApplyKeaRequest(server string, params *FabricApplyKeaParams, body FabricApplyKeaJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFabricApplyKeaRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewFabricApplyKeaRequestWithBody constructs an http.Request for the FabricApplyKea method, with any body, and a specified content type
+func NewFabricApplyKeaRequestWithBody(server string, params *FabricApplyKeaParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/ztp/kea/apply")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewFabricProbeKeaRequest constructs an http.Request for the FabricProbeKea method
+func NewFabricProbeKeaRequest(server string, params *FabricProbeKeaParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/ztp/kea/probe")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewFabricListZTPProfilesRequest constructs an http.Request for the FabricListZTPProfiles method
 func NewFabricListZTPProfilesRequest(server string, params *FabricListZTPProfilesParams) (*http.Request, error) {
 	var err error
@@ -8943,6 +9299,48 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /fabric/ztp/batches/{batch_id}/dhcp-publication (the `FabricRecordDHCPPublication` operationId).
 	FabricRecordDHCPPublicationWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricRecordDHCPPublicationParams, body FabricRecordDHCPPublicationJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricRecordDHCPPublicationResponse, error)
+
+	// FabricGetZTPEnvironmentWithResponse fabricGetZTPEnvironment
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fabric/ztp/environment (the `FabricGetZTPEnvironment` operationId).
+	FabricGetZTPEnvironmentWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*FabricGetZTPEnvironmentResponse, error)
+
+	// FabricSaveZTPEnvironmentWithBodyWithResponse fabricSaveZTPEnvironment
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /fabric/ztp/environment (the `FabricSaveZTPEnvironment` operationId).
+	FabricSaveZTPEnvironmentWithBodyWithResponse(ctx context.Context, params *FabricSaveZTPEnvironmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricSaveZTPEnvironmentResponse, error)
+
+	// FabricSaveZTPEnvironmentWithResponse fabricSaveZTPEnvironment
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /fabric/ztp/environment (the `FabricSaveZTPEnvironment` operationId).
+	FabricSaveZTPEnvironmentWithResponse(ctx context.Context, params *FabricSaveZTPEnvironmentParams, body FabricSaveZTPEnvironmentJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricSaveZTPEnvironmentResponse, error)
+
+	// FabricApplyKeaWithBodyWithResponse fabricApplyKea
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/ztp/kea/apply (the `FabricApplyKea` operationId).
+	FabricApplyKeaWithBodyWithResponse(ctx context.Context, params *FabricApplyKeaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricApplyKeaResponse, error)
+
+	// FabricApplyKeaWithResponse fabricApplyKea
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/ztp/kea/apply (the `FabricApplyKea` operationId).
+	FabricApplyKeaWithResponse(ctx context.Context, params *FabricApplyKeaParams, body FabricApplyKeaJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricApplyKeaResponse, error)
+
+	// FabricProbeKeaWithResponse fabricProbeKea
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/ztp/kea/probe (the `FabricProbeKea` operationId).
+	FabricProbeKeaWithResponse(ctx context.Context, params *FabricProbeKeaParams, reqEditors ...RequestEditorFn) (*FabricProbeKeaResponse, error)
 
 	// FabricListZTPProfilesWithResponse fabricListZTPProfiles
 	//
@@ -13454,6 +13852,366 @@ func (r FabricRecordDHCPPublicationResponse) ContentType() string {
 	return ""
 }
 
+type FabricGetZTPEnvironmentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricZTPEnvironment
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricGetZTPEnvironmentResponse) GetJSON200() *FabricZTPEnvironment {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricGetZTPEnvironmentResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricGetZTPEnvironmentResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricGetZTPEnvironmentResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricGetZTPEnvironmentResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricGetZTPEnvironmentResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricGetZTPEnvironmentResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricGetZTPEnvironmentResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricGetZTPEnvironmentResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricGetZTPEnvironmentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricGetZTPEnvironmentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricGetZTPEnvironmentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricSaveZTPEnvironmentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricZTPEnvironment
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricSaveZTPEnvironmentResponse) GetJSON200() *FabricZTPEnvironment {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricSaveZTPEnvironmentResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricSaveZTPEnvironmentResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricSaveZTPEnvironmentResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricSaveZTPEnvironmentResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricSaveZTPEnvironmentResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricSaveZTPEnvironmentResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricSaveZTPEnvironmentResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricSaveZTPEnvironmentResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricSaveZTPEnvironmentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricSaveZTPEnvironmentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricSaveZTPEnvironmentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricApplyKeaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricKeaProbe
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricApplyKeaResponse) GetJSON200() *FabricKeaProbe {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricApplyKeaResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricApplyKeaResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricApplyKeaResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricApplyKeaResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricApplyKeaResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricApplyKeaResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricApplyKeaResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricApplyKeaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricApplyKeaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricApplyKeaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricApplyKeaResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricProbeKeaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricKeaProbe
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricProbeKeaResponse) GetJSON200() *FabricKeaProbe {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricProbeKeaResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricProbeKeaResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricProbeKeaResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricProbeKeaResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricProbeKeaResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricProbeKeaResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricProbeKeaResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricProbeKeaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricProbeKeaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricProbeKeaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricProbeKeaResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type FabricListZTPProfilesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -14603,6 +15361,84 @@ func (c *ClientWithResponses) FabricRecordDHCPPublicationWithResponse(ctx contex
 		return nil, err
 	}
 	return ParseFabricRecordDHCPPublicationResponse(rsp)
+}
+
+// FabricGetZTPEnvironmentWithResponse fabricGetZTPEnvironment
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fabric/ztp/environment (the `FabricGetZTPEnvironment` operationId).
+func (c *ClientWithResponses) FabricGetZTPEnvironmentWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*FabricGetZTPEnvironmentResponse, error) {
+	rsp, err := c.FabricGetZTPEnvironment(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricGetZTPEnvironmentResponse(rsp)
+}
+
+// FabricSaveZTPEnvironmentWithBodyWithResponse fabricSaveZTPEnvironment
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /fabric/ztp/environment (the `FabricSaveZTPEnvironment` operationId).
+func (c *ClientWithResponses) FabricSaveZTPEnvironmentWithBodyWithResponse(ctx context.Context, params *FabricSaveZTPEnvironmentParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricSaveZTPEnvironmentResponse, error) {
+	rsp, err := c.FabricSaveZTPEnvironmentWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricSaveZTPEnvironmentResponse(rsp)
+}
+
+// FabricSaveZTPEnvironmentWithResponse fabricSaveZTPEnvironment
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /fabric/ztp/environment (the `FabricSaveZTPEnvironment` operationId).
+func (c *ClientWithResponses) FabricSaveZTPEnvironmentWithResponse(ctx context.Context, params *FabricSaveZTPEnvironmentParams, body FabricSaveZTPEnvironmentJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricSaveZTPEnvironmentResponse, error) {
+	rsp, err := c.FabricSaveZTPEnvironment(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricSaveZTPEnvironmentResponse(rsp)
+}
+
+// FabricApplyKeaWithBodyWithResponse fabricApplyKea
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/ztp/kea/apply (the `FabricApplyKea` operationId).
+func (c *ClientWithResponses) FabricApplyKeaWithBodyWithResponse(ctx context.Context, params *FabricApplyKeaParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricApplyKeaResponse, error) {
+	rsp, err := c.FabricApplyKeaWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricApplyKeaResponse(rsp)
+}
+
+// FabricApplyKeaWithResponse fabricApplyKea
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/ztp/kea/apply (the `FabricApplyKea` operationId).
+func (c *ClientWithResponses) FabricApplyKeaWithResponse(ctx context.Context, params *FabricApplyKeaParams, body FabricApplyKeaJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricApplyKeaResponse, error) {
+	rsp, err := c.FabricApplyKea(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricApplyKeaResponse(rsp)
+}
+
+// FabricProbeKeaWithResponse fabricProbeKea
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/ztp/kea/probe (the `FabricProbeKea` operationId).
+func (c *ClientWithResponses) FabricProbeKeaWithResponse(ctx context.Context, params *FabricProbeKeaParams, reqEditors ...RequestEditorFn) (*FabricProbeKeaResponse, error) {
+	rsp, err := c.FabricProbeKea(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricProbeKeaResponse(rsp)
 }
 
 // FabricListZTPProfilesWithResponse fabricListZTPProfiles
@@ -18118,6 +18954,306 @@ func ParseFabricRecordDHCPPublicationResponse(rsp *http.Response) (*FabricRecord
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest FabricZTPBatch
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricGetZTPEnvironmentResponse parses an HTTP response from a FabricGetZTPEnvironmentWithResponse call
+func ParseFabricGetZTPEnvironmentResponse(rsp *http.Response) (*FabricGetZTPEnvironmentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricGetZTPEnvironmentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricZTPEnvironment
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricSaveZTPEnvironmentResponse parses an HTTP response from a FabricSaveZTPEnvironmentWithResponse call
+func ParseFabricSaveZTPEnvironmentResponse(rsp *http.Response) (*FabricSaveZTPEnvironmentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricSaveZTPEnvironmentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricZTPEnvironment
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricApplyKeaResponse parses an HTTP response from a FabricApplyKeaWithResponse call
+func ParseFabricApplyKeaResponse(rsp *http.Response) (*FabricApplyKeaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricApplyKeaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricKeaProbe
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricProbeKeaResponse parses an HTTP response from a FabricProbeKeaWithResponse call
+func ParseFabricProbeKeaResponse(rsp *http.Response) (*FabricProbeKeaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricProbeKeaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricKeaProbe
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

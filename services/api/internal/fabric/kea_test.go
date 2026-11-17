@@ -1,0 +1,54 @@
+package fabric
+
+import (
+	"context"
+	"fmt"
+	f "keel/services/api/internal/fabricclient"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestKeaNativeProtocol(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, pass, ok := r.BasicAuth()
+		if !ok || user != "keel" || pass != "test" {
+			t.Error("missing native authentication")
+		}
+		fmt.Fprint(w, `[{"result":0,"text":"2.6.3","arguments":{"uptime":10}}]`)
+	}))
+	defer server.Close()
+	adapter := &KeaAdapter{URL: server.URL, Username: "keel", Password: "test"}
+	v, e := adapter.command(context.Background(), "status-get", nil)
+	if e != nil || v["uptime"] != float64(10) {
+		t.Fatalf("native status: %v %v", v, e)
+	}
+}
+func TestKeaRejectsNativeFailure(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `[{"result":1,"text":"DHCPv4 socket unavailable"}]`)
+	}))
+	defer server.Close()
+	if _, e := (&KeaAdapter{URL: server.URL}).command(context.Background(), "status-get", nil); e == nil {
+		t.Fatal("native failure must not report ready")
+	}
+}
+func TestKeaManagementNetwork(t *testing.T) {
+	v := f.FabricZTPEnvironment{Interface: "eno1", Subnet: "192.0.2.0/24", PoolStart: "192.0.2.100", PoolEnd: "192.0.2.200", Router: "192.0.2.1"}
+	if e := validateZTPEnvironment(v); e != nil {
+		t.Fatal(e)
+	}
+	for _, change := range []func(*f.FabricZTPEnvironment){func(x *f.FabricZTPEnvironment) { x.PoolEnd = "192.0.3.200" }, func(x *f.FabricZTPEnvironment) { x.Router = "192.0.2.150" }, func(x *f.FabricZTPEnvironment) { x.PoolStart = "192.0.2.0" }, func(x *f.FabricZTPEnvironment) { x.PoolEnd = "192.0.2.255" }} {
+		bad := v
+		change(&bad)
+		if validateZTPEnvironment(bad) == nil {
+			t.Fatal("invalid pool accepted")
+		}
+	}
+	// Image/parameter resources do not change DHCP readiness or produce execution.
+	same := v
+	same.NosImageUrl = "https://example.invalid/nos.bin"
+	if keaNetworkTag(same) != keaNetworkTag(v) {
+		t.Fatal("optional resource incorrectly changes DHCP scope")
+	}
+}

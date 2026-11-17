@@ -47,6 +47,7 @@ import {
   TableHeader,
   TableRow,
 } from "@keel/ui/components/table";
+import { KeaEnvironment } from "./KeaEnvironment";
 type S = components["schemas"];
 export function ZTP({
   workspace,
@@ -272,420 +273,437 @@ export function ZTP({
     })[s] || s;
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold">ZTP / Onboarding</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {w(
-              "固定脚本 → DHCP Option 239 → 设备执行 → 身份关联",
-              "Pinned script → DHCP Option 239 → device execution → identity association",
-            )}
-          </p>
-        </div>
-        {configure && (
-          <Button variant="outline" onClick={() => setOpen(true)}>
-            <Plus className="size-4" />
-            {w("新增脚本配置", "New script profile")}
-          </Button>
-        )}
-      </div>
-      {batchId ? (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              setParams((p) => {
-                p.delete("ztp_batch");
-                return p;
-              })
-            }
-          >
-            <ArrowLeft className="size-4" />
-            {w("全部批次", "All batches")}
-          </Button>
-          <ErrorNotice error={detail.error} />
-          {detail.data && (
-            <>
-              <div className="flex items-center gap-3">
-                <FileCode2 className="size-5 text-primary" />
-                <h3 className="font-medium">{detail.data.profile.name}</h3>
-                <Badge variant="secondary">
-                  r{detail.data.profile.revision}
-                </Badge>
-                <DateValue value={detail.data.created_at} />
-              </div>
-              <div className="rounded-xl border">
-                <div className="flex items-center justify-between border-b p-3">
-                  <span className="text-sm font-medium">DHCP Option 239</span>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
-                        navigator.clipboard.writeText(
-                          detail.data!.dhcp_manifest,
-                        )
-                      }
-                    >
-                      <Copy className="size-4" />
-                      {w("复制", "Copy")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        const url = URL.createObjectURL(
-                          new Blob([detail.data!.dhcp_manifest], {
-                            type: "text/plain",
-                          }),
-                        );
-                        const a = document.createElement("a");
-                        a.href = url;
-                        a.download = "keel-dhcp-239.conf";
-                        a.click();
-                        URL.revokeObjectURL(url);
-                      }}
-                    >
-                      <Download className="size-4" />
-                      {w("下载", "Download")}
-                    </Button>
-                  </div>
-                </div>
-                <pre className="max-h-48 overflow-auto p-4 text-xs">
-                  {detail.data.dhcp_manifest}
-                </pre>
-              </div>
-              {!detail.data.dhcp_published && deploy && (
-                <div className="flex items-end gap-3">
-                  <div className="flex-1 space-y-2">
-                    <Label>
-                      {w("现场 DHCP 发布记录", "Site DHCP publication record")}
-                    </Label>
-                    <Input
-                      value={publishedNote}
-                      onChange={(e) => setPublishedNote(e.target.value)}
-                      placeholder={w(
-                        "在哪台 DHCP 服务发布、工单号或发布说明",
-                        "DHCP server, change ticket or publication note",
-                      )}
-                    />
-                  </div>
-                  <Button
-                    disabled={!publishedNote.trim() || publish.isPending}
-                    onClick={() => publish.mutate()}
-                  >
-                    {w("确认已发布", "Confirm publication")}
-                  </Button>
-                </div>
-              )}
-              <ErrorNotice error={publish.error} />
-              <div className="overflow-auto rounded-xl border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{w("设备", "Device")}</TableHead>
-                      <TableHead>MAC / SN</TableHead>
-                      <TableHead>{w("状态", "Status")}</TableHead>
-                      <TableHead>{w("下载次数", "Downloads")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {detail.data.targets.map((t) => (
-                      <TableRow key={t.asset_id}>
-                        <TableCell>
-                          <span className="font-medium">
-                            {label(t.asset_id)}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-mono text-xs">
-                            {t.management_mac}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {t.expected_serial || "—"}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              t.status === "failed" ||
-                              t.status === "identity_conflict"
-                                ? "destructive"
-                                : "secondary"
-                            }
-                          >
-                            {status(t.status)}
-                          </Badge>
-                          {t.message && (
-                            <p className="mt-1 max-w-md text-xs text-muted-foreground">
-                              {t.message}
-                            </p>
-                          )}
-                        </TableCell>
-                        <TableCell>{t.downloads}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <section>
-                <h3 className="mb-3 text-sm font-medium">
-                  {w("设备时间线", "Device timeline")}
-                </h3>
-                <div className="max-h-96 space-y-3 overflow-auto border-l pl-4">
-                  {detail.data.events.map((e) => (
-                    <div key={e.event_id} className="text-sm">
-                      <div className="flex items-center gap-3">
-                        <span className="font-medium">{label(e.asset_id)}</span>
-                        <DateValue value={e.occurred_at} />
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {
-                          {
-                            manifest_created: w(
-                              "DHCP 清单已生成，等待现场发布",
-                              "Manifest generated; awaiting site publication",
-                            ),
-                            dhcp_published: w(
-                              "已记录 DHCP 发布",
-                              "DHCP publication recorded",
-                            ),
-                            script_downloaded: w(
-                              "设备已下载固定版本脚本",
-                              "Device downloaded pinned script",
-                            ),
-                            script_succeeded: w(
-                              "设备脚本执行成功",
-                              "Device script succeeded",
-                            ),
-                            script_failed: w(
-                              "设备脚本执行失败",
-                              "Device script failed",
-                            ),
-                            identity_conflict: w(
-                              "设备身份冲突",
-                              "Device identity conflict",
-                            ),
-                            facts_reconciled: w(
-                              "身份、NOS 和管理接口已关联原设备",
-                              "Identity, NOS and management interface reconciled",
-                            ),
-                          }[e.kind]
-                        }
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="rounded-xl border p-5">
-            <h3 className="mb-4 font-medium">
-              {w(
-                "为所选设备建立 ZTP 批次",
-                "Create a ZTP batch for selected devices",
-              )}
-            </h3>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label>{w("脚本配置", "Script profile")}</Label>
-                <Select
-                  value={profileId || undefined}
-                  onValueChange={setProfileId}
-                >
-                  <SelectTrigger>
-                    <SelectValue
-                      placeholder={w(
-                        "选择固定版本配置",
-                        "Select a pinned profile",
-                      )}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {profiles.data?.pages
-                      .flatMap((p) => p.items)
-                      .map((p) => (
-                        <SelectItem key={p.profile_id} value={p.profile_id}>
-                          {p.name} · r{p.revision}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-                {profiles.hasNextPage && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => void profiles.fetchNextPage()}
-                  >
-                    {w("加载更多", "Load more")}
-                  </Button>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label>
-                  {w(
-                    "设备可访问的 Keel API 根地址",
-                    "Device-accessible Keel API base URL",
-                  )}
-                </Label>
-                <Input
-                  value={base}
-                  onChange={(e) => setBase(e.target.value)}
-                  placeholder="http://keel-host:8082"
-                />
-              </div>
-            </div>
-            <ErrorNotice error={profiles.error} />
-            {!selected.length ? (
-              <p className="mt-4 text-sm text-muted-foreground">
+      <KeaEnvironment queryKey={queryKey} />
+      <details open={!!batchId} className="rounded-xl border bg-card p-5">
+        <summary className="cursor-pointer text-sm font-medium">
+          {w("已有脚本与接入批次", "Existing scripts & onboarding batches")}
+        </summary>
+        <div className="mt-5 space-y-5">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold">ZTP / Onboarding</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
                 {w(
-                  "先在实施设备中勾选目标，再到这里配置管理 MAC。型号和几何不是 ZTP 前置条件。",
-                  "Select targets in Implementation first, then enter management MACs here.",
+                  "固定脚本 → DHCP Option 239 → 设备执行 → 身份关联",
+                  "Pinned script → DHCP Option 239 → device execution → identity association",
                 )}
               </p>
-            ) : (
-              <div className="mt-4 max-h-80 overflow-auto">
+            </div>
+            {configure && (
+              <Button variant="outline" onClick={() => setOpen(true)}>
+                <Plus className="size-4" />
+                {w("新增脚本配置", "New script profile")}
+              </Button>
+            )}
+          </div>
+          {batchId ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setParams((p) => {
+                    p.delete("ztp_batch");
+                    return p;
+                  })
+                }
+              >
+                <ArrowLeft className="size-4" />
+                {w("全部批次", "All batches")}
+              </Button>
+              <ErrorNotice error={detail.error} />
+              {detail.data && (
+                <>
+                  <div className="flex items-center gap-3">
+                    <FileCode2 className="size-5 text-primary" />
+                    <h3 className="font-medium">{detail.data.profile.name}</h3>
+                    <Badge variant="secondary">
+                      r{detail.data.profile.revision}
+                    </Badge>
+                    <DateValue value={detail.data.created_at} />
+                  </div>
+                  <div className="rounded-xl border">
+                    <div className="flex items-center justify-between border-b p-3">
+                      <span className="text-sm font-medium">
+                        DHCP Option 239
+                      </span>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            navigator.clipboard.writeText(
+                              detail.data!.dhcp_manifest,
+                            )
+                          }
+                        >
+                          <Copy className="size-4" />
+                          {w("复制", "Copy")}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            const url = URL.createObjectURL(
+                              new Blob([detail.data!.dhcp_manifest], {
+                                type: "text/plain",
+                              }),
+                            );
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = "keel-dhcp-239.conf";
+                            a.click();
+                            URL.revokeObjectURL(url);
+                          }}
+                        >
+                          <Download className="size-4" />
+                          {w("下载", "Download")}
+                        </Button>
+                      </div>
+                    </div>
+                    <pre className="max-h-48 overflow-auto p-4 text-xs">
+                      {detail.data.dhcp_manifest}
+                    </pre>
+                  </div>
+                  {!detail.data.dhcp_published && deploy && (
+                    <div className="flex items-end gap-3">
+                      <div className="flex-1 space-y-2">
+                        <Label>
+                          {w(
+                            "现场 DHCP 发布记录",
+                            "Site DHCP publication record",
+                          )}
+                        </Label>
+                        <Input
+                          value={publishedNote}
+                          onChange={(e) => setPublishedNote(e.target.value)}
+                          placeholder={w(
+                            "在哪台 DHCP 服务发布、工单号或发布说明",
+                            "DHCP server, change ticket or publication note",
+                          )}
+                        />
+                      </div>
+                      <Button
+                        disabled={!publishedNote.trim() || publish.isPending}
+                        onClick={() => publish.mutate()}
+                      >
+                        {w("确认已发布", "Confirm publication")}
+                      </Button>
+                    </div>
+                  )}
+                  <ErrorNotice error={publish.error} />
+                  <div className="overflow-auto rounded-xl border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{w("设备", "Device")}</TableHead>
+                          <TableHead>MAC / SN</TableHead>
+                          <TableHead>{w("状态", "Status")}</TableHead>
+                          <TableHead>{w("下载次数", "Downloads")}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {detail.data.targets.map((t) => (
+                          <TableRow key={t.asset_id}>
+                            <TableCell>
+                              <span className="font-medium">
+                                {label(t.asset_id)}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              <div className="font-mono text-xs">
+                                {t.management_mac}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {t.expected_serial || "—"}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={
+                                  t.status === "failed" ||
+                                  t.status === "identity_conflict"
+                                    ? "destructive"
+                                    : "secondary"
+                                }
+                              >
+                                {status(t.status)}
+                              </Badge>
+                              {t.message && (
+                                <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                                  {t.message}
+                                </p>
+                              )}
+                            </TableCell>
+                            <TableCell>{t.downloads}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <section>
+                    <h3 className="mb-3 text-sm font-medium">
+                      {w("设备时间线", "Device timeline")}
+                    </h3>
+                    <div className="max-h-96 space-y-3 overflow-auto border-l pl-4">
+                      {detail.data.events.map((e) => (
+                        <div key={e.event_id} className="text-sm">
+                          <div className="flex items-center gap-3">
+                            <span className="font-medium">
+                              {label(e.asset_id)}
+                            </span>
+                            <DateValue value={e.occurred_at} />
+                          </div>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {
+                              {
+                                manifest_created: w(
+                                  "DHCP 清单已生成，等待现场发布",
+                                  "Manifest generated; awaiting site publication",
+                                ),
+                                dhcp_published: w(
+                                  "已记录 DHCP 发布",
+                                  "DHCP publication recorded",
+                                ),
+                                script_downloaded: w(
+                                  "设备已下载固定版本脚本",
+                                  "Device downloaded pinned script",
+                                ),
+                                script_succeeded: w(
+                                  "设备脚本执行成功",
+                                  "Device script succeeded",
+                                ),
+                                script_failed: w(
+                                  "设备脚本执行失败",
+                                  "Device script failed",
+                                ),
+                                identity_conflict: w(
+                                  "设备身份冲突",
+                                  "Device identity conflict",
+                                ),
+                                facts_reconciled: w(
+                                  "身份、NOS 和管理接口已关联原设备",
+                                  "Identity, NOS and management interface reconciled",
+                                ),
+                              }[e.kind]
+                            }
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="rounded-xl border p-5">
+                <h3 className="mb-4 font-medium">
+                  {w(
+                    "为所选设备建立 ZTP 批次",
+                    "Create a ZTP batch for selected devices",
+                  )}
+                </h3>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>{w("脚本配置", "Script profile")}</Label>
+                    <Select
+                      value={profileId || undefined}
+                      onValueChange={setProfileId}
+                    >
+                      <SelectTrigger>
+                        <SelectValue
+                          placeholder={w(
+                            "选择固定版本配置",
+                            "Select a pinned profile",
+                          )}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {profiles.data?.pages
+                          .flatMap((p) => p.items)
+                          .map((p) => (
+                            <SelectItem key={p.profile_id} value={p.profile_id}>
+                              {p.name} · r{p.revision}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                    {profiles.hasNextPage && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void profiles.fetchNextPage()}
+                      >
+                        {w("加载更多", "Load more")}
+                      </Button>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>
+                      {w(
+                        "设备可访问的 Keel API 根地址",
+                        "Device-accessible Keel API base URL",
+                      )}
+                    </Label>
+                    <Input
+                      value={base}
+                      onChange={(e) => setBase(e.target.value)}
+                      placeholder="http://keel-host:8082"
+                    />
+                  </div>
+                </div>
+                <ErrorNotice error={profiles.error} />
+                {!selected.length ? (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    {w(
+                      "先在实施设备中勾选目标，再到这里配置管理 MAC。型号和几何不是 ZTP 前置条件。",
+                      "Select targets in Implementation first, then enter management MACs here.",
+                    )}
+                  </p>
+                ) : (
+                  <div className="mt-4 max-h-80 overflow-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>
+                            {w("所选设备", "Selected device")}
+                          </TableHead>
+                          <TableHead>
+                            {w("管理 MAC（必填）", "Management MAC (required)")}
+                          </TableHead>
+                          <TableHead>
+                            {w("预期 SN（选填）", "Expected SN (optional)")}
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {selected.map((id) => (
+                          <TableRow key={id}>
+                            <TableCell>{label(id)}</TableCell>
+                            <TableCell>
+                              <Input
+                                value={macs[id]?.mac || ""}
+                                onChange={(e) =>
+                                  setMacs((p) => ({
+                                    ...p,
+                                    [id]: {
+                                      mac: e.target.value,
+                                      serial: p[id]?.serial || "",
+                                    },
+                                  }))
+                                }
+                                placeholder="00:00:00:00:00:00"
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                value={macs[id]?.serial || ""}
+                                onChange={(e) =>
+                                  setMacs((p) => ({
+                                    ...p,
+                                    [id]: {
+                                      mac: p[id]?.mac || "",
+                                      serial: e.target.value,
+                                    },
+                                  }))
+                                }
+                              />
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+                <div className="mt-4 flex justify-end">
+                  <Button
+                    disabled={
+                      !deploy ||
+                      !profileId ||
+                      !selected.length ||
+                      !base ||
+                      selected.some((id) => !macs[id]?.mac) ||
+                      create.isPending
+                    }
+                    onClick={() => create.mutate()}
+                  >
+                    {create.isPending && (
+                      <Loader2 className="size-4 animate-spin" />
+                    )}
+                    {w("生成 DHCP 清单", "Generate DHCP manifest")}
+                  </Button>
+                </div>
+                <ErrorNotice error={create.error} />
+              </div>
+              <ErrorNotice error={batches.error} />
+              <div className="overflow-hidden rounded-xl border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{w("所选设备", "Selected device")}</TableHead>
-                      <TableHead>
-                        {w("管理 MAC（必填）", "Management MAC (required)")}
-                      </TableHead>
-                      <TableHead>
-                        {w("预期 SN（选填）", "Expected SN (optional)")}
-                      </TableHead>
+                      <TableHead>{w("批次", "Batch")}</TableHead>
+                      <TableHead>{w("接入进度", "Onboarding")}</TableHead>
+                      <TableHead>DHCP</TableHead>
+                      <TableHead />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {selected.map((id) => (
-                      <TableRow key={id}>
-                        <TableCell>{label(id)}</TableCell>
-                        <TableCell>
-                          <Input
-                            value={macs[id]?.mac || ""}
-                            onChange={(e) =>
-                              setMacs((p) => ({
-                                ...p,
-                                [id]: {
-                                  mac: e.target.value,
-                                  serial: p[id]?.serial || "",
-                                },
-                              }))
-                            }
-                            placeholder="00:00:00:00:00:00"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            value={macs[id]?.serial || ""}
-                            onChange={(e) =>
-                              setMacs((p) => ({
-                                ...p,
-                                [id]: {
-                                  mac: p[id]?.mac || "",
-                                  serial: e.target.value,
-                                },
-                              }))
-                            }
-                          />
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {batches.data?.pages
+                      .flatMap((p) => p.items)
+                      .map((b) => (
+                        <TableRow
+                          key={b.batch_id}
+                          className="cursor-pointer hover:bg-muted/40"
+                          onClick={() =>
+                            setParams((p) => {
+                              p.set("ztp_batch", b.batch_id);
+                              return p;
+                            })
+                          }
+                        >
+                          <TableCell>
+                            <div className="font-medium">{b.profile_name}</div>
+                            <DateValue value={b.created_at} />
+                          </TableCell>
+                          <TableCell>
+                            {b.reconciled_count} / {b.target_count}
+                            {b.failed_count > 0 && (
+                              <Badge className="ml-2" variant="destructive">
+                                {b.failed_count} {w("失败", "failed")}
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {b.dhcp_published
+                              ? w("已确认发布", "Publication recorded")
+                              : w("待发布", "Not published")}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={w("打开批次", "Open batch")}
+                            >
+                              <ChevronRight className="size-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
                   </TableBody>
                 </Table>
               </div>
-            )}
-            <div className="mt-4 flex justify-end">
-              <Button
-                disabled={
-                  !deploy ||
-                  !profileId ||
-                  !selected.length ||
-                  !base ||
-                  selected.some((id) => !macs[id]?.mac) ||
-                  create.isPending
-                }
-                onClick={() => create.mutate()}
-              >
-                {create.isPending && (
-                  <Loader2 className="size-4 animate-spin" />
-                )}
-                {w("生成 DHCP 清单", "Generate DHCP manifest")}
-              </Button>
-            </div>
-            <ErrorNotice error={create.error} />
-          </div>
-          <ErrorNotice error={batches.error} />
-          <div className="overflow-hidden rounded-xl border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{w("批次", "Batch")}</TableHead>
-                  <TableHead>{w("接入进度", "Onboarding")}</TableHead>
-                  <TableHead>DHCP</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {batches.data?.pages
-                  .flatMap((p) => p.items)
-                  .map((b) => (
-                    <TableRow
-                      key={b.batch_id}
-                      className="cursor-pointer hover:bg-muted/40"
-                      onClick={() =>
-                        setParams((p) => {
-                          p.set("ztp_batch", b.batch_id);
-                          return p;
-                        })
-                      }
-                    >
-                      <TableCell>
-                        <div className="font-medium">{b.profile_name}</div>
-                        <DateValue value={b.created_at} />
-                      </TableCell>
-                      <TableCell>
-                        {b.reconciled_count} / {b.target_count}
-                        {b.failed_count > 0 && (
-                          <Badge className="ml-2" variant="destructive">
-                            {b.failed_count} {w("失败", "failed")}
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {b.dhcp_published
-                          ? w("已确认发布", "Publication recorded")
-                          : w("待发布", "Not published")}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={w("打开批次", "Open batch")}
-                        >
-                          <ChevronRight className="size-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
-          </div>
-          {batches.hasNextPage && (
-            <Button
-              variant="outline"
-              onClick={() => void batches.fetchNextPage()}
-            >
-              {w("加载更多", "Load more")}
-            </Button>
+              {batches.hasNextPage && (
+                <Button
+                  variant="outline"
+                  onClick={() => void batches.fetchNextPage()}
+                >
+                  {w("加载更多", "Load more")}
+                </Button>
+              )}
+            </>
           )}
-        </>
-      )}
+        </div>
+      </details>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto sm:max-w-xl">
           <SheetHeader>
