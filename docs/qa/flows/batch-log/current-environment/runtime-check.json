@@ -1,0 +1,45 @@
+{
+  "non_api_services": [
+    {
+      "container": "keel-v2-dev-kestra",
+      "started_at": "2026-11-17T06:52:54.42411025Z",
+      "unchanged": true
+    },
+    {
+      "container": "keel-v2-dev-postgres",
+      "started_at": "2026-11-09T02:29:10.272638052Z",
+      "unchanged": true
+    },
+    {
+      "container": "keel-v2-dev-minio",
+      "started_at": "2026-11-09T02:29:10.207077071Z",
+      "unchanged": true
+    },
+    {
+      "container": "keel-v2-dev-loki",
+      "started_at": "2026-11-09T02:29:11.9064335Z",
+      "unchanged": true
+    },
+    {
+      "container": "keel-v2-dev-frontend",
+      "started_at": "2026-11-17T10:31:20.149489779Z",
+      "unchanged": true
+    },
+    {
+      "container": "keel-kea-qa-link",
+      "started_at": "2026-11-17T14:31:27.59520542Z",
+      "unchanged": true
+    },
+    {
+      "container": "keel-kea",
+      "started_at": "2026-11-17T14:30:42.323532859Z",
+      "unchanged": true
+    }
+  ],
+  "unrelated_dirty_files_preserved": true,
+  "user_inventory_edits_preserved": true,
+  "frontend": 5174,
+  "api": 8082,
+  "no_new_migrations": true,
+  "new_device_executions": 0
+}

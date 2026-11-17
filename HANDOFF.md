@@ -1,3 +1,10 @@
+## Flows 批次日志已合入当前环境 — 2026-11-17
+
+- 用户授权合并ee96fc0；合并a5ebc9b已在master及5174/8082生效，保留Fabric0.16.0/Kea及全部原未提交改动。Flows正式HTTP2.7.0，原API清单、基线§10及生成客户端保持。
+- 合并后相关Go/Fabric测试、服务构建、Go/TS生成无漂移、TS/Vite/定向ESLint及21项Node回归通过；主后端实际工作区另行编译通过。当前真实API8个JSON响应按Schema校验，历史身份冲突1/1失败、真实时间、三设备3/3成功2失败1、分页总数、stderr/文件返回、跨项目拒绝和主代理SSE均通过。
+- 当前浏览器1440/1920/1280、设备展开、失败原因、输出文件与深链接刷新恢复通过，0页面错误；证据docs/qa/flows/batch-log/current-environment/。只读既有执行，无新Flow/Execution或设备命令。
+- 仅重载Keel后端，无新迁移（数据库75）；Kestra/PG/MinIO/Loki/前端/Kea两容器启动时间不变。临时session已清理。原聚合性能/复杂多层归并等未验收边界保留，工程任务目录未整改。
+
 ## Flows 批次日志合并授权 — 2026-11-17
 
 - 用户明确要求合并ee96fc0到当前环境，取代下方本轮仅worktree的阶段限制。基于master712af76在独立集成worktree合并，保留Fabric0.16.0/Kea、双方交接和原API清单，聚合Go/TS从合并后原契约重新生成。
