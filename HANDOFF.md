@@ -1,3 +1,12 @@
+## Fabric 实施设备：继承输入、缺项核查与专用 Skill — 2026-11-17
+
+- 用户已重新授权并明确纠正方向，取代本轮早期暂停/重复编制方案：实施设备首页收集当前已接受 Kickoff Release/固定 CMDB Revision 中的网络设备，展示已有型号/角色/位置、端口/端接覆盖和操作相关缺项。服务器不混入列表；不凭名称猜角色/平面，不重新导入资产。原“网络规划”子路由改为继承输入只读核查，重复 Plane/Role 导入编辑入口已移除；原后端 intent/配置兼容性保留。
+- **当前 Fabric0.6.0；其他契约版本不变。** 正文唯一入口 `contracts/FABRIC-API-BASELINE.md` 末节及 `contracts/openapi/fabric.yaml`。新 devices 读组合和 preparation 导出/导入预览/批量更新均有实际页面消费者与生成客户端。CMDB 只增加其所有者内部读投影，不改冻结核心模型/Topology。goose69仅 Fabric 执行连接参数，原CI/事实/IPAM不改。
+- Excel仅补连接地址、SSH用户、端口；源信息和固定输入/CAS元数据只读，空白保留、无修改跳过、预览后确认，按200项管道批量事务保存；并发冲突不覆盖。复用现有扫描/解析器、审计与项目权限；成功执行记录/已确认源参数可复用，发现与配置准备自动带入。密钥仍沿 Flows Secret，不新建Secret Manager。
+- **AI仅 devices 页专属**：入口只打开抽屉，显示当前项目范围/版本；抽屉内“确认核查”才调用，进度/结果/重新核查留在同一抽屉。新领域Skill定义 `services/api/internal/fabric/skill/PREPARATION-SKILL.md`，Go runner组织固定输入、型号规格、分组缺项和批准知识；复用 `fabric.planning` AI Gateway 路由/权限/策略/用量，不添加通用Agent或聊天入口。输出限制与组/证据校验在原契约和Go中固定。建议不修改数据、不发布、不执行。
+- 验证：独立PostgreSQL迁移至69，受影响真实HTTP/DB集成覆盖网络设备范围、固定上下文、Excel编辑/预览/保存、CAS和CMDB资产版本不变；Skill定向测试覆盖条件缺项、完整分组、非法引用/冗长输出。真实浏览器1440/1920的编辑/Excel/路由及抽屉确认通过，实际配置Provider成功核查8台QA网络设备，3组/3条建议；无设备任务启动。证据 `docs/qa/fabric-preparation/`。前端构建/ESLint/TS及Go受影响包通过，Go/TS客户端实际生成；既有Flows构建警告保留。
+- 明确边界：IPAM正式计划提交/发布及其余 CMDB Fabric 分区仍是原上游缺项，未用连接地址冒充IP计划，也未伪造平面/ASN/BGP事实。缺项按具体操作说明，不新增项目总就绪门禁。没有扩展到运维、真机UAT或宣称万级SLO。先读本节及原契约末节，不恢复早期重复规划UI。
+
 ## Fabric Sidebar 子路由整改 — 2026-11-17
 
 - 按用户确认改为五个Sidebar子入口：`/projects/:projectId/fabric/devices|ztp|plan|configuration|architecture`。默认devices，删除内容区四个主Tab，沿既有AppShell/Sidebar Collapsible与折叠菜单、Lucide图标和中英标签；编辑权限、业务功能/API保持。共用Fabric父工作区保留设备勾选与未保存Plan草稿，子路由切换不重建项目会话。

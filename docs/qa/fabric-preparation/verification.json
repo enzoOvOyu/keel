@@ -1,0 +1,35 @@
+{
+  "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+  "read_only_plan": true,
+  "device_only_ai": true,
+  "automatic_ai_context": true,
+  "explicit_drawer_confirmation": true,
+  "ai_status": 200,
+  "ai_summary": {
+    "device_count": 8,
+    "groups": 3,
+    "advice": 3
+  },
+  "excel_roundtrip_preview": true,
+  "parameter_edit": true,
+  "viewports": [
+    "1440x900",
+    "1920x1080"
+  ],
+  "errors": [],
+  "mutations": [
+    {
+      "method": "PUT",
+      "path": "/api/v1/fabric/devices/preparation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/fabric/devices/preparation/import"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/fabric/assistant"
+    }
+  ],
+  "device_tasks_executed": false
+}

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.5.0
+  version: 0.6.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -14,6 +14,324 @@ tags:
 security:
 - sessionCookie: []
 paths:
+  /fabric/devices:
+    get:
+      operationId: fabricListDevices
+      summary: Project implementation devices with fixed-input facts and recent business activity
+      description: CMDB owns facts. Fabric narrows the fixed workspace Release by saved Plane/Role/Tier/Group before cursor pagination, then enriches only the page. Query and plan revision are cursor-bound. No full-project asset download or device-name matching.
+      tags: [Fabric]
+      x-permission-code: fabric.read
+      x-additional-permission-codes: [cmdb.assets.read]
+      x-scope: project
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: plane_id
+          in: query
+          schema:
+            type: string
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: tier
+          in: query
+          schema:
+            type: string
+        - name: group_id
+          in: query
+          schema:
+            type: string
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: stage
+          in: query
+          schema:
+            type: string
+            enum: [planning, network_implementing, network_complete]
+        - name: asset_ids
+          in: query
+          description: Exact authorized IDs for selected-device name hydration; at most 200, comma-separated.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Paginated fixed-input devices and live project activities; activity is not an immutable snapshot fact.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FabricDevicePage"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "422":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        "503":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+  /fabric/devices/preparation:
+    put:
+      operationId: fabricUpdateDevicePreparation
+      summary: fabricUpdateDevicePreparation
+      tags:
+      - Fabric
+      x-permission-code: fabric.blueprint.write
+      x-scope: project
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricPreparationUpdateResult'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricPreparationUpdate'
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+  /fabric/devices/preparation/export:
+    get:
+      operationId: fabricExportDevicePreparation
+      summary: fabricExportDevicePreparation
+      tags:
+      - Fabric
+      x-permission-code: fabric.read
+      x-scope: project
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: 'XLSX: inherited facts are read-only; only connection parameters are editable. Hidden metadata pins
+            workspace and CMDB revision. Export does not mutate facts.'
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+      parameters:
+      - name: asset_ids
+        in: query
+        schema:
+          type: string
+        description: Optional comma-separated stable CI IDs; absent means all authorized network devices in the fixed workspace
+          input.
+  /fabric/devices/preparation/import:
+    post:
+      operationId: fabricPreviewDevicePreparationImport
+      summary: fabricPreviewDevicePreparationImport
+      tags:
+      - Fabric
+      x-permission-code: fabric.blueprint.write
+      x-scope: project
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricPreparationImport'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
   /fabric/workspace:
     get:
       operationId: fabricGetWorkspace
@@ -3349,6 +3667,320 @@ components:
       in: cookie
       name: keel_session
   schemas:
+    FabricDevicePage:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          items,
+          total,
+          has_more,
+          next_cursor,
+          activities,
+          plan_revision,
+          workspace_revision,
+        ]
+      properties:
+        preparation:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricDevicePreparation'
+
+        items:
+          type: array
+          items:
+            $ref: "./cmdb-facts.yaml#/components/schemas/CmdbAsset"
+        total:
+          type: integer
+        has_more:
+          type: boolean
+        next_cursor:
+          type: [string, "null"]
+        activities:
+          type: array
+          items:
+            $ref: "#/components/schemas/FabricDeviceActivity"
+        plan_revision:
+          type: integer
+          format: int64
+        workspace_revision:
+          type: integer
+          format: int64
+    FabricDeviceActivity:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          asset_id,
+          kind,
+          reference_id,
+          status,
+          updated_at,
+          execution_id,
+          message,
+          host,
+        ]
+      properties:
+        asset_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [discovery, configuration]
+        reference_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+        execution_id:
+          type: [string, "null"]
+          format: uuid
+        message:
+          type: [string, "null"]
+        host:
+          type: [string, "null"]
+          description: Last submitted connection address, not a connectivity/health claim. No credentials.
+    FabricPreparationIssue:
+      type: object
+      additionalProperties: false
+      properties:
+        field: &id001
+          type: string
+          enum:
+          - management_host
+          - ssh_username
+          - model_revision_id
+          - device_role
+          - ports
+          - connections
+          - ip_plan_revision_id
+        stage: &id002
+          type: string
+          enum:
+          - discovery
+          - configuration
+          - routing
+        message:
+          type: string
+        action:
+          type: string
+      required:
+      - field
+      - stage
+      - message
+      - action
+    FabricDevicePreparation:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          format: int64
+        management_host:
+          type:
+          - string
+          - 'null'
+        ssh_username:
+          type:
+          - string
+          - 'null'
+        ssh_port:
+          type:
+          - integer
+          - 'null'
+        inherited_role:
+          type:
+          - string
+          - 'null'
+        inherited_plane:
+          type:
+          - string
+          - 'null'
+        port_count:
+          type: integer
+        connection_count:
+          type: integer
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricPreparationIssue'
+      required:
+      - asset_id
+      - revision
+      - management_host
+      - ssh_username
+      - ssh_port
+      - inherited_role
+      - inherited_plane
+      - port_count
+      - connection_count
+      - issues
+    FabricPreparationItem:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_id:
+          type: string
+          format: uuid
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 0
+        management_host:
+          type:
+          - string
+          - 'null'
+        ssh_username:
+          type:
+          - string
+          - 'null'
+        ssh_port:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 65535
+      required:
+      - asset_id
+      - expected_revision
+    FabricPreparationUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        workspace_revision:
+          type: integer
+          format: int64
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricPreparationItem'
+          minItems: 1
+          maxItems: 200
+      required:
+      - workspace_revision
+      - items
+    FabricPreparationUpdateResult:
+      type: object
+      additionalProperties: false
+      properties:
+        updated:
+          type: integer
+        workspace_revision:
+          type: integer
+          format: int64
+      required:
+      - updated
+      - workspace_revision
+    FabricPreparationImport:
+      type: object
+      additionalProperties: false
+      properties:
+        workspace_revision:
+          type: integer
+          format: int64
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricPreparationItem'
+        issues:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              row:
+                type: integer
+              message:
+                type: string
+            required:
+            - row
+            - message
+      required:
+      - workspace_revision
+      - items
+      - issues
+    FabricPreparationIssueGroup:
+      type: object
+      additionalProperties: false
+      properties:
+        group_ref:
+          type: string
+        field: *id001
+        stage: *id002
+        count:
+          type: integer
+        asset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        message:
+          type: string
+        action:
+          type: string
+      required:
+      - group_ref
+      - field
+      - stage
+      - count
+      - asset_ids
+      - message
+      - action
+    FabricPreparationAdvice:
+      type: object
+      additionalProperties: false
+      properties:
+        group_ref:
+          type: string
+        finding:
+          type: string
+          maxLength: 100
+        recommendation:
+          type: string
+          maxLength: 240
+        knowledge_chunk_ids:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            format: uuid
+      required:
+      - group_ref
+      - finding
+      - recommendation
+      - knowledge_chunk_ids
+    FabricPreparationReview:
+      type: object
+      additionalProperties: false
+      properties:
+        summary:
+          type: string
+          maxLength: 160
+        device_count:
+          type: integer
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricPreparationIssueGroup'
+        advice:
+          type: array
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/FabricPreparationAdvice'
+        knowledge_available:
+          type: boolean
+      required:
+      - summary
+      - device_count
+      - groups
+      - advice
+      - knowledge_available
     FabricWorkspaceWrite:
       type: object
       additionalProperties: false
@@ -3577,12 +4209,29 @@ components:
     FabricAssistantRequest:
       type: object
       additionalProperties: false
+      description: Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing.
+      allOf:
+      - if:
+          properties:
+            mode: {const: preparation}
+        then:
+          required: [expected_workspace_revision]
+      - if:
+          properties:
+            mode: {enum: [planning, diagnostics]}
+        then:
+          required: [prompt]
       properties:
         mode:
           type: string
           enum:
           - planning
           - diagnostics
+          - preparation
+        expected_workspace_revision:
+          type: integer
+          format: int64
+          minimum: 1
         prompt:
           type: string
           minLength: 1
@@ -3601,7 +4250,6 @@ components:
           format: uuid
       required:
       - mode
-      - prompt
       - asset_ids
       - execution_id
     FabricRecommendation:
@@ -3658,6 +4306,9 @@ components:
       type: object
       additionalProperties: false
       properties:
+        preparation_review:
+          $ref: '#/components/schemas/FabricPreparationReview'
+
         summary:
           type: string
         recommendations:

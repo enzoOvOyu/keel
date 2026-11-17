@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -115,6 +116,20 @@ func (s *Service) ReadFabricInput(ctx context.Context, p iam.Principal, project 
 	return s.readFabricInput(ctx, p, project, dep, revision, release, ip, section, cursor, limit, nil)
 }
 func (s *Service) readFabricInput(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int, selection []uuid.UUID) (c.CmdbFabricInputResponse, error) {
+	return s.readFabricInputQuery(ctx, p, project, dep, revision, release, ip, section, cursor, limit, selection, "", false, false)
+}
+
+// ReadFabricDevicePage retains CMDB ownership and fixed Release/authorization semantics.
+// nil selection means the entire Release; a non-nil empty selection means no matches.
+func (s *Service) ReadFabricDevicePage(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, selection []uuid.UUID, search, cursor string, limit int) (c.CmdbFabricDevicesPage, error) {
+	page, err := s.readFabricInputQuery(ctx, p, project, dep, revision, release, ip, "devices", cursor, limit, selection, strings.TrimSpace(search), selection != nil, true)
+	if err != nil {
+		return c.CmdbFabricDevicesPage{}, err
+	}
+	return page.AsCmdbFabricDevicesPage()
+}
+func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int, selection []uuid.UUID, search string, restrict bool, networkOnly bool) (c.CmdbFabricInputResponse, error) {
+
 	var out c.CmdbFabricInputResponse
 	r := importContext(ctx, &p)
 	m, err := s.revisionAccess(r, s.IAM.Pool, revision, false)
@@ -134,7 +149,7 @@ func (s *Service) readFabricInput(ctx context.Context, p iam.Principal, project 
 	if err != nil {
 		return out, err
 	}
-	if len(selection) > 0 {
+	if len(selection) > 0 || restrict {
 		allowed := map[uuid.UUID]bool{}
 		for _, id := range ids {
 			allowed[id] = true
@@ -150,7 +165,7 @@ func (s *Service) readFabricInput(ctx context.Context, p iam.Principal, project 
 	if e != nil {
 		return out, e
 	}
-	bindingParts := []any{project, dep, release, revision, ip, section, hash, selection, access.TenantGrant, json.RawMessage(access.Grants), json.RawMessage(access.Pending)}
+	bindingParts := []any{project, dep, release, revision, ip, section, hash, selection, search, restrict, networkOnly, access.TenantGrant, json.RawMessage(access.Grants), json.RawMessage(access.Pending)}
 	b, _ := json.Marshal(bindingParts)
 	q := r.URL.Query()
 	q.Set("limit", strconv.Itoa(limit))
@@ -166,8 +181,11 @@ func (s *Service) readFabricInput(ctx context.Context, p iam.Principal, project 
 	case "devices":
 		member = "assets"
 		join = `JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number LEFT JOIN cmdb.revision_member bm ON bm.tenant_id=rm.tenant_id AND bm.revision_id=rm.revision_id AND bm.section='bindings' AND bm.object_id=rm.object_id LEFT JOIN cmdb.model_binding_period mb ON mb.tenant_id=bm.tenant_id AND mb.period_id=bm.bindings_ref LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=mb.model_revision_id LEFT JOIN cmdb.product_model model ON model.model_id=mr.model_id`
-		body = `to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,'device_role',v.attributes->>'device_role','model_revision_id',mb.model_revision_id,'manufacturer_id',model.manufacturer_id,'source_details',v.attributes->'reviewed_import','project_assignments',coalesce((SELECT jsonb_agg(a.version_ref) FROM cmdb.revision_member a WHERE a.revision_id=rm.revision_id AND a.section='assignments' AND a.object_id=rm.object_id),'[]'::jsonb))`
-		predicate = `rm.object_id=ANY($3)`
+		body = `to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,'device_role',v.attributes->>'device_role','model_revision_id',mb.model_revision_id,'manufacturer_id',model.manufacturer_id,'primary_serial',(SELECT CASE WHEN count(DISTINCT x.normalized_value)=1 THEN min(x.raw_value) ELSE NULL END FROM cmdb.revision_member er JOIN cmdb.external_ref x ON x.external_ref_id=er.external_refs_ref WHERE er.revision_id=rm.revision_id AND er.section='external_refs' AND x.ci_id=v.ci_id AND x.identifier_type='serial_number'),'model_name',model.model_name,'variant_name',(SELECT variant.name FROM cmdb.model_variant variant WHERE variant.variant_id=mr.variant_id),'locations',coalesce((SELECT jsonb_agg(jsonb_build_object('rack_id',pl.rack_id,'rack_name',rv.display_name,'u_start',pl.u_start,'u_height',pl.u_height,'fact_state',pl.fact_state)) FROM cmdb.revision_member pm JOIN cmdb.rack_placement_period pl ON pl.tenant_id=pm.tenant_id AND pl.period_id=pm.placements_ref JOIN cmdb.revision_member rrm ON rrm.revision_id=pm.revision_id AND rrm.section='assets' AND rrm.object_id=pl.rack_id JOIN cmdb.asset_version rv ON rv.tenant_id=rrm.tenant_id AND rv.ci_id=rrm.assets_ref AND rv.revision=rrm.version_number WHERE pm.revision_id=rm.revision_id AND pm.section='placements' AND pl.asset_id=rm.object_id),'[]'::jsonb),'source_details',v.attributes->'reviewed_import','project_assignments',coalesce((SELECT jsonb_agg(a.version_ref) FROM cmdb.revision_member a WHERE a.revision_id=rm.revision_id AND a.section='assignments' AND a.object_id=rm.object_id),'[]'::jsonb))`
+		predicate = `rm.object_id=ANY($3) AND ($7='' OR strpos(lower(v.display_name),lower($7))>0 OR strpos(lower(v.ci_id::text),lower($7))>0 OR strpos(lower(coalesce(model.model_name,'')),lower($7))>0 OR EXISTS(SELECT 1 FROM cmdb.revision_member er JOIN cmdb.external_ref x ON x.external_ref_id=er.external_refs_ref WHERE er.revision_id=rm.revision_id AND er.section='external_refs' AND x.ci_id=v.ci_id AND strpos(lower(x.normalized_value),lower($7))>0))`
+		if networkOnly {
+			predicate += ` AND v.asset_type IN('switch','router','network_device','firewall','load_balancer')`
+		}
 	case "ports", "interfaces":
 		x := revisionEngineeringQueries[section]
 		member = x.section
@@ -192,8 +210,9 @@ func (s *Service) readFabricInput(ctx context.Context, p iam.Principal, project 
 		// These are explicit missing owner projections, not a successful empty result or live fallback.
 		return out, failure(422, "FABRIC_SECTION_UNAVAILABLE", "This fixed-revision section is not implemented: "+section)
 	}
+	predicate += ` AND ($7::text IS NOT NULL)`
 	query := `WITH eligible AS MATERIALIZED(SELECT rm.* FROM cmdb.revision_member rm ` + join + ` WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section=$4 AND ` + predicate + `), page AS(SELECT * FROM eligible WHERE version_ref>$5 ORDER BY version_ref LIMIT $6), enriched AS (SELECT rm.version_ref,` + body + ` AS body FROM page rm ` + join + `) SELECT totals.total,enriched.version_ref,enriched.body FROM (SELECT count(*) AS total FROM eligible) totals LEFT JOIN enriched ON true ORDER BY enriched.version_ref`
-	rows, err := s.IAM.Pool.Query(ctx, query, p.TenantID, revision, ids, member, after.ID, limit+1)
+	rows, err := s.IAM.Pool.Query(ctx, query, p.TenantID, revision, ids, member, after.ID, limit+1, search)
 	if err != nil {
 		return out, err
 	}

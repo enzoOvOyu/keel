@@ -1,3 +1,4 @@
+import { usePreparationParameters } from "./Preparation";
 import { useId, useState } from "react";
 import {
   useInfiniteQuery,
@@ -1480,6 +1481,14 @@ function PrepareChange({
   onCreated: (id: string) => void;
   queryKey: unknown[];
 }) {
+  const prepared = usePreparationParameters(workspace, selected, queryKey);
+  const connection = (id: string) =>
+    connections[id] ?? {
+      host: prepared.data?.[id]?.management_host || "",
+      username: prepared.data?.[id]?.ssh_username || "cumulus",
+      port: prepared.data?.[id]?.ssh_port ?? 22,
+      portIds: [] as string[],
+    };
   const [secret, setSecret] = useState("KEEL_SSH_PRIVATE_KEY");
   const [connections, setConnections] = useState<
     Record<
@@ -1522,7 +1531,7 @@ function PrepareChange({
     setConnections((p) => ({
       ...p,
       [id]: {
-        ...(p[id] ?? { host: "", port: 22, username: "cumulus", portIds: [] }),
+        ...(p[id] ?? connection(id)),
         ...v,
       },
     }));
@@ -1539,9 +1548,9 @@ function PrepareChange({
             ssh_private_key_secret: secret,
             targets: selected.map((id) => ({
               asset_id: id,
-              host: connections[id]?.host || "",
-              port: connections[id]?.port || 22,
-              username: connections[id]?.username || "cumulus",
+              host: connection(id).host,
+              port: connection(id).port,
+              username: connection(id).username,
               ...(profile.domain === "port"
                 ? { port_ids: connections[id]?.portIds || [] }
                 : {}),
@@ -1574,6 +1583,7 @@ function PrepareChange({
         </div>
       ) : (
         <>
+          <ErrorNotice error={prepared.error} />
           <Field label={w("部署凭据引用", "Deployment credential reference")}>
             <Input value={secret} onChange={(e) => setSecret(e.target.value)} />
           </Field>
@@ -1585,20 +1595,20 @@ function PrepareChange({
                   <Input
                     aria-label={w("管理地址", "Management host")}
                     placeholder={w("管理 IP 或 DNS", "Management IP or DNS")}
-                    value={connections[id]?.host || ""}
+                    value={connection(id).host}
                     onChange={(e) => update(id, { host: e.target.value })}
                   />
                   <Input
                     aria-label="SSH port"
                     type="number"
-                    value={connections[id]?.port || 22}
+                    value={connection(id).port}
                     onChange={(e) =>
                       update(id, { port: Number(e.target.value) })
                     }
                   />
                   <Input
                     aria-label="SSH username"
-                    value={connections[id]?.username || "cumulus"}
+                    value={connection(id).username}
                     onChange={(e) => update(id, { username: e.target.value })}
                   />
                 </div>

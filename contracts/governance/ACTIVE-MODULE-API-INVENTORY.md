@@ -406,3 +406,13 @@ Fabric0.3.0 adds immutable ZTP profile revisions, original-CI/MAC batches, expli
 ### Fabric verified configuration and qualified delivery — 2026-11-16
 
 Fabric0.5.0/CMDB1.7.0/Topology1.7.0/Flows2.3.0: original OpenAPI adds typed immutable configuration profiles/change sets, native readonly preflight/approval/launch/result recovery, explicit project-scoped deliveries and pinned CMDB network engineering sections. Real consumers are Fabric Configuration/completion and Topology actual facts/lifecycle; no parallel asset API. Task `fabric.switch_configure.v1` requires its owning approved artifact; prior Auto Jobs remain compatible. Exact operations, source policy, units, capability limits and real stateful acceptance are in `contracts/FABRIC-API-BASELINE.md` final increment and Topology consumption§21. Hardware UAT/conditional ONIE and IP-dependent publication are not silently declared delivered.
+
+
+## Fabric0.6.0 device preparation — 2026-11-17
+
+- `GET /fabric/devices`: fixed-input network-device table, detail and default parameters, with conditional preparation issues.
+- `PUT /fabric/devices/preparation`: audited, CAS-protected batches of connection parameters only.
+- `GET /fabric/devices/preparation/export`: XLSX export of inherited data and editable connection parameters.
+- `POST /fabric/devices/preparation/import`: scanned XLSX/CSV preview; no writes before confirmation.
+- Existing `POST /fabric/assistant` gains bounded `mode=preparation`, expected workspace version and grouped review output; devices-only drawer confirmation, shared AI Gateway `fabric.planning`, no fact/execution writes.
+- Authority/remaining upstream gaps: `../FABRIC-API-BASELINE.md` final device-preparation section. CMDB1.7.0/Topology1.7.0/Flows2.3.0/Kickoff1.11.0 unchanged.

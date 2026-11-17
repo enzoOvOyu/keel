@@ -4106,6 +4106,7 @@ func (e EngineeringProjectStatus) Valid() bool {
 const (
 	FabricAssistantRequestModeDiagnostics FabricAssistantRequestMode = "diagnostics"
 	FabricAssistantRequestModePlanning    FabricAssistantRequestMode = "planning"
+	FabricAssistantRequestModePreparation FabricAssistantRequestMode = "preparation"
 )
 
 // Valid indicates whether the value is a known member of the FabricAssistantRequestMode enum.
@@ -4114,6 +4115,8 @@ func (e FabricAssistantRequestMode) Valid() bool {
 	case FabricAssistantRequestModeDiagnostics:
 		return true
 	case FabricAssistantRequestModePlanning:
+		return true
+	case FabricAssistantRequestModePreparation:
 		return true
 	default:
 		return false
@@ -4414,6 +4417,24 @@ func (e FabricDHCPPublicationProvider) Valid() bool {
 	case ManualDnsmasq:
 		return true
 	case ManualIscDhcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricDeviceActivityKind.
+const (
+	FabricDeviceActivityKindConfiguration FabricDeviceActivityKind = "configuration"
+	FabricDeviceActivityKindDiscovery     FabricDeviceActivityKind = "discovery"
+)
+
+// Valid indicates whether the value is a known member of the FabricDeviceActivityKind enum.
+func (e FabricDeviceActivityKind) Valid() bool {
+	switch e {
+	case FabricDeviceActivityKindConfiguration:
+		return true
+	case FabricDeviceActivityKindDiscovery:
 		return true
 	default:
 		return false
@@ -4786,6 +4807,114 @@ func (e FabricPortSettingsSpeed) Valid() bool {
 	case FabricPortSettingsSpeedN50G:
 		return true
 	case FabricPortSettingsSpeedN800G:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPreparationIssueField.
+const (
+	FabricPreparationIssueFieldConnections      FabricPreparationIssueField = "connections"
+	FabricPreparationIssueFieldDeviceRole       FabricPreparationIssueField = "device_role"
+	FabricPreparationIssueFieldIpPlanRevisionId FabricPreparationIssueField = "ip_plan_revision_id"
+	FabricPreparationIssueFieldManagementHost   FabricPreparationIssueField = "management_host"
+	FabricPreparationIssueFieldModelRevisionId  FabricPreparationIssueField = "model_revision_id"
+	FabricPreparationIssueFieldPorts            FabricPreparationIssueField = "ports"
+	FabricPreparationIssueFieldSshUsername      FabricPreparationIssueField = "ssh_username"
+)
+
+// Valid indicates whether the value is a known member of the FabricPreparationIssueField enum.
+func (e FabricPreparationIssueField) Valid() bool {
+	switch e {
+	case FabricPreparationIssueFieldConnections:
+		return true
+	case FabricPreparationIssueFieldDeviceRole:
+		return true
+	case FabricPreparationIssueFieldIpPlanRevisionId:
+		return true
+	case FabricPreparationIssueFieldManagementHost:
+		return true
+	case FabricPreparationIssueFieldModelRevisionId:
+		return true
+	case FabricPreparationIssueFieldPorts:
+		return true
+	case FabricPreparationIssueFieldSshUsername:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPreparationIssueStage.
+const (
+	FabricPreparationIssueStageConfiguration FabricPreparationIssueStage = "configuration"
+	FabricPreparationIssueStageDiscovery     FabricPreparationIssueStage = "discovery"
+	FabricPreparationIssueStageRouting       FabricPreparationIssueStage = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricPreparationIssueStage enum.
+func (e FabricPreparationIssueStage) Valid() bool {
+	switch e {
+	case FabricPreparationIssueStageConfiguration:
+		return true
+	case FabricPreparationIssueStageDiscovery:
+		return true
+	case FabricPreparationIssueStageRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPreparationIssueGroupField.
+const (
+	FabricPreparationIssueGroupFieldConnections      FabricPreparationIssueGroupField = "connections"
+	FabricPreparationIssueGroupFieldDeviceRole       FabricPreparationIssueGroupField = "device_role"
+	FabricPreparationIssueGroupFieldIpPlanRevisionId FabricPreparationIssueGroupField = "ip_plan_revision_id"
+	FabricPreparationIssueGroupFieldManagementHost   FabricPreparationIssueGroupField = "management_host"
+	FabricPreparationIssueGroupFieldModelRevisionId  FabricPreparationIssueGroupField = "model_revision_id"
+	FabricPreparationIssueGroupFieldPorts            FabricPreparationIssueGroupField = "ports"
+	FabricPreparationIssueGroupFieldSshUsername      FabricPreparationIssueGroupField = "ssh_username"
+)
+
+// Valid indicates whether the value is a known member of the FabricPreparationIssueGroupField enum.
+func (e FabricPreparationIssueGroupField) Valid() bool {
+	switch e {
+	case FabricPreparationIssueGroupFieldConnections:
+		return true
+	case FabricPreparationIssueGroupFieldDeviceRole:
+		return true
+	case FabricPreparationIssueGroupFieldIpPlanRevisionId:
+		return true
+	case FabricPreparationIssueGroupFieldManagementHost:
+		return true
+	case FabricPreparationIssueGroupFieldModelRevisionId:
+		return true
+	case FabricPreparationIssueGroupFieldPorts:
+		return true
+	case FabricPreparationIssueGroupFieldSshUsername:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPreparationIssueGroupStage.
+const (
+	FabricPreparationIssueGroupStageConfiguration FabricPreparationIssueGroupStage = "configuration"
+	FabricPreparationIssueGroupStageDiscovery     FabricPreparationIssueGroupStage = "discovery"
+	FabricPreparationIssueGroupStageRouting       FabricPreparationIssueGroupStage = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricPreparationIssueGroupStage enum.
+func (e FabricPreparationIssueGroupStage) Valid() bool {
+	switch e {
+	case FabricPreparationIssueGroupStageConfiguration:
+		return true
+	case FabricPreparationIssueGroupStageDiscovery:
+		return true
+	case FabricPreparationIssueGroupStageRouting:
 		return true
 	default:
 		return false
@@ -9100,6 +9229,27 @@ func (e FabricListConfigProfilesParamsStatus) Valid() bool {
 	case FabricListConfigProfilesParamsStatusDraft:
 		return true
 	case FabricListConfigProfilesParamsStatusPublished:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricListDevicesParamsStage.
+const (
+	FabricListDevicesParamsStageNetworkComplete     FabricListDevicesParamsStage = "network_complete"
+	FabricListDevicesParamsStageNetworkImplementing FabricListDevicesParamsStage = "network_implementing"
+	FabricListDevicesParamsStagePlanning            FabricListDevicesParamsStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the FabricListDevicesParamsStage enum.
+func (e FabricListDevicesParamsStage) Valid() bool {
+	switch e {
+	case FabricListDevicesParamsStageNetworkComplete:
+		return true
+	case FabricListDevicesParamsStageNetworkImplementing:
+		return true
+	case FabricListDevicesParamsStagePlanning:
 		return true
 	default:
 		return false
@@ -14136,12 +14286,13 @@ type Error struct {
 	RequestId string                 `json:"request_id"`
 }
 
-// FabricAssistantRequest defines model for FabricAssistantRequest.
+// FabricAssistantRequest Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing.
 type FabricAssistantRequest struct {
-	AssetIds    []openapi_types.UUID       `json:"asset_ids"`
-	ExecutionId *openapi_types.UUID        `json:"execution_id"`
-	Mode        FabricAssistantRequestMode `json:"mode"`
-	Prompt      string                     `json:"prompt"`
+	AssetIds                  []openapi_types.UUID       `json:"asset_ids"`
+	ExecutionId               *openapi_types.UUID        `json:"execution_id"`
+	ExpectedWorkspaceRevision *int64                     `json:"expected_workspace_revision,omitempty"`
+	Mode                      FabricAssistantRequestMode `json:"mode"`
+	Prompt                    *string                    `json:"prompt,omitempty"`
 }
 
 // FabricAssistantRequestMode defines model for FabricAssistantRequest.Mode.
@@ -14154,6 +14305,7 @@ type FabricAssistantResponse struct {
 	MissingInformation      []string                   `json:"missing_information"`
 	ModelId                 openapi_types.UUID         `json:"model_id"`
 	PlanRevision            int64                      `json:"plan_revision"`
+	PreparationReview       *FabricPreparationReview   `json:"preparation_review,omitempty"`
 	ProviderId              openapi_types.UUID         `json:"provider_id"`
 	Recommendations         []FabricRecommendation     `json:"recommendations"`
 	References              []FabricKnowledgeReference `json:"references"`
@@ -14408,6 +14560,23 @@ type FabricDeliveryCreate struct {
 	WorkspaceRevision int                  `json:"workspace_revision"`
 }
 
+// FabricDeviceActivity defines model for FabricDeviceActivity.
+type FabricDeviceActivity struct {
+	AssetId     openapi_types.UUID  `json:"asset_id"`
+	ExecutionId *openapi_types.UUID `json:"execution_id"`
+
+	// Host Last submitted connection address, not a connectivity/health claim. No credentials.
+	Host        *string                  `json:"host"`
+	Kind        FabricDeviceActivityKind `json:"kind"`
+	Message     *string                  `json:"message"`
+	ReferenceId openapi_types.UUID       `json:"reference_id"`
+	Status      string                   `json:"status"`
+	UpdatedAt   time.Time                `json:"updated_at"`
+}
+
+// FabricDeviceActivityKind defines model for FabricDeviceActivity.Kind.
+type FabricDeviceActivityKind string
+
 // FabricDeviceIntent defines model for FabricDeviceIntent.
 type FabricDeviceIntent struct {
 	AssetId openapi_types.UUID  `json:"asset_id"`
@@ -14415,6 +14584,32 @@ type FabricDeviceIntent struct {
 	PlaneId openapi_types.UUID  `json:"plane_id"`
 	Role    string              `json:"role"`
 	Tier    *string             `json:"tier"`
+}
+
+// FabricDevicePage defines model for FabricDevicePage.
+type FabricDevicePage struct {
+	Activities        []FabricDeviceActivity     `json:"activities"`
+	HasMore           bool                       `json:"has_more"`
+	Items             []CmdbAsset                `json:"items"`
+	NextCursor        *string                    `json:"next_cursor"`
+	PlanRevision      int64                      `json:"plan_revision"`
+	Preparation       *[]FabricDevicePreparation `json:"preparation,omitempty"`
+	Total             int                        `json:"total"`
+	WorkspaceRevision int64                      `json:"workspace_revision"`
+}
+
+// FabricDevicePreparation defines model for FabricDevicePreparation.
+type FabricDevicePreparation struct {
+	AssetId         openapi_types.UUID       `json:"asset_id"`
+	ConnectionCount int                      `json:"connection_count"`
+	InheritedPlane  *string                  `json:"inherited_plane"`
+	InheritedRole   *string                  `json:"inherited_role"`
+	Issues          []FabricPreparationIssue `json:"issues"`
+	ManagementHost  *string                  `json:"management_host"`
+	PortCount       int                      `json:"port_count"`
+	Revision        int64                    `json:"revision"`
+	SshPort         *int                     `json:"ssh_port"`
+	SshUsername     *string                  `json:"ssh_username"`
 }
 
 // FabricDryRunBatch defines model for FabricDryRunBatch.
@@ -14614,6 +14809,85 @@ type FabricPortSettingsFec string
 
 // FabricPortSettingsSpeed defines model for FabricPortSettings.Speed.
 type FabricPortSettingsSpeed string
+
+// FabricPreparationAdvice defines model for FabricPreparationAdvice.
+type FabricPreparationAdvice struct {
+	Finding           string               `json:"finding"`
+	GroupRef          string               `json:"group_ref"`
+	KnowledgeChunkIds []openapi_types.UUID `json:"knowledge_chunk_ids"`
+	Recommendation    string               `json:"recommendation"`
+}
+
+// FabricPreparationImport defines model for FabricPreparationImport.
+type FabricPreparationImport struct {
+	Issues []struct {
+		Message string `json:"message"`
+		Row     int    `json:"row"`
+	} `json:"issues"`
+	Items             []FabricPreparationItem `json:"items"`
+	WorkspaceRevision int64                   `json:"workspace_revision"`
+}
+
+// FabricPreparationIssue defines model for FabricPreparationIssue.
+type FabricPreparationIssue struct {
+	Action  string                      `json:"action"`
+	Field   FabricPreparationIssueField `json:"field"`
+	Message string                      `json:"message"`
+	Stage   FabricPreparationIssueStage `json:"stage"`
+}
+
+// FabricPreparationIssueField defines model for FabricPreparationIssue.Field.
+type FabricPreparationIssueField string
+
+// FabricPreparationIssueStage defines model for FabricPreparationIssue.Stage.
+type FabricPreparationIssueStage string
+
+// FabricPreparationIssueGroup defines model for FabricPreparationIssueGroup.
+type FabricPreparationIssueGroup struct {
+	Action   string                           `json:"action"`
+	AssetIds []openapi_types.UUID             `json:"asset_ids"`
+	Count    int                              `json:"count"`
+	Field    FabricPreparationIssueGroupField `json:"field"`
+	GroupRef string                           `json:"group_ref"`
+	Message  string                           `json:"message"`
+	Stage    FabricPreparationIssueGroupStage `json:"stage"`
+}
+
+// FabricPreparationIssueGroupField defines model for FabricPreparationIssueGroup.Field.
+type FabricPreparationIssueGroupField string
+
+// FabricPreparationIssueGroupStage defines model for FabricPreparationIssueGroup.Stage.
+type FabricPreparationIssueGroupStage string
+
+// FabricPreparationItem defines model for FabricPreparationItem.
+type FabricPreparationItem struct {
+	AssetId          openapi_types.UUID `json:"asset_id"`
+	ExpectedRevision int64              `json:"expected_revision"`
+	ManagementHost   *string            `json:"management_host,omitempty"`
+	SshPort          *int               `json:"ssh_port,omitempty"`
+	SshUsername      *string            `json:"ssh_username,omitempty"`
+}
+
+// FabricPreparationReview defines model for FabricPreparationReview.
+type FabricPreparationReview struct {
+	Advice             []FabricPreparationAdvice     `json:"advice"`
+	DeviceCount        int                           `json:"device_count"`
+	Groups             []FabricPreparationIssueGroup `json:"groups"`
+	KnowledgeAvailable bool                          `json:"knowledge_available"`
+	Summary            string                        `json:"summary"`
+}
+
+// FabricPreparationUpdate defines model for FabricPreparationUpdate.
+type FabricPreparationUpdate struct {
+	Items             []FabricPreparationItem `json:"items"`
+	WorkspaceRevision int64                   `json:"workspace_revision"`
+}
+
+// FabricPreparationUpdateResult defines model for FabricPreparationUpdateResult.
+type FabricPreparationUpdateResult struct {
+	Updated           int   `json:"updated"`
+	WorkspaceRevision int64 `json:"workspace_revision"`
+}
 
 // FabricProfilePublish defines model for FabricProfilePublish.
 type FabricProfilePublish struct {
@@ -20221,6 +20495,45 @@ type CreateFabricDeliveryParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// FabricListDevicesParams defines parameters for FabricListDevices.
+type FabricListDevicesParams struct {
+	Q       *string                       `form:"q,omitempty" json:"q,omitempty"`
+	PlaneId *string                       `form:"plane_id,omitempty" json:"plane_id,omitempty"`
+	Role    *string                       `form:"role,omitempty" json:"role,omitempty"`
+	Tier    *string                       `form:"tier,omitempty" json:"tier,omitempty"`
+	GroupId *string                       `form:"group_id,omitempty" json:"group_id,omitempty"`
+	Cursor  *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Stage   *FabricListDevicesParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+
+	// AssetIds Exact authorized IDs for selected-device name hydration; at most 200, comma-separated.
+	AssetIds *string `form:"asset_ids,omitempty" json:"asset_ids,omitempty"`
+	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// FabricListDevicesParamsStage defines parameters for FabricListDevices.
+type FabricListDevicesParamsStage string
+
+// FabricUpdateDevicePreparationParams defines parameters for FabricUpdateDevicePreparation.
+type FabricUpdateDevicePreparationParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricExportDevicePreparationParams defines parameters for FabricExportDevicePreparation.
+type FabricExportDevicePreparationParams struct {
+	// AssetIds Optional comma-separated stable CI IDs; absent means all authorized network devices in the fixed workspace input.
+	AssetIds *string `form:"asset_ids,omitempty" json:"asset_ids,omitempty"`
+}
+
+// FabricPreviewDevicePreparationImportMultipartBody defines parameters for FabricPreviewDevicePreparationImport.
+type FabricPreviewDevicePreparationImportMultipartBody struct {
+	File openapi_types.File `json:"file"`
+}
+
+// FabricPreviewDevicePreparationImportParams defines parameters for FabricPreviewDevicePreparationImport.
+type FabricPreviewDevicePreparationImportParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // FabricDiffPlanParams defines parameters for FabricDiffPlan.
 type FabricDiffPlanParams struct {
 	FromRevision int64  `form:"from_revision" json:"from_revision"`
@@ -22054,6 +22367,12 @@ type FabricPublishConfigProfileJSONRequestBody = FabricProfilePublish
 
 // CreateFabricDeliveryJSONRequestBody defines body for CreateFabricDelivery for application/json ContentType.
 type CreateFabricDeliveryJSONRequestBody = FabricDeliveryCreate
+
+// FabricUpdateDevicePreparationJSONRequestBody defines body for FabricUpdateDevicePreparation for application/json ContentType.
+type FabricUpdateDevicePreparationJSONRequestBody = FabricPreparationUpdate
+
+// FabricPreviewDevicePreparationImportMultipartRequestBody defines body for FabricPreviewDevicePreparationImport for multipart/form-data ContentType.
+type FabricPreviewDevicePreparationImportMultipartRequestBody FabricPreviewDevicePreparationImportMultipartBody
 
 // FabricSavePlanJSONRequestBody defines body for FabricSavePlan for application/json ContentType.
 type FabricSavePlanJSONRequestBody = FabricPlanWrite
@@ -25238,6 +25557,18 @@ type ServerInterface interface {
 	// CreateFabricDelivery 完成明确设备目标并固定实际工程快照 / Complete device scope and pin actual engineering revision
 	// (POST /fabric/deliveries)
 	CreateFabricDelivery(w http.ResponseWriter, r *http.Request, params CreateFabricDeliveryParams)
+	// FabricListDevices Project implementation devices with fixed-input facts and recent business activity
+	// (GET /fabric/devices)
+	FabricListDevices(w http.ResponseWriter, r *http.Request, params FabricListDevicesParams)
+	// FabricUpdateDevicePreparation fabricUpdateDevicePreparation
+	// (PUT /fabric/devices/preparation)
+	FabricUpdateDevicePreparation(w http.ResponseWriter, r *http.Request, params FabricUpdateDevicePreparationParams)
+	// FabricExportDevicePreparation fabricExportDevicePreparation
+	// (GET /fabric/devices/preparation/export)
+	FabricExportDevicePreparation(w http.ResponseWriter, r *http.Request, params FabricExportDevicePreparationParams)
+	// FabricPreviewDevicePreparationImport fabricPreviewDevicePreparationImport
+	// (POST /fabric/devices/preparation/import)
+	FabricPreviewDevicePreparationImport(w http.ResponseWriter, r *http.Request, params FabricPreviewDevicePreparationImportParams)
 	// FabricGetPlan fabricGetPlan
 	// (GET /fabric/plan)
 	FabricGetPlan(w http.ResponseWriter, r *http.Request)
@@ -40073,6 +40404,266 @@ func (siw *ServerInterfaceWrapper) CreateFabricDelivery(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// FabricListDevices operation middleware
+func (siw *ServerInterfaceWrapper) FabricListDevices(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricListDevicesParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "plane_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "plane_id", r.URL.Query(), &params.PlaneId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "plane_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "plane_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "role" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "role", r.URL.Query(), &params.Role, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "role"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "role", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "tier" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "tier", r.URL.Query(), &params.Tier, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tier"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tier", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "group_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "group_id", r.URL.Query(), &params.GroupId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "group_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "stage" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stage", r.URL.Query(), &params.Stage, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stage"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stage", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset_ids" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_ids", r.URL.Query(), &params.AssetIds, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_ids"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_ids", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricListDevices(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricUpdateDevicePreparation operation middleware
+func (siw *ServerInterfaceWrapper) FabricUpdateDevicePreparation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricUpdateDevicePreparationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricUpdateDevicePreparation(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricExportDevicePreparation operation middleware
+func (siw *ServerInterfaceWrapper) FabricExportDevicePreparation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricExportDevicePreparationParams
+
+	// ------------- Optional query parameter "asset_ids" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_ids", r.URL.Query(), &params.AssetIds, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_ids"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_ids", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricExportDevicePreparation(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricPreviewDevicePreparationImport operation middleware
+func (siw *ServerInterfaceWrapper) FabricPreviewDevicePreparationImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricPreviewDevicePreparationImportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricPreviewDevicePreparationImport(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // FabricGetPlan operation middleware
 func (siw *ServerInterfaceWrapper) FabricGetPlan(w http.ResponseWriter, r *http.Request) {
 
@@ -54533,6 +55124,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/profiles/{profile_id}/publish", wrapper.FabricPublishConfigProfile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/deliveries", wrapper.ListFabricDeliveries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/deliveries", wrapper.CreateFabricDelivery)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/devices", wrapper.FabricListDevices)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/devices/preparation", wrapper.FabricUpdateDevicePreparation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/devices/preparation/export", wrapper.FabricExportDevicePreparation)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/devices/preparation/import", wrapper.FabricPreviewDevicePreparationImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan", wrapper.FabricGetPlan)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/plan", wrapper.FabricSavePlan)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan/diff", wrapper.FabricDiffPlan)

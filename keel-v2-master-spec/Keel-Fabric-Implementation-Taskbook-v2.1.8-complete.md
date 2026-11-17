@@ -244,6 +244,9 @@ Fabric使用 `/projects/:projectId/fabric/...` 项目工作区路由和共享项
 
 ## 4.1 Implementation（默认主工作区）
 
+**2026-11-17 用户确认的当前实施方向**：此页首先承接已入库、已接受固定版本的开局网络设备，核查具体实施所需的缺失信息，支持 Excel 导出/导入补充连接参数。不得重复编制已由 Kickoff/CMDB 确认的设备、平面和角色。工程建议是 devices 页专属领域 Skill：打开抽屉不执行，显示自动带入的当前项目/版本/范围，抽屉内确认后才调用 AI；结果、进度和重新核查都在抽屉内，不要求用户重新描述工程。AI仅给出精简、有依据的缺项建议，不写事实、不执行。当前交付及未完成的上游 IPAM/事实投影边界见 `contracts/FABRIC-API-BASELINE.md` 末节；以下任务能力不能被当作全部已经交付。
+
+
 顶部： - Project / Deployment； - Kickoff Release / CMDB Revision； -
 Network Plan Revision； - 网络实施阶段摘要； - 创建实施任务。
 

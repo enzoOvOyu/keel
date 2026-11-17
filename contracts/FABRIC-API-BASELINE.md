@@ -1,6 +1,6 @@
 # Fabric API implementation baseline
 
-**Current delivered increment: Fabric 0.5.0 / CMDB 1.7.0 / Topology 1.7.0 / Flows 2.3.0.** Read the final configuration/delivery section below first. Earlier dated slices are historical; they do not override this increment. Kickoff remains 1.11.0.
+**Current delivered increment: Fabric 0.6.0 / CMDB 1.7.0 / Topology 1.7.0 / Flows 2.3.0.** Read the final configuration/delivery section below first. Earlier dated slices are historical; they do not override this increment. Kickoff remains 1.11.0.
 
 Date: 2026-11-16. HTTP authority: `openapi/fabric.yaml` **0.1.0**, aggregated by `openapi/openapi.yaml`. This is the first delivered input/intent/advice slice, not completion of F0–F9 or hardware UAT. Existing CMDB1.5.0 / Kickoff1.11.0 / Topology1.6.1 / Flows2.2.0 wire schemas remain unchanged.
 
@@ -160,3 +160,45 @@ Conditional dependencies remain explicit: no ONIE/image-install/upgrade adapter 
 Target-aware plan/input notices compare only each CI’s engineering inputs and associated intent (role/plane/group/ports); label-only and unrelated target edits do not stale the whole project. They preserve original statuses, approved artifacts and completed history and do not create a new execution gate. BFD profile timing fields are editable through the existing typed routing form.
 
 Discovery keeps unsupported device contexts local: it records their unsupported status while batching only supported network targets. Those contexts need no SSH endpoint and cannot block applicable peers. The UI pins the actual current Plan revision.
+
+
+## Device preparation and bounded review — 2026-11-17
+
+This increment implements the user's corrected Implementation page: consume accepted Kickoff/CMDB network devices, review operation-specific missing inputs, supplement execution parameters, then reuse existing discovery/configuration. It does not recreate a network-plan import product. The Network Plan route is a read-only view of inherited inputs; existing saved intent and backend/configuration APIs remain compatible.
+
+### HTTP operations and consumers
+
+| Operation | Real consumer | Behavior |
+| --- | --- | --- |
+| `GET /fabric/devices` | Implementation table, device drawer, inherited plan, discovery/configuration defaults | CMDB-owned fixed-input projection, server-side network-device filtering/search/pagination; Fabric intent/progress filters remain compatible. Additive `preparation` contains inherited information, coverage counts and conditional issues. Live activity/connection parameters are explicitly distinct from snapshot facts. |
+| `PUT /fabric/devices/preparation` | Drawer edit and confirmed Excel changes | Up to 200 records, stable CI IDs, exact workspace revision and per-record CAS; pipelined SQL in one audited transaction per batch. Only connection parameters are written. |
+| `GET /fabric/devices/preparation/export` | Export all project network devices or explicitly selected IDs | XLSX retains read-only names/model/role/plane/rack/coverage and hidden fixed-input/CAS metadata. Does not write data. |
+| `POST /fabric/devices/preparation/import` | Excel/CSV preview | Existing scanner and ingestion parser; validates original CI/scope/input metadata, ignores read-only fact edits, omits unchanged/blank parameters. Returns changed records and row issues; writes nothing until explicit confirmation through PUT. |
+| `POST /fabric/assistant`, `mode=preparation` | **devices page only**, engineering-review drawer | Opening the drawer makes no AI request. Explicit confirmation supplies `expected_workspace_revision`, automatically reviews all authorized network devices by default, and returns `preparation_review` in the drawer. No user-written engineering prompt is required. Legacy planning/diagnostics API clients remain compatible. |
+
+### Ownership and field mapping
+
+| Field | Authority and treatment |
+| --- | --- |
+| CI ID, model revision/name, role, rack/U, explicit reviewed engineering fields | Existing fixed CMDB input, using generated DTOs. Source role falls back only to explicit reviewed source role. No name/model-based inference or CMDB mutation. |
+| `inherited_plane` | Explicit reviewed `engineering.network_plane` / `engineering.plane`; an absent projection is shown as not supplied, never guessed from role/name/neighbors. |
+| Port / connection counts | CMDB owner, exact revision members; Expected templates and LLDP are not counted as actual registered physical Cable relations. |
+| `management_host`, `ssh_username`, `ssh_port` | Fabric connection parameters, not IPAM allocations, asset identity or observed hardware. Inherit explicit source parameters and successful prior execution inputs. Current-input overrides are audited; new input versions reuse prior parameters only for the same authorized CI and do not replace newly supplied source values. Port defaults to 22 only as an execution default. |
+| Missing issues | Deterministic, grouped by `field + applicable stage`: discovery, configuration or routing. Not a new global ready state or execution gate. Model/port/connection/IP-plan gaps do not block first discovery. |
+| IP plan revision | Read-only accepted Release dependency. A missing revision is not proof that every device lacks an IP address. Editing the connection-host column does not allocate or publish IPAM data. |
+
+Only three Excel columns are editable: connection address, SSH login user, SSH port. Empty cells preserve existing values; unchanged rows are omitted. Mixed import problems show affected rows. Explicit confirmation saves valid changes in bounded batches and reports progress/partial completion rather than claiming all-or-nothing across multiple batches. Changing accepted input requires re-export; concurrent parameter edits return 409 and do not overwrite others. Discovery and configuration forms reuse saved parameters via the same generated API client; credentials continue through existing Flows Secret references.
+
+### Dedicated Skill and shared AI infrastructure
+
+Definition: `services/api/internal/fabric/skill/PREPARATION-SKILL.md`; runner: `preparation_review.go`. Reuses AI Gateway **`fabric.planning` routing**, policy/credentials/usage and approved Knowledge Service; does not create another agent runtime or routing configuration. Context pins project/Release/CMDB/workspace versions, uses actual model specifications and expected-template counts, and groups devices rather than repeating thousands of rows. Source field coverage is counted across every group member. Exact group members remain in the response.
+
+Output is at most one 160-character summary and eight unique advice entries, each with an existing group reference, finding ≤100 characters, recommendation ≤240 characters and ≤3 approved knowledge citations. Go checks group/citation scope and lengths. `project_context` is explicitly a suggested verification, not a confirmed missing fact. AI cannot save planning, write CMDB/IPAM, publish, approve or execute. AI failure leaves deterministic review and Excel editing usable. UI entry exists only on devices; results/progress/review-again remain inside one Sheet, with no empty chat form.
+
+### Verification and explicit remaining boundaries
+
+- Targeted real PostgreSQL integration: fixed Release/CMDB input, network-device filtering, project-scoped automated Skill context, model/port coverage, XLSX export → edited-file preview → CAS update, stale-write rejection and unchanged CMDB asset revision. Isolated test databases migrated through goose69 and cleaned. Gateway transport in this test is explicit test code.
+- Real browser 1440×900 and 1920×1080: devices, edit feedback, Excel export/import preview, inherited read-only plan, device-only AI entry, no request before drawer confirmation, concise real configured Provider response for 8 QA network devices (3 groups / 3 advice), no device task launch or plan write. Evidence: `docs/qa/fabric-preparation/`.
+- Go/TypeScript clients actually generated from the original OpenAPI, affected packages compiled, frontend build/lint passed; existing Flows chunk/import build warnings remain unrelated.
+- **Still not delivered:** upstream IP Plan draft/commit/Release publication and remaining declared Fabric input sections (`source_backed_network_facts`, etc.). The current page consumes only actually exposed typed facts and explicit reviewed fields; it does not claim complete plane/ASN/BGP/IP data when those projections are unavailable. Source-owned missing facts must be corrected through their owner and an explicitly accepted new input version. No broad IPAM redesign, full network-plan reauthoring or new CMDB fact model is included.
+- Hardware UAT, other NOS families and ten-thousand-device production SLO are not implied by these checks. Existing ZTP/configuration/execution and three-lifecycle boundaries remain unchanged.

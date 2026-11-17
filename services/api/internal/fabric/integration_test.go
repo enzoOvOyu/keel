@@ -6,6 +6,8 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -16,6 +18,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/xuri/excelize/v2"
 	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/fabric"
@@ -27,6 +30,10 @@ import (
 	"keel/services/api/internal/project"
 )
 
+type workbookScanner struct{}
+
+func (workbookScanner) Scan(_ context.Context, _ io.Reader) error { return nil }
+
 type advice struct {
 	called  bool
 	request aigateway.Request
@@ -35,6 +42,9 @@ type advice struct {
 func (g *advice) GenerateStructured(_ context.Context, r aigateway.Request) (aigateway.Response, error) {
 	g.called = true
 	g.request = r
+	if r.SkillVersion == "fabric-preparation.v1" {
+		return aigateway.Response{JSON: json.RawMessage(`{"summary":"已核查当前工程输入","advice":[]}`), ProviderID: uuid.New(), ModelID: uuid.New()}, nil
+	}
 	return aigateway.Response{JSON: json.RawMessage(`{"summary":"Review compute and management separation","recommendations":[],"missing_information":[]}`), ProviderID: uuid.New(), ModelID: uuid.New()}, nil
 }
 
@@ -119,7 +129,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 	if e := flowService.Bootstrap(ctx); e != nil {
 		t.Fatal(e)
 	}
-	module := &fabric.Service{Files: scriptFiles{}, IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Gateway: gateway}
+	module := &fabric.Service{Scanner: workbookScanner{}, Files: scriptFiles{}, IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Gateway: gateway}
 	facts.FabricDelivery = module.DeliveryProgress
 	facts.FabricTopologyDelivery = module.ReadTopologyDelivery
 	identity.RegisterExtra = func(m *http.ServeMux) { facts.Register(m); ingest.Register(m); module.Register(m) }
@@ -209,6 +219,80 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 	requestProject = other
 	call("GET", endpoint, nil, 403, "")
 	requestProject = p
+
+	t.Run("preparation-reuses-fixed-input-and-excel", func(t *testing.T) {
+		devices := call("GET", "/fabric/devices?limit=50", nil, 200, "")
+		if devices["total"] != float64(2) || len(devices["preparation"].([]any)) != 2 {
+			t.Fatal("preparation should consume network devices only", devices)
+		}
+		call("GET", "/fabric/devices?asset_ids="+ids[2].(string), nil, 200, "")
+		review := call("POST", "/fabric/assistant", map[string]any{"mode": "preparation", "asset_ids": []any{}, "execution_id": nil, "expected_workspace_revision": workspace["revision"]}, 200, "")
+		if review["preparation_review"].(map[string]any)["device_count"] != float64(2) || gateway.request.SkillVersion != "fabric-preparation.v1" {
+			t.Fatal("automatic project scope/skill missing", review)
+		}
+		var context map[string]any
+		json.Unmarshal(gateway.request.Context, &context)
+		if context["cmdb_revision_id"] != revision || context["kickoff_release_id"] != rid {
+			t.Fatal("AI lost exact accepted version")
+		}
+		call("POST", "/fabric/assistant", map[string]any{"mode": "preparation", "asset_ids": []any{}, "execution_id": nil, "expected_workspace_revision": 999}, 409, "")
+		request := func(method, path string, body io.Reader, contentType string) *httptest.ResponseRecorder {
+			r := httptest.NewRequest(method, "http://keel.test/api/v1"+path, body)
+			r.AddCookie(&http.Cookie{Name: "keel_session", Value: token})
+			r.Header.Set("X-CSRF-Token", "test")
+			r.Header.Set("X-Project-ID", p.String())
+			r.Header.Set("Content-Type", contentType)
+			w := httptest.NewRecorder()
+			mux.ServeHTTP(w, r)
+			return w
+		}
+		beforeAsset := call("GET", "/cmdb/assets/"+ids[0].(string), nil, 200, "")
+		exported := request("GET", "/fabric/devices/preparation/export", nil, "")
+		if exported.Code != 200 {
+			t.Fatal(exported.Code, exported.Body.String())
+		}
+		book, e := excelize.OpenReader(bytes.NewReader(exported.Body.Bytes()))
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer book.Close()
+		target, _ := book.GetCellValue("实施设备", "A2")
+		if target == "" {
+			t.Fatal("stable CI absent")
+		}
+		book.SetCellValue("实施设备", "G2", "192.0.2.91")
+		book.SetCellValue("实施设备", "H2", "operator")
+		book.SetCellValue("实施设备", "I2", 2222)
+		binary, e := book.WriteToBuffer()
+		if e != nil {
+			t.Fatal(e)
+		}
+		var upload bytes.Buffer
+		form := multipart.NewWriter(&upload)
+		part, e := form.CreateFormFile("file", "preparation.xlsx")
+		if e != nil {
+			t.Fatal(e)
+		}
+		part.Write(binary.Bytes())
+		form.Close()
+		preview := request("POST", "/fabric/devices/preparation/import", &upload, form.FormDataContentType())
+		if preview.Code != 200 {
+			t.Fatal(preview.Code, preview.Body.String())
+		}
+		var parsed map[string]any
+		json.Unmarshal(preview.Body.Bytes(), &parsed)
+		call("PUT", "/fabric/devices/preparation", map[string]any{"workspace_revision": workspace["revision"], "items": parsed["items"]}, 200, "")
+		call("PUT", "/fabric/devices/preparation", map[string]any{"workspace_revision": workspace["revision"], "items": parsed["items"]}, 409, "")
+		read := call("GET", "/fabric/devices?asset_ids="+target, nil, 200, "")
+		prepared := read["preparation"].([]any)[0].(map[string]any)
+		if prepared["management_host"] != "192.0.2.91" || prepared["ssh_username"] != "operator" || prepared["ssh_port"] != float64(2222) {
+			t.Fatal("Excel did not fill execution parameters", prepared)
+		}
+		canonical := call("GET", "/cmdb/assets/"+ids[0].(string), nil, 200, "")
+		if canonical["data"].(map[string]any)["revision"] != beforeAsset["data"].(map[string]any)["revision"] {
+			t.Fatal("preparation wrote canonical assets")
+		}
+	})
 	plane := uuid.New()
 	intent := map[string]any{"workspace_revision": workspace["revision"], "expected_revision": 0, "planes": []any{map[string]any{"plane_id": plane, "name": "Compute", "purpose": "compute", "technology": "ethernet"}}, "devices": []any{map[string]any{"asset_id": ids[0], "plane_id": plane, "role": "leaf", "tier": nil}}, "change_note": "Initial network intent"}
 	call("PUT", "/fabric/plan", intent, 200, "")

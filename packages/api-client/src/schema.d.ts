@@ -124,6 +124,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fabric/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Project implementation devices with fixed-input facts and recent business activity
+         * @description CMDB owns facts. Fabric narrows the fixed workspace Release by saved Plane/Role/Tier/Group before cursor pagination, then enriches only the page. Query and plan revision are cursor-bound. No full-project asset download or device-name matching.
+         */
+        get: operations["fabricListDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/devices/preparation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** fabricUpdateDevicePreparation */
+        put: operations["fabricUpdateDevicePreparation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/devices/preparation/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** fabricExportDevicePreparation */
+        get: operations["fabricExportDevicePreparation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/devices/preparation/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** fabricPreviewDevicePreparationImport */
+        post: operations["fabricPreviewDevicePreparationImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fabric/workspace": {
         parameters: {
             query?: never;
@@ -6475,6 +6546,176 @@ export interface components {
             to_revision: number;
             changes: components["schemas"]["FabricPlanChange"][];
         };
+        FabricPreparationIssue: {
+            /** @enum {string} */
+            field: "management_host" | "ssh_username" | "model_revision_id" | "device_role" | "ports" | "connections" | "ip_plan_revision_id";
+            /** @enum {string} */
+            stage: "discovery" | "configuration" | "routing";
+            message: string;
+            action: string;
+        };
+        FabricDevicePreparation: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: int64 */
+            revision: number;
+            management_host: string | null;
+            ssh_username: string | null;
+            ssh_port: number | null;
+            inherited_role: string | null;
+            inherited_plane: string | null;
+            port_count: number;
+            connection_count: number;
+            issues: components["schemas"]["FabricPreparationIssue"][];
+        };
+        /** @description Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version. */
+        CmdbReviewedImportDetails: {
+            entity_type: string;
+            model_name?: string;
+            manufacturer?: string;
+            device_role?: string;
+            /** Format: uuid */
+            rack_id?: string;
+            rack_name?: string;
+            u_start?: number;
+            u_height?: number;
+            mounting_face?: string;
+            engineering?: {
+                [key: string]: string;
+            };
+            units?: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * @description 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+         * @enum {string}
+         */
+        CmdbFactState: "planned" | "expected" | "observed" | "verified";
+        /**
+         * @description 资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.
+         * @enum {string}
+         */
+        CmdbLifecycleState: "planned" | "ordered" | "received" | "inventoried" | "installed" | "commissioned" | "operational" | "maintenance" | "retired" | "replaced";
+        /** @enum {string} */
+        CmdbObservationSource: "kickoff" | "fabric" | "provision" | "redfish" | "dcgm" | "nvml" | "lldp" | "manual" | "kubernetes" | "slurm" | "procurement";
+        CmdbProvenanceRef: {
+            source_system: components["schemas"]["CmdbObservationSource"];
+            source_object_id?: string;
+            source_revision_id: string;
+            collector_id?: string;
+            collector_version?: string;
+            evidence_ref: string;
+            /** Format: date-time */
+            observed_at: string;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: uuid */
+            authority_policy_revision: string;
+        };
+        CmdbAsset: {
+            /** @description Live project delivery projection from Fabric authoritative records. Absent/null means unavailable or outside a live project read; never reinterpret asset fact_state as delivery progress. Not captured into historical asset facts. */
+            delivery_progress?: components["schemas"]["CmdbProjectDeliveryProgress"] | null;
+            /** @description Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement. */
+            parent_asset_id?: string | null;
+            /** @description Exact assembly member path within the containing model revision. */
+            assembly_template_path?: string | null;
+            source_details?: components["schemas"]["CmdbReviewedImportDetails"];
+            model_name?: string | null;
+            variant_name?: string | null;
+            /** @description Only when current serial aliases agree; never chosen arbitrarily from conflicting aliases. */
+            primary_serial?: string | null;
+            /** @enum {string} */
+            identity_status?: "unknown" | "unverified" | "verified" | "conflict";
+            registered_component_count?: number;
+            expected_component_count?: number | null;
+            /** @description Currently effective authorized placements, with distinct fact layers. Empty means no visible recorded placement, not verified absence. */
+            locations?: {
+                /** Format: uuid */
+                rack_id: string;
+                rack_name: string;
+                u_start: number;
+                u_height: number;
+                fact_state: components["schemas"]["CmdbFactState"];
+            }[];
+            /** Format: uuid */
+            ci_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            display_name: string;
+            asset_type: string;
+            device_subtype?: string;
+            lifecycle_state: components["schemas"]["CmdbLifecycleState"];
+            revision: number;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+            model_revision_id?: string | null;
+            project_assignments?: string[];
+            device_role?: string;
+            manufacturer_id?: string | null;
+            fact_state: components["schemas"]["CmdbFactState"];
+            provenance: components["schemas"]["CmdbProvenanceRef"][];
+        };
+        FabricDeviceActivity: {
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            kind: "discovery" | "configuration";
+            /** Format: uuid */
+            reference_id: string;
+            status: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: uuid */
+            execution_id: string | null;
+            message: string | null;
+            /** @description Last submitted connection address, not a connectivity/health claim. No credentials. */
+            host: string | null;
+        };
+        FabricDevicePage: {
+            preparation?: components["schemas"]["FabricDevicePreparation"][];
+            items: components["schemas"]["CmdbAsset"][];
+            total: number;
+            has_more: boolean;
+            next_cursor: string | null;
+            activities: components["schemas"]["FabricDeviceActivity"][];
+            /** Format: int64 */
+            plan_revision: number;
+            /** Format: int64 */
+            workspace_revision: number;
+        };
+        FabricPreparationItem: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: int64 */
+            expected_revision: number;
+            management_host?: string | null;
+            ssh_username?: string | null;
+            ssh_port?: number | null;
+        };
+        FabricPreparationUpdate: {
+            /** Format: int64 */
+            workspace_revision: number;
+            items: components["schemas"]["FabricPreparationItem"][];
+        };
+        FabricPreparationUpdateResult: {
+            updated: number;
+            /** Format: int64 */
+            workspace_revision: number;
+        };
+        FabricPreparationImport: {
+            /** Format: int64 */
+            workspace_revision: number;
+            items: components["schemas"]["FabricPreparationItem"][];
+            issues: {
+                row: number;
+                message: string;
+            }[];
+        };
         FabricWorkspace: {
             /** Format: uuid */
             workspace_id: string;
@@ -6518,13 +6759,40 @@ export interface components {
             groups?: components["schemas"]["FabricGroup"][];
             port_intents?: components["schemas"]["FabricPortIntent"][];
         };
+        /** @description Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing. */
         FabricAssistantRequest: {
             /** @enum {string} */
-            mode: "planning" | "diagnostics";
-            prompt: string;
+            mode: "planning" | "diagnostics" | "preparation";
+            /** Format: int64 */
+            expected_workspace_revision?: number;
+            prompt?: string;
             asset_ids: string[];
             /** Format: uuid */
             execution_id: string | null;
+        } & (unknown & unknown);
+        FabricPreparationIssueGroup: {
+            group_ref: string;
+            /** @enum {string} */
+            field: "management_host" | "ssh_username" | "model_revision_id" | "device_role" | "ports" | "connections" | "ip_plan_revision_id";
+            /** @enum {string} */
+            stage: "discovery" | "configuration" | "routing";
+            count: number;
+            asset_ids: string[];
+            message: string;
+            action: string;
+        };
+        FabricPreparationAdvice: {
+            group_ref: string;
+            finding: string;
+            recommendation: string;
+            knowledge_chunk_ids: string[];
+        };
+        FabricPreparationReview: {
+            summary: string;
+            device_count: number;
+            groups: components["schemas"]["FabricPreparationIssueGroup"][];
+            advice: components["schemas"]["FabricPreparationAdvice"][];
+            knowledge_available: boolean;
         };
         FabricRecommendation: {
             title: string;
@@ -6543,6 +6811,7 @@ export interface components {
             content_hash: string;
         };
         FabricAssistantResponse: {
+            preparation_review?: components["schemas"]["FabricPreparationReview"];
             summary: string;
             recommendations: components["schemas"]["FabricRecommendation"][];
             missing_information: string[];
@@ -6564,11 +6833,6 @@ export interface components {
             asset_type: string;
             count: number;
         };
-        /**
-         * @description 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
-         * @enum {string}
-         */
-        CmdbFactState: "planned" | "expected" | "observed" | "verified";
         CmdbOverviewFactCount: {
             fact_state: components["schemas"]["CmdbFactState"];
             count: number;
@@ -7721,93 +7985,6 @@ export interface components {
                 /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
                 count: number;
             }[];
-        };
-        /** @description Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version. */
-        CmdbReviewedImportDetails: {
-            entity_type: string;
-            model_name?: string;
-            manufacturer?: string;
-            device_role?: string;
-            /** Format: uuid */
-            rack_id?: string;
-            rack_name?: string;
-            u_start?: number;
-            u_height?: number;
-            mounting_face?: string;
-            engineering?: {
-                [key: string]: string;
-            };
-            units?: {
-                [key: string]: string;
-            };
-        };
-        /**
-         * @description 资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.
-         * @enum {string}
-         */
-        CmdbLifecycleState: "planned" | "ordered" | "received" | "inventoried" | "installed" | "commissioned" | "operational" | "maintenance" | "retired" | "replaced";
-        /** @enum {string} */
-        CmdbObservationSource: "kickoff" | "fabric" | "provision" | "redfish" | "dcgm" | "nvml" | "lldp" | "manual" | "kubernetes" | "slurm" | "procurement";
-        CmdbProvenanceRef: {
-            source_system: components["schemas"]["CmdbObservationSource"];
-            source_object_id?: string;
-            source_revision_id: string;
-            collector_id?: string;
-            collector_version?: string;
-            evidence_ref: string;
-            /** Format: date-time */
-            observed_at: string;
-            /** Format: date-time */
-            received_at: string;
-            /** Format: uuid */
-            authority_policy_revision: string;
-        };
-        CmdbAsset: {
-            /** @description Live project delivery projection from Fabric authoritative records. Absent/null means unavailable or outside a live project read; never reinterpret asset fact_state as delivery progress. Not captured into historical asset facts. */
-            delivery_progress?: components["schemas"]["CmdbProjectDeliveryProgress"] | null;
-            /** @description Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement. */
-            parent_asset_id?: string | null;
-            /** @description Exact assembly member path within the containing model revision. */
-            assembly_template_path?: string | null;
-            source_details?: components["schemas"]["CmdbReviewedImportDetails"];
-            model_name?: string | null;
-            variant_name?: string | null;
-            /** @description Only when current serial aliases agree; never chosen arbitrarily from conflicting aliases. */
-            primary_serial?: string | null;
-            /** @enum {string} */
-            identity_status?: "unknown" | "unverified" | "verified" | "conflict";
-            registered_component_count?: number;
-            expected_component_count?: number | null;
-            /** @description Currently effective authorized placements, with distinct fact layers. Empty means no visible recorded placement, not verified absence. */
-            locations?: {
-                /** Format: uuid */
-                rack_id: string;
-                rack_name: string;
-                u_start: number;
-                u_height: number;
-                fact_state: components["schemas"]["CmdbFactState"];
-            }[];
-            /** Format: uuid */
-            ci_id: string;
-            /** Format: uuid */
-            asset_id: string;
-            /** Format: uuid */
-            tenant_id: string;
-            display_name: string;
-            asset_type: string;
-            device_subtype?: string;
-            lifecycle_state: components["schemas"]["CmdbLifecycleState"];
-            revision: number;
-            /** Format: date-time */
-            created_at?: string;
-            /** Format: date-time */
-            updated_at?: string;
-            model_revision_id?: string | null;
-            project_assignments?: string[];
-            device_role?: string;
-            manufacturer_id?: string | null;
-            fact_state: components["schemas"]["CmdbFactState"];
-            provenance: components["schemas"]["CmdbProvenanceRef"][];
         };
         CmdbPlacement: {
             /** Format: uuid */
@@ -14528,6 +14705,367 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FabricPlanDiff"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricListDevices: {
+        parameters: {
+            query?: {
+                q?: string;
+                plane_id?: string;
+                role?: string;
+                tier?: string;
+                group_id?: string;
+                cursor?: string;
+                stage?: "planning" | "network_implementing" | "network_complete";
+                /** @description Exact authorized IDs for selected-device name hydration; at most 200, comma-separated. */
+                asset_ids?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated fixed-input devices and live project activities; activity is not an immutable snapshot fact. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricDevicePage"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricUpdateDevicePreparation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricPreparationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricPreparationUpdateResult"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricExportDevicePreparation: {
+        parameters: {
+            query?: {
+                /** @description Optional comma-separated stable CI IDs; absent means all authorized network devices in the fixed workspace input. */
+                asset_ids?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description XLSX: inherited facts are read-only; only connection parameters are editable. Hidden metadata pins workspace and CMDB revision. Export does not mutate facts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricPreviewDevicePreparationImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricPreparationImport"];
                 };
             };
             /** @description Error */

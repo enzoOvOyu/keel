@@ -1,9 +1,13 @@
+import { PreparationReviewButton } from "./Preparation";
+import {
+  DeviceWorkbench,
+  emptyDeviceFilters,
+  type DeviceFilters,
+} from "./DeviceWorkbench";
 import { Delivery } from "./Delivery";
 import { Configuration } from "./Configuration";
 import { ZTP } from "./ZTP";
-import { PlanTools } from "./PlanTools";
 import { ImplementationTasks } from "./Implementation";
-import { DeliveryBadge } from "../cmdb/DeliveryProgress";
 import "./i18n";
 import { useState, useEffect } from "react";
 import {
@@ -23,11 +27,7 @@ import {
   Network,
   ArrowRight,
   Layers3,
-  Plus,
-  Sparkles,
   RefreshCw,
-  Server,
-  X,
   Check,
   Loader2,
   GitBranch,
@@ -44,22 +44,10 @@ import {
 } from "@/routing";
 import { useSession } from "../auth/session";
 import { useEngineering } from "../project/context";
-import { ErrorNotice, CopyValue, DateValue } from "../admin/common";
+import { ErrorNotice, DateValue } from "../admin/common";
 import { Button } from "@keel/ui/components/button";
-import { Input } from "@keel/ui/components/input";
-import { Textarea } from "@keel/ui/components/textarea";
 import { Badge } from "@keel/ui/components/badge";
-import { Checkbox } from "@keel/ui/components/checkbox";
 import { Skeleton } from "@keel/ui/components/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@keel/ui/components/tabs";
-import {
-  Table,
-  TableHeader,
-  TableHead,
-  TableRow,
-  TableBody,
-  TableCell,
-} from "@keel/ui/components/table";
 import {
   Select,
   SelectTrigger,
@@ -78,60 +66,6 @@ import { Label } from "@keel/ui/components/label";
 
 type S = components["schemas"];
 type Workspace = S["FabricWorkspace"];
-type Plane = S["FabricPlane"];
-type Plan = S["FabricPlan"];
-const purposes: Plane["purpose"][] = [
-  "compute",
-  "storage",
-  "inband_management",
-  "out_of_band_management",
-  "provisioning",
-  "tenant_access",
-  "service",
-  "monitoring",
-  "cluster_interconnect",
-  "other",
-];
-const technologies: Plane["technology"][] = [
-  "ethernet",
-  "infiniband",
-  "nvlink",
-  "proprietary",
-  "other",
-];
-function Pick({
-  value,
-  onChange,
-  values,
-  label,
-  disabled = false,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  values: readonly string[];
-  label: string;
-  disabled?: boolean;
-}) {
-  const { t } = useTranslation();
-  return (
-    <Select
-      disabled={disabled}
-      value={value || undefined}
-      onValueChange={onChange}
-    >
-      <SelectTrigger className="w-full" aria-label={label}>
-        <SelectValue placeholder={label} />
-      </SelectTrigger>
-      <SelectContent>
-        {values.map((v) => (
-          <SelectItem key={v} value={v}>
-            {t(`fabricUI.option.${v}`, { defaultValue: v })}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 function useFabricCan() {
   const context = useEngineering();
   return (permission: string) =>
@@ -162,7 +96,6 @@ function ProjectWorkspace() {
   }, [section, params, location.pathname, location.search, navigate]);
   const deployment = params.get("deployment_id") || undefined;
   const [inputOpen, setInputOpen] = useState(false);
-  const [aiOpen, setAIOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const key = [
     "fabric",
@@ -219,10 +152,12 @@ function ProjectWorkspace() {
         <div className="flex gap-2">
           {workspace.data && (
             <>
-              <Button variant="outline" onClick={() => setAIOpen(true)}>
-                <Sparkles className="size-4" />
-                {t("fabricUI.ai")}
-              </Button>
+              {section === "devices" && (
+                <PreparationReviewButton
+                  workspace={workspace.data}
+                  queryKey={key}
+                />
+              )}
               <Button
                 variant="ghost"
                 size="icon"
@@ -291,29 +226,6 @@ function ProjectWorkspace() {
           </div>
         </SheetContent>
       </Sheet>
-      {workspace.data && (
-        <Sheet open={aiOpen} onOpenChange={setAIOpen}>
-          <SheetContent className="overflow-y-auto sm:max-w-xl">
-            <SheetHeader>
-              <SheetTitle>
-                <span className="flex items-center gap-2">
-                  <Sparkles className="size-4 text-primary" />
-                  {t("fabricUI.ai")}
-                </span>
-              </SheetTitle>
-              <SheetDescription>{t("fabricUI.aiHint")}</SheetDescription>
-            </SheetHeader>
-            <div className="px-6 pb-6">
-              <Assistant
-                key={workspace.data.revision}
-                workspace={workspace.data}
-                selected={selected}
-                queryKey={key}
-              />
-            </div>
-          </SheetContent>
-        </Sheet>
-      )}
     </div>
   );
 }
@@ -576,34 +488,29 @@ function Workbench({
   params: URLSearchParams;
 }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
-  const [draft, setDraft] = useState<Plan | null>(null);
-  const can = useFabricCan();
+  const [deviceFilters, setDeviceFilters] =
+    useState<DeviceFilters>(emptyDeviceFilters);
   const devices = useQuery({
     queryKey: [
       ...queryKey,
       workspace.revision,
       "devices",
-      workspace.kickoff_release_id,
-      workspace.cmdb_revision_id,
+      deviceFilters,
       cursor,
     ],
+    refetchInterval: section === "devices" ? 10000 : false,
     queryFn: ({ signal }) =>
       api
-        .GET("/cmdb/projects/{projectId}/fabric-input", {
+        .GET("/fabric/devices", {
           signal,
           params: {
-            path: { projectId: workspace.project_id },
             query: {
-              deployment_id: workspace.deployment_id || undefined,
-              kickoff_release_id: workspace.kickoff_release_id,
-              cmdb_revision_id: workspace.cmdb_revision_id,
-              ip_plan_revision_id: workspace.ip_plan_revision_id || undefined,
-              section: "devices",
-              limit: 50,
+              ...deviceFilters,
+              stage: deviceFilters.stage || undefined,
               cursor,
+              limit: 50,
             },
           },
         })
@@ -615,7 +522,7 @@ function Workbench({
     queryFn: ({ signal }) => api.GET("/fabric/plan", { signal }).then(unwrap),
     retry: false,
   });
-  const data = devices.data?.section === "devices" ? devices.data : undefined;
+  const data = devices.data;
   const [selectedRecords, setSelectedRecords] = useState<
     Record<string, components["schemas"]["CmdbAsset"]>
   >({});
@@ -636,55 +543,6 @@ function Workbench({
     );
     select(ids);
   };
-  const progress = useQuery({
-    queryKey: [...queryKey, "device-progress", data?.items.map((a) => a.ci_id)],
-    enabled: !!data?.items.length,
-    queryFn: ({ signal }) =>
-      api
-        .GET("/cmdb/projects/{projectId}/delivery-progress", {
-          signal,
-          querySerializer: { array: { style: "form", explode: false } },
-          params: {
-            path: { projectId: workspace.project_id },
-            query: {
-              deployment_id: workspace.deployment_id || undefined,
-              asset_ids: data?.items.map((a) => a.ci_id),
-            },
-          },
-        })
-        .then(unwrap),
-    refetchInterval: 10000,
-    retry: false,
-  });
-  const displayed = draft || plan.data;
-  const save = useMutation({
-    mutationFn: async () => {
-      if (!displayed) throw new Error("No plan");
-      return unwrap(
-        await api.PUT("/fabric/plan", {
-          body: {
-            expected_revision: plan.data?.revision || 0,
-            workspace_revision: workspace.revision,
-            planes: displayed.planes,
-            devices: displayed.devices,
-            groups: displayed.groups,
-            port_intents: displayed.port_intents,
-            change_note: displayed.change_note,
-          },
-        }),
-      );
-    },
-    onSuccess: async () => {
-      setDraft(null);
-      await plan.refetch();
-      toast.success(t("fabricUI.saved"));
-    },
-  });
-  const edit = (patch: Partial<Plan>) => {
-    if (displayed) setDraft({ ...displayed, ...patch });
-  };
-  const [plane, setPlane] = useState("");
-  const [role, setRole] = useState("");
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
@@ -699,6 +557,9 @@ function Workbench({
             </span>
           </span>
           <Badge variant="outline">{t("fabricUI.planningInput")}</Badge>
+          <span className="text-xs text-muted-foreground">
+            Plan r{plan.data?.revision || 0}
+          </span>
         </div>
         <div className="flex items-center gap-4 text-sm">
           {data?.total !== undefined && (
@@ -747,650 +608,93 @@ function Workbench({
         </div>
       )}
       {section === "devices" && (
-        <div className="mt-4 space-y-3">
-          <ImplementationTasks
-            planRevision={plan.data?.revision || 0}
-            workspace={workspace}
-            selected={selected}
-            devices={namedDevices}
-            queryKey={queryKey}
-          />
-          <ErrorNotice
-            error={progress.error}
-            retry={() => progress.refetch()}
-          />
-
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">
-              {t("fabricUI.selected")}{" "}
-              <strong className="text-foreground tabular-nums">
-                {selected.length}
-              </strong>
-            </span>
-            {can("fabric.blueprint.write") && selected.length > 0 && (
-              <Button
-                variant="outline"
-                onClick={() => navigate(fabricDestination("plan", params))}
-              >
-                <Plus className="size-4" />
-                {t("fabricUI.assign")}
-              </Button>
-            )}
+        <DeviceWorkbench
+          workspace={workspace}
+          plan={plan.data}
+          data={data}
+          loading={devices.isPending}
+          error={devices.error}
+          retry={() => {
+            if (cursors.length > 1) setCursors([undefined]);
+            else void devices.refetch();
+          }}
+          filters={deviceFilters}
+          filter={(v) => {
+            setDeviceFilters(v);
+            setCursors([undefined]);
+          }}
+          selected={selected}
+          select={selectWithNames}
+          previous={() => setCursors((v) => v.slice(0, -1))}
+          next={() => setCursors((v) => [...v, data?.next_cursor || undefined])}
+          canPrevious={cursors.length > 1}
+          busy={devices.isFetching}
+          queryKey={queryKey}
+        />
+      )}
+      {section === "devices" && (
+        <details
+          className="rounded-xl border bg-card"
+          open={params.get("task") ? true : undefined}
+        >
+          <summary className="cursor-pointer p-4 text-sm font-medium">
+            {t("fabricUI.implementationActions")}
+          </summary>
+          <div className="p-4 pt-0">
+            <ImplementationTasks
+              planRevision={plan.data?.revision || 0}
+              workspace={workspace}
+              selected={selected}
+              devices={namedDevices}
+              queryKey={queryKey}
+            ></ImplementationTasks>
           </div>
-          {devices.error ? (
-            <ErrorNotice
-              error={devices.error}
-              retry={() => devices.refetch()}
-            />
-          ) : devices.isPending ? (
-            <Skeleton className="h-80" />
-          ) : (
-            <div className="overflow-hidden rounded-xl border bg-card">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10">
-                      <Checkbox
-                        aria-label={t("fabricUI.selectPage")}
-                        checked={
-                          !!data?.items.length &&
-                          data.items.every((a) => selected.includes(a.ci_id))
-                        }
-                        onCheckedChange={(checked) =>
-                          selectWithNames(
-                            checked
-                              ? [
-                                  ...new Set([
-                                    ...selected,
-                                    ...(data?.items.map((a) => a.ci_id) || []),
-                                  ]),
-                                ]
-                              : selected.filter(
-                                  (id) =>
-                                    !data?.items.some((a) => a.ci_id === id),
-                                ),
-                          )
-                        }
-                      />
-                    </TableHead>
-                    <TableHead>{t("fabricUI.device")}</TableHead>
-                    <TableHead>{t("fabricUI.type")}</TableHead>
-                    <TableHead>{t("fabricUI.registered")}</TableHead>
-                    <TableHead>{t("fabricUI.model")}</TableHead>
-                    <TableHead>{t("fabricUI.state")}</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data?.items.map((a) => (
-                    <TableRow
-                      key={a.ci_id}
-                      data-state={
-                        selected.includes(a.ci_id) ? "selected" : undefined
-                      }
-                      className="hover:bg-muted/50"
-                    >
-                      <TableCell>
-                        <Checkbox
-                          aria-label={`${t("fabricUI.select")} ${a.display_name}`}
-                          checked={selected.includes(a.ci_id)}
-                          onCheckedChange={(checked) =>
-                            selectWithNames(
-                              checked
-                                ? [...new Set([...selected, a.ci_id])]
-                                : selected.filter((id) => id !== a.ci_id),
-                            )
-                          }
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Server className="size-4 shrink-0 text-muted-foreground" />
-                          <div className="min-w-0">
-                            <Link
-                              to={`/cmdb/assets/${a.ci_id}`}
-                              className="font-medium hover:text-primary"
-                            >
-                              {a.display_name}
-                            </Link>
-                            <div className="mt-1 text-xs text-muted-foreground">
-                              <CopyValue value={a.ci_id} />
-                            </div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>{a.asset_type}</TableCell>
-                      <TableCell>
-                        {a.device_role || t("fabricUI.none")}
-                      </TableCell>
-                      <TableCell>
-                        {a.model_revision_id ? (
-                          <span className="font-mono text-xs">
-                            {t("fabricUI.modelBound")}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">
-                            {t("fabricUI.noMatch")}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <DeliveryBadge
-                          progress={progress.data?.items?.find(
-                            (p) => p.asset_id === a.ci_id,
-                          )}
-                        />
-                        <span className="mt-1 block text-xs text-muted-foreground">
-                          {t(`fabricUI.${a.fact_state}Fact`)}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <Link
-                          to={`/cmdb/assets/${a.ci_id}`}
-                          aria-label={`${t("fabricUI.viewAsset")} ${a.display_name}`}
-                          className="inline-flex rounded p-2 text-muted-foreground hover:bg-accent hover:text-primary"
-                        >
-                          <ArrowRight className="size-4" />
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {!data?.items.length && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={7}
-                        className="h-40 text-center text-muted-foreground"
-                      >
-                        {t("fabricUI.noDevices")}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={cursors.length === 1 || devices.isFetching}
-              onClick={() => setCursors((v) => v.slice(0, -1))}
-            >
-              {t("fabricUI.previous")}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!data?.has_more || devices.isFetching}
-              onClick={() =>
-                setCursors((v) => [...v, data?.next_cursor || undefined])
-              }
-            >
-              {t("fabricUI.next")}
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {t("fabricUI.pendingExecution")}
-          </p>
-        </div>
+        </details>
       )}
       {section === "plan" && (
-        <div className="mt-4 space-y-5">
-          {displayed && (
-            <PlanTools
-              workspace={workspace}
-              plan={displayed}
-              queryKey={queryKey}
-              devices={namedDevices}
-              edit={edit}
-              reload={() => {
-                setDraft(null);
-                plan.refetch();
-              }}
-            />
-          )}
-          {plan.isPending && <Skeleton className="h-60" />}
-          {plan.error && (
-            <ErrorNotice error={plan.error} retry={() => plan.refetch()} />
-          )}{" "}
-          {displayed && (
-            <>
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="font-semibold">{t("fabricUI.networkPlan")}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {t("fabricUI.planHint")}
-                  </p>
-                </div>
-                {can("fabric.blueprint.write") && (
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      edit({
-                        planes: [
-                          ...displayed.planes,
-                          {
-                            plane_id: crypto.randomUUID(),
-                            name: "",
-                            purpose: "compute",
-                            technology: "ethernet",
-                          },
-                        ],
-                      })
-                    }
-                  >
-                    <Plus className="size-4" />
-                    {t("fabricUI.addPlane")}
-                  </Button>
-                )}
-              </div>
-              {displayed.workspace_revision !== workspace.revision && (
-                <p
-                  role="status"
-                  className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm"
-                >
-                  {t("fabricUI.planStale")}
-                </p>
+        <div className="space-y-4">
+          <div className="rounded-xl border bg-card p-4 text-sm">
+            <h2 className="font-semibold">{t("fabricUI.inheritedPlan")}</h2>
+            <p className="mt-2 text-muted-foreground">
+              {t("fabricUI.inheritedPlanHint")}
+            </p>
+            <p className="mt-3">
+              {t("fabricUI.ipPlanVersion")}：
+              {workspace.ip_plan_revision_id ? (
+                <span className="font-mono text-xs">
+                  {workspace.ip_plan_revision_id}
+                </span>
+              ) : (
+                t("fabricUI.ipPlanNotBound")
               )}
-              <div className="space-y-3">
-                {displayed.planes.map((p, index) => (
-                  <div
-                    className="grid items-end gap-3 rounded-xl border bg-card p-4 md:grid-cols-[1.2fr_1fr_1fr_auto]"
-                    key={p.plane_id}
-                  >
-                    <div className="space-y-2">
-                      <Label htmlFor={`plane-${index}`}>
-                        {t("fabricUI.planeName")}
-                      </Label>
-                      <Input
-                        id={`plane-${index}`}
-                        disabled={!can("fabric.blueprint.write")}
-                        value={p.name}
-                        onChange={(e) =>
-                          edit({
-                            planes: displayed.planes.map((v) =>
-                              v.plane_id === p.plane_id
-                                ? { ...v, name: e.target.value }
-                                : v,
-                            ),
-                          })
-                        }
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t("fabricUI.purpose")}</Label>
-                      <Pick
-                        disabled={!can("fabric.blueprint.write")}
-                        label={t("fabricUI.purpose")}
-                        value={p.purpose}
-                        values={purposes}
-                        onChange={(purpose) =>
-                          edit({
-                            planes: displayed.planes.map((v) =>
-                              v.plane_id === p.plane_id
-                                ? { ...v, purpose: purpose as Plane["purpose"] }
-                                : v,
-                            ),
-                          })
-                        }
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t("fabricUI.technology")}</Label>
-                      <Pick
-                        disabled={!can("fabric.blueprint.write")}
-                        label={t("fabricUI.technology")}
-                        value={p.technology}
-                        values={technologies}
-                        onChange={(technology) =>
-                          edit({
-                            planes: displayed.planes.map((v) =>
-                              v.plane_id === p.plane_id
-                                ? {
-                                    ...v,
-                                    technology:
-                                      technology as Plane["technology"],
-                                  }
-                                : v,
-                            ),
-                          })
-                        }
-                      />
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={!can("fabric.blueprint.write")}
-                      aria-label={t("fabricUI.remove")}
-                      onClick={() =>
-                        edit({
-                          planes: displayed.planes.filter(
-                            (v) => v.plane_id !== p.plane_id,
-                          ),
-                          devices: displayed.devices.filter(
-                            (v) => v.plane_id !== p.plane_id,
-                          ),
-                        })
-                      }
-                    >
-                      <X className="size-4" />
-                    </Button>
-                  </div>
-                ))}
-                {!displayed.planes.length && (
-                  <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                    {t("fabricUI.noPlan")}
-                  </p>
-                )}
-              </div>
-              {can("fabric.blueprint.write") && displayed.planes.length > 0 && (
-                <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-muted/20 p-4">
-                  <div className="min-w-44 flex-1 space-y-2">
-                    <Label>{t("fabricUI.choosePlane")}</Label>
-                    <Select value={plane || undefined} onValueChange={setPlane}>
-                      <SelectTrigger>
-                        <SelectValue placeholder={t("fabricUI.choosePlane")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {displayed.planes.map((p) => (
-                          <SelectItem key={p.plane_id} value={p.plane_id}>
-                            {p.name || t("fabricUI.planeName")}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="min-w-52 flex-1 space-y-2">
-                    <Label>{t("fabricUI.role")}</Label>
-                    <Input
-                      value={role}
-                      onChange={(e) => setRole(e.target.value)}
-                      placeholder={t("fabricUI.rolePlaceholder")}
-                    />
-                  </div>
-                  <Button
-                    variant="outline"
-                    disabled={!plane || !role.trim() || !selected.length}
-                    onClick={() => {
-                      const rest = displayed.devices.filter(
-                        (v) =>
-                          !(
-                            selected.includes(v.asset_id) &&
-                            v.plane_id === plane
-                          ),
-                      );
-                      edit({
-                        devices: [
-                          ...rest,
-                          ...selected.map((asset_id) => ({
-                            asset_id,
-                            plane_id: plane,
-                            role: role.trim(),
-                            tier: null,
-                          })),
-                        ],
-                      });
-                    }}
-                  >
-                    <Plus className="size-4" />
-                    {t("fabricUI.assign")} · {selected.length}
-                  </Button>
-                </div>
-              )}
-              <div className="text-sm text-muted-foreground">
-                {t("fabricUI.assigned")}{" "}
-                <strong className="text-foreground">
-                  {displayed.devices.length}
-                </strong>
-              </div>
-              {displayed.devices.length > 0 && (
-                <div className="max-h-72 overflow-auto rounded-lg border bg-card">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t("fabricUI.device")}</TableHead>
-                        <TableHead>{t("fabricUI.planeName")}</TableHead>
-                        <TableHead>{t("fabricUI.role")}</TableHead>
-                        <TableHead />
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {displayed.devices.map((d) => (
-                        <TableRow key={d.asset_id + d.plane_id}>
-                          <TableCell>
-                            <Link
-                              className="hover:text-primary"
-                              to={`/cmdb/assets/${d.asset_id}`}
-                            >
-                              {data?.items.find((a) => a.ci_id === d.asset_id)
-                                ?.display_name || d.asset_id}
-                            </Link>
-                          </TableCell>
-                          <TableCell>
-                            {
-                              displayed.planes.find(
-                                (p) => p.plane_id === d.plane_id,
-                              )?.name
-                            }
-                          </TableCell>
-                          <TableCell>{d.role}</TableCell>
-                          <TableCell>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={t("fabricUI.remove")}
-                              disabled={!can("fabric.blueprint.write")}
-                              onClick={() =>
-                                edit({
-                                  devices: displayed.devices.filter(
-                                    (v) => v !== d,
-                                  ),
-                                })
-                              }
-                            >
-                              <X className="size-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-              {can("fabric.blueprint.write") && (
-                <div className="flex items-end gap-3">
-                  <div className="flex-1 space-y-2">
-                    <Label htmlFor="change-note">
-                      {t("fabricUI.changeNote")}
-                    </Label>
-                    <Input
-                      id="change-note"
-                      value={displayed.change_note}
-                      placeholder={t("fabricUI.notePlaceholder")}
-                      onChange={(e) => edit({ change_note: e.target.value })}
-                    />
-                  </div>
-                  <Button
-                    disabled={
-                      !draft ||
-                      save.isPending ||
-                      !displayed.change_note.trim() ||
-                      displayed.planes.some((p) => !p.name.trim())
-                    }
-                    onClick={() => save.mutate()}
-                  >
-                    {save.isPending ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Check className="size-4" />
-                    )}
-                    {t("fabricUI.savePlan")}
-                  </Button>
-                </div>
-              )}
-              {save.error && <ErrorNotice error={save.error} />}
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-function Assistant({
-  workspace,
-  selected,
-  queryKey,
-}: {
-  workspace: Workspace;
-  selected: string[];
-  queryKey: unknown[];
-}) {
-  const { t } = useTranslation();
-  const can = useFabricCan();
-  const [mode, setMode] = useState<"planning" | "diagnostics">(
-    can("fabric.blueprint.write") ? "planning" : "diagnostics",
-  );
-  const [prompt, setPrompt] = useState("");
-  const [execution, setExecution] = useState("");
-  const executions = useQuery({
-    queryKey: [...queryKey, "executions"],
-    enabled: mode === "diagnostics" && can("autojobs.execution.read"),
-    queryFn: ({ signal }) =>
-      api
-        .GET("/auto-jobs/executions", {
-          signal,
-          params: { query: { domain: "fabric", limit: 50 } },
-        })
-        .then(unwrap),
-    retry: false,
-  });
-  const run = useMutation({
-    mutationFn: () =>
-      api
-        .POST("/fabric/assistant", {
-          body: {
-            mode,
-            prompt,
-            asset_ids: selected.slice(0, 200),
-            execution_id: mode === "diagnostics" ? execution : null,
-          },
-        })
-        .then(unwrap),
-  });
-  return (
-    <div className="space-y-4">
-      <Tabs
-        value={mode}
-        onValueChange={(v) => {
-          setMode(v as typeof mode);
-          run.reset();
-        }}
-      >
-        <TabsList>
-          {can("fabric.blueprint.write") && (
-            <TabsTrigger value="planning">{t("fabricUI.ai")}</TabsTrigger>
-          )}
-          <TabsTrigger value="diagnostics">
-            {t("fabricUI.failureAnalysis")}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-      <p className="text-xs text-muted-foreground">
-        {t("fabricUI.snapshot")} {workspace.cmdb_revision_id.slice(0, 8)} ·{" "}
-        {t("fabricUI.selected")} {Math.min(selected.length, 200)} /{" "}
-        {selected.length}
-      </p>
-      {mode === "diagnostics" && (
-        <Select value={execution || undefined} onValueChange={setExecution}>
-          <SelectTrigger>
-            <SelectValue placeholder={t("fabricUI.noExecution")} />
-          </SelectTrigger>
-          <SelectContent>
-            {executions.data?.items.map((e) => (
-              <SelectItem key={e.keel_execution_id} value={e.keel_execution_id}>
-                {e.task_key} · {e.status} ·{" "}
-                {new Date(e.created_at).toLocaleString()}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
-      <div className="space-y-2">
-        <Label htmlFor="fabric-ai-question">{t("fabricUI.question")}</Label>
-        <Textarea
-          id="fabric-ai-question"
-          value={prompt}
-          maxLength={12000}
-          onChange={(e) => setPrompt(e.target.value)}
-          placeholder={t("fabricUI.questionPlaceholder")}
-          className="min-h-28"
-        />
-      </div>
-      <Button
-        className="w-full"
-        disabled={
-          run.isPending ||
-          !prompt.trim() ||
-          (mode === "diagnostics" && !execution)
-        }
-        onClick={() => run.mutate()}
-      >
-        {run.isPending ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <Sparkles className="size-4" />
-        )}
-        {t(mode === "planning" ? "fabricUI.startAI" : "fabricUI.analysis")}
-      </Button>
-      {run.error && <ErrorNotice error={run.error} />}{" "}
-      {executions.error && <ErrorNotice error={executions.error} />}
-      {run.data && (
-        <div className="space-y-5 border-t pt-5">
-          <p className="whitespace-pre-wrap text-sm leading-6">
-            {run.data.summary}
-          </p>
-          {run.data.recommendations.map((r, index) => (
-            <section key={index} className="space-y-2">
-              <h3 className="font-medium">{r.title}</h3>
-              <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
-                {r.explanation}
-              </p>
-            </section>
-          ))}
-          {run.data.missing_information.length > 0 && (
-            <section className="rounded-lg border bg-muted/30 p-3">
-              <h3 className="mb-2 text-sm font-medium">
-                {t("fabricUI.missing")}
-              </h3>
-              <ul className="list-disc space-y-2 pl-4 text-sm text-muted-foreground">
-                {run.data.missing_information.map((v, i) => (
-                  <li key={i}>{v}</li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {run.data.references.length > 0 && (
-            <section>
-              <h3 className="mb-2 text-xs font-medium text-muted-foreground">
-                {t("fabricUI.references")}
-              </h3>
-              <div className="space-y-2">
-                {run.data.references.map((ref) => (
-                  <div
-                    key={ref.chunk_id}
-                    className="rounded-md border p-2 text-xs"
-                  >
-                    {ref.title}
-                    {ref.section && (
-                      <span className="ml-1 text-muted-foreground">
-                        · {ref.section}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+            </p>
+          </div>
+          <DeviceWorkbench
+            planning
+            workspace={workspace}
+            plan={plan.data}
+            data={data}
+            loading={devices.isPending}
+            error={devices.error}
+            retry={() => {
+              if (cursors.length > 1) setCursors([undefined]);
+              else void devices.refetch();
+            }}
+            filters={deviceFilters}
+            filter={(v) => {
+              setDeviceFilters(v);
+              setCursors([undefined]);
+            }}
+            selected={selected}
+            select={selectWithNames}
+            previous={() => setCursors((v) => v.slice(0, -1))}
+            next={() =>
+              setCursors((v) => [...v, data?.next_cursor || undefined])
+            }
+            canPrevious={cursors.length > 1}
+            busy={devices.isFetching}
+            queryKey={queryKey}
+          />
         </div>
       )}
     </div>

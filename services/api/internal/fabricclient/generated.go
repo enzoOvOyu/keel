@@ -18,18 +18,177 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for CmdbAssetIdentityStatus.
+const (
+	CmdbAssetIdentityStatusConflict   CmdbAssetIdentityStatus = "conflict"
+	CmdbAssetIdentityStatusUnknown    CmdbAssetIdentityStatus = "unknown"
+	CmdbAssetIdentityStatusUnverified CmdbAssetIdentityStatus = "unverified"
+	CmdbAssetIdentityStatusVerified   CmdbAssetIdentityStatus = "verified"
+)
+
+// Valid indicates whether the value is a known member of the CmdbAssetIdentityStatus enum.
+func (e CmdbAssetIdentityStatus) Valid() bool {
+	switch e {
+	case CmdbAssetIdentityStatusConflict:
+		return true
+	case CmdbAssetIdentityStatusUnknown:
+		return true
+	case CmdbAssetIdentityStatusUnverified:
+		return true
+	case CmdbAssetIdentityStatusVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbFactState.
+const (
+	CmdbFactStateExpected CmdbFactState = "expected"
+	CmdbFactStateObserved CmdbFactState = "observed"
+	CmdbFactStatePlanned  CmdbFactState = "planned"
+	CmdbFactStateVerified CmdbFactState = "verified"
+)
+
+// Valid indicates whether the value is a known member of the CmdbFactState enum.
+func (e CmdbFactState) Valid() bool {
+	switch e {
+	case CmdbFactStateExpected:
+		return true
+	case CmdbFactStateObserved:
+		return true
+	case CmdbFactStatePlanned:
+		return true
+	case CmdbFactStateVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbLifecycleState.
+const (
+	CmdbLifecycleStateCommissioned CmdbLifecycleState = "commissioned"
+	CmdbLifecycleStateInstalled    CmdbLifecycleState = "installed"
+	CmdbLifecycleStateInventoried  CmdbLifecycleState = "inventoried"
+	CmdbLifecycleStateMaintenance  CmdbLifecycleState = "maintenance"
+	CmdbLifecycleStateOperational  CmdbLifecycleState = "operational"
+	CmdbLifecycleStateOrdered      CmdbLifecycleState = "ordered"
+	CmdbLifecycleStatePlanned      CmdbLifecycleState = "planned"
+	CmdbLifecycleStateReceived     CmdbLifecycleState = "received"
+	CmdbLifecycleStateReplaced     CmdbLifecycleState = "replaced"
+	CmdbLifecycleStateRetired      CmdbLifecycleState = "retired"
+)
+
+// Valid indicates whether the value is a known member of the CmdbLifecycleState enum.
+func (e CmdbLifecycleState) Valid() bool {
+	switch e {
+	case CmdbLifecycleStateCommissioned:
+		return true
+	case CmdbLifecycleStateInstalled:
+		return true
+	case CmdbLifecycleStateInventoried:
+		return true
+	case CmdbLifecycleStateMaintenance:
+		return true
+	case CmdbLifecycleStateOperational:
+		return true
+	case CmdbLifecycleStateOrdered:
+		return true
+	case CmdbLifecycleStatePlanned:
+		return true
+	case CmdbLifecycleStateReceived:
+		return true
+	case CmdbLifecycleStateReplaced:
+		return true
+	case CmdbLifecycleStateRetired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbObservationSource.
+const (
+	CmdbObservationSourceDcgm        CmdbObservationSource = "dcgm"
+	CmdbObservationSourceFabric      CmdbObservationSource = "fabric"
+	CmdbObservationSourceKickoff     CmdbObservationSource = "kickoff"
+	CmdbObservationSourceKubernetes  CmdbObservationSource = "kubernetes"
+	CmdbObservationSourceLldp        CmdbObservationSource = "lldp"
+	CmdbObservationSourceManual      CmdbObservationSource = "manual"
+	CmdbObservationSourceNvml        CmdbObservationSource = "nvml"
+	CmdbObservationSourceProcurement CmdbObservationSource = "procurement"
+	CmdbObservationSourceProvision   CmdbObservationSource = "provision"
+	CmdbObservationSourceRedfish     CmdbObservationSource = "redfish"
+	CmdbObservationSourceSlurm       CmdbObservationSource = "slurm"
+)
+
+// Valid indicates whether the value is a known member of the CmdbObservationSource enum.
+func (e CmdbObservationSource) Valid() bool {
+	switch e {
+	case CmdbObservationSourceDcgm:
+		return true
+	case CmdbObservationSourceFabric:
+		return true
+	case CmdbObservationSourceKickoff:
+		return true
+	case CmdbObservationSourceKubernetes:
+		return true
+	case CmdbObservationSourceLldp:
+		return true
+	case CmdbObservationSourceManual:
+		return true
+	case CmdbObservationSourceNvml:
+		return true
+	case CmdbObservationSourceProcurement:
+		return true
+	case CmdbObservationSourceProvision:
+		return true
+	case CmdbObservationSourceRedfish:
+		return true
+	case CmdbObservationSourceSlurm:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CmdbProjectDeliveryProgressState.
+const (
+	CmdbProjectDeliveryProgressStateNetworkComplete     CmdbProjectDeliveryProgressState = "network_complete"
+	CmdbProjectDeliveryProgressStateNetworkImplementing CmdbProjectDeliveryProgressState = "network_implementing"
+	CmdbProjectDeliveryProgressStatePlanning            CmdbProjectDeliveryProgressState = "planning"
+)
+
+// Valid indicates whether the value is a known member of the CmdbProjectDeliveryProgressState enum.
+func (e CmdbProjectDeliveryProgressState) Valid() bool {
+	switch e {
+	case CmdbProjectDeliveryProgressStateNetworkComplete:
+		return true
+	case CmdbProjectDeliveryProgressStateNetworkImplementing:
+		return true
+	case CmdbProjectDeliveryProgressStatePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricAssistantRequestMode.
 const (
-	Diagnostics FabricAssistantRequestMode = "diagnostics"
-	Planning    FabricAssistantRequestMode = "planning"
+	FabricAssistantRequestModeDiagnostics FabricAssistantRequestMode = "diagnostics"
+	FabricAssistantRequestModePlanning    FabricAssistantRequestMode = "planning"
+	FabricAssistantRequestModePreparation FabricAssistantRequestMode = "preparation"
 )
 
 // Valid indicates whether the value is a known member of the FabricAssistantRequestMode enum.
 func (e FabricAssistantRequestMode) Valid() bool {
 	switch e {
-	case Diagnostics:
+	case FabricAssistantRequestModeDiagnostics:
 		return true
-	case Planning:
+	case FabricAssistantRequestModePlanning:
+		return true
+	case FabricAssistantRequestModePreparation:
 		return true
 	default:
 		return false
@@ -224,16 +383,16 @@ func (e FabricCollectedInterfaceOperState) Valid() bool {
 
 // Defines values for FabricCollectedNeighborProtocol.
 const (
-	IbDiscovery FabricCollectedNeighborProtocol = "ib_discovery"
-	Lldp        FabricCollectedNeighborProtocol = "lldp"
+	FabricCollectedNeighborProtocolIbDiscovery FabricCollectedNeighborProtocol = "ib_discovery"
+	FabricCollectedNeighborProtocolLldp        FabricCollectedNeighborProtocol = "lldp"
 )
 
 // Valid indicates whether the value is a known member of the FabricCollectedNeighborProtocol enum.
 func (e FabricCollectedNeighborProtocol) Valid() bool {
 	switch e {
-	case IbDiscovery:
+	case FabricCollectedNeighborProtocolIbDiscovery:
 		return true
-	case Lldp:
+	case FabricCollectedNeighborProtocolLldp:
 		return true
 	default:
 		return false
@@ -513,6 +672,24 @@ func (e FabricDHCPPublicationProvider) Valid() bool {
 	case ManualDnsmasq:
 		return true
 	case ManualIscDhcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricDeviceActivityKind.
+const (
+	FabricDeviceActivityKindConfiguration FabricDeviceActivityKind = "configuration"
+	FabricDeviceActivityKindDiscovery     FabricDeviceActivityKind = "discovery"
+)
+
+// Valid indicates whether the value is a known member of the FabricDeviceActivityKind enum.
+func (e FabricDeviceActivityKind) Valid() bool {
+	switch e {
+	case FabricDeviceActivityKindConfiguration:
+		return true
+	case FabricDeviceActivityKindDiscovery:
 		return true
 	default:
 		return false
@@ -891,6 +1068,114 @@ func (e FabricPortSettingsSpeed) Valid() bool {
 	}
 }
 
+// Defines values for FabricPreparationIssueField.
+const (
+	FabricPreparationIssueFieldConnections      FabricPreparationIssueField = "connections"
+	FabricPreparationIssueFieldDeviceRole       FabricPreparationIssueField = "device_role"
+	FabricPreparationIssueFieldIpPlanRevisionId FabricPreparationIssueField = "ip_plan_revision_id"
+	FabricPreparationIssueFieldManagementHost   FabricPreparationIssueField = "management_host"
+	FabricPreparationIssueFieldModelRevisionId  FabricPreparationIssueField = "model_revision_id"
+	FabricPreparationIssueFieldPorts            FabricPreparationIssueField = "ports"
+	FabricPreparationIssueFieldSshUsername      FabricPreparationIssueField = "ssh_username"
+)
+
+// Valid indicates whether the value is a known member of the FabricPreparationIssueField enum.
+func (e FabricPreparationIssueField) Valid() bool {
+	switch e {
+	case FabricPreparationIssueFieldConnections:
+		return true
+	case FabricPreparationIssueFieldDeviceRole:
+		return true
+	case FabricPreparationIssueFieldIpPlanRevisionId:
+		return true
+	case FabricPreparationIssueFieldManagementHost:
+		return true
+	case FabricPreparationIssueFieldModelRevisionId:
+		return true
+	case FabricPreparationIssueFieldPorts:
+		return true
+	case FabricPreparationIssueFieldSshUsername:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPreparationIssueStage.
+const (
+	FabricPreparationIssueStageConfiguration FabricPreparationIssueStage = "configuration"
+	FabricPreparationIssueStageDiscovery     FabricPreparationIssueStage = "discovery"
+	FabricPreparationIssueStageRouting       FabricPreparationIssueStage = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricPreparationIssueStage enum.
+func (e FabricPreparationIssueStage) Valid() bool {
+	switch e {
+	case FabricPreparationIssueStageConfiguration:
+		return true
+	case FabricPreparationIssueStageDiscovery:
+		return true
+	case FabricPreparationIssueStageRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPreparationIssueGroupField.
+const (
+	FabricPreparationIssueGroupFieldConnections      FabricPreparationIssueGroupField = "connections"
+	FabricPreparationIssueGroupFieldDeviceRole       FabricPreparationIssueGroupField = "device_role"
+	FabricPreparationIssueGroupFieldIpPlanRevisionId FabricPreparationIssueGroupField = "ip_plan_revision_id"
+	FabricPreparationIssueGroupFieldManagementHost   FabricPreparationIssueGroupField = "management_host"
+	FabricPreparationIssueGroupFieldModelRevisionId  FabricPreparationIssueGroupField = "model_revision_id"
+	FabricPreparationIssueGroupFieldPorts            FabricPreparationIssueGroupField = "ports"
+	FabricPreparationIssueGroupFieldSshUsername      FabricPreparationIssueGroupField = "ssh_username"
+)
+
+// Valid indicates whether the value is a known member of the FabricPreparationIssueGroupField enum.
+func (e FabricPreparationIssueGroupField) Valid() bool {
+	switch e {
+	case FabricPreparationIssueGroupFieldConnections:
+		return true
+	case FabricPreparationIssueGroupFieldDeviceRole:
+		return true
+	case FabricPreparationIssueGroupFieldIpPlanRevisionId:
+		return true
+	case FabricPreparationIssueGroupFieldManagementHost:
+		return true
+	case FabricPreparationIssueGroupFieldModelRevisionId:
+		return true
+	case FabricPreparationIssueGroupFieldPorts:
+		return true
+	case FabricPreparationIssueGroupFieldSshUsername:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPreparationIssueGroupStage.
+const (
+	FabricPreparationIssueGroupStageConfiguration FabricPreparationIssueGroupStage = "configuration"
+	FabricPreparationIssueGroupStageDiscovery     FabricPreparationIssueGroupStage = "discovery"
+	FabricPreparationIssueGroupStageRouting       FabricPreparationIssueGroupStage = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricPreparationIssueGroupStage enum.
+func (e FabricPreparationIssueGroupStage) Valid() bool {
+	switch e {
+	case FabricPreparationIssueGroupStageConfiguration:
+		return true
+	case FabricPreparationIssueGroupStageDiscovery:
+		return true
+	case FabricPreparationIssueGroupStageRouting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricRoCEBufferPoolAllocationUnit.
 const (
 	FabricRoCEBufferPoolAllocationUnitBytes     FabricRoCEBufferPoolAllocationUnit = "bytes"
@@ -1098,6 +1383,134 @@ func (e FabricListConfigProfilesParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for FabricListDevicesParamsStage.
+const (
+	FabricListDevicesParamsStageNetworkComplete     FabricListDevicesParamsStage = "network_complete"
+	FabricListDevicesParamsStageNetworkImplementing FabricListDevicesParamsStage = "network_implementing"
+	FabricListDevicesParamsStagePlanning            FabricListDevicesParamsStage = "planning"
+)
+
+// Valid indicates whether the value is a known member of the FabricListDevicesParamsStage enum.
+func (e FabricListDevicesParamsStage) Valid() bool {
+	switch e {
+	case FabricListDevicesParamsStageNetworkComplete:
+		return true
+	case FabricListDevicesParamsStageNetworkImplementing:
+		return true
+	case FabricListDevicesParamsStagePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// CmdbAsset defines model for CmdbAsset.
+type CmdbAsset struct {
+	// AssemblyTemplatePath Exact assembly member path within the containing model revision.
+	AssemblyTemplatePath *string            `json:"assembly_template_path,omitempty"`
+	AssetId              openapi_types.UUID `json:"asset_id"`
+	AssetType            string             `json:"asset_type"`
+	CiId                 openapi_types.UUID `json:"ci_id"`
+	CreatedAt            *time.Time         `json:"created_at,omitempty"`
+
+	// DeliveryProgress Live project delivery projection from Fabric authoritative records. Absent/null means unavailable or outside a live project read; never reinterpret asset fact_state as delivery progress. Not captured into historical asset facts.
+	DeliveryProgress       *CmdbProjectDeliveryProgress `json:"delivery_progress,omitempty"`
+	DeviceRole             *string                      `json:"device_role,omitempty"`
+	DeviceSubtype          *string                      `json:"device_subtype,omitempty"`
+	DisplayName            string                       `json:"display_name"`
+	ExpectedComponentCount *int                         `json:"expected_component_count,omitempty"`
+
+	// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+	FactState      CmdbFactState            `json:"fact_state"`
+	IdentityStatus *CmdbAssetIdentityStatus `json:"identity_status,omitempty"`
+
+	// LifecycleState 资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.
+	LifecycleState CmdbLifecycleState `json:"lifecycle_state"`
+
+	// Locations Currently effective authorized placements, with distinct fact layers. Empty means no visible recorded placement, not verified absence.
+	Locations *[]struct {
+		// FactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+		FactState CmdbFactState      `json:"fact_state"`
+		RackId    openapi_types.UUID `json:"rack_id"`
+		RackName  string             `json:"rack_name"`
+		UHeight   float32            `json:"u_height"`
+		UStart    float32            `json:"u_start"`
+	} `json:"locations,omitempty"`
+	ManufacturerId  *openapi_types.UUID `json:"manufacturer_id,omitempty"`
+	ModelName       *string             `json:"model_name,omitempty"`
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+
+	// ParentAssetId Explicit containing project asset; captured with this asset revision. Not a second asset identity or rack placement.
+	ParentAssetId *openapi_types.UUID `json:"parent_asset_id,omitempty"`
+
+	// PrimarySerial Only when current serial aliases agree; never chosen arbitrarily from conflicting aliases.
+	PrimarySerial            *string               `json:"primary_serial,omitempty"`
+	ProjectAssignments       *[]openapi_types.UUID `json:"project_assignments,omitempty"`
+	Provenance               []CmdbProvenanceRef   `json:"provenance"`
+	RegisteredComponentCount *int                  `json:"registered_component_count,omitempty"`
+	Revision                 int                   `json:"revision"`
+
+	// SourceDetails Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.
+	SourceDetails *CmdbReviewedImportDetails `json:"source_details,omitempty"`
+	TenantId      openapi_types.UUID         `json:"tenant_id"`
+	UpdatedAt     *time.Time                 `json:"updated_at,omitempty"`
+	VariantName   *string                    `json:"variant_name,omitempty"`
+}
+
+// CmdbAssetIdentityStatus defines model for CmdbAsset.IdentityStatus.
+type CmdbAssetIdentityStatus string
+
+// CmdbFactState 事实来源语义，非顺序审批状态 / Fact semantics, not a sequential approval workflow. planned is confirmed project planning; expected is model-derived expectation; observed is sourced actual evidence; verified requires authorized verification. Expected is not physical inventory. Missing actual discovery or verification must not block planning consumption. See API-CONTRACT-GOVERNANCE section 14.
+type CmdbFactState string
+
+// CmdbLifecycleState 资产业务生命周期，非交付准入链 / Asset business lifecycle, not a delivery admission workflow. Existing values remain compatible; consumers must not require installed/commissioned/operational to read confirmed project planning. Maintenance, retirement and replacement preserve identity and immutable delivery history.
+type CmdbLifecycleState string
+
+// CmdbObservationSource defines model for CmdbObservationSource.
+type CmdbObservationSource string
+
+// CmdbProjectDeliveryProgress defines model for CmdbProjectDeliveryProgress.
+type CmdbProjectDeliveryProgress struct {
+	AssetId        openapi_types.UUID               `json:"asset_id"`
+	ProjectId      openapi_types.UUID               `json:"project_id"`
+	SourceRecordId *openapi_types.UUID              `json:"source_record_id"`
+	SourceVersion  int64                            `json:"source_version"`
+	State          CmdbProjectDeliveryProgressState `json:"state"`
+	TaskId         *openapi_types.UUID              `json:"task_id"`
+	UpdatedAt      *time.Time                       `json:"updated_at"`
+}
+
+// CmdbProjectDeliveryProgressState defines model for CmdbProjectDeliveryProgress.State.
+type CmdbProjectDeliveryProgressState string
+
+// CmdbProvenanceRef defines model for CmdbProvenanceRef.
+type CmdbProvenanceRef struct {
+	AuthorityPolicyRevision openapi_types.UUID    `json:"authority_policy_revision"`
+	CollectorId             *string               `json:"collector_id,omitempty"`
+	CollectorVersion        *string               `json:"collector_version,omitempty"`
+	EvidenceRef             string                `json:"evidence_ref"`
+	ObservedAt              time.Time             `json:"observed_at"`
+	ReceivedAt              time.Time             `json:"received_at"`
+	SourceObjectId          *string               `json:"source_object_id,omitempty"`
+	SourceRevisionId        string                `json:"source_revision_id"`
+	SourceSystem            CmdbObservationSource `json:"source_system"`
+}
+
+// CmdbReviewedImportDetails Reviewed source planning details, retained independently of catalog completeness. Partial location data is not a validated occupancy assertion; module model text is not discovered physical hardware. Provenance is carried by the asset version.
+type CmdbReviewedImportDetails struct {
+	DeviceRole   *string             `json:"device_role,omitempty"`
+	Engineering  *map[string]string  `json:"engineering,omitempty"`
+	EntityType   string              `json:"entity_type"`
+	Manufacturer *string             `json:"manufacturer,omitempty"`
+	ModelName    *string             `json:"model_name,omitempty"`
+	MountingFace *string             `json:"mounting_face,omitempty"`
+	RackId       *openapi_types.UUID `json:"rack_id,omitempty"`
+	RackName     *string             `json:"rack_name,omitempty"`
+	UHeight      *float32            `json:"u_height,omitempty"`
+	UStart       *float32            `json:"u_start,omitempty"`
+	Units        *map[string]string  `json:"units,omitempty"`
+}
+
 // CmdbRevisionRef defines model for CmdbRevisionRef.
 type CmdbRevisionRef struct {
 	CreatedAt     time.Time          `json:"created_at"`
@@ -1115,12 +1528,13 @@ type Error struct {
 	RequestId string                 `json:"request_id"`
 }
 
-// FabricAssistantRequest defines model for FabricAssistantRequest.
+// FabricAssistantRequest Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing.
 type FabricAssistantRequest struct {
-	AssetIds    []openapi_types.UUID       `json:"asset_ids"`
-	ExecutionId *openapi_types.UUID        `json:"execution_id"`
-	Mode        FabricAssistantRequestMode `json:"mode"`
-	Prompt      string                     `json:"prompt"`
+	AssetIds                  []openapi_types.UUID       `json:"asset_ids"`
+	ExecutionId               *openapi_types.UUID        `json:"execution_id"`
+	ExpectedWorkspaceRevision *int64                     `json:"expected_workspace_revision,omitempty"`
+	Mode                      FabricAssistantRequestMode `json:"mode"`
+	Prompt                    *string                    `json:"prompt,omitempty"`
 }
 
 // FabricAssistantRequestMode defines model for FabricAssistantRequest.Mode.
@@ -1133,6 +1547,7 @@ type FabricAssistantResponse struct {
 	MissingInformation      []string                   `json:"missing_information"`
 	ModelId                 openapi_types.UUID         `json:"model_id"`
 	PlanRevision            int64                      `json:"plan_revision"`
+	PreparationReview       *FabricPreparationReview   `json:"preparation_review,omitempty"`
 	ProviderId              openapi_types.UUID         `json:"provider_id"`
 	Recommendations         []FabricRecommendation     `json:"recommendations"`
 	References              []FabricKnowledgeReference `json:"references"`
@@ -1529,6 +1944,23 @@ type FabricDeliveryCreate struct {
 	WorkspaceRevision int                  `json:"workspace_revision"`
 }
 
+// FabricDeviceActivity defines model for FabricDeviceActivity.
+type FabricDeviceActivity struct {
+	AssetId     openapi_types.UUID  `json:"asset_id"`
+	ExecutionId *openapi_types.UUID `json:"execution_id"`
+
+	// Host Last submitted connection address, not a connectivity/health claim. No credentials.
+	Host        *string                  `json:"host"`
+	Kind        FabricDeviceActivityKind `json:"kind"`
+	Message     *string                  `json:"message"`
+	ReferenceId openapi_types.UUID       `json:"reference_id"`
+	Status      string                   `json:"status"`
+	UpdatedAt   time.Time                `json:"updated_at"`
+}
+
+// FabricDeviceActivityKind defines model for FabricDeviceActivity.Kind.
+type FabricDeviceActivityKind string
+
 // FabricDeviceIntent defines model for FabricDeviceIntent.
 type FabricDeviceIntent struct {
 	AssetId openapi_types.UUID  `json:"asset_id"`
@@ -1536,6 +1968,32 @@ type FabricDeviceIntent struct {
 	PlaneId openapi_types.UUID  `json:"plane_id"`
 	Role    string              `json:"role"`
 	Tier    *string             `json:"tier"`
+}
+
+// FabricDevicePage defines model for FabricDevicePage.
+type FabricDevicePage struct {
+	Activities        []FabricDeviceActivity     `json:"activities"`
+	HasMore           bool                       `json:"has_more"`
+	Items             []CmdbAsset                `json:"items"`
+	NextCursor        *string                    `json:"next_cursor"`
+	PlanRevision      int64                      `json:"plan_revision"`
+	Preparation       *[]FabricDevicePreparation `json:"preparation,omitempty"`
+	Total             int                        `json:"total"`
+	WorkspaceRevision int64                      `json:"workspace_revision"`
+}
+
+// FabricDevicePreparation defines model for FabricDevicePreparation.
+type FabricDevicePreparation struct {
+	AssetId         openapi_types.UUID       `json:"asset_id"`
+	ConnectionCount int                      `json:"connection_count"`
+	InheritedPlane  *string                  `json:"inherited_plane"`
+	InheritedRole   *string                  `json:"inherited_role"`
+	Issues          []FabricPreparationIssue `json:"issues"`
+	ManagementHost  *string                  `json:"management_host"`
+	PortCount       int                      `json:"port_count"`
+	Revision        int64                    `json:"revision"`
+	SshPort         *int                     `json:"ssh_port"`
+	SshUsername     *string                  `json:"ssh_username"`
 }
 
 // FabricDryRunBatch defines model for FabricDryRunBatch.
@@ -1735,6 +2193,85 @@ type FabricPortSettingsFec string
 
 // FabricPortSettingsSpeed defines model for FabricPortSettings.Speed.
 type FabricPortSettingsSpeed string
+
+// FabricPreparationAdvice defines model for FabricPreparationAdvice.
+type FabricPreparationAdvice struct {
+	Finding           string               `json:"finding"`
+	GroupRef          string               `json:"group_ref"`
+	KnowledgeChunkIds []openapi_types.UUID `json:"knowledge_chunk_ids"`
+	Recommendation    string               `json:"recommendation"`
+}
+
+// FabricPreparationImport defines model for FabricPreparationImport.
+type FabricPreparationImport struct {
+	Issues []struct {
+		Message string `json:"message"`
+		Row     int    `json:"row"`
+	} `json:"issues"`
+	Items             []FabricPreparationItem `json:"items"`
+	WorkspaceRevision int64                   `json:"workspace_revision"`
+}
+
+// FabricPreparationIssue defines model for FabricPreparationIssue.
+type FabricPreparationIssue struct {
+	Action  string                      `json:"action"`
+	Field   FabricPreparationIssueField `json:"field"`
+	Message string                      `json:"message"`
+	Stage   FabricPreparationIssueStage `json:"stage"`
+}
+
+// FabricPreparationIssueField defines model for FabricPreparationIssue.Field.
+type FabricPreparationIssueField string
+
+// FabricPreparationIssueStage defines model for FabricPreparationIssue.Stage.
+type FabricPreparationIssueStage string
+
+// FabricPreparationIssueGroup defines model for FabricPreparationIssueGroup.
+type FabricPreparationIssueGroup struct {
+	Action   string                           `json:"action"`
+	AssetIds []openapi_types.UUID             `json:"asset_ids"`
+	Count    int                              `json:"count"`
+	Field    FabricPreparationIssueGroupField `json:"field"`
+	GroupRef string                           `json:"group_ref"`
+	Message  string                           `json:"message"`
+	Stage    FabricPreparationIssueGroupStage `json:"stage"`
+}
+
+// FabricPreparationIssueGroupField defines model for FabricPreparationIssueGroup.Field.
+type FabricPreparationIssueGroupField string
+
+// FabricPreparationIssueGroupStage defines model for FabricPreparationIssueGroup.Stage.
+type FabricPreparationIssueGroupStage string
+
+// FabricPreparationItem defines model for FabricPreparationItem.
+type FabricPreparationItem struct {
+	AssetId          openapi_types.UUID `json:"asset_id"`
+	ExpectedRevision int64              `json:"expected_revision"`
+	ManagementHost   *string            `json:"management_host,omitempty"`
+	SshPort          *int               `json:"ssh_port,omitempty"`
+	SshUsername      *string            `json:"ssh_username,omitempty"`
+}
+
+// FabricPreparationReview defines model for FabricPreparationReview.
+type FabricPreparationReview struct {
+	Advice             []FabricPreparationAdvice     `json:"advice"`
+	DeviceCount        int                           `json:"device_count"`
+	Groups             []FabricPreparationIssueGroup `json:"groups"`
+	KnowledgeAvailable bool                          `json:"knowledge_available"`
+	Summary            string                        `json:"summary"`
+}
+
+// FabricPreparationUpdate defines model for FabricPreparationUpdate.
+type FabricPreparationUpdate struct {
+	Items             []FabricPreparationItem `json:"items"`
+	WorkspaceRevision int64                   `json:"workspace_revision"`
+}
+
+// FabricPreparationUpdateResult defines model for FabricPreparationUpdateResult.
+type FabricPreparationUpdateResult struct {
+	Updated           int   `json:"updated"`
+	WorkspaceRevision int64 `json:"workspace_revision"`
+}
 
 // FabricProfilePublish defines model for FabricProfilePublish.
 type FabricProfilePublish struct {
@@ -2090,6 +2627,45 @@ type CreateFabricDeliveryParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// FabricListDevicesParams defines parameters for FabricListDevices.
+type FabricListDevicesParams struct {
+	Q       *string                       `form:"q,omitempty" json:"q,omitempty"`
+	PlaneId *string                       `form:"plane_id,omitempty" json:"plane_id,omitempty"`
+	Role    *string                       `form:"role,omitempty" json:"role,omitempty"`
+	Tier    *string                       `form:"tier,omitempty" json:"tier,omitempty"`
+	GroupId *string                       `form:"group_id,omitempty" json:"group_id,omitempty"`
+	Cursor  *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Stage   *FabricListDevicesParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+
+	// AssetIds Exact authorized IDs for selected-device name hydration; at most 200, comma-separated.
+	AssetIds *string `form:"asset_ids,omitempty" json:"asset_ids,omitempty"`
+	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// FabricListDevicesParamsStage defines parameters for FabricListDevices.
+type FabricListDevicesParamsStage string
+
+// FabricUpdateDevicePreparationParams defines parameters for FabricUpdateDevicePreparation.
+type FabricUpdateDevicePreparationParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricExportDevicePreparationParams defines parameters for FabricExportDevicePreparation.
+type FabricExportDevicePreparationParams struct {
+	// AssetIds Optional comma-separated stable CI IDs; absent means all authorized network devices in the fixed workspace input.
+	AssetIds *string `form:"asset_ids,omitempty" json:"asset_ids,omitempty"`
+}
+
+// FabricPreviewDevicePreparationImportMultipartBody defines parameters for FabricPreviewDevicePreparationImport.
+type FabricPreviewDevicePreparationImportMultipartBody struct {
+	File openapi_types.File `json:"file"`
+}
+
+// FabricPreviewDevicePreparationImportParams defines parameters for FabricPreviewDevicePreparationImport.
+type FabricPreviewDevicePreparationImportParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // FabricDiffPlanParams defines parameters for FabricDiffPlan.
 type FabricDiffPlanParams struct {
 	FromRevision int64  `form:"from_revision" json:"from_revision"`
@@ -2193,6 +2769,12 @@ type FabricPublishConfigProfileJSONRequestBody = FabricProfilePublish
 
 // CreateFabricDeliveryJSONRequestBody defines body for CreateFabricDelivery for application/json ContentType.
 type CreateFabricDeliveryJSONRequestBody = FabricDeliveryCreate
+
+// FabricUpdateDevicePreparationJSONRequestBody defines body for FabricUpdateDevicePreparation for application/json ContentType.
+type FabricUpdateDevicePreparationJSONRequestBody = FabricPreparationUpdate
+
+// FabricPreviewDevicePreparationImportMultipartRequestBody defines body for FabricPreviewDevicePreparationImport for multipart/form-data ContentType.
+type FabricPreviewDevicePreparationImportMultipartRequestBody FabricPreviewDevicePreparationImportMultipartBody
 
 // FabricSavePlanJSONRequestBody defines body for FabricSavePlan for application/json ContentType.
 type FabricSavePlanJSONRequestBody = FabricPlanWrite
@@ -2542,6 +3124,39 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /fabric/deliveries (the `CreateFabricDelivery` operationId).
 	CreateFabricDelivery(ctx context.Context, params *CreateFabricDeliveryParams, body CreateFabricDeliveryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricListDevices Project implementation devices with fixed-input facts and recent business activity
+	//
+	// CMDB owns facts. Fabric narrows the fixed workspace Release by saved Plane/Role/Tier/Group before cursor pagination, then enriches only the page. Query and plan revision are cursor-bound. No full-project asset download or device-name matching.
+	//
+	// Corresponds with GET /fabric/devices (the `FabricListDevices` operationId).
+	FabricListDevices(ctx context.Context, params *FabricListDevicesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricUpdateDevicePreparationWithBody fabricUpdateDevicePreparation
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /fabric/devices/preparation (the `FabricUpdateDevicePreparation` operationId).
+	FabricUpdateDevicePreparationWithBody(ctx context.Context, params *FabricUpdateDevicePreparationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricUpdateDevicePreparation fabricUpdateDevicePreparation
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /fabric/devices/preparation (the `FabricUpdateDevicePreparation` operationId).
+	FabricUpdateDevicePreparation(ctx context.Context, params *FabricUpdateDevicePreparationParams, body FabricUpdateDevicePreparationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricExportDevicePreparation fabricExportDevicePreparation
+	//
+	// Corresponds with GET /fabric/devices/preparation/export (the `FabricExportDevicePreparation` operationId).
+	FabricExportDevicePreparation(ctx context.Context, params *FabricExportDevicePreparationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricPreviewDevicePreparationImportWithBody fabricPreviewDevicePreparationImport
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /fabric/devices/preparation/import (the `FabricPreviewDevicePreparationImport` operationId).
+	FabricPreviewDevicePreparationImportWithBody(ctx context.Context, params *FabricPreviewDevicePreparationImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FabricGetPlan fabricGetPlan
 	//
@@ -3160,6 +3775,89 @@ func (c *Client) CreateFabricDeliveryWithBody(ctx context.Context, params *Creat
 // Corresponds with POST /fabric/deliveries (the `CreateFabricDelivery` operationId).
 func (c *Client) CreateFabricDelivery(ctx context.Context, params *CreateFabricDeliveryParams, body CreateFabricDeliveryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateFabricDeliveryRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricListDevices Project implementation devices with fixed-input facts and recent business activity
+//
+// CMDB owns facts. Fabric narrows the fixed workspace Release by saved Plane/Role/Tier/Group before cursor pagination, then enriches only the page. Query and plan revision are cursor-bound. No full-project asset download or device-name matching.
+//
+// Corresponds with GET /fabric/devices (the `FabricListDevices` operationId).
+func (c *Client) FabricListDevices(ctx context.Context, params *FabricListDevicesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricListDevicesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricUpdateDevicePreparationWithBody fabricUpdateDevicePreparation
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /fabric/devices/preparation (the `FabricUpdateDevicePreparation` operationId).
+func (c *Client) FabricUpdateDevicePreparationWithBody(ctx context.Context, params *FabricUpdateDevicePreparationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricUpdateDevicePreparationRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricUpdateDevicePreparation fabricUpdateDevicePreparation
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /fabric/devices/preparation (the `FabricUpdateDevicePreparation` operationId).
+func (c *Client) FabricUpdateDevicePreparation(ctx context.Context, params *FabricUpdateDevicePreparationParams, body FabricUpdateDevicePreparationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricUpdateDevicePreparationRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricExportDevicePreparation fabricExportDevicePreparation
+//
+// Corresponds with GET /fabric/devices/preparation/export (the `FabricExportDevicePreparation` operationId).
+func (c *Client) FabricExportDevicePreparation(ctx context.Context, params *FabricExportDevicePreparationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricExportDevicePreparationRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricPreviewDevicePreparationImportWithBody fabricPreviewDevicePreparationImport
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /fabric/devices/preparation/import (the `FabricPreviewDevicePreparationImport` operationId).
+func (c *Client) FabricPreviewDevicePreparationImportWithBody(ctx context.Context, params *FabricPreviewDevicePreparationImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricPreviewDevicePreparationImportRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -4543,6 +5241,305 @@ func NewCreateFabricDeliveryRequestWithBody(server string, params *CreateFabricD
 	return req, nil
 }
 
+// NewFabricListDevicesRequest constructs an http.Request for the FabricListDevices method
+func NewFabricListDevicesRequest(server string, params *FabricListDevicesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/devices")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PlaneId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "plane_id", *params.PlaneId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Role != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "role", *params.Role, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Tier != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tier", *params.Tier, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.GroupId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group_id", *params.GroupId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Stage != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "stage", *params.Stage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.AssetIds != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_ids", *params.AssetIds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewFabricUpdateDevicePreparationRequest calls the generic FabricUpdateDevicePreparation builder with application/json body
+func NewFabricUpdateDevicePreparationRequest(server string, params *FabricUpdateDevicePreparationParams, body FabricUpdateDevicePreparationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFabricUpdateDevicePreparationRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewFabricUpdateDevicePreparationRequestWithBody constructs an http.Request for the FabricUpdateDevicePreparation method, with any body, and a specified content type
+func NewFabricUpdateDevicePreparationRequestWithBody(server string, params *FabricUpdateDevicePreparationParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/devices/preparation")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewFabricExportDevicePreparationRequest constructs an http.Request for the FabricExportDevicePreparation method
+func NewFabricExportDevicePreparationRequest(server string, params *FabricExportDevicePreparationParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/devices/preparation/export")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.AssetIds != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "asset_ids", *params.AssetIds, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewFabricPreviewDevicePreparationImportRequestWithBody constructs an http.Request for the FabricPreviewDevicePreparationImport method, with any body, and a specified content type
+func NewFabricPreviewDevicePreparationImportRequestWithBody(server string, params *FabricPreviewDevicePreparationImportParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/devices/preparation/import")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewFabricGetPlanRequest constructs an http.Request for the FabricGetPlan method
 func NewFabricGetPlanRequest(server string) (*http.Request, error) {
 	var err error
@@ -5700,6 +6697,43 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /fabric/deliveries (the `CreateFabricDelivery` operationId).
 	CreateFabricDeliveryWithResponse(ctx context.Context, params *CreateFabricDeliveryParams, body CreateFabricDeliveryJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateFabricDeliveryResponse, error)
+
+	// FabricListDevicesWithResponse Project implementation devices with fixed-input facts and recent business activity
+	//
+	// CMDB owns facts. Fabric narrows the fixed workspace Release by saved Plane/Role/Tier/Group before cursor pagination, then enriches only the page. Query and plan revision are cursor-bound. No full-project asset download or device-name matching.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fabric/devices (the `FabricListDevices` operationId).
+	FabricListDevicesWithResponse(ctx context.Context, params *FabricListDevicesParams, reqEditors ...RequestEditorFn) (*FabricListDevicesResponse, error)
+
+	// FabricUpdateDevicePreparationWithBodyWithResponse fabricUpdateDevicePreparation
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /fabric/devices/preparation (the `FabricUpdateDevicePreparation` operationId).
+	FabricUpdateDevicePreparationWithBodyWithResponse(ctx context.Context, params *FabricUpdateDevicePreparationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricUpdateDevicePreparationResponse, error)
+
+	// FabricUpdateDevicePreparationWithResponse fabricUpdateDevicePreparation
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /fabric/devices/preparation (the `FabricUpdateDevicePreparation` operationId).
+	FabricUpdateDevicePreparationWithResponse(ctx context.Context, params *FabricUpdateDevicePreparationParams, body FabricUpdateDevicePreparationJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricUpdateDevicePreparationResponse, error)
+
+	// FabricExportDevicePreparationWithResponse fabricExportDevicePreparation
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fabric/devices/preparation/export (the `FabricExportDevicePreparation` operationId).
+	FabricExportDevicePreparationWithResponse(ctx context.Context, params *FabricExportDevicePreparationParams, reqEditors ...RequestEditorFn) (*FabricExportDevicePreparationResponse, error)
+
+	// FabricPreviewDevicePreparationImportWithBodyWithResponse fabricPreviewDevicePreparationImport
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/devices/preparation/import (the `FabricPreviewDevicePreparationImport` operationId).
+	FabricPreviewDevicePreparationImportWithBodyWithResponse(ctx context.Context, params *FabricPreviewDevicePreparationImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricPreviewDevicePreparationImportResponse, error)
 
 	// FabricGetPlanWithResponse fabricGetPlan
 	//
@@ -7936,6 +8970,359 @@ func (r CreateFabricDeliveryResponse) ContentType() string {
 	return ""
 }
 
+type FabricListDevicesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricDevicePage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricListDevicesResponse) GetJSON200() *FabricDevicePage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricListDevicesResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricListDevicesResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricListDevicesResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricListDevicesResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricListDevicesResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricListDevicesResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricListDevicesResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricListDevicesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricListDevicesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricListDevicesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricListDevicesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricUpdateDevicePreparationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricPreparationUpdateResult
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricUpdateDevicePreparationResponse) GetJSON200() *FabricPreparationUpdateResult {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricUpdateDevicePreparationResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricUpdateDevicePreparationResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricUpdateDevicePreparationResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricUpdateDevicePreparationResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricUpdateDevicePreparationResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricUpdateDevicePreparationResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricUpdateDevicePreparationResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricUpdateDevicePreparationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricUpdateDevicePreparationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricUpdateDevicePreparationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricUpdateDevicePreparationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricExportDevicePreparationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricExportDevicePreparationResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricExportDevicePreparationResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricExportDevicePreparationResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricExportDevicePreparationResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricExportDevicePreparationResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricExportDevicePreparationResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricExportDevicePreparationResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricExportDevicePreparationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricExportDevicePreparationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricExportDevicePreparationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricExportDevicePreparationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricPreviewDevicePreparationImportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricPreparationImport
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricPreviewDevicePreparationImportResponse) GetJSON200() *FabricPreparationImport {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricPreviewDevicePreparationImportResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricPreviewDevicePreparationImportResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricPreviewDevicePreparationImportResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricPreviewDevicePreparationImportResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricPreviewDevicePreparationImportResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricPreviewDevicePreparationImportResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricPreviewDevicePreparationImportResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricPreviewDevicePreparationImportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricPreviewDevicePreparationImportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricPreviewDevicePreparationImportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricPreviewDevicePreparationImportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type FabricGetPlanResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -9911,6 +11298,73 @@ func (c *ClientWithResponses) CreateFabricDeliveryWithResponse(ctx context.Conte
 	return ParseCreateFabricDeliveryResponse(rsp)
 }
 
+// FabricListDevicesWithResponse Project implementation devices with fixed-input facts and recent business activity
+//
+// CMDB owns facts. Fabric narrows the fixed workspace Release by saved Plane/Role/Tier/Group before cursor pagination, then enriches only the page. Query and plan revision are cursor-bound. No full-project asset download or device-name matching.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fabric/devices (the `FabricListDevices` operationId).
+func (c *ClientWithResponses) FabricListDevicesWithResponse(ctx context.Context, params *FabricListDevicesParams, reqEditors ...RequestEditorFn) (*FabricListDevicesResponse, error) {
+	rsp, err := c.FabricListDevices(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricListDevicesResponse(rsp)
+}
+
+// FabricUpdateDevicePreparationWithBodyWithResponse fabricUpdateDevicePreparation
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /fabric/devices/preparation (the `FabricUpdateDevicePreparation` operationId).
+func (c *ClientWithResponses) FabricUpdateDevicePreparationWithBodyWithResponse(ctx context.Context, params *FabricUpdateDevicePreparationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricUpdateDevicePreparationResponse, error) {
+	rsp, err := c.FabricUpdateDevicePreparationWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricUpdateDevicePreparationResponse(rsp)
+}
+
+// FabricUpdateDevicePreparationWithResponse fabricUpdateDevicePreparation
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /fabric/devices/preparation (the `FabricUpdateDevicePreparation` operationId).
+func (c *ClientWithResponses) FabricUpdateDevicePreparationWithResponse(ctx context.Context, params *FabricUpdateDevicePreparationParams, body FabricUpdateDevicePreparationJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricUpdateDevicePreparationResponse, error) {
+	rsp, err := c.FabricUpdateDevicePreparation(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricUpdateDevicePreparationResponse(rsp)
+}
+
+// FabricExportDevicePreparationWithResponse fabricExportDevicePreparation
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fabric/devices/preparation/export (the `FabricExportDevicePreparation` operationId).
+func (c *ClientWithResponses) FabricExportDevicePreparationWithResponse(ctx context.Context, params *FabricExportDevicePreparationParams, reqEditors ...RequestEditorFn) (*FabricExportDevicePreparationResponse, error) {
+	rsp, err := c.FabricExportDevicePreparation(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricExportDevicePreparationResponse(rsp)
+}
+
+// FabricPreviewDevicePreparationImportWithBodyWithResponse fabricPreviewDevicePreparationImport
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/devices/preparation/import (the `FabricPreviewDevicePreparationImport` operationId).
+func (c *ClientWithResponses) FabricPreviewDevicePreparationImportWithBodyWithResponse(ctx context.Context, params *FabricPreviewDevicePreparationImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricPreviewDevicePreparationImportResponse, error) {
+	rsp, err := c.FabricPreviewDevicePreparationImportWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricPreviewDevicePreparationImportResponse(rsp)
+}
+
 // FabricGetPlanWithResponse fabricGetPlan
 //
 // Returns a wrapper object for the known response body format(s).
@@ -11750,6 +13204,299 @@ func ParseCreateFabricDeliveryResponse(rsp *http.Response) (*CreateFabricDeliver
 			Code    string `json:"code"`
 			Message string `json:"message"`
 		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricListDevicesResponse parses an HTTP response from a FabricListDevicesWithResponse call
+func ParseFabricListDevicesResponse(rsp *http.Response) (*FabricListDevicesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricListDevicesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricDevicePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricUpdateDevicePreparationResponse parses an HTTP response from a FabricUpdateDevicePreparationWithResponse call
+func ParseFabricUpdateDevicePreparationResponse(rsp *http.Response) (*FabricUpdateDevicePreparationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricUpdateDevicePreparationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricPreparationUpdateResult
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricExportDevicePreparationResponse parses an HTTP response from a FabricExportDevicePreparationWithResponse call
+func ParseFabricExportDevicePreparationResponse(rsp *http.Response) (*FabricExportDevicePreparationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricExportDevicePreparationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricPreviewDevicePreparationImportResponse parses an HTTP response from a FabricPreviewDevicePreparationImportWithResponse call
+func ParseFabricPreviewDevicePreparationImportResponse(rsp *http.Response) (*FabricPreviewDevicePreparationImportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricPreviewDevicePreparationImportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricPreparationImport
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

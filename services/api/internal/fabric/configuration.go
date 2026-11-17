@@ -154,7 +154,7 @@ func (s *Service) previewChangeSet(w http.ResponseWriter, r *http.Request) error
 			reason("unsupported", "The exact bound model revision is outside this profile's supported model scope")
 		}
 		if len(profile.Roles) > 0 {
-			matched := false
+			matched := device.DeviceRole != nil && slices.Contains(profile.Roles, *device.DeviceRole)
 			for _, v := range plan.Devices {
 				if v.AssetId == id && slices.Contains(profile.Roles, v.Role) {
 					matched = true

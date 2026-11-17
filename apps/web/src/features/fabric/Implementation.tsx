@@ -1,3 +1,6 @@
+import { usePreparationParameters } from "./Preparation";
+import type { ReactNode } from "react";
+import { fabricDestination } from "./navigation";
 import { useState } from "react";
 import {
   useInfiniteQuery,
@@ -48,12 +51,14 @@ export function ImplementationTasks({
   selected,
   devices,
   queryKey,
+  children,
 }: {
   planRevision: number;
   workspace: S["FabricWorkspace"];
   selected: string[];
   devices: S["CmdbAsset"][];
   queryKey: unknown[];
+  children?: ReactNode;
 }) {
   const { i18n } = useTranslation();
   const en = i18n.language.startsWith("en");
@@ -117,15 +122,15 @@ export function ImplementationTasks({
       unsupported: w("设备暂不支持", "Unsupported device"),
     })[s] || s;
   return (
-    <section className="rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-5 py-4">
         <div className="flex items-center gap-3">
           <span className="rounded-lg bg-primary/10 p-2 text-primary">
             <Radio className="size-4" />
           </span>
           <div>
             <h2 className="font-semibold">
-              {w("设备接入与批量任务", "Device onboarding & batch tasks")}
+              {w("实施操作", "Implementation actions")}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
               {w(
@@ -135,160 +140,188 @@ export function ImplementationTasks({
             </p>
           </div>
         </div>
-        {can && (
-          <Button onClick={() => setOpen(true)} disabled={!selected.length}>
-            <Play className="size-4" />
-            {w("开始实施", "Start implementation")}
-            <span className="tabular-nums">{selected.length || ""}</span>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link to={fabricDestination("plan", params)}>
+              {w("网络规划", "Network plan")}
+            </Link>
           </Button>
-        )}
-      </div>
-      <ErrorNotice error={tasks.error} retry={() => tasks.refetch()} />
-      <div className="divide-y">
-        {tasks.data?.pages
-          .flatMap((p) => p.items)
-          .map((t) => (
-            <button
-              key={t.task_id}
-              onClick={() =>
-                setParams(
-                  (p) => {
-                    p.set("task", t.task_id);
-                    return p;
-                  },
-                  { replace: true },
-                )
-              }
-              className={`flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${taskId === t.task_id ? "bg-primary/5" : ""}`}
-            >
-              <Workflow className="size-4 shrink-0 text-muted-foreground" />
-              <div className="min-w-0 flex-1">
-                <span className="text-sm font-medium">
-                  {w("网络设备发现", "Network device discovery")}
-                </span>
-                <span className="ml-3 text-xs text-muted-foreground">
-                  <DateValue value={t.created_at} />
-                </span>
-              </div>
-              <span className="text-xs tabular-nums">
-                {t.collected_count}/{t.target_count}{" "}
-                {w("台已入库", "reconciled")}
-                {t.failed_count > 0 &&
-                  ` · ${t.failed_count} ${w("台需处理", "need attention")}`}
-              </span>
-              <Badge variant="outline">
-                {t.state === "submitted" && (
-                  <Loader2 className="mr-1 size-3 animate-spin" />
-                )}
-                {state(t.state)}
-              </Badge>
-            </button>
-          ))}
-      </div>
-      {tasks.data?.pages[0].items.length === 0 && (
-        <p className="px-5 py-7 text-sm text-muted-foreground">
-          {w(
-            "选择交换机或路由器，创建首个只读发现任务。",
-            "Select switches or routers to start read-only discovery.",
-          )}
-        </p>
-      )}
-      {tasks.hasNextPage && (
-        <Button
-          variant="ghost"
-          className="m-3"
-          onClick={() => tasks.fetchNextPage()}
-          disabled={tasks.isFetchingNextPage}
-        >
-          {w("更多任务", "More tasks")}
-        </Button>
-      )}
-      {taskId && (
-        <div className="border-t bg-muted/15 px-5 py-4">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-semibold">
-              {w("逐设备结果", "Per-device results")}
-            </h3>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                setParams(
-                  (p) => {
-                    p.delete("task");
-                    return p;
-                  },
-                  { replace: true },
-                )
-              }
-            >
-              {w("收起", "Collapse")}
+          <Button variant="outline" asChild>
+            <Link to={fabricDestination("ztp", params)}>
+              {w("ZTP 接入", "ZTP onboarding")}
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to={fabricDestination("configuration", params)}>
+              {w("配置实施", "Configure devices")}
+              {selected.length > 0 && ` · ${selected.length}`}
+            </Link>
+          </Button>
+          {can && (
+            <Button onClick={() => setOpen(true)} disabled={!selected.length}>
+              <Play className="size-4" />
+              {w("发现接入", "Discover devices")}
+              <span className="tabular-nums">{selected.length || ""}</span>
             </Button>
-          </div>
-          <ErrorNotice error={detail.error} />
-          {detail.data?.message && (
-            <p role="status" className="mb-3 text-sm text-destructive">
-              {detail.data.message}
-            </p>
-          )}
-          {detail.data && (
-            <>
-              <div className="mb-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                <span>
-                  Flow {detail.data.flow_id} · r{detail.data.flow_revision}
-                </span>
-                <span>
-                  {detail.data.batches.length} {w("批次", "batches")}
-                </span>
-                {detail.data.batches.map(
-                  (batch, i) =>
-                    batch.execution_id && (
-                      <Link
-                        key={batch.batch_id}
-                        to={`/flows/executions/${batch.execution_id}`}
-                        className="inline-flex items-center gap-1 text-primary"
-                      >
-                        {w("批次", "Batch")} {i + 1} {w("日志", "logs")}
-                        <ArrowUpRight className="size-3" />
-                      </Link>
-                    ),
-                )}
-              </div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{w("设备", "Device")}</TableHead>
-                    <TableHead>{w("结果", "Result")}</TableHead>
-                    <TableHead>{w("入库事实", "Facts")}</TableHead>
-                    <TableHead>{w("说明", "Details")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {detail.data.targets.map((v) => (
-                    <TableRow key={v.asset_id}>
-                      <TableCell>
-                        <Link
-                          to={`/cmdb/assets/${v.asset_id}`}
-                          className="hover:text-primary"
-                        >
-                          {name(v.asset_id)}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{state(v.status)}</Badge>
-                      </TableCell>
-                      <TableCell>{v.fact_count}</TableCell>
-                      <TableCell className="max-w-lg whitespace-normal text-xs text-muted-foreground">
-                        {v.message || "—"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </>
           )}
         </div>
-      )}
+      </div>
+      {children}
+      <details
+        className="rounded-xl border bg-card"
+        open={taskId ? true : undefined}
+      >
+        <summary className="cursor-pointer px-5 py-4 text-sm font-semibold">
+          {w("设备发现任务记录", "Discovery task history")} ·{" "}
+          {tasks.data?.pages.flatMap((p) => p.items).length || 0}
+        </summary>
+        <ErrorNotice error={tasks.error} retry={() => tasks.refetch()} />
+        <div className="divide-y">
+          {tasks.data?.pages
+            .flatMap((p) => p.items)
+            .map((t) => (
+              <button
+                key={t.task_id}
+                onClick={() =>
+                  setParams(
+                    (p) => {
+                      p.set("task", t.task_id);
+                      return p;
+                    },
+                    { replace: true },
+                  )
+                }
+                className={`flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${taskId === t.task_id ? "bg-primary/5" : ""}`}
+              >
+                <Workflow className="size-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-0 flex-1">
+                  <span className="text-sm font-medium">
+                    {w("网络设备发现", "Network device discovery")}
+                  </span>
+                  <span className="ml-3 text-xs text-muted-foreground">
+                    <DateValue value={t.created_at} />
+                  </span>
+                </div>
+                <span className="text-xs tabular-nums">
+                  {t.collected_count}/{t.target_count}{" "}
+                  {w("台已入库", "reconciled")}
+                  {t.failed_count > 0 &&
+                    ` · ${t.failed_count} ${w("台需处理", "need attention")}`}
+                </span>
+                <Badge variant="outline">
+                  {t.state === "submitted" && (
+                    <Loader2 className="mr-1 size-3 animate-spin" />
+                  )}
+                  {state(t.state)}
+                </Badge>
+              </button>
+            ))}
+        </div>
+        {tasks.data?.pages[0].items.length === 0 && (
+          <p className="px-5 py-7 text-sm text-muted-foreground">
+            {w(
+              "选择交换机或路由器，创建首个只读发现任务。",
+              "Select switches or routers to start read-only discovery.",
+            )}
+          </p>
+        )}
+        {tasks.hasNextPage && (
+          <Button
+            variant="ghost"
+            className="m-3"
+            onClick={() => tasks.fetchNextPage()}
+            disabled={tasks.isFetchingNextPage}
+          >
+            {w("更多任务", "More tasks")}
+          </Button>
+        )}
+        {taskId && (
+          <div className="border-t bg-muted/15 px-5 py-4">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-sm font-semibold">
+                {w("逐设备结果", "Per-device results")}
+              </h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setParams(
+                    (p) => {
+                      p.delete("task");
+                      return p;
+                    },
+                    { replace: true },
+                  )
+                }
+              >
+                {w("收起", "Collapse")}
+              </Button>
+            </div>
+            <ErrorNotice error={detail.error} />
+            {detail.data?.message && (
+              <p role="status" className="mb-3 text-sm text-destructive">
+                {detail.data.message}
+              </p>
+            )}
+            {detail.data && (
+              <>
+                <div className="mb-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
+                  <span>
+                    Flow {detail.data.flow_id} · r{detail.data.flow_revision}
+                  </span>
+                  <span>
+                    {detail.data.batches.length} {w("批次", "batches")}
+                  </span>
+                  {detail.data.batches.map(
+                    (batch, i) =>
+                      batch.execution_id && (
+                        <Link
+                          key={batch.batch_id}
+                          to={`/flows/executions/${batch.execution_id}`}
+                          className="inline-flex items-center gap-1 text-primary"
+                        >
+                          {w("批次", "Batch")} {i + 1} {w("日志", "logs")}
+                          <ArrowUpRight className="size-3" />
+                        </Link>
+                      ),
+                  )}
+                </div>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{w("设备", "Device")}</TableHead>
+                      <TableHead>{w("结果", "Result")}</TableHead>
+                      <TableHead>{w("入库事实", "Facts")}</TableHead>
+                      <TableHead>{w("说明", "Details")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {detail.data.targets.map((v) => (
+                      <TableRow key={v.asset_id}>
+                        <TableCell>
+                          <Link
+                            to={`/cmdb/assets/${v.asset_id}`}
+                            className="hover:text-primary"
+                          >
+                            {name(v.asset_id)}
+                          </Link>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{state(v.status)}</Badge>
+                        </TableCell>
+                        <TableCell>{v.fact_count}</TableCell>
+                        <TableCell className="max-w-lg whitespace-normal text-xs text-muted-foreground">
+                          {v.message || "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </>
+            )}
+          </div>
+        )}
+      </details>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto sm:max-w-2xl">
           <SheetHeader>
@@ -304,12 +337,27 @@ export function ImplementationTasks({
           </SheetHeader>
           <div className="px-6 pb-6">
             {applicable.length !== selected.length && (
-              <p className="mb-4 rounded-lg bg-muted p-3 text-sm">
-                {w(
-                  `本次发现适用 ${applicable.length} 台交换机/路由器；其余已选设备保留为工程上下文，不要求管理地址。`,
-                  `Discovery applies to ${applicable.length} switches/routers. Other selected devices remain project context and need no management endpoint.`,
-                )}
-              </p>
+              <div className="mb-4 rounded-lg bg-muted p-3 text-sm">
+                <p>
+                  {w(
+                    `本次发现适用 ${applicable.length} 台交换机/路由器；其余已选设备保留为工程上下文，不要求管理地址。`,
+                    `Discovery applies to ${applicable.length} switches/routers. Other selected devices remain project context and need no management endpoint.`,
+                  )}
+                </p>
+                <ul className="mt-2 list-disc pl-5">
+                  {selected
+                    .filter((id) => !applicable.includes(id))
+                    .map((id) => (
+                      <li key={id}>
+                        {name(id)} ·{" "}
+                        {w(
+                          "不是交换机或路由器，不执行只读采集",
+                          "Not a switch/router; discovery is not applicable",
+                        )}
+                      </li>
+                    ))}
+                </ul>
+              </div>
             )}
             <TaskComposer
               workspace={workspace}
@@ -317,6 +365,11 @@ export function ImplementationTasks({
               planRevision={planRevision}
               name={name}
               queryKey={queryKey}
+              previousTaskId={
+                tasks.data?.pages
+                  .flatMap((p) => p.items)
+                  .find((t) => t.state !== "preview")?.task_id
+              }
               done={(id) => {
                 setOpen(false);
                 setParams(
@@ -342,6 +395,7 @@ function TaskComposer({
   name,
   queryKey,
   done,
+  previousTaskId,
 }: {
   planRevision: number;
   workspace: S["FabricWorkspace"];
@@ -349,18 +403,51 @@ function TaskComposer({
   name: (id: string) => string;
   queryKey: unknown[];
   done: (id: string) => void;
+  previousTaskId?: string;
 }) {
   const { i18n } = useTranslation();
   const en = i18n.language.startsWith("en");
   const w = (a: string, b: string) => (en ? b : a);
   const cache = useQueryClient();
+  const prepared = usePreparationParameters(workspace, selected, queryKey);
   const context = useEngineering();
   const canManage = context.data?.permissions.includes("flows.manage");
-  const [secret, setSecret] = useState("");
-  const [username, setUsername] = useState("cumulus");
-  const [sshPort, setSSHPort] = useState(22);
+  const previous = useQuery({
+    queryKey: [...queryKey, "task", previousTaskId],
+    enabled: !!previousTaskId,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/tasks/{task_id}", {
+          signal,
+          params: { path: { task_id: previousTaskId! } },
+        })
+        .then(unwrap),
+    retry: false,
+  });
+  const previousParameters = previous.data?.parameters as
+    S["FabricCollectParameters"] | undefined;
+  const [secretOverride, setSecret] = useState<string | null>(null);
+  const secret =
+    secretOverride ?? previousParameters?.ssh_private_key_secret ?? "";
+  const [userOverride, setUsername] = useState<string | null>(null);
+  const username =
+    userOverride ??
+    prepared.data?.[selected[0]]?.ssh_username ??
+    previousParameters?.targets[0]?.username ??
+    "cumulus";
+  const [portOverride, setSSHPort] = useState<number | null>(null);
+  const sshPort =
+    portOverride ??
+    prepared.data?.[selected[0]]?.ssh_port ??
+    previousParameters?.targets[0]?.port ??
+    22;
   const [batch, setBatch] = useState(20);
   const [hosts, setHosts] = useState<Record<string, string>>({});
+  const hostFor = (id: string) =>
+    hosts[id] ??
+    prepared.data?.[id]?.management_host ??
+    previousParameters?.targets.find((t) => t.asset_id === id)?.host ??
+    "";
   const [preview, setPreview] = useState<S["FabricTask"] | null>(null);
   const bindings = useQuery({
     queryKey: [...queryKey, "bindings"],
@@ -429,9 +516,19 @@ function TaskComposer({
               ssh_private_key_secret: secret,
               targets: selected.map((id) => ({
                 asset_id: id,
-                host: hosts[id]?.trim() || "",
-                username: username.trim(),
-                port: sshPort,
+                host: hostFor(id).trim(),
+                username:
+                  userOverride?.trim() ??
+                  prepared.data?.[id]?.ssh_username ??
+                  previousParameters?.targets.find((t) => t.asset_id === id)
+                    ?.username ??
+                  username.trim(),
+                port:
+                  portOverride ??
+                  prepared.data?.[id]?.ssh_port ??
+                  previousParameters?.targets.find((t) => t.asset_id === id)
+                    ?.port ??
+                  sshPort,
               })),
             } satisfies S["FabricCollectParameters"],
           },
@@ -511,6 +608,37 @@ function TaskComposer({
               )}
             </p>
           </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{w("目标设备", "Device")}</TableHead>
+                <TableHead>{w("适用情况", "Applicability")}</TableHead>
+                <TableHead>{w("说明", "Details")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {preview.targets.map((target) => (
+                <TableRow key={target.asset_id}>
+                  <TableCell>{name(target.asset_id)}</TableCell>
+                  <TableCell>
+                    {w(
+                      target.status === "pending" ? "可执行" : "不适用",
+                      target.status === "pending"
+                        ? "Applicable"
+                        : "Not applicable",
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-normal text-xs">
+                    {target.message ||
+                      w(
+                        "只读发现，不下发配置",
+                        "Read-only discovery; no configuration changes",
+                      )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
           <Button
             className="w-full"
             onClick={() => launch.mutate()}
@@ -587,7 +715,7 @@ function TaskComposer({
                     <TableCell>
                       <Input
                         aria-label={`${name(id)} ${w("管理地址", "management address")}`}
-                        value={hosts[id] || ""}
+                        value={hostFor(id)}
                         onChange={(e) =>
                           setHosts({ ...hosts, [id]: e.target.value })
                         }
@@ -621,7 +749,7 @@ function TaskComposer({
               !binding ||
               !secret.trim() ||
               !username.trim() ||
-              selected.some((id) => !hosts[id]?.trim())
+              selected.some((id) => !hostFor(id).trim())
             }
           >
             {create.isPending ? (
@@ -633,6 +761,8 @@ function TaskComposer({
           </Button>
         </>
       )}
+      <ErrorNotice error={prepared.error} />
+      <ErrorNotice error={previous.error} />
       <ErrorNotice error={bindings.error} />
       <ErrorNotice error={setup.error} />
       <ErrorNotice error={create.error} />

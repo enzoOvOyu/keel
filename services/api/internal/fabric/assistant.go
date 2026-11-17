@@ -37,7 +37,17 @@ func assistantSchema(assets, chunks []uuid.UUID) json.RawMessage {
 }
 func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 	var in f.FabricAssistantRequest
-	if iam.Decode(r, &in) != nil || !in.Mode.Valid() || strings.TrimSpace(in.Prompt) == "" || len([]rune(in.Prompt)) > 12000 || len(in.AssetIds) > 200 {
+	if iam.Decode(r, &in) != nil || !in.Mode.Valid() || len(in.AssetIds) > 200 {
+		return iam.Invalid
+	}
+	if in.Mode == "preparation" {
+		return s.reviewPreparation(w, r, in)
+	}
+	prompt := ""
+	if in.Prompt != nil {
+		prompt = *in.Prompt
+	}
+	if strings.TrimSpace(prompt) == "" || len([]rune(prompt)) > 12000 {
 		return iam.Invalid
 	}
 	permission := "fabric.read"
@@ -59,7 +69,7 @@ func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	context := map[string]any{"question": in.Prompt, "input": workspace, "intent": plan, "facts_scope": "Only explicitly supplied objects are included. This is not the entire project inventory."}
+	context := map[string]any{"question": prompt, "input": workspace, "intent": plan, "facts_scope": "Only explicitly supplied objects are included. This is not the entire project inventory."}
 	actualIDs := []uuid.UUID{}
 	if len(in.AssetIds) > 0 {
 		devices, err := s.CMDB.FabricDevices(r.Context(), actor, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, in.AssetIds)
@@ -97,7 +107,7 @@ func (s *Service) assist(w http.ResponseWriter, r *http.Request) error {
 		}
 		if pack != nil {
 			// Purpose/technology and user question drive retrieval; no project files enter the global corpus.
-			queries := []string{in.Prompt}
+			queries := []string{prompt}
 			for _, plane := range plan.Planes {
 				queries = append(queries, string(plane.Technology)+" "+string(plane.Purpose))
 			}

@@ -1,5 +1,12 @@
 import i18n from "@/i18n";
 const zh = {
+  inheritedPlan: "已继承的网络规划",
+  inheritedPlanHint:
+    "前置规划缺项从开局或 CMDB 补充后接收新版本；此处不重复编制设备、网络平面或 IP 计划。",
+  ipPlanVersion: "IP 规划版本",
+  ipPlanNotBound: "当前输入未绑定；路由实施前需要补齐上游正式规划引用。",
+  implementationActions: "设备发现、配置实施与任务记录",
+  configurationBridge: "保存网络规划后，选择配置方案，预览设备差异并执行。",
   ztp: "ZTP / 接入",
   architecture: "网络架构",
   publishedInputOnly:
@@ -97,6 +104,15 @@ const zh = {
   unknown: "未知",
 };
 const en: Record<keyof typeof zh, string> = {
+  inheritedPlan: "Inherited network plan",
+  inheritedPlanHint:
+    "Complete upstream gaps in Kickoff or CMDB, then accept the new input version. Devices, planes and IP plans are not reauthored here.",
+  ipPlanVersion: "IP plan revision",
+  ipPlanNotBound:
+    "Not bound in this input; provide the upstream published plan before routing implementation.",
+  implementationActions: "Discovery, configuration and task history",
+  configurationBridge:
+    "Save the network plan, choose a configuration profile, then preview device differences and execute.",
   ztp: "ZTP / Onboarding",
   architecture: "Network architecture",
   publishedInputOnly:
