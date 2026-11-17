@@ -238,9 +238,7 @@ function EnvironmentForm({
             <h3 className="font-medium">
               {w("初始化资源", "Bootstrap resources")}
             </h3>
-            <Badge variant="outline">
-              {w("待 Flows 联调", "Flows integration pending")}
-            </Badge>
+            <Badge variant="outline">{w("原生 ZTP", "Native ZTP")}</Badge>
           </div>
           <div className="space-y-4 p-5">
             {fields([
@@ -252,8 +250,8 @@ function EnvironmentForm({
               ],
               [
                 "parameter_file_url",
-                "参数文件地址（选填）",
-                "Parameter file URL (optional)",
+                "NVUE 参数文件地址（选填）",
+                "NVUE parameter file URL (optional)",
                 "https://.../parameters.json",
               ],
               [
@@ -265,8 +263,8 @@ function EnvironmentForm({
             ])}
             <p className="text-xs text-muted-foreground">
               {w(
-                "资源随项目保存。本轮不执行镜像安装、脚本导入或批量下发。",
-                "Resources are saved with the project. Image installation, script import and batch execution are reserved for integration.",
+                "资源在创建批次时固定。ONIE 引导镜像安装；Cumulus 原生接入可应用 NVUE 参数文件。脚本导入与 Flows 批量执行预留。",
+                "Resources are captured when a batch is created. ONIE boots the installer; native Cumulus ZTP can apply NVUE parameters. Script import and Flows dispatch remain reserved.",
               )}
             </p>
           </div>

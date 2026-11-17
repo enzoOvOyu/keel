@@ -7,7 +7,6 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -60,7 +59,7 @@ func (k *KeaAdapter) command(ctx context.Context, command string, args any) (map
 		Text      string         `json:"text"`
 		Arguments map[string]any `json:"arguments"`
 	}
-	if e = json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&values); e != nil {
+	if e = json.NewDecoder(res.Body).Decode(&values); e != nil {
 		return nil, fmt.Errorf("Invalid Kea response: %w", e)
 	}
 	if len(values) != 1 {

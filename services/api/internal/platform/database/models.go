@@ -1337,6 +1337,8 @@ type FabricZtpBatch struct {
 	RequestHash       string
 	DhcpPublished     bool
 	CreatedAt         pgtype.Timestamptz
+	Environment       []byte
+	BootMode          string
 }
 
 type FabricZtpEnvironment struct {
@@ -1368,22 +1370,25 @@ type FabricZtpProfileRevision struct {
 	ChangeNote   string
 	CreatedBy    uuid.UUID
 	CreatedAt    pgtype.Timestamptz
+	SourceKind   string
 }
 
 type FabricZtpTarget struct {
-	BatchID          uuid.UUID
-	AssetID          uuid.UUID
-	ManagementMac    net.HardwareAddr
-	ExpectedSerial   pgtype.Text
-	TokenNonce       uuid.UUID
-	TokenHash        []byte
-	ExpiresAt        pgtype.Timestamptz
-	Downloads        int32
-	Status           string
-	Message          pgtype.Text
-	DownloadIdentity []byte
-	CallbackPayload  []byte
-	NextReconcileAt  pgtype.Timestamptz
+	BatchID                 uuid.UUID
+	AssetID                 uuid.UUID
+	ManagementMac           net.HardwareAddr
+	ExpectedSerial          pgtype.Text
+	TokenNonce              uuid.UUID
+	TokenHash               []byte
+	ExpiresAt               pgtype.Timestamptz
+	Downloads               int32
+	Status                  string
+	Message                 pgtype.Text
+	DownloadIdentity        []byte
+	CallbackPayload         []byte
+	NextReconcileAt         pgtype.Timestamptz
+	ManagementAddress       *netip.Addr
+	ActualManagementAddress *netip.Addr
 }
 
 type FlowsBinding struct {

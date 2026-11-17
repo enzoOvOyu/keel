@@ -28,3 +28,11 @@ The existing fixed-script/manual DHCP batch API remains compatible. Its ISC frag
 ## Verification boundary
 
 `docs/qa/fabric-kea/` records the native 2.6.3 service, real DORA exchange on an isolated Docker management network, project configuration, and browser probes. The QA bridge/subnet belongs to project `6273789a-1f92-48db-9b45-10402741c46a`; it is not a site switch network or hardware UAT. No option239 task, switch command, NOS installation or CMDB fact write was executed.
+
+## Native publication increment (Fabric0.17.0)
+
+The earlier “reserved” paragraph describes0.16. Native MAC/IP/Option239 publication and ONIE114 are now implemented through **Publish boot options to Kea** in an existing batch. A profile is optional; the built-in Keel Cumulus bootstrap does not call Flows. Choose Cumulus for a device already running that NOS, or ONIE for a device actually booting the installer environment. The ONIE choice publishes the configured image URL, not a generic running-NOS upgrade command. No remote reboot is initiated.
+
+NVUE parameter URL is captured with each batch and downloaded on the device. The built-in bootstrap applies it as an NVUE patch; with no parameter file it performs onboarding only. The device callback reports actual IP/NOS separately from the reservation. Resources are reachable URL references; remote bytes are not silently declared immutable.
+
+Custom-script import/Flows dispatch remain reserved. Official vendor reference scripts and license are present under `var/ztp-sources/nvidia-cumulus-5.16/`; their source manifest is committed under docs/qa/fabric-ztp-native. Do not run the official USB example as a network bootstrap without adapting its USB-specific input path. No official example is automatically selected for a project.

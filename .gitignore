@@ -23,3 +23,5 @@ playwright-report/
 /integrations/kestra-workbench/__pycache__/
 
 /apps/web/public/flows-resources/
+
+/var/ztp-sources/

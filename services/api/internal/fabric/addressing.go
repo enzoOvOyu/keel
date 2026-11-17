@@ -189,7 +189,8 @@ func (s *Service) observedDevicePage(ctx context.Context, p iam.Principal, w f.F
 	}
 	rows, e := s.IAM.Pool.Query(ctx, `WITH candidates AS (
  SELECT t.asset_id,'discovery'::text kind,t.observed_at at,t.engineering_result body FROM fabric.task_target t JOIN fabric.implementation_task j USING(task_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.deployment_id IS NOT DISTINCT FROM $3::uuid AND t.asset_id=ANY($4) AND t.status='collected' AND t.engineering_result IS NOT NULL
- UNION ALL SELECT t.asset_id,'configuration'::text kind,j.created_at,t.raw_result FROM fabric.configuration_target t JOIN fabric.configuration_changeset j USING(changeset_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.deployment_id IS NOT DISTINCT FROM $3::uuid AND t.asset_id=ANY($4) AND t.status='applied' AND t.raw_result IS NOT NULL)
+ UNION ALL SELECT t.asset_id,'configuration'::text kind,j.created_at,t.raw_result FROM fabric.configuration_target t JOIN fabric.configuration_changeset j USING(changeset_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.deployment_id IS NOT DISTINCT FROM $3::uuid AND t.asset_id=ANY($4) AND t.status='applied' AND t.raw_result IS NOT NULL
+ UNION ALL SELECT t.asset_id,'ztp'::text kind,(t.callback_payload->>'observed_at')::timestamptz at,jsonb_build_object('asset_id',t.asset_id,'status','success','nos_version',t.callback_payload->>'nos_version','serial_number',nullif(t.callback_payload->>'serial_number',''),'observed_at',t.callback_payload->>'observed_at','neighbors','[]'::jsonb,'warnings','[]'::jsonb) body FROM fabric.ztp_target t JOIN fabric.ztp_batch j USING(batch_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.deployment_id IS NOT DISTINCT FROM $3::uuid AND t.asset_id=ANY($4) AND t.status='reconciled')
  SELECT body FROM (SELECT DISTINCT ON(asset_id,kind) asset_id,kind,at,body FROM candidates ORDER BY asset_id,kind,at DESC) latest ORDER BY at`, p.TenantID, w.ProjectId, w.DeploymentId, ids)
 	if e != nil {
 		return nil, e

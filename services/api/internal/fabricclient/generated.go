@@ -1815,6 +1815,42 @@ func (e FabricTaskTargetStatus) Valid() bool {
 	}
 }
 
+// Defines values for FabricZTPBatchBootMode.
+const (
+	FabricZTPBatchBootModeCumulus FabricZTPBatchBootMode = "cumulus"
+	FabricZTPBatchBootModeOnie    FabricZTPBatchBootMode = "onie"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPBatchBootMode enum.
+func (e FabricZTPBatchBootMode) Valid() bool {
+	switch e {
+	case FabricZTPBatchBootModeCumulus:
+		return true
+	case FabricZTPBatchBootModeOnie:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPBatchCreateBootMode.
+const (
+	FabricZTPBatchCreateBootModeCumulus FabricZTPBatchCreateBootMode = "cumulus"
+	FabricZTPBatchCreateBootModeOnie    FabricZTPBatchCreateBootMode = "onie"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPBatchCreateBootMode enum.
+func (e FabricZTPBatchCreateBootMode) Valid() bool {
+	switch e {
+	case FabricZTPBatchCreateBootModeCumulus:
+		return true
+	case FabricZTPBatchCreateBootModeOnie:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricZTPEventKind.
 const (
 	FabricZTPEventKindDhcpPublished    FabricZTPEventKind = "dhcp_published"
@@ -1842,6 +1878,24 @@ func (e FabricZTPEventKind) Valid() bool {
 	case FabricZTPEventKindScriptFailed:
 		return true
 	case FabricZTPEventKindScriptSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPProfileSourceKind.
+const (
+	Builtin FabricZTPProfileSourceKind = "builtin"
+	Flows   FabricZTPProfileSourceKind = "flows"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPProfileSourceKind enum.
+func (e FabricZTPProfileSourceKind) Valid() bool {
+	switch e {
+	case Builtin:
+		return true
+	case Flows:
 		return true
 	default:
 		return false
@@ -3445,25 +3499,34 @@ type FabricWorkspaceWrite struct {
 
 // FabricZTPBatch defines model for FabricZTPBatch.
 type FabricZTPBatch struct {
-	BatchId           openapi_types.UUID `json:"batch_id"`
-	CreatedAt         time.Time          `json:"created_at"`
-	DhcpManifest      string             `json:"dhcp_manifest"`
-	DhcpPublished     bool               `json:"dhcp_published"`
-	Events            []FabricZTPEvent   `json:"events"`
-	Profile           FabricZTPProfile   `json:"profile"`
-	Targets           []FabricZTPTarget  `json:"targets"`
-	WorkspaceRevision int64              `json:"workspace_revision"`
+	BatchId           openapi_types.UUID      `json:"batch_id"`
+	BootMode          *FabricZTPBatchBootMode `json:"boot_mode,omitempty"`
+	CreatedAt         time.Time               `json:"created_at"`
+	DhcpManifest      string                  `json:"dhcp_manifest"`
+	DhcpPublished     bool                    `json:"dhcp_published"`
+	Environment       *FabricZTPEnvironment   `json:"environment,omitempty"`
+	Events            []FabricZTPEvent        `json:"events"`
+	Profile           FabricZTPProfile        `json:"profile"`
+	Targets           []FabricZTPTarget       `json:"targets"`
+	WorkspaceRevision int64                   `json:"workspace_revision"`
 }
+
+// FabricZTPBatchBootMode defines model for FabricZTPBatch.BootMode.
+type FabricZTPBatchBootMode string
 
 // FabricZTPBatchCreate defines model for FabricZTPBatchCreate.
 type FabricZTPBatchCreate struct {
-	BootstrapBaseUrl  string                 `json:"bootstrap_base_url"`
-	ExpiresInMinutes  *int                   `json:"expires_in_minutes,omitempty"`
-	ProfileId         openapi_types.UUID     `json:"profile_id"`
-	ProfileRevision   int                    `json:"profile_revision"`
-	Targets           []FabricZTPDeviceInput `json:"targets"`
-	WorkspaceRevision int64                  `json:"workspace_revision"`
+	BootMode          *FabricZTPBatchCreateBootMode `json:"boot_mode,omitempty"`
+	BootstrapBaseUrl  string                        `json:"bootstrap_base_url"`
+	ExpiresInMinutes  *int                          `json:"expires_in_minutes,omitempty"`
+	ProfileId         *openapi_types.UUID           `json:"profile_id,omitempty"`
+	ProfileRevision   *int                          `json:"profile_revision,omitempty"`
+	Targets           []FabricZTPDeviceInput        `json:"targets"`
+	WorkspaceRevision int64                         `json:"workspace_revision"`
 }
+
+// FabricZTPBatchCreateBootMode defines model for FabricZTPBatchCreate.BootMode.
+type FabricZTPBatchCreateBootMode string
 
 // FabricZTPBatchPage defines model for FabricZTPBatchPage.
 type FabricZTPBatchPage struct {
@@ -3482,19 +3545,21 @@ type FabricZTPBatchPage struct {
 
 // FabricZTPCallback defines model for FabricZTPCallback.
 type FabricZTPCallback struct {
-	ExitCode      int       `json:"exit_code"`
-	ManagementMac string    `json:"management_mac"`
-	Message       *string   `json:"message,omitempty"`
-	NosVersion    string    `json:"nos_version"`
-	ObservedAt    time.Time `json:"observed_at"`
-	SerialNumber  string    `json:"serial_number"`
+	ExitCode          int       `json:"exit_code"`
+	ManagementAddress *string   `json:"management_address,omitempty"`
+	ManagementMac     string    `json:"management_mac"`
+	Message           *string   `json:"message,omitempty"`
+	NosVersion        string    `json:"nos_version"`
+	ObservedAt        time.Time `json:"observed_at"`
+	SerialNumber      string    `json:"serial_number"`
 }
 
 // FabricZTPDeviceInput defines model for FabricZTPDeviceInput.
 type FabricZTPDeviceInput struct {
-	AssetId        openapi_types.UUID `json:"asset_id"`
-	ExpectedSerial *string            `json:"expected_serial,omitempty"`
-	ManagementMac  string             `json:"management_mac"`
+	AssetId           openapi_types.UUID `json:"asset_id"`
+	ExpectedSerial    *string            `json:"expected_serial,omitempty"`
+	ManagementAddress *string            `json:"management_address,omitempty"`
+	ManagementMac     string             `json:"management_mac"`
 }
 
 // FabricZTPEnvironment defines model for FabricZTPEnvironment.
@@ -3525,16 +3590,20 @@ type FabricZTPEventKind string
 
 // FabricZTPProfile defines model for FabricZTPProfile.
 type FabricZTPProfile struct {
-	ChangeNote   string             `json:"change_note"`
-	CreatedAt    time.Time          `json:"created_at"`
-	FilePath     string             `json:"file_path"`
-	FileRef      string             `json:"file_ref"`
-	FileRevision int                `json:"file_revision"`
-	Name         string             `json:"name"`
-	ProfileId    openapi_types.UUID `json:"profile_id"`
-	Revision     int64              `json:"revision"`
-	Sha256       string             `json:"sha256"`
+	ChangeNote   string                      `json:"change_note"`
+	CreatedAt    time.Time                   `json:"created_at"`
+	FilePath     string                      `json:"file_path"`
+	FileRef      string                      `json:"file_ref"`
+	FileRevision int                         `json:"file_revision"`
+	Name         string                      `json:"name"`
+	ProfileId    openapi_types.UUID          `json:"profile_id"`
+	Revision     int64                       `json:"revision"`
+	Sha256       string                      `json:"sha256"`
+	SourceKind   *FabricZTPProfileSourceKind `json:"source_kind,omitempty"`
 }
+
+// FabricZTPProfileSourceKind defines model for FabricZTPProfile.SourceKind.
+type FabricZTPProfileSourceKind string
 
 // FabricZTPProfilePage defines model for FabricZTPProfilePage.
 type FabricZTPProfilePage struct {
@@ -3553,14 +3622,17 @@ type FabricZTPProfileWrite struct {
 
 // FabricZTPTarget defines model for FabricZTPTarget.
 type FabricZTPTarget struct {
-	AssetId        openapi_types.UUID    `json:"asset_id"`
-	BootstrapUrl   string                `json:"bootstrap_url"`
-	Downloads      int                   `json:"downloads"`
-	ExpectedSerial *string               `json:"expected_serial"`
-	ExpiresAt      time.Time             `json:"expires_at"`
-	ManagementMac  string                `json:"management_mac"`
-	Message        *string               `json:"message"`
-	Status         FabricZTPTargetStatus `json:"status"`
+	ActualManagementAddress *string               `json:"actual_management_address,omitempty"`
+	AssetId                 openapi_types.UUID    `json:"asset_id"`
+	BootstrapUrl            string                `json:"bootstrap_url"`
+	DisplayName             *string               `json:"display_name,omitempty"`
+	Downloads               int                   `json:"downloads"`
+	ExpectedSerial          *string               `json:"expected_serial"`
+	ExpiresAt               time.Time             `json:"expires_at"`
+	ManagementAddress       *string               `json:"management_address,omitempty"`
+	ManagementMac           string                `json:"management_mac"`
+	Message                 *string               `json:"message"`
+	Status                  FabricZTPTargetStatus `json:"status"`
 }
 
 // FabricZTPTargetStatus defines model for FabricZTPTarget.Status.
@@ -3788,6 +3860,11 @@ type FabricCreateZTPBatchParams struct {
 
 // FabricRecordDHCPPublicationParams defines parameters for FabricRecordDHCPPublication.
 type FabricRecordDHCPPublicationParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricPublishKeaBatchParams defines parameters for FabricPublishKeaBatch.
+type FabricPublishKeaBatchParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
@@ -4485,6 +4562,11 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /fabric/ztp/batches/{batch_id}/dhcp-publication (the `FabricRecordDHCPPublication` operationId).
 	FabricRecordDHCPPublication(ctx context.Context, batchId openapi_types.UUID, params *FabricRecordDHCPPublicationParams, body FabricRecordDHCPPublicationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricPublishKeaBatch Publish target MAC/address and ONIE or Cumulus boot options to Kea
+	//
+	// Corresponds with POST /fabric/ztp/batches/{batch_id}/kea-publication (the `FabricPublishKeaBatch` operationId).
+	FabricPublishKeaBatch(ctx context.Context, batchId openapi_types.UUID, params *FabricPublishKeaBatchParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FabricGetZTPEnvironment fabricGetZTPEnvironment
 	//
@@ -5659,6 +5741,21 @@ func (c *Client) FabricRecordDHCPPublicationWithBody(ctx context.Context, batchI
 // Corresponds with POST /fabric/ztp/batches/{batch_id}/dhcp-publication (the `FabricRecordDHCPPublication` operationId).
 func (c *Client) FabricRecordDHCPPublication(ctx context.Context, batchId openapi_types.UUID, params *FabricRecordDHCPPublicationParams, body FabricRecordDHCPPublicationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFabricRecordDHCPPublicationRequest(c.Server, batchId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricPublishKeaBatch Publish target MAC/address and ONIE or Cumulus boot options to Kea
+//
+// Corresponds with POST /fabric/ztp/batches/{batch_id}/kea-publication (the `FabricPublishKeaBatch` operationId).
+func (c *Client) FabricPublishKeaBatch(ctx context.Context, batchId openapi_types.UUID, params *FabricPublishKeaBatchParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricPublishKeaBatchRequest(c.Server, batchId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -8425,6 +8522,53 @@ func NewFabricRecordDHCPPublicationRequestWithBody(server string, batchId openap
 	return req, nil
 }
 
+// NewFabricPublishKeaBatchRequest constructs an http.Request for the FabricPublishKeaBatch method
+func NewFabricPublishKeaBatchRequest(server string, batchId openapi_types.UUID, params *FabricPublishKeaBatchParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "batch_id", batchId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/ztp/batches/%s/kea-publication", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewFabricGetZTPEnvironmentRequest constructs an http.Request for the FabricGetZTPEnvironment method
 func NewFabricGetZTPEnvironmentRequest(server string) (*http.Request, error) {
 	var err error
@@ -9299,6 +9443,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /fabric/ztp/batches/{batch_id}/dhcp-publication (the `FabricRecordDHCPPublication` operationId).
 	FabricRecordDHCPPublicationWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricRecordDHCPPublicationParams, body FabricRecordDHCPPublicationJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricRecordDHCPPublicationResponse, error)
+
+	// FabricPublishKeaBatchWithResponse Publish target MAC/address and ONIE or Cumulus boot options to Kea
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/ztp/batches/{batch_id}/kea-publication (the `FabricPublishKeaBatch` operationId).
+	FabricPublishKeaBatchWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricPublishKeaBatchParams, reqEditors ...RequestEditorFn) (*FabricPublishKeaBatchResponse, error)
 
 	// FabricGetZTPEnvironmentWithResponse fabricGetZTPEnvironment
 	//
@@ -13852,6 +14003,96 @@ func (r FabricRecordDHCPPublicationResponse) ContentType() string {
 	return ""
 }
 
+type FabricPublishKeaBatchResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricZTPBatch
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricPublishKeaBatchResponse) GetJSON200() *FabricZTPBatch {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricPublishKeaBatchResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricPublishKeaBatchResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricPublishKeaBatchResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricPublishKeaBatchResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricPublishKeaBatchResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricPublishKeaBatchResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricPublishKeaBatchResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricPublishKeaBatchResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricPublishKeaBatchResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricPublishKeaBatchResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricPublishKeaBatchResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type FabricGetZTPEnvironmentResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -15361,6 +15602,19 @@ func (c *ClientWithResponses) FabricRecordDHCPPublicationWithResponse(ctx contex
 		return nil, err
 	}
 	return ParseFabricRecordDHCPPublicationResponse(rsp)
+}
+
+// FabricPublishKeaBatchWithResponse Publish target MAC/address and ONIE or Cumulus boot options to Kea
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/ztp/batches/{batch_id}/kea-publication (the `FabricPublishKeaBatch` operationId).
+func (c *ClientWithResponses) FabricPublishKeaBatchWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricPublishKeaBatchParams, reqEditors ...RequestEditorFn) (*FabricPublishKeaBatchResponse, error) {
+	rsp, err := c.FabricPublishKeaBatch(ctx, batchId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricPublishKeaBatchResponse(rsp)
 }
 
 // FabricGetZTPEnvironmentWithResponse fabricGetZTPEnvironment
@@ -18947,6 +19201,81 @@ func ParseFabricRecordDHCPPublicationResponse(rsp *http.Response) (*FabricRecord
 	}
 
 	response := &FabricRecordDHCPPublicationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricZTPBatch
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricPublishKeaBatchResponse parses an HTTP response from a FabricPublishKeaBatchWithResponse call
+func ParseFabricPublishKeaBatchResponse(rsp *http.Response) (*FabricPublishKeaBatchResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricPublishKeaBatchResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

@@ -16,6 +16,7 @@ import (
 	"keel/services/api/internal/iam"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"strings"
@@ -66,7 +67,15 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 	if workspace.Revision != in.WorkspaceRevision {
 		return iam.Conflict
 	}
-	profile, e := s.ztpProfile(r.Context(), p, in.ProfileId, in.ProfileRevision)
+	var profile f.FabricZTPProfile
+	if in.ProfileId == nil {
+		profile, e = s.builtinZTPProfile(r.Context(), p)
+	} else {
+		if in.ProfileRevision == nil {
+			return iam.Invalid
+		}
+		profile, e = s.ztpProfile(r.Context(), p, *in.ProfileId, *in.ProfileRevision)
+	}
 	if e != nil {
 		return e
 	}
@@ -77,6 +86,20 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 	allowed := map[uuid.UUID]bool{}
 	for _, id := range ids {
 		allowed[id] = true
+	}
+	environment, e := s.ztpEnvironment(r)
+	if e != nil {
+		return e
+	}
+	bootMode := "cumulus"
+	if in.BootMode != nil {
+		bootMode = string(*in.BootMode)
+	}
+	if bootMode != "cumulus" && bootMode != "onie" {
+		return iam.Invalid
+	}
+	if bootMode == "onie" && environment.NosImageUrl == "" {
+		return taskError("ZTP_IMAGE_REQUIRED", "Set a NOS installer URL before ONIE boot")
 	}
 	seen := map[uuid.UUID]bool{}
 	macs := map[string]bool{}
@@ -94,6 +117,7 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 		seen[v.AssetId] = true
 	}
 
+	assetsForPreparation := []cm.CmdbAsset{}
 	for start := 0; start < len(in.Targets); start += 200 {
 		selected := []uuid.UUID{}
 		for _, v := range in.Targets[start:min(start+200, len(in.Targets))] {
@@ -103,9 +127,32 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 		if e != nil {
 			return e
 		}
+		assetsForPreparation = append(assetsForPreparation, devices...)
 		for _, v := range devices {
 			if v.AssetType != "switch" && v.AssetType != "router" {
 				return taskError("ZTP_DEVICE_TYPE_UNSUPPORTED", "Cumulus ZTP applies to network switches/routers, not "+string(v.AssetType))
+			}
+		}
+	}
+	fingerprint := fmt.Sprintf("%x", iam.Digest(string(jsonBytes(in))))
+	preparations, e := s.devicePreparation(r.Context(), p, workspace, assetsForPreparation)
+	if e != nil {
+		return e
+	}
+	for i := range in.Targets {
+		if in.Targets[i].ManagementAddress != nil && *in.Targets[i].ManagementAddress != "" {
+			continue
+		}
+		for _, prep := range preparations {
+			if prep.AssetId != in.Targets[i].AssetId || prep.Addressing == nil {
+				continue
+			}
+			for _, target := range *prep.Addressing {
+				if target.Purpose == "management" && len(target.Addresses) > 0 {
+					if prefix, e := netip.ParsePrefix(target.Addresses[0]); e == nil && prefix.Addr().Is4() {
+						in.Targets[i].ManagementAddress = textPointer(prefix.Addr().String())
+					}
+				}
 			}
 		}
 	}
@@ -113,7 +160,6 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 	if key == "" || len(key) > 128 {
 		return iam.Invalid
 	}
-	fingerprint := fmt.Sprintf("%x", iam.Digest(string(jsonBytes(in))))
 	id := uuid.New()
 	if _, e = ztpToken(id, id, id, profile.Sha256); e != nil {
 		return e
@@ -146,9 +192,17 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 			if e != nil {
 				return e
 			}
-			rows = append(rows, []any{id, target.AssetId, target.ManagementMac, target.ExpectedSerial, nonce, iam.Digest(token), expires})
+			var address any
+			if target.ManagementAddress != nil && *target.ManagementAddress != "" {
+				ip, e := netip.ParseAddr(*target.ManagementAddress)
+				if e != nil || !ip.Is4() {
+					return taskError("ZTP_ADDRESS_INVALID", "DHCPv4 reservations require an IPv4 address")
+				}
+				address = ip
+			}
+			rows = append(rows, []any{id, target.AssetId, target.ManagementMac, target.ExpectedSerial, nonce, iam.Digest(token), expires, address})
 		}
-		if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"fabric", "ztp_target"}, []string{"batch_id", "asset_id", "management_mac", "expected_serial", "token_nonce", "token_hash", "expires_at"}, pgx.CopyFromRows(rows)); e != nil {
+		if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"fabric", "ztp_target"}, []string{"batch_id", "asset_id", "management_mac", "expected_serial", "token_nonce", "token_hash", "expires_at", "management_address"}, pgx.CopyFromRows(rows)); e != nil {
 			return e
 		}
 		for _, v := range in.Targets {
@@ -157,6 +211,10 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 		iam.Audit(r, nil, map[string]any{"batch_id": id, "target_count": len(in.Targets), "profile_revision": profile.Revision})
+		if _, e = tx.Exec(r.Context(), `UPDATE fabric.ztp_batch SET environment=$2,boot_mode=$3 WHERE batch_id=$1`, id, jsonBytes(environment), bootMode); e != nil {
+			return e
+		}
+
 		return nil
 	})
 	if e != nil {
@@ -178,7 +236,9 @@ func (s *Service) ztpBatch(ctx context.Context, p iam.Principal, id uuid.UUID) (
 	var profile uuid.UUID
 	var revision int
 	var base string
-	err = s.IAM.Pool.QueryRow(ctx, `SELECT batch_id,workspace_revision,profile_id,profile_revision,bootstrap_base_url,dhcp_published,created_at FROM fabric.ztp_batch WHERE batch_id=$1 AND tenant_id=$2 AND project_id=$3 AND deployment_id IS NOT DISTINCT FROM $4::uuid`, id, p.TenantID, p.ProjectID, p.DeploymentID).Scan(&out.BatchId, &out.WorkspaceRevision, &profile, &revision, &base, &out.DhcpPublished, &out.CreatedAt)
+	var environment []byte
+	var bootMode f.FabricZTPBatchBootMode
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT batch_id,workspace_revision,profile_id,profile_revision,bootstrap_base_url,dhcp_published,created_at,environment,boot_mode FROM fabric.ztp_batch WHERE batch_id=$1 AND tenant_id=$2 AND project_id=$3 AND deployment_id IS NOT DISTINCT FROM $4::uuid`, id, p.TenantID, p.ProjectID, p.DeploymentID).Scan(&out.BatchId, &out.WorkspaceRevision, &profile, &revision, &base, &out.DhcpPublished, &out.CreatedAt, &environment, &bootMode)
 	if err == pgx.ErrNoRows {
 		return out, iam.Missing
 	}
@@ -189,9 +249,14 @@ func (s *Service) ztpBatch(ctx context.Context, p iam.Principal, id uuid.UUID) (
 	if err != nil {
 		return out, err
 	}
+	if len(environment) > 0 && string(environment) != "null" {
+		v := bootstrapResources(environment)
+		out.Environment = &v
+	}
+	out.BootMode = &bootMode
 	out.Targets = []f.FabricZTPTarget{}
 	out.Events = []f.FabricZTPEvent{}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT asset_id,management_mac::text,expected_serial,token_nonce,expires_at,downloads,status,message FROM fabric.ztp_target WHERE batch_id=$1 ORDER BY asset_id`, id)
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT asset_id,management_mac::text,expected_serial,token_nonce,expires_at,downloads,status,message,host(management_address),host(actual_management_address) FROM fabric.ztp_target WHERE batch_id=$1 ORDER BY asset_id`, id)
 	if err != nil {
 		return out, err
 	}
@@ -201,7 +266,7 @@ func (s *Service) ztpBatch(ctx context.Context, p iam.Principal, id uuid.UUID) (
 	for rows.Next() {
 		var v f.FabricZTPTarget
 		var nonce uuid.UUID
-		if err = rows.Scan(&v.AssetId, &v.ManagementMac, &v.ExpectedSerial, &nonce, &v.ExpiresAt, &v.Downloads, &v.Status, &v.Message); err != nil {
+		if err = rows.Scan(&v.AssetId, &v.ManagementMac, &v.ExpectedSerial, &nonce, &v.ExpiresAt, &v.Downloads, &v.Status, &v.Message, &v.ManagementAddress, &v.ActualManagementAddress); err != nil {
 			return out, err
 		}
 		token, e := ztpToken(id, v.AssetId, nonce, out.Profile.Sha256)
@@ -218,6 +283,27 @@ func (s *Service) ztpBatch(ctx context.Context, p iam.Principal, id uuid.UUID) (
 		return out, err
 	}
 	out.DhcpManifest = manifest.String()
+	selection := []uuid.UUID{}
+	for _, t := range out.Targets {
+		selection = append(selection, t.AssetId)
+	}
+	var workspace f.FabricWorkspace
+	if e := s.IAM.Pool.QueryRow(ctx, `SELECT i.cmdb_revision_id,i.kickoff_release_id,i.ip_plan_revision_id FROM fabric.ztp_batch b JOIN fabric.input_snapshot i ON i.workspace_id=b.workspace_id AND i.revision=b.workspace_revision WHERE b.batch_id=$1`, id).Scan(&workspace.CmdbRevisionId, &workspace.KickoffReleaseId, &workspace.IpPlanRevisionId); e != nil {
+		return out, e
+	}
+	names := map[uuid.UUID]string{}
+	for start := 0; start < len(selection); start += 200 {
+		assets, e := s.CMDB.FabricDevices(ctx, p, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, selection[start:min(start+200, len(selection))])
+		if e != nil {
+			return out, e
+		}
+		for _, a := range assets {
+			names[a.CiId] = a.DisplayName
+		}
+	}
+	for i := range out.Targets {
+		out.Targets[i].DisplayName = textPointer(names[out.Targets[i].AssetId])
+	}
 	events, err := s.IAM.Pool.Query(ctx, `SELECT event_id,asset_id,kind,occurred_at,message FROM fabric.ztp_event WHERE batch_id=$1 ORDER BY occurred_at,event_id`, id)
 	if err != nil {
 		return out, err
@@ -352,6 +438,7 @@ type bootstrapTarget struct {
 	Status                                          string
 	Identity                                        json.RawMessage
 	Callback                                        json.RawMessage
+	Environment                                     json.RawMessage
 }
 
 func (s *Service) bootstrapTarget(ctx context.Context, token string) (v bootstrapTarget, err error) {
@@ -360,14 +447,14 @@ func (s *Service) bootstrapTarget(ctx context.Context, token string) (v bootstra
 	}
 	var profile uuid.UUID
 	var revision int
-	err = s.IAM.Pool.QueryRow(ctx, `SELECT b.batch_id,t.asset_id,b.workspace_id,b.workspace_revision,b.actor_id,b.tenant_id,b.project_id,b.deployment_id,b.profile_id,b.profile_revision,t.management_mac::text,t.expected_serial,t.expires_at,t.downloads,t.status,t.download_identity,t.callback_payload,b.bootstrap_base_url FROM fabric.ztp_target t JOIN fabric.ztp_batch b USING(batch_id)WHERE token_hash=$1`, iam.Digest(token)).Scan(&v.Batch, &v.Asset, &v.Workspace, &v.WorkspaceRevision, &v.Actor, &v.Tenant, &v.Project, &v.Deployment, &profile, &revision, &v.MAC, &v.Serial, &v.Expires, &v.Downloads, &v.Status, &v.Identity, &v.Callback, &v.BaseURL)
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT b.batch_id,t.asset_id,b.workspace_id,b.workspace_revision,b.actor_id,b.tenant_id,b.project_id,b.deployment_id,b.profile_id,b.profile_revision,t.management_mac::text,t.expected_serial,t.expires_at,t.downloads,t.status,t.download_identity,t.callback_payload,b.bootstrap_base_url,b.environment FROM fabric.ztp_target t JOIN fabric.ztp_batch b USING(batch_id)WHERE token_hash=$1`, iam.Digest(token)).Scan(&v.Batch, &v.Asset, &v.Workspace, &v.WorkspaceRevision, &v.Actor, &v.Tenant, &v.Project, &v.Deployment, &profile, &revision, &v.MAC, &v.Serial, &v.Expires, &v.Downloads, &v.Status, &v.Identity, &v.Callback, &v.BaseURL, &v.Environment)
 	if err == pgx.ErrNoRows {
 		return v, iam.Missing
 	}
 	if err != nil {
 		return v, err
 	}
-	if time.Now().After(v.Expires) {
+	if time.Now().After(v.Expires) && v.Downloads == 0 {
 		return v, &iam.Failure{Status: 403, Code: "BOOTSTRAP_CREDENTIAL_EXPIRED", Message: "Bootstrap credential expired"}
 	}
 	v.Profile, err = s.ztpProfile(ctx, v.principal(), profile, revision)
@@ -402,15 +489,24 @@ func (s *Service) downloadBootstrap(w http.ResponseWriter, r *http.Request) erro
 	if e = facts.CheckNetworkDiscovery(r.Context(), p, v.Asset, r.Header.Get("CUMULUS-MANUFACTURER"), serial); e != nil {
 		return e
 	}
-	if s.Files == nil {
-		return iam.Unavailable
-	}
-	file, script, e := s.Files.ReadNamespaceFile(r.Context(), p, v.Profile.FileRef)
-	if e != nil {
-		return e
-	}
-	if file.Sha256 == nil || *file.Sha256 != v.Profile.Sha256 {
-		return taskError("BOOTSTRAP_FILE_HASH_MISMATCH", "Fixed script hash does not match the profile")
+	var script []byte
+	if v.Profile.SourceKind != nil && string(*v.Profile.SourceKind) == "builtin" {
+		script = []byte(builtinCumulusBootstrap)
+		if fmt.Sprintf("%x", sha256.Sum256(script)) != v.Profile.Sha256 {
+			return taskError("BOOTSTRAP_FILE_HASH_MISMATCH", "Built-in bootstrap version changed")
+		}
+	} else {
+		if s.Files == nil {
+			return iam.Unavailable
+		}
+		file, content, e := s.Files.ReadNamespaceFile(r.Context(), p, v.Profile.FileRef)
+		if e != nil {
+			return e
+		}
+		if file.Sha256 == nil || *file.Sha256 != v.Profile.Sha256 {
+			return taskError("BOOTSTRAP_FILE_HASH_MISMATCH", "Fixed script hash does not match the profile")
+		}
+		script = content
 	}
 	identity := map[string]string{"serial_number": serial, "management_mac": mac, "manufacturer": r.Header.Get("CUMULUS-MANUFACTURER"), "nos_version": r.Header.Get("CUMULUS-VERSION")}
 	r = r.WithContext(iam.WithPrincipal(r.Context(), &p))
@@ -428,7 +524,7 @@ func (s *Service) downloadBootstrap(w http.ResponseWriter, r *http.Request) erro
 		return e
 	}
 	callback := strings.TrimRight(v.BaseURL, "/") + "/api/v1/fabric/bootstrap/" + r.PathValue("token") + "/callback"
-	wrapper := bootstrapWrapper(script, v.Profile.Sha256, callback, serial, mac)
+	wrapper := bootstrapWrapperWithResources(script, v.Profile.Sha256, callback, serial, mac, bootstrapResources(v.Environment))
 	w.Header().Set("Content-Type", "text/x-python; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Source-Script-SHA256", v.Profile.Sha256)
@@ -436,29 +532,52 @@ func (s *Service) downloadBootstrap(w http.ResponseWriter, r *http.Request) erro
 	return e
 }
 func bootstrapWrapper(script []byte, sha, callback, serial, mac string) string {
-	// Callback uses the batch's explicit device-facing authority, including TLS behind a proxy.
+	return bootstrapWrapperWithResources(script, sha, callback, serial, mac, f.FabricZTPEnvironment{})
+}
+func bootstrapWrapperWithResources(script []byte, sha, callback, serial, mac string, resources f.FabricZTPEnvironment) string {
 	return fmt.Sprintf(`#!/usr/bin/env python3
 # CUMULUS-AUTOPROVISIONING
-import base64,datetime,hashlib,json,os,pathlib,subprocess,tempfile,time,urllib.request
+import base64,datetime,hashlib,json,os,pathlib,subprocess,tempfile,time,urllib.request,shutil
 payload=base64.b64decode(%q)
 if hashlib.sha256(payload).hexdigest()!=%q: raise SystemExit('script checksum mismatch')
-filename=None
+resources=json.loads(base64.b64decode(%q))
+folder=tempfile.mkdtemp(prefix='keel-ztp-')
+code=1
+message=''
 try:
- fd,filename=tempfile.mkstemp(prefix='keel-ztp-')
- with os.fdopen(fd,'wb') as f:f.write(payload)
+ env=os.environ.copy()
+ env['KEEL_ZTP_NOS_IMAGE_URL']=resources.get('nos_image_url','')
+ parameters=resources.get('parameter_file_url','')
+ if parameters:
+  target=os.path.join(folder,'startup.yaml')
+  with urllib.request.urlopen(parameters,timeout=120) as response,open(target,'wb') as output:shutil.copyfileobj(response,output)
+  env['KEEL_ZTP_PARAMETERS_FILE']=target
+ filename=os.path.join(folder,'bootstrap')
+ with open(filename,'wb') as output:output.write(payload)
  os.chmod(filename,0o700)
- code=subprocess.run([filename]).returncode
+ logname=os.path.join(folder,'output.log')
+ with open(logname,'wb') as output:code=subprocess.run([filename],env=env,stdout=output,stderr=subprocess.STDOUT).returncode
+ with open(logname,'rb') as output:
+  output.seek(max(0,os.path.getsize(logname)-16000))
+  message=output.read().decode('utf-8',errors='replace')
+ print(message,end='')
 except Exception as error:
  code=1
- print(str(error))
+ message=str(error)
+ print(message)
 finally:
- if filename:os.unlink(filename)
+ shutil.rmtree(folder,ignore_errors=True)
 version=''
 for line in pathlib.Path('/etc/os-release').read_text().splitlines():
  if line.startswith('VERSION_ID='):version=line.split('=',1)[1].strip('"')
-record={'serial_number':%q,'management_mac':%q,'nos_version':version,'exit_code':code,'observed_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}
+address=None
+try:
+ data=json.loads(subprocess.check_output(['ip','-j','-4','addr','show','dev','eth0'],text=True))
+ address=next((a['local'] for item in data for a in item.get('addr_info',[]) if a.get('scope')=='global'),None)
+except (OSError,subprocess.CalledProcessError,ValueError):pass
+record={'serial_number':%q,'management_mac':%q,'nos_version':version,'exit_code':code,'observed_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'management_address':address,'message':message}
 request=urllib.request.Request(%q,data=json.dumps(record).encode(),headers={'Content-Type':'application/json'},method='POST')
-# Retry acknowledgement only; never run the bootstrap payload twice.
+# Retry the acknowledgement only; never execute the bootstrap payload twice.
 for attempt in range(4):
  try:
   with urllib.request.urlopen(request,timeout=30) as response:response.read()
@@ -467,7 +586,7 @@ for attempt in range(4):
   if attempt==3:raise
   time.sleep(2**attempt)
 raise SystemExit(code)
-`, base64.StdEncoding.EncodeToString(script), sha, serial, mac, callback)
+`, base64.StdEncoding.EncodeToString(script), sha, base64.StdEncoding.EncodeToString(jsonBytes(map[string]string{"nos_image_url": resources.NosImageUrl, "parameter_file_url": resources.ParameterFileUrl})), serial, mac, callback)
 }
 func (s *Service) bootstrapCallback(w http.ResponseWriter, r *http.Request) error {
 	v, e := s.bootstrapTarget(r.Context(), r.PathValue("token"))
@@ -481,6 +600,11 @@ func (s *Service) bootstrapCallback(w http.ResponseWriter, r *http.Request) erro
 	mac, e := normalizeManagementMAC(in.ManagementMac)
 	if e != nil || mac != v.MAC {
 		return iam.Denied
+	}
+	if in.ManagementAddress != nil {
+		if _, e := netip.ParseAddr(*in.ManagementAddress); e != nil {
+			return taskError("ZTP_ADDRESS_INVALID", "Callback management address is invalid")
+		}
 	}
 	var identity struct{ Serial, Manufacturer string }
 	var downloaded map[string]string
@@ -513,8 +637,11 @@ func (s *Service) bootstrapCallback(w http.ResponseWriter, r *http.Request) erro
 			state = "failed"
 			kind = "script_failed"
 			message = fmt.Sprintf("Bootstrap script returned %d", in.ExitCode)
+			if in.Message != nil && *in.Message != "" {
+				message += ": " + *in.Message
+			}
 		}
-		result, e := tx.Exec(r.Context(), `UPDATE fabric.ztp_target SET callback_payload=$3,status=CASE WHEN status='reconciled' THEN status ELSE $4 END,message=$5 WHERE batch_id=$1 AND asset_id=$2 AND (callback_payload IS NULL OR callback_payload=$3::jsonb)`, v.Batch, v.Asset, in, state, message)
+		result, e := tx.Exec(r.Context(), `UPDATE fabric.ztp_target SET callback_payload=$3,status=CASE WHEN status='reconciled' THEN status ELSE $4 END,message=$5,actual_management_address=$6::inet WHERE batch_id=$1 AND asset_id=$2 AND (callback_payload IS NULL OR callback_payload=$3::jsonb)`, v.Batch, v.Asset, in, state, message, in.ManagementAddress)
 		if e != nil {
 			return e
 		}
@@ -552,7 +679,9 @@ func (s *Service) reconcileZTP(ctx context.Context, v bootstrapTarget, in f.Fabr
 	if e != nil {
 		return e
 	}
-	_, e = facts.ApplyNetworkDiscovery(ctx, p, "ztp:"+v.Batch.String()+":"+v.Asset.String(), cmdb.NetworkDiscovery{Source: &source, AssetID: v.Asset, ObservedAt: in.ObservedAt, CollectorVersion: "cumulus-ztp.v1", Manufacturer: manufacturer, Serial: in.SerialNumber, NOSVersion: in.NosVersion, Endpoints: []cmdb.NetworkDiscoveredEndpoint{{Interface: cm.CmdbInterfaceRecord{Name: "eth0", InterfaceKind: "ethernet", NetworkPurpose: "out_of_band_management", MacAddress: &in.ManagementMac}, OperState: "unknown"}}})
+	endpoint := cmdb.NetworkDiscoveredEndpoint{Interface: cm.CmdbInterfaceRecord{Name: "eth0", InterfaceKind: "ethernet", NetworkPurpose: "out_of_band_management", MacAddress: &in.ManagementMac}, OperState: "unknown"}
+	// IP remains actual evidence; it is not a fabricated IPAM allocation or a planned-prefix guess.
+	_, e = facts.ApplyNetworkDiscovery(ctx, p, "ztp:"+v.Batch.String()+":"+v.Asset.String(), cmdb.NetworkDiscovery{Source: &source, AssetID: v.Asset, ObservedAt: in.ObservedAt, CollectorVersion: "cumulus-ztp.v1", Manufacturer: manufacturer, Serial: in.SerialNumber, NOSVersion: in.NosVersion, Endpoints: []cmdb.NetworkDiscoveredEndpoint{endpoint}})
 	if e != nil {
 		return e
 	}

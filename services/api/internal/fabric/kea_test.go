@@ -52,3 +52,21 @@ func TestKeaManagementNetwork(t *testing.T) {
 		t.Fatal("optional resource incorrectly changes DHCP scope")
 	}
 }
+
+func TestKeaNativeBootReservations(t *testing.T) {
+	mode := f.FabricZTPBatchBootMode("onie")
+	batch := f.FabricZTPBatch{Environment: &f.FabricZTPEnvironment{Subnet: "192.0.2.0/24", NosImageUrl: "http://images.example/nos.bin"}, BootMode: &mode, Targets: []f.FabricZTPTarget{{ManagementMac: "02:00:00:00:00:01", ManagementAddress: textPointer("192.0.2.10"), BootstrapUrl: "http://keel.example/bootstrap/fixed"}}}
+	subnet := map[string]any{"reservations": []any{map[string]any{"hw-address": "02:00:00:00:00:02", "ip-address": "192.0.2.11"}}}
+	reservations, e := keaBatchReservations(batch, subnet)
+	if e != nil || len(reservations) != 2 {
+		t.Fatalf("lost unrelated reservation: %v %v", reservations, e)
+	}
+	options := reservations[1].(map[string]any)["option-data"].([]any)
+	if len(options) != 2 {
+		t.Fatal("missing ONIE114/Cumulus239 boot options")
+	}
+	batch.Targets[0].ManagementAddress = textPointer("192.0.2.11")
+	if _, e = keaBatchReservations(batch, subnet); e == nil {
+		t.Fatal("conflicting MAC/IP accepted")
+	}
+}

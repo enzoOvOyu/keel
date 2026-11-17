@@ -70,6 +70,118 @@
     }
   ],
   "paths": {
+    "/fabric/ztp/batches/{batch_id}/kea-publication": {
+      "post": {
+        "operationId": "fabricPublishKeaBatch",
+        "summary": "Publish target MAC/address and ONIE or Cumulus boot options to Kea",
+        "tags": [
+          "Fabric"
+        ],
+        "x-scope": "project",
+        "x-permission-code": "fabric.deploy",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricZTPBatch"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/fabric/ztp/environment": {
       "get": {
         "operationId": "fabricGetZTPEnvironment",
@@ -38827,6 +38939,174 @@
           "targets"
         ]
       },
+      "FabricZTPProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "file_ref": {
+            "type": "string"
+          },
+          "file_path": {
+            "type": "string"
+          },
+          "file_revision": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "change_note": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_kind": {
+            "type": "string",
+            "enum": [
+              "flows",
+              "builtin"
+            ]
+          }
+        },
+        "required": [
+          "profile_id",
+          "revision",
+          "name",
+          "file_ref",
+          "file_path",
+          "file_revision",
+          "sha256",
+          "change_note",
+          "created_at"
+        ]
+      },
+      "FabricZTPTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "management_mac": {
+            "type": "string"
+          },
+          "expected_serial": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bootstrap_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "downloads": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting_dhcp",
+              "waiting_download",
+              "downloaded",
+              "script_succeeded",
+              "failed",
+              "identity_conflict",
+              "reconciled"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "management_address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actual_management_address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "display_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "asset_id",
+          "management_mac",
+          "expected_serial",
+          "bootstrap_url",
+          "expires_at",
+          "downloads",
+          "status",
+          "message"
+        ]
+      },
+      "FabricZTPEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "manifest_created",
+              "dhcp_published",
+              "script_downloaded",
+              "script_succeeded",
+              "script_failed",
+              "identity_conflict",
+              "facts_reconciled"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "asset_id",
+          "kind",
+          "occurred_at",
+          "message"
+        ]
+      },
       "FabricZTPEnvironment": {
         "type": "object",
         "additionalProperties": false,
@@ -38875,6 +39155,65 @@
           "parameter_file_url",
           "script_file_ref",
           "revision"
+        ]
+      },
+      "FabricZTPBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/FabricZTPProfile"
+          },
+          "dhcp_published": {
+            "type": "boolean"
+          },
+          "dhcp_manifest": {
+            "type": "string"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricZTPTarget"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricZTPEvent"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/FabricZTPEnvironment"
+          },
+          "boot_mode": {
+            "type": "string",
+            "enum": [
+              "cumulus",
+              "onie"
+            ]
+          }
+        },
+        "required": [
+          "batch_id",
+          "workspace_revision",
+          "profile",
+          "dhcp_published",
+          "dhcp_manifest",
+          "targets",
+          "events",
+          "created_at"
         ]
       },
       "Error": {
@@ -74354,54 +74693,6 @@
           }
         }
       },
-      "FabricZTPProfile": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "profile_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "revision": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "name": {
-            "type": "string"
-          },
-          "file_ref": {
-            "type": "string"
-          },
-          "file_path": {
-            "type": "string"
-          },
-          "file_revision": {
-            "type": "integer"
-          },
-          "sha256": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$"
-          },
-          "change_note": {
-            "type": "string"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "profile_id",
-          "revision",
-          "name",
-          "file_ref",
-          "file_path",
-          "file_revision",
-          "sha256",
-          "change_note",
-          "created_at"
-        ]
-      },
       "FabricZTPProfilePage": {
         "type": "object",
         "additionalProperties": false,
@@ -74535,6 +74826,12 @@
               "string",
               "null"
             ]
+          },
+          "management_address": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -74573,161 +74870,20 @@
             "items": {
               "$ref": "#/components/schemas/FabricZTPDeviceInput"
             }
+          },
+          "boot_mode": {
+            "type": "string",
+            "enum": [
+              "cumulus",
+              "onie"
+            ],
+            "default": "cumulus"
           }
         },
         "required": [
-          "profile_id",
-          "profile_revision",
           "workspace_revision",
           "bootstrap_base_url",
           "targets"
-        ]
-      },
-      "FabricZTPTarget": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "management_mac": {
-            "type": "string"
-          },
-          "expected_serial": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "bootstrap_url": {
-            "type": "string",
-            "format": "uri"
-          },
-          "expires_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "downloads": {
-            "type": "integer"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "waiting_dhcp",
-              "waiting_download",
-              "downloaded",
-              "script_succeeded",
-              "failed",
-              "identity_conflict",
-              "reconciled"
-            ]
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "asset_id",
-          "management_mac",
-          "expected_serial",
-          "bootstrap_url",
-          "expires_at",
-          "downloads",
-          "status",
-          "message"
-        ]
-      },
-      "FabricZTPEvent": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "event_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "manifest_created",
-              "dhcp_published",
-              "script_downloaded",
-              "script_succeeded",
-              "script_failed",
-              "identity_conflict",
-              "facts_reconciled"
-            ]
-          },
-          "occurred_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "event_id",
-          "asset_id",
-          "kind",
-          "occurred_at",
-          "message"
-        ]
-      },
-      "FabricZTPBatch": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "batch_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "workspace_revision": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "profile": {
-            "$ref": "#/components/schemas/FabricZTPProfile"
-          },
-          "dhcp_published": {
-            "type": "boolean"
-          },
-          "dhcp_manifest": {
-            "type": "string"
-          },
-          "targets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricZTPTarget"
-            }
-          },
-          "events": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricZTPEvent"
-            }
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "batch_id",
-          "workspace_revision",
-          "profile",
-          "dhcp_published",
-          "dhcp_manifest",
-          "targets",
-          "events",
-          "created_at"
         ]
       },
       "FabricDHCPPublication": {
@@ -74774,6 +74930,12 @@
             "format": "date-time"
           },
           "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "management_address": {
             "type": [
               "string",
               "null"

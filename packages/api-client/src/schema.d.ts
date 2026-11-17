@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/fabric/ztp/batches/{batch_id}/kea-publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish target MAC/address and ONIE or Cumulus boot options to Kea */
+        post: operations["fabricPublishKeaBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fabric/ztp/environment": {
         parameters: {
             query?: never;
@@ -6531,6 +6548,50 @@ export interface components {
             schema_version: "fabric.collection.output.v1";
             targets: components["schemas"]["FabricCollectedDevice"][];
         };
+        FabricZTPProfile: {
+            /** Format: uuid */
+            profile_id: string;
+            /** Format: int64 */
+            revision: number;
+            name: string;
+            file_ref: string;
+            file_path: string;
+            file_revision: number;
+            sha256: string;
+            change_note: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            source_kind?: "flows" | "builtin";
+        };
+        FabricZTPTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            management_mac: string;
+            expected_serial: string | null;
+            /** Format: uri */
+            bootstrap_url: string;
+            /** Format: date-time */
+            expires_at: string;
+            downloads: number;
+            /** @enum {string} */
+            status: "waiting_dhcp" | "waiting_download" | "downloaded" | "script_succeeded" | "failed" | "identity_conflict" | "reconciled";
+            message: string | null;
+            management_address?: string | null;
+            actual_management_address?: string | null;
+            display_name?: string;
+        };
+        FabricZTPEvent: {
+            /** Format: uuid */
+            event_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            kind: "manifest_created" | "dhcp_published" | "script_downloaded" | "script_succeeded" | "script_failed" | "identity_conflict" | "facts_reconciled";
+            /** Format: date-time */
+            occurred_at: string;
+            message: string;
+        };
         FabricZTPEnvironment: {
             interface: string;
             subnet: string;
@@ -6543,6 +6604,22 @@ export interface components {
             script_file_ref: string;
             /** Format: int64 */
             revision: number;
+        };
+        FabricZTPBatch: {
+            /** Format: uuid */
+            batch_id: string;
+            /** Format: int64 */
+            workspace_revision: number;
+            profile: components["schemas"]["FabricZTPProfile"];
+            dhcp_published: boolean;
+            dhcp_manifest: string;
+            targets: components["schemas"]["FabricZTPTarget"][];
+            events: components["schemas"]["FabricZTPEvent"][];
+            /** Format: date-time */
+            created_at: string;
+            environment?: components["schemas"]["FabricZTPEnvironment"];
+            /** @enum {string} */
+            boot_mode?: "cumulus" | "onie";
         };
         /**
          * @example {
@@ -14466,20 +14543,6 @@ export interface components {
             /** @description True when unauthorized namespace dependencies were omitted. / 权限裁剪不伪装完整。 */
             partial: boolean;
         };
-        FabricZTPProfile: {
-            /** Format: uuid */
-            profile_id: string;
-            /** Format: int64 */
-            revision: number;
-            name: string;
-            file_ref: string;
-            file_path: string;
-            file_revision: number;
-            sha256: string;
-            change_note: string;
-            /** Format: date-time */
-            created_at: string;
-        };
         FabricZTPProfilePage: {
             items: components["schemas"]["FabricZTPProfile"][];
             has_more: boolean;
@@ -14511,11 +14574,12 @@ export interface components {
             asset_id: string;
             management_mac: string;
             expected_serial?: string | null;
+            management_address?: string | null;
         };
         FabricZTPBatchCreate: {
             /** Format: uuid */
-            profile_id: string;
-            profile_revision: number;
+            profile_id?: string;
+            profile_revision?: number;
             /** Format: int64 */
             workspace_revision: number;
             /** Format: uri */
@@ -14523,44 +14587,11 @@ export interface components {
             /** @default 120 */
             expires_in_minutes: number;
             targets: components["schemas"]["FabricZTPDeviceInput"][];
-        };
-        FabricZTPTarget: {
-            /** Format: uuid */
-            asset_id: string;
-            management_mac: string;
-            expected_serial: string | null;
-            /** Format: uri */
-            bootstrap_url: string;
-            /** Format: date-time */
-            expires_at: string;
-            downloads: number;
-            /** @enum {string} */
-            status: "waiting_dhcp" | "waiting_download" | "downloaded" | "script_succeeded" | "failed" | "identity_conflict" | "reconciled";
-            message: string | null;
-        };
-        FabricZTPEvent: {
-            /** Format: uuid */
-            event_id: string;
-            /** Format: uuid */
-            asset_id: string;
-            /** @enum {string} */
-            kind: "manifest_created" | "dhcp_published" | "script_downloaded" | "script_succeeded" | "script_failed" | "identity_conflict" | "facts_reconciled";
-            /** Format: date-time */
-            occurred_at: string;
-            message: string;
-        };
-        FabricZTPBatch: {
-            /** Format: uuid */
-            batch_id: string;
-            /** Format: int64 */
-            workspace_revision: number;
-            profile: components["schemas"]["FabricZTPProfile"];
-            dhcp_published: boolean;
-            dhcp_manifest: string;
-            targets: components["schemas"]["FabricZTPTarget"][];
-            events: components["schemas"]["FabricZTPEvent"][];
-            /** Format: date-time */
-            created_at: string;
+            /**
+             * @default cumulus
+             * @enum {string}
+             */
+            boot_mode: "cumulus" | "onie";
         };
         FabricDHCPPublication: {
             /** @enum {string} */
@@ -14575,6 +14606,7 @@ export interface components {
             /** Format: date-time */
             observed_at: string;
             message?: string | null;
+            management_address?: string | null;
         };
         FabricDeliveryCreate: {
             workspace_revision: number;
@@ -14806,6 +14838,93 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    fabricPublishKeaBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricZTPBatch"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     fabricGetZTPEnvironment: {
         parameters: {
             query?: never;

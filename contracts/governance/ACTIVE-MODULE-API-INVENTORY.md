@@ -472,3 +472,10 @@ Existing execution list/detail summaries gain optional dispatch metadata from ex
 ### Flows2.7.0 批次执行日志 — 2026-11-17
 
 正式原契约新增GET `/flows/workbench/executions/{execution_id}/batch`，由默认日志页实际消费：固定目标/Loop/TaskRun、整批进度先于分页、真实脚本时间、Schema验证后的设备结果。既有日志/输出/文件沿原授权按设备展开；无迁移/新引擎。生成与边界见 `../FLOWS-API-BASELINE.md` §10、HANDOFF和docs/qa/flows/batch-log/。
+
+
+## Fabric 0.17.0 — Native ZTP publication (2026-11-17)
+
+- POST `/fabric/ztp/batches/{batch_id}/kea-publication`: real Kea per-MAC reservation and Cumulus239/ONIE114 publication; fabric.deploy, fixed batch/project scope, no Flows Execution.
+- Existing batch creation gains optional built-in profile/boot stage/static management address; response captures typed environment and actual address. Existing explicit Flows profiles/manual manifests remain compatible.
+- Callback actual IP/diagnostic tail feeds existing scoped Fabric defaults and CMDB identity/NOS owner commands; no CMDB/IPAM/Topology contract change. Runtime and limits: contracts/FABRIC-API-BASELINE.md final native-ZTP increment.

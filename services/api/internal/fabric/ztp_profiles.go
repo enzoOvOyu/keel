@@ -15,7 +15,7 @@ import (
 )
 
 func (s *Service) registerZTP(m *http.ServeMux) {
-	for pattern, h := range map[string]iam.Handler{"GET /fabric/ztp/profiles": s.listZTPProfiles, "POST /fabric/ztp/profiles": s.saveZTPProfile, "PUT /fabric/ztp/profiles/{profile_id}": s.saveZTPProfile, "GET /fabric/ztp/batches": s.listZTPBatches, "POST /fabric/ztp/batches": s.createZTPBatch, "GET /fabric/ztp/batches/{batch_id}": s.getZTPBatch, "POST /fabric/ztp/batches/{batch_id}/dhcp-publication": s.recordDHCP} {
+	for pattern, h := range map[string]iam.Handler{"GET /fabric/ztp/profiles": s.listZTPProfiles, "POST /fabric/ztp/profiles": s.saveZTPProfile, "PUT /fabric/ztp/profiles/{profile_id}": s.saveZTPProfile, "GET /fabric/ztp/batches": s.listZTPBatches, "POST /fabric/ztp/batches": s.createZTPBatch, "GET /fabric/ztp/batches/{batch_id}": s.getZTPBatch, "POST /fabric/ztp/batches/{batch_id}/dhcp-publication": s.recordDHCP, "POST /fabric/ztp/batches/{batch_id}/kea-publication": s.publishKeaBatch} {
 		s.IAM.Route(m, strings.Replace(pattern, " /", " /api/v1/", 1), "", h)
 	}
 	s.IAM.Public(m, "GET /api/v1/fabric/bootstrap/{token}", s.downloadBootstrap)

@@ -1,3 +1,14 @@
+## Fabric ZTP：原生发布、资源下发与回报 — 2026-11-17
+
+- 用户明确要求继续完成不依赖Flows的部分，并下载官方脚本。本节取代0.16将逐设备发布/镜像/参数全部预留的边界。当前Fabric **0.17.0**；仅自定义脚本导入和Flows批量执行继续预留，不增加其他模块前置门禁。
+- 既有批次API允许省略Profile，使用明确source_kind=builtin的Keel设备本地Cumulus脚本，不伪造Flows File/Execution；旧Flows固定文件仍可用。内建脚本是内容寻址的不可变Profile，后续扩展要保留原版本源码，不能改掉旧批次payload。goose76只增加Fabric原生来源、批次环境/启动模式及规划/实际管理地址。
+- 原生发布经Kea config-get/test/set/write，按MAC保留其他目标、写入明确/继承的管理IP和Option239；ONIE模式额外发布已填写的镜像URL Option114。Kea标准114不可重定义。发布后由设备启动流程拉取，不发SSH/重启、不把ONIE安装当成运行中NOS升级。已发布MAC以后续显式发布为准，旧批次历史保留。
+- 批次捕获项目资源URL，设备包装脚本下载NVUE参数文件后执行固定payload；无参数仅接入，有参数按NVUE原生patch/apply。回报真实IP/NOS/退出码/诊断，IP作为Fabric实际连接默认值，显式人工连接设置优先，不伪造IPAM分配。ZTP部分发现不覆盖已有完整端口库存。旧Planning身份/事实保持，成功只到网络实施中。
+- 批次名称通过CMDB owning读取且绑定原input_snapshot。页面有原生Profile/启动阶段/可选静态IP/Kea发布，规划与实际地址分列；过程仅在选中设备后展示，旧手工ISC配置折叠保留。批次URL/原功能/其他模块不变。
+- 下载官方5.16文档及no-op、USB NVUE示例到git忽略的var/ztp-sources/nvidia-cumulus-5.16；固定源码commit8978e6fb46c7133c83509bb3a56d084e96a9612b，附原license和SHA256。未执行官方示例，也没有把其当可直接下发的成品；不存在“万能官方ZTP脚本”。
+- 真实验收沿独立QA项目6273789a-1f92-48db-9b45-10402741c46a：原生Kea静态MAC/IP与239的DORA、实际HTTP下载、一次性Docker设备本地脚本、callback及原CI落库通过；同键同batch、稳定名称和界面刷新/1440/1920通过。Option114+239通过原生config-test，未发布假镜像或执行安装；无Flows Execution。证据docs/qa/fabric-ztp-native。原生NVUE参数应用/ONIE实机安装仍需现场镜像与硬件验证，不能将本次Docker协议测试称为硬件UAT/生产SLO。
+- URL元数据固定不代表远端字节已固化/校验；这点在原API基线明确记录。当前API/schema/生成、Go构建/定向回归及前端构建、截图沿原工具完成；只重载Keel后端，其他基础服务保持。后续从contracts/FABRIC-API-BASELINE.md末节与infra/dev/kea/README.md继续，不重启旧阶段。
+
 ## Flows 批次日志已合入当前环境 — 2026-11-17
 
 - 用户授权合并ee96fc0；合并a5ebc9b已在master及5174/8082生效，保留Fabric0.16.0/Kea及全部原未提交改动。Flows正式HTTP2.7.0，原API清单、基线§10及生成客户端保持。

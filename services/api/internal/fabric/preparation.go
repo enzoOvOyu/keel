@@ -128,7 +128,8 @@ func (s *Service) devicePreparation(ctx context.Context, p iam.Principal, w f.Fa
  SELECT x.asset_id,x.host,x.username,x.port,j.updated_at at FROM fabric.implementation_task j CROSS JOIN LATERAL jsonb_to_recordset(j.parameters->'targets')x(asset_id uuid,host text,username text,port integer)
  WHERE j.workspace_id=$1 AND j.state<>'preview' AND x.asset_id=ANY($2) AND EXISTS(SELECT 1 FROM fabric.task_target t WHERE t.task_id=j.task_id AND t.asset_id=x.asset_id AND t.status='collected')
  UNION ALL
- SELECT t.asset_id,t.host,t.username,t.port,j.created_at FROM fabric.configuration_target t JOIN fabric.configuration_changeset j USING(changeset_id) WHERE j.workspace_id=$1 AND t.asset_id=ANY($2) AND t.status='applied')
+ SELECT t.asset_id,t.host,t.username,t.port,j.created_at FROM fabric.configuration_target t JOIN fabric.configuration_changeset j USING(changeset_id) WHERE j.workspace_id=$1 AND t.asset_id=ANY($2) AND t.status='applied'
+ UNION ALL SELECT t.asset_id,host(t.actual_management_address),NULL::text,NULL::integer,(t.callback_payload->>'observed_at')::timestamptz FROM fabric.ztp_target t JOIN fabric.ztp_batch j USING(batch_id) WHERE j.workspace_id=$1 AND t.asset_id=ANY($2) AND t.status='reconciled' AND t.actual_management_address IS NOT NULL)
  SELECT DISTINCT ON(asset_id)asset_id,host,username,port FROM known ORDER BY asset_id,at DESC`, w.WorkspaceId, ids)
 	if e != nil {
 		return nil, e
@@ -151,7 +152,7 @@ func (s *Service) devicePreparation(ctx context.Context, p iam.Principal, w f.Fa
 		v.InheritedAddressing = &source
 		v.Addressing = &source
 		if old, ok := known[a.CiId]; ok {
-			if v.ManagementHost == nil {
+			if old.ManagementHost != nil {
 				v.ManagementHost = old.ManagementHost
 			}
 			if v.SshUsername == nil {

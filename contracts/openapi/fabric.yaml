@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.16.0
+  version: 0.17.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -14,6 +14,75 @@ tags:
 security:
 - sessionCookie: []
 paths:
+  /fabric/ztp/batches/{batch_id}/kea-publication:
+    post:
+      operationId: fabricPublishKeaBatch
+      summary: Publish target MAC/address and ONIE or Cumulus boot options to Kea
+      tags:
+      - Fabric
+      x-scope: project
+      x-permission-code: fabric.deploy
+      parameters:
+      - name: batch_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricZTPBatch'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
   /fabric/ztp/environment:
     get:
       operationId: fabricGetZTPEnvironment
@@ -6559,6 +6628,11 @@ components:
         created_at:
           type: string
           format: date-time
+        source_kind:
+          type: string
+          enum:
+          - flows
+          - builtin
       required:
       - profile_id
       - revision
@@ -6569,6 +6643,7 @@ components:
       - sha256
       - change_note
       - created_at
+
     FabricZTPProfilePage:
       type: object
       additionalProperties: false
@@ -6600,9 +6675,14 @@ components:
           type:
           - string
           - 'null'
+        management_address:
+          type:
+          - string
+          - 'null'
       required:
       - asset_id
       - management_mac
+
     FabricZTPBatchCreate:
       type: object
       additionalProperties: false
@@ -6628,12 +6708,17 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/FabricZTPDeviceInput'
+        boot_mode:
+          type: string
+          enum:
+          - cumulus
+          - onie
+          default: cumulus
       required:
-      - profile_id
-      - profile_revision
       - workspace_revision
       - bootstrap_base_url
       - targets
+
     FabricZTPCallback:
       type: object
       additionalProperties: false
@@ -6653,12 +6738,17 @@ components:
           type:
           - string
           - 'null'
+        management_address:
+          type:
+          - string
+          - 'null'
       required:
       - serial_number
       - management_mac
       - nos_version
       - exit_code
       - observed_at
+
     FabricZTPEvent:
       type: object
       additionalProperties: false
@@ -6725,6 +6815,13 @@ components:
           type:
           - string
           - 'null'
+        management_address: &id001
+          type:
+          - string
+          - 'null'
+        actual_management_address: *id001
+        display_name:
+          type: string
       required:
       - asset_id
       - management_mac
@@ -6734,6 +6831,7 @@ components:
       - downloads
       - status
       - message
+
     FabricZTPBatch:
       type: object
       additionalProperties: false
@@ -6761,6 +6859,13 @@ components:
         created_at:
           type: string
           format: date-time
+        environment:
+          $ref: '#/components/schemas/FabricZTPEnvironment'
+        boot_mode:
+          type: string
+          enum:
+          - cumulus
+          - onie
       required:
       - batch_id
       - workspace_revision
@@ -6770,6 +6875,7 @@ components:
       - targets
       - events
       - created_at
+
     FabricZTPBatchPage:
       type: object
       additionalProperties: false

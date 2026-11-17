@@ -1,0 +1,34 @@
+{
+  "publisher": "NVIDIA / CumulusNetworks",
+  "commit": "8978e6fb46c7133c83509bb3a56d084e96a9612b",
+  "executed": false,
+  "files": [
+    {
+      "path": "LICENSE.md",
+      "source_url": "https://raw.githubusercontent.com/CumulusNetworks/docs/8978e6fb46c7133c83509bb3a56d084e96a9612b/LICENSE.md",
+      "sha256": "6548690ba28468615604055d50b2ed2654f9f7c1b09b9d8e57eedb47b69db778"
+    },
+    {
+      "path": "Zero-Touch-Provisioning-ZTP.md",
+      "source_url": "https://raw.githubusercontent.com/CumulusNetworks/docs/8978e6fb46c7133c83509bb3a56d084e96a9612b/content/cumulus-linux-516/Installation-Management/Zero-Touch-Provisioning-ZTP.md",
+      "sha256": "f301896af3e41a00e10bc78f85e1ba2a5faa0fd89b349f59b1e0b9d34a85ae49"
+    },
+    {
+      "path": "Installing-a-New-Cumulus-Linux-Image-with-ONIE.md",
+      "source_url": "https://raw.githubusercontent.com/CumulusNetworks/docs/8978e6fb46c7133c83509bb3a56d084e96a9612b/content/cumulus-linux-516/Installation-Management/Installing-a-New-Cumulus-Linux-Image-with-ONIE.md",
+      "sha256": "ad79c034631eaefa352653c56ef2fbdfb91dc50bbec960fbc048e0232beff12e"
+    },
+    {
+      "path": "ztp-noop.sh",
+      "source_url": "https://raw.githubusercontent.com/CumulusNetworks/docs/8978e6fb46c7133c83509bb3a56d084e96a9612b/content/cumulus-linux-516/Installation-Management/Zero-Touch-Provisioning-ZTP.md",
+      "sha256": "5c5507255ee206b8a67766960c354e9cd38f68c7f89788df2d65ce705eff3c04",
+      "applicability": "Protocol demonstration only; performs no initialization"
+    },
+    {
+      "path": "ztp-usb-nvue.sh",
+      "source_url": "https://raw.githubusercontent.com/CumulusNetworks/docs/8978e6fb46c7133c83509bb3a56d084e96a9612b/content/cumulus-linux-516/Installation-Management/Zero-Touch-Provisioning-ZTP.md",
+      "sha256": "5cf3d082dfc364950c4726755fdaa2142b5f3059b4c118af86014f7e313c9c1a",
+      "applicability": "Official USB startup.yaml example; requires ZTP_USB_MOUNTPOINT and an existing startup.yaml"
+    }
+  ]
+}

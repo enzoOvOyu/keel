@@ -1,0 +1,12 @@
+{
+  "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+  "checks": [
+    "native publication action",
+    "planned and actual management address columns",
+    "stable CI display name",
+    "selected-device events",
+    "fixed batch URL restore",
+    "1440 and 1920"
+  ],
+  "page_errors": []
+}

@@ -1,0 +1,25 @@
+{
+  "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+  "batch_id": "40990b41-d4a8-4c74-8e88-8b166880897c",
+  "profile_source": "builtin",
+  "idempotent": true,
+  "dhcp_published": true,
+  "targets": [
+    {
+      "asset_id": "79c73977-c819-4e5a-a473-168865243f5f",
+      "display_name": "QA-F9-spine-01",
+      "downloads": 1,
+      "expected_serial": "KEEL-F9-a747fb71-01",
+      "expires_at": "2026-11-17T17:24:52.969645Z",
+      "management_address": "198.18.75.110",
+      "management_mac": "02:fa:00:00:00:01",
+      "message": null,
+      "status": "reconciled"
+    }
+  ],
+  "fixture": true,
+  "hardware_uat": false,
+  "flows_execution_created": false,
+  "nos_installation_executed": false,
+  "parameter_apply_executed": false
+}

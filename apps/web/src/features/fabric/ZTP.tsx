@@ -70,17 +70,17 @@ export function ZTP({
   const [params, setParams] = useSearchParams();
   const batchId = params.get("ztp_batch");
   const [open, setOpen] = useState(false);
-  const [profileId, setProfileId] = useState("");
+  const [profileId, setProfileId] = useState("builtin");
+  const [bootMode, setBootMode] = useState<"cumulus" | "onie">("cumulus");
+  const [focusTarget, setFocusTarget] = useState<string>();
   const [path, setPath] = useState("/");
   const [file, setFile] = useState("");
   const [rev, setRev] = useState("");
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
-  const [base, setBase] = useState(() =>
-    window.location.origin.replace(/:5174$/, ":8082"),
-  );
+  const [base, setBase] = useState(() => window.location.origin);
   const [macs, setMacs] = useState<
-    Record<string, { mac: string; serial: string }>
+    Record<string, { mac: string; serial: string; address?: string }>
   >({});
   const profiles = useInfiniteQuery({
     queryKey: [...queryKey, "ztp-profiles"],
@@ -216,7 +216,8 @@ export function ZTP({
       const p = profiles.data?.pages
         .flatMap((p) => p.items)
         .find((p) => p.profile_id === profileId);
-      if (!p) throw Error(w("请选择脚本配置", "Select a profile"));
+      if (!p && profileId !== "builtin")
+        throw Error(w("请选择脚本配置", "Select a profile"));
       return api
         .POST("/fabric/ztp/batches", {
           params: {
@@ -226,8 +227,9 @@ export function ZTP({
             },
           },
           body: {
-            profile_id: p.profile_id,
-            profile_revision: p.revision,
+            profile_id: p?.profile_id,
+            profile_revision: p?.revision,
+            boot_mode: bootMode,
             workspace_revision: workspace.revision,
             bootstrap_base_url: base,
             expires_in_minutes: 120,
@@ -235,6 +237,7 @@ export function ZTP({
               asset_id: id,
               management_mac: macs[id]?.mac || "",
               expected_serial: macs[id]?.serial || null,
+              management_address: macs[id]?.address || null,
             })),
           },
         })
@@ -255,6 +258,15 @@ export function ZTP({
         .POST("/fabric/ztp/batches/{batch_id}/dhcp-publication", {
           params: { path: { batch_id: batchId! }, header: csrfHeaders() },
           body: { provider: "external", evidence_note: publishedNote },
+        })
+        .then(unwrap),
+    onSuccess: () => void invalidate(),
+  });
+  const publishKea = useMutation({
+    mutationFn: () =>
+      api
+        .POST("/fabric/ztp/batches/{batch_id}/kea-publication", {
+          params: { path: { batch_id: batchId! }, header: csrfHeaders() },
         })
         .then(unwrap),
     onSuccess: () => void invalidate(),
@@ -322,49 +334,86 @@ export function ZTP({
                     </Badge>
                     <DateValue value={detail.data.created_at} />
                   </div>
-                  <div className="rounded-xl border">
-                    <div className="flex items-center justify-between border-b p-3">
-                      <span className="text-sm font-medium">
-                        DHCP Option 239
-                      </span>
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() =>
-                            navigator.clipboard.writeText(
-                              detail.data!.dhcp_manifest,
-                            )
-                          }
-                        >
-                          <Copy className="size-4" />
-                          {w("复制", "Copy")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            const url = URL.createObjectURL(
-                              new Blob([detail.data!.dhcp_manifest], {
-                                type: "text/plain",
-                              }),
-                            );
-                            const a = document.createElement("a");
-                            a.href = url;
-                            a.download = "keel-dhcp-239.conf";
-                            a.click();
-                            URL.revokeObjectURL(url);
-                          }}
-                        >
-                          <Download className="size-4" />
-                          {w("下载", "Download")}
-                        </Button>
+                  {detail.data.environment && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
+                      <div className="text-sm">
+                        <span className="font-medium">
+                          {detail.data.boot_mode === "onie"
+                            ? w("ONIE 镜像安装引导", "ONIE image-install boot")
+                            : w("Cumulus 原生 ZTP", "Cumulus native ZTP")}
+                        </span>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {detail.data.environment.subnet} ·{" "}
+                          {detail.data.environment.parameter_file_url ||
+                            w(
+                              "无参数文件：仅接入和回采",
+                              "No parameter file: onboarding only",
+                            )}
+                        </p>
                       </div>
+                      <Button
+                        disabled={!deploy || publishKea.isPending}
+                        onClick={() => publishKea.mutate()}
+                      >
+                        {publishKea.isPending && (
+                          <Loader2 className="size-4 animate-spin" />
+                        )}
+                        {w("发布引导到 Kea", "Publish boot options to Kea")}
+                      </Button>
                     </div>
-                    <pre className="max-h-48 overflow-auto p-4 text-xs">
-                      {detail.data.dhcp_manifest}
-                    </pre>
-                  </div>
+                  )}
+                  <ErrorNotice error={publishKea.error} />
+                  <details className="rounded-xl border">
+                    <summary className="cursor-pointer p-3 text-sm">
+                      {w(
+                        "手工 DHCP 配置（兼容入口）",
+                        "Manual DHCP configuration (legacy)",
+                      )}
+                    </summary>
+                    <div className="rounded-xl border">
+                      <div className="flex items-center justify-between border-b p-3">
+                        <span className="text-sm font-medium">
+                          DHCP Option 239
+                        </span>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                              navigator.clipboard.writeText(
+                                detail.data!.dhcp_manifest,
+                              )
+                            }
+                          >
+                            <Copy className="size-4" />
+                            {w("复制", "Copy")}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              const url = URL.createObjectURL(
+                                new Blob([detail.data!.dhcp_manifest], {
+                                  type: "text/plain",
+                                }),
+                              );
+                              const a = document.createElement("a");
+                              a.href = url;
+                              a.download = "keel-dhcp-239.conf";
+                              a.click();
+                              URL.revokeObjectURL(url);
+                            }}
+                          >
+                            <Download className="size-4" />
+                            {w("下载", "Download")}
+                          </Button>
+                        </div>
+                      </div>
+                      <pre className="max-h-48 overflow-auto p-4 text-xs">
+                        {detail.data.dhcp_manifest}
+                      </pre>
+                    </div>
+                  </details>
                   {!detail.data.dhcp_published && deploy && (
                     <div className="flex items-end gap-3">
                       <div className="flex-1 space-y-2">
@@ -398,16 +447,26 @@ export function ZTP({
                         <TableRow>
                           <TableHead>{w("设备", "Device")}</TableHead>
                           <TableHead>MAC / SN</TableHead>
+                          <TableHead>
+                            {w(
+                              "管理 IP：规划 / 实际",
+                              "Management IP: planned / actual",
+                            )}
+                          </TableHead>
                           <TableHead>{w("状态", "Status")}</TableHead>
                           <TableHead>{w("下载次数", "Downloads")}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {detail.data.targets.map((t) => (
-                          <TableRow key={t.asset_id}>
+                          <TableRow
+                            key={t.asset_id}
+                            className="cursor-pointer hover:bg-muted/40"
+                            onClick={() => setFocusTarget(t.asset_id)}
+                          >
                             <TableCell>
                               <span className="font-medium">
-                                {label(t.asset_id)}
+                                {t.display_name || label(t.asset_id)}
                               </span>
                             </TableCell>
                             <TableCell>
@@ -416,6 +475,15 @@ export function ZTP({
                               </div>
                               <div className="text-xs text-muted-foreground">
                                 {t.expected_serial || "—"}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="font-mono text-xs">
+                                {t.management_address ||
+                                  w("DHCP 动态分配", "DHCP dynamic")}
+                              </div>
+                              <div className="font-mono text-xs text-muted-foreground">
+                                {t.actual_management_address || "—"}
                               </div>
                             </TableCell>
                             <TableCell>
@@ -443,53 +511,63 @@ export function ZTP({
                   </div>
                   <section>
                     <h3 className="mb-3 text-sm font-medium">
-                      {w("设备时间线", "Device timeline")}
+                      {w("设备处理过程", "Device progress")}
                     </h3>
                     <div className="max-h-96 space-y-3 overflow-auto border-l pl-4">
-                      {detail.data.events.map((e) => (
-                        <div key={e.event_id} className="text-sm">
-                          <div className="flex items-center gap-3">
-                            <span className="font-medium">
-                              {label(e.asset_id)}
-                            </span>
-                            <DateValue value={e.occurred_at} />
-                          </div>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {
+                      {!focusTarget && (
+                        <p className="text-xs text-muted-foreground">
+                          {w(
+                            "选择一台设备查看处理过程",
+                            "Select a device to inspect progress",
+                          )}
+                        </p>
+                      )}
+                      {detail.data.events
+                        .filter((e) => e.asset_id === focusTarget)
+                        .map((e) => (
+                          <div key={e.event_id} className="text-sm">
+                            <div className="flex items-center gap-3">
+                              <span className="font-medium">
+                                {label(e.asset_id)}
+                              </span>
+                              <DateValue value={e.occurred_at} />
+                            </div>
+                            <p className="mt-1 text-xs text-muted-foreground">
                               {
-                                manifest_created: w(
-                                  "DHCP 清单已生成，等待现场发布",
-                                  "Manifest generated; awaiting site publication",
-                                ),
-                                dhcp_published: w(
-                                  "已记录 DHCP 发布",
-                                  "DHCP publication recorded",
-                                ),
-                                script_downloaded: w(
-                                  "设备已下载固定版本脚本",
-                                  "Device downloaded pinned script",
-                                ),
-                                script_succeeded: w(
-                                  "设备脚本执行成功",
-                                  "Device script succeeded",
-                                ),
-                                script_failed: w(
-                                  "设备脚本执行失败",
-                                  "Device script failed",
-                                ),
-                                identity_conflict: w(
-                                  "设备身份冲突",
-                                  "Device identity conflict",
-                                ),
-                                facts_reconciled: w(
-                                  "身份、NOS 和管理接口已关联原设备",
-                                  "Identity, NOS and management interface reconciled",
-                                ),
-                              }[e.kind]
-                            }
-                          </p>
-                        </div>
-                      ))}
+                                {
+                                  manifest_created: w(
+                                    "DHCP 清单已生成，等待现场发布",
+                                    "Manifest generated; awaiting site publication",
+                                  ),
+                                  dhcp_published: w(
+                                    "已记录 DHCP 发布",
+                                    "DHCP publication recorded",
+                                  ),
+                                  script_downloaded: w(
+                                    "设备已下载固定版本脚本",
+                                    "Device downloaded pinned script",
+                                  ),
+                                  script_succeeded: w(
+                                    "设备脚本执行成功",
+                                    "Device script succeeded",
+                                  ),
+                                  script_failed: w(
+                                    "设备脚本执行失败",
+                                    "Device script failed",
+                                  ),
+                                  identity_conflict: w(
+                                    "设备身份冲突",
+                                    "Device identity conflict",
+                                  ),
+                                  facts_reconciled: w(
+                                    "身份、NOS 和管理接口已关联原设备",
+                                    "Identity, NOS and management interface reconciled",
+                                  ),
+                                }[e.kind]
+                              }
+                            </p>
+                          </div>
+                        ))}
                     </div>
                   </section>
                 </>
@@ -520,6 +598,12 @@ export function ZTP({
                         />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="builtin">
+                          {w(
+                            "Keel 原生接入（无需 Flows）",
+                            "Keel native onboarding (no Flows)",
+                          )}
+                        </SelectItem>
                         {profiles.data?.pages
                           .flatMap((p) => p.items)
                           .map((p) => (
@@ -538,6 +622,28 @@ export function ZTP({
                         {w("加载更多", "Load more")}
                       </Button>
                     )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{w("设备启动阶段", "Device boot stage")}</Label>
+                    <Select
+                      value={bootMode}
+                      onValueChange={(v) =>
+                        setBootMode(v as "cumulus" | "onie")
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="cumulus">Cumulus ZTP</SelectItem>
+                        <SelectItem value="onie">
+                          {w(
+                            "ONIE：安装配置的 NOS 镜像",
+                            "ONIE: install configured NOS image",
+                          )}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-2">
                     <Label>
@@ -573,6 +679,9 @@ export function ZTP({
                             {w("管理 MAC（必填）", "Management MAC (required)")}
                           </TableHead>
                           <TableHead>
+                            {w("管理 IP（选填）", "Management IP (optional)")}
+                          </TableHead>
+                          <TableHead>
                             {w("预期 SN（选填）", "Expected SN (optional)")}
                           </TableHead>
                         </TableRow>
@@ -590,10 +699,30 @@ export function ZTP({
                                     [id]: {
                                       mac: e.target.value,
                                       serial: p[id]?.serial || "",
+                                      address: p[id]?.address,
                                     },
                                   }))
                                 }
                                 placeholder="00:00:00:00:00:00"
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                value={macs[id]?.address || ""}
+                                placeholder={w(
+                                  "复用地址规划或动态分配",
+                                  "Planned IP or dynamic",
+                                )}
+                                onChange={(e) =>
+                                  setMacs((p) => ({
+                                    ...p,
+                                    [id]: {
+                                      mac: p[id]?.mac || "",
+                                      serial: p[id]?.serial || "",
+                                      address: e.target.value,
+                                    },
+                                  }))
+                                }
                               />
                             </TableCell>
                             <TableCell>
@@ -604,6 +733,7 @@ export function ZTP({
                                     ...p,
                                     [id]: {
                                       mac: p[id]?.mac || "",
+                                      address: p[id]?.address,
                                       serial: e.target.value,
                                     },
                                   }))
@@ -631,7 +761,7 @@ export function ZTP({
                     {create.isPending && (
                       <Loader2 className="size-4 animate-spin" />
                     )}
-                    {w("生成 DHCP 清单", "Generate DHCP manifest")}
+                    {w("创建接入批次", "Create onboarding batch")}
                   </Button>
                 </div>
                 <ErrorNotice error={create.error} />
