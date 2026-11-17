@@ -1,0 +1,1751 @@
+import { useState } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
+import type { components } from "@keel/api-client/schema";
+import { useSearchParams, projectFromURL } from "@/routing";
+import { useEngineering } from "../project/context";
+import { useSession } from "../auth/session";
+import { ErrorNotice } from "../admin/common";
+import { CodeEditor } from "../flows/CodeEditor";
+import { Button } from "@keel/ui/components/button";
+import { Input } from "@keel/ui/components/input";
+import { Label } from "@keel/ui/components/label";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "@keel/ui/components/tabs";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@keel/ui/components/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@keel/ui/components/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@keel/ui/components/dialog";
+import { Checkbox } from "@keel/ui/components/checkbox";
+import {
+  FileCode2,
+  SlidersHorizontal,
+  ArrowLeft,
+  Save,
+  Sparkles,
+  Loader2,
+  RefreshCw,
+  ShieldCheck,
+  Terminal,
+  Plus,
+} from "lucide-react";
+import { ProfileForm, PrepareChange, TargetResult } from "./Configuration";
+import { planDomainNames, type W } from "./planPresentation";
+import { useFabricBackgroundTask } from "./background";
+import { Delivery } from "./Delivery";
+import { ConfigurationStart } from "./ConfigurationStart";
+import { TaskState } from "./TaskRecords";
+type S = components["schemas"];
+export type ConfigurationProps = {
+  plan?: S["FabricPlan"];
+  planRevision: number;
+  workspace: S["FabricWorkspace"];
+  selected: string[];
+  devices: S["CmdbAsset"][];
+  queryKey: unknown[];
+};
+type Props = ConfigurationProps;
+const reviewedTask = "fabric.switch_commands.v1";
+const readbackTask = "fabric.switch_configure.v1";
+const targetLabels: Record<string, [string, string]> = {
+  ready: ["待配置", "Needs configuration"],
+  unchanged: ["与目标一致", "Matches target"],
+  missing_information: ["需补信息", "Missing input"],
+  unsupported: ["暂不适用", "Unsupported"],
+  pending: ["执行中", "Executing"],
+  applied: ["已核对配置", "Configuration verified"],
+  failed: ["需处理", "Needs attention"],
+  conflict: ["信息冲突", "Conflict"],
+};
+const quote = (value: string) =>
+  /^[a-zA-Z0-9_./:=,@+%-]+$/.test(value)
+    ? value
+    : `'${value.replaceAll("'", "'\\''")}'`;
+function suggestedScript(target: S["FabricConfigTarget"]) {
+  const rows = target.commands.map((c) => c.map(quote).join(" "));
+  if (
+    rows.length &&
+    !target.commands.some((c) => c[1] === "config" && c[2] === "apply")
+  )
+    rows.push("nv config apply --assume-yes");
+  return rows.join("\n");
+}
+export function ConfigurationWorkbench(props: Props) {
+  const { i18n } = useTranslation();
+  const w: W = (z, e) => (i18n.language.startsWith("en") ? e : z);
+  const [params, setParams] = useSearchParams();
+  const id = params.get("changeset");
+  const [screen, setScreen] = useState("work");
+  const [profilesOpen, setProfilesOpen] = useState(false);
+  const [profileEdit, setProfileEdit] = useState<
+    S["FabricConfigProfile"] | "new" | null
+  >(null);
+  const [manualProfile, setManualProfile] = useState<
+    S["FabricConfigProfile"] | null
+  >(null);
+  const engineering = useEngineering();
+  const canWrite = !!engineering.data?.permissions.includes("fabric.configure");
+  const profiles = useInfiniteQuery({
+    queryKey: [...props.queryKey, "configuration-profiles"],
+    enabled: profilesOpen,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ signal, pageParam }) =>
+      api
+        .GET("/fabric/configuration/profiles", {
+          signal,
+          params: { query: { cursor: pageParam, limit: 30, status: "all" } },
+        })
+        .then(unwrap),
+    getNextPageParam: (p) =>
+      p.has_more ? p.next_cursor || undefined : undefined,
+  });
+  const openChange = (value: string) => {
+    setParams((p) => {
+      p.set("changeset", value);
+      p.delete("config_asset");
+      p.set("config_tab", "commands");
+      return p;
+    });
+  };
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs value={screen} onValueChange={setScreen}>
+          <TabsList>
+            <TabsTrigger value="work">
+              <FileCode2 className="mr-2 size-4" />
+              {w("配置实施", "Configuration implementation")}
+            </TabsTrigger>
+            <TabsTrigger value="delivery">
+              <ShieldCheck className="mr-2 size-4" />
+              {w("完成与交付", "Completion & delivery")}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {canWrite && screen === "work" && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setProfilesOpen(true)}
+          >
+            <SlidersHorizontal className="size-4" />
+            {w("复用模板", "Reusable templates")}
+          </Button>
+        )}
+      </div>
+      {screen === "delivery" ? (
+        <Delivery
+          workspace={props.workspace}
+          planRevision={props.planRevision}
+          selected={props.selected}
+          queryKey={props.queryKey}
+        />
+      ) : (
+        <>
+          {!id && <ConfigurationSteps active={0} w={w} />}
+          <ConfigurationStart
+            {...props}
+            activeId={id}
+            onOpen={openChange}
+            w={w}
+          />
+          {id && <ChangeWorkbench key={id} {...props} id={id} w={w} />}
+        </>
+      )}
+      <Sheet open={profilesOpen} onOpenChange={setProfilesOpen}>
+        <SheetContent className="overflow-y-auto sm:max-w-2xl">
+          <SheetHeader>
+            <SheetTitle>
+              {w("复用配置模板", "Reusable configuration templates")}
+            </SheetTitle>
+            <SheetDescription>
+              {w(
+                "规划中已确认的配置自动参与生成。这里仅用于维护模板或明确选择替代配置。",
+                "Confirmed plan settings are used automatically. Maintain templates or explicitly choose an alternative here.",
+              )}
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5 space-y-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setProfileEdit("new");
+                setManualProfile(null);
+              }}
+            >
+              <Plus className="size-4" />
+              {w("新建模板", "New template")}
+            </Button>
+            <ErrorNotice error={profiles.error} />
+            {profileEdit ? (
+              <ProfileForm
+                key={profileEdit === "new" ? "new" : profileEdit.profile_id}
+                initial={profileEdit === "new" ? undefined : profileEdit}
+                w={w}
+                onSaved={() => {
+                  setProfileEdit(null);
+                  void profiles.refetch();
+                }}
+              />
+            ) : manualProfile ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setManualProfile(null)}
+                >
+                  {w("返回模板", "Back to templates")}
+                </Button>
+                <p className="text-sm font-medium">
+                  {manualProfile.name} · r{manualProfile.revision} ·{" "}
+                  {props.selected.length}
+                  {w(" 台已勾选设备", " selected devices")}
+                </p>
+                <PrepareChange
+                  key={manualProfile.profile_id + ":" + manualProfile.revision}
+                  compact
+                  profile={manualProfile}
+                  workspace={props.workspace}
+                  planRevision={props.planRevision}
+                  selected={props.selected}
+                  devices={props.devices}
+                  queryKey={props.queryKey}
+                  w={w}
+                  onCreated={(value) => {
+                    setProfilesOpen(false);
+                    openChange(value);
+                  }}
+                />
+              </>
+            ) : (
+              profiles.data?.pages
+                .flatMap((p) => p.items)
+                .map((p) => (
+                  <div
+                    key={p.profile_id}
+                    className="flex items-center justify-between gap-3 rounded-lg border p-4"
+                  >
+                    <div>
+                      <p className="text-sm font-medium">
+                        {p.name} · r{p.revision}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {w(...planDomainNames[p.domain])} · {p.status}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setProfileEdit(p)}
+                      >
+                        {w("编辑", "Edit")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={p.status !== "published"}
+                        onClick={() => setManualProfile(p)}
+                      >
+                        {w("为所选设备使用", "Use for selected devices")}
+                      </Button>
+                    </div>
+                  </div>
+                ))
+            )}
+            {!profileEdit && !manualProfile && profiles.hasNextPage && (
+              <Button variant="ghost" onClick={() => profiles.fetchNextPage()}>
+                {w("更多模板", "More templates")}
+              </Button>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+function ConfigurationSteps({ active, w }: { active: number; w: W }) {
+  return (
+    <ol
+      aria-label={w("配置实施流程", "Configuration workflow")}
+      className="grid grid-cols-3 overflow-hidden rounded-lg border bg-muted/15"
+    >
+      {[
+        w("生成配置", "Generate configuration"),
+        w("检查与调整", "Review & edit"),
+        w("提交实施", "Implement"),
+      ].map((label, index) => (
+        <li
+          key={index}
+          aria-current={active === index ? "step" : undefined}
+          className={`flex items-center gap-2 px-4 py-3 text-sm ${active === index ? "bg-primary/5 font-medium text-primary" : "text-muted-foreground"}`}
+        >
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border text-xs">
+            {index + 1}
+          </span>
+          {label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+function ChangeWorkbench({ id, w, ...props }: Props & { id: string; w: W }) {
+  const [params, setParams] = useSearchParams();
+  const cache = useQueryClient();
+  const key = [...props.queryKey, "configuration-workbench", id];
+  const engineering = useEngineering();
+  const may = (p: string) => !!engineering.data?.permissions.includes(p);
+  const { session } = useSession();
+  const [filter, setFilter] = useState("all");
+  const [q, setQ] = useState("");
+  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const cursor = cursors[cursors.length - 1];
+  const [tab, setTab] = useState(params.get("config_tab") || "commands");
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const [setup, setSetup] = useState(false);
+  const [batchIds, setBatchIds] = useState<string[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const summary = useQuery({
+    queryKey: [...key, "summary"],
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/configuration/changesets/{changeset_id}", {
+          signal,
+          params: {
+            path: { changeset_id: id },
+            query: { include_targets: false },
+          },
+        })
+        .then(unwrap),
+    refetchInterval: (q) =>
+      q.state.data?.state === "submitted" ||
+      q.state.data?.dry_run_batches.some((b) =>
+        ["queued", "running"].includes(b.state),
+      )
+        ? 2500
+        : false,
+    retry: false,
+  });
+  const targets = useQuery({
+    queryKey: [...key, "targets", filter, q, cursor],
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/configuration/changesets/{changeset_id}/targets", {
+          signal,
+          params: {
+            path: { changeset_id: id },
+            query: {
+              status:
+                filter === "all"
+                  ? undefined
+                  : (filter as S["FabricConfigTarget"]["status"]),
+              q: q || undefined,
+              cursor,
+              limit: 40,
+            },
+          },
+        })
+        .then(unwrap),
+    refetchInterval:
+      summary.data?.state === "submitted" ||
+      summary.data?.dry_run_batches.some((b) =>
+        ["queued", "running"].includes(b.state),
+      )
+        ? 2500
+        : false,
+    retry: false,
+  });
+  const review = useQuery({
+    queryKey: [...key, "commands"],
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/configuration/changesets/{changeset_id}/commands", {
+          signal,
+          params: { path: { changeset_id: id } },
+        })
+        .then(unwrap),
+    retry: false,
+  });
+  const selected = params.get("config_asset");
+  const target =
+    targets.data?.items.find((t) => t.asset_id === selected) ||
+    (!selected ? targets.data?.items[0] : undefined);
+  const change = summary.data;
+  const refresh = () => cache.invalidateQueries({ queryKey: key });
+  const transition = useMutation({
+    mutationFn: (
+      action: "approve" | "launch" | "dry-run" | "retry-results",
+    ) => {
+      const body: S["FabricChangeSetTransition"] = {
+        expected_state: change!.state,
+        command_revision: review.data?.revision,
+        command_digest: review.data?.digest,
+        target_asset_ids: review.data?.target_asset_ids,
+      };
+      const options = {
+        params: { path: { changeset_id: id }, header: csrfHeaders() },
+        body,
+      };
+      if (action === "approve")
+        return api
+          .POST(
+            "/fabric/configuration/changesets/{changeset_id}/approve",
+            options,
+          )
+          .then(unwrap);
+      if (action === "launch")
+        return api
+          .POST(
+            "/fabric/configuration/changesets/{changeset_id}/launch",
+            options,
+          )
+          .then(unwrap);
+      if (action === "dry-run")
+        return api
+          .POST(
+            "/fabric/configuration/changesets/{changeset_id}/dry-run",
+            options,
+          )
+          .then(unwrap);
+      return api
+        .POST(
+          "/fabric/configuration/changesets/{changeset_id}/reconcile",
+          options,
+        )
+        .then(unwrap);
+    },
+    onSuccess: () => {
+      setReviewOpen(false);
+      void refresh();
+    },
+  });
+
+  const saveGenerated = useMutation({
+    mutationFn: () =>
+      api
+        .PUT("/fabric/configuration/changesets/{changeset_id}/commands", {
+          params: { path: { changeset_id: id }, header: csrfHeaders() },
+          body: {
+            expected_revision: review.data!.revision,
+            targets: [],
+            use_generated: true,
+            generated_target_ids: batchIds.length ? batchIds : undefined,
+          },
+        })
+        .then(unwrap),
+    onSuccess: () => {
+      void refresh();
+    },
+  });
+  const mutable = change?.state === "preview" || change?.state === "approved";
+  const selectTarget = (v: string) =>
+    setParams((p) => {
+      p.set("config_asset", v);
+      return p;
+    });
+  const setActiveTab = (v: string) => {
+    setTab(v);
+    setParams((p) => {
+      p.set("config_tab", v);
+      return p;
+    });
+  };
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={w("返回配置记录", "Back to configuration history")}
+            onClick={() =>
+              setParams((p) => {
+                p.delete("changeset");
+                p.delete("config_asset");
+                p.delete("config_tab");
+                return p;
+              })
+            }
+          >
+            <ArrowLeft className="size-4" />
+          </Button>
+          <div>
+            <h2 className="font-semibold">
+              {w("交换机配置实施", "Switch configuration")}
+              {change && (
+                <span className="ml-2 text-sm font-normal text-muted-foreground">
+                  {change.target_count}
+                  {w(" 台设备", " devices")}
+                </span>
+              )}
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {w("规划", "Plan")} r{change?.plan_revision} ·{" "}
+              {w("已保存配置", "Saved configuration")} r
+              {review.data?.revision ?? 0}
+            </p>
+          </div>
+          {change && <TaskState state={change.state} />}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {mutable && may("fabric.configure") && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={
+                !review.data ||
+                saveGenerated.isPending ||
+                Object.keys(drafts).length > 0 ||
+                transition.isPending
+              }
+              onClick={() => saveGenerated.mutate()}
+            >
+              {saveGenerated.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Save className="size-4" />
+              )}
+              {batchIds.length
+                ? w(
+                    "保存所选设备生成配置",
+                    "Save generated configuration for selection",
+                  )
+                : w("保存本组生成配置", "Save generated group configuration")}
+            </Button>
+          )}
+          {may("fabric.deploy") && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={
+                transition.isPending ||
+                !change ||
+                change.state === "submitted" ||
+                change.dry_run_batches.some((b) =>
+                  ["queued", "running"].includes(b.state),
+                )
+              }
+              onClick={() => {
+                setSetup((v) => !v);
+              }}
+            >
+              <RefreshCw className="size-4" />
+              {w("只读回采", "Read-only collection")}
+            </Button>
+          )}
+          {mutable && (
+            <Button
+              size="sm"
+              disabled={
+                (!may("fabric.deploy") && !may("fabric.approve")) ||
+                !review.data?.target_asset_ids.length ||
+                Object.keys(drafts).length > 0 ||
+                transition.isPending ||
+                !!change?.dry_run_batches.some((b) =>
+                  ["queued", "running"].includes(b.state),
+                )
+              }
+              onClick={() => {
+                setSetup(false);
+                setReviewConfirmed(false);
+                setReviewOpen(true);
+              }}
+            >
+              <ShieldCheck className="size-4" />
+              {w("检查并提交实施", "Review implementation")} ·{" "}
+              {review.data?.target_asset_ids.length || 0}
+            </Button>
+          )}
+        </div>
+      </div>
+      <ConfigurationSteps active={mutable ? 1 : 2} w={w} />
+      {change && (
+        <details className="text-xs text-muted-foreground">
+          <summary className="w-fit cursor-pointer">
+            {w("配置依据", "Configuration reference")}
+          </summary>
+          <p className="mt-2">
+            {change.profile_name} · r{change.profile_revision} ·{" "}
+            {w("规划", "Plan")} r{change.plan_revision}
+          </p>
+        </details>
+      )}
+      {saveGenerated.isSuccess && (
+        <p role="status" className="rounded-lg border px-4 py-3 text-sm">
+          {w(
+            "已逐设备保存生成配置，保留此前编辑；尚未执行。请核对后提交实施。",
+            "Saved each device's generated configuration, preserving earlier edits. Nothing has executed; review before submitting.",
+          )}
+        </p>
+      )}
+      {Object.keys(drafts).length > 0 && (
+        <p role="status" className="rounded-lg border px-4 py-3 text-sm">
+          {w(
+            "有未保存的设备配置，请保存或撤销修改后再提交实施。",
+            "Device configuration has unsaved edits. Save or discard them before submitting.",
+          )}
+        </p>
+      )}
+      <ErrorNotice
+        error={
+          summary.error ||
+          targets.error ||
+          review.error ||
+          transition.error ||
+          saveGenerated.error
+        }
+      />
+      {setup && change && (
+        <div className="space-y-3">
+          <ExecutionSetup
+            key={`${id}:${target?.asset_id || ""}`}
+            id={id}
+            target={target}
+            change={change}
+            queryKey={key}
+            w={w}
+            onSaved={refresh}
+          />
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setSetup(false)}>
+              {w("取消", "Cancel")}
+            </Button>
+            <Button
+              size="sm"
+              disabled={
+                transition.isPending ||
+                !change.credential_reference?.trim() ||
+                change.state === "submitted" ||
+                change.dry_run_batches.some((b) =>
+                  ["queued", "running"].includes(b.state),
+                )
+              }
+              onClick={() => {
+                setActiveTab("execution");
+                transition.mutate("dry-run", {
+                  onSuccess: () => setSetup(false),
+                });
+              }}
+            >
+              {w("确认只读回采", "Confirm read-only collection")}
+            </Button>
+          </div>
+        </div>
+      )}
+      <div className="grid min-h-[580px] overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
+        <aside className="border-b bg-muted/15 lg:border-r lg:border-b-0">
+          <div className="space-y-3 border-b p-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold">
+                {w("目标设备", "Target devices")}
+              </h3>
+              <span className="text-xs text-muted-foreground">
+                {targets.data?.total ?? 0}
+              </span>
+            </div>
+            <Input
+              aria-label={w("搜索设备", "Search devices")}
+              placeholder={w("搜索名称或 CI ID", "Search name or CI ID")}
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setCursors([undefined]);
+                setParams((p) => {
+                  p.delete("config_asset");
+                  return p;
+                });
+              }}
+            />
+            <Select
+              value={filter}
+              onValueChange={(v) => {
+                setFilter(v);
+                setCursors([undefined]);
+                setParams((p) => {
+                  p.delete("config_asset");
+                  return p;
+                });
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  {w("全部状态", "All states")}
+                </SelectItem>
+                {Object.entries(targetLabels).map(([k, n]) => (
+                  <SelectItem key={k} value={k}>
+                    {w(...n)} · {targets.data?.counts[k] || 0}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="max-h-[560px] overflow-y-auto">
+            {mutable && may("fabric.configure") && (
+              <label className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
+                <Checkbox
+                  aria-label={w("选择本页设备", "Select devices on this page")}
+                  checked={
+                    !!targets.data?.items.length &&
+                    targets.data.items.every((t) =>
+                      batchIds.includes(t.asset_id),
+                    )
+                  }
+                  onCheckedChange={(v) =>
+                    setBatchIds(
+                      v === true
+                        ? targets.data?.items.map((t) => t.asset_id) || []
+                        : [],
+                    )
+                  }
+                />
+                {w("选择本页设备", "Select devices on this page")} ·{" "}
+                {batchIds.length}
+              </label>
+            )}
+            {targets.data?.items.map((t) => (
+              <div key={t.asset_id} className="flex items-center border-b">
+                {mutable && may("fabric.configure") && (
+                  <Checkbox
+                    className="ml-4"
+                    aria-label={w("选择", "Select ") + t.display_name}
+                    checked={batchIds.includes(t.asset_id)}
+                    onCheckedChange={(v) =>
+                      setBatchIds((p) =>
+                        v === true
+                          ? [...p, t.asset_id]
+                          : p.filter((x) => x !== t.asset_id),
+                      )
+                    }
+                  />
+                )}
+                <button
+                  key={t.asset_id}
+                  onClick={() => selectTarget(t.asset_id)}
+                  className={`flex min-w-0 flex-1 flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline focus-visible:outline-ring ${target?.asset_id === t.asset_id ? "bg-primary/8 shadow-[inset_3px_0_0_var(--primary)]" : ""}`}
+                >
+                  <span className="flex w-full items-center gap-2">
+                    <span className="truncate text-sm font-medium">
+                      {t.display_name}
+                    </span>
+                    {review.data?.target_asset_ids.includes(t.asset_id) && (
+                      <FileCode2 className="ml-auto size-3.5 shrink-0 text-primary" />
+                    )}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {w(...targetLabels[t.status])} ·{" "}
+                    {t.diff.filter((d) => d.status !== "unchanged").length}
+                    {w("项差异", " differences")}
+                  </span>
+                </button>
+              </div>
+            ))}
+            {targets.isPending && (
+              <p className="p-4 text-sm text-muted-foreground">
+                {w("加载设备…", "Loading devices…")}
+              </p>
+            )}
+            {targets.data?.items.length === 0 && (
+              <p className="p-4 text-sm text-muted-foreground">
+                {w("没有符合条件的设备。", "No matching devices.")}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center justify-between p-3">
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={cursors.length === 1}
+              onClick={() => setCursors((p) => p.slice(0, -1))}
+            >
+              {w("上一页", "Previous")}
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              {cursors.length}
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!targets.data?.has_more}
+              onClick={() => {
+                setCursors((p) => [
+                  ...p,
+                  targets.data?.next_cursor || undefined,
+                ]);
+                setParams((p) => {
+                  p.delete("config_asset");
+                  return p;
+                });
+              }}
+            >
+              {w("下一页", "Next")}
+            </Button>
+          </div>
+        </aside>
+        <main className="min-w-0 p-5">
+          <Tabs value={tab} onValueChange={setActiveTab}>
+            <TabsList>
+              <TabsTrigger value="difference">
+                {w("规划与实际差异", "Planned vs actual")}
+              </TabsTrigger>
+              <TabsTrigger value="commands">
+                {w("设备配置", "Device configuration")}
+              </TabsTrigger>
+              <TabsTrigger value="execution">
+                {w("执行与回采", "Execution & readback")}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="difference" className="mt-5">
+              {target ? (
+                <>
+                  <TargetResult
+                    embedded
+                    target={target}
+                    state={(s) => (targetLabels[s] ? w(...targetLabels[s]) : s)}
+                    w={w}
+                  />
+                  <Button
+                    className="mt-4"
+                    variant="outline"
+                    onClick={() => setActiveTab("commands")}
+                  >
+                    <Terminal className="size-4" />
+                    {w("编写本设备命令", "Author device commands")}
+                  </Button>
+                </>
+              ) : (
+                <p className="p-6 text-sm text-muted-foreground">
+                  {w(
+                    "选择左侧设备查看详情。",
+                    "Select a device to inspect its configuration.",
+                  )}
+                </p>
+              )}
+            </TabsContent>
+            <TabsContent value="commands" className="mt-5">
+              {target && change && (
+                <CommandEditor
+                  key={`${target.asset_id}:${review.data?.revision || 0}`}
+                  id={id}
+                  batchIds={batchIds}
+                  draft={drafts[target.asset_id]}
+                  onDraft={(asset, value) =>
+                    setDrafts((p) => {
+                      const next = { ...p };
+                      if (value === undefined) delete next[asset];
+                      else next[asset] = value;
+                      return next;
+                    })
+                  }
+                  target={target}
+                  change={change}
+                  workspace={props.workspace}
+                  queryKey={props.queryKey}
+                  mutable={!!mutable && may("fabric.configure")}
+                  w={w}
+                  onSaved={refresh}
+                />
+              )}
+            </TabsContent>
+            <TabsContent value="execution" className="mt-5">
+              {change && (
+                <ExecutionResults
+                  change={change}
+                  target={target}
+                  w={w}
+                  queryKey={key}
+                />
+              )}{" "}
+              {change?.state === "needs_attention" && may("fabric.deploy") && (
+                <Button
+                  className="mt-4"
+                  variant="outline"
+                  disabled={transition.isPending}
+                  onClick={() => transition.mutate("retry-results")}
+                >
+                  {w("重新接收原执行结果", "Reconcile original results")}
+                </Button>
+              )}
+            </TabsContent>
+          </Tabs>
+        </main>
+      </div>
+      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {w("确认本次交换机配置", "Confirm switch configuration")}
+            </DialogTitle>
+            <DialogDescription>
+              {w(
+                "仅提交已保存命令的设备，未保存的编辑内容不会执行。",
+                "Only devices with saved commands are submitted. Unsaved edits are never executed.",
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 text-sm">
+            {reviewOpen && change && (
+              <ExecutionSetup
+                key={`${id}:${target?.asset_id || ""}:review`}
+                id={id}
+                target={target}
+                change={change}
+                queryKey={key}
+                w={w}
+                onSaved={refresh}
+              />
+            )}
+            <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/35 p-4">
+              <dt className="text-muted-foreground">
+                {w("命令版本", "Command revision")}
+              </dt>
+              <dd>r{review.data?.revision}</dd>
+              <dt className="text-muted-foreground">
+                {w("目标设备", "Targets")}
+              </dt>
+              <dd>{review.data?.target_asset_ids.length}</dd>
+              <dt className="text-muted-foreground">{w("风险", "Risk")}</dt>
+              <dd>{change?.risk}</dd>
+            </dl>
+            {reviewOpen && review.data && (
+              <ReviewSnapshot
+                id={id}
+                revision={review.data.revision}
+                assets={review.data.target_asset_ids}
+                initialAsset={target?.asset_id}
+                queryKey={key}
+                w={w}
+              />
+            )}
+            {change?.risk !== "low" && change?.state !== "approved" && (
+              <p className="rounded-lg border p-3">
+                {w(
+                  "该变更需要另一位有审批权限的操作者审阅；发起者不能审批自己的变更。",
+                  "An independent approver must review this change; the initiator cannot approve their own change.",
+                )}
+              </p>
+            )}
+            <label className="flex items-start gap-3 rounded-lg border p-4">
+              <Checkbox
+                checked={reviewConfirmed}
+                onCheckedChange={(v) => setReviewConfirmed(v === true)}
+              />
+              <span>
+                {w(
+                  "我已核对目标范围和保存的命令。",
+                  "I have reviewed the target scope and saved commands.",
+                )}
+              </span>
+            </label>
+            <ErrorNotice error={transition.error} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReviewOpen(false)}>
+              {w("返回编辑", "Back to editor")}
+            </Button>
+            {change?.risk !== "low" && change?.state !== "approved" ? (
+              <Button
+                disabled={
+                  !reviewConfirmed ||
+                  !may("fabric.approve") ||
+                  session?.user.user_id === change?.created_by ||
+                  transition.isPending
+                }
+                onClick={() => transition.mutate("approve")}
+              >
+                {w("批准此版本", "Approve revision")}
+              </Button>
+            ) : (
+              <Button
+                disabled={
+                  !reviewConfirmed ||
+                  !may("fabric.deploy") ||
+                  !change?.credential_reference?.trim() ||
+                  transition.isPending
+                }
+                onClick={() => transition.mutate("launch")}
+              >
+                {transition.isPending && (
+                  <Loader2 className="size-4 animate-spin" />
+                )}
+                {w("确认提交实施", "Confirm implementation")}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+function CommandEditor({
+  draft,
+  onDraft,
+  batchIds,
+  id,
+  target,
+  change,
+  workspace,
+  queryKey,
+  mutable,
+  w,
+  onSaved,
+}: {
+  draft?: string;
+  onDraft: (asset: string, value?: string) => void;
+  batchIds: string[];
+  id: string;
+  target: S["FabricConfigTarget"];
+  change: S["FabricChangeSet"];
+  workspace: S["FabricWorkspace"];
+  queryKey: unknown[];
+  mutable: boolean;
+  w: W;
+  onSaved: () => void;
+}) {
+  const saved = useQuery({
+    queryKey: [
+      ...queryKey,
+      "configuration-workbench",
+      id,
+      "commands",
+      target.asset_id,
+      change.command_revision,
+    ],
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/configuration/changesets/{changeset_id}/commands", {
+          signal,
+          params: {
+            path: { changeset_id: id },
+            query: { asset_id: target.asset_id },
+          },
+        })
+        .then(unwrap),
+    retry: false,
+  });
+  const { i18n } = useTranslation();
+  const [aiOpen, setAiOpen] = useState(false);
+  const [instruction, setInstruction] = useState("");
+  const [applyBatch, setApplyBatch] = useState(false);
+  const persisted = saved.data?.targets[0]?.script ?? "";
+  const script =
+    draft ?? (saved.data?.targets.length ? persisted : suggestedScript(target));
+  const dirty = script !== persisted;
+  const setDraft = (value?: string) =>
+    onDraft(
+      target.asset_id,
+      value !== undefined && saved.data?.targets.length && value === persisted
+        ? undefined
+        : value,
+    );
+  const ai = useFabricBackgroundTask(
+    "configuration_commands",
+    workspace,
+    queryKey,
+    (t) =>
+      t.request?.command_assistance?.changeset_id === id &&
+      t.request.command_assistance.asset_id === target.asset_id,
+  );
+  const save = useMutation({
+    mutationFn: () =>
+      api
+        .PUT("/fabric/configuration/changesets/{changeset_id}/commands", {
+          params: { path: { changeset_id: id }, header: csrfHeaders() },
+          body: {
+            expected_revision: saved.data!.revision,
+            targets: (applyBatch && batchIds.length
+              ? batchIds
+              : [target.asset_id]
+            ).map((asset_id) => ({ asset_id, script })),
+          },
+        })
+        .then(unwrap),
+    onSuccess: () => {
+      onSaved();
+      (applyBatch && batchIds.length ? batchIds : [target.asset_id]).forEach(
+        (asset) => onDraft(asset, undefined),
+      );
+    },
+  });
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="font-medium">{target.display_name}</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {dirty
+              ? w("有未保存的修改", "Unsaved changes")
+              : saved.data?.targets.length
+                ? w("已保存命令", "Saved commands")
+                : w(
+                    "已按规划生成，待检查保存",
+                    "Generated from plan; review and save",
+                  )}{" "}
+            · {w("命令版本", "Command revision")} r{saved.data?.revision || 0}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {draft !== undefined && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setDraft(undefined)}
+            >
+              {w("撤销编辑", "Discard edits")}
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!mutable}
+            onClick={() => setAiOpen(!aiOpen)}
+          >
+            <Sparkles className="size-4" />
+            {w("AI 命令建议", "AI command suggestion")}
+          </Button>
+          <Button
+            size="sm"
+            disabled={!mutable || !saved.data || !dirty || save.isPending}
+            onClick={() => save.mutate()}
+          >
+            <Save className="size-4" />
+            {w("保存命令", "Save commands")}
+          </Button>
+        </div>
+      </div>
+      {mutable && batchIds.length > 0 && (
+        <label className="flex items-center gap-3 rounded-md border px-3 py-2 text-sm">
+          <Checkbox
+            checked={applyBatch}
+            onCheckedChange={(v) => setApplyBatch(v === true)}
+          />
+          {w(
+            "将当前命令保存到所选设备",
+            "Save this script to selected devices",
+          )}{" "}
+          · {batchIds.length}
+        </label>
+      )}
+      <ErrorNotice error={saved.error || save.error} />
+      <div className="h-[350px] overflow-hidden rounded-lg border">
+        <CodeEditor
+          language="shell"
+          value={script}
+          onChange={(v) => setDraft(v || "")}
+          onSave={() => {
+            if (mutable && dirty && saved.data) save.mutate();
+          }}
+          options={{
+            readOnly: !mutable,
+            ariaLabel: w("本设备待执行命令", "Reviewed device command editor"),
+          }}
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {w(
+          "每行一条 NVUE 命令。需要应用变更时，请明确写入 nv config apply；空白内容保存后将该设备移出执行范围。",
+          "One NVUE command per line. Include nv config apply explicitly when needed. Saving an empty script excludes this device from execution.",
+        )}
+      </p>
+      {aiOpen && (
+        <section className="space-y-3 rounded-lg border border-primary/20 bg-primary/3 p-4">
+          <h4 className="flex items-center gap-2 text-sm font-medium">
+            <Sparkles className="size-4 text-primary" />
+            {w(
+              "结合当前设备与官方资料生成建议",
+              "Suggest commands using this device and official references",
+            )}
+          </h4>
+          <Input
+            aria-label={w("补充要求", "Additional instruction")}
+            placeholder={w(
+              "补充要求（选填）",
+              "Additional instruction (optional)",
+            )}
+            value={instruction}
+            onChange={(e) => setInstruction(e.target.value)}
+            disabled={ai.running}
+          />
+          <div className="flex items-center gap-3">
+            <Button
+              size="sm"
+              disabled={ai.running}
+              onClick={() =>
+                ai.start({
+                  command_assistance: {
+                    changeset_id: id,
+                    asset_id: target.asset_id,
+                    instruction: instruction || undefined,
+                    language: i18n.language.startsWith("en") ? "en" : "zh-CN",
+                  },
+                })
+              }
+            >
+              {ai.running ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Sparkles className="size-4" />
+              )}
+              {w("生成建议", "Generate suggestion")}
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              {w("不会保存或执行命令。", "Does not save or execute commands.")}
+            </span>
+          </div>
+          <ErrorNotice error={ai.error} />
+          {ai.task?.message && (
+            <p role="alert" className="text-sm">
+              {ai.task.message}
+            </p>
+          )}
+          {ai.task?.command_suggestion && (
+            <>
+              <p className="text-sm">{ai.task.command_suggestion.summary}</p>
+              <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-md bg-card p-3 text-xs leading-6">
+                {ai.task.command_suggestion.script}
+              </pre>
+              <div className="flex items-center gap-3">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setDraft(ai.task!.command_suggestion!.script)}
+                >
+                  {w("填入编辑器", "Use in editor")}
+                </Button>
+                <span className="text-xs text-muted-foreground">
+                  {ai.task.command_suggestion.references.length}
+                  {w("条官方资料引用", " official references")}
+                </span>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+function ExecutionResults({
+  change,
+  target,
+  w,
+  queryKey,
+}: {
+  change: S["FabricChangeSet"];
+  target?: S["FabricConfigTarget"];
+  w: W;
+  queryKey: unknown[];
+}) {
+  const executions = [
+    ...new Set([
+      ...(target?.execution_id ? [target.execution_id] : []),
+      ...change.dry_run_batches.flatMap((b) =>
+        b.execution_id ? [b.execution_id] : [],
+      ),
+    ]),
+  ];
+  const [picked, setPicked] = useState("");
+  const id = executions.includes(picked) ? picked : executions[0];
+  const execution = useQuery({
+    queryKey: [...queryKey, "execution", id],
+    enabled: !!id,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/auto-jobs/executions/{execution_id}", {
+          signal,
+          params: { path: { execution_id: id! } },
+        })
+        .then(unwrap),
+    refetchInterval: (q) =>
+      ["queued", "running", "paused", "unknown"].includes(
+        q.state.data?.status || "",
+      )
+        ? 2500
+        : false,
+    retry: false,
+  });
+  const logs = useInfiniteQuery({
+    queryKey: [...queryKey, "logs", id],
+    enabled: !!id,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ signal, pageParam }) =>
+      api
+        .GET("/auto-jobs/executions/{execution_id}/logs", {
+          signal,
+          params: {
+            path: { execution_id: id! },
+            query: { cursor: pageParam, limit: 100 },
+          },
+        })
+        .then(unwrap),
+    getNextPageParam: (p) =>
+      p.has_more ? p.next_cursor || undefined : undefined,
+    refetchInterval: ["queued", "running"].includes(
+      execution.data?.status || "",
+    )
+      ? 3000
+      : false,
+    retry: false,
+  });
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {change.dry_run_batches.map((b) => (
+          <Button
+            key={`${b.round || 0}:${b.batch_index}`}
+            size="sm"
+            variant={id === b.execution_id ? "secondary" : "outline"}
+            onClick={() => b.execution_id && setPicked(b.execution_id)}
+            disabled={!b.execution_id}
+          >
+            {w("回采", "Readback")} {b.round || 0} · {b.batch_index + 1}{" "}
+            <TaskState state={b.state === "success" ? "succeeded" : b.state} />
+          </Button>
+        ))}
+        {target?.execution_id && (
+          <Button
+            size="sm"
+            variant={id === target.execution_id ? "secondary" : "outline"}
+            onClick={() => setPicked(target.execution_id!)}
+          >
+            {w("本设备配置执行", "Device execution")}
+          </Button>
+        )}
+      </div>
+      {!id ? (
+        <div className="rounded-lg border border-dashed p-8 text-center">
+          <Terminal className="mx-auto mb-3 size-6 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">
+            {w(
+              "尚无执行记录。可先只读回采，或保存命令后审阅提交。",
+              "No executions yet. Collect read-only state or save and review commands first.",
+            )}
+          </p>
+        </div>
+      ) : (
+        <>
+          <ErrorNotice error={execution.error || logs.error} />
+          {execution.data && (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <TaskState
+                state={
+                  execution.data.status === "success"
+                    ? "succeeded"
+                    : execution.data.status
+                }
+              />
+              <span>
+                {execution.data.flow_id} · r{execution.data.flow_revision}
+              </span>
+              {execution.data.error && (
+                <p className="w-full text-destructive">
+                  {execution.data.error}
+                </p>
+              )}
+            </div>
+          )}
+          <div
+            className="max-h-[370px] overflow-auto rounded-lg border bg-muted/20 p-4 font-mono text-xs leading-6"
+            aria-label={w("执行日志", "Execution logs")}
+          >
+            {logs.data?.pages
+              .flatMap((p) => p.items)
+              .map((l, i) => (
+                <div key={i} className="flex gap-3">
+                  <span className="shrink-0 text-muted-foreground">
+                    {l.timestamp.slice(11, 19)} {l.level}
+                  </span>
+                  <span className="break-all whitespace-pre-wrap">
+                    {l.message}
+                  </span>
+                </div>
+              ))}
+            {logs.data?.pages[0]?.items.length === 0 && (
+              <p className="text-muted-foreground">
+                {w("暂无日志。", "No logs yet.")}
+              </p>
+            )}
+          </div>
+          {logs.hasNextPage && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => logs.fetchNextPage()}
+              disabled={logs.isFetchingNextPage}
+            >
+              {w("更多日志", "More logs")}
+            </Button>
+          )}
+          {execution.data?.outputs && (
+            <details className="rounded-lg border p-3">
+              <summary className="cursor-pointer text-sm">
+                {w("执行原始结果", "Raw execution output")}
+              </summary>
+              <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap text-xs">
+                {JSON.stringify(execution.data.outputs, null, 2)}
+              </pre>
+            </details>
+          )}
+          {target && (
+            <TargetResult
+              embedded
+              target={target}
+              state={(s) => (targetLabels[s] ? w(...targetLabels[s]) : s)}
+              w={w}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+function ExecutionSetup({
+  id,
+  target,
+  change,
+  queryKey,
+  w,
+  onSaved,
+}: {
+  id: string;
+  target?: S["FabricConfigTarget"];
+  change: S["FabricChangeSet"];
+  queryKey: unknown[];
+  w: W;
+  onSaved: () => void;
+}) {
+  const cache = useQueryClient();
+  const engineering = useEngineering();
+  const may = (p: string) => !!engineering.data?.permissions.includes(p);
+  const [secret, setSecret] = useState(change.credential_reference || "");
+  const [connection, setConnection] = useState({
+    host: target?.connection?.host || "",
+    username: target?.connection?.username || "",
+    port: target?.connection?.port || 22,
+  });
+  const bindings = useQuery({
+    queryKey: [...queryKey, "bindings"],
+    queryFn: ({ signal }) =>
+      api
+        .GET("/flows/bindings", {
+          signal,
+          params: { query: { domain: "fabric" } },
+        })
+        .then(unwrap),
+    retry: false,
+  });
+  const install = useMutation({
+    mutationFn: async (task: string) => {
+      const blueprint = unwrap(
+        await api.GET("/flows/workbench/blueprints/{blueprint_id}", {
+          params: {
+            header: { "X-Project-ID": projectFromURL()! },
+            path: {
+              blueprint_id:
+                task === reviewedTask
+                  ? "keel_fabric_switch_commands_v1"
+                  : "keel_fabric_switch_configure_v1",
+            },
+          },
+        }),
+      );
+      const flow = unwrap(
+        await api.POST("/flows/workbench/flows", {
+          params: {
+            header: {
+              ...csrfHeaders(),
+              "Idempotency-Key": crypto.randomUUID(),
+              "X-Project-ID": projectFromURL()!,
+            },
+          },
+          body: {
+            source: blueprint.source,
+            change_note: "Install official Fabric executor from Configuration",
+          },
+        }),
+      );
+      if (flow.revision === null)
+        throw new Error(w("Flow 尚未保存版本", "Flow has no saved revision"));
+      const current = bindings.data?.items.find((b) => b.task_key === task);
+      return unwrap(
+        await api.PUT("/flows/bindings", {
+          params: {
+            header: {
+              ...csrfHeaders(),
+              "If-Match": String(current?.binding_revision || 0),
+            },
+          },
+          body: {
+            task_key: task,
+            flow_id: flow.flow_id,
+            flow_revision: flow.revision,
+          },
+        }),
+      );
+    },
+    onSuccess: () =>
+      cache.invalidateQueries({ queryKey: [...queryKey, "bindings"] }),
+  });
+  const save = useMutation({
+    mutationFn: () =>
+      api
+        .PUT("/fabric/configuration/changesets/{changeset_id}/connection", {
+          params: { path: { changeset_id: id }, header: csrfHeaders() },
+          body: {
+            ssh_private_key_secret: secret,
+            targets: target
+              ? [
+                  {
+                    asset_id: target.asset_id,
+                    host: connection.host,
+                    username: connection.username,
+                    port: connection.port,
+                  },
+                ]
+              : [],
+          },
+        })
+        .then(unwrap),
+    onSuccess: () => onSaved(),
+  });
+  const mutable = change.state === "preview" || change.state === "approved";
+  return (
+    <section className="rounded-xl border bg-card p-5">
+      <div className="grid gap-6 xl:grid-cols-2">
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold">
+            {w("Flows 执行环境", "Flows execution environment")}
+          </h3>
+          <ErrorNotice error={bindings.error || install.error} />
+          {[reviewedTask, readbackTask].map((task) => {
+            const binding = bindings.data?.items.find(
+              (b) => b.task_key === task,
+            );
+            return (
+              <div
+                key={task}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
+              >
+                <div>
+                  <p className="text-sm font-medium">
+                    {task === reviewedTask
+                      ? w("审阅命令执行", "Reviewed command execution")
+                      : w("只读回采", "Read-only collection")}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {binding
+                      ? `${binding.flow_id} · r${binding.flow_revision}`
+                      : w("尚未绑定执行模板", "No executor bound")}
+                  </p>
+                </div>
+                {!binding && may("flows.manage") && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={install.isPending || bindings.isPending}
+                    onClick={() => install.mutate(task)}
+                  >
+                    {install.isPending && (
+                      <Loader2 className="size-3 animate-spin" />
+                    )}
+                    {w(
+                      "安装并绑定官方模板",
+                      "Install & bind official template",
+                    )}
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+          <p className="text-xs text-muted-foreground">
+            {w(
+              "凭据保存在现有 Flows Secret 中；此处只保存引用。",
+              "Credentials remain in the existing Flows Secret store; only the reference is saved here.",
+            )}
+          </p>
+        </div>
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold">
+            {w("连接信息", "Connection settings")}
+            {target && (
+              <span className="ml-2 font-normal text-muted-foreground">
+                {target.display_name}
+              </span>
+            )}
+          </h3>
+          <Label htmlFor="fabric-credential">
+            {w("SSH 私钥 Secret 名称", "SSH private-key Secret name")}
+          </Label>
+          <Input
+            id="fabric-credential"
+            placeholder="KEEL_SSH_PRIVATE_KEY"
+            value={secret}
+            onChange={(e) => setSecret(e.target.value)}
+            disabled={!mutable}
+          />
+          {target && (
+            <div
+              key={target.asset_id}
+              className="grid gap-2 sm:grid-cols-[1fr_120px_90px]"
+            >
+              <Input
+                aria-label={w("管理地址", "Management host")}
+                value={connection.host}
+                onChange={(e) =>
+                  setConnection((p) => ({ ...p, host: e.target.value }))
+                }
+                disabled={!mutable}
+              />
+              <Input
+                aria-label="SSH username"
+                value={connection.username}
+                onChange={(e) =>
+                  setConnection((p) => ({ ...p, username: e.target.value }))
+                }
+                disabled={!mutable}
+              />
+              <Input
+                aria-label="SSH port"
+                type="number"
+                value={connection.port}
+                onChange={(e) =>
+                  setConnection((p) => ({ ...p, port: Number(e.target.value) }))
+                }
+                disabled={!mutable}
+              />
+            </div>
+          )}
+          <ErrorNotice error={save.error} />
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={
+              !mutable ||
+              !may("fabric.configure") ||
+              !secret.trim() ||
+              save.isPending
+            }
+            onClick={() => save.mutate()}
+          >
+            {w("保存连接设置", "Save connection settings")}
+          </Button>
+          {save.isSuccess && (
+            <p role="status" className="text-xs text-primary">
+              {w("连接设置已保存", "Connection settings saved")}
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ReviewSnapshot({
+  id,
+  revision,
+  assets,
+  initialAsset,
+  queryKey,
+  w,
+}: {
+  id: string;
+  revision: number;
+  assets: string[];
+  initialAsset?: string;
+  queryKey: unknown[];
+  w: W;
+}) {
+  const [index, setIndex] = useState(
+    Math.max(0, assets.indexOf(initialAsset || "")),
+  );
+  const asset = assets[index];
+  const commands = useQuery({
+    queryKey: [...queryKey, "review-snapshot", revision, asset],
+    enabled: !!asset,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/configuration/changesets/{changeset_id}/commands", {
+          signal,
+          params: { path: { changeset_id: id }, query: { asset_id: asset } },
+        })
+        .then(unwrap),
+  });
+  const name = useQuery({
+    queryKey: [...queryKey, "review-name", asset],
+    enabled: !!asset,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/configuration/changesets/{changeset_id}/targets", {
+          signal,
+          params: { path: { changeset_id: id }, query: { q: asset, limit: 1 } },
+        })
+        .then(unwrap),
+  });
+  return (
+    <section className="overflow-hidden rounded-lg border">
+      <div className="flex items-center justify-between gap-3 bg-muted/25 p-3">
+        <p className="font-medium">
+          {name.data?.items[0]?.display_name || asset}
+        </p>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={index === 0}
+            onClick={() => setIndex(index - 1)}
+          >
+            ←
+          </Button>
+          <span className="text-xs">
+            {index + 1}/{assets.length}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={index + 1 >= assets.length}
+            onClick={() => setIndex(index + 1)}
+          >
+            →
+          </Button>
+        </div>
+      </div>
+      <ErrorNotice error={commands.error || name.error} />
+      <pre className="max-h-56 overflow-auto whitespace-pre-wrap p-4 text-xs leading-6">
+        {commands.isPending
+          ? w("正在加载保存的命令…", "Loading saved commands…")
+          : commands.data?.targets[0]?.script || w("无命令", "No commands")}
+      </pre>
+    </section>
+  );
+}

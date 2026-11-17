@@ -6,7 +6,7 @@ import (
 	f "keel/services/api/internal/flowsclient"
 )
 
-//go:embed collect-input-schema.json collect-output-schema.json fabric-switch-collect.yaml fabric-switch-configure.yaml configuration-input-schema.json configuration-output-schema.json
+//go:embed collect-input-schema.json collect-output-schema.json fabric-switch-collect.yaml fabric-switch-configure.yaml fabric-switch-commands.yaml configuration-input-schema.json configuration-output-schema.json
 var fabricResources embed.FS
 
 func fabricCollectionDefinition() f.AutoJobDefinition {
@@ -38,4 +38,11 @@ func fabricConfigurationDefinition() f.AutoJobDefinition {
 	}
 	required := true
 	return f.AutoJobDefinition{TaskKey: "fabric.switch_configure.v1", DisplayName: "Network configuration and readback (Cumulus NVUE5.16)", Domain: "fabric", InputSchemaVersion: "fabric.configuration.input.v1", OutputSchemaVersion: "fabric.configuration.output.v1", TargetTypes: []string{"switch", "router"}, RequiredPermissions: []string{"fabric.deploy", "autojobs.execution.launch"}, RequiresConfigArtifact: &required, Capabilities: f.FlowCapabilities{SupportsCancel: true, SupportsDryRun: true}, DocumentationRef: "contracts/FABRIC-API-BASELINE.md", InputSchema: schema("configuration-input-schema.json"), OutputSchema: schema("configuration-output-schema.json")}
+}
+
+func fabricReviewedCommandsDefinition() f.AutoJobDefinition {
+	d := fabricConfigurationDefinition()
+	d.TaskKey = "fabric.switch_commands.v1"
+	d.DisplayName = "Reviewed NVUE commands and actual readback"
+	return d
 }

@@ -37,7 +37,8 @@ type Kind = S["FabricTaskRecord"]["kind"];
 export const taskNames: Record<Kind, [string, string]> = {
   plan_generation: ["网络规划核查", "Network planning review"],
   device_review: ["实施信息核查", "Device input review"],
-  configuration_preview: ["配置差异核查", "Configuration preview"],
+  configuration_commands: ["AI 命令建议", "AI command suggestion"],
+  configuration_preview: ["交换机配置生成", "Switch configuration generation"],
   discovery: ["设备发现与回采", "Device discovery"],
   ztp: ["ZTP / 设备接入", "ZTP / onboarding"],
   configuration_execution: ["配置变更与执行", "Configuration execution"],
@@ -91,6 +92,10 @@ function sourceLink(kind: Kind, id: string, params: URLSearchParams) {
     q.set("changeset", id);
     return fabricDestination("configuration", q);
   }
+  if (kind === "configuration_preview") {
+    q.set("configuration_task", id);
+    return fabricDestination("configuration", q);
+  }
   return fabricDestination(kind === "device_review" ? "devices" : "plan", q);
 }
 export function TaskRecords({ queryKey }: { queryKey: unknown[] }) {
@@ -129,6 +134,7 @@ export function TaskRecords({ queryKey }: { queryKey: unknown[] }) {
     "plan_generation",
     "device_review",
     "configuration_preview",
+    "configuration_commands",
   ].includes(selectedKind);
   const task = useQuery({
     queryKey: [...queryKey, "background-task", id],
@@ -340,6 +346,48 @@ export function TaskRecords({ queryKey }: { queryKey: unknown[] }) {
                     {detail.message}
                   </p>
                 )}
+                {detail?.configuration_result && (
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium">
+                      {w("规划", "Plan")} r
+                      {detail.configuration_result.plan_revision} ·{" "}
+                      {detail.configuration_result.target_count}
+                      {w(" 台设备", " devices")}
+                    </p>
+                    {detail.configuration_result.groups.map((g) => (
+                      <div
+                        key={g.decision_key}
+                        className="rounded-lg border p-3 text-sm"
+                      >
+                        <p>
+                          {g.domain} · {g.target_count}
+                          {w(" 台设备", " devices")}
+                        </p>
+                        {g.message && (
+                          <p className="mt-1 text-muted-foreground">
+                            {g.message}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {detail?.command_suggestion && (
+                  <div className="space-y-3 rounded-lg border p-4">
+                    <p className="font-medium">
+                      {detail.command_suggestion.summary}
+                    </p>
+                    <pre className="max-h-96 overflow-auto whitespace-pre-wrap text-xs leading-6">
+                      {detail.command_suggestion.script}
+                    </pre>
+                    <p className="text-xs text-muted-foreground">
+                      {w(
+                        "命令建议未自动保存或执行。",
+                        "Suggestion was not automatically saved or executed.",
+                      )}
+                    </p>
+                  </div>
+                )}
                 {detail?.planning_result && (
                   <>
                     <p className="font-medium">
@@ -395,12 +443,14 @@ export function TaskRecords({ queryKey }: { queryKey: unknown[] }) {
                     )}
                   </>
                 )}
-                {detail?.changeset_id ? (
+                {detail?.changeset_id ||
+                detail?.command_suggestion?.changeset_id ? (
                   <Button asChild>
                     <Link
                       to={sourceLink(
                         "configuration_execution",
-                        detail.changeset_id,
+                        (detail.changeset_id ||
+                          detail.command_suggestion!.changeset_id)!,
                         params,
                       )}
                     >

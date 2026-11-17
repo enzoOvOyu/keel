@@ -1,0 +1,183 @@
+id: fabric_switch_commands_v1
+namespace: replaced_by_project_namespace
+description: Execute the exact user-reviewed NVUE command vectors and collect actual
+  configuration. No implicit apply.
+inputs:
+- id: keel_request
+  type: JSON
+tasks:
+- id: devices
+  type: io.kestra.plugin.core.flow.Loop
+  values: '{{ inputs.keel_request.parameters.targets | toJson }}'
+  concurrencyLimit: 10
+  fetchType: FETCH
+  transmitFailed: false
+  tasks:
+  - id: configure
+    type: io.kestra.plugin.fs.ssh.Command
+    host: '{{ fromJson(item.value).host }}'
+    port: '{{ fromJson(item.value).port }}'
+    username: '{{ fromJson(item.value).username }}'
+    authMethod: PUBLIC_KEY
+    privateKey: '{{ secret(inputs.keel_request.parameters.ssh_private_key_secret)
+      }}'
+    commands:
+    - |
+      python3 - <<'KEEL_NVUE'
+      # Device-side Cumulus 5.16/NVUE adapter, executed only by native Kestra SSH.
+      import base64,datetime,fcntl,json,pathlib,subprocess
+      request=json.loads(base64.b64decode('{{ item.value | base64encode }}'))
+      dry_run=json.loads(base64.b64decode('{{ (inputs.keel_request.dry_run ?? false) | toJson | base64encode }}'))
+      native={}
+      result=dict(asset_id=request['asset_id'],status='failed',observed_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),nos_version='',configuration={},raw_evidence_ref=None,error=None,error_code=None,current_step='identity_precheck')
+      def run(argv,required=True):
+       p=subprocess.run(argv,capture_output=True,text=True,timeout=60)
+       if p.returncode and required:raise RuntimeError(' '.join(argv[:4])+': '+p.stderr[-1000:])
+       return p.stdout
+
+      def show(*path):
+       return json.loads(run(['nv','show',*path,'--output','json']))
+      def scalar(value):
+       if isinstance(value,dict):
+        for key in ['operational','applied','value']:
+         if key in value:return value[key]
+       return value
+      def path_value(tree,*path):
+       for key in path:
+        if not isinstance(tree,dict):return None
+        tree=tree.get(key)
+       return scalar(tree)
+      def optional(out,key,value,convert=None):
+       if value is not None:
+        out[key]=convert(value)if convert else value
+      try:
+       release={}
+       for line in pathlib.Path('/etc/os-release').read_text().splitlines():
+        if '='in line:
+         k,v=line.split('=',1);release[k]=v.strip('"')
+       result['nos_version']=release.get('VERSION_ID','')
+       if 'cumulus'not in release.get('ID','').lower()or not result['nos_version'].startswith(request['nos_version_prefix']):
+        result.update(status='unsupported',error_code='NOS_UNSUPPORTED',error='Collected NOS does not match the fixed adapter/profile version')
+       else:
+        identity=json.loads(run(['decode-syseeprom','-j']))
+        def entries(tree):
+         if isinstance(tree,dict):
+          if 'name'in tree and 'value'in tree:yield str(tree['name']).lower(),str(tree['value'])
+          for k,v in tree.items():
+           if isinstance(v,(dict,list)):yield from entries(v)
+         elif isinstance(tree,list):
+          for v in tree:yield from entries(v)
+        for key,value in entries(identity):
+         if key in ['serial number','serial_number']:result['serial_number']=value
+         if key in ['manufacturer','manufacturer name']:result['manufacturer']=value
+        links=json.loads(run(['ip','-j','link','show','dev','eth0']))
+        for link in links:
+         if link.get('ifname')=='eth0':result['management_mac']=link.get('address','')
+        if request.get('expected_serial')and result.get('serial_number')!=request['expected_serial']:raise RuntimeError('IDENTITY_CONFLICT: collected serial differs from the approved original CI')
+        if request.get('expected_management_mac')and result.get('management_mac','').lower()!=request['expected_management_mac'].lower():raise RuntimeError('IDENTITY_CONFLICT: management MAC differs from the approved original CI')
+        with open('/tmp/keel-fabric-nvue.lock','w')as lock:
+         fcntl.flock(lock,fcntl.LOCK_EX)
+         if not dry_run and request['commands']:
+          result['current_step']='applying'
+          for argv in request['commands']:
+           if len(argv)<2 or argv[0]!='nv'or not(argv[1]in ['set','unset','show']or len(argv)>2 and argv[1]=='config'and argv[2]=='apply'):raise RuntimeError('Unsupported reviewed NVUE command')
+           run(argv)
+         result['current_step']='readback'
+         expected=request['expected_configuration'];actual={}
+         if 'baseline'in expected:
+          system=show('system');native['system']=system;b={}
+          optional(b,'hostname',path_value(system,'hostname'));optional(b,'timezone',path_value(system,'timezone'))
+          servers=path_value(system,'dns','server')
+          if isinstance(servers,dict):b['dns_servers']=list(servers)
+          ntp=show('service','ntp');native['ntp']=ntp;servers=path_value(ntp,'server')
+          if isinstance(servers,dict):b['ntp_servers']=list(servers)
+          actual['baseline']=b
+         if 'ports'in expected:
+          ports=[]
+          for wanted in expected['ports']:
+           name=request['port_names'][wanted['port_id']];tree=show('interface',name);native.setdefault('ports',{})[wanted['port_id']]=tree;p={'port_id':wanted['port_id']};link=tree.get('link',{})
+           for key,field in [('admin_state','state'),('speed','speed'),('fec','fec'),('mtu','mtu'),('breakout','breakout')]:optional(p,key,path_value(link,field),int if key=='mtu'else None)
+           optional(p,'description',path_value(tree,'description'))
+           if 'bond_name'in wanted:
+            bond=show('interface',wanted['bond_name']);members=path_value(bond,'bond','member')
+            if isinstance(members,dict)and name in members:p['bond_name']=wanted['bond_name']
+           # Missing breakout is absent, never fabricated as 'disabled'.
+           ports.append(p)
+          actual['ports']=ports
+         if 'routing'in expected:
+          vrf=expected['routing']['vrf'];tree=show('vrf',vrf,'router','bgp');native['routing']=tree;asn=path_value(tree,'autonomous-system');router=path_value(tree,'router-id')
+          if asn is not None and router is not None:
+           r={'vrf':vrf,'local_asn':int(asn),'router_id':router,'peers':[]}
+           optional(r,'ecmp_paths',path_value(tree,'address-family','ipv4-unicast','multipaths','ebgp'),int)
+           for name,n in (tree.get('neighbor',{})or{}).items():
+            remote=path_value(n,'remote-as')
+            if remote is None or not str(remote).isdigit():continue
+            peer={'peer':name,'remote_asn':int(remote)};bfd=path_value(n,'bfd','profile')
+            if bfd is not None:peer['bfd']=True;peer['bfd_profile']=bfd
+            optional(peer,'route_policy_in',path_value(n,'address-family','ipv4-unicast','policy','inbound','route-map'));optional(peer,'route_policy_out',path_value(n,'address-family','ipv4-unicast','policy','outbound','route-map'));r['peers'].append(peer)
+           if expected['routing'].get('bfd_profiles'):
+            bfd=show('router','bfd','profile');r['bfd_profiles']=[]
+            for wanted in expected['routing']['bfd_profiles']:
+             node=bfd.get(wanted['name'],{});mult=path_value(node,'detect-multiplier');tx=path_value(node,'min-tx-interval');rx=path_value(node,'min-rx-interval')
+             if all(v is not None for v in [mult,tx,rx]):r['bfd_profiles'].append(dict(name=wanted['name'],detect_multiplier=int(mult),min_tx_interval_ms=int(tx),min_rx_interval_ms=int(rx)))
+           actual['routing']=r
+         if 'roce'in expected:
+          q=show('qos','roce');native['roce']=q;mode=path_value(q,'mode')
+          if mode is not None:
+           r={'mode':mode}
+           priorities=path_value(q,'pfc','pfc-priority')
+           for key,field in [('pfc_rx_enabled','rx-enabled'),('pfc_tx_enabled','tx-enabled')]:
+            enabled=path_value(q,'pfc',field)
+            if enabled is not None:r[key]=enabled in ['enabled','enable','on',True]
+           if priorities is not None:r['pfc_priorities']=[int(x)for x in (priorities.split(',')if isinstance(priorities,str)else priorities if isinstance(priorities,list)else[priorities])]
+           congestion=path_value(q,'congestion-control','congestion-mode')
+           if congestion is not None:r['ecn_enabled']=str(congestion).upper()=='ECN'
+           # Numeric native thresholds are exact. Never convert a rounded display
+           # such as 146.48 KB into an invented exact hardware byte value.
+           for key,field in [('ecn_min_bytes','min-threshold'),('ecn_max_bytes','max-threshold')]:
+            value=path_value(q,'congestion-control',field)
+            if isinstance(value,(int,float))or isinstance(value,str)and value.isdigit():r[key]=int(value)
+           def records(value):
+            if isinstance(value,dict):
+             yield value
+             for child in value.values():yield from records(child)
+            elif isinstance(value,list):
+             for child in value:yield from records(child)
+           mapping=[];pools=[]
+           for row in records(q):
+            priority=path_value(row,'switch-prio');tc=path_value(row,'traffic-class')
+            if priority is not None and tc is not None and str(priority).isdigit()and str(tc).isdigit():mapping.append({'priority':int(priority),'traffic_class':int(tc)})
+            if 'name'in row and 'size'in row:
+             size=scalar(row['size']);pool={'name':str(scalar(row['name'])),'allocation_unit':'unknown','allocation_value':None}
+             if isinstance(size,(int,float)):pool.update(allocation_unit='bytes',allocation_value=size)
+             elif str(size).lower()in ['inf','infinite']:pool['allocation_unit']='unlimited'
+             elif str(size).endswith('%'):
+              try:pool.update(allocation_unit='percent',allocation_value=float(str(size)[:-1]))
+              except ValueError:pass
+             pools.append(pool)
+           if mapping:
+            r['traffic_mapping']=mapping
+            roce_tc=path_value(q,'roce-queue');cnp_tc=path_value(q,'cnp-queue')
+            if roce_tc is not None:r['roce_queue']=int(roce_tc)
+            if cnp_tc is not None:r['cnp_queue']=int(cnp_tc)
+           if pools:r['buffer_pools']=pools
+           actual['roce']=r
+         result.update(status='success',current_step='completed',configuration=actual,native_readback=native,observed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+      except Exception as error:
+       result['error']=str(error);result['error_code']='IDENTITY_CONFLICT'if str(error).startswith('IDENTITY_CONFLICT')else 'READBACK_FAILED'if result['current_step']=='readback'else 'COMMAND_FAILED'
+      print('::'+json.dumps({'outputs':{'device':result}},separators=(',',':'))+'::')
+      KEEL_NVUE
+    allowFailure: true
+  outputs:
+  - id: device
+    type: JSON
+    value: '{{ outputs.configure.vars.device ?? {''asset_id'': fromJson(item.value).asset_id,
+      ''status'': ''failed'', ''observed_at'': now(), ''nos_version'': '''', ''configuration'':
+      {}, ''error'': ''SSH configuration failed; see execution logs''} }}'
+outputs:
+- id: schema_version
+  type: STRING
+  value: fabric.configuration.output.v1
+- id: targets
+  type: JSON
+  value: '{{ outputs.devices.outputs | jq(''.[].outputs.device'') }}'

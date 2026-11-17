@@ -4125,6 +4125,7 @@ func (e FabricAssistantRequestMode) Valid() bool {
 
 // Defines values for FabricBackgroundTaskKind.
 const (
+	FabricBackgroundTaskKindConfigurationCommands  FabricBackgroundTaskKind = "configuration_commands"
 	FabricBackgroundTaskKindConfigurationExecution FabricBackgroundTaskKind = "configuration_execution"
 	FabricBackgroundTaskKindConfigurationPreview   FabricBackgroundTaskKind = "configuration_preview"
 	FabricBackgroundTaskKindConfigurationReadback  FabricBackgroundTaskKind = "configuration_readback"
@@ -4138,6 +4139,8 @@ const (
 // Valid indicates whether the value is a known member of the FabricBackgroundTaskKind enum.
 func (e FabricBackgroundTaskKind) Valid() bool {
 	switch e {
+	case FabricBackgroundTaskKindConfigurationCommands:
+		return true
 	case FabricBackgroundTaskKindConfigurationExecution:
 		return true
 	case FabricBackgroundTaskKindConfigurationPreview:
@@ -4161,14 +4164,17 @@ func (e FabricBackgroundTaskKind) Valid() bool {
 
 // Defines values for FabricBackgroundTaskRequestKind.
 const (
-	FabricBackgroundTaskRequestKindConfigurationPreview FabricBackgroundTaskRequestKind = "configuration_preview"
-	FabricBackgroundTaskRequestKindDeviceReview         FabricBackgroundTaskRequestKind = "device_review"
-	FabricBackgroundTaskRequestKindPlanGeneration       FabricBackgroundTaskRequestKind = "plan_generation"
+	FabricBackgroundTaskRequestKindConfigurationCommands FabricBackgroundTaskRequestKind = "configuration_commands"
+	FabricBackgroundTaskRequestKindConfigurationPreview  FabricBackgroundTaskRequestKind = "configuration_preview"
+	FabricBackgroundTaskRequestKindDeviceReview          FabricBackgroundTaskRequestKind = "device_review"
+	FabricBackgroundTaskRequestKindPlanGeneration        FabricBackgroundTaskRequestKind = "plan_generation"
 )
 
 // Valid indicates whether the value is a known member of the FabricBackgroundTaskRequestKind enum.
 func (e FabricBackgroundTaskRequestKind) Valid() bool {
 	switch e {
+	case FabricBackgroundTaskRequestKindConfigurationCommands:
+		return true
 	case FabricBackgroundTaskRequestKindConfigurationPreview:
 		return true
 	case FabricBackgroundTaskRequestKindDeviceReview:
@@ -4275,6 +4281,8 @@ const (
 	FabricChangeSetTransitionExpectedStateApproved       FabricChangeSetTransitionExpectedState = "approved"
 	FabricChangeSetTransitionExpectedStateNeedsAttention FabricChangeSetTransitionExpectedState = "needs_attention"
 	FabricChangeSetTransitionExpectedStatePreview        FabricChangeSetTransitionExpectedState = "preview"
+	FabricChangeSetTransitionExpectedStateSubmitted      FabricChangeSetTransitionExpectedState = "submitted"
+	FabricChangeSetTransitionExpectedStateVerified       FabricChangeSetTransitionExpectedState = "verified"
 )
 
 // Valid indicates whether the value is a known member of the FabricChangeSetTransitionExpectedState enum.
@@ -4285,6 +4293,28 @@ func (e FabricChangeSetTransitionExpectedState) Valid() bool {
 	case FabricChangeSetTransitionExpectedStateNeedsAttention:
 		return true
 	case FabricChangeSetTransitionExpectedStatePreview:
+		return true
+	case FabricChangeSetTransitionExpectedStateSubmitted:
+		return true
+	case FabricChangeSetTransitionExpectedStateVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricCommandAssistLanguage.
+const (
+	FabricCommandAssistLanguageEn   FabricCommandAssistLanguage = "en"
+	FabricCommandAssistLanguageZhCN FabricCommandAssistLanguage = "zh-CN"
+)
+
+// Valid indicates whether the value is a known member of the FabricCommandAssistLanguage enum.
+func (e FabricCommandAssistLanguage) Valid() bool {
+	switch e {
+	case FabricCommandAssistLanguageEn:
+		return true
+	case FabricCommandAssistLanguageZhCN:
 		return true
 	default:
 		return false
@@ -4453,6 +4483,75 @@ func (e FabricConfigTargetStatus) Valid() bool {
 	case FabricConfigTargetStatusUnchanged:
 		return true
 	case FabricConfigTargetStatusUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigurationGroupResultDomain.
+const (
+	FabricConfigurationGroupResultDomainBaseline FabricConfigurationGroupResultDomain = "baseline"
+	FabricConfigurationGroupResultDomainPort     FabricConfigurationGroupResultDomain = "port"
+	FabricConfigurationGroupResultDomainRoce     FabricConfigurationGroupResultDomain = "roce"
+	FabricConfigurationGroupResultDomainRouting  FabricConfigurationGroupResultDomain = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigurationGroupResultDomain enum.
+func (e FabricConfigurationGroupResultDomain) Valid() bool {
+	switch e {
+	case FabricConfigurationGroupResultDomainBaseline:
+		return true
+	case FabricConfigurationGroupResultDomainPort:
+		return true
+	case FabricConfigurationGroupResultDomainRoce:
+		return true
+	case FabricConfigurationGroupResultDomainRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigurationGroupResultState.
+const (
+	FabricConfigurationGroupResultStateFailed             FabricConfigurationGroupResultState = "failed"
+	FabricConfigurationGroupResultStateGenerated          FabricConfigurationGroupResultState = "generated"
+	FabricConfigurationGroupResultStateMissingInformation FabricConfigurationGroupResultState = "missing_information"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigurationGroupResultState enum.
+func (e FabricConfigurationGroupResultState) Valid() bool {
+	switch e {
+	case FabricConfigurationGroupResultStateFailed:
+		return true
+	case FabricConfigurationGroupResultStateGenerated:
+		return true
+	case FabricConfigurationGroupResultStateMissingInformation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigurationPlanRequestDomains.
+const (
+	FabricConfigurationPlanRequestDomainsBaseline FabricConfigurationPlanRequestDomains = "baseline"
+	FabricConfigurationPlanRequestDomainsPort     FabricConfigurationPlanRequestDomains = "port"
+	FabricConfigurationPlanRequestDomainsRoce     FabricConfigurationPlanRequestDomains = "roce"
+	FabricConfigurationPlanRequestDomainsRouting  FabricConfigurationPlanRequestDomains = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigurationPlanRequestDomains enum.
+func (e FabricConfigurationPlanRequestDomains) Valid() bool {
+	switch e {
+	case FabricConfigurationPlanRequestDomainsBaseline:
+		return true
+	case FabricConfigurationPlanRequestDomainsPort:
+		return true
+	case FabricConfigurationPlanRequestDomainsRoce:
+		return true
+	case FabricConfigurationPlanRequestDomainsRouting:
 		return true
 	default:
 		return false
@@ -5208,6 +5307,7 @@ func (e FabricTaskState) Valid() bool {
 
 // Defines values for FabricTaskRecordKind.
 const (
+	FabricTaskRecordKindConfigurationCommands  FabricTaskRecordKind = "configuration_commands"
 	FabricTaskRecordKindConfigurationExecution FabricTaskRecordKind = "configuration_execution"
 	FabricTaskRecordKindConfigurationPreview   FabricTaskRecordKind = "configuration_preview"
 	FabricTaskRecordKindConfigurationReadback  FabricTaskRecordKind = "configuration_readback"
@@ -5221,6 +5321,8 @@ const (
 // Valid indicates whether the value is a known member of the FabricTaskRecordKind enum.
 func (e FabricTaskRecordKind) Valid() bool {
 	switch e {
+	case FabricTaskRecordKindConfigurationCommands:
+		return true
 	case FabricTaskRecordKindConfigurationExecution:
 		return true
 	case FabricTaskRecordKindConfigurationPreview:
@@ -9510,6 +9612,7 @@ func (e FabricListDevicesParamsStage) Valid() bool {
 
 // Defines values for FabricListTaskRecordsParamsKind.
 const (
+	FabricListTaskRecordsParamsKindConfigurationCommands  FabricListTaskRecordsParamsKind = "configuration_commands"
 	FabricListTaskRecordsParamsKindConfigurationExecution FabricListTaskRecordsParamsKind = "configuration_execution"
 	FabricListTaskRecordsParamsKindConfigurationPreview   FabricListTaskRecordsParamsKind = "configuration_preview"
 	FabricListTaskRecordsParamsKindConfigurationReadback  FabricListTaskRecordsParamsKind = "configuration_readback"
@@ -9523,6 +9626,8 @@ const (
 // Valid indicates whether the value is a known member of the FabricListTaskRecordsParamsKind enum.
 func (e FabricListTaskRecordsParamsKind) Valid() bool {
 	switch e {
+	case FabricListTaskRecordsParamsKindConfigurationCommands:
+		return true
 	case FabricListTaskRecordsParamsKindConfigurationExecution:
 		return true
 	case FabricListTaskRecordsParamsKindConfigurationPreview:
@@ -14621,13 +14726,15 @@ type FabricBGPPeer struct {
 
 // FabricBackgroundTask defines model for FabricBackgroundTask.
 type FabricBackgroundTask struct {
-	ChangesetId       *openapi_types.UUID          `json:"changeset_id,omitempty"`
-	CreatedAt         time.Time                    `json:"created_at"`
-	Kind              FabricBackgroundTaskKind     `json:"kind"`
-	Message           *string                      `json:"message,omitempty"`
-	PlanningResult    *FabricPlanCandidate         `json:"planning_result,omitempty"`
-	PreparationResult *FabricAssistantResponse     `json:"preparation_result,omitempty"`
-	Request           *FabricBackgroundTaskRequest `json:"request,omitempty"`
+	ChangesetId         *openapi_types.UUID            `json:"changeset_id,omitempty"`
+	CommandSuggestion   *FabricCommandSuggestion       `json:"command_suggestion,omitempty"`
+	ConfigurationResult *FabricConfigurationPlanResult `json:"configuration_result,omitempty"`
+	CreatedAt           time.Time                      `json:"created_at"`
+	Kind                FabricBackgroundTaskKind       `json:"kind"`
+	Message             *string                        `json:"message,omitempty"`
+	PlanningResult      *FabricPlanCandidate           `json:"planning_result,omitempty"`
+	PreparationResult   *FabricAssistantResponse       `json:"preparation_result,omitempty"`
+	Request             *FabricBackgroundTaskRequest   `json:"request,omitempty"`
 
 	// State Native business state; never equates Flow success with acceptance.
 	State             string             `json:"state"`
@@ -14643,9 +14750,13 @@ type FabricBackgroundTaskKind string
 
 // FabricBackgroundTaskRequest defines model for FabricBackgroundTaskRequest.
 type FabricBackgroundTaskRequest struct {
-	Configuration *FabricConfigPreview            `json:"configuration,omitempty"`
-	Kind          FabricBackgroundTaskRequestKind `json:"kind"`
-	Planning      *FabricGeneratePlan             `json:"planning,omitempty"`
+	CommandAssistance *FabricCommandAssist `json:"command_assistance,omitempty"`
+	Configuration     *FabricConfigPreview `json:"configuration,omitempty"`
+
+	// ConfigurationPlan Generate device configuration from the exact confirmed Fabric Plan. Server resolves all device groups and profile revisions; does not execute commands. Mutually exclusive with configuration on configuration_preview tasks.
+	ConfigurationPlan *FabricConfigurationPlanRequest `json:"configuration_plan,omitempty"`
+	Kind              FabricBackgroundTaskRequestKind `json:"kind"`
+	Planning          *FabricGeneratePlan             `json:"planning,omitempty"`
 
 	// Preparation Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing.
 	Preparation *FabricAssistantRequest `json:"preparation,omitempty"`
@@ -14676,23 +14787,34 @@ type FabricBaselineConfig_DnsServers_Item struct {
 
 // FabricChangeSet defines model for FabricChangeSet.
 type FabricChangeSet struct {
-	ApprovedBy        *openapi_types.UUID  `json:"approved_by"`
-	BindingRevision   int                  `json:"binding_revision"`
-	ChangesetId       openapi_types.UUID   `json:"changeset_id"`
-	CreatedAt         time.Time            `json:"created_at"`
-	CreatedBy         openapi_types.UUID   `json:"created_by"`
-	DryRunBatches     []FabricDryRunBatch  `json:"dry_run_batches"`
-	FlowId            string               `json:"flow_id"`
-	FlowRevision      int                  `json:"flow_revision"`
-	PlanRevision      int                  `json:"plan_revision"`
-	ProfileId         openapi_types.UUID   `json:"profile_id"`
-	ProfileName       string               `json:"profile_name"`
-	ProfileRevision   int                  `json:"profile_revision"`
-	ProjectId         openapi_types.UUID   `json:"project_id"`
-	Risk              FabricChangeSetRisk  `json:"risk"`
-	State             FabricChangeSetState `json:"state"`
-	Targets           []FabricConfigTarget `json:"targets"`
-	WorkspaceRevision int                  `json:"workspace_revision"`
+	ApprovedBy      *openapi_types.UUID `json:"approved_by"`
+	BindingRevision int                 `json:"binding_revision"`
+	ChangesetId     openapi_types.UUID  `json:"changeset_id"`
+	CommandDigest   *string             `json:"command_digest,omitempty"`
+	CommandRevision *int                `json:"command_revision,omitempty"`
+	CreatedAt       time.Time           `json:"created_at"`
+	CreatedBy       openapi_types.UUID  `json:"created_by"`
+
+	// CredentialReference Existing Flows Secret name; never the secret value.
+	CredentialReference      *string              `json:"credential_reference,omitempty"`
+	DryRunBatches            []FabricDryRunBatch  `json:"dry_run_batches"`
+	ExecutionTaskKey         *string              `json:"execution_task_key,omitempty"`
+	FlowId                   string               `json:"flow_id"`
+	FlowRevision             int                  `json:"flow_revision"`
+	PlanRevision             int                  `json:"plan_revision"`
+	ProfileId                openapi_types.UUID   `json:"profile_id"`
+	ProfileName              string               `json:"profile_name"`
+	ProfileRevision          int                  `json:"profile_revision"`
+	ProjectId                openapi_types.UUID   `json:"project_id"`
+	ReadbackBindingRevision  *int                 `json:"readback_binding_revision,omitempty"`
+	ReadbackRound            *int                 `json:"readback_round,omitempty"`
+	Risk                     FabricChangeSetRisk  `json:"risk"`
+	State                    FabricChangeSetState `json:"state"`
+	SubmittedCommandRevision *int                 `json:"submitted_command_revision,omitempty"`
+	TargetCount              *int                 `json:"target_count,omitempty"`
+	TargetCounts             *map[string]int      `json:"target_counts,omitempty"`
+	Targets                  []FabricConfigTarget `json:"targets"`
+	WorkspaceRevision        int                  `json:"workspace_revision"`
 }
 
 // FabricChangeSetRisk defines model for FabricChangeSet.Risk.
@@ -14738,11 +14860,67 @@ type FabricChangeSetSummaryState string
 
 // FabricChangeSetTransition defines model for FabricChangeSetTransition.
 type FabricChangeSetTransition struct {
-	ExpectedState FabricChangeSetTransitionExpectedState `json:"expected_state"`
+	CommandDigest   *string                                `json:"command_digest,omitempty"`
+	CommandRevision *int                                   `json:"command_revision,omitempty"`
+	ExpectedState   FabricChangeSetTransitionExpectedState `json:"expected_state"`
+	TargetAssetIds  *[]openapi_types.UUID                  `json:"target_asset_ids,omitempty"`
 }
 
 // FabricChangeSetTransitionExpectedState defines model for FabricChangeSetTransition.ExpectedState.
 type FabricChangeSetTransitionExpectedState string
+
+// FabricCommandAssist defines model for FabricCommandAssist.
+type FabricCommandAssist struct {
+	AssetId     openapi_types.UUID           `json:"asset_id"`
+	ChangesetId openapi_types.UUID           `json:"changeset_id"`
+	Instruction *string                      `json:"instruction,omitempty"`
+	Language    *FabricCommandAssistLanguage `json:"language,omitempty"`
+}
+
+// FabricCommandAssistLanguage defines model for FabricCommandAssist.Language.
+type FabricCommandAssistLanguage string
+
+// FabricCommandReview defines model for FabricCommandReview.
+type FabricCommandReview struct {
+	Digest         string                `json:"digest"`
+	Revision       int                   `json:"revision"`
+	TargetAssetIds []openapi_types.UUID  `json:"target_asset_ids"`
+	Targets        []FabricCommandTarget `json:"targets"`
+}
+
+// FabricCommandSuggestion defines model for FabricCommandSuggestion.
+type FabricCommandSuggestion struct {
+	AssetId     openapi_types.UUID         `json:"asset_id"`
+	ChangesetId openapi_types.UUID         `json:"changeset_id"`
+	References  []FabricKnowledgeReference `json:"references"`
+	Script      string                     `json:"script"`
+	Summary     string                     `json:"summary"`
+}
+
+// FabricCommandTarget defines model for FabricCommandTarget.
+type FabricCommandTarget struct {
+	AssetId  openapi_types.UUID `json:"asset_id"`
+	Commands [][]string         `json:"commands"`
+	Script   string             `json:"script"`
+}
+
+// FabricCommandTargetWrite defines model for FabricCommandTargetWrite.
+type FabricCommandTargetWrite struct {
+	AssetId openapi_types.UUID `json:"asset_id"`
+	Script  string             `json:"script"`
+}
+
+// FabricCommandWrite defines model for FabricCommandWrite.
+type FabricCommandWrite struct {
+	ExpectedRevision int `json:"expected_revision"`
+
+	// GeneratedTargetIds Optional exact device subset for use_generated; omitted means all eligible generated targets in this ChangeSet.
+	GeneratedTargetIds *[]openapi_types.UUID      `json:"generated_target_ids,omitempty"`
+	Targets            []FabricCommandTargetWrite `json:"targets"`
+
+	// UseGenerated Explicitly save each device's own generated commands without copying one script across devices. Mutually exclusive with nonempty targets; does not execute commands or overwrite previously saved device edits.
+	UseGenerated *bool `json:"use_generated,omitempty"`
+}
 
 // FabricConfigDiff defines model for FabricConfigDiff.
 type FabricConfigDiff struct {
@@ -14760,7 +14938,7 @@ type FabricConfigPreview struct {
 	PlanRevision        int                       `json:"plan_revision"`
 	ProfileId           openapi_types.UUID        `json:"profile_id"`
 	ProfileRevision     int                       `json:"profile_revision"`
-	SshPrivateKeySecret string                    `json:"ssh_private_key_secret"`
+	SshPrivateKeySecret *string                   `json:"ssh_private_key_secret,omitempty"`
 	Targets             []FabricConfigTargetInput `json:"targets"`
 	WorkspaceRevision   int                       `json:"workspace_revision"`
 }
@@ -14828,6 +15006,7 @@ type FabricConfigTarget struct {
 	AssetId       openapi_types.UUID         `json:"asset_id"`
 	Commands      [][]string                 `json:"commands"`
 	Configuration FabricNetworkConfiguration `json:"configuration"`
+	Connection    *FabricTaskTargetInput     `json:"connection,omitempty"`
 	Diff          []FabricConfigDiff         `json:"diff"`
 	DisplayName   string                     `json:"display_name"`
 	ExecutionId   *openapi_types.UUID        `json:"execution_id"`
@@ -14847,6 +15026,58 @@ type FabricConfigTargetInput struct {
 	Port          int                         `json:"port"`
 	PortIds       *[]openapi_types.UUID       `json:"port_ids,omitempty"`
 	Username      string                      `json:"username"`
+}
+
+// FabricConfigTargetPage defines model for FabricConfigTargetPage.
+type FabricConfigTargetPage struct {
+	Counts     map[string]int       `json:"counts"`
+	HasMore    bool                 `json:"has_more"`
+	Items      []FabricConfigTarget `json:"items"`
+	NextCursor *string              `json:"next_cursor,omitempty"`
+	Total      int                  `json:"total"`
+}
+
+// FabricConfigurationConnectionWrite defines model for FabricConfigurationConnectionWrite.
+type FabricConfigurationConnectionWrite struct {
+	SshPrivateKeySecret string                  `json:"ssh_private_key_secret"`
+	Targets             []FabricTaskTargetInput `json:"targets"`
+}
+
+// FabricConfigurationGroupResult defines model for FabricConfigurationGroupResult.
+type FabricConfigurationGroupResult struct {
+	AttentionCount *int                                 `json:"attention_count,omitempty"`
+	ChangesetId    *openapi_types.UUID                  `json:"changeset_id,omitempty"`
+	DecisionKey    string                               `json:"decision_key"`
+	Domain         FabricConfigurationGroupResultDomain `json:"domain"`
+	Message        *string                              `json:"message,omitempty"`
+	ReadyCount     *int                                 `json:"ready_count,omitempty"`
+	State          FabricConfigurationGroupResultState  `json:"state"`
+	TargetCount    int                                  `json:"target_count"`
+	UnchangedCount *int                                 `json:"unchanged_count,omitempty"`
+}
+
+// FabricConfigurationGroupResultDomain defines model for FabricConfigurationGroupResult.Domain.
+type FabricConfigurationGroupResultDomain string
+
+// FabricConfigurationGroupResultState defines model for FabricConfigurationGroupResult.State.
+type FabricConfigurationGroupResultState string
+
+// FabricConfigurationPlanRequest Generate device configuration from the exact confirmed Fabric Plan. Server resolves all device groups and profile revisions; does not execute commands. Mutually exclusive with configuration on configuration_preview tasks.
+type FabricConfigurationPlanRequest struct {
+	Domains           []FabricConfigurationPlanRequestDomains `json:"domains"`
+	PlanRevision      int64                                   `json:"plan_revision"`
+	WorkspaceRevision int64                                   `json:"workspace_revision"`
+}
+
+// FabricConfigurationPlanRequestDomains defines model for FabricConfigurationPlanRequest.Domains.
+type FabricConfigurationPlanRequestDomains string
+
+// FabricConfigurationPlanResult defines model for FabricConfigurationPlanResult.
+type FabricConfigurationPlanResult struct {
+	Groups            []FabricConfigurationGroupResult `json:"groups"`
+	PlanRevision      int64                            `json:"plan_revision"`
+	TargetCount       int                              `json:"target_count"`
+	WorkspaceRevision int64                            `json:"workspace_revision"`
 }
 
 // FabricDHCPPublication defines model for FabricDHCPPublication.
@@ -14941,6 +15172,7 @@ type FabricDryRunBatch struct {
 	BatchIndex  int                    `json:"batch_index"`
 	ExecutionId *openapi_types.UUID    `json:"execution_id"`
 	Message     *string                `json:"message"`
+	Round       *int                   `json:"round,omitempty"`
 	State       FabricDryRunBatchState `json:"state"`
 }
 
@@ -15485,6 +15717,14 @@ type FabricTaskTarget struct {
 
 // FabricTaskTargetStatus defines model for FabricTaskTarget.Status.
 type FabricTaskTargetStatus string
+
+// FabricTaskTargetInput defines model for FabricTaskTargetInput.
+type FabricTaskTargetInput struct {
+	AssetId  openapi_types.UUID `json:"asset_id"`
+	Host     string             `json:"host"`
+	Port     int                `json:"port"`
+	Username string             `json:"username"`
+}
 
 // FabricTrafficMapping defines model for FabricTrafficMapping.
 type FabricTrafficMapping struct {
@@ -20908,8 +21148,28 @@ type FabricPreviewChangeSetParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// FabricGetChangeSetParams defines parameters for FabricGetChangeSet.
+type FabricGetChangeSetParams struct {
+	IncludeTargets *bool `form:"include_targets,omitempty" json:"include_targets,omitempty"`
+}
+
 // FabricApproveChangeSetParams defines parameters for FabricApproveChangeSet.
 type FabricApproveChangeSetParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricGetCommandReviewParams defines parameters for FabricGetCommandReview.
+type FabricGetCommandReviewParams struct {
+	AssetId *openapi_types.UUID `form:"asset_id,omitempty" json:"asset_id,omitempty"`
+}
+
+// FabricSaveCommandReviewParams defines parameters for FabricSaveCommandReview.
+type FabricSaveCommandReviewParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricUpdateConfigurationConnectionParams defines parameters for FabricUpdateConfigurationConnection.
+type FabricUpdateConfigurationConnectionParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
@@ -20926,6 +21186,14 @@ type FabricLaunchChangeSetParams struct {
 // ReconcileFabricConfigurationResultsParams defines parameters for ReconcileFabricConfigurationResults.
 type ReconcileFabricConfigurationResultsParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricListConfigurationTargetsParams defines parameters for FabricListConfigurationTargets.
+type FabricListConfigurationTargetsParams struct {
+	Status *string `form:"status,omitempty" json:"status,omitempty"`
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // FabricListConfigProfilesParams defines parameters for FabricListConfigProfiles.
@@ -22839,6 +23107,12 @@ type FabricPreviewChangeSetJSONRequestBody = FabricConfigPreview
 
 // FabricApproveChangeSetJSONRequestBody defines body for FabricApproveChangeSet for application/json ContentType.
 type FabricApproveChangeSetJSONRequestBody = FabricChangeSetTransition
+
+// FabricSaveCommandReviewJSONRequestBody defines body for FabricSaveCommandReview for application/json ContentType.
+type FabricSaveCommandReviewJSONRequestBody = FabricCommandWrite
+
+// FabricUpdateConfigurationConnectionJSONRequestBody defines body for FabricUpdateConfigurationConnection for application/json ContentType.
+type FabricUpdateConfigurationConnectionJSONRequestBody = FabricConfigurationConnectionWrite
 
 // FabricReadbackChangeSetJSONRequestBody defines body for FabricReadbackChangeSet for application/json ContentType.
 type FabricReadbackChangeSetJSONRequestBody = FabricChangeSetTransition
@@ -26028,10 +26302,19 @@ type ServerInterface interface {
 	FabricPreviewChangeSet(w http.ResponseWriter, r *http.Request, params FabricPreviewChangeSetParams)
 	// FabricGetChangeSet fabricGetChangeSet
 	// (GET /fabric/configuration/changesets/{changeset_id})
-	FabricGetChangeSet(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID)
+	FabricGetChangeSet(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricGetChangeSetParams)
 	// FabricApproveChangeSet fabricApproveChangeSet
 	// (POST /fabric/configuration/changesets/{changeset_id}/approve)
 	FabricApproveChangeSet(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricApproveChangeSetParams)
+	// FabricGetCommandReview fabricGetCommandReview
+	// (GET /fabric/configuration/changesets/{changeset_id}/commands)
+	FabricGetCommandReview(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricGetCommandReviewParams)
+	// FabricSaveCommandReview fabricSaveCommandReview
+	// (PUT /fabric/configuration/changesets/{changeset_id}/commands)
+	FabricSaveCommandReview(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricSaveCommandReviewParams)
+	// FabricUpdateConfigurationConnection Update execution connection parameters without rewriting planning facts
+	// (PUT /fabric/configuration/changesets/{changeset_id}/connection)
+	FabricUpdateConfigurationConnection(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricUpdateConfigurationConnectionParams)
 	// FabricReadbackChangeSet 只读回采并比较当前配置 / Read back current configuration
 	// (POST /fabric/configuration/changesets/{changeset_id}/dry-run)
 	FabricReadbackChangeSet(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricReadbackChangeSetParams)
@@ -26041,6 +26324,9 @@ type ServerInterface interface {
 	// ReconcileFabricConfigurationResults 仅重新接收已有执行结果，不重发设备命令 / Reconcile existing execution results without resubmission
 	// (POST /fabric/configuration/changesets/{changeset_id}/reconcile)
 	ReconcileFabricConfigurationResults(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params ReconcileFabricConfigurationResultsParams)
+	// FabricListConfigurationTargets fabricListConfigurationTargets
+	// (GET /fabric/configuration/changesets/{changeset_id}/targets)
+	FabricListConfigurationTargets(w http.ResponseWriter, r *http.Request, changesetId openapi_types.UUID, params FabricListConfigurationTargetsParams)
 	// FabricListConfigProfiles fabricListConfigProfiles
 	// (GET /fabric/configuration/profiles)
 	FabricListConfigProfiles(w http.ResponseWriter, r *http.Request, params FabricListConfigProfilesParams)
@@ -40456,8 +40742,24 @@ func (siw *ServerInterfaceWrapper) FabricGetChangeSet(w http.ResponseWriter, r *
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricGetChangeSetParams
+
+	// ------------- Optional query parameter "include_targets" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_targets", r.URL.Query(), &params.IncludeTargets, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_targets"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_targets", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.FabricGetChangeSet(w, r, changesetId)
+		siw.Handler.FabricGetChangeSet(w, r, changesetId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -40512,6 +40814,156 @@ func (siw *ServerInterfaceWrapper) FabricApproveChangeSet(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FabricApproveChangeSet(w, r, changesetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricGetCommandReview operation middleware
+func (siw *ServerInterfaceWrapper) FabricGetCommandReview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "changeset_id" -------------
+	var changesetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "changeset_id", r.PathValue("changeset_id"), &changesetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "changeset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricGetCommandReviewParams
+
+	// ------------- Optional query parameter "asset_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset_id", r.URL.Query(), &params.AssetId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGetCommandReview(w, r, changesetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricSaveCommandReview operation middleware
+func (siw *ServerInterfaceWrapper) FabricSaveCommandReview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "changeset_id" -------------
+	var changesetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "changeset_id", r.PathValue("changeset_id"), &changesetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "changeset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricSaveCommandReviewParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricSaveCommandReview(w, r, changesetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricUpdateConfigurationConnection operation middleware
+func (siw *ServerInterfaceWrapper) FabricUpdateConfigurationConnection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "changeset_id" -------------
+	var changesetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "changeset_id", r.PathValue("changeset_id"), &changesetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "changeset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricUpdateConfigurationConnectionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricUpdateConfigurationConnection(w, r, changesetId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -40674,6 +41126,87 @@ func (siw *ServerInterfaceWrapper) ReconcileFabricConfigurationResults(w http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReconcileFabricConfigurationResults(w, r, changesetId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricListConfigurationTargets operation middleware
+func (siw *ServerInterfaceWrapper) FabricListConfigurationTargets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "changeset_id" -------------
+	var changesetId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "changeset_id", r.PathValue("changeset_id"), &changesetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "changeset_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricListConfigurationTargetsParams
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricListConfigurationTargets(w, r, changesetId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -55858,9 +56391,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets", wrapper.FabricPreviewChangeSet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}", wrapper.FabricGetChangeSet)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/approve", wrapper.FabricApproveChangeSet)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/commands", wrapper.FabricGetCommandReview)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/commands", wrapper.FabricSaveCommandReview)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/connection", wrapper.FabricUpdateConfigurationConnection)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/dry-run", wrapper.FabricReadbackChangeSet)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/launch", wrapper.FabricLaunchChangeSet)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/reconcile", wrapper.ReconcileFabricConfigurationResults)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/targets", wrapper.FabricListConfigurationTargets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/profiles", wrapper.FabricListConfigProfiles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/profiles", wrapper.FabricCreateConfigProfile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/profiles/{profile_id}", wrapper.FabricGetConfigProfileRevision)

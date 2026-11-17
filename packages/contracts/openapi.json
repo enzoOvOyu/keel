@@ -70,6 +70,435 @@
     }
   ],
   "paths": {
+    "/fabric/configuration/changesets/{changeset_id}/connection": {
+      "put": {
+        "operationId": "fabricUpdateConfigurationConnection",
+        "summary": "Update execution connection parameters without rewriting planning facts",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.configure",
+        "x-scope": "project",
+        "parameters": [
+          {
+            "name": "changeset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FabricConfigurationConnectionWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved execution parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricChangeSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fabric/configuration/changesets/{changeset_id}/commands": {
+      "get": {
+        "operationId": "fabricGetCommandReview",
+        "summary": "fabricGetCommandReview",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "parameters": [
+          {
+            "name": "changeset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricCommandReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "fabricSaveCommandReview",
+        "summary": "fabricSaveCommandReview",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.configure",
+        "x-scope": "project",
+        "parameters": [
+          {
+            "name": "changeset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricCommandReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FabricCommandWrite"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fabric/configuration/changesets/{changeset_id}/targets": {
+      "get": {
+        "operationId": "fabricListConfigurationTargets",
+        "summary": "fabricListConfigurationTargets",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "parameters": [
+          {
+            "name": "changeset_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricConfigTargetPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/fabric/background-tasks": {
       "post": {
         "operationId": "fabricCreateBackgroundTask",
@@ -307,6 +736,7 @@
                 "plan_generation",
                 "device_review",
                 "configuration_preview",
+                "configuration_commands",
                 "discovery",
                 "ztp",
                 "configuration_execution",
@@ -36843,6 +37273,14 @@
         },
         "parameters": [
           {
+            "name": "include_targets",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
             "name": "changeset_id",
             "in": "path",
             "required": true,
@@ -37539,170 +37977,80 @@
           "targets"
         ]
       },
-      "FabricPlanChoice": {
+      "FabricTaskTargetInput": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "decision_key": {
-            "type": "string"
-          },
-          "profile_id": {
+          "asset_id": {
             "type": "string",
             "format": "uuid"
           },
-          "profile_revision": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "decision_key",
-          "profile_id",
-          "profile_revision"
-        ]
-      },
-      "FabricGeneratePlan": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "workspace_revision": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "expected_plan_revision": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "target_asset_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "uniqueItems": true,
-            "minItems": 1,
-            "maxItems": 20000
-          },
-          "domains": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "baseline",
-                "port",
-                "routing",
-                "roce"
-              ]
-            },
-            "uniqueItems": true,
-            "minItems": 1,
-            "maxItems": 4
-          },
-          "choices": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricPlanChoice"
-            }
-          },
-          "use_ai": {
-            "type": "boolean"
-          },
-          "language": {
-            "type": "string",
-            "enum": [
-              "zh-CN",
-              "en"
-            ]
-          }
-        },
-        "required": [
-          "workspace_revision",
-          "expected_plan_revision",
-          "target_asset_ids",
-          "domains",
-          "choices",
-          "use_ai",
-          "language"
-        ]
-      },
-      "FabricAssistantRequest": {
-        "type": "object",
-        "additionalProperties": false,
-        "description": "Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing.",
-        "allOf": [
-          {
-            "if": {
-              "properties": {
-                "mode": {
-                  "const": "preparation"
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "expected_workspace_revision"
-              ]
-            }
-          },
-          {
-            "if": {
-              "properties": {
-                "mode": {
-                  "enum": [
-                    "planning",
-                    "diagnostics"
-                  ]
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "prompt"
-              ]
-            }
-          }
-        ],
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "planning",
-              "diagnostics",
-              "preparation"
-            ]
-          },
-          "expected_workspace_revision": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
-          },
-          "prompt": {
+          "host": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 12000
+            "maxLength": 255
           },
-          "asset_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "maxItems": 200,
-            "uniqueItems": true
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "default": 22
           },
-          "execution_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
+          "username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           }
         },
         "required": [
-          "mode",
-          "asset_ids",
-          "execution_id"
+          "asset_id",
+          "host",
+          "port",
+          "username"
+        ]
+      },
+      "FabricConfigurationConnectionWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ssh_private_key_secret",
+          "targets"
+        ],
+        "properties": {
+          "ssh_private_key_secret": {
+            "type": "string"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricTaskTargetInput"
+            }
+          }
+        }
+      },
+      "FabricConfigDiff": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "current": {},
+          "target": {},
+          "status": {
+            "type": "string",
+            "enum": [
+              "unchanged",
+              "change",
+              "not_collected"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "current",
+          "target",
+          "status"
         ]
       },
       "FabricBaselineConfig": {
@@ -38095,6 +38443,634 @@
         },
         "required": []
       },
+      "FabricConfigTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "connection": {
+            "$ref": "#/components/schemas/FabricTaskTargetInput"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "unchanged",
+              "unsupported",
+              "missing_information",
+              "pending",
+              "applied",
+              "failed",
+              "conflict"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "diff": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricConfigDiff"
+            }
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/FabricNetworkConfiguration"
+          },
+          "execution_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "port_names": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "asset_id",
+          "display_name",
+          "status",
+          "message",
+          "commands",
+          "diff",
+          "configuration",
+          "execution_id"
+        ]
+      },
+      "FabricDryRunBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "round": {
+            "type": "integer"
+          },
+          "batch_index": {
+            "type": "integer"
+          },
+          "execution_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "success",
+              "failed"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "batch_index",
+          "execution_id",
+          "state",
+          "message"
+        ]
+      },
+      "FabricChangeSet": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "credential_reference": {
+            "type": "string",
+            "description": "Existing Flows Secret name; never the secret value."
+          },
+          "command_revision": {
+            "type": "integer"
+          },
+          "command_digest": {
+            "type": "string"
+          },
+          "submitted_command_revision": {
+            "type": "integer"
+          },
+          "execution_task_key": {
+            "type": "string"
+          },
+          "readback_round": {
+            "type": "integer"
+          },
+          "readback_binding_revision": {
+            "type": "integer"
+          },
+          "target_count": {
+            "type": "integer"
+          },
+          "target_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "changeset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "plan_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profile_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "approved",
+              "submitted",
+              "verified",
+              "needs_attention"
+            ]
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approved_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "binding_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "flow_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "flow_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricConfigTarget"
+            }
+          },
+          "profile_name": {
+            "type": "string"
+          },
+          "dry_run_batches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricDryRunBatch"
+            }
+          },
+          "risk": {
+            "type": "string",
+            "enum": [
+              "low",
+              "high"
+            ]
+          }
+        },
+        "required": [
+          "changeset_id",
+          "project_id",
+          "workspace_revision",
+          "plan_revision",
+          "profile_id",
+          "profile_revision",
+          "state",
+          "created_by",
+          "approved_by",
+          "binding_revision",
+          "flow_revision",
+          "flow_id",
+          "created_at",
+          "targets",
+          "profile_name",
+          "dry_run_batches",
+          "risk"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Service unavailable",
+          "details": {},
+          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+        }
+      },
+      "FabricCommandTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "script": {
+            "type": "string"
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "asset_id",
+          "script",
+          "commands"
+        ]
+      },
+      "FabricCommandReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "digest": {
+            "type": "string"
+          },
+          "target_asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricCommandTarget"
+            }
+          }
+        },
+        "required": [
+          "revision",
+          "digest",
+          "target_asset_ids",
+          "targets"
+        ]
+      },
+      "FabricCommandTargetWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "script": {
+            "type": "string",
+            "maxLength": 65536
+          }
+        },
+        "required": [
+          "asset_id",
+          "script"
+        ]
+      },
+      "FabricCommandWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "use_generated": {
+                  "const": true
+                }
+              },
+              "required": [
+                "use_generated"
+              ]
+            },
+            "then": {
+              "properties": {
+                "targets": {
+                  "maxItems": 0
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "targets": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ],
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "use_generated": {
+            "type": "boolean",
+            "description": "Explicitly save each device's own generated commands without copying one script across devices. Mutually exclusive with nonempty targets; does not execute commands or overwrite previously saved device edits."
+          },
+          "generated_target_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 20000,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional exact device subset for use_generated; omitted means all eligible generated targets in this ChangeSet."
+          },
+          "targets": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 20000,
+            "items": {
+              "$ref": "#/components/schemas/FabricCommandTargetWrite"
+            }
+          }
+        },
+        "required": [
+          "expected_revision",
+          "targets"
+        ]
+      },
+      "FabricConfigTargetPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricConfigTarget"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "total",
+          "counts"
+        ]
+      },
+      "FabricPlanChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "decision_key": {
+            "type": "string"
+          },
+          "profile_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profile_revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "decision_key",
+          "profile_id",
+          "profile_revision"
+        ]
+      },
+      "FabricGeneratePlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expected_plan_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "target_asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 20000
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "baseline",
+                "port",
+                "routing",
+                "roce"
+              ]
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 4
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlanChoice"
+            }
+          },
+          "use_ai": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "zh-CN",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "workspace_revision",
+          "expected_plan_revision",
+          "target_asset_ids",
+          "domains",
+          "choices",
+          "use_ai",
+          "language"
+        ]
+      },
+      "FabricAssistantRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing.",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "preparation"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "expected_workspace_revision"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "planning",
+                    "diagnostics"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "prompt"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "diagnostics",
+              "preparation"
+            ]
+          },
+          "expected_workspace_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000
+          },
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 200,
+            "uniqueItems": true
+          },
+          "execution_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "mode",
+          "asset_ids",
+          "execution_id"
+        ]
+      },
       "FabricConfigTargetInput": {
         "type": "object",
         "additionalProperties": false,
@@ -38104,8 +39080,7 @@
             "format": "uuid"
           },
           "host": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           },
           "port": {
             "type": "integer",
@@ -38113,8 +39088,7 @@
             "maximum": 65535
           },
           "username": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           },
           "configuration": {
             "$ref": "#/components/schemas/FabricNetworkConfiguration"
@@ -38131,8 +39105,8 @@
         "required": [
           "asset_id",
           "host",
-          "port",
-          "username"
+          "username",
+          "port"
         ]
       },
       "FabricConfigPreview": {
@@ -38156,8 +39130,7 @@
             "minimum": 0
           },
           "ssh_private_key_secret": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           },
           "targets": {
             "type": "array",
@@ -38171,8 +39144,73 @@
           "profile_revision",
           "workspace_revision",
           "plan_revision",
-          "ssh_private_key_secret",
           "targets"
+        ]
+      },
+      "FabricConfigurationPlanRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Generate device configuration from the exact confirmed Fabric Plan. Server resolves all device groups and profile revisions; does not execute commands. Mutually exclusive with configuration on configuration_preview tasks.",
+        "required": [
+          "workspace_revision",
+          "plan_revision",
+          "domains"
+        ],
+        "properties": {
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "plan_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "domains": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "baseline",
+                "port",
+                "routing",
+                "roce"
+              ]
+            }
+          }
+        }
+      },
+      "FabricCommandAssist": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "zh-CN",
+              "en"
+            ]
+          },
+          "changeset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "instruction": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "changeset_id",
+          "asset_id"
         ]
       },
       "FabricBackgroundTaskRequest": {
@@ -38188,7 +39226,8 @@
             "enum": [
               "plan_generation",
               "device_review",
-              "configuration_preview"
+              "configuration_preview",
+              "configuration_commands"
             ]
           },
           "request_id": {
@@ -38203,6 +39242,12 @@
           },
           "configuration": {
             "$ref": "#/components/schemas/FabricConfigPreview"
+          },
+          "configuration_plan": {
+            "$ref": "#/components/schemas/FabricConfigurationPlanRequest"
+          },
+          "command_assistance": {
+            "$ref": "#/components/schemas/FabricCommandAssist"
           }
         }
       },
@@ -38228,6 +39273,7 @@
               "plan_generation",
               "device_review",
               "configuration_preview",
+              "configuration_commands",
               "discovery",
               "ztp",
               "configuration_execution",
@@ -38260,6 +39306,76 @@
             "type": "string"
           }
         }
+      },
+      "FabricKnowledgeReference": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "section": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "canonical_url": {
+            "type": "string"
+          },
+          "content_hash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "chunk_id",
+          "source_revision_id",
+          "title",
+          "section",
+          "canonical_url",
+          "content_hash"
+        ]
+      },
+      "FabricCommandSuggestion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "changeset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "script": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricKnowledgeReference"
+            }
+          }
+        },
+        "required": [
+          "changeset_id",
+          "asset_id",
+          "summary",
+          "script",
+          "references"
+        ]
       },
       "FabricPlanNetworkGroup": {
         "type": "object",
@@ -38413,43 +39529,6 @@
           "decision_key",
           "recommendation",
           "knowledge_chunk_ids"
-        ]
-      },
-      "FabricKnowledgeReference": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "chunk_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "source_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string"
-          },
-          "section": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "canonical_url": {
-            "type": "string"
-          },
-          "content_hash": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "chunk_id",
-          "source_revision_id",
-          "title",
-          "section",
-          "canonical_url",
-          "content_hash"
         ]
       },
       "FabricImplementationPlan": {
@@ -39242,6 +40321,89 @@
           "model_id"
         ]
       },
+      "FabricConfigurationGroupResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision_key",
+          "domain",
+          "target_count",
+          "state"
+        ],
+        "properties": {
+          "decision_key": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "baseline",
+              "port",
+              "routing",
+              "roce"
+            ]
+          },
+          "target_count": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "generated",
+              "missing_information",
+              "failed"
+            ]
+          },
+          "changeset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string"
+          },
+          "ready_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unchanged_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "attention_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "FabricConfigurationPlanResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workspace_revision",
+          "plan_revision",
+          "target_count",
+          "groups"
+        ],
+        "properties": {
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "plan_revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "target_count": {
+            "type": "integer"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricConfigurationGroupResult"
+            }
+          }
+        }
+      },
       "FabricBackgroundTask": {
         "allOf": [
           {
@@ -39253,11 +40415,17 @@
               "request": {
                 "$ref": "#/components/schemas/FabricBackgroundTaskRequest"
               },
+              "command_suggestion": {
+                "$ref": "#/components/schemas/FabricCommandSuggestion"
+              },
               "planning_result": {
                 "$ref": "#/components/schemas/FabricPlanCandidate"
               },
               "preparation_result": {
                 "$ref": "#/components/schemas/FabricAssistantResponse"
+              },
+              "configuration_result": {
+                "$ref": "#/components/schemas/FabricConfigurationPlanResult"
               },
               "changeset_id": {
                 "type": "string",
@@ -39266,36 +40434,6 @@
             }
           }
         ]
-      },
-      "Error": {
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "example": {
-          "code": "DEPENDENCY_UNAVAILABLE",
-          "message": "Service unavailable",
-          "details": {},
-          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-        }
       },
       "FabricTaskRecordPage": {
         "type": "object",
@@ -72055,259 +73193,33 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "command_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "command_digest": {
+            "type": "string"
+          },
+          "target_asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           "expected_state": {
             "type": "string",
             "enum": [
               "preview",
               "approved",
-              "needs_attention"
+              "needs_attention",
+              "verified",
+              "submitted"
             ]
           }
         },
         "required": [
           "expected_state"
-        ]
-      },
-      "FabricConfigDiff": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "path": {
-            "type": "string"
-          },
-          "current": {},
-          "target": {},
-          "status": {
-            "type": "string",
-            "enum": [
-              "unchanged",
-              "change",
-              "not_collected"
-            ]
-          }
-        },
-        "required": [
-          "path",
-          "current",
-          "target",
-          "status"
-        ]
-      },
-      "FabricConfigTarget": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "display_name": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "ready",
-              "unchanged",
-              "unsupported",
-              "missing_information",
-              "pending",
-              "applied",
-              "failed",
-              "conflict"
-            ]
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "commands": {
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          "diff": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricConfigDiff"
-            }
-          },
-          "configuration": {
-            "$ref": "#/components/schemas/FabricNetworkConfiguration"
-          },
-          "execution_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "port_names": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "asset_id",
-          "display_name",
-          "status",
-          "message",
-          "commands",
-          "diff",
-          "configuration",
-          "execution_id"
-        ]
-      },
-      "FabricDryRunBatch": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "batch_index": {
-            "type": "integer"
-          },
-          "execution_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "running",
-              "success",
-              "failed"
-            ]
-          },
-          "message": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "batch_index",
-          "execution_id",
-          "state",
-          "message"
-        ]
-      },
-      "FabricChangeSet": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "changeset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "project_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "workspace_revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "plan_revision": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "profile_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "profile_revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "preview",
-              "approved",
-              "submitted",
-              "verified",
-              "needs_attention"
-            ]
-          },
-          "created_by": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "approved_by": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "binding_revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "flow_revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "flow_id": {
-            "type": "string"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "targets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricConfigTarget"
-            }
-          },
-          "profile_name": {
-            "type": "string"
-          },
-          "dry_run_batches": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricDryRunBatch"
-            }
-          },
-          "risk": {
-            "type": "string",
-            "enum": [
-              "low",
-              "high"
-            ]
-          }
-        },
-        "required": [
-          "changeset_id",
-          "project_id",
-          "workspace_revision",
-          "plan_revision",
-          "profile_id",
-          "profile_revision",
-          "state",
-          "created_by",
-          "approved_by",
-          "binding_revision",
-          "flow_revision",
-          "flow_id",
-          "created_at",
-          "targets",
-          "profile_name",
-          "dry_run_batches",
-          "risk"
         ]
       },
       "FabricConfigProfilePage": {
@@ -72548,38 +73460,6 @@
           "items",
           "has_more",
           "next_cursor"
-        ]
-      },
-      "FabricTaskTargetInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "host": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255
-          },
-          "port": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 65535,
-            "default": 22
-          },
-          "username": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          }
-        },
-        "required": [
-          "asset_id",
-          "host",
-          "port",
-          "username"
         ]
       },
       "FabricCollectedInterface": {

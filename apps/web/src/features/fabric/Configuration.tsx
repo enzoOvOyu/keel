@@ -1,32 +1,12 @@
 import { useFabricBackgroundTask } from "./background";
-import { planDomainNames } from "./planPresentation";
 import { usePreparationParameters } from "./Preparation";
-import { useId, useState } from "react";
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
-import {
-  Plus,
-  SlidersHorizontal,
-  ShieldCheck,
-  Play,
-  ArrowLeft,
-  ChevronRight,
-  Loader2,
-  FileCheck2,
-  Pencil,
-  X,
-} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { Plus, ArrowLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
-import { Link, useSearchParams } from "@/routing";
-import { useSession } from "../auth/session";
-import { useEngineering } from "../project/context";
-import { ErrorNotice, DateValue } from "../admin/common";
+import { Link } from "@/routing";
+import { ErrorNotice } from "../admin/common";
 import { AssetModelFilter } from "../cmdb/AssetListControls";
 import { useRevisions, type Model } from "../cmdb/catalog-api";
 import { Button } from "@keel/ui/components/button";
@@ -42,13 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@keel/ui/components/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@keel/ui/components/sheet";
+
 import {
   Table,
   TableBody,
@@ -95,700 +69,14 @@ function Field({
     </div>
   );
 }
-export function Configuration({
-  plan,
-  planRevision,
-  workspace,
-  selected,
-  devices,
-  queryKey,
-}: {
-  plan?: S["FabricPlan"];
-  planRevision: number;
-  workspace: S["FabricWorkspace"];
-  selected: string[];
-  devices: S["CmdbAsset"][];
-  queryKey: unknown[];
-}) {
-  const { i18n } = useTranslation();
-  const w: W = (zh, en) => (i18n.language.startsWith("en") ? en : zh);
-  const engineering = useEngineering();
-  const { session } = useSession();
-  const may = (p: string) => !!engineering.data?.permissions.includes(p);
-  const cache = useQueryClient();
-  const [params, setParams] = useSearchParams();
-  const changeId = params.get("changeset");
-  const [domain, setDomain] = useState<Domain | "all">("all");
-  const [editor, setEditor] = useState<Profile | "new" | null>(null);
-  const [prepare, setPrepare] = useState<Profile | null>(null);
-  const reference = params.get("plan_profile");
-  const referenceRevision = Number(params.get("profile_revision"));
-  const referencePlan = Number(params.get("plan_revision"));
-  const assignment = plan?.implementation?.assignments.find(
-    (a) =>
-      a.profile_id === reference &&
-      a.profile_revision === referenceRevision &&
-      (!params.get("plan_group") ||
-        a.decision_key === params.get("plan_group")),
-  );
-  const exactPlan =
-    !!assignment &&
-    plan?.revision === referencePlan &&
-    plan?.implementation?.cmdb_revision_id === workspace.cmdb_revision_id;
-  const pinned = useQuery({
-    queryKey: [
-      ...queryKey,
-      "plan-profile",
-      reference,
-      referenceRevision,
-      referencePlan,
-    ],
-    enabled: exactPlan,
-    queryFn: ({ signal }) =>
-      api
-        .GET("/fabric/configuration/profiles/{profile_id}", {
-          signal,
-          params: {
-            path: { profile_id: reference! },
-            query: { revision: referenceRevision },
-          },
-        })
-        .then(unwrap),
-    retry: false,
-  });
-  const activePrepare = prepare || (exactPlan ? pinned.data : null);
-  const preparationScope = prepare
-    ? selected
-    : assignment?.asset_ids || selected;
-
-  const profiles = useInfiniteQuery({
-    queryKey: [...queryKey, "configuration-profiles"],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ signal, pageParam }) =>
-      api
-        .GET("/fabric/configuration/profiles", {
-          signal,
-          params: { query: { cursor: pageParam, limit: 50, status: "all" } },
-        })
-        .then(unwrap),
-    getNextPageParam: (p) =>
-      p.has_more ? p.next_cursor || undefined : undefined,
-    retry: false,
-  });
-  const changes = useInfiniteQuery({
-    queryKey: [...queryKey, "changesets"],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ signal, pageParam }) =>
-      api
-        .GET("/fabric/configuration/changesets", {
-          signal,
-          params: { query: { cursor: pageParam, limit: 25 } },
-        })
-        .then(unwrap),
-    getNextPageParam: (p) =>
-      p.has_more ? p.next_cursor || undefined : undefined,
-    retry: false,
-    refetchInterval: (q) =>
-      q.state.data?.pages.some((p) =>
-        p.items.some((c) => c.state === "submitted"),
-      )
-        ? 3000
-        : false,
-  });
-  const detail = useQuery({
-    queryKey: [...queryKey, "changeset", changeId],
-    enabled: !!changeId,
-    queryFn: ({ signal }) =>
-      api
-        .GET("/fabric/configuration/changesets/{changeset_id}", {
-          signal,
-          params: { path: { changeset_id: changeId! } },
-        })
-        .then(unwrap),
-    retry: false,
-    refetchInterval: (q) =>
-      q.state.data?.state === "submitted" ||
-      q.state.data?.dry_run_batches.some(
-        (b) => b.state === "queued" || b.state === "running",
-      )
-        ? 3000
-        : false,
-  });
-  const invalidate = () => cache.invalidateQueries({ queryKey });
-  const publish = useMutation({
-    mutationFn: (p: Profile) =>
-      api
-        .POST("/fabric/configuration/profiles/{profile_id}/publish", {
-          params: { path: { profile_id: p.profile_id }, header: csrfHeaders() },
-          body: { expected_revision: p.revision },
-        })
-        .then(unwrap),
-    onSuccess: () => void invalidate(),
-  });
-  const approve = useMutation({
-    mutationFn: () =>
-      api
-        .POST("/fabric/configuration/changesets/{changeset_id}/approve", {
-          params: { path: { changeset_id: changeId! }, header: csrfHeaders() },
-          body: { expected_state: "preview" },
-        })
-        .then(unwrap),
-    onSuccess: () => void invalidate(),
-  });
-  const recover = useMutation({
-    mutationFn: () =>
-      api
-        .POST("/fabric/configuration/changesets/{changeset_id}/reconcile", {
-          params: { path: { changeset_id: changeId! }, header: csrfHeaders() },
-          body: { expected_state: "needs_attention" },
-        })
-        .then(unwrap),
-    onSuccess: invalidate,
-  });
-  const readback = useMutation({
-    mutationFn: () =>
-      api
-        .POST("/fabric/configuration/changesets/{changeset_id}/dry-run", {
-          params: { path: { changeset_id: changeId! }, header: csrfHeaders() },
-          body: {
-            expected_state:
-              detail.data?.state === "approved" ? "approved" : "preview",
-          },
-        })
-        .then(unwrap),
-    onSuccess: () => void invalidate(),
-  });
-  const launch = useMutation({
-    mutationFn: () =>
-      api
-        .POST("/fabric/configuration/changesets/{changeset_id}/launch", {
-          params: { path: { changeset_id: changeId! }, header: csrfHeaders() },
-          body: {
-            expected_state:
-              detail.data?.state === "preview" ? "preview" : "approved",
-          },
-        })
-        .then(unwrap),
-    onSuccess: () => void invalidate(),
-  });
-  const state = (s: string) =>
-    ({
-      preview: w("待审批", "Awaiting approval"),
-      approved: w("已批准", "Approved"),
-      submitted: w("后台执行中", "Executing"),
-      verified: w("配置核对通过", "Configuration verified"),
-      needs_attention: w("部分设备需处理", "Needs attention"),
-      ready: w("待执行", "Ready"),
-      unchanged: w("已符合 · 待回采确认", "Matches · readback pending"),
-      pending: w("执行 / 回写中", "Executing / reconciling"),
-      applied: w("回采核对通过", "Readback verified"),
-      unsupported: w("不适用", "Unsupported"),
-      missing_information: w("缺少操作参数", "Missing inputs"),
-      failed: w("未通过", "Failed"),
-      conflict: w("事实冲突", "Conflict"),
-    })[s] || s;
-  const displayed =
-    profiles.data?.pages
-      .flatMap((p) => p.items)
-      .filter((p) => domain === "all" || p.domain === domain) || [];
-  return (
-    <div className="space-y-5">
-      {reference && !exactPlan && (
-        <p
-          role="status"
-          className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm"
-        >
-          {w(
-            "规划引用与当前保存版本不一致，请返回网络规划核对，不会自动替换为最新配置方案。",
-            "This plan reference does not match the saved version. Return to Network Plan; the profile will not silently switch to latest.",
-          )}
-        </p>
-      )}
-      <ErrorNotice error={pinned.error} />
-      {plan?.implementation && (
-        <div className="rounded-xl border bg-card p-4">
-          <h2 className="text-sm font-semibold">
-            {w("已确认的网络规划", "Confirmed network plan")} · r{plan.revision}
-          </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {plan.implementation.assignments.map((a) => {
-              const p = new URLSearchParams(params);
-              p.set("plan_profile", a.profile_id);
-              p.set("plan_group", a.decision_key);
-              p.set("profile_revision", String(a.profile_revision));
-              p.set("plan_revision", String(plan.revision));
-              return (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  key={a.decision_key}
-                  onClick={() => {
-                    setPrepare(null);
-                    setParams(p);
-                  }}
-                >
-                  {w(...planDomainNames[a.domain])} · {a.profile_name} r
-                  {a.profile_revision} · {a.asset_ids.length}
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold">
-            {w("配置与核查", "Configuration & verification")}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {w(
-              "按设备展开策略，审核差异后执行，以实际回采确认结果。",
-              "Expand policies per device, approve differences and verify actual readback.",
-            )}
-          </p>
-        </div>
-        {may("fabric.configure") && (
-          <Button onClick={() => setEditor("new")}>
-            <Plus className="size-4" />
-            {w("新增策略", "New profile")}
-          </Button>
-        )}
-      </div>
-      {changeId ? (
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              setParams((p) => {
-                p.delete("changeset");
-                return p;
-              })
-            }
-          >
-            <ArrowLeft className="size-4" />
-            {w("策略与变更记录", "Profiles & changes")}
-          </Button>
-          <ErrorNotice error={detail.error} />
-          {detail.data && (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
-                <div className="flex items-center gap-3">
-                  <FileCheck2 className="size-6 text-primary" />
-                  <div>
-                    <h3 className="font-semibold">
-                      {detail.data.profile_name}{" "}
-                      <span className="text-sm font-normal text-muted-foreground">
-                        r{detail.data.profile_revision}
-                      </span>
-                    </h3>
-                    <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
-                      <Badge variant="secondary">
-                        {detail.data.state === "preview" &&
-                        detail.data.risk === "low"
-                          ? w("待确认", "Ready for confirmation")
-                          : state(detail.data.state)}
-                      </Badge>
-                      <span>
-                        {detail.data.targets.length} {w("台设备", "devices")}
-                      </span>
-                      <DateValue value={detail.data.created_at} />
-                      <span>Flow r{detail.data.flow_revision}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  {detail.data.state === "needs_attention" &&
-                    may("fabric.deploy") && (
-                      <Button
-                        variant="outline"
-                        disabled={recover.isPending}
-                        onClick={() => recover.mutate()}
-                      >
-                        {w("重新接收执行结果", "Reconcile execution results")}
-                      </Button>
-                    )}
-                  {["preview", "approved"].includes(detail.data.state) &&
-                    may("fabric.deploy") && (
-                      <Button
-                        variant="outline"
-                        disabled={
-                          readback.isPending ||
-                          detail.data.dry_run_batches.length > 0
-                        }
-                        onClick={() => readback.mutate()}
-                      >
-                        {w("只读回采核对", "Read-only preflight")}
-                      </Button>
-                    )}
-                  {detail.data.state === "preview" &&
-                    detail.data.risk === "high" &&
-                    may("fabric.approve") && (
-                      <Button
-                        disabled={
-                          approve.isPending ||
-                          detail.data.created_by === session?.user.user_id
-                        }
-                        onClick={() => approve.mutate()}
-                      >
-                        <ShieldCheck className="size-4" />
-                        {w("批准此变更", "Approve ChangeSet")}
-                      </Button>
-                    )}
-                  {(detail.data.state === "approved" ||
-                    (detail.data.state === "preview" &&
-                      detail.data.risk === "low")) &&
-                    may("fabric.deploy") && (
-                      <Button
-                        disabled={launch.isPending}
-                        onClick={() => launch.mutate()}
-                      >
-                        <Play className="size-4" />
-                        {w("确认执行", "Confirm execution")}
-                      </Button>
-                    )}
-                </div>
-              </div>
-              <ErrorNotice
-                error={
-                  approve.error ||
-                  launch.error ||
-                  readback.error ||
-                  recover.error
-                }
-              />
-              {detail.data.dry_run_batches.length > 0 && (
-                <div className="flex flex-wrap gap-3 rounded-lg border bg-muted/20 p-3 text-sm">
-                  {detail.data.dry_run_batches.map((b) => (
-                    <span key={b.batch_index}>
-                      {w("回采批次", "Readback batch")} {b.batch_index + 1} ·{" "}
-                      {
-                        {
-                          queued: w("排队中", "Queued"),
-                          running: w("采集中", "Collecting"),
-                          success: w("采集完成", "Collected"),
-                          failed: w("采集失败", "Failed"),
-                        }[b.state]
-                      }
-                      {b.execution_id && (
-                        <Link
-                          className="ml-2 text-primary hover:underline"
-                          to={`/flows/executions/${b.execution_id}`}
-                        >
-                          {w("日志", "Logs")}
-                        </Link>
-                      )}
-                      {b.message && (
-                        <span className="ml-2 text-xs text-muted-foreground">
-                          {b.message}
-                        </span>
-                      )}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="space-y-4">
-                {detail.data.targets.map((target) => (
-                  <TargetResult
-                    key={target.asset_id}
-                    target={target}
-                    state={state}
-                    w={w}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="flex flex-wrap gap-2">
-            {(["all", ...Object.keys(domainNames)] as (Domain | "all")[]).map(
-              (k) => (
-                <Button
-                  key={k}
-                  size="sm"
-                  variant={domain === k ? "secondary" : "ghost"}
-                  onClick={() => setDomain(k)}
-                >
-                  {k === "all"
-                    ? w("全部策略", "All profiles")
-                    : w(...domainNames[k])}
-                </Button>
-              ),
-            )}
-          </div>
-          <ErrorNotice error={profiles.error || publish.error} />
-          {!profiles.isPending && displayed.length === 0 ? (
-            <div className="rounded-xl border border-dashed p-10 text-center">
-              <SlidersHorizontal className="mx-auto mb-3 size-8 text-muted-foreground" />
-              <h3 className="font-medium">
-                {w("尚无配置策略", "No configuration profiles")}
-              </h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {w(
-                  "从实际网络方案建立基础、端口、路由或 RoCE 策略。",
-                  "Create baseline, port, routing or RoCE policies from the actual network design.",
-                )}
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-4 xl:grid-cols-2">
-              {displayed.map((p) => (
-                <div
-                  key={p.profile_id}
-                  className="rounded-xl border bg-card p-5 transition-shadow hover:shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-semibold">{p.name}</h3>
-                        <Badge variant="outline">r{p.revision}</Badge>
-                      </div>
-                      <div className="mt-2 text-xs text-muted-foreground">
-                        {w(...domainNames[p.domain])} · Cumulus{" "}
-                        {p.nos_version_prefix} ·{" "}
-                        {p.model_revision_ids.length
-                          ? `${p.model_revision_ids.length} ${w("个适用配置", "model revisions")}`
-                          : w("不限定型号", "No model restriction")}
-                      </div>
-                    </div>
-                    <Badge
-                      variant={
-                        p.status === "published" ? "secondary" : "outline"
-                      }
-                    >
-                      {p.status === "published"
-                        ? w("已发布", "Published")
-                        : w("草稿", "Draft")}
-                    </Badge>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between border-t pt-3">
-                    <span className="max-w-64 truncate text-xs text-muted-foreground">
-                      {p.change_note}
-                    </span>
-                    <div className="flex gap-1">
-                      {may("fabric.configure") && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setEditor(p)}
-                        >
-                          <Pencil className="size-3.5" />
-                          {w("修订", "Revise")}
-                        </Button>
-                      )}
-                      {p.status === "draft" && may("fabric.configure") ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={publish.isPending}
-                          onClick={() => publish.mutate(p)}
-                        >
-                          {w("发布", "Publish")}
-                        </Button>
-                      ) : (
-                        may("fabric.configure") && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setPrepare(p)}
-                          >
-                            {w("准备变更", "Prepare change")}
-                            <ChevronRight className="size-3.5" />
-                          </Button>
-                        )
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          {profiles.hasNextPage && (
-            <Button
-              variant="ghost"
-              onClick={() => void profiles.fetchNextPage()}
-            >
-              {w("更多策略", "More profiles")}
-            </Button>
-          )}
-          <section className="space-y-3 border-t pt-5">
-            <h3 className="font-medium">{w("变更记录", "Change history")}</h3>
-            <ErrorNotice error={changes.error} />
-            <div className="overflow-auto rounded-xl border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      {w("策略 / 版本", "Profile / revision")}
-                    </TableHead>
-                    <TableHead>{w("状态", "State")}</TableHead>
-                    <TableHead>
-                      {w("核对通过 / 目标", "Verified / targets")}
-                    </TableHead>
-                    <TableHead>{w("创建时间", "Created")}</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {changes.data?.pages
-                    .flatMap((p) => p.items)
-                    .map((c) => (
-                      <TableRow
-                        key={c.changeset_id}
-                        className="cursor-pointer hover:bg-muted/40"
-                        onClick={() =>
-                          setParams((p) => {
-                            p.set("changeset", c.changeset_id);
-                            return p;
-                          })
-                        }
-                      >
-                        <TableCell>
-                          {c.profile_name} · r{c.profile_revision}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              c.state === "needs_attention"
-                                ? "destructive"
-                                : "secondary"
-                            }
-                          >
-                            {c.state === "preview" && c.risk === "low"
-                              ? w("待确认", "Ready for confirmation")
-                              : state(c.state)}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {c.applied_count} / {c.target_count}
-                        </TableCell>
-                        <TableCell>
-                          <DateValue value={c.created_at} />
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={w("打开变更", "Open change")}
-                          >
-                            <ChevronRight className="size-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </div>
-            {changes.hasNextPage && (
-              <Button
-                variant="outline"
-                onClick={() => void changes.fetchNextPage()}
-              >
-                {w("更多记录", "More changes")}
-              </Button>
-            )}
-          </section>
-        </>
-      )}
-      <Sheet
-        open={!!editor}
-        onOpenChange={(open) => {
-          if (!open) setEditor(null);
-        }}
-      >
-        <SheetContent className="overflow-y-auto sm:max-w-2xl">
-          <SheetHeader>
-            <SheetTitle>
-              {editor === "new"
-                ? w("新增配置策略", "New configuration profile")
-                : w("创建策略修订", "Revise profile")}
-            </SheetTitle>
-            <SheetDescription>
-              {w(
-                "发布版本保持不变；修改产生新版本。",
-                "Published revisions remain immutable.",
-              )}
-            </SheetDescription>
-          </SheetHeader>
-          {editor && (
-            <ProfileForm
-              key={
-                editor === "new" ? "new" : editor.profile_id + editor.revision
-              }
-              initial={editor === "new" ? undefined : editor}
-              w={w}
-              onSaved={() => {
-                setEditor(null);
-                void invalidate();
-              }}
-            />
-          )}
-        </SheetContent>
-      </Sheet>
-      <Sheet
-        open={!!activePrepare}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPrepare(null);
-            setParams(
-              (p) => {
-                p.delete("plan_profile");
-                p.delete("plan_group");
-                p.delete("profile_revision");
-                p.delete("plan_revision");
-                return p;
-              },
-              { replace: true },
-            );
-          }
-        }}
-      >
-        <SheetContent className="overflow-y-auto sm:max-w-3xl">
-          <SheetHeader>
-            <SheetTitle>
-              {w("准备设备变更", "Prepare device ChangeSet")}
-            </SheetTitle>
-            <SheetDescription>
-              {activePrepare?.name} · r{activePrepare?.revision}
-            </SheetDescription>
-          </SheetHeader>
-          {activePrepare && (
-            <PrepareChange
-              key={`${activePrepare.profile_id}:${activePrepare.revision}:${preparationScope.join(",")}`}
-              profile={activePrepare}
-              workspace={workspace}
-              planRevision={planRevision}
-              selected={preparationScope}
-              devices={devices}
-              queryKey={queryKey}
-              w={w}
-              onCreated={(id) => {
-                setPrepare(null);
-                setParams((p) => {
-                  p.delete("plan_profile");
-                  p.delete("plan_group");
-                  p.delete("profile_revision");
-                  p.delete("plan_revision");
-                  p.set("changeset", id);
-                  return p;
-                });
-                void invalidate();
-              }}
-            />
-          )}
-        </SheetContent>
-      </Sheet>
-    </div>
-  );
-}
-function TargetResult({
+export function TargetResult({
+  embedded = false,
   target,
   state,
   w,
 }: {
   target: S["FabricConfigTarget"];
+  embedded?: boolean;
   state: (s: string) => string;
   w: W;
 }) {
@@ -905,7 +193,7 @@ function TargetResult({
               </Table>
             </div>
           )}
-          {target.commands.length > 0 && (
+          {!embedded && target.commands.length > 0 && (
             <details>
               <summary className="cursor-pointer text-xs text-muted-foreground">
                 {w("查看本设备执行命令", "Device command preview")} ·{" "}
@@ -922,7 +210,7 @@ function TargetResult({
               </pre>
             </details>
           )}
-          {target.execution_id && (
+          {!embedded && target.execution_id && (
             <Link
               to={`/flows/executions/${target.execution_id}`}
               className="inline-flex text-xs text-primary hover:underline"
@@ -935,7 +223,7 @@ function TargetResult({
     </section>
   );
 }
-function ProfileForm({
+export function ProfileForm({
   initial,
   w,
   onSaved,
@@ -1564,7 +852,8 @@ function PortSettings({
     </div>
   );
 }
-function PrepareChange({
+export function PrepareChange({
+  compact = false,
   profile,
   planRevision,
   workspace,
@@ -1574,6 +863,7 @@ function PrepareChange({
   w,
   onCreated,
 }: {
+  compact?: boolean;
   profile: Profile;
   planRevision: number;
   workspace: S["FabricWorkspace"];
@@ -1591,7 +881,9 @@ function PrepareChange({
       port: prepared.data?.[id]?.ssh_port ?? 22,
       portIds: [] as string[],
     };
-  const [secret, setSecret] = useState("KEEL_SSH_PRIVATE_KEY");
+  const [expanded, setExpanded] = useState(!compact);
+  const [page, setPage] = useState(0);
+  const [secret, setSecret] = useState("");
   const [connections, setConnections] = useState<
     Record<
       string,
@@ -1651,6 +943,18 @@ function PrepareChange({
       );
     },
   );
+  const requestedFrom = useRef<string | null>(null);
+  useEffect(() => {
+    const task = background.task;
+    if (
+      requestedFrom.current !== null &&
+      task?.changeset_id &&
+      task.task_id !== requestedFrom.current
+    ) {
+      requestedFrom.current = null;
+      onCreated(task.changeset_id);
+    }
+  }, [background.task, onCreated]);
   const create = {
     isPending: background.running,
     error: background.error,
@@ -1700,118 +1004,182 @@ function PrepareChange({
       ) : (
         <>
           <ErrorNotice error={prepared.error} />
-          <Field label={w("部署凭据引用", "Deployment credential reference")}>
-            <Input value={secret} onChange={(e) => setSecret(e.target.value)} />
-          </Field>
-          <div className="space-y-4">
-            {selected.map((id) => (
-              <div key={id} className="space-y-3 rounded-lg border p-4">
-                <h4 className="font-medium">{name(id)}</h4>
-                <div className="grid gap-3 sm:grid-cols-[1fr_90px_130px]">
+          {(!compact ||
+            profile.domain === "port" ||
+            profile.domain === "baseline") && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded
+                ? w("收起设备参数", "Collapse device settings")
+                : profile.domain === "port"
+                  ? w(
+                      "选择应用策略的设备端口",
+                      "Select device ports for this policy",
+                    )
+                  : w("按设备补充主机名", "Set device hostnames")}
+            </Button>
+          )}
+          {expanded && (
+            <>
+              {!compact && (
+                <Field
+                  label={w(
+                    "部署凭据引用（执行前填写）",
+                    "Credential reference (before execution)",
+                  )}
+                >
                   <Input
-                    aria-label={w("管理地址", "Management host")}
-                    placeholder={w("管理 IP 或 DNS", "Management IP or DNS")}
-                    value={connection(id).host}
-                    onChange={(e) => update(id, { host: e.target.value })}
+                    value={secret}
+                    onChange={(e) => setSecret(e.target.value)}
                   />
-                  <Input
-                    aria-label="SSH port"
-                    type="number"
-                    value={connection(id).port}
-                    onChange={(e) =>
-                      update(id, { port: Number(e.target.value) })
-                    }
-                  />
-                  <Input
-                    aria-label="SSH username"
-                    value={connection(id).username}
-                    onChange={(e) => update(id, { username: e.target.value })}
-                  />
-                </div>
-                {profile.domain === "baseline" && (
-                  <Input
-                    aria-label={w(
-                      "本设备主机名覆盖",
-                      "Device hostname override",
-                    )}
-                    placeholder={w(
-                      "本设备主机名（选填）",
-                      "Device hostname override (optional)",
-                    )}
-                    value={connections[id]?.hostname || ""}
-                    onChange={(e) => update(id, { hostname: e.target.value })}
-                  />
-                )}{" "}
-                {profile.domain === "port" && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setPortsFor(portsFor === id ? "" : id);
-                        setDraftIds(connections[id]?.portIds || []);
-                      }}
-                    >
-                      {w("选择登记端口", "Select registered ports")} ·{" "}
-                      {connections[id]?.portIds.length || 0}
-                    </Button>
-                    {portsFor === id && (
-                      <div className="space-y-3 rounded-md bg-muted/30 p-3">
-                        <ErrorNotice error={ports.error} />
-                        <div className="max-h-52 space-y-1 overflow-auto">
-                          {ports.data?.pages
-                            .flatMap((p) => p.items)
-                            .map((port) => (
-                              <label
-                                key={port.ci_id}
-                                className="flex items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-muted"
-                              >
-                                <Checkbox
-                                  checked={draftIds.includes(port.ci_id)}
-                                  onCheckedChange={(checked) =>
-                                    setDraftIds((p) =>
-                                      checked
-                                        ? [...p, port.ci_id]
-                                        : p.filter((id) => id !== port.ci_id),
-                                    )
-                                  }
-                                />
-                                {port.name}
-                                <span className="ml-auto text-xs text-muted-foreground">
-                                  {port.port_kind}
-                                </span>
-                              </label>
-                            ))}
-                        </div>
-                        <div className="flex justify-between">
-                          {ports.hasNextPage ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => void ports.fetchNextPage()}
-                            >
-                              {w("更多端口", "More ports")}
-                            </Button>
-                          ) : (
-                            <span />
+                </Field>
+              )}
+              <div className="space-y-4">
+                {selected.slice(page * 40, page * 40 + 40).map((id) => (
+                  <div key={id} className="space-y-3 rounded-lg border p-4">
+                    <h4 className="font-medium">{name(id)}</h4>
+                    {!compact && (
+                      <div className="grid gap-3 sm:grid-cols-[1fr_90px_130px]">
+                        <Input
+                          aria-label={w("管理地址", "Management host")}
+                          placeholder={w(
+                            "管理 IP 或 DNS",
+                            "Management IP or DNS",
                           )}
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              update(id, { portIds: draftIds });
-                              setPortsFor("");
-                            }}
-                          >
-                            {w("使用所选端口", "Use selected ports")}
-                          </Button>
-                        </div>
+                          value={connection(id).host}
+                          onChange={(e) => update(id, { host: e.target.value })}
+                        />
+                        <Input
+                          aria-label="SSH port"
+                          type="number"
+                          value={connection(id).port}
+                          onChange={(e) =>
+                            update(id, { port: Number(e.target.value) })
+                          }
+                        />
+                        <Input
+                          aria-label="SSH username"
+                          value={connection(id).username}
+                          onChange={(e) =>
+                            update(id, { username: e.target.value })
+                          }
+                        />
                       </div>
                     )}
-                  </>
-                )}
+                    {profile.domain === "baseline" && (
+                      <Input
+                        aria-label={w(
+                          "本设备主机名覆盖",
+                          "Device hostname override",
+                        )}
+                        placeholder={w(
+                          "本设备主机名（选填）",
+                          "Device hostname override (optional)",
+                        )}
+                        value={connections[id]?.hostname || ""}
+                        onChange={(e) =>
+                          update(id, { hostname: e.target.value })
+                        }
+                      />
+                    )}{" "}
+                    {profile.domain === "port" && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setPortsFor(portsFor === id ? "" : id);
+                            setDraftIds(connections[id]?.portIds || []);
+                          }}
+                        >
+                          {w("选择登记端口", "Select registered ports")} ·{" "}
+                          {connections[id]?.portIds.length || 0}
+                        </Button>
+                        {portsFor === id && (
+                          <div className="space-y-3 rounded-md bg-muted/30 p-3">
+                            <ErrorNotice error={ports.error} />
+                            <div className="max-h-52 space-y-1 overflow-auto">
+                              {ports.data?.pages
+                                .flatMap((p) => p.items)
+                                .map((port) => (
+                                  <label
+                                    key={port.ci_id}
+                                    className="flex items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-muted"
+                                  >
+                                    <Checkbox
+                                      checked={draftIds.includes(port.ci_id)}
+                                      onCheckedChange={(checked) =>
+                                        setDraftIds((p) =>
+                                          checked
+                                            ? [...p, port.ci_id]
+                                            : p.filter(
+                                                (id) => id !== port.ci_id,
+                                              ),
+                                        )
+                                      }
+                                    />
+                                    {port.name}
+                                    <span className="ml-auto text-xs text-muted-foreground">
+                                      {port.port_kind}
+                                    </span>
+                                  </label>
+                                ))}
+                            </div>
+                            <div className="flex justify-between">
+                              {ports.hasNextPage ? (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => void ports.fetchNextPage()}
+                                >
+                                  {w("更多端口", "More ports")}
+                                </Button>
+                              ) : (
+                                <span />
+                              )}
+                              <Button
+                                size="sm"
+                                onClick={() => {
+                                  update(id, { portIds: draftIds });
+                                  setPortsFor("");
+                                }}
+                              >
+                                {w("使用所选端口", "Use selected ports")}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+              {selected.length > 40 && (
+                <div className="flex gap-3">
+                  <Button
+                    variant="ghost"
+                    disabled={page === 0}
+                    onClick={() => setPage(page - 1)}
+                  >
+                    ←
+                  </Button>
+                  <span>
+                    {page + 1} / {Math.ceil(selected.length / 40)}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    disabled={(page + 1) * 40 >= selected.length}
+                    onClick={() => setPage(page + 1)}
+                  >
+                    →
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
           <ErrorNotice error={create.error} />
           {background.task?.state === "failed" && (
             <p role="alert" className="text-sm text-destructive">
@@ -1823,37 +1191,31 @@ function PrepareChange({
               variant="outline"
               onClick={() => onCreated(background.task!.changeset_id!)}
             >
-              {w("查看核查结果", "View review result")}
+              {w(
+                "检查并编辑生成的配置",
+                "Review & edit generated configuration",
+              )}
             </Button>
           )}
           {background.running && (
             <p role="status" className="text-sm text-muted-foreground">
               {w(
-                "配置差异核查正在后台执行，离开此页不会中断。",
-                "Configuration review continues after leaving this page.",
+                "正在后台生成设备配置与差异，切换页面后继续执行，可在任务记录恢复。",
+                "Generating device configuration and differences in the background. Resume from Task Records after leaving this page.",
               )}
             </p>
           )}
 
           <Button
             className="w-full"
-            disabled={
-              create.isPending ||
-              !secret.trim() ||
-              selected.some(
-                (id) =>
-                  !connection(id).host?.trim() ||
-                  (profile.domain === "port" &&
-                    !connections[id]?.portIds.length),
-              )
-            }
-            onClick={() => create.mutate()}
+            disabled={create.isPending || !selected.length}
+            onClick={() => {
+              requestedFrom.current = background.task?.task_id || "";
+              create.mutate();
+            }}
           >
             {create.isPending && <Loader2 className="size-4 animate-spin" />}
-            {w(
-              "生成设备差异与命令预览",
-              "Prepare device differences & commands",
-            )}
+            {w("生成本组交换机配置", "Generate switch configuration")}
           </Button>
         </>
       )}

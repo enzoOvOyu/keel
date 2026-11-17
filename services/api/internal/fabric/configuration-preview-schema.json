@@ -117,7 +117,6 @@
             "type": "integer"
           },
           "ssh_private_key_secret": {
-            "minLength": 1,
             "type": "string"
           },
           "targets": {
@@ -136,7 +135,6 @@
           "profile_revision",
           "workspace_revision",
           "plan_revision",
-          "ssh_private_key_secret",
           "targets"
         ],
         "type": "object"
@@ -152,7 +150,6 @@
             "$ref": "#/components/schemas/FabricNetworkConfiguration"
           },
           "host": {
-            "minLength": 1,
             "type": "string"
           },
           "port": {
@@ -169,15 +166,14 @@
             "uniqueItems": true
           },
           "username": {
-            "minLength": 1,
             "type": "string"
           }
         },
         "required": [
           "asset_id",
           "host",
-          "port",
-          "username"
+          "username",
+          "port"
         ],
         "type": "object"
       },

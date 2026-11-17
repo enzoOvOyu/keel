@@ -1097,28 +1097,51 @@ type FabricConfigProfileRevision struct {
 }
 
 type FabricConfigurationChangeset struct {
-	ChangesetID         uuid.UUID
-	TenantID            uuid.UUID
-	ProjectID           uuid.UUID
-	DeploymentID        pgtype.UUID
-	WorkspaceID         uuid.UUID
-	WorkspaceRevision   int64
-	PlanRevision        int64
-	ProfileID           uuid.UUID
-	ProfileRevision     int64
-	CreatedBy           uuid.UUID
-	ApprovedBy          pgtype.UUID
-	LaunchedBy          pgtype.UUID
-	CreatedAt           pgtype.Timestamptz
-	State               string
-	BindingRevision     int64
-	FlowID              string
-	FlowRevision        int32
-	SshPrivateKeySecret string
-	DryRunActorID       pgtype.UUID
-	DryRunNextPollAt    pgtype.Timestamptz
-	Risk                string
-	NextPollAt          pgtype.Timestamptz
+	ChangesetID              uuid.UUID
+	TenantID                 uuid.UUID
+	ProjectID                uuid.UUID
+	DeploymentID             pgtype.UUID
+	WorkspaceID              uuid.UUID
+	WorkspaceRevision        int64
+	PlanRevision             int64
+	ProfileID                uuid.UUID
+	ProfileRevision          int64
+	CreatedBy                uuid.UUID
+	ApprovedBy               pgtype.UUID
+	LaunchedBy               pgtype.UUID
+	CreatedAt                pgtype.Timestamptz
+	State                    string
+	BindingRevision          int64
+	FlowID                   string
+	FlowRevision             int32
+	SshPrivateKeySecret      string
+	DryRunActorID            pgtype.UUID
+	DryRunNextPollAt         pgtype.Timestamptz
+	Risk                     string
+	NextPollAt               pgtype.Timestamptz
+	CommandRevision          int64
+	CommandDigest            string
+	SubmittedCommandRevision pgtype.Int8
+	SubmittedAssetIds        []uuid.UUID
+	ExecutionTaskKey         string
+	ReadbackRound            int32
+	ReadbackBindingRevision  int64
+}
+
+type FabricConfigurationCommandRevision struct {
+	ChangesetID uuid.UUID
+	Revision    int64
+	Digest      string
+	AuthoredBy  uuid.UUID
+	CreatedAt   pgtype.Timestamptz
+}
+
+type FabricConfigurationCommandTarget struct {
+	ChangesetID uuid.UUID
+	Revision    int64
+	AssetID     uuid.UUID
+	Script      string
+	Commands    []byte
 }
 
 type FabricConfigurationDryRun struct {
@@ -1127,6 +1150,7 @@ type FabricConfigurationDryRun struct {
 	ExecutionID pgtype.UUID
 	State       string
 	Message     pgtype.Text
+	Round       int32
 }
 
 type FabricConfigurationTarget struct {

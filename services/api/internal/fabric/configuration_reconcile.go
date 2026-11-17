@@ -22,13 +22,19 @@ type configurationBatch struct {
 	Parameters f.FabricConfigJobParameters
 	Assets     []uuid.UUID
 	Execution  *uuid.UUID
+	TaskKey    string
+	Round      int
+	Binding    int
 }
 
-func (s *Service) configurationBatches(ctx context.Context, p iam.Principal, id uuid.UUID) (batches []configurationBatch, release uuid.UUID, e error) {
+func (s *Service) configurationBatches(ctx context.Context, p iam.Principal, id uuid.UUID, dry bool) (batches []configurationBatch, release uuid.UUID, e error) {
 	var secret string
 	var profileId uuid.UUID
-	var revision int
-	e = s.IAM.Pool.QueryRow(ctx, `SELECT c.ssh_private_key_secret,c.profile_id,c.profile_revision,i.kickoff_release_id FROM fabric.configuration_changeset c JOIN fabric.input_snapshot i ON i.workspace_id=c.workspace_id AND i.revision=c.workspace_revision WHERE c.changeset_id=$1 AND c.tenant_id=$2 AND c.project_id=$3 AND c.deployment_id IS NOT DISTINCT FROM $4::uuid`, id, p.TenantID, p.ProjectID, p.DeploymentID).Scan(&secret, &profileId, &revision, &release)
+	var revision, round, binding int
+	var task string
+	var submitted *int
+	var selected []uuid.UUID
+	e = s.IAM.Pool.QueryRow(ctx, `SELECT c.ssh_private_key_secret,c.profile_id,c.profile_revision,i.kickoff_release_id,c.execution_task_key,c.submitted_command_revision,c.submitted_asset_ids,c.readback_round,c.readback_binding_revision FROM fabric.configuration_changeset c JOIN fabric.input_snapshot i ON i.workspace_id=c.workspace_id AND i.revision=c.workspace_revision WHERE c.changeset_id=$1 AND c.tenant_id=$2 AND c.project_id=$3 AND c.deployment_id IS NOT DISTINCT FROM $4::uuid`, id, p.TenantID, p.ProjectID, p.DeploymentID).Scan(&secret, &profileId, &revision, &release, &task, &submitted, &selected, &round, &binding)
 	if e != nil {
 		return
 	}
@@ -36,7 +42,24 @@ func (s *Service) configurationBatches(ctx context.Context, p iam.Principal, id 
 	if e != nil {
 		return nil, release, e
 	}
-	rows, e := s.IAM.Pool.Query(ctx, `SELECT asset_id,host,port,username,configuration,commands,port_names,expected_serial,expected_management_mac,execution_id FROM fabric.configuration_target WHERE changeset_id=$1 AND eligible ORDER BY asset_id`, id)
+	commandSQL, predicate := "t.commands", "t.eligible"
+	if dry {
+		task = configurationTask
+		predicate = "t.status<>'unsupported' AND t.host<>'' AND t.username<>''"
+	} else if submitted != nil {
+		commandSQL = "m.commands"
+		predicate = "t.asset_id=ANY($3::uuid[])"
+	}
+	query := `SELECT t.asset_id,t.host,t.port,t.username,t.configuration,` + commandSQL + `,t.port_names,t.expected_serial,t.expected_management_mac,t.execution_id FROM fabric.configuration_target t LEFT JOIN fabric.configuration_command_target m ON m.changeset_id=t.changeset_id AND m.revision=$2 AND m.asset_id=t.asset_id WHERE t.changeset_id=$1 AND ` + predicate + ` ORDER BY t.asset_id`
+	if dry || submitted == nil {
+		query += ` /* bounded configuration artifact */`
+		predicate = ""
+	}
+	args := []any{id, submitted}
+	if !dry && submitted != nil {
+		args = append(args, selected)
+	}
+	rows, e := s.IAM.Pool.Query(ctx, query, args...)
 	if e != nil {
 		return nil, release, e
 	}
@@ -47,6 +70,9 @@ func (s *Service) configurationBatches(ctx context.Context, p iam.Principal, id 
 		var execution *uuid.UUID
 		if e = rows.Scan(&target.AssetId, &target.Host, &target.Port, &target.Username, &config, &commands, &names, &target.ExpectedSerial, &target.ExpectedManagementMac, &execution); e != nil {
 			return nil, release, e
+		}
+		if dry {
+			execution = nil
 		}
 		target.Adapter = f.FabricConfigJobTargetAdapter(profile.Adapter)
 		target.NosVersionPrefix = profile.NosVersionPrefix
@@ -60,7 +86,7 @@ func (s *Service) configurationBatches(ctx context.Context, p iam.Principal, id 
 			return nil, release, e
 		}
 		if len(batches) == 0 || len(batches[len(batches)-1].Assets) == 200 {
-			batches = append(batches, configurationBatch{Index: len(batches), Parameters: f.FabricConfigJobParameters{SshPrivateKeySecret: secret, Targets: []f.FabricConfigJobTarget{}}, Assets: []uuid.UUID{}, Execution: execution})
+			batches = append(batches, configurationBatch{Index: len(batches), TaskKey: task, Round: round, Binding: binding, Parameters: f.FabricConfigJobParameters{SshPrivateKeySecret: secret, Targets: []f.FabricConfigJobTarget{}}, Assets: []uuid.UUID{}, Execution: execution})
 		}
 		b := &batches[len(batches)-1]
 		if !reflect.DeepEqual(b.Execution, execution) {
@@ -76,10 +102,20 @@ func configBatchRequest(id uuid.UUID, b configurationBatch, release uuid.UUID, b
 	if dry {
 		mode = "dry-run"
 	}
+	if dry && b.Round > 0 {
+		mode = fmt.Sprintf("readback-%d", b.Round)
+	}
 	request := uuid.NewSHA1(id, []byte(fmt.Sprintf("%s:%d", mode, b.Index)))
+	if dry && b.Binding > 0 {
+		binding = b.Binding
+	}
+	task := b.TaskKey
+	if task == "" {
+		task = configurationTask
+	}
 	parameters := map[string]any{}
 	_ = json.Unmarshal(jsonBytes(b.Parameters), &parameters)
-	return "fabric-config:" + request.String(), fl.AutoJobLaunch{RequestId: request, TaskKey: configurationTask, InputSchemaVersion: "fabric.configuration.input.v1", Parameters: parameters, TargetAssets: b.Assets, SourceReleaseId: &release, ConfigArtifactId: &id, ExpectedBindingRevision: &binding, DryRun: &dry}
+	return "fabric-config:" + request.String(), fl.AutoJobLaunch{RequestId: request, TaskKey: task, InputSchemaVersion: "fabric.configuration.input.v1", Parameters: parameters, TargetAssets: b.Assets, SourceReleaseId: &release, ConfigArtifactId: &id, ExpectedBindingRevision: &binding, DryRun: &dry}
 }
 
 // ValidateConfigurationArtifact is the only approval/artifact boundary exposed to
@@ -97,7 +133,7 @@ func (s *Service) ValidateConfigurationArtifact(ctx context.Context, p iam.Princ
 	if !dry && v.State != "submitted" && v.State != "verified" && v.State != "needs_attention" {
 		return taskError("CONFIGURATION_NOT_APPROVED", "An approved submitted configuration artifact is required")
 	}
-	batches, release, e := s.configurationBatches(ctx, p, id)
+	batches, release, e := s.configurationBatches(ctx, p, id, dry)
 	if e != nil {
 		return e
 	}
@@ -154,7 +190,7 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 	if change.State != "submitted" {
 		return nil
 	}
-	batches, release, e := s.configurationBatches(ctx, p, id)
+	batches, release, e := s.configurationBatches(ctx, p, id, false)
 	if e != nil {
 		return e
 	}
@@ -232,7 +268,7 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 					return iam.Unavailable
 				}
 				var receipt cmdb.NetworkDiscoveryResult
-				receipt, e = facts.ApplyNetworkDiscovery(ctx, p, "config:"+id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: execution.KeelExecutionId, ObservedAt: result.ObservedAt, CollectorVersion: "cumulus-nvue-5.16.v1", NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: execution.KeelExecutionId.String(), CollectorId: networkString(configurationTask), CollectorVersion: networkString("cumulus-nvue-5.16.v1"), EvidenceRef: "keel://flows/executions/" + execution.KeelExecutionId.String() + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
+				receipt, e = facts.ApplyNetworkDiscovery(ctx, p, "config:"+id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: execution.KeelExecutionId, ObservedAt: result.ObservedAt, CollectorVersion: "cumulus-nvue-5.16.v1", NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: execution.KeelExecutionId.String(), CollectorId: networkString(batch.TaskKey), CollectorVersion: networkString("cumulus-nvue-5.16.v1"), EvidenceRef: "keel://flows/executions/" + execution.KeelExecutionId.String() + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
 				if e != nil {
 					var fail *iam.Failure
 					if errors.As(e, &fail) && (fail.Status == 403 || fail.Status == 409 || fail.Status == 422) {
@@ -258,7 +294,7 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 		}
 	}
 	if !pending {
-		_, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_changeset SET state=CASE WHEN EXISTS(SELECT 1 FROM fabric.configuration_target WHERE changeset_id=$1 AND status<>'applied')THEN 'needs_attention' ELSE 'verified' END WHERE changeset_id=$1 AND NOT EXISTS(SELECT 1 FROM fabric.configuration_target WHERE changeset_id=$1 AND status IN('ready','unchanged','pending'))`, id)
+		_, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_changeset SET state=CASE WHEN EXISTS(SELECT 1 FROM fabric.configuration_target WHERE changeset_id=$1 AND (submitted_asset_ids IS NULL OR asset_id=ANY(submitted_asset_ids)) AND status<>'applied')THEN 'needs_attention' ELSE 'verified' END WHERE changeset_id=$1 AND NOT EXISTS(SELECT 1 FROM fabric.configuration_target WHERE changeset_id=$1 AND (submitted_asset_ids IS NULL OR asset_id=ANY(submitted_asset_ids)) AND status IN('ready','unchanged','pending'))`, id)
 	}
 	return e
 }

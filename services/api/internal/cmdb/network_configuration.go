@@ -210,3 +210,59 @@ func mergeConfigurationJSON(old []byte, value any) []byte {
 	result, _ := json.Marshal(merged)
 	return result
 }
+
+// NetworkConfigurationRequest is an internal owning-domain query, not a parallel HTTP DTO.
+type NetworkConfigurationRequest struct {
+	AssetID uuid.UUID   `json:"asset_id"`
+	Ports   []uuid.UUID `json:"ports"`
+	VRF     string      `json:"vrf"`
+}
+
+func (s *Service) ReadNetworkConfigurations(ctx context.Context, p iam.Principal, requests []NetworkConfigurationRequest) (map[uuid.UUID]NetworkConfigurationState, error) {
+	out := map[uuid.UUID]NetworkConfigurationState{}
+	if p.ProjectID == nil {
+		return nil, iam.Denied
+	}
+	ids := []uuid.UUID{}
+	for _, r := range requests {
+		ids = append(ids, r.AssetID)
+	}
+	if e := s.ValidateExecutionTargets(ctx, p, *p.ProjectID, p.DeploymentID, ids, []string{}); e != nil {
+		return nil, e
+	}
+	payload, e := json.Marshal(requests)
+	if e != nil {
+		return nil, e
+	}
+	rows, e := s.IAM.Pool.Query(ctx, `SELECT wanted.asset_id,(SELECT jsonb_strip_nulls(jsonb_build_object(
+ 'baseline',(SELECT to_jsonb(b) FROM cmdb.network_baseline_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND recorded_to IS NULL AND valid_to IS NULL),
+ 'ports',(SELECT jsonb_agg(to_jsonb(b) ORDER BY port_id) FROM cmdb.network_port_configuration_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND port_id=ANY(wanted.ports::uuid[]) AND recorded_to IS NULL AND valid_to IS NULL),
+ 'routing',(SELECT to_jsonb(b)||jsonb_build_object('peers',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY peer)FROM cmdb.network_bgp_peer_configuration p WHERE routing_period_id=b.period_id),'[]'::jsonb),'bfd_profiles',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY name)FROM cmdb.network_bfd_profile_configuration p WHERE routing_period_id=b.period_id),'[]'::jsonb)) FROM cmdb.network_routing_configuration_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND vrf=wanted.vrf AND recorded_to IS NULL AND valid_to IS NULL),
+ 'roce',(SELECT to_jsonb(b)||jsonb_build_object('traffic_mapping',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY priority) FROM cmdb.network_roce_traffic_mapping p WHERE roce_period_id=b.period_id),'[]'::jsonb),'buffer_pools',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY name)FROM cmdb.network_roce_buffer_pool p WHERE roce_period_id=b.period_id),'[]'::jsonb)) FROM cmdb.network_roce_configuration_period b WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND recorded_to IS NULL AND valid_to IS NULL)))),
+ coalesce((SELECT version FROM cmdb.network_software_period WHERE tenant_id=$1 AND asset_id=wanted.asset_id AND software_family='nos'AND recorded_to IS NULL AND valid_to IS NULL),''),
+ coalesce((SELECT normalized_value FROM cmdb.external_ref WHERE tenant_id=$1 AND ci_id=wanted.asset_id AND identifier_type='serial_number'AND recorded_to IS NULL AND valid_to IS NULL ORDER BY last_seen_at DESC LIMIT 1),''),
+ coalesce((SELECT mac_address::text FROM cmdb.network_interface_period WHERE tenant_id=$1 AND owner_asset_id=wanted.asset_id AND name='eth0'AND fact_state='observed'AND recorded_to IS NULL AND valid_to IS NULL LIMIT 1),''),
+ coalesce((SELECT jsonb_object_agg(ci_id,name)FROM(SELECT DISTINCT ON(ci_id)ci_id,name FROM cmdb.network_port_period WHERE tenant_id=$1 AND owner_asset_id=wanted.asset_id AND ci_id=ANY(wanted.ports)AND fact_state='observed'AND recorded_to IS NULL AND valid_to IS NULL ORDER BY ci_id)names),'{}'::jsonb)
+ FROM jsonb_to_recordset($2::jsonb)AS wanted(asset_id uuid,ports uuid[],vrf text)`, p.TenantID, payload)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		var v NetworkConfigurationState
+		var raw, names []byte
+		if e = rows.Scan(&id, &raw, &v.NOSVersion, &v.SerialNumber, &v.ManagementMAC, &names); e != nil {
+			return nil, e
+		}
+		if e = json.Unmarshal(raw, &v.Configuration); e != nil {
+			return nil, e
+		}
+		v.PortNames = map[uuid.UUID]string{}
+		if e = json.Unmarshal(names, &v.PortNames); e != nil {
+			return nil, e
+		}
+		out[id] = v
+	}
+	return out, rows.Err()
+}

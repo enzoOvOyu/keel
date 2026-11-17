@@ -153,5 +153,5 @@ func (s *Service) listZTPProfiles(w http.ResponseWriter, r *http.Request) error 
 
 func ztpPageBinding(r *http.Request) string {
 	p := iam.Current(r)
-	return base64.RawURLEncoding.EncodeToString(iam.Digest(r.URL.Path + p.UserID.String() + p.ProjectID.String() + depString(p.DeploymentID) + r.URL.Query().Get("limit")+r.URL.Query().Get("status")))
+	return base64.RawURLEncoding.EncodeToString(iam.Digest(r.URL.Path + p.UserID.String() + p.ProjectID.String() + depString(p.DeploymentID) + r.URL.Query().Get("limit") + r.URL.Query().Get("status") + r.URL.Query().Get("q")))
 }

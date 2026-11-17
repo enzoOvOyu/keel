@@ -57,6 +57,8 @@ func validateConfiguration(name string, v any) error {
 }
 func (s *Service) registerConfiguration(m *http.ServeMux) {
 	for path, h := range map[string]iam.Handler{
+		"PUT /fabric/configuration/changesets/{changeset_id}/connection": s.updateConfigurationConnection,
+		"GET /fabric/configuration/changesets/{changeset_id}/commands":   s.getCommandReview, "PUT /fabric/configuration/changesets/{changeset_id}/commands": s.saveCommandReview, "GET /fabric/configuration/changesets/{changeset_id}/targets": s.listConfigurationTargets,
 		"GET /fabric/configuration/profiles": s.listConfigProfiles, "POST /fabric/configuration/profiles": s.saveConfigProfile, "PUT /fabric/configuration/profiles/{profile_id}": s.saveConfigProfile, "POST /fabric/configuration/profiles/{profile_id}/publish": s.publishConfigProfile,
 		"GET /fabric/configuration/changesets": s.listChangeSets, "POST /fabric/configuration/changesets": s.previewChangeSet, "GET /fabric/configuration/changesets/{changeset_id}": s.getChangeSet, "POST /fabric/configuration/changesets/{changeset_id}/approve": s.approveChangeSet, "POST /fabric/configuration/changesets/{changeset_id}/launch": s.launchChangeSet,
 		"POST /fabric/configuration/changesets/{changeset_id}/dry-run": s.readbackChangeSet,

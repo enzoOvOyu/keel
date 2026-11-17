@@ -2,12 +2,17 @@ package fabric
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/cmdb"
+	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
 	fl "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	"net/http"
+	"strings"
 )
 
 func (s *Service) readbackChangeSet(w http.ResponseWriter, r *http.Request) error {
@@ -23,14 +28,22 @@ func (s *Service) readbackChangeSet(w http.ResponseWriter, r *http.Request) erro
 		return iam.Invalid
 	}
 	p := *iam.Current(r)
-	v, e := s.changeSet(r.Context(), p, id)
+	v, e := s.changeSetSummary(r.Context(), p, id)
 	if e != nil {
 		return e
 	}
-	if string(in.ExpectedState) != string(v.State) || (v.State != "preview" && v.State != "approved") {
+	if string(in.ExpectedState) != string(v.State) || (v.State != "preview" && v.State != "approved" && v.State != "verified" && v.State != "needs_attention") {
 		return iam.Conflict
 	}
-	batches, _, e := s.configurationBatches(r.Context(), p, id)
+	binding, e := s.resolveConfigurationBinding(r, id, configurationTask)
+	if e != nil {
+		return e
+	}
+	round := 0
+	if v.ReadbackRound != nil {
+		round = *v.ReadbackRound
+	}
+	batches, _, e := s.configurationBatches(r.Context(), p, id, true)
 	if e != nil {
 		return e
 	}
@@ -38,7 +51,7 @@ func (s *Service) readbackChangeSet(w http.ResponseWriter, r *http.Request) erro
 		return taskError("NO_APPLICABLE_TARGETS", "No applicable targets for this readback")
 	}
 	e = s.IAM.Transaction(r, "fabric.configuration.readback.request", id.String(), func(tx pgx.Tx) error {
-		result, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET dry_run_actor_id=coalesce(dry_run_actor_id,$2),dry_run_next_poll_at=now()WHERE changeset_id=$1 AND state=$3`, id, p.UserID, in.ExpectedState)
+		result, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET dry_run_actor_id=$2,dry_run_next_poll_at=now(),readback_round=readback_round+1,readback_binding_revision=$5 WHERE changeset_id=$1 AND state=$3 AND readback_round=$4 AND NOT EXISTS(SELECT 1 FROM fabric.configuration_dry_run d WHERE d.changeset_id=$1 AND d.round=$4 AND d.state IN('queued','running'))`, id, p.UserID, in.ExpectedState, round, binding.BindingRevision)
 		if e != nil {
 			return e
 		}
@@ -46,7 +59,7 @@ func (s *Service) readbackChangeSet(w http.ResponseWriter, r *http.Request) erro
 			return iam.Conflict
 		}
 		for _, b := range batches {
-			if _, e = tx.Exec(r.Context(), `INSERT INTO fabric.configuration_dry_run(changeset_id,batch_index)VALUES($1,$2)ON CONFLICT DO NOTHING`, id, b.Index); e != nil {
+			if _, e = tx.Exec(r.Context(), `INSERT INTO fabric.configuration_dry_run(changeset_id,round,batch_index)VALUES($1,$2,$3)`, id, round+1, b.Index); e != nil {
 				return e
 			}
 		}
@@ -63,7 +76,7 @@ func (s *Service) readbackChangeSet(w http.ResponseWriter, r *http.Request) erro
 	return nil
 }
 func (s *Service) reconcileConfigurationReadbacks(ctx context.Context) error {
-	rows, e := s.IAM.Pool.Query(ctx, `WITH due AS(SELECT c.changeset_id FROM fabric.configuration_changeset c WHERE c.dry_run_actor_id IS NOT NULL AND c.dry_run_next_poll_at<=now() AND EXISTS(SELECT 1 FROM fabric.configuration_dry_run b WHERE b.changeset_id=c.changeset_id AND b.state IN('queued','running')) ORDER BY c.dry_run_next_poll_at,c.changeset_id LIMIT 10 FOR UPDATE SKIP LOCKED)UPDATE fabric.configuration_changeset c SET dry_run_next_poll_at=now()+interval '5 seconds'FROM due WHERE c.changeset_id=due.changeset_id RETURNING c.changeset_id,c.tenant_id,c.project_id,c.deployment_id,c.dry_run_actor_id`)
+	rows, e := s.IAM.Pool.Query(ctx, `WITH due AS(SELECT c.changeset_id FROM fabric.configuration_changeset c WHERE c.dry_run_actor_id IS NOT NULL AND c.dry_run_next_poll_at<=now() AND EXISTS(SELECT 1 FROM fabric.configuration_dry_run b WHERE b.changeset_id=c.changeset_id AND b.round=c.readback_round AND b.state IN('queued','running')) ORDER BY c.dry_run_next_poll_at,c.changeset_id LIMIT 10 FOR UPDATE SKIP LOCKED)UPDATE fabric.configuration_changeset c SET dry_run_next_poll_at=now()+interval '5 seconds'FROM due WHERE c.changeset_id=due.changeset_id RETURNING c.changeset_id,c.tenant_id,c.project_id,c.deployment_id,c.dry_run_actor_id`)
 	if e != nil {
 		return e
 	}
@@ -100,14 +113,14 @@ func (s *Service) reconcileConfigurationReadback(ctx context.Context, p iam.Prin
 	if e != nil {
 		return e
 	}
-	batches, release, e := s.configurationBatches(ctx, p, id)
+	batches, release, e := s.configurationBatches(ctx, p, id, true)
 	if e != nil {
 		return e
 	}
 	for _, batch := range batches {
 		var ex *uuid.UUID
 		var state string
-		e = s.IAM.Pool.QueryRow(ctx, `SELECT execution_id,state FROM fabric.configuration_dry_run WHERE changeset_id=$1 AND batch_index=$2`, id, batch.Index).Scan(&ex, &state)
+		e = s.IAM.Pool.QueryRow(ctx, `SELECT execution_id,state FROM fabric.configuration_dry_run WHERE changeset_id=$1 AND batch_index=$2 AND round=$3`, id, batch.Index, batch.Round).Scan(&ex, &state)
 		if e != nil {
 			return e
 		}
@@ -119,9 +132,16 @@ func (s *Service) reconcileConfigurationReadback(ctx context.Context, p iam.Prin
 			key, in := configBatchRequest(id, batch, release, change.BindingRevision, true)
 			execution, e = s.Jobs.LaunchAutoJob(ctx, p, key, in)
 			if e != nil {
+				var failure *iam.Failure
+				if errors.As(e, &failure) && (failure.Status == 403 || failure.Status == 409 || failure.Status == 422) {
+					if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_dry_run SET state='failed',message=$3 WHERE changeset_id=$1 AND batch_index=$2 AND round=$4`, id, batch.Index, failure.Message, batch.Round); e != nil {
+						return e
+					}
+					continue
+				}
 				return e
 			}
-			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_dry_run SET execution_id=$3,state='running',message=NULL WHERE changeset_id=$1 AND batch_index=$2`, id, batch.Index, execution.KeelExecutionId); e != nil {
+			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_dry_run SET execution_id=$3,state='running',message=NULL WHERE changeset_id=$1 AND batch_index=$2 AND round=$4`, id, batch.Index, execution.KeelExecutionId, batch.Round); e != nil {
 				return e
 			}
 		} else {
@@ -132,7 +152,7 @@ func (s *Service) reconcileConfigurationReadback(ctx context.Context, p iam.Prin
 		}
 		if execution.Status != "success" && execution.Status != "warning" {
 			if execution.Status == "failed" || execution.Status == "cancelled" {
-				if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_dry_run SET state='failed',message=$3 WHERE changeset_id=$1 AND batch_index=$2`, id, batch.Index, string(execution.Status)); e != nil {
+				if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_dry_run SET state='failed',message=$3 WHERE changeset_id=$1 AND batch_index=$2 AND round=$4`, id, batch.Index, string(execution.Status), batch.Round); e != nil {
 					return e
 				}
 			}
@@ -153,7 +173,26 @@ func (s *Service) reconcileConfigurationReadback(ctx context.Context, p iam.Prin
 			// This is a read-only preflight. Keep the original command artifact fixed;
 			// update presentation differences only, never mark configuration as applied.
 			diff := configurationDiff(result.Configuration, expected[result.AssetId])
-			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET diff=$3 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, diff); e != nil {
+			// Actual read-only evidence is accepted by the existing CMDB owner.
+			// A failed readback does not pretend the device matches the target.
+			var actual cm.CmdbNetworkConfiguration
+			if e = json.Unmarshal(jsonBytes(result.Configuration), &actual); e != nil {
+				return e
+			}
+			if facts, ok := s.CMDB.(discoveryFacts); ok {
+				_, e = facts.ApplyNetworkDiscovery(ctx, p, "preflight:"+id.String()+":"+execution.KeelExecutionId.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: execution.KeelExecutionId, ObservedAt: result.ObservedAt, CollectorVersion: "cumulus-nvue-5.16.v1", NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: execution.KeelExecutionId.String(), CollectorId: networkString(configurationTask), CollectorVersion: networkString("cumulus-nvue-5.16.v1"), EvidenceRef: "keel://flows/executions/" + execution.KeelExecutionId.String() + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
+				if e != nil {
+					failed = true
+					_, _ = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET message=$3 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, e.Error())
+					continue
+				}
+			}
+			status := "ready"
+			if configurationMatches(result.Configuration, expected[result.AssetId]) {
+				status = "unchanged"
+			}
+			eligible := strings.HasPrefix(result.NosVersion, "5.16") && (configurationString(result.SerialNumber) != "" || configurationString(result.ManagementMac) != "")
+			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET diff=$3,expected_serial=coalesce(nullif($4,''),expected_serial),expected_management_mac=coalesce(nullif($5,''),expected_management_mac),eligible=CASE WHEN status='unsupported' THEN eligible ELSE $6 END,status=CASE WHEN status IN('ready','unchanged','missing_information')AND $6 THEN $7 ELSE status END,message=CASE WHEN $6 THEN NULL ELSE message END WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, diff, configurationString(result.SerialNumber), configurationString(result.ManagementMac), eligible, status); e != nil {
 				return e
 			}
 		}
@@ -163,7 +202,7 @@ func (s *Service) reconcileConfigurationReadback(ctx context.Context, p iam.Prin
 			state = "failed"
 			message = "One or more devices failed read-only preflight; see execution results"
 		}
-		if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_dry_run SET state=$3,message=nullif($4,'')WHERE changeset_id=$1 AND batch_index=$2`, id, batch.Index, state, message); e != nil {
+		if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_dry_run SET state=$3,message=nullif($4,'')WHERE changeset_id=$1 AND batch_index=$2 AND round=$5`, id, batch.Index, state, message, batch.Round); e != nil {
 			return e
 		}
 	}

@@ -264,6 +264,7 @@ func (s *Service) wbBlueprints(w http.ResponseWriter, r *http.Request) error {
 	if q := strings.ToLower(r.URL.Query().Get("q")); q == "" || strings.Contains("fabric network discovery cumulus", q) {
 		items = append(items, wbObject{"blueprint_id": "keel_fabric_switch_collect_v1", "title": "Fabric · Cumulus Linux discovery", "description": "Read-only original-CI collection via native SSH", "tags": []string{"fabric", "network", "ssh"}, "catalog_revision": "fabric.collection.v1"})
 		items = append(items, wbObject{"blueprint_id": "keel_fabric_switch_configure_v1", "title": "Fabric · Cumulus NVUE configuration", "description": "Approved artifact, device-specific commands and actual readback via native SSH", "tags": []string{"fabric", "network", "ssh", "configuration"}, "catalog_revision": "fabric.configuration.v1"})
+		items = append(items, wbObject{"blueprint_id": "keel_fabric_switch_commands_v1", "title": "Fabric · Reviewed NVUE commands", "description": "Execute only user-reviewed command vectors; no implicit apply", "tags": []string{"fabric", "network", "commands"}, "catalog_revision": "fabric.commands.v1"})
 	}
 	q := strings.ToLower(r.URL.Query().Get("q"))
 	for _, v := range offlineCatalog.items {
@@ -287,6 +288,9 @@ func (s *Service) wbBlueprint(w http.ResponseWriter, r *http.Request) error {
 	if id == "keel_fabric_switch_collect_v1" {
 		b, e = fabricResources.ReadFile("fabric-switch-collect.yaml")
 	}
+	if id == "keel_fabric_switch_commands_v1" {
+		b, e = fabricResources.ReadFile("fabric-switch-commands.yaml")
+	}
 	if id == "keel_fabric_switch_configure_v1" {
 		b, e = fabricResources.ReadFile("fabric-switch-configure.yaml")
 	}
@@ -300,7 +304,7 @@ func (s *Service) wbBlueprint(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	return wbTyped[f.WorkbenchBlueprintDetail](w, 200, wbObject{"summary": wbObject{"blueprint_id": id, "title": id, "description": "", "tags": []any{}, "catalog_revision": "8dc29343076f5f672ad3ab827c1b6d5643691d94"}, "source": strings.Join(lines, "\n"), "attribution": func() string {
-		if id == "keel_fabric_switch_collect_v1" || id == "keel_fabric_switch_configure_v1" {
+		if id == "keel_fabric_switch_collect_v1" || id == "keel_fabric_switch_configure_v1" || id == "keel_fabric_switch_commands_v1" {
 			return "Keel · Fabric native device adapter"
 		}
 		return "Kestra community blueprints · Apache-2.0"

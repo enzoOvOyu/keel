@@ -21,12 +21,18 @@ type configurationFacts interface {
 	ReadNetworkConfiguration(context.Context, iam.Principal, uuid.UUID, []uuid.UUID, string) (cmdb.NetworkConfigurationState, error)
 }
 
-const changesetJSON = `(to_jsonb(c)-ARRAY['tenant_id','deployment_id','workspace_id','ssh_private_key_secret','next_poll_at','launched_by','dry_run_actor_id','dry_run_next_poll_at'])||jsonb_build_object('profile_name',(SELECT name FROM fabric.config_profile_revision p WHERE p.profile_id=c.profile_id AND p.revision=c.profile_revision))`
-const configurationTargetJSON = `to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible']`
+const changesetJSON = `(to_jsonb(c)-ARRAY['tenant_id','deployment_id','workspace_id','ssh_private_key_secret','next_poll_at','launched_by','dry_run_actor_id','dry_run_next_poll_at'])||jsonb_build_object('credential_reference',c.ssh_private_key_secret,'profile_name',(SELECT name FROM fabric.config_profile_revision p WHERE p.profile_id=c.profile_id AND p.revision=c.profile_revision))`
+const configurationTargetJSON = `(to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible'])||jsonb_build_object('connection',jsonb_build_object('asset_id',t.asset_id,'host',t.host,'port',t.port,'username',t.username))`
 
-func (s *Service) changeSet(ctx context.Context, p iam.Principal, id uuid.UUID) (out f.FabricChangeSet, e error) {
+func (s *Service) changeSet(ctx context.Context, p iam.Principal, id uuid.UUID) (f.FabricChangeSet, error) {
+	return s.readChangeSet(ctx, p, id, true)
+}
+func (s *Service) changeSetSummary(ctx context.Context, p iam.Principal, id uuid.UUID) (f.FabricChangeSet, error) {
+	return s.readChangeSet(ctx, p, id, false)
+}
+func (s *Service) readChangeSet(ctx context.Context, p iam.Principal, id uuid.UUID, include bool) (out f.FabricChangeSet, e error) {
 	var raw []byte
-	e = s.IAM.Pool.QueryRow(ctx, `SELECT (`+changesetJSON+`)||jsonb_build_object('dry_run_batches',coalesce((SELECT jsonb_agg(to_jsonb(b)-'changeset_id' ORDER BY batch_index) FROM fabric.configuration_dry_run b WHERE b.changeset_id=c.changeset_id),'[]'::jsonb),'targets',coalesce((SELECT jsonb_agg(`+configurationTargetJSON+` ORDER BY asset_id) FROM fabric.configuration_target t WHERE t.changeset_id=c.changeset_id),'[]'::jsonb)) FROM fabric.configuration_changeset c WHERE c.tenant_id=$1 AND c.project_id=$2 AND c.deployment_id IS NOT DISTINCT FROM $3::uuid AND c.changeset_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, id).Scan(&raw)
+	e = s.IAM.Pool.QueryRow(ctx, `SELECT (`+changesetJSON+`)||jsonb_build_object('dry_run_batches',coalesce((SELECT jsonb_agg(to_jsonb(b)-'changeset_id' ORDER BY round,batch_index) FROM fabric.configuration_dry_run b WHERE b.changeset_id=c.changeset_id),'[]'::jsonb),'targets',CASE WHEN $5 THEN coalesce((SELECT jsonb_agg(`+configurationTargetJSON+` ORDER BY asset_id) FROM fabric.configuration_target t WHERE t.changeset_id=c.changeset_id),'[]'::jsonb) ELSE '[]'::jsonb END,'target_count',(SELECT count(*)FROM fabric.configuration_target WHERE changeset_id=c.changeset_id),'target_counts',(SELECT coalesce(jsonb_object_agg(status,n),'{}'::jsonb)FROM(SELECT status,count(*)n FROM fabric.configuration_target WHERE changeset_id=c.changeset_id GROUP BY status)counts)) FROM fabric.configuration_changeset c WHERE c.tenant_id=$1 AND c.project_id=$2 AND c.deployment_id IS NOT DISTINCT FROM $3::uuid AND c.changeset_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, id, include).Scan(&raw)
 	if e == pgx.ErrNoRows {
 		return out, iam.Missing
 	}
@@ -43,7 +49,7 @@ func (s *Service) getChangeSet(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
-	out, e := s.changeSet(r.Context(), *iam.Current(r), id)
+	out, e := s.readChangeSet(r.Context(), *iam.Current(r), id, r.URL.Query().Get("include_targets") != "false")
 	if e != nil {
 		return e
 	}
@@ -74,7 +80,7 @@ func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPr
 		return result, iam.Invalid
 	}
 	facts, ok := s.CMDB.(configurationFacts)
-	if !ok || s.Jobs == nil {
+	if !ok {
 		return result, iam.Unavailable
 	}
 	p := *iam.Current(r)
@@ -130,6 +136,41 @@ func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPr
 			devices[v.CiId] = v
 		}
 	}
+	prepValues := map[uuid.UUID]f.FabricDevicePreparation{}
+	assets := []cm.CmdbAsset{}
+	for _, id := range ids {
+		assets = append(assets, devices[id])
+	}
+	prep, e := s.planPreparation(r, p, workspace, assets)
+	if e != nil {
+		return result, e
+	}
+	for _, v := range prep {
+		prepValues[v.AssetId] = v
+	}
+	currents := map[uuid.UUID]cmdb.NetworkConfigurationState{}
+	if reader, ok := s.CMDB.(interface {
+		ReadNetworkConfigurations(context.Context, iam.Principal, []cmdb.NetworkConfigurationRequest) (map[uuid.UUID]cmdb.NetworkConfigurationState, error)
+	}); ok {
+		for start := 0; start < len(ids); start += 200 {
+			requests := []cmdb.NetworkConfigurationRequest{}
+			for _, id := range ids[start:min(start+200, len(ids))] {
+				config, err := expandedConfiguration(profile, selected[id])
+				if err == nil {
+					requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: id, Ports: configurationPorts(config), VRF: configurationVRF(config)})
+				}
+			}
+			if len(requests) > 0 {
+				states, err := reader.ReadNetworkConfigurations(r.Context(), p, requests)
+				if err != nil {
+					return result, err
+				}
+				for id, v := range states {
+					currents[id] = v
+				}
+			}
+		}
+	}
 	type prepared struct {
 		input       f.FabricConfigTargetInput
 		target      f.FabricConfigTarget
@@ -137,9 +178,21 @@ func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPr
 		serial, mac string
 	}
 	records := []prepared{}
-	job := f.FabricConfigJobParameters{SshPrivateKeySecret: in.SshPrivateKeySecret, Targets: []f.FabricConfigJobTarget{}}
 	for _, id := range ids {
 		input := selected[id]
+		inherited := prepValues[id]
+		if input.Host == "" && inherited.ManagementHost != nil {
+			input.Host = *inherited.ManagementHost
+		}
+		if input.Username == "" && inherited.SshUsername != nil {
+			input.Username = *inherited.SshUsername
+		}
+		if input.Port == 0 {
+			input.Port = 22
+			if inherited.SshPort != nil {
+				input.Port = *inherited.SshPort
+			}
+		}
 		device := devices[id]
 		target := f.FabricConfigTarget{AssetId: id, DisplayName: device.DisplayName, Status: "ready", Commands: [][]string{}, Diff: []f.FabricConfigDiff{}}
 		names := map[string]string{}
@@ -173,11 +226,18 @@ func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPr
 			}
 		}
 		if target.Status == "ready" {
-			current, e := facts.ReadNetworkConfiguration(r.Context(), p, id, configurationPorts(config), configurationVRF(config))
+			current, exists := currents[id]
+			if !exists {
+				current, e = facts.ReadNetworkConfiguration(r.Context(), p, id, configurationPorts(config), configurationVRF(config))
+			}
 			if e != nil {
 				return result, e
 			}
+			target.Diff = configurationDiff(current.Configuration, config)
 			serial, mac = current.SerialNumber, current.ManagementMAC
+			if serial == "" && device.PrimarySerial != nil {
+				serial = *device.PrimarySerial
+			}
 			if serial == "" && mac == "" {
 				reason("missing_information", "Collect a stable serial or management MAC before configuration")
 			} else if current.NOSVersion == "" {
@@ -200,24 +260,22 @@ func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPr
 				}
 			}
 		}
+		if target.Status == "missing_information" {
+			if commands, err := configurationCommands(config, nil); err == nil {
+				target.Commands = commands
+			}
+		}
 		records = append(records, prepared{input, target, names, serial, mac})
-		job.Targets = append(job.Targets, f.FabricConfigJobTarget{AssetId: id, Host: input.Host, Port: input.Port, Username: input.Username, Adapter: f.FabricConfigJobTargetAdapter(profile.Adapter), NosVersionPrefix: profile.NosVersionPrefix, Commands: target.Commands, ExpectedConfiguration: config, PortNames: names, ExpectedSerial: &serial, ExpectedManagementMac: &mac})
 	}
-	var parameters map[string]any
-	_ = json.Unmarshal(jsonBytes(job), &parameters)
-	def, binding, e := s.Jobs.TaskBinding(r.Context(), p, configurationTask, parameters)
-	if e != nil {
-		return result, e
-	}
-	if def.Domain != "fabric" {
-		return result, iam.Invalid
-	}
+	// Resolving a task binding is an execution concern, not a prerequisite
+	// for reading facts, comparing configuration, or authoring commands.
+	bindingRevision, flowID, flowRevision := 0, "", 0
 	risk := "high"
 	if profile.Domain == "baseline" {
 		risk = "low"
 	}
 	e = s.IAM.Transaction(r, "fabric.configuration.preview", id.String(), func(tx pgx.Tx) error {
-		_, e := tx.Exec(r.Context(), `INSERT INTO fabric.configuration_changeset(changeset_id,tenant_id,project_id,deployment_id,workspace_id,workspace_revision,plan_revision,profile_id,profile_revision,created_by,state,binding_revision,flow_id,flow_revision,ssh_private_key_secret,risk)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'preview',$11,$12,$13,$14,$15)`, id, p.TenantID, p.ProjectID, p.DeploymentID, workspace.WorkspaceId, workspace.Revision, in.PlanRevision, profile.ProfileId, profile.Revision, p.UserID, binding.BindingRevision, binding.FlowId, binding.FlowRevision, in.SshPrivateKeySecret, risk)
+		_, e := tx.Exec(r.Context(), `INSERT INTO fabric.configuration_changeset(changeset_id,tenant_id,project_id,deployment_id,workspace_id,workspace_revision,plan_revision,profile_id,profile_revision,created_by,state,binding_revision,flow_id,flow_revision,ssh_private_key_secret,risk)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'preview',$11,$12,$13,$14,$15)`, id, p.TenantID, p.ProjectID, p.DeploymentID, workspace.WorkspaceId, workspace.Revision, in.PlanRevision, profile.ProfileId, profile.Revision, p.UserID, bindingRevision, flowID, flowRevision, configurationString(in.SshPrivateKeySecret), risk)
 		if e != nil {
 			return e
 		}
@@ -296,11 +354,18 @@ func (s *Service) approveChangeSet(w http.ResponseWriter, r *http.Request) error
 	if e != nil {
 		return e
 	}
+	review, e := s.commandReview(r.Context(), p, id, nil)
+	if e != nil {
+		return e
+	}
+	if in.CommandRevision == nil || in.CommandDigest == nil || *in.CommandRevision != review.Revision || *in.CommandDigest != review.Digest || review.Revision == 0 {
+		return taskError("COMMAND_REVIEW_REQUIRED", "请先保存并审阅将要执行的命令")
+	}
 	if v.CreatedBy == p.UserID {
 		return taskError("INDEPENDENT_APPROVER_REQUIRED", "The initiator cannot approve their own network configuration ChangeSet")
 	}
 	e = s.IAM.Transaction(r, "fabric.configuration.approve", id.String(), func(tx pgx.Tx) error {
-		result, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET state='approved',approved_by=$2 WHERE changeset_id=$1 AND state='preview'`, id, p.UserID)
+		result, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET state='approved',approved_by=$2 WHERE changeset_id=$1 AND state='preview'AND command_revision=$3 AND command_digest=$4`, id, p.UserID, review.Revision, review.Digest)
 		if e != nil {
 			return e
 		}
@@ -344,17 +409,51 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 	if v.State == "approved" && in.ExpectedState != "approved" {
 		return iam.Conflict
 	}
-	eligible := false
-	for _, t := range v.Targets {
-		if t.Status == "ready" || t.Status == "unchanged" {
-			eligible = true
+	review, e := s.commandReview(r.Context(), p, id, nil)
+	if e != nil {
+		return e
+	}
+	if in.CommandRevision == nil || in.CommandDigest == nil || *in.CommandRevision != review.Revision || *in.CommandDigest != review.Digest || review.Revision == 0 {
+		return taskError("COMMAND_REVIEW_REQUIRED", "请先保存并审阅将要执行的命令")
+	}
+	targets := review.TargetAssetIds
+	if in.TargetAssetIds != nil {
+		targets = *in.TargetAssetIds
+	}
+	if len(targets) == 0 {
+		return taskError("COMMAND_TARGETS_REQUIRED", "本次尚未选择已保存命令的目标设备")
+	}
+	selected := map[uuid.UUID]bool{}
+	for _, aid := range targets {
+		if selected[aid] {
+			return iam.Invalid
+		}
+		selected[aid] = true
+	}
+	var count int
+	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*)FROM fabric.configuration_target t JOIN fabric.configuration_command_target m ON m.changeset_id=t.changeset_id AND m.asset_id=t.asset_id AND m.revision=$2 WHERE t.changeset_id=$1 AND t.asset_id=ANY($3) AND t.eligible AND t.host<>'' AND t.username<>'' AND jsonb_array_length(m.commands)>0`, id, review.Revision, targets).Scan(&count); e != nil {
+		return e
+	}
+	if count != len(targets) {
+		return taskError("COMMAND_TARGET_NOT_READY", "所选目标仍有设备身份、适配或连接缺项，请先核查对应设备")
+	}
+	if v.State == "submitted" || v.State == "verified" || v.State == "needs_attention" {
+		iam.JSON(w, 200, v)
+		return nil
+	}
+	for _, batch := range v.DryRunBatches {
+		if batch.Round != nil && v.ReadbackRound != nil && *batch.Round == *v.ReadbackRound && (batch.State == "queued" || batch.State == "running") {
+			return taskError("READBACK_IN_PROGRESS", "只读回采正在执行，请在完成后提交本次命令")
 		}
 	}
-	if (v.State == "approved" || lowRiskPreview) && !eligible {
-		return taskError("NO_APPLICABLE_TARGETS", "No applicable configuration targets; inspect per-device reasons")
+	if e = s.pinConfigurationExecution(r, id, reviewedConfigurationTask, &review, targets); e != nil {
+		return e
 	}
 	e = s.IAM.Transaction(r, "fabric.configuration.launch", id.String(), func(tx pgx.Tx) error {
-		_, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET state='submitted',launched_by=$2,approved_by=coalesce(approved_by,$2),next_poll_at=now() WHERE changeset_id=$1 AND (state='approved' OR(state='preview'AND risk='low'AND $3='preview'))`, id, p.UserID, in.ExpectedState)
+		tag, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET state='submitted',launched_by=$2,approved_by=coalesce(approved_by,$2),next_poll_at=now(),submitted_command_revision=$4,submitted_asset_ids=$5 WHERE changeset_id=$1 AND (state='approved' OR(state='preview'AND risk='low'AND $3='preview'))AND command_revision=$4 AND command_digest=$6`, id, p.UserID, in.ExpectedState, review.Revision, targets, review.Digest)
+		if e == nil && tag.RowsAffected() != 1 {
+			return iam.Conflict
+		}
 		return e
 	})
 	if e != nil {

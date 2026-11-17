@@ -4,6 +4,58 @@
  */
 
 export interface paths {
+    "/fabric/configuration/changesets/{changeset_id}/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update execution connection parameters without rewriting planning facts */
+        put: operations["fabricUpdateConfigurationConnection"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/changesets/{changeset_id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** fabricGetCommandReview */
+        get: operations["fabricGetCommandReview"];
+        /** fabricSaveCommandReview */
+        put: operations["fabricSaveCommandReview"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fabric/configuration/changesets/{changeset_id}/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** fabricListConfigurationTargets */
+        get: operations["fabricListConfigurationTargets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fabric/background-tasks": {
         parameters: {
             query?: never;
@@ -6350,35 +6402,25 @@ export interface components {
             schema_version: "fabric.collection.output.v1";
             targets: components["schemas"]["FabricCollectedDevice"][];
         };
-        FabricPlanChoice: {
-            decision_key: string;
+        FabricTaskTargetInput: {
             /** Format: uuid */
-            profile_id: string;
-            profile_revision: number;
+            asset_id: string;
+            host: string;
+            /** @default 22 */
+            port: number;
+            username: string;
         };
-        FabricGeneratePlan: {
-            /** Format: int64 */
-            workspace_revision: number;
-            /** Format: int64 */
-            expected_plan_revision: number;
-            target_asset_ids: string[];
-            domains: ("baseline" | "port" | "routing" | "roce")[];
-            choices: components["schemas"]["FabricPlanChoice"][];
-            use_ai: boolean;
-            /** @enum {string} */
-            language: "zh-CN" | "en";
+        FabricConfigurationConnectionWrite: {
+            ssh_private_key_secret: string;
+            targets: components["schemas"]["FabricTaskTargetInput"][];
         };
-        /** @description Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing. */
-        FabricAssistantRequest: {
+        FabricConfigDiff: {
+            path: string;
+            current: unknown;
+            target: unknown;
             /** @enum {string} */
-            mode: "planning" | "diagnostics" | "preparation";
-            /** Format: int64 */
-            expected_workspace_revision?: number;
-            prompt?: string;
-            asset_ids: string[];
-            /** Format: uuid */
-            execution_id: string | null;
-        } & (unknown & unknown);
+            status: "unchanged" | "change" | "not_collected";
+        };
         FabricBaselineConfig: {
             hostname?: string;
             dns_servers?: (string)[];
@@ -6458,6 +6500,150 @@ export interface components {
             routing?: components["schemas"]["FabricRoutingConfig"];
             roce?: components["schemas"]["FabricRoCEConfig"];
         };
+        FabricConfigTarget: {
+            connection?: components["schemas"]["FabricTaskTargetInput"];
+            /** Format: uuid */
+            asset_id: string;
+            display_name: string;
+            /** @enum {string} */
+            status: "ready" | "unchanged" | "unsupported" | "missing_information" | "pending" | "applied" | "failed" | "conflict";
+            message: string | null;
+            commands: string[][];
+            diff: components["schemas"]["FabricConfigDiff"][];
+            configuration: components["schemas"]["FabricNetworkConfiguration"];
+            /** Format: uuid */
+            execution_id: string | null;
+            port_names?: {
+                [key: string]: string;
+            };
+        };
+        FabricDryRunBatch: {
+            round?: number;
+            batch_index: number;
+            /** Format: uuid */
+            execution_id: string | null;
+            /** @enum {string} */
+            state: "queued" | "running" | "success" | "failed";
+            message: string | null;
+        };
+        FabricChangeSet: {
+            /** @description Existing Flows Secret name; never the secret value. */
+            credential_reference?: string;
+            command_revision?: number;
+            command_digest?: string;
+            submitted_command_revision?: number;
+            execution_task_key?: string;
+            readback_round?: number;
+            readback_binding_revision?: number;
+            target_count?: number;
+            target_counts?: {
+                [key: string]: number;
+            };
+            /** Format: uuid */
+            changeset_id: string;
+            /** Format: uuid */
+            project_id: string;
+            workspace_revision: number;
+            plan_revision: number;
+            /** Format: uuid */
+            profile_id: string;
+            profile_revision: number;
+            /** @enum {string} */
+            state: "preview" | "approved" | "submitted" | "verified" | "needs_attention";
+            /** Format: uuid */
+            created_by: string;
+            /** Format: uuid */
+            approved_by: string | null;
+            binding_revision: number;
+            flow_revision: number;
+            flow_id: string;
+            /** Format: date-time */
+            created_at: string;
+            targets: components["schemas"]["FabricConfigTarget"][];
+            profile_name: string;
+            dry_run_batches: components["schemas"]["FabricDryRunBatch"][];
+            /** @enum {string} */
+            risk: "low" | "high";
+        };
+        /**
+         * @example {
+         *       "code": "DEPENDENCY_UNAVAILABLE",
+         *       "message": "Service unavailable",
+         *       "details": {},
+         *       "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+         *     }
+         */
+        Error: {
+            code: string;
+            message: string;
+            details: {
+                [key: string]: unknown;
+            };
+            request_id: string;
+        };
+        FabricCommandTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            script: string;
+            commands: string[][];
+        };
+        FabricCommandReview: {
+            revision: number;
+            digest: string;
+            target_asset_ids: string[];
+            targets: components["schemas"]["FabricCommandTarget"][];
+        };
+        FabricCommandTargetWrite: {
+            /** Format: uuid */
+            asset_id: string;
+            script: string;
+        };
+        FabricCommandWrite: {
+            expected_revision: number;
+            /** @description Explicitly save each device's own generated commands without copying one script across devices. Mutually exclusive with nonempty targets; does not execute commands or overwrite previously saved device edits. */
+            use_generated?: boolean;
+            /** @description Optional exact device subset for use_generated; omitted means all eligible generated targets in this ChangeSet. */
+            generated_target_ids?: string[];
+            targets: components["schemas"]["FabricCommandTargetWrite"][];
+        } & unknown;
+        FabricConfigTargetPage: {
+            items: components["schemas"]["FabricConfigTarget"][];
+            has_more: boolean;
+            next_cursor?: string | null;
+            total: number;
+            counts: {
+                [key: string]: number;
+            };
+        };
+        FabricPlanChoice: {
+            decision_key: string;
+            /** Format: uuid */
+            profile_id: string;
+            profile_revision: number;
+        };
+        FabricGeneratePlan: {
+            /** Format: int64 */
+            workspace_revision: number;
+            /** Format: int64 */
+            expected_plan_revision: number;
+            target_asset_ids: string[];
+            domains: ("baseline" | "port" | "routing" | "roce")[];
+            choices: components["schemas"]["FabricPlanChoice"][];
+            use_ai: boolean;
+            /** @enum {string} */
+            language: "zh-CN" | "en";
+        };
+        /** @description Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing. */
+        FabricAssistantRequest: {
+            /** @enum {string} */
+            mode: "planning" | "diagnostics" | "preparation";
+            /** Format: int64 */
+            expected_workspace_revision?: number;
+            prompt?: string;
+            asset_ids: string[];
+            /** Format: uuid */
+            execution_id: string | null;
+        } & (unknown & unknown);
         FabricConfigTargetInput: {
             /** Format: uuid */
             asset_id: string;
@@ -6473,23 +6659,42 @@ export interface components {
             profile_revision: number;
             workspace_revision: number;
             plan_revision: number;
-            ssh_private_key_secret: string;
+            ssh_private_key_secret?: string;
             targets: components["schemas"]["FabricConfigTargetInput"][];
+        };
+        /** @description Generate device configuration from the exact confirmed Fabric Plan. Server resolves all device groups and profile revisions; does not execute commands. Mutually exclusive with configuration on configuration_preview tasks. */
+        FabricConfigurationPlanRequest: {
+            /** Format: int64 */
+            workspace_revision: number;
+            /** Format: int64 */
+            plan_revision: number;
+            domains: ("baseline" | "port" | "routing" | "roce")[];
+        };
+        FabricCommandAssist: {
+            /** @enum {string} */
+            language?: "zh-CN" | "en";
+            /** Format: uuid */
+            changeset_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            instruction?: string;
         };
         FabricBackgroundTaskRequest: {
             /** @enum {string} */
-            kind: "plan_generation" | "device_review" | "configuration_preview";
+            kind: "plan_generation" | "device_review" | "configuration_preview" | "configuration_commands";
             /** Format: uuid */
             request_id: string;
             planning?: components["schemas"]["FabricGeneratePlan"];
             preparation?: components["schemas"]["FabricAssistantRequest"];
             configuration?: components["schemas"]["FabricConfigPreview"];
+            configuration_plan?: components["schemas"]["FabricConfigurationPlanRequest"];
+            command_assistance?: components["schemas"]["FabricCommandAssist"];
         };
         FabricTaskRecord: {
             /** Format: uuid */
             task_id: string;
             /** @enum {string} */
-            kind: "plan_generation" | "device_review" | "configuration_preview" | "discovery" | "ztp" | "configuration_execution" | "configuration_readback" | "plan_import";
+            kind: "plan_generation" | "device_review" | "configuration_preview" | "configuration_commands" | "discovery" | "ztp" | "configuration_execution" | "configuration_readback" | "plan_import";
             title: string;
             /** @description Native business state; never equates Flow success with acceptance. */
             state: string;
@@ -6500,6 +6705,25 @@ export interface components {
             updated_at: string;
             workspace_revision?: number;
             message?: string;
+        };
+        FabricKnowledgeReference: {
+            /** Format: uuid */
+            chunk_id: string;
+            /** Format: uuid */
+            source_revision_id: string;
+            title: string;
+            section: string | null;
+            canonical_url: string;
+            content_hash: string;
+        };
+        FabricCommandSuggestion: {
+            /** Format: uuid */
+            changeset_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            summary: string;
+            script: string;
+            references: components["schemas"]["FabricKnowledgeReference"][];
         };
         FabricPlanNetworkGroup: {
             group_ref: string;
@@ -6532,16 +6756,6 @@ export interface components {
             decision_key: string;
             recommendation: string;
             knowledge_chunk_ids: string[];
-        };
-        FabricKnowledgeReference: {
-            /** Format: uuid */
-            chunk_id: string;
-            /** Format: uuid */
-            source_revision_id: string;
-            title: string;
-            section: string | null;
-            canonical_url: string;
-            content_hash: string;
         };
         FabricImplementationPlan: {
             network_context?: components["schemas"]["FabricPlanNetworkContext"];
@@ -6712,28 +6926,36 @@ export interface components {
             /** Format: uuid */
             model_id: string;
         };
-        FabricBackgroundTask: components["schemas"]["FabricTaskRecord"] & {
-            request?: components["schemas"]["FabricBackgroundTaskRequest"];
-            planning_result?: components["schemas"]["FabricPlanCandidate"];
-            preparation_result?: components["schemas"]["FabricAssistantResponse"];
+        FabricConfigurationGroupResult: {
+            decision_key: string;
+            /** @enum {string} */
+            domain: "baseline" | "port" | "routing" | "roce";
+            target_count: number;
+            /** @enum {string} */
+            state: "generated" | "missing_information" | "failed";
             /** Format: uuid */
             changeset_id?: string;
+            message?: string;
+            ready_count?: number;
+            unchanged_count?: number;
+            attention_count?: number;
         };
-        /**
-         * @example {
-         *       "code": "DEPENDENCY_UNAVAILABLE",
-         *       "message": "Service unavailable",
-         *       "details": {},
-         *       "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-         *     }
-         */
-        Error: {
-            code: string;
-            message: string;
-            details: {
-                [key: string]: unknown;
-            };
-            request_id: string;
+        FabricConfigurationPlanResult: {
+            /** Format: int64 */
+            workspace_revision: number;
+            /** Format: int64 */
+            plan_revision: number;
+            target_count: number;
+            groups: components["schemas"]["FabricConfigurationGroupResult"][];
+        };
+        FabricBackgroundTask: components["schemas"]["FabricTaskRecord"] & {
+            request?: components["schemas"]["FabricBackgroundTaskRequest"];
+            command_suggestion?: components["schemas"]["FabricCommandSuggestion"];
+            planning_result?: components["schemas"]["FabricPlanCandidate"];
+            preparation_result?: components["schemas"]["FabricAssistantResponse"];
+            configuration_result?: components["schemas"]["FabricConfigurationPlanResult"];
+            /** Format: uuid */
+            changeset_id?: string;
         };
         FabricTaskRecordPage: {
             items: components["schemas"]["FabricTaskRecord"][];
@@ -14022,66 +14244,11 @@ export interface components {
             reason: string;
         };
         FabricChangeSetTransition: {
+            command_revision?: number;
+            command_digest?: string;
+            target_asset_ids?: string[];
             /** @enum {string} */
-            expected_state: "preview" | "approved" | "needs_attention";
-        };
-        FabricConfigDiff: {
-            path: string;
-            current: unknown;
-            target: unknown;
-            /** @enum {string} */
-            status: "unchanged" | "change" | "not_collected";
-        };
-        FabricConfigTarget: {
-            /** Format: uuid */
-            asset_id: string;
-            display_name: string;
-            /** @enum {string} */
-            status: "ready" | "unchanged" | "unsupported" | "missing_information" | "pending" | "applied" | "failed" | "conflict";
-            message: string | null;
-            commands: string[][];
-            diff: components["schemas"]["FabricConfigDiff"][];
-            configuration: components["schemas"]["FabricNetworkConfiguration"];
-            /** Format: uuid */
-            execution_id: string | null;
-            port_names?: {
-                [key: string]: string;
-            };
-        };
-        FabricDryRunBatch: {
-            batch_index: number;
-            /** Format: uuid */
-            execution_id: string | null;
-            /** @enum {string} */
-            state: "queued" | "running" | "success" | "failed";
-            message: string | null;
-        };
-        FabricChangeSet: {
-            /** Format: uuid */
-            changeset_id: string;
-            /** Format: uuid */
-            project_id: string;
-            workspace_revision: number;
-            plan_revision: number;
-            /** Format: uuid */
-            profile_id: string;
-            profile_revision: number;
-            /** @enum {string} */
-            state: "preview" | "approved" | "submitted" | "verified" | "needs_attention";
-            /** Format: uuid */
-            created_by: string;
-            /** Format: uuid */
-            approved_by: string | null;
-            binding_revision: number;
-            flow_revision: number;
-            flow_id: string;
-            /** Format: date-time */
-            created_at: string;
-            targets: components["schemas"]["FabricConfigTarget"][];
-            profile_name: string;
-            dry_run_batches: components["schemas"]["FabricDryRunBatch"][];
-            /** @enum {string} */
-            risk: "low" | "high";
+            expected_state: "preview" | "approved" | "needs_attention" | "verified" | "submitted";
         };
         FabricConfigProfilePage: {
             items: components["schemas"]["FabricConfigProfile"][];
@@ -14137,14 +14304,6 @@ export interface components {
             items: components["schemas"]["FabricChangeSetSummary"][];
             has_more: boolean;
             next_cursor: string | null;
-        };
-        FabricTaskTargetInput: {
-            /** Format: uuid */
-            asset_id: string;
-            host: string;
-            /** @default 22 */
-            port: number;
-            username: string;
         };
         FabricCollectedInterface: {
             name: string;
@@ -14310,6 +14469,311 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    fabricUpdateConfigurationConnection: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                changeset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricConfigurationConnectionWrite"];
+            };
+        };
+        responses: {
+            /** @description Saved execution parameters */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricChangeSet"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricGetCommandReview: {
+        parameters: {
+            query?: {
+                asset_id?: string;
+            };
+            header?: never;
+            path: {
+                changeset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricCommandReview"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricSaveCommandReview: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                changeset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricCommandWrite"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricCommandReview"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricListConfigurationTargets: {
+        parameters: {
+            query?: {
+                status?: string;
+                q?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                changeset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricConfigTargetPage"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     fabricCreateBackgroundTask: {
         parameters: {
             query?: never;
@@ -14469,7 +14933,7 @@ export interface operations {
     fabricListTaskRecords: {
         parameters: {
             query?: {
-                kind?: "plan_generation" | "device_review" | "configuration_preview" | "discovery" | "ztp" | "configuration_execution" | "configuration_readback" | "plan_import";
+                kind?: "plan_generation" | "device_review" | "configuration_preview" | "configuration_commands" | "discovery" | "ztp" | "configuration_execution" | "configuration_readback" | "plan_import";
                 workspace_revision?: number;
                 cursor?: string;
                 limit?: number;
@@ -31302,7 +31766,9 @@ export interface operations {
     };
     fabricGetChangeSet: {
         parameters: {
-            query?: never;
+            query?: {
+                include_targets?: boolean;
+            };
             header?: never;
             path: {
                 changeset_id: string;

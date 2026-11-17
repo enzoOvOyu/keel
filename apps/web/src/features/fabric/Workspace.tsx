@@ -6,8 +6,7 @@ import {
   emptyDeviceFilters,
   type DeviceFilters,
 } from "./DeviceWorkbench";
-import { Delivery } from "./Delivery";
-import { Configuration } from "./Configuration";
+import { ConfigurationWorkbench as Configuration } from "./ConfigurationWorkbench";
 import { ZTP } from "./ZTP";
 import { ImplementationTasks } from "./Implementation";
 import "./i18n";
@@ -595,13 +594,6 @@ function Workbench({
       {section === "tasks" && <TaskRecords queryKey={queryKey} />}
       {section === "configuration" && (
         <div className="mt-4 space-y-4">
-          <Delivery
-            workspace={workspace}
-            planRevision={plan.data?.revision || 0}
-            selected={selected}
-            queryKey={queryKey}
-          />
-
           <Configuration
             plan={plan.data}
             planRevision={plan.data?.revision || 0}

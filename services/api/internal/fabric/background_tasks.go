@@ -23,7 +23,7 @@ func (s *Service) registerBackgroundTasks(m *http.ServeMux) {
 	s.IAM.Route(m, "GET /api/v1/fabric/task-records", "", s.listTaskRecords)
 }
 
-const backgroundRecordSQL = `jsonb_build_object('task_id',task_id,'kind',kind,'title',CASE kind WHEN 'plan_generation' THEN '网络规划核查' WHEN 'device_review' THEN '实施设备工程核查' ELSE '配置差异核查' END,'state',state,'target_count',target_count,'workspace_revision',workspace_revision,'created_at',created_at,'updated_at',updated_at)||CASE WHEN message IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('message',message)END`
+const backgroundRecordSQL = `jsonb_build_object('task_id',task_id,'kind',kind,'title',CASE kind WHEN 'plan_generation' THEN '网络规划核查' WHEN 'device_review' THEN '实施设备工程核查' WHEN 'configuration_commands' THEN 'AI命令建议' ELSE '交换机配置生成' END,'state',state,'target_count',target_count,'workspace_revision',workspace_revision,'created_at',created_at,'updated_at',updated_at)||CASE WHEN message IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('message',message)END`
 
 func (s *Service) backgroundTask(ctx context.Context, p iam.Principal, id uuid.UUID) (out f.FabricBackgroundTask, e error) {
 	var raw, result, request []byte
@@ -68,10 +68,20 @@ func (s *Service) backgroundTask(ctx context.Context, p iam.Principal, id uuid.U
 			var v f.FabricAssistantResponse
 			e = json.Unmarshal(result, &v)
 			out.PreparationResult = &v
-		case "configuration_preview":
-			var v f.FabricChangeSet
+		case "configuration_commands":
+			var v f.FabricCommandSuggestion
 			e = json.Unmarshal(result, &v)
-			out.ChangesetId = &v.ChangesetId
+			out.CommandSuggestion = &v
+		case "configuration_preview":
+			if input.ConfigurationPlan != nil {
+				var v f.FabricConfigurationPlanResult
+				e = json.Unmarshal(result, &v)
+				out.ConfigurationResult = &v
+			} else {
+				var v f.FabricChangeSet
+				e = json.Unmarshal(result, &v)
+				out.ChangesetId = &v.ChangesetId
+			}
 		}
 	}
 	return
@@ -111,6 +121,12 @@ func (s *Service) createBackgroundTask(w http.ResponseWriter, r *http.Request) e
 	if in.Configuration != nil {
 		n++
 	}
+	if in.ConfigurationPlan != nil {
+		n++
+	}
+	if in.CommandAssistance != nil {
+		n++
+	}
 	if n != 1 || in.RequestId == uuid.Nil {
 		return iam.Invalid
 	}
@@ -128,12 +144,30 @@ func (s *Service) createBackgroundTask(w http.ResponseWriter, r *http.Request) e
 		revision = *in.Preparation.ExpectedWorkspaceRevision
 		count = len(in.Preparation.AssetIds)
 	case "configuration_preview":
-		if in.Configuration == nil {
+		permission = "fabric.configure"
+		if in.ConfigurationPlan != nil {
+			revision = in.ConfigurationPlan.WorkspaceRevision
+			if len(in.ConfigurationPlan.Domains) == 0 || len(in.ConfigurationPlan.Domains) > 4 || in.ConfigurationPlan.PlanRevision < 1 {
+				return iam.Invalid
+			}
+		} else if in.Configuration != nil {
+			revision = int64(in.Configuration.WorkspaceRevision)
+			count = len(in.Configuration.Targets)
+		} else {
+			return iam.Invalid
+		}
+	case "configuration_commands":
+		if in.CommandAssistance == nil {
 			return iam.Invalid
 		}
 		permission = "fabric.configure"
-		revision = int64(in.Configuration.WorkspaceRevision)
-		count = len(in.Configuration.Targets)
+		count = 1
+		change, e := s.changeSetSummary(r.Context(), *iam.Current(r), in.CommandAssistance.ChangesetId)
+		if e != nil {
+			return e
+		}
+		revision = int64(change.WorkspaceRevision)
+
 	default:
 		return iam.Invalid
 	}
@@ -167,6 +201,19 @@ func (s *Service) createBackgroundTask(w http.ResponseWriter, r *http.Request) e
 	}
 	if workspace.Revision != revision {
 		return iam.Conflict
+	}
+	if in.ConfigurationPlan != nil {
+		plan, err := s.plan(r.Context(), workspace)
+		if err != nil {
+			return err
+		}
+		if plan.Revision != in.ConfigurationPlan.PlanRevision {
+			return iam.Conflict
+		}
+		if plan.Implementation == nil {
+			return taskError("CONFIGURATION_PLAN_REQUIRED", "请先确认网络规划，再生成交换机配置")
+		}
+		count = len(plan.Implementation.TargetAssetIds)
 	}
 	id := uuid.New()
 	e = s.IAM.Transaction(r, "fabric.background_task.create", id.String(), func(tx pgx.Tx) error {
@@ -223,7 +270,13 @@ func (s *Service) HandleBackgroundTask(ctx context.Context, j jobs.Job, checkpoi
 		result, e = s.buildNetworkPlan(r, *in.Planning)
 	case "device_review":
 		result, e = s.buildPreparationReview(r, *in.Preparation)
+	case "configuration_commands":
+		result, e = s.buildCommandSuggestion(r, *in.CommandAssistance)
 	case "configuration_preview":
+		if in.ConfigurationPlan != nil {
+			result, e = s.buildPlanConfiguration(r, *in.ConfigurationPlan, payload.TaskID)
+			break
+		}
 		// A crash after ChangeSet commit must reuse the same immutable preview, never create a duplicate.
 		result, e = s.changeSet(ctx, p, payload.TaskID)
 		if errors.Is(e, iam.Missing) {
@@ -263,8 +316,12 @@ func backgroundTargetCount(result any) int {
 		if v.PreparationReview != nil {
 			return v.PreparationReview.DeviceCount
 		}
+	case f.FabricCommandSuggestion:
+		return 1
 	case f.FabricChangeSet:
 		return len(v.Targets)
+	case f.FabricConfigurationPlanResult:
+		return v.TargetCount
 	}
 	return 0
 }
@@ -356,7 +413,7 @@ func (s *Service) listTaskRecords(w http.ResponseWriter, r *http.Request) error 
 	return nil
 }
 
-const historySQL = `WITH sources AS((SELECT t.task_id task_id,t.kind::text kind,CASE t.kind WHEN 'plan_generation' THEN '网络规划核查' WHEN 'device_review' THEN '实施设备工程核查' ELSE '配置差异核查' END::text title,t.state::text state,t.created_at,t.updated_at updated_at,t.workspace_revision workspace_revision,t.message message,t.target_count target_count FROM fabric.background_task t WHERE t.tenant_id=$1 AND t.project_id=$2 AND t.deployment_id IS NOT DISTINCT FROM $3::uuid AND ($4='' OR t.kind=$4) AND ($5::bigint IS NULL OR t.workspace_revision=$5) AND ($6::timestamptz IS NULL OR (t.created_at,t.task_id,t.kind::text)<($6,$7,$8)) ORDER BY t.created_at DESC,t.task_id DESC,t.kind::text DESC LIMIT $9)
+const historySQL = `WITH sources AS((SELECT t.task_id task_id,t.kind::text kind,CASE t.kind WHEN 'plan_generation' THEN '网络规划核查' WHEN 'device_review' THEN '实施设备工程核查' WHEN 'configuration_commands' THEN 'AI命令建议' ELSE '交换机配置生成' END::text title,t.state::text state,t.created_at,t.updated_at updated_at,t.workspace_revision workspace_revision,t.message message,t.target_count target_count FROM fabric.background_task t WHERE t.tenant_id=$1 AND t.project_id=$2 AND t.deployment_id IS NOT DISTINCT FROM $3::uuid AND ($4='' OR t.kind=$4) AND ($5::bigint IS NULL OR t.workspace_revision=$5) AND ($6::timestamptz IS NULL OR (t.created_at,t.task_id,t.kind::text)<($6,$7,$8)) ORDER BY t.created_at DESC,t.task_id DESC,t.kind::text DESC LIMIT $9)
 UNION ALL
 (SELECT t.task_id task_id,'discovery'::text kind,'设备发现与回采'::text title,t.state::text state,t.created_at,t.updated_at updated_at,t.workspace_revision workspace_revision,t.message message,NULL::integer target_count FROM fabric.implementation_task t WHERE t.tenant_id=$1 AND t.project_id=$2 AND t.deployment_id IS NOT DISTINCT FROM $3::uuid AND ($4='' OR 'discovery'=$4) AND ($5::bigint IS NULL OR t.workspace_revision=$5) AND ($6::timestamptz IS NULL OR (t.created_at,t.task_id,'discovery'::text)<($6,$7,$8)) ORDER BY t.created_at DESC,t.task_id DESC,'discovery'::text DESC LIMIT $9)
 UNION ALL
@@ -374,5 +431,5 @@ SELECT (to_jsonb(p)-'target_count'-'state')||jsonb_build_object('target_count',c
  UNION ALL
  SELECT count(*)::integer,NULL::text FROM fabric.configuration_target WHERE changeset_id=p.task_id AND p.kind IN('configuration_execution','configuration_readback') HAVING p.kind IN('configuration_execution','configuration_readback')
 ) n ON true LEFT JOIN LATERAL(
- SELECT CASE WHEN count(*)FILTER(WHERE state='failed')>0 THEN 'failed' WHEN count(*)>0 AND count(*)FILTER(WHERE state='success')=count(*)THEN 'succeeded' WHEN count(*)FILTER(WHERE state='running')>0 THEN 'running' ELSE 'queued' END state FROM fabric.configuration_dry_run WHERE changeset_id=p.task_id AND p.kind='configuration_readback' HAVING p.kind='configuration_readback'
+ SELECT CASE WHEN count(*)FILTER(WHERE state='failed')>0 THEN 'failed' WHEN count(*)>0 AND count(*)FILTER(WHERE state='success')=count(*)THEN 'succeeded' WHEN count(*)FILTER(WHERE state='running')>0 THEN 'running' ELSE 'queued' END state FROM fabric.configuration_dry_run WHERE changeset_id=p.task_id AND round=(SELECT readback_round FROM fabric.configuration_changeset WHERE changeset_id=p.task_id) AND p.kind='configuration_readback' HAVING p.kind='configuration_readback'
 ) d ON true ORDER BY p.created_at DESC,p.task_id DESC,p.kind DESC`

@@ -1,3 +1,12 @@
+## Fabric Configuration：确认规划驱动的真实配置实施工作台 — 2026-11-17
+
+- 用户已否定上一轮只改元素的整改；本节取代旧“Configuration收敛”说明。当前 **Fabric HTTP0.11.0**，契约唯一正文是`contracts/openapi/fabric.yaml`及`contracts/FABRIC-API-BASELINE.md`末节。其他模块的HTTP/事实语义不变。
+- 已替换Profile-first主入口：`ConfigurationStart.tsx`按已确认规划展示网络/型号/角色/去重设备范围和适用配置类别。用户选择类别并一次发起生成；后端`configuration_plan.go`从固定Plan取得所有准确Assignment、Profile Revision和Port Intent，按组生成原ChangeSet。没有模板参数冒充范围，也不让用户逐个选择Profile拼装主流程。
+- 复用原configuration_preview持久任务，新增typed configuration_plan输入/configuration_result输出。每组采用父任务派生稳定ID，重启/租约恢复复用已生成工件；缺项/失败按设备域组返回，其他组可以继续。ready/unchanged/attention实际数量明确，不把“生成工件”说成“配置成功”。无新队列/配置引擎、无新迁移；旧单Profile预览和任务链接兼容。
+- 工作区按生成结果切换配置组，设备/命令/差异按页和选择读取。直接展示生成命令并编辑；可显式保存各设备自己的生成配置（后台批量，不复制一台命令给全组），保留之前保存的编辑/排除。AI仍只是当前设备命令建议，需应用/保存。审阅确认精确已保存版本后经原Flows实施，执行及回采结果留本页，详细历史归任务记录。
+- 上一轮未提交的命令编辑后端为本次必要依赖：迁移71、不可变command revision/digest、原生reviewed NVUE任务及连接/回采/结果恢复等一并承接；未修改其他用户未提交设计/数据文件。模板管理、完成交付和原ZTP/设备/规划入口保留。
+- 依据Fabric任务书§4.5/§6/§8、全局Design System与Component Stack及本轮用户明确边界。按用户要求不跑浏览器/设备/AI回归，由用户验证前端；本次仅生成正式客户端、Go构建、TypeScript及受影响ESLint/差异检查。不得使用旧截图冒充新界面验收，也不宣称真机/生产SLO通过。
+
 ## Fabric 网络规划结果整改：工程结构、设备目标、差异决策与实施衔接 — 2026-11-17
 
 - Fabric **0.9.0**；本节取代0.7/0.8的Profile清单式结果展示。网络规划结果按“已有网络组织→设备与目标→需要决定→下一步实施”呈现，设备名/型号/位置/角色与真实DNS/NTP/MTU/FEC/路由/PFC/ECN等参数为主体；Profile名称、Adapter及版本收进次级详情。没有将匹配成功说成实际配置通过。

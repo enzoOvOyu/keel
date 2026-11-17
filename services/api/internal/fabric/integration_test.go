@@ -66,13 +66,13 @@ type collectedJobs struct {
 }
 
 func (j *collectedJobs) TaskBinding(ctx context.Context, p iam.Principal, key string, parameters map[string]any) (fl.AutoJobDefinition, fl.FlowBinding, error) {
-	if key == "fabric.switch_configure.v1" {
+	if key == "fabric.switch_configure.v1" || key == "fabric.switch_commands.v1" {
 		return fl.AutoJobDefinition{Domain: "fabric", InputSchemaVersion: "fabric.configuration.input.v1", TargetTypes: []string{"switch", "router"}}, fl.FlowBinding{FlowId: "fixture_configure", FlowRevision: 1, BindingRevision: 1}, nil
 	}
 	return fl.AutoJobDefinition{Domain: "fabric", InputSchemaVersion: "fabric.collection.input.v1", TargetTypes: []string{"switch", "router"}}, fl.FlowBinding{FlowId: "fixture_readonly", FlowRevision: 1, BindingRevision: 1}, nil
 }
 func (j *collectedJobs) LaunchAutoJob(ctx context.Context, p iam.Principal, key string, in fl.AutoJobLaunch) (fl.KeelExecution, error) {
-	if in.TaskKey == "fabric.switch_configure.v1" {
+	if in.TaskKey == "fabric.switch_configure.v1" || in.TaskKey == "fabric.switch_commands.v1" {
 		return j.launchConfiguration(ctx, p, key, in)
 	}
 	id := uuid.New()
@@ -87,7 +87,7 @@ func (j *collectedJobs) LaunchAutoJob(ctx context.Context, p iam.Principal, key 
 	outputs := map[string]any{"schema_version": "fabric.collection.output.v1", "targets": devices}
 	valid := true
 	_, err = j.pool.Exec(ctx, `UPDATE flows.execution SET outputs=$2,result_valid=true WHERE keel_execution_id=$1`, id, outputs)
-	return fl.KeelExecution{KeelExecutionId: id, Status: "success", NativeState: "SUCCESS", ResultValid: &valid, Outputs: &outputs}, err
+	return fl.KeelExecution{KeelExecutionId: id, TaskKey: in.TaskKey, Status: "success", NativeState: "SUCCESS", ResultValid: &valid, Outputs: &outputs}, err
 }
 func (j *collectedJobs) ReadExecution(ctx context.Context, p iam.Principal, id uuid.UUID) (out fl.KeelExecution, err error) {
 	var raw []byte
@@ -443,6 +443,18 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			t.Fatal("Applicable configuration unexpectedly gated", change)
 		}
 		call("POST", "/fabric/configuration/changesets/"+cid+"/approve", map[string]any{"expected_state": "preview"}, 422, "")
+		call("POST", "/fabric/configuration/changesets/"+cid+"/launch", map[string]any{"expected_state": "preview"}, 422, "")
+		saved := call("PUT", "/fabric/configuration/changesets/"+cid+"/commands", map[string]any{"expected_revision": 0, "targets": []any{map[string]any{"asset_id": ids[1], "script": "nv set system hostname fixture-applied\nnv config apply --assume-yes"}}}, 200, "")
+		call("PUT", "/fabric/configuration/changesets/"+cid+"/commands", map[string]any{"expected_revision": 0, "targets": []any{map[string]any{"asset_id": ids[1], "script": "nv show system"}}}, 409, "")
+		summary := call("GET", "/fabric/configuration/changesets/"+cid+"?include_targets=false", nil, 200, "")
+		if len(summary["targets"].([]any)) != 0 || summary["target_count"].(float64) != 1 {
+			t.Fatal("Summary must not materialize device payloads", summary)
+		}
+		page := call("GET", "/fabric/configuration/changesets/"+cid+"/targets?limit=1", nil, 200, "")
+		if len(page["items"].([]any)) != 1 {
+			t.Fatal("Missing paged configuration target", page)
+		}
+
 		approver := uuid.New()
 		exec(`INSERT INTO iam.app_user(user_id,username,display_name,email)VALUES($1,$2,'Fabric approval fixture','')`, approver, approver.String())
 		exec(`INSERT INTO iam.membership(tenant_id,user_id)VALUES($1,$2)`, tenant, approver)
@@ -451,9 +463,9 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		originalToken := token
 		token = iam.Random()
 		exec(`INSERT INTO iam.session(session_id,user_id,token_hash,csrf_token,tenant_id,expires_at)VALUES($1,$2,$3,'test',$4,now()+interval '1 hour')`, uuid.New(), approver, iam.Digest(token), tenant)
-		call("POST", "/fabric/configuration/changesets/"+cid+"/approve", map[string]any{"expected_state": "preview"}, 200, "")
+		call("POST", "/fabric/configuration/changesets/"+cid+"/approve", map[string]any{"expected_state": "preview", "command_revision": saved["revision"], "command_digest": saved["digest"]}, 200, "")
 		token = originalToken
-		call("POST", "/fabric/configuration/changesets/"+cid+"/launch", map[string]any{"expected_state": "approved"}, 200, "")
+		call("POST", "/fabric/configuration/changesets/"+cid+"/launch", map[string]any{"expected_state": "approved", "command_revision": saved["revision"], "command_digest": saved["digest"]}, 200, "")
 		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &p}
 		id := uuid.MustParse(cid)
 		if e := module.ReconcileConfiguration(ctx, principal, id); e != nil {
@@ -471,7 +483,7 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			t.Fatal("Typed actual baseline missing", current, e)
 		}
 		var count int
-		if e = pool.QueryRow(ctx, `SELECT count(*) FROM flows.execution WHERE project_id=$1 AND task_key='fabric.switch_configure.v1'`, p).Scan(&count); e != nil || count != 1 {
+		if e = pool.QueryRow(ctx, `SELECT count(*) FROM flows.execution WHERE project_id=$1 AND task_key='fabric.switch_commands.v1'`, p).Scan(&count); e != nil || count != 1 {
 			t.Fatal("Configuration command was resubmitted", count, e)
 		}
 		progress := call("GET", "/cmdb/projects/"+p.String()+"/delivery-progress?asset_ids="+ids[1].(string), nil, 200, "")
@@ -803,5 +815,5 @@ func (j *collectedJobs) launchConfiguration(ctx context.Context, p iam.Principal
 	outputs := map[string]any{"schema_version": "fabric.configuration.output.v1", "targets": targets}
 	valid := true
 	_, e = j.pool.Exec(ctx, `UPDATE flows.execution SET outputs=$2,result_valid=true WHERE keel_execution_id=$1`, id, outputs)
-	return fl.KeelExecution{KeelExecutionId: id, Status: "success", NativeState: "SUCCESS", ResultValid: &valid, Outputs: &outputs}, e
+	return fl.KeelExecution{KeelExecutionId: id, TaskKey: in.TaskKey, Status: "success", NativeState: "SUCCESS", ResultValid: &valid, Outputs: &outputs}, e
 }
