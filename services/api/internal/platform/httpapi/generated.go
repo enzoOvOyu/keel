@@ -8923,6 +8923,60 @@ func (e WorkbenchActionReceiptDispatchState) Valid() bool {
 	}
 }
 
+// Defines values for WorkbenchBatchPageUnit.
+const (
+	WorkbenchBatchPageUnitDevice    WorkbenchBatchPageUnit = "device"
+	WorkbenchBatchPageUnitIteration WorkbenchBatchPageUnit = "iteration"
+	WorkbenchBatchPageUnitTask      WorkbenchBatchPageUnit = "task"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchBatchPageUnit enum.
+func (e WorkbenchBatchPageUnit) Valid() bool {
+	switch e {
+	case WorkbenchBatchPageUnitDevice:
+		return true
+	case WorkbenchBatchPageUnitIteration:
+		return true
+	case WorkbenchBatchPageUnitTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchBatchTargetStatus.
+const (
+	WorkbenchBatchTargetStatusCancelled WorkbenchBatchTargetStatus = "cancelled"
+	WorkbenchBatchTargetStatusFailed    WorkbenchBatchTargetStatus = "failed"
+	WorkbenchBatchTargetStatusPending   WorkbenchBatchTargetStatus = "pending"
+	WorkbenchBatchTargetStatusRunning   WorkbenchBatchTargetStatus = "running"
+	WorkbenchBatchTargetStatusSuccess   WorkbenchBatchTargetStatus = "success"
+	WorkbenchBatchTargetStatusUnknown   WorkbenchBatchTargetStatus = "unknown"
+	WorkbenchBatchTargetStatusWarning   WorkbenchBatchTargetStatus = "warning"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchBatchTargetStatus enum.
+func (e WorkbenchBatchTargetStatus) Valid() bool {
+	switch e {
+	case WorkbenchBatchTargetStatusCancelled:
+		return true
+	case WorkbenchBatchTargetStatusFailed:
+		return true
+	case WorkbenchBatchTargetStatusPending:
+		return true
+	case WorkbenchBatchTargetStatusRunning:
+		return true
+	case WorkbenchBatchTargetStatusSuccess:
+		return true
+	case WorkbenchBatchTargetStatusUnknown:
+		return true
+	case WorkbenchBatchTargetStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkbenchDiagnosticSeverity.
 const (
 	WorkbenchDiagnosticSeverityError   WorkbenchDiagnosticSeverity = "error"
@@ -19624,6 +19678,48 @@ type WorkbenchActionReceipt struct {
 // WorkbenchActionReceiptDispatchState defines model for WorkbenchActionReceipt.DispatchState.
 type WorkbenchActionReceiptDispatchState string
 
+// WorkbenchBatchPage defines model for WorkbenchBatchPage.
+type WorkbenchBatchPage struct {
+	Counts struct {
+		Cancelled int `json:"cancelled"`
+		Completed int `json:"completed"`
+		Failed    int `json:"failed"`
+		Pending   int `json:"pending"`
+		Running   int `json:"running"`
+		Success   int `json:"success"`
+		Total     int `json:"total"`
+		Unknown   int `json:"unknown"`
+		Warning   int `json:"warning"`
+	} `json:"counts"`
+	ExecutionId string                 `json:"execution_id"`
+	HasMore     bool                   `json:"has_more"`
+	Items       []WorkbenchBatchTarget `json:"items"`
+	NextCursor  *string                `json:"next_cursor"`
+	ObservedAt  time.Time              `json:"observed_at"`
+	Unit        WorkbenchBatchPageUnit `json:"unit"`
+}
+
+// WorkbenchBatchPageUnit defines model for WorkbenchBatchPage.Unit.
+type WorkbenchBatchPageUnit string
+
+// WorkbenchBatchTarget defines model for WorkbenchBatchTarget.
+type WorkbenchBatchTarget struct {
+	Completed   bool                       `json:"completed"`
+	EndedAt     *time.Time                 `json:"ended_at"`
+	Error       *string                    `json:"error"`
+	ExecutionId *string                    `json:"execution_id"`
+	Label       string                     `json:"label"`
+	NativeState *string                    `json:"native_state"`
+	Result      *map[string]interface{}    `json:"result"`
+	StartedAt   *time.Time                 `json:"started_at"`
+	Status      WorkbenchBatchTargetStatus `json:"status"`
+	TargetId    string                     `json:"target_id"`
+	TaskRunId   *string                    `json:"task_run_id"`
+}
+
+// WorkbenchBatchTargetStatus defines model for WorkbenchBatchTarget.Status.
+type WorkbenchBatchTargetStatus string
+
 // WorkbenchBlueprintDetail defines model for WorkbenchBlueprintDetail.
 type WorkbenchBlueprintDetail struct {
 	Attribution string                    `json:"attribution"`
@@ -22155,6 +22251,13 @@ type ApplyWorkbenchExecutionActionParams struct {
 	XProjectID     WorkbenchProject     `json:"X-Project-ID"`
 	XCSRFToken     WorkbenchCSRF        `json:"X-CSRF-Token"`
 	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
+}
+
+// GetWorkbenchBatchParams defines parameters for GetWorkbenchBatch.
+type GetWorkbenchBatchParams struct {
+	Limit      *int             `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor     *string          `form:"cursor,omitempty" json:"cursor,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
 }
 
 // DownloadWorkbenchExecutionFileParams defines parameters for DownloadWorkbenchExecutionFile.
@@ -27232,6 +27335,9 @@ type ServerInterface interface {
 	// ApplyWorkbenchExecutionAction 控制执行 / Execution action
 	// (POST /flows/workbench/executions/{execution_id}/actions)
 	ApplyWorkbenchExecutionAction(w http.ResponseWriter, r *http.Request, executionId string, params ApplyWorkbenchExecutionActionParams)
+	// GetWorkbenchBatch 批次执行明细 / Batch execution progress
+	// (GET /flows/workbench/executions/{execution_id}/batch)
+	GetWorkbenchBatch(w http.ResponseWriter, r *http.Request, executionId string, params GetWorkbenchBatchParams)
 	// DownloadWorkbenchExecutionFile 下载文件 / Download file
 	// (GET /flows/workbench/executions/{execution_id}/file)
 	DownloadWorkbenchExecutionFile(w http.ResponseWriter, r *http.Request, executionId string, params DownloadWorkbenchExecutionFileParams)
@@ -44584,6 +44690,86 @@ func (siw *ServerInterfaceWrapper) ApplyWorkbenchExecutionAction(w http.Response
 	handler.ServeHTTP(w, r)
 }
 
+// GetWorkbenchBatch operation middleware
+func (siw *ServerInterfaceWrapper) GetWorkbenchBatch(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetWorkbenchBatchParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWorkbenchBatch(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DownloadWorkbenchExecutionFile operation middleware
 func (siw *ServerInterfaceWrapper) DownloadWorkbenchExecutionFile(w http.ResponseWriter, r *http.Request) {
 
@@ -57741,6 +57927,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/workbench/executions", wrapper.LaunchWorkbenchExecution)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}", wrapper.GetWorkbenchExecution)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/actions", wrapper.ApplyWorkbenchExecutionAction)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/batch", wrapper.GetWorkbenchBatch)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/file", wrapper.DownloadWorkbenchExecutionFile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/files", wrapper.ListWorkbenchExecutionFiles)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/graph", wrapper.GetWorkbenchExecutionGraph)

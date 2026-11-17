@@ -45,6 +45,7 @@ function cleanMessage(message: string) {
   return message.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
 }
 export function ExecutionLogs({
+  compact = false,
   project,
   executionId,
   state,
@@ -54,6 +55,7 @@ export function ExecutionLogs({
   onSelect,
   onNextTasks,
 }: {
+  compact?: boolean;
   project: string;
   executionId: string;
   state?: string;
@@ -367,7 +369,11 @@ export function ExecutionLogs({
   );
   return (
     <div
-      className="flex h-[calc(100dvh-260px)] min-h-[480px] flex-col"
+      className={
+        compact
+          ? "flex max-h-80 flex-col"
+          : "flex h-[calc(100dvh-260px)] min-h-[480px] flex-col"
+      }
       data-testid="execution-logs"
     >
       <form
@@ -633,7 +639,7 @@ export function ExecutionLogs({
           <p className="px-4 py-8 text-sm text-muted-foreground">
             {history.isFetching || connection === "connecting"
               ? t("lc.loading")
-              : t("lc.noLogs")}
+              : t(compact ? "batch.noText" : "lc.noLogs")}
           </p>
         )}
       </div>
@@ -693,7 +699,13 @@ export function ExecutionLogs({
           {t("lc.windowLimit", { count: windowSize })}
         </p>
       )}
-      <LogChildren project={project} executionId={executionId} state={state} />
+      {!compact && (
+        <LogChildren
+          project={project}
+          executionId={executionId}
+          state={state}
+        />
+      )}
     </div>
   );
 }

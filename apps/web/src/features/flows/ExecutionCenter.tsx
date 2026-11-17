@@ -1,7 +1,7 @@
 import "./executionI18n";
 import { ExecutionHistory } from "./ExecutionHistory";
 import { ExecutionResults } from "./ExecutionResults";
-import { ExecutionLogs } from "./ExecutionLogs";
+import { BatchExecutionLog } from "./BatchExecutionLog";
 import { ExecutionLifecycle } from "./ExecutionLifecycle";
 import "./lifecycleI18n";
 import { NativeState, isActiveState } from "./ExecutionState";
@@ -340,6 +340,9 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
       >
         {summary && (
           <>
+            <span className="text-xs text-muted-foreground">
+              {t("batch.engine")}
+            </span>
             <NativeState value={summary.native_state} />
             <Badge variant="outline">r{summary.flow_revision}</Badge>
             <Button size="sm" variant="outline" asChild>
@@ -421,31 +424,8 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
         </div>
         {query.isPending ? (
           <div className="p-6">{t("lc.loading")}</div>
-        ) : tab === "logs" ? (
-          <ExecutionLogs
-            project={project}
-            executionId={id}
-            state={nativeState}
-            tasks={tasks.data}
-            tasksError={tasks.error}
-            selected={selected}
-            selectedTaskId={taskId}
-            onSelect={(task, run) => {
-              setParams(
-                (p) => {
-                  p.delete("attempt");
-                  if (task) p.set("task_id", task);
-                  else p.delete("task_id");
-                  if (run) p.set("task_run_id", run);
-                  else p.delete("task_run_id");
-                  return p;
-                },
-                { replace: true },
-              );
-              setTaskCursor(undefined);
-            }}
-            onNextTasks={(cursor) => setTaskCursor(cursor)}
-          />
+        ) : tab === "logs" && summary ? (
+          <BatchExecutionLog project={project} summary={summary} />
         ) : tab === "lifecycle" ? (
           <ExecutionLifecycle
             histories={query.data?.histories || []}

@@ -1,0 +1,45 @@
+{
+  "counts": {
+    "cancelled": 0,
+    "completed": 1,
+    "failed": 1,
+    "pending": 0,
+    "running": 0,
+    "success": 0,
+    "total": 1,
+    "unknown": 0,
+    "warning": 0
+  },
+  "execution_id": "5kXL4XCS3e9XXlI9FeOYCs",
+  "has_more": false,
+  "items": [
+    {
+      "completed": true,
+      "ended_at": "2026-11-17T06:54:19.516787Z",
+      "error": "IDENTITY_CONFLICT: collected serial differs from the approved original CI",
+      "execution_id": "4C6UOJd7TzwGlM7FhK7R7q",
+      "label": "keel-fabric-switch-01",
+      "native_state": "SUCCESS",
+      "result": {
+        "asset_id": "79c73977-c819-4e5a-a473-168865243f5f",
+        "configuration": {},
+        "current_step": "identity_precheck",
+        "error": "IDENTITY_CONFLICT: collected serial differs from the approved original CI",
+        "error_code": "IDENTITY_CONFLICT",
+        "management_mac": "02:fa:00:00:00:01",
+        "manufacturer": "NVIDIA",
+        "nos_version": "5.16.0",
+        "observed_at": "2026-11-17T06:54:18.961974+00:00",
+        "serial_number": "KEEL-STATEFUL-01",
+        "status": "failed"
+      },
+      "started_at": "2026-11-17T06:54:18.242835Z",
+      "status": "failed",
+      "target_id": "79c73977-c819-4e5a-a473-168865243f5f",
+      "task_run_id": null
+    }
+  ],
+  "next_cursor": null,
+  "observed_at": "2026-11-17T14:39:05.833493459Z",
+  "unit": "device"
+}

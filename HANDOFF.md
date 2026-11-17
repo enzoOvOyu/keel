@@ -1,3 +1,8 @@
+## Flows 批次日志合并授权 — 2026-11-17
+
+- 用户明确要求合并ee96fc0到当前环境，取代下方本轮仅worktree的阶段限制。基于master712af76在独立集成worktree合并，保留Fabric0.16.0/Kea、双方交接和原API清单，聚合Go/TS从合并后原契约重新生成。
+- Flows2.7.0新增只读batch投影，无新增迁移；保留主工作区未提交修改。仅重载Keel API，保持5174/8082端口，Kestra/PG/MinIO/Loki/Kea/前端不重启。当前环境验收追加到docs/qa/flows/batch-log/current-environment/。
+
 ## Fabric ZTP：真实 Kea DHCP 与主动探活 — 2026-11-17
 
 - 用户授权采用Docker Kea，先建立DHCP与前端探活、初始化资源准备；脚本导入/批量执行留待后续Flows联调。本节取代旧“仅现场手工DHCP”的唯一接入方式，不删除旧批次/固定脚本/回调功能。
@@ -7,6 +12,14 @@
 - **后续明确边界**：本轮仅地址服务与资源准备；逐设备MAC/IP/Option239发布、镜像交付/安装、脚本导入及Flows联调尚未实现。旧ISC片段不是Kea配置，不能声称应用地址池已触发ZTP。不要把NOS未实现或资源未填变为现有发现/配置的额外门禁。
 - 真实2.6.3原生探活/配置持久化、独立Docker管理网DORA及分配198.18.75.100验证通过；QA项目6273789a-1f92-48db-9b45-10402741c46a。测试服务仅监听QA桥接网络，不配置物理ens5；现场VLAN/Relay及硬件未验证。浏览器1440/1920、中英文、刷新恢复/主动探活/旧入口通过；Go领域测试/服务器构建、TS/Vite/定向ESLint和生成检查见docs/qa/fabric-kea。未执行Flows设备任务、NOS安装或CMDB事实写入。
 - 后续入口contracts/FABRIC-API-BASELINE.md末节及infra/dev/kea/README.md。5174/8082保持，仅更新Keel后端并新增Kea，其他基础容器未重启；用户未提交变更保持。
+
+## Flows 批次执行日志（独立 Worktree）— 2026-11-17
+
+- 用户最新要求取代上轮“文本日志占满默认页”的组织：只聚焦批量脚本的批次、时间、完成度、完成状态和按设备读取返回内容。新worktree `/tmp/keel-flows-batch-log`、分支 `fix/flows-batch-execution-log`，基于bc706e0；未合并主环境。
+- 默认日志页为BatchExecutionLog：整批计数/完成度先于分页，设备行展开TaskRun历史/尝试、结构化结果、stdout/stderr与输出文件。5kXL4XCS3e9XXlI9FeOYCs真实回归：引擎SUCCESS但设备身份冲突失败，1/1完成、失败1；空文本不再隐藏状态/结果。开始取TaskRun真实RUNNING历史，不用Loop继承的批次创建时间冒充脚本启动；等待时间留空。
+- 正式Flows2.7.0新增只读GET execution batch，原OpenAPI、API清单及contracts/FLOWS-API-BASELINE.md §10记录并生成Go/TS。复用原项目/RBAC、Loop、快照、日志SSE/输出/文件，无新引擎、队列、日志库或迁移；业务结果额外原权限与Schema验证，不改Fabric/Provision状态/CMDB。
+- 真实3目标断网Docker批次验证等待/运行/部分完成/成功2失败1、跨分页总数、stdout/stderr/文件返回与外项目拒绝；历史零日志失败回归。5项新Go投影测试、既有相关Go、生成漂移、TS/Vite/ESLint及21项Node回归通过；真实浏览器和截图见docs/qa/flows/batch-log/。仅安全QA执行，不下发设备命令。
+- 独立预览http://localhost:5194、API127.0.0.1:8090，唯一服务别名；禁用bootstrap/后台消费者/AI，复用基础服务但不重启主5174/8082/Kestra/PG/MinIO。首期聚合成本/复杂多层归并/万级SLO等边界见QA记录；工程任务目录尚未整改。
 
 ## Flows 生命周期与日志已在当前环境生效 — 2026-11-17
 

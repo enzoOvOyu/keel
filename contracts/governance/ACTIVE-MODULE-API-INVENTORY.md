@@ -468,3 +468,7 @@ Existing execution list/detail summaries gain optional dispatch metadata from ex
 - POST `/fabric/ztp/kea/probe`: actual DHCPv4 native service/socket/project-config readiness; read permission and CSRF.
 - POST `/fabric/ztp/kea/apply`: deploy permission, explicit saved revision, native config-test/set/write preserving other projects.
 - Existing ZTP batch/Flows/CMDB/Topology APIs retained. Script import, per-target Option239/image delivery and Flows batch execution are reserved. Source: contracts/openapi/fabric.yaml 0.16.0 and contracts/FABRIC-API-BASELINE.md.
+
+### Flows2.7.0 批次执行日志 — 2026-11-17
+
+正式原契约新增GET `/flows/workbench/executions/{execution_id}/batch`，由默认日志页实际消费：固定目标/Loop/TaskRun、整批进度先于分页、真实脚本时间、Schema验证后的设备结果。既有日志/输出/文件沿原授权按设备展开；无迁移/新引擎。生成与边界见 `../FLOWS-API-BASELINE.md` §10、HANDOFF和docs/qa/flows/batch-log/。

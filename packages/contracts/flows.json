@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Flows & Auto Jobs",
-    "version": "2.6.0",
+    "version": "2.7.0",
     "description": "Keel 脚本优先工作台与保留的工程任务 API / Script-first Keel workbench and existing Auto Jobs",
     "license": {
       "name": "Proprietary",
@@ -4362,6 +4362,72 @@
           }
         }
       }
+    },
+    "/flows/workbench/executions/{execution_id}/batch": {
+      "get": {
+        "operationId": "getWorkbenchBatch",
+        "tags": ["FlowsWorkbench"],
+        "summary": "批次执行明细 / Batch execution progress",
+        "x-permission": "flows.read",
+        "description": "Read-only submitted target and native Loop projection; whole-batch counts precede pagination. Registered business results require existing Auto Jobs read permission and valid schema. / 全批次统计先于分页，设备业务结果沿现有授权和Schema校验。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkbenchProject"
+          },
+          {
+            "name": "execution_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "批次进度和当前目标页 / Batch progress and target page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbenchBatchPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "401": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "403": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "404": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "503": {
+            "$ref": "#/components/responses/WorkbenchError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6071,6 +6137,161 @@
           }
         },
         "required": ["summary", "inputs", "task_run_count"]
+      },
+      "WorkbenchBatchPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "execution_id",
+          "observed_at",
+          "unit",
+          "counts",
+          "items",
+          "has_more",
+          "next_cursor"
+        ],
+        "properties": {
+          "execution_id": {
+            "type": "string"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unit": {
+            "type": "string",
+            "enum": ["device", "iteration", "task"]
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "total",
+              "completed",
+              "success",
+              "failed",
+              "running",
+              "pending",
+              "cancelled",
+              "unknown",
+              "warning"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "success": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "running": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cancelled": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unknown": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "warning": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkbenchBatchTarget"
+            }
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WorkbenchBatchTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target_id",
+          "label",
+          "execution_id",
+          "task_run_id",
+          "native_state",
+          "status",
+          "completed",
+          "started_at",
+          "ended_at",
+          "error",
+          "result"
+        ],
+        "properties": {
+          "target_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "execution_id": {
+            "type": ["string", "null"]
+          },
+          "task_run_id": {
+            "type": ["string", "null"]
+          },
+          "native_state": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "success",
+              "failed",
+              "warning",
+              "cancelled",
+              "unknown"
+            ]
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "started_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "error": {
+            "type": ["string", "null"]
+          },
+          "result": {
+            "type": ["object", "null"],
+            "additionalProperties": true
+          }
+        }
       },
       "WorkbenchStateTransition": {
         "type": "object",

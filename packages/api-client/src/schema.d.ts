@@ -6497,6 +6497,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/flows/workbench/executions/{execution_id}/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 批次执行明细 / Batch execution progress
+         * @description Read-only submitted target and native Loop projection; whole-batch counts precede pagination. Registered business results require existing Auto Jobs read permission and valid schema. / 全批次统计先于分页，设备业务结果沿现有授权和Schema校验。
+         */
+        get: operations["getWorkbenchBatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -14628,6 +14648,45 @@ export interface components {
             items: components["schemas"]["FabricChangeSetSummary"][];
             has_more: boolean;
             next_cursor: string | null;
+        };
+        WorkbenchBatchTarget: {
+            target_id: string;
+            label: string;
+            execution_id: string | null;
+            task_run_id: string | null;
+            native_state: string | null;
+            /** @enum {string} */
+            status: "pending" | "running" | "success" | "failed" | "warning" | "cancelled" | "unknown";
+            completed: boolean;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            ended_at: string | null;
+            error: string | null;
+            result: {
+                [key: string]: unknown;
+            } | null;
+        };
+        WorkbenchBatchPage: {
+            execution_id: string;
+            /** Format: date-time */
+            observed_at: string;
+            /** @enum {string} */
+            unit: "device" | "iteration" | "task";
+            counts: {
+                total: number;
+                completed: number;
+                success: number;
+                failed: number;
+                running: number;
+                pending: number;
+                cancelled: number;
+                unknown: number;
+                warning: number;
+            };
+            items: components["schemas"]["WorkbenchBatchTarget"][];
+            next_cursor: string | null;
+            has_more: boolean;
         };
     };
     responses: {
@@ -32941,6 +33000,38 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    getWorkbenchBatch: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 批次进度和当前目标页 / Batch progress and target page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchBatchPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
         };
     };
 }
