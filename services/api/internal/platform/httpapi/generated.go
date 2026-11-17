@@ -15303,19 +15303,30 @@ type FabricPlan struct {
 
 // FabricPlanAdvice defines model for FabricPlanAdvice.
 type FabricPlanAdvice struct {
-	DecisionKey       string               `json:"decision_key"`
-	KnowledgeChunkIds []openapi_types.UUID `json:"knowledge_chunk_ids"`
-	Recommendation    string               `json:"recommendation"`
+	// ConfigurationSuggestion AI candidate only; not an applied target until explicitly adopted by the operator.
+	ConfigurationSuggestion *FabricNetworkConfiguration `json:"configuration_suggestion,omitempty"`
+	DecisionKey             string                      `json:"decision_key"`
+	KnowledgeChunkIds       []openapi_types.UUID        `json:"knowledge_chunk_ids"`
+	PortDefaultsSuggestion  *FabricPortSettings         `json:"port_defaults_suggestion,omitempty"`
+	Recommendation          string                      `json:"recommendation"`
 }
 
 // FabricPlanAssignment defines model for FabricPlanAssignment.
 type FabricPlanAssignment struct {
-	AssetIds        []openapi_types.UUID       `json:"asset_ids"`
-	DecisionKey     string                     `json:"decision_key"`
-	Domain          FabricPlanAssignmentDomain `json:"domain"`
-	ProfileId       openapi_types.UUID         `json:"profile_id"`
-	ProfileName     string                     `json:"profile_name"`
-	ProfileRevision int                        `json:"profile_revision"`
+	AssetIds []openapi_types.UUID `json:"asset_ids"`
+
+	// Configuration Explicit confirmed group targets; authoritative over template defaults. Not actual device observations.
+	Configuration *FabricNetworkConfiguration `json:"configuration,omitempty"`
+	DecisionKey   string                      `json:"decision_key"`
+	DeviceTargets *[]FabricPlanDeviceTarget   `json:"device_targets,omitempty"`
+	Domain        FabricPlanAssignmentDomain  `json:"domain"`
+
+	// HostnameFromDeviceName Explicit operator choice for baseline initialization; use each original device's registered name from the fixed input as its desired hostname. Per-device hostname overrides take precedence.
+	HostnameFromDeviceName *bool               `json:"hostname_from_device_name,omitempty"`
+	PortDefaults           *FabricPortSettings `json:"port_defaults,omitempty"`
+	ProfileId              openapi_types.UUID  `json:"profile_id"`
+	ProfileName            string              `json:"profile_name"`
+	ProfileRevision        int                 `json:"profile_revision"`
 }
 
 // FabricPlanAssignmentDomain defines model for FabricPlanAssignment.Domain.
@@ -15366,6 +15377,17 @@ type FabricPlanDecisionDomain string
 
 // FabricPlanDecisionSelectionSource defines model for FabricPlanDecision.SelectionSource.
 type FabricPlanDecisionSelectionSource string
+
+// FabricPlanDeviceTarget defines model for FabricPlanDeviceTarget.
+type FabricPlanDeviceTarget struct {
+	AssetId openapi_types.UUID `json:"asset_id"`
+
+	// Configuration Explicit per-device fields override group settings; omitted fields inherit. Arrays replace, empty arrays explicitly clear.
+	Configuration *FabricNetworkConfiguration `json:"configuration,omitempty"`
+
+	// PortIds Explicit stable port selection; empty means no ports, omission inherits confirmed port intent.
+	PortIds *[]openapi_types.UUID `json:"port_ids,omitempty"`
+}
 
 // FabricPlanDiff defines model for FabricPlanDiff.
 type FabricPlanDiff struct {

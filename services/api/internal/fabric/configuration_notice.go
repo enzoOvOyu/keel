@@ -46,6 +46,14 @@ func planTargetSignatures(plan f.FabricPlan) map[uuid.UUID]string {
 		for _, assignment := range plan.Implementation.Assignments {
 			for _, id := range assignment.AssetIds {
 				parts[id] = append(parts[id], string(jsonBytes([]any{"implementation_profile", assignment.Domain, assignment.ProfileId, assignment.ProfileRevision})))
+				if assignment.Configuration != nil || assignment.PortDefaults != nil || assignment.HostnameFromDeviceName != nil {
+					parts[id] = append(parts[id], string(jsonBytes([]any{"implementation_target", assignment.Domain, assignment.Configuration, assignment.PortDefaults, assignment.HostnameFromDeviceName})))
+				}
+			}
+			if assignment.DeviceTargets != nil {
+				for _, target := range *assignment.DeviceTargets {
+					parts[target.AssetId] = append(parts[target.AssetId], string(jsonBytes([]any{"device_target", assignment.Domain, target})))
+				}
 			}
 		}
 	}

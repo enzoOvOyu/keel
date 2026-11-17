@@ -1,6 +1,7 @@
 package fabric
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
@@ -81,15 +82,75 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 		change, e := s.changeSetSummary(r.Context(), p, childID)
 		if errors.Is(e, iam.Missing) {
 			input := f.FabricConfigPreview{WorkspaceRevision: int(workspace.Revision), PlanRevision: int(plan.Revision), ProfileId: a.ProfileId, ProfileRevision: a.ProfileRevision, Targets: []f.FabricConfigTargetInput{}}
+			profile, readErr := s.configProfile(r.Context(), p, a.ProfileId, a.ProfileRevision)
+			if readErr != nil {
+				return out, readErr
+			}
+			overrides := map[uuid.UUID]f.FabricPlanDeviceTarget{}
+			if a.DeviceTargets != nil {
+				for _, v := range *a.DeviceTargets {
+					overrides[v.AssetId] = v
+				}
+			}
 			for _, asset := range a.AssetIds {
 				target := f.FabricConfigTargetInput{AssetId: asset, Port: 22}
 				if d == "port" && len(ports[asset]) > 0 {
 					ids := ports[asset]
 					target.PortIds = &ids
 				}
+				if v, exists := overrides[asset]; exists && v.PortIds != nil {
+					target.PortIds = v.PortIds
+				}
+				config := profile.Target
+				if a.Configuration != nil {
+					config = mergeNetworkConfiguration(config, *a.Configuration)
+				}
+				if d == "port" && a.PortDefaults != nil {
+					configuredPorts := []f.FabricPortConfig{}
+					if target.PortIds != nil {
+						for _, id := range *target.PortIds {
+							var port f.FabricPortConfig
+							_ = json.Unmarshal(jsonBytes(a.PortDefaults), &port)
+							port.PortId = id
+							configuredPorts = append(configuredPorts, port)
+						}
+					}
+					if len(configuredPorts) > 0 {
+						config.Ports = &configuredPorts
+					}
+				}
+				if a.HostnameFromDeviceName != nil && *a.HostnameFromDeviceName {
+					if config.Baseline == nil {
+						config.Baseline = &f.FabricBaselineConfig{}
+					}
+					config.Baseline.Hostname = nil
+				}
+				// 设备身份参数只能由明确的逐设备目标提供，不向多台复制模板身份。
+				if len(a.AssetIds) > 1 {
+					if config.Baseline != nil {
+						config.Baseline.Hostname = nil
+					}
+					if config.Routing != nil {
+						config.Routing.RouterId = ""
+					}
+				}
+				if v, exists := overrides[asset]; exists && v.Configuration != nil {
+					config = mergeNetworkConfiguration(config, *v.Configuration)
+				}
+				if d == "port" && (config.Ports == nil || len(*config.Ports) == 0) && profile.PortDefaults != nil && target.PortIds != nil {
+					values := []f.FabricPortConfig{}
+					for _, id := range *target.PortIds {
+						var v f.FabricPortConfig
+						_ = json.Unmarshal(jsonBytes(profile.PortDefaults), &v)
+						v.PortId = id
+						values = append(values, v)
+					}
+					config.Ports = &values
+				}
+				target.Configuration = &config
 				input.Targets = append(input.Targets, target)
 			}
-			change, e = s.buildConfigurationPreview(r, input, childID)
+			change, e = s.buildConfigurationPreviewTargets(r, input, childID, true, a.HostnameFromDeviceName != nil && *a.HostnameFromDeviceName)
 		}
 		if e != nil {
 			if r.Context().Err() != nil {

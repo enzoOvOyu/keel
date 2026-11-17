@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.11.0
+  version: 0.12.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -4879,6 +4879,19 @@ components:
       type: object
       additionalProperties: false
       properties:
+        hostname_from_device_name:
+          type: boolean
+          description: Explicit operator choice for baseline initialization; use each original device's registered name from the fixed input as its desired hostname. Per-device hostname overrides take precedence.
+        configuration:
+          $ref: '#/components/schemas/FabricNetworkConfiguration'
+          description: Explicit confirmed group targets; authoritative over template defaults. Not actual device observations.
+        port_defaults:
+          $ref: '#/components/schemas/FabricPortSettings'
+        device_targets:
+          type: array
+          maxItems: 20000
+          items:
+            $ref: '#/components/schemas/FabricPlanDeviceTarget'
         decision_key:
           type: string
         profile_id:
@@ -4908,6 +4921,21 @@ components:
       - profile_name
       - domain
       - asset_ids
+    FabricPlanDeviceTarget:
+      type: object
+      additionalProperties: false
+      required: [asset_id]
+      properties:
+        asset_id: {type: string, format: uuid}
+        configuration:
+          $ref: '#/components/schemas/FabricNetworkConfiguration'
+          description: Explicit per-device fields override group settings; omitted fields inherit. Arrays replace, empty arrays explicitly clear.
+        port_ids:
+          type: array
+          uniqueItems: true
+          maxItems: 20000
+          items: {type: string, format: uuid}
+          description: Explicit stable port selection; empty means no ports, omission inherits confirmed port intent.
     FabricPlanChoice:
       type: object
       additionalProperties: false
@@ -4928,6 +4956,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        configuration_suggestion:
+          $ref: '#/components/schemas/FabricNetworkConfiguration'
+          description: AI candidate only; not an applied target until explicitly adopted by the operator.
+        port_defaults_suggestion:
+          $ref: '#/components/schemas/FabricPortSettings'
         decision_key:
           type: string
         recommendation:

@@ -6742,7 +6742,34 @@ export interface components {
             unclassified_role_count: number;
             unclassified_plane_count: number;
         };
+        FabricPortSettings: {
+            /** @enum {string} */
+            admin_state?: "up" | "down";
+            /** @enum {string} */
+            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
+            /** @enum {string} */
+            fec?: "auto" | "off" | "rs" | "baser";
+            mtu?: number;
+            /** @enum {string} */
+            breakout?: "disabled" | "2x" | "4x" | "8x";
+            description?: string;
+            bond_name?: string;
+        };
+        FabricPlanDeviceTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            /** @description Explicit per-device fields override group settings; omitted fields inherit. Arrays replace, empty arrays explicitly clear. */
+            configuration?: components["schemas"]["FabricNetworkConfiguration"];
+            /** @description Explicit stable port selection; empty means no ports, omission inherits confirmed port intent. */
+            port_ids?: string[];
+        };
         FabricPlanAssignment: {
+            /** @description Explicit operator choice for baseline initialization; use each original device's registered name from the fixed input as its desired hostname. Per-device hostname overrides take precedence. */
+            hostname_from_device_name?: boolean;
+            /** @description Explicit confirmed group targets; authoritative over template defaults. Not actual device observations. */
+            configuration?: components["schemas"]["FabricNetworkConfiguration"];
+            port_defaults?: components["schemas"]["FabricPortSettings"];
+            device_targets?: components["schemas"]["FabricPlanDeviceTarget"][];
             decision_key: string;
             /** Format: uuid */
             profile_id: string;
@@ -6753,6 +6780,9 @@ export interface components {
             asset_ids: string[];
         };
         FabricPlanAdvice: {
+            /** @description AI candidate only; not an applied target until explicitly adopted by the operator. */
+            configuration_suggestion?: components["schemas"]["FabricNetworkConfiguration"];
+            port_defaults_suggestion?: components["schemas"]["FabricPortSettings"];
             decision_key: string;
             recommendation: string;
             knowledge_chunk_ids: string[];
@@ -6820,19 +6850,6 @@ export interface components {
             change_note: string;
             groups?: components["schemas"]["FabricGroup"][];
             port_intents?: components["schemas"]["FabricPortIntent"][];
-        };
-        FabricPortSettings: {
-            /** @enum {string} */
-            admin_state?: "up" | "down";
-            /** @enum {string} */
-            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
-            /** @enum {string} */
-            fec?: "auto" | "off" | "rs" | "baser";
-            mtu?: number;
-            /** @enum {string} */
-            breakout?: "disabled" | "2x" | "4x" | "8x";
-            description?: string;
-            bond_name?: string;
         };
         FabricConfigProfile: {
             /** Format: uuid */

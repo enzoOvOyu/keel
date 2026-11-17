@@ -37,9 +37,12 @@ import {
 } from "@keel/ui/components/sheet";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { ErrorNotice } from "../admin/common";
+import { PlanTargetEditor } from "./PlanTargetEditor";
 import { PlanDeviceDetails } from "./PlanDeviceDetails";
 import {
   configurationFields,
+  planningProfile,
+  mergePlanConfiguration,
   decisionGaps,
   planDomainNames,
   profileSummary,
@@ -57,6 +60,7 @@ export function PlanResult({
   w,
   can,
   choose,
+  updateAssignment,
   configurationLink,
 }: {
   workspace: S["FabricWorkspace"];
@@ -66,19 +70,24 @@ export function PlanResult({
   w: W;
   can: boolean;
   choose: (key: string, value: string) => void;
+  updateAssignment: (value: S["FabricPlanAssignment"]) => void;
   configurationLink: (id?: string, revision?: number, group?: string) => string;
 }) {
   const active = candidate?.plan || plan;
   const impl = active?.implementation;
   const [tab, setTab] = useState("targets");
+  const [adopted, setAdopted] = useState<string[]>([]);
   const [group, setGroup] = useState("");
   const [page, setPage] = useState(0);
   const [selection, setSelection] = useState<
-    { device: S["CmdbAsset"] } | { decision: Decision } | null
+    | { device: S["CmdbAsset"] }
+    | { decision: Decision }
+    | { target: Decision }
+    | null
   >(null);
   const refs = [
     ...new Map(
-      (candidate ? [] : impl?.assignments || []).map((a) => [
+      (candidate?.decisions.length ? [] : impl?.assignments || []).map((a) => [
         `${a.profile_id}:${a.profile_revision}`,
         a,
       ]),
@@ -122,7 +131,7 @@ export function PlanResult({
       contextByAsset.set(id, memberships);
     }
   const decisions: Decision[] =
-    candidate?.decisions ||
+    (candidate?.decisions.length ? candidate.decisions : undefined) ||
     impl?.assignments.map((a) => {
       const memberships = a.asset_ids.flatMap(
         (id) => contextByAsset.get(id) || [],
@@ -180,10 +189,18 @@ export function PlanResult({
       : undefined;
   if (!impl || !active) return null;
   const groups = impl.network_context?.groups;
-  const selectedProfile = (d: Decision) =>
-    profileFor(d.selected_profile_id, d.selected_profile_revision);
-  const targetText = (d: Decision) => {
-    const p = selectedProfile(d);
+  const selectedProfile = (d: Decision, assetId?: string) => {
+    const p = profileFor(d.selected_profile_id, d.selected_profile_revision);
+    return p
+      ? planningProfile(
+          p,
+          impl.assignments.find((a) => a.decision_key === d.decision_key),
+          assetId,
+        )
+      : undefined;
+  };
+  const targetText = (d: Decision, assetId?: string) => {
+    const p = selectedProfile(d, assetId);
     return p
       ? profileSummary(p, w)
       : d.selected_profile_id
@@ -193,13 +210,29 @@ export function PlanResult({
         : w("尚未确定目标设置", "Target settings not selected");
   };
   const resolving = profiles.some((p) => p.isPending);
-  const missing = (resolving ? [] : decisions).flatMap((d) =>
-    decisionGaps(d, selectedProfile(d), w).map((message) => ({
-      key: d.decision_key,
-      message,
-      decision: d,
-    })),
-  );
+  const missing = (resolving ? [] : decisions).flatMap((d) => {
+    const a = impl.assignments.find((a) => a.decision_key === d.decision_key);
+    const own = new Map(a?.device_targets?.map((t) => [t.asset_id, t]) || []);
+    const portAssets = new Set(
+      active.port_intents?.map((p) => p.asset_id) || [],
+    );
+    return decisionGaps(d, selectedProfile(d), w, {
+      ports: d.asset_ids.every(
+        (id) =>
+          own.get(id)?.port_ids?.length ||
+          own.get(id)?.configuration?.ports?.length ||
+          portAssets.has(id),
+      ),
+      hostname:
+        !!a?.hostname_from_device_name ||
+        d.asset_ids.every(
+          (id) => !!own.get(id)?.configuration?.baseline?.hostname,
+        ),
+      routerId: d.asset_ids.every(
+        (id) => !!own.get(id)?.configuration?.routing?.router_id,
+      ),
+    }).map((message) => ({ key: d.decision_key, message, decision: d }));
+  });
   const unassigned = impl.domains.flatMap((domain) => {
     const assigned = new Set(
       impl.assignments
@@ -265,6 +298,85 @@ export function PlanResult({
               "AI advice unavailable; confirmed inputs and targets are retained.",
             )}
         </p>
+      )}
+      {!!impl.advice.length && (
+        <section className="rounded-xl border bg-card p-5">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <Sparkles className="size-4 text-primary" />
+            {w("AI 实施建议", "AI implementation proposals")}
+          </h3>
+          <div className="space-y-3">
+            {impl.advice.map((advice) => {
+              const a = impl.assignments.find(
+                (a) => a.decision_key === advice.decision_key,
+              );
+              const source = a
+                ? profileFor(a.profile_id, a.profile_revision)
+                : undefined;
+              const fields = source
+                ? configurationFields(
+                    {
+                      ...source,
+                      target: advice.configuration_suggestion || {},
+                      port_defaults: advice.port_defaults_suggestion,
+                    },
+                    w,
+                  )
+                : [];
+              return (
+                <div
+                  key={advice.decision_key}
+                  className="flex flex-wrap items-start justify-between gap-3 border-t pt-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm">{advice.recommendation}</p>
+                    {fields.length > 0 && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {fields
+                          .map((f) => `${f.label}: ${f.value}`)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                  {can &&
+                    a &&
+                    (advice.configuration_suggestion ||
+                      advice.port_defaults_suggestion) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={adopted.includes(advice.decision_key)}
+                        onClick={() => {
+                          updateAssignment({
+                            ...a,
+                            ...(advice.configuration_suggestion
+                              ? {
+                                  configuration: mergePlanConfiguration(
+                                    a.configuration || {},
+                                    advice.configuration_suggestion,
+                                  ),
+                                }
+                              : {}),
+                            ...(advice.port_defaults_suggestion
+                              ? {
+                                  port_defaults:
+                                    advice.port_defaults_suggestion,
+                                }
+                              : {}),
+                          });
+                          setAdopted((ids) => [...ids, advice.decision_key]);
+                        }}
+                      >
+                        {adopted.includes(advice.decision_key)
+                          ? w("已加入规划", "Added to plan")
+                          : w("采用参数建议", "Adopt proposed settings")}
+                      </Button>
+                    )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
       <section className="overflow-hidden rounded-xl border bg-card">
         <div className="flex items-center gap-2 border-b px-5 py-3">
@@ -438,7 +550,7 @@ export function PlanResult({
                                     {w(...planDomainNames[d.domain])}
                                   </span>
                                   <span className="text-muted-foreground">
-                                    {targetText(d)}
+                                    {targetText(d, device.ci_id)}
                                   </span>
                                 </div>
                               );
@@ -533,16 +645,25 @@ export function PlanResult({
                         : w("目标待确认", "Target pending")}
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setSelection({ decision: d })}
-                  >
-                    <Settings2 className="size-3.5" />
-                    {candidate
-                      ? w("参数与备选", "Settings and alternatives")
-                      : w("查看目标参数", "View target settings")}
-                  </Button>
+                  <div className="flex gap-2">
+                    {can && p && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelection({ target: d })}
+                      >
+                        <Settings2 className="size-3.5" />
+                        {w("编制实施参数", "Edit implementation settings")}
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelection({ decision: d })}
+                    >
+                      {w("方案依据", "Strategy reference")}
+                    </Button>
+                  </div>
                 </div>
               );
             })}
@@ -605,8 +726,8 @@ export function PlanResult({
             <div className="rounded-xl border bg-card p-5 text-sm">
               <Check className="mb-2 size-5 text-success" />
               {w(
-                "目标方案已确定；下一步读取设备当前配置，确认实际差异。",
-                "Target strategies selected. Next, read current device configuration and inspect the actual differences.",
+                "已确定方案来源；编制实施参数并确认后可生成设备命令。",
+                "Strategy selected. Complete and confirm implementation settings to generate device commands.",
               )}
             </div>
           )}
@@ -656,7 +777,7 @@ export function PlanResult({
                           a.decision_key,
                         )}
                       >
-                        {w("准备差异核查", "Prepare difference review")}
+                        {w("生成实施命令", "Generate implementation commands")}
                         <ArrowRight className="size-4" />
                       </Link>
                     </Button>
@@ -684,7 +805,9 @@ export function PlanResult({
                 ? selection.device.display_name
                 : selection && "decision" in selection
                   ? decisionTitle(selection.decision)
-                  : w("方案详情", "Plan details")}
+                  : selection && "target" in selection
+                    ? decisionTitle(selection.target)
+                    : w("方案详情", "Plan details")}
             </SheetTitle>
             <SheetDescription>
               {w(
@@ -694,13 +817,35 @@ export function PlanResult({
             </SheetDescription>
           </SheetHeader>
           <div className="space-y-5 p-6">
+            {selection &&
+              "target" in selection &&
+              (() => {
+                const a = impl.assignments.find(
+                  (a) => a.decision_key === selection.target.decision_key,
+                );
+                const p = profileFor(
+                  selection.target.selected_profile_id,
+                  selection.target.selected_profile_revision,
+                );
+                return a && p ? (
+                  <PlanTargetEditor
+                    key={a.decision_key}
+                    assignment={a}
+                    profile={p}
+                    plan={active}
+                    queryKey={queryKey}
+                    w={w}
+                    onSave={updateAssignment}
+                  />
+                ) : null;
+              })()}
             {selection && "device" in selection && (
               <PlanDeviceDetails
                 key={selection.device.ci_id}
                 device={selection.device}
                 workspace={workspace}
                 profiles={targetFor(selection.device.ci_id)
-                  .map(selectedProfile)
+                  .map((d) => selectedProfile(d, selection.device.ci_id))
                   .filter((p): p is Profile => !!p)}
                 plan={active}
                 queryKey={queryKey}

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
@@ -260,12 +261,34 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 	if e != nil {
 		return result, e
 	}
-	context := buildNetworkContext(assets, previous, preps, workspace)
-	implementation.NetworkContext = &context
+	networkContext := buildNetworkContext(assets, previous, preps, workspace)
+	implementation.NetworkContext = &networkContext
 	if in.UseAi {
-		s.networkPlanAdvice(r, actor, workspace, assets, &decisions, &implementation, string(in.Language), preps)
+		s.networkPlanAdvice(r, actor, workspace, assets, &decisions, &implementation, string(in.Language), preps, previous)
 	}
 	implementation.Assignments = planAssignments(decisions)
+	// 重新组织范围时保留用户确认的工程参数，型号/角色改变的组不近似关联。
+	if previous.Implementation != nil {
+		old := map[string]f.FabricPlanAssignment{}
+		for _, a := range previous.Implementation.Assignments {
+			old[a.DecisionKey] = a
+		}
+		for i := range implementation.Assignments {
+			a := &implementation.Assignments[i]
+			if v, exists := old[a.DecisionKey]; exists {
+				a.Configuration, a.PortDefaults, a.HostnameFromDeviceName = v.Configuration, v.PortDefaults, v.HostnameFromDeviceName
+				if v.DeviceTargets != nil {
+					kept := []f.FabricPlanDeviceTarget{}
+					for _, t := range *v.DeviceTargets {
+						if slices.Contains(a.AssetIds, t.AssetId) {
+							kept = append(kept, t)
+						}
+					}
+					a.DeviceTargets = &kept
+				}
+			}
+		}
+	}
 	candidate := f.FabricPlanCandidate{DeviceCount: len(assets), Decisions: decisions, Plan: f.FabricPlanWrite{ExpectedRevision: previous.Revision, WorkspaceRevision: workspace.Revision, Planes: previous.Planes, Devices: previous.Devices, Groups: previous.Groups, PortIntents: previous.PortIntents, Implementation: &implementation, ChangeNote: "确认网络实施规划"}}
 
 	return candidate, nil
@@ -288,8 +311,8 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 	if e != nil {
 		return e
 	}
-	context := buildNetworkContext(assets, previous, preps, w)
-	impl.NetworkContext = &context
+	networkContext := buildNetworkContext(assets, previous, preps, w)
+	impl.NetworkContext = &networkContext
 	byID := map[uuid.UUID]cm.CmdbAsset{}
 	for _, a := range assets {
 		if _, duplicate := byID[a.CiId]; duplicate {
@@ -307,6 +330,7 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 		}
 		domains[string(d)] = true
 	}
+	portOwners := map[uuid.UUID]uuid.UUID{}
 	used := map[string]bool{}
 	profiles := map[string]f.FabricConfigProfile{}
 	for index, assignment := range impl.Assignments {
@@ -326,6 +350,73 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 		if string(profile.Domain) != string(assignment.Domain) {
 			return iam.Invalid
 		}
+		if assignment.Configuration != nil {
+			if e = validateConfigurationDomain(string(assignment.Domain), *assignment.Configuration); e != nil {
+				return e
+			}
+		}
+		if assignment.HostnameFromDeviceName != nil && assignment.Domain != "baseline" {
+			return iam.Invalid
+		}
+		if assignment.PortDefaults != nil && assignment.Domain != "port" {
+			return iam.Invalid
+		}
+		validateTarget := func(target f.FabricNetworkConfiguration, defaults *f.FabricPortSettings) error {
+			body := f.FabricConfigProfileWrite{Name: profile.Name, Domain: f.FabricConfigProfileWriteDomain(profile.Domain), Adapter: f.FabricConfigProfileWriteAdapter(profile.Adapter), NosVersionPrefix: profile.NosVersionPrefix, ModelRevisionIds: profile.ModelRevisionIds, Roles: profile.Roles, Target: target, PortDefaults: defaults, ChangeNote: "确认工程参数", ExpectedRevision: profile.Revision}
+			return validateConfiguration("profile", body)
+		}
+		if assignment.Configuration != nil || assignment.PortDefaults != nil {
+			target := profile.Target
+			if assignment.Configuration != nil {
+				target = mergeNetworkConfiguration(target, *assignment.Configuration)
+			}
+			defaults := profile.PortDefaults
+			if assignment.PortDefaults != nil {
+				defaults = assignment.PortDefaults
+			}
+			if e = validateTarget(target, defaults); e != nil {
+				return e
+			}
+		}
+		if assignment.DeviceTargets != nil {
+			seenTargets := map[uuid.UUID]bool{}
+			for _, t := range *assignment.DeviceTargets {
+				if !slices.Contains(assignment.AssetIds, t.AssetId) || seenTargets[t.AssetId] {
+					return iam.Invalid
+				}
+				seenTargets[t.AssetId] = true
+				if t.Configuration != nil {
+					base := profile.Target
+					if assignment.Configuration != nil {
+						base = mergeNetworkConfiguration(base, *assignment.Configuration)
+					}
+					if e = validateTarget(mergeNetworkConfiguration(base, *t.Configuration), nil); e != nil {
+						return e
+					}
+					if e = validateConfigurationDomain(string(assignment.Domain), *t.Configuration); e != nil {
+						return e
+					}
+				}
+				if t.PortIds != nil && assignment.Domain != "port" {
+					return iam.Invalid
+				}
+				selectedPorts := []uuid.UUID{}
+				if t.PortIds != nil {
+					selectedPorts = append(selectedPorts, (*t.PortIds)...)
+				}
+				if t.Configuration != nil && t.Configuration.Ports != nil {
+					for _, p := range *t.Configuration.Ports {
+						selectedPorts = append(selectedPorts, p.PortId)
+					}
+				}
+				for _, port := range selectedPorts {
+					if owner, exists := portOwners[port]; exists && owner != t.AssetId {
+						return iam.Invalid
+					}
+					portOwners[port] = t.AssetId
+				}
+			}
+		}
 		for _, id := range assignment.AssetIds {
 			a, ok := byID[id]
 			pair := id.String() + ":" + string(assignment.Domain)
@@ -333,6 +424,35 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 				return taskError("PLAN_PROFILE_NOT_APPLICABLE", "方案与设备范围、角色或精确型号不相符")
 			}
 			used[pair] = true
+		}
+	}
+	if len(portOwners) > 0 {
+		reader, ok := s.CMDB.(interface {
+			ReadNetworkConfigurations(context.Context, iam.Principal, []cmdb.NetworkConfigurationRequest) (map[uuid.UUID]cmdb.NetworkConfigurationState, error)
+		})
+		if !ok {
+			return iam.Unavailable
+		}
+		byAsset := map[uuid.UUID][]uuid.UUID{}
+		for port, asset := range portOwners {
+			byAsset[asset] = append(byAsset[asset], port)
+		}
+		requests := []cmdb.NetworkConfigurationRequest{}
+		for asset, ports := range byAsset {
+			requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: asset, Ports: ports})
+		}
+		for start := 0; start < len(requests); start += 200 {
+			states, err := reader.ReadNetworkConfigurations(r.Context(), *iam.Current(r), requests[start:min(start+200, len(requests))])
+			if err != nil {
+				return err
+			}
+			for _, request := range requests[start:min(start+200, len(requests))] {
+				for _, port := range request.Ports {
+					if _, exists := states[request.AssetID].PortNames[port]; !exists {
+						return taskError("PLAN_PORT_OWNER_MISMATCH", "所选端口不属于该设备的已发现端口，请重新选择")
+					}
+				}
+			}
 		}
 	}
 	return nil

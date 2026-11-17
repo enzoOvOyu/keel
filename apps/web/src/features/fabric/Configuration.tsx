@@ -278,14 +278,6 @@ export function ProfileForm({
     },
     onSuccess: onSaved,
   });
-  const baseline = target.baseline || {};
-  const routing = target.routing || {
-    vrf: "default",
-    local_asn: 0,
-    router_id: "",
-    peers: [],
-  };
-  const roce = target.roce || { mode: "lossless" };
   return (
     <div className="mt-6 space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -423,40 +415,91 @@ export function ProfileForm({
           </div>
         )}
       </section>
+      <ConfigurationFields
+        domain={domain}
+        target={target}
+        setTarget={setTarget}
+        defaults={defaults}
+        setDefaults={setDefaults}
+        w={w}
+      />
+      <div className="space-y-2">
+        <Label htmlFor="fabric-profile-note">
+          {w("变更说明", "Change note")}
+        </Label>
+        <Textarea
+          id="fabric-profile-note"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+      <ErrorNotice error={save.error} />
+      <Button
+        className="w-full"
+        disabled={
+          save.isPending ||
+          !name.trim() ||
+          !note.trim() ||
+          (domain === "roce" && !models.length)
+        }
+        onClick={() => save.mutate()}
+      >
+        {save.isPending && <Loader2 className="size-4 animate-spin" />}
+        {w("保存草稿版本", "Save draft revision")}
+      </Button>
+    </div>
+  );
+}
+export function ConfigurationFields({
+  domain,
+  target,
+  setTarget,
+  defaults = {},
+  setDefaults,
+  hideHostname = false,
+  w,
+}: {
+  domain: Domain;
+  target: Config;
+  setTarget: (value: Config) => void;
+  defaults?: S["FabricPortSettings"];
+  setDefaults: (value: S["FabricPortSettings"]) => void;
+  hideHostname?: boolean;
+  w: W;
+}) {
+  const baseline = target.baseline || {};
+  const routing = target.routing || {
+    vrf: "default",
+    local_asn: 0,
+    router_id: "",
+    peers: [],
+  };
+  const roce = target.roce || { mode: "lossless" };
+  return (
+    <div className="space-y-4">
       {domain === "baseline" && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label={w(
-              "主机名（可按设备覆盖）",
-              "Hostname (per-device override available)",
-            )}
-          >
-            <Input
-              value={baseline.hostname || ""}
-              onChange={(e) =>
-                setTarget({
-                  baseline: {
-                    ...baseline,
-                    hostname: e.target.value || undefined,
-                  },
-                })
-              }
-            />
-          </Field>
-          <Field label={w("时区", "Timezone")}>
-            <Input
-              value={baseline.timezone || ""}
-              onChange={(e) =>
-                setTarget({
-                  baseline: {
-                    ...baseline,
-                    timezone: e.target.value || undefined,
-                  },
-                })
-              }
-              placeholder="Asia/Shanghai"
-            />
-          </Field>
+          {!hideHostname && (
+            <Field
+              label={w(
+                "主机名（可按设备覆盖）",
+                "Hostname (per-device override available)",
+              )}
+            >
+              <Input
+                value={baseline.hostname || ""}
+                onChange={(e) =>
+                  setTarget({
+                    baseline: {
+                      ...baseline,
+                      hostname: e.target.value || undefined,
+                    },
+                  })
+                }
+              />
+            </Field>
+          )}
+
           <Field label={w("DNS 服务器", "DNS servers")}>
             <Input
               value={baseline.dns_servers?.join(", ") || ""}
@@ -479,6 +522,30 @@ export function ProfileForm({
             />
           </Field>
         </div>
+      )}
+      {domain === "baseline" && (
+        <details className="rounded-lg border px-4 py-3">
+          <summary className="cursor-pointer text-sm">
+            {w("其他基础参数", "Other baseline settings")}
+          </summary>
+          <div className="mt-3">
+            {" "}
+            <Field label={w("时区", "Timezone")}>
+              <Input
+                value={baseline.timezone || ""}
+                onChange={(e) =>
+                  setTarget({
+                    baseline: {
+                      ...baseline,
+                      timezone: e.target.value || undefined,
+                    },
+                  })
+                }
+                placeholder="Asia/Shanghai"
+              />
+            </Field>
+          </div>
+        </details>
       )}
       {domain === "port" && (
         <PortSettings value={defaults} onChange={setDefaults} w={w} />
@@ -754,30 +821,6 @@ export function ProfileForm({
           </p>
         </div>
       )}
-      <div className="space-y-2">
-        <Label htmlFor="fabric-profile-note">
-          {w("变更说明", "Change note")}
-        </Label>
-        <Textarea
-          id="fabric-profile-note"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </div>
-      <ErrorNotice error={save.error} />
-      <Button
-        className="w-full"
-        disabled={
-          save.isPending ||
-          !name.trim() ||
-          !note.trim() ||
-          (domain === "roce" && !models.length)
-        }
-        onClick={() => save.mutate()}
-      >
-        {save.isPending && <Loader2 className="size-4 animate-spin" />}
-        {w("保存草稿版本", "Save draft revision")}
-      </Button>
     </div>
   );
 }

@@ -1,3 +1,12 @@
+## Fabric 网络规划：AI 参数候选与确认实施目标 — 2026-11-17
+
+- 用户在Configuration收敛后要求补齐规划，并纠正“只硬写模板和表单”的方向。当前 **Fabric HTTP0.12.0**、规划Skill **fabric-network-plan.v2**。权威契约仍为contracts/openapi/fabric.yaml和contracts/FABRIC-API-BASELINE.md末节；不改CMDB/Topology冻结事实/API，不开发其他模块。
+- Plan Assignment新增可选强类型configuration/port_defaults/device_targets/hostname_from_device_name，沿原PUT Plan/CAS/不可变Revision保存。共享参数、逐设备覆盖和明确端口身份贯通命令生成；重生成保留同稳定组的确认参数，显式配置不再被旧模板覆盖。多台设备不自动复制同一个模板Hostname/Router ID；可明确选择采用各设备登记名作为主机名。参数改变只提示对应CI，不污染旧证据。
+- 规划AI复用原Gateway/路由/知识/策略，输入增加完整明确Plan及CMDB型号规格；除方案推荐外可返回同Canonical Schema的配置参数候选。前端展示真实建议参数，用户明确采用并确认Plan后生效。模型不能编造现场DNS/NTP/ASN/Peer或直接写库/执行；单条参数候选无效不丢弃其他建议，AI不可用不作卡点。
+- 网络规划“编制实施参数”复用原共享控件，支持整组基础/端口/RoCE与逐设备主机名、Routing和真实端口选择；表单用于确认/补缺，AI建议先展示，配置来源仍固定版本。端口/设备按选择分页，所属设备在后端批量验证；设备目标摘要和详情读有效参数，不继续只展示旧Profile内容。
+- 同步修正新字段真正消费时暴露的DNS IPv4/IPv6 union命令序列化，以及Cumulus5.16 NTP使用system ntp和DNS/NTP列表替换/清空。官方依据见原API基线链接。只更新官方Flow源码，不擅改用户已绑定的固定Flow版本；旧绑定需按原Flows版本机制显式升级。
+- 本次验证限定Go/TS实际生成、Go构建、受影响TS/ESLint及定向领域回归，不跑浏览器/AI/设备任务，不用样例数据判定完工。仍不宣称任意ASIC QoS、编号接口IP下发、全厂商或真机验收；这些不是本轮参数编制已实现的能力。
+
 ## Fabric Configuration：三页面一致布局与操作层级 — 2026-11-17
 
 - 用户最新要求取代上条“统一单页”：保留从左到右三个内部页面“生成配置 / 检查与编辑 / 实施结果”，仅一层导航，URL通过configuration_view恢复；不增加Sidebar菜单，不恢复差异Tab或第二套顶部导航。

@@ -89,7 +89,7 @@ tasks:
           optional(b,'hostname',path_value(system,'hostname'));optional(b,'timezone',path_value(system,'timezone'))
           servers=path_value(system,'dns','server')
           if isinstance(servers,dict):b['dns_servers']=list(servers)
-          ntp=show('service','ntp');native['ntp']=ntp;servers=path_value(ntp,'server')
+          ntp=show('system','ntp');native['ntp']=ntp;servers=path_value(ntp,'server')
           if isinstance(servers,dict):b['ntp_servers']=list(servers)
           actual['baseline']=b
          if 'ports'in expected:

@@ -79,7 +79,7 @@ export function NetworkPlan({
       [];
   const domains = domainOverride ||
     background.task?.request?.planning?.domains ||
-    saved?.domains || ["baseline"];
+    saved?.domains || ["baseline", "port"];
   const [edited, setCandidate] = useState<S["FabricPlanCandidate"] | null>(
     null,
   );
@@ -134,6 +134,37 @@ export function NetworkPlan({
       await cache.invalidateQueries({ queryKey });
     },
   });
+  const updateAssignment = (value: S["FabricPlanAssignment"]) => {
+    const current =
+      candidate?.plan ||
+      (plan
+        ? {
+            expected_revision: plan.revision,
+            workspace_revision: plan.workspace_revision,
+            planes: plan.planes,
+            devices: plan.devices,
+            groups: plan.groups,
+            port_intents: plan.port_intents,
+            implementation: plan.implementation,
+            change_note: "更新网络实施参数",
+          }
+        : null);
+    if (!current?.implementation) return;
+    setCandidate({
+      device_count: current.implementation.target_asset_ids.length,
+      decisions: candidate?.decisions || [],
+      plan: {
+        ...current,
+        implementation: {
+          ...current.implementation,
+          assignments: current.implementation.assignments.map((a) =>
+            a.decision_key === value.decision_key ? value : a,
+          ),
+        },
+      },
+    });
+    save.reset();
+  };
   const choose = (key: string, value: string) => {
     setCandidate(() => {
       const c = candidate;
@@ -159,7 +190,16 @@ export function NetworkPlan({
           ...c.plan,
           implementation: {
             ...c.plan.implementation,
-            assignments: assignments(decisions),
+            assignments: assignments(decisions).map((a) => {
+              const old = c.plan.implementation?.assignments.find(
+                (v) => v.decision_key === a.decision_key,
+              );
+              return old &&
+                old.profile_id === a.profile_id &&
+                old.profile_revision === a.profile_revision
+                ? { ...old, ...a }
+                : a;
+            }),
           },
         },
       };
@@ -178,6 +218,7 @@ export function NetworkPlan({
       p.set("profile_revision", String(revision));
       p.set("plan_revision", String(plan?.revision || 0));
     }
+    p.set("configuration_view", "generate");
     return fabricDestination("configuration", p);
   };
   if (!scope.length)
@@ -358,7 +399,7 @@ export function NetworkPlan({
         )}
       {(candidate || saved) && (
         <PlanResult
-          key={`${candidate ? "candidate" : "confirmed"}:${plan?.revision || 0}`}
+          key={`${workspace.revision}:${plan?.revision || 0}:${background.task?.task_id || ""}`}
           workspace={workspace}
           candidate={candidate}
           plan={plan}
@@ -366,6 +407,7 @@ export function NetworkPlan({
           w={w}
           can={!!can}
           choose={choose}
+          updateAssignment={updateAssignment}
           configurationLink={configurationLink}
         />
       )}

@@ -16,7 +16,13 @@ import (
 func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]string) ([][]string, error) {
 	out := [][]string{}
 	set := func(path []string, value any) {
-		out = append(out, append(append([]string{"nv", "set"}, path...), fmt.Sprint(value)))
+		text := fmt.Sprint(value)
+		// OpenAPI的IPv4/IPv6联合值不是Go字符串；按其JSON标量取真实地址。
+		var scalar string
+		if json.Unmarshal(jsonBytes(value), &scalar) == nil {
+			text = scalar
+		}
+		out = append(out, append(append([]string{"nv", "set"}, path...), text))
 	}
 	if b := c.Baseline; b != nil {
 		if b.Hostname != nil {
@@ -26,13 +32,15 @@ func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]s
 			set([]string{"system", "timezone"}, *b.Timezone)
 		}
 		if b.DnsServers != nil {
+			out = append(out, []string{"nv", "unset", "system", "dns", "server"})
 			for _, v := range *b.DnsServers {
 				set([]string{"system", "dns", "server"}, v)
 			}
 		}
 		if b.NtpServers != nil {
+			out = append(out, []string{"nv", "unset", "system", "ntp", "server"})
 			for _, v := range *b.NtpServers {
-				set([]string{"service", "ntp", "server"}, v)
+				set([]string{"system", "ntp", "server"}, v)
 			}
 		}
 	}
@@ -241,13 +249,10 @@ func expandedConfiguration(profile f.FabricConfigProfile, target f.FabricConfigT
 	raw := map[string]any{}
 	_ = json.Unmarshal(jsonBytes(profile.Target), &raw)
 	if target.Configuration != nil {
-		var m map[string]any
-		_ = json.Unmarshal(jsonBytes(target.Configuration), &m)
-		for k, v := range m {
-			raw[k] = v
-		}
+		out = mergeNetworkConfiguration(profile.Target, *target.Configuration)
+		_ = json.Unmarshal(jsonBytes(out), &raw)
 	}
-	if profile.PortDefaults != nil {
+	if profile.PortDefaults != nil && (target.Configuration == nil || target.Configuration.Ports == nil) {
 		ports := []any{}
 		if target.PortIds != nil {
 			for _, id := range *target.PortIds {
@@ -271,4 +276,33 @@ func joinIntValues(v []int) string {
 		parts = append(parts, strconv.Itoa(n))
 	}
 	return strings.Join(parts, ",")
+}
+
+// 只合并已有强类型配置；省略继承，显式数组（包括空数组）替换。
+func mergeNetworkConfiguration(base, override f.FabricNetworkConfiguration) f.FabricNetworkConfiguration {
+	var left, right map[string]any
+	_ = json.Unmarshal(jsonBytes(base), &left)
+	_ = json.Unmarshal(jsonBytes(override), &right)
+	var merge func(map[string]any, map[string]any)
+	merge = func(a, b map[string]any) {
+		for k, v := range b {
+			if m, ok := v.(map[string]any); ok {
+				old, ok := a[k].(map[string]any)
+				if !ok {
+					old = map[string]any{}
+					a[k] = old
+				}
+				merge(old, m)
+			} else {
+				a[k] = v
+			}
+		}
+	}
+	if left == nil {
+		left = map[string]any{}
+	}
+	merge(left, right)
+	var out f.FabricNetworkConfiguration
+	_ = json.Unmarshal(jsonBytes(left), &out)
+	return out
 }

@@ -39462,10 +39462,113 @@
           }
         }
       },
+      "FabricPortSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "admin_state": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "speed": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "10G",
+              "25G",
+              "40G",
+              "50G",
+              "100G",
+              "200G",
+              "400G",
+              "800G"
+            ]
+          },
+          "fec": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "off",
+              "rs",
+              "baser"
+            ]
+          },
+          "mtu": {
+            "type": "integer",
+            "minimum": 576,
+            "maximum": 9216
+          },
+          "breakout": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "2x",
+              "4x",
+              "8x"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "bond_name": {
+            "type": "string"
+          }
+        },
+        "required": []
+      },
+      "FabricPlanDeviceTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/FabricNetworkConfiguration",
+            "description": "Explicit per-device fields override group settings; omitted fields inherit. Arrays replace, empty arrays explicitly clear."
+          },
+          "port_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 20000,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Explicit stable port selection; empty means no ports, omission inherits confirmed port intent."
+          }
+        }
+      },
       "FabricPlanAssignment": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "hostname_from_device_name": {
+            "type": "boolean",
+            "description": "Explicit operator choice for baseline initialization; use each original device's registered name from the fixed input as its desired hostname. Per-device hostname overrides take precedence."
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/FabricNetworkConfiguration",
+            "description": "Explicit confirmed group targets; authoritative over template defaults. Not actual device observations."
+          },
+          "port_defaults": {
+            "$ref": "#/components/schemas/FabricPortSettings"
+          },
+          "device_targets": {
+            "type": "array",
+            "maxItems": 20000,
+            "items": {
+              "$ref": "#/components/schemas/FabricPlanDeviceTarget"
+            }
+          },
           "decision_key": {
             "type": "string"
           },
@@ -39510,6 +39613,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "configuration_suggestion": {
+            "$ref": "#/components/schemas/FabricNetworkConfiguration",
+            "description": "AI candidate only; not an applied target until explicitly adopted by the operator."
+          },
+          "port_defaults_suggestion": {
+            "$ref": "#/components/schemas/FabricPortSettings"
+          },
           "decision_key": {
             "type": "string"
           },
@@ -39835,64 +39945,6 @@
           "devices",
           "change_note"
         ]
-      },
-      "FabricPortSettings": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "admin_state": {
-            "type": "string",
-            "enum": [
-              "up",
-              "down"
-            ]
-          },
-          "speed": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "10G",
-              "25G",
-              "40G",
-              "50G",
-              "100G",
-              "200G",
-              "400G",
-              "800G"
-            ]
-          },
-          "fec": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "off",
-              "rs",
-              "baser"
-            ]
-          },
-          "mtu": {
-            "type": "integer",
-            "minimum": 576,
-            "maximum": 9216
-          },
-          "breakout": {
-            "type": "string",
-            "enum": [
-              "disabled",
-              "2x",
-              "4x",
-              "8x"
-            ]
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 240
-          },
-          "bond_name": {
-            "type": "string"
-          }
-        },
-        "required": []
       },
       "FabricConfigProfile": {
         "type": "object",

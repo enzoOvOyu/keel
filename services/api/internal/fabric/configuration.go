@@ -69,7 +69,10 @@ func (s *Service) previewChangeSet(w http.ResponseWriter, r *http.Request) error
 	iam.JSON(w, 200, result)
 	return nil
 }
-func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPreview, id uuid.UUID) (result f.FabricChangeSet, err error) {
+func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPreview, id uuid.UUID) (f.FabricChangeSet, error) {
+	return s.buildConfigurationPreviewTargets(r, in, id, false)
+}
+func (s *Service) buildConfigurationPreviewTargets(r *http.Request, in f.FabricConfigPreview, id uuid.UUID, resolved bool, hostnameFromName ...bool) (result f.FabricChangeSet, err error) {
 	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return result, e
 	}
@@ -104,6 +107,11 @@ func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPr
 	}
 	if profile.Status != "published" {
 		return result, taskError("PROFILE_NOT_PUBLISHED", "Publish this exact profile revision before preparing a configuration task")
+	}
+	parameters := profile
+	if resolved {
+		parameters.Target = f.FabricNetworkConfiguration{}
+		parameters.PortDefaults = nil
 	}
 	allowed, e := s.CMDB.FabricDeviceIDs(r.Context(), p, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId)
 	if e != nil {
@@ -155,7 +163,7 @@ func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPr
 		for start := 0; start < len(ids); start += 200 {
 			requests := []cmdb.NetworkConfigurationRequest{}
 			for _, id := range ids[start:min(start+200, len(ids))] {
-				config, err := expandedConfiguration(profile, selected[id])
+				config, err := expandedConfiguration(parameters, selected[id])
 				if err == nil {
 					requests = append(requests, cmdb.NetworkConfigurationRequest{AssetID: id, Ports: configurationPorts(config), VRF: configurationVRF(config)})
 				}
@@ -197,7 +205,7 @@ func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPr
 		target := f.FabricConfigTarget{AssetId: id, DisplayName: device.DisplayName, Status: "ready", Commands: [][]string{}, Diff: []f.FabricConfigDiff{}}
 		names := map[string]string{}
 		serial, mac := "", ""
-		config, cause := expandedConfiguration(profile, input)
+		config, cause := expandedConfiguration(parameters, input)
 		reason := func(status, message string) {
 			target.Status = f.FabricConfigTargetStatus(status)
 			target.Message = &message
@@ -206,6 +214,10 @@ func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPr
 			reason("missing_information", cause.Error())
 		} else if cause = validateConfigurationDomain(string(profile.Domain), config); cause != nil {
 			reason("missing_information", "The device override must remain in the profile's configuration domain")
+		}
+		if resolved && len(hostnameFromName) > 0 && hostnameFromName[0] && config.Baseline != nil && config.Baseline.Hostname == nil {
+			name := device.DisplayName
+			config.Baseline.Hostname = &name
 		}
 		target.Configuration = config
 		if device.AssetType != "switch" && device.AssetType != "router" {

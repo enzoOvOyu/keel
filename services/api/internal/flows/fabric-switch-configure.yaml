@@ -47,7 +47,7 @@ tasks:
       \ owner-generated NVUE argument vector')\n     run(argv)\n    run(['nv','config','apply','--assume-yes'])\n   result['current_step']='readback'\n\
       \   expected=request['expected_configuration'];actual={}\n   if 'baseline'in expected:\n    system=show('system');native['system']=system;b={}\n\
       \    optional(b,'hostname',path_value(system,'hostname'));optional(b,'timezone',path_value(system,'timezone'))\n   \
-      \ servers=path_value(system,'dns','server')\n    if isinstance(servers,dict):b['dns_servers']=list(servers)\n    ntp=show('service','ntp');native['ntp']=ntp;servers=path_value(ntp,'server')\n\
+      \ servers=path_value(system,'dns','server')\n    if isinstance(servers,dict):b['dns_servers']=list(servers)\n    ntp=show('system','ntp');native['ntp']=ntp;servers=path_value(ntp,'server')\n\
       \    if isinstance(servers,dict):b['ntp_servers']=list(servers)\n    actual['baseline']=b\n   if 'ports'in expected:\n\
       \    ports=[]\n    for wanted in expected['ports']:\n     name=request['port_names'][wanted['port_id']];tree=show('interface',name);native.setdefault('ports',{})[wanted['port_id']]=tree;p={'port_id':wanted['port_id']};link=tree.get('link',{})\n\
       \     for key,field in [('admin_state','state'),('speed','speed'),('fec','fec'),('mtu','mtu'),('breakout','breakout')]:optional(p,key,path_value(link,field),int\

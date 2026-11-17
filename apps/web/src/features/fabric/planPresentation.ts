@@ -139,6 +139,7 @@ export function decisionGaps(
   d: S["FabricPlanDecision"],
   p: S["FabricConfigProfile"] | undefined,
   w: W,
+  configured: { ports?: boolean; hostname?: boolean; routerId?: boolean } = {},
 ) {
   const out: string[] = [];
   if (!p && d.selected_profile_id)
@@ -164,7 +165,7 @@ export function decisionGaps(
   }
   if (!configurationFields(p, w).length)
     out.push(w("尚未定义具体目标参数", "No concrete target parameters"));
-  if (p.domain === "port" && p.port_defaults)
+  if (p.domain === "port" && p.port_defaults && !configured.ports)
     out.push(
       w(
         "需选择要应用策略的实际端口，尚未应用到任何端口",
@@ -174,7 +175,8 @@ export function decisionGaps(
   if (
     p.domain === "routing" &&
     d.asset_ids.length > 1 &&
-    p.target.routing?.router_id
+    p.target.routing?.router_id &&
+    !configured.routerId
   )
     out.push(
       w(
@@ -185,7 +187,8 @@ export function decisionGaps(
   if (
     p.domain === "baseline" &&
     d.asset_ids.length > 1 &&
-    p.target.baseline?.hostname
+    p.target.baseline?.hostname &&
+    !configured.hostname
   )
     out.push(
       w(
@@ -194,4 +197,43 @@ export function decisionGaps(
       ),
     );
   return out;
+}
+
+export function mergePlanConfiguration(
+  base: S["FabricNetworkConfiguration"],
+  override?: S["FabricNetworkConfiguration"],
+): S["FabricNetworkConfiguration"] {
+  if (!override) return base;
+  return {
+    ...base,
+    ...override,
+    ...(override.baseline
+      ? { baseline: { ...base.baseline, ...override.baseline } }
+      : {}),
+    ...(override.routing
+      ? { routing: { ...base.routing, ...override.routing } }
+      : {}),
+    ...(override.roce ? { roce: { ...base.roce, ...override.roce } } : {}),
+  };
+}
+export function planningProfile(
+  profile: S["FabricConfigProfile"],
+  assignment?: S["FabricPlanAssignment"],
+  assetId?: string,
+): S["FabricConfigProfile"] {
+  let target = mergePlanConfiguration(
+    profile.target,
+    assignment?.configuration,
+  );
+  if (assetId)
+    target = mergePlanConfiguration(
+      target,
+      assignment?.device_targets?.find((t) => t.asset_id === assetId)
+        ?.configuration,
+    );
+  return {
+    ...profile,
+    target,
+    port_defaults: assignment?.port_defaults || profile.port_defaults,
+  };
 }

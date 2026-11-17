@@ -14,7 +14,7 @@ import (
 	"keel/services/api/internal/platform/aigateway"
 )
 
-func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.FabricWorkspace, assets []cm.CmdbAsset, decisions *[]f.FabricPlanDecision, implementation *f.FabricImplementationPlan, language string, preps []f.FabricDevicePreparation) {
+func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.FabricWorkspace, assets []cm.CmdbAsset, decisions *[]f.FabricPlanDecision, implementation *f.FabricImplementationPlan, language string, preps []f.FabricDevicePreparation, explicit f.FabricPlan) {
 	unavailable := func(message string) { implementation.AiStatus = "unavailable"; implementation.AiMessage = &message }
 	if s.Gateway == nil {
 		unavailable("AI 暂不可用，可继续选择现有配置方案并保存规划")
@@ -89,8 +89,30 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 		profiles = append(profiles, id)
 	}
 	sort.Strings(profiles)
-	context := map[string]any{"project_id": w.ProjectId, "workspace_revision": w.Revision, "cmdb_revision_id": w.CmdbRevisionId, "kickoff_release_id": w.KickoffReleaseId, "ip_plan_revision_id": w.IpPlanRevisionId, "device_count": len(assets), "groups": contextGroups, "approved_knowledge": knowledge, "response_language": language}
-	result, e := s.Gateway.GenerateStructured(r.Context(), aigateway.Request{TenantID: *actor.TenantID, ProjectID: w.ProjectId, ActorID: actor.UserID, OperationID: uuid.New(), Task: "fabric.planning", PackRevision: pack, PromptVersion: skill.NetworkPlanVersion, SkillVersion: skill.NetworkPlanVersion, SchemaVersion: skill.NetworkPlanVersion, Prompt: skill.NetworkPlanPrompt, Schema: skill.NetworkPlanSchema(keys, profiles, chunks), Context: jsonBytes(context)})
+	models := map[uuid.UUID]cm.CmdbModelRevision{}
+	if catalog, ok := s.CMDB.(configurationCatalog); ok {
+		ids := []uuid.UUID{}
+		seenModels := map[uuid.UUID]bool{}
+		for _, a := range assets {
+			if a.ModelRevisionId != nil && !seenModels[*a.ModelRevisionId] {
+				ids = append(ids, *a.ModelRevisionId)
+				seenModels[*a.ModelRevisionId] = true
+			}
+		}
+		for start := 0; start < len(ids); start += 200 {
+			if batch, err := catalog.ImportModelTemplates(r.Context(), actor, ids[start:min(start+200, len(ids))]); err == nil {
+				for id, model := range batch {
+					models[id] = model
+				}
+			}
+		}
+	}
+	context := map[string]any{"project_id": w.ProjectId, "workspace_revision": w.Revision, "cmdb_revision_id": w.CmdbRevisionId, "kickoff_release_id": w.KickoffReleaseId, "ip_plan_revision_id": w.IpPlanRevisionId, "device_count": len(assets), "groups": contextGroups, "explicit_plan": explicit, "model_capabilities": models, "approved_knowledge": knowledge, "response_language": language}
+	var configSchemas map[string]any
+	if b, err := configurationSchemas.ReadFile("configuration-profile-schema.json"); err == nil {
+		_ = json.Unmarshal(b, &configSchemas)
+	}
+	result, e := s.Gateway.GenerateStructured(r.Context(), aigateway.Request{TenantID: *actor.TenantID, ProjectID: w.ProjectId, ActorID: actor.UserID, OperationID: uuid.New(), Task: "fabric.planning", PackRevision: pack, PromptVersion: skill.NetworkPlanVersion, SkillVersion: skill.NetworkPlanVersion, SchemaVersion: skill.NetworkPlanVersion, Prompt: skill.NetworkPlanPrompt, Schema: skill.NetworkPlanSchema(keys, profiles, chunks, configSchemas), Context: jsonBytes(context)})
 	if e != nil {
 		unavailable("AI 建议未完成：" + e.Error() + "；已有规划候选仍可选择和保存")
 		return
@@ -98,11 +120,13 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 	var candidate struct {
 		Summary   string `json:"summary"`
 		Decisions []struct {
-			DecisionKey       string      `json:"decision_key"`
-			ProfileId         *uuid.UUID  `json:"profile_id"`
-			ProfileRevision   *int        `json:"profile_revision"`
-			Recommendation    string      `json:"recommendation"`
-			KnowledgeChunkIds []uuid.UUID `json:"knowledge_chunk_ids"`
+			Configuration     *f.FabricNetworkConfiguration `json:"configuration"`
+			PortDefaults      *f.FabricPortSettings         `json:"port_defaults"`
+			DecisionKey       string                        `json:"decision_key"`
+			ProfileId         *uuid.UUID                    `json:"profile_id"`
+			ProfileRevision   *int                          `json:"profile_revision"`
+			Recommendation    string                        `json:"recommendation"`
+			KnowledgeChunkIds []uuid.UUID                   `json:"knowledge_chunk_ids"`
 		} `json:"decisions"`
 	}
 	if e = json.Unmarshal(result.JSON, &candidate); e != nil || len([]rune(candidate.Summary)) > 300 {
@@ -158,7 +182,30 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			}
 		}
 		if strings.TrimSpace(v.Recommendation) != "" {
-			advice = append(advice, f.FabricPlanAdvice{DecisionKey: v.DecisionKey, Recommendation: v.Recommendation, KnowledgeChunkIds: v.KnowledgeChunkIds})
+			item := f.FabricPlanAdvice{DecisionKey: v.DecisionKey, Recommendation: v.Recommendation, KnowledgeChunkIds: v.KnowledgeChunkIds}
+			// 参数仍是待采用候选。校验类型/配置域及来源，单条不合格不丢弃其他建议。
+			for _, profile := range d.Options {
+				if d.SelectedProfileId == nil || profile.ProfileId != *d.SelectedProfileId || d.SelectedProfileRevision == nil || profile.Revision != *d.SelectedProfileRevision {
+					continue
+				}
+				if len(v.KnowledgeChunkIds) == 0 {
+					break
+				}
+				if v.Configuration != nil && validateConfigurationDomain(string(d.Domain), *v.Configuration) == nil && planningProposalSiteValues(*v.Configuration, d.Options, explicit, d.DecisionKey) {
+					body := f.FabricConfigProfileWrite{Name: profile.Name, Domain: f.FabricConfigProfileWriteDomain(profile.Domain), Adapter: f.FabricConfigProfileWriteAdapter(profile.Adapter), NosVersionPrefix: profile.NosVersionPrefix, ModelRevisionIds: profile.ModelRevisionIds, Roles: profile.Roles, Target: mergeNetworkConfiguration(profile.Target, *v.Configuration), ChangeNote: "AI规划候选", ExpectedRevision: profile.Revision}
+					if validateConfiguration("profile", body) == nil {
+						item.ConfigurationSuggestion = v.Configuration
+					}
+				}
+				if d.Domain == "port" && v.PortDefaults != nil {
+					body := f.FabricConfigProfileWrite{Name: profile.Name, Domain: "port", Adapter: f.FabricConfigProfileWriteAdapter(profile.Adapter), NosVersionPrefix: profile.NosVersionPrefix, ModelRevisionIds: profile.ModelRevisionIds, Roles: profile.Roles, Target: profile.Target, PortDefaults: v.PortDefaults, ChangeNote: "AI端口策略候选", ExpectedRevision: profile.Revision}
+					if validateConfiguration("profile", body) == nil {
+						item.PortDefaultsSuggestion = v.PortDefaults
+					}
+				}
+				break
+			}
+			advice = append(advice, item)
 		}
 	}
 	*decisions = proposed
@@ -169,4 +216,51 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			implementation.References = append(implementation.References, ref)
 		}
 	}
+}
+
+// 防止把模型补出的现场地址/身份当成资料已有值；通用工程策略仍可由AI提出。
+func planningProposalSiteValues(value f.FabricNetworkConfiguration, profiles []f.FabricConfigProfile, explicit f.FabricPlan, key string) bool {
+	sources := []f.FabricNetworkConfiguration{}
+	for _, p := range profiles {
+		sources = append(sources, p.Target)
+	}
+	if explicit.Implementation != nil {
+		for _, a := range explicit.Implementation.Assignments {
+			if a.DecisionKey == key && a.Configuration != nil {
+				sources = append(sources, *a.Configuration)
+			}
+		}
+	}
+	if value.Baseline != nil {
+		v := value.Baseline
+		if v.Hostname != nil {
+			return false
+		}
+		for _, field := range []string{"dns_servers", "ntp_servers"} {
+			var raw map[string]any
+			_ = json.Unmarshal(jsonBytes(v), &raw)
+			if want, exists := raw[field]; exists {
+				found := false
+				for _, source := range sources {
+					var known map[string]any
+					_ = json.Unmarshal(jsonBytes(source.Baseline), &known)
+					if string(jsonBytes(known[field])) == string(jsonBytes(want)) {
+						found = true
+					}
+				}
+				if !found {
+					return false
+				}
+			}
+		}
+	}
+	if value.Routing != nil {
+		for _, source := range sources {
+			if source.Routing != nil && string(jsonBytes(source.Routing)) == string(jsonBytes(value.Routing)) {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }

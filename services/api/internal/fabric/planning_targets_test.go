@@ -1,0 +1,66 @@
+package fabric
+
+import (
+	"encoding/json"
+	"github.com/google/uuid"
+	f "keel/services/api/internal/fabricclient"
+	"testing"
+)
+
+func TestPlanningTargetMergePreservesExplicitDeviceValues(t *testing.T) {
+	host := "leaf-a"
+	empty := []string{}
+	var base f.FabricNetworkConfiguration
+	if err := json.Unmarshal([]byte(`{"baseline":{"timezone":"UTC","dns_servers":["192.0.2.53"],"ntp_servers":["192.0.2.123"]}}`), &base); err != nil {
+		t.Fatal(err)
+	}
+	override := f.FabricNetworkConfiguration{Baseline: &f.FabricBaselineConfig{Hostname: &host, NtpServers: &empty}}
+	got := mergeNetworkConfiguration(base, override)
+	if got.Baseline.Hostname == nil || *got.Baseline.Hostname != host || got.Baseline.DnsServers == nil || len(*got.Baseline.DnsServers) != 1 || got.Baseline.NtpServers == nil || len(*got.Baseline.NtpServers) != 0 {
+		t.Fatalf("lost device/group/clear semantics: %#v", got.Baseline)
+	}
+	commands, err := configurationCommands(got, nil)
+	if err != nil || len(commands) != 5 {
+		t.Fatalf("expected concrete hostname/timezone/DNS commands, got %#v %v", commands, err)
+	}
+	if commands[3][len(commands[3])-1] != "192.0.2.53" {
+		t.Fatalf("IP union was not rendered as an address: %#v", commands)
+	}
+	if base.Baseline.Hostname != nil || len(*base.Baseline.NtpServers) != 1 {
+		t.Fatal("merge mutated template")
+	}
+}
+func TestPlanningExplicitPortsOverrideReusableDefaults(t *testing.T) {
+	port := uuid.New()
+	mtu, fallback := 9000, 1500
+	ports := []f.FabricPortConfig{{PortId: port, Mtu: &mtu}}
+	profile := f.FabricConfigProfile{PortDefaults: &f.FabricPortSettings{Mtu: &fallback}, Target: f.FabricNetworkConfiguration{Ports: &[]f.FabricPortConfig{}}}
+	got, err := expandedConfiguration(profile, f.FabricConfigTargetInput{Configuration: &f.FabricNetworkConfiguration{Ports: &ports}})
+	if err != nil || got.Ports == nil || len(*got.Ports) != 1 || *(*got.Ports)[0].Mtu != mtu {
+		t.Fatalf("explicit port setting replaced: %#v %v", got, err)
+	}
+}
+func TestPlanningAIProposalDoesNotInventSiteAddresses(t *testing.T) {
+	var known, invented f.FabricNetworkConfiguration
+	_ = json.Unmarshal([]byte(`{"baseline":{"dns_servers":["192.0.2.53"]}}`), &known)
+	_ = json.Unmarshal([]byte(`{"baseline":{"dns_servers":["198.51.100.53"]}}`), &invented)
+	profiles := []f.FabricConfigProfile{{Target: known}}
+	if !planningProposalSiteValues(profiles[0].Target, profiles, f.FabricPlan{}, "group") {
+		t.Fatal("known DNS rejected")
+	}
+	if planningProposalSiteValues(invented, profiles, f.FabricPlan{}, "group") {
+		t.Fatal("invented DNS accepted")
+	}
+}
+
+func TestPlanningDeviceParameterChangeOnlyMarksItsOwnCI(t *testing.T) {
+	first, second, profile := uuid.New(), uuid.New(), uuid.New()
+	assignment := f.FabricPlanAssignment{DecisionKey: "baseline:group", Domain: "baseline", ProfileId: profile, ProfileRevision: 1, AssetIds: []uuid.UUID{first, second}}
+	before := planTargetSignatures(f.FabricPlan{Implementation: &f.FabricImplementationPlan{Assignments: []f.FabricPlanAssignment{assignment}}})
+	host := "leaf-a"
+	assignment.DeviceTargets = &[]f.FabricPlanDeviceTarget{{AssetId: first, Configuration: &f.FabricNetworkConfiguration{Baseline: &f.FabricBaselineConfig{Hostname: &host}}}}
+	after := planTargetSignatures(f.FabricPlan{Implementation: &f.FabricImplementationPlan{Assignments: []f.FabricPlanAssignment{assignment}}})
+	if before[first] == after[first] || before[second] != after[second] {
+		t.Fatal("parameter change was lost or affected another CI")
+	}
+}
