@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { RefreshCw, Loader2, ArrowRight, ListChecks } from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
+import { planDomainNames } from "./planPresentation";
 import type { components } from "@keel/api-client/schema";
 import { Link, useSearchParams } from "@/routing";
 import { Button } from "@keel/ui/components/button";
@@ -360,7 +361,7 @@ export function TaskRecords({ queryKey }: { queryKey: unknown[] }) {
                         className="rounded-lg border p-3 text-sm"
                       >
                         <p>
-                          {g.domain} · {g.target_count}
+                          {w(...planDomainNames[g.domain])} · {g.target_count}
                           {w(" 台设备", " devices")}
                         </p>
                         {g.message && (

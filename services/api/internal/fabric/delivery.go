@@ -101,6 +101,9 @@ func (s *Service) createDelivery(w http.ResponseWriter, r *http.Request) error {
 				if !selected[target.AssetId] {
 					continue
 				}
+				if target.ModuleIssues != nil && len(*target.ModuleIssues) > 0 {
+					return taskError("DELIVERY_MODULES_INCOMPLETE", target.DisplayName+": 本次配置仍有未包含的模块，请完成相关规划和实施后再标记设备交付完成")
+				}
 				if target.Status != "applied" {
 					return taskError("DELIVERY_TARGET_NOT_COMPLETE", target.DisplayName+": actual configuration and canonical writeback have not completed")
 				}

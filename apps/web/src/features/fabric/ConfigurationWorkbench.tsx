@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import type { editor as MonacoEditor } from "monaco-editor";
+import { commandModules, type CommandModule } from "./commandModules";
+import "./configuration.css";
 import {
   useInfiniteQuery,
   useMutation,
@@ -260,7 +263,7 @@ export function ConfigurationWorkbench(props: Props) {
               <p className="mt-2 max-w-md text-sm text-muted-foreground">
                 {w(
                   "请选择已生成的配置组。",
-                  "Select a generated configuration group.",
+                  "Generate the device configuration first.",
                 )}
               </p>
             </div>
@@ -619,6 +622,12 @@ function ChangeWorkbench({
               disabled={
                 !review.data ||
                 !targets.data?.counts.ready ||
+                (batchIds.length > 0
+                  ? batchIds.every((asset) =>
+                      review.data?.target_asset_ids.includes(asset),
+                    )
+                  : review.data?.target_asset_ids.length ===
+                    change?.target_count) ||
                 saveGenerated.isPending ||
                 Object.keys(drafts).length > 0 ||
                 transition.isPending
@@ -632,7 +641,7 @@ function ChangeWorkbench({
               )}
               {batchIds.length
                 ? w("保存所选配置", "Save selected configurations")
-                : w("保存全组配置", "Save group configurations")}
+                : w("保存全部设备配置", "Save all device configurations")}
             </Button>
           )}
           {view === "results" && may("fabric.deploy") && (
@@ -686,8 +695,12 @@ function ChangeWorkbench({
             {w("配置依据", "Configuration reference")}
           </summary>
           <p className="mt-2">
-            {change.profile_name} · r{change.profile_revision} ·{" "}
-            {w("规划", "Plan")} r{change.plan_revision}
+            {change.configuration_domains?.length
+              ? change.configuration_domains
+                  .map((domain) => w(...planDomainNames[domain]))
+                  .join(" / ")
+              : `${change.profile_name} · r${change.profile_revision}`}{" "}
+            · {w("规划", "Plan")} r{change.plan_revision}
           </p>
         </details>
       )}
@@ -1102,6 +1115,61 @@ function CommandEditor({
   const script =
     draft ?? (saved.data?.targets.length ? persisted : suggestedScript(target));
   const dirty = script !== persisted;
+  const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
+  const decorations = useRef<MonacoEditor.IEditorDecorationsCollection | null>(
+    null,
+  );
+  const [module, setModule] = useState<CommandModule | null>(null);
+  const modules = useMemo(() => commandModules(script), [script]);
+  const highlightModule = (domain: CommandModule) => {
+    setModule(domain);
+    const lines = modules.find((m) => m.domain === domain)?.lines || [];
+    decorations.current?.set(
+      lines.map((lineNumber) => ({
+        range: {
+          startLineNumber: lineNumber,
+          startColumn: 1,
+          endLineNumber: lineNumber,
+          endColumn: 1,
+        },
+        options: {
+          isWholeLine: true,
+          className: "fabric-command-module-highlight",
+        },
+      })),
+    );
+    if (lines[0]) {
+      editorRef.current?.revealLineInCenter(lines[0]);
+      editorRef.current?.focus();
+    }
+  };
+  useEffect(() => {
+    const lines = modules.find((m) => m.domain === module)?.lines || [];
+    decorations.current?.set(
+      lines.map((lineNumber) => ({
+        range: {
+          startLineNumber: lineNumber,
+          startColumn: 1,
+          endLineNumber: lineNumber,
+          endColumn: 1,
+        },
+        options: {
+          isWholeLine: true,
+          className: "fabric-command-module-highlight",
+        },
+      })),
+    );
+  }, [modules, module]);
+  const moduleNames: Record<CommandModule, [string, string]> = {
+    baseline: ["初始化与管理", "Initialization & management"],
+    port: ["接口与端口", "Interfaces & ports"],
+    layer2: ["二层与冗余", "Layer 2 & redundancy"],
+    routing: ["三层与路由", "Layer 3 & routing"],
+    roce: ["RoCE 无损网络", "RoCE lossless"],
+    apply: ["应用配置", "Apply configuration"],
+    other: ["其他命令", "Other commands"],
+  };
+
   const targetFields = configurationFields(
     { target: { ...target.configuration, ports: undefined } },
     w,
@@ -1132,7 +1200,9 @@ function CommandEditor({
           params: { path: { changeset_id: id }, header: csrfHeaders() },
           body: {
             expected_revision: saved.data!.revision,
-            targets: (applyBatch && batchIds.length
+            targets: (applyBatch &&
+            !change.configuration_domains?.length &&
+            batchIds.length
               ? batchIds
               : [target.asset_id]
             ).map((asset_id) => ({ asset_id, script })),
@@ -1200,19 +1270,21 @@ function CommandEditor({
           </Button>
         </div>
       </div>
-      {mutable && batchIds.length > 0 && (
-        <label className="flex items-center gap-3 rounded-md border px-3 py-2 text-sm">
-          <Checkbox
-            checked={applyBatch}
-            onCheckedChange={(v) => setApplyBatch(v === true)}
-          />
-          {w(
-            "将当前命令保存到所选设备",
-            "Save this script to selected devices",
-          )}{" "}
-          · {batchIds.length}
-        </label>
-      )}
+      {mutable &&
+        !change.configuration_domains?.length &&
+        batchIds.length > 0 && (
+          <label className="flex items-center gap-3 rounded-md border px-3 py-2 text-sm">
+            <Checkbox
+              checked={applyBatch}
+              onCheckedChange={(v) => setApplyBatch(v === true)}
+            />
+            {w(
+              "将当前命令保存到所选设备",
+              "Save this script to selected devices",
+            )}{" "}
+            · {batchIds.length}
+          </label>
+        )}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/20 px-3 py-2 text-xs">
         <span>
           <span className="mr-2 font-medium">
@@ -1255,19 +1327,72 @@ function CommandEditor({
         </p>
       )}
       <ErrorNotice error={saved.error || save.error} />
-      <div className="h-[350px] overflow-hidden rounded-lg border">
-        <CodeEditor
-          language="shell"
-          value={script}
-          onChange={(v) => setDraft(v || "")}
-          onSave={() => {
-            if (mutable && dirty && saved.data) save.mutate();
-          }}
-          options={{
-            readOnly: !mutable,
-            ariaLabel: w("本设备待执行命令", "Reviewed device command editor"),
-          }}
-        />
+      <div className="grid min-h-[500px] gap-4 xl:grid-cols-[minmax(0,1fr)_190px]">
+        <div className="h-[560px] min-w-0 overflow-hidden rounded-lg border">
+          <CodeEditor
+            onMount={(instance) => {
+              editorRef.current = instance;
+              decorations.current = instance.createDecorationsCollection();
+            }}
+            language="shell"
+            value={script}
+            onChange={(v) => setDraft(v || "")}
+            onSave={() => {
+              if (mutable && dirty && saved.data) save.mutate();
+            }}
+            options={{
+              readOnly: !mutable,
+              ariaLabel: w(
+                "本设备待执行命令",
+                "Reviewed device command editor",
+              ),
+            }}
+          />
+        </div>
+        <aside
+          className="space-y-2 rounded-lg border bg-muted/15 p-3"
+          aria-label={w("设备命令组成", "Device command modules")}
+        >
+          <h4 className="mb-3 text-sm font-medium">
+            {w("命令组成", "Command modules")}
+          </h4>
+          {modules.map((m) => (
+            <button
+              type="button"
+              key={m.domain}
+              aria-pressed={module === m.domain}
+              onClick={() => highlightModule(m.domain)}
+              className={`flex w-full items-center justify-between gap-2 rounded-md px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted focus-visible:outline focus-visible:outline-ring ${module === m.domain ? "bg-primary/10 text-primary" : ""}`}
+            >
+              <span>{w(...moduleNames[m.domain])}</span>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {m.lines.length}
+              </span>
+            </button>
+          ))}
+          {!modules.length && (
+            <p className="text-sm text-muted-foreground">
+              {w("尚无生成命令", "No commands generated")}
+            </p>
+          )}
+          {!!target.module_issues?.length && (
+            <div className="mt-4 space-y-3 border-t pt-3">
+              <h4 className="text-xs font-medium text-muted-foreground">
+                {w("本次未包含", "Not included")}
+              </h4>
+              {target.module_issues.map((issue, i) => (
+                <div key={`${issue.domain}:${i}`} className="text-xs">
+                  <p className="font-medium">
+                    {w(...moduleNames[issue.domain])}
+                  </p>
+                  <p className="mt-1 leading-relaxed text-muted-foreground">
+                    {issue.message}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </aside>
       </div>
       <p className="text-xs text-muted-foreground">
         {w(

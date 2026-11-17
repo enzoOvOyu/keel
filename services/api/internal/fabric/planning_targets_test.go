@@ -107,3 +107,30 @@ func TestPlanningDomainScopeAndNonApplicableAssignments(t *testing.T) {
 		t.Fatal("not-applicable domain became executable")
 	}
 }
+
+func TestPlanningLosslessProposalBecomesReviewableTarget(t *testing.T) {
+	var config f.FabricNetworkConfiguration
+	_ = json.Unmarshal([]byte(`{"roce":{"mode":"lossless","pfc_priorities":[3],"ecn_enabled":true}}`), &config)
+	pending := f.FabricPlanAdviceApplicability("requires_input")
+	plan := f.FabricImplementationPlan{AiStatus: "applied", Assignments: []f.FabricPlanAssignment{{DecisionKey: "roce:compute", Domain: "roce"}, {DecisionKey: "routing:compute", Domain: "routing"}}, Advice: []f.FabricPlanAdvice{{DecisionKey: "roce:compute", Applicability: &pending, ConfigurationSuggestion: &config}, {DecisionKey: "routing:compute", Applicability: &pending, Recommendation: "需要现场ASN与Router ID"}}}
+	stagePlanningParameters(&plan)
+	if plan.Assignments[0].Configuration == nil {
+		t.Fatal("valid lossless proposal remained text only")
+	}
+	commands, e := configurationCommands(*plan.Assignments[0].Configuration, nil)
+	if plan.Assignments[0].Configuration.Roce.EcnEnabled != nil || plan.Assignments[0].Configuration.Roce.PfcPriorities != nil {
+		t.Fatal("readback examples became explicit executable targets")
+	}
+	if e != nil || len(commands) != 1 || commands[0][len(commands[0])-1] != "lossless" {
+		t.Fatal("no lossless command", commands, e)
+	}
+	if plan.Assignments[1].Configuration != nil {
+		t.Fatal("missing route parameters were invented")
+	}
+	explicit := f.FabricNetworkConfiguration{Roce: &f.FabricRoCEConfig{Mode: "lossy"}}
+	plan.Assignments[0].Configuration = &explicit
+	stagePlanningParameters(&plan)
+	if plan.Assignments[0].Configuration.Roce.Mode != "lossy" {
+		t.Fatal("confirmed project parameter overwritten")
+	}
+}

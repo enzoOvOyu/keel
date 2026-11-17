@@ -3,223 +3,260 @@ package fabric
 import (
 	"encoding/json"
 	"errors"
-	"net/http"
-	"slices"
-
 	"github.com/google/uuid"
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
+	"net/http"
+	"slices"
 )
 
-// 配置生成以已确认规划为入口，Profile只是固定版本的后台配置来源。
-// 沿用现有ChangeSet和后台任务；每组独立保存，正确组不被另一组缺项阻断。
+type configurationCompilation struct {
+	domains  []string
+	profiles map[uuid.UUID][]f.FabricConfigProfile
+	names    map[uuid.UUID]bool
+	issues   map[uuid.UUID][]f.FabricConfigurationIssue
+}
+
+// 配置域是编制单元，交换机才是执行单元；整个范围只生成一个不可变工件。
 func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurationPlanRequest, taskID uuid.UUID) (out f.FabricConfigurationPlanResult, err error) {
 	if _, err = s.scope(r, "fabric.configure", true); err != nil {
 		return
 	}
 	p := *iam.Current(r)
-	workspace, err := s.workspace(r.Context(), p)
-	if err != nil {
-		return out, err
+	id := uuid.NewSHA1(taskID, []byte("device-configuration"))
+	// 工件已原子保存后，即便项目又有新规划，租约恢复也返回原固定版本，不能重建。
+	if existing, e := s.changeSetSummary(r.Context(), p, id); e == nil {
+		if int64(existing.WorkspaceRevision) != in.WorkspaceRevision || int64(existing.PlanRevision) != in.PlanRevision {
+			return out, iam.Conflict
+		}
+		count := 0
+		if existing.TargetCount != nil {
+			count = *existing.TargetCount
+		}
+		return f.FabricConfigurationPlanResult{ChangesetId: &id, WorkspaceRevision: in.WorkspaceRevision, PlanRevision: in.PlanRevision, TargetCount: count, Groups: []f.FabricConfigurationGroupResult{}}, nil
+	} else if !errors.Is(e, iam.Missing) {
+		return out, e
 	}
-	plan, err := s.plan(r.Context(), workspace)
+	w, err := s.workspace(r.Context(), p)
 	if err != nil {
-		return out, err
+		return
 	}
-	if workspace.Revision != in.WorkspaceRevision || plan.Revision != in.PlanRevision {
+	plan, err := s.plan(r.Context(), w)
+	if err != nil {
+		return
+	}
+	if w.Revision != in.WorkspaceRevision || plan.Revision != in.PlanRevision {
 		return out, iam.Conflict
 	}
 	if plan.Implementation == nil {
 		return out, taskError("CONFIGURATION_PLAN_REQUIRED", "请先确认网络规划，再生成交换机配置")
 	}
+	impl := plan.Implementation
+	compilation := &configurationCompilation{profiles: map[uuid.UUID][]f.FabricConfigProfile{}, names: map[uuid.UUID]bool{}, issues: map[uuid.UUID][]f.FabricConfigurationIssue{}}
 	domains := map[string]bool{}
-	for _, domain := range in.Domains {
-		d := string(domain)
-		if domains[d] || !slices.Contains([]string{"baseline", "port", "routing", "roce"}, d) {
+	for _, d := range in.Domains {
+		if domains[string(d)] || !slices.ContainsFunc(impl.Domains, func(v f.FabricImplementationPlanDomains) bool { return string(v) == string(d) }) {
 			return out, iam.Invalid
 		}
-		planned := false
-		for _, v := range plan.Implementation.Domains {
-			if string(v) == d {
-				planned = true
-			}
-		}
-		if !planned {
-			return out, taskError("CONFIGURATION_DOMAIN_NOT_PLANNED", "本次配置类别不在已确认网络规划中")
-		}
-		domains[d] = true
+		domains[string(d)] = true
+		compilation.domains = append(compilation.domains, string(d))
 	}
 	if len(domains) == 0 {
 		return out, iam.Invalid
 	}
-	out = f.FabricConfigurationPlanResult{WorkspaceRevision: workspace.Revision, PlanRevision: plan.Revision, TargetCount: len(plan.Implementation.TargetAssetIds), Groups: []f.FabricConfigurationGroupResult{}}
-	ports := map[uuid.UUID][]uuid.UUID{}
-	selected := []uuid.UUID{}
-	for _, a := range plan.Implementation.Assignments {
+	out = f.FabricConfigurationPlanResult{WorkspaceRevision: w.Revision, PlanRevision: plan.Revision, TargetCount: len(impl.TargetAssetIds), Groups: []f.FabricConfigurationGroupResult{}}
+	connected := []uuid.UUID{}
+	for _, a := range impl.Assignments {
 		if domains[string(a.Domain)] && a.PortSelectionSource != nil {
-			selected = append(selected, a.AssetIds...)
+			connected = append(connected, a.AssetIds...)
 		}
 	}
-	if len(selected) > 0 {
-		ports, err = s.connectedPlanningPorts(r, workspace, selected)
+	ports := map[uuid.UUID][]uuid.UUID{}
+	if len(connected) > 0 {
+		ports, err = s.connectedPlanningPorts(r, w, connected)
 		if err != nil {
 			return out, err
 		}
 	}
-	intentPorts := map[uuid.UUID][]uuid.UUID{}
+	explicitPorts := map[uuid.UUID][]uuid.UUID{}
 	if plan.PortIntents != nil {
 		for _, v := range *plan.PortIntents {
-			if !slices.Contains(intentPorts[v.AssetId], v.PortId) {
-				intentPorts[v.AssetId] = append(intentPorts[v.AssetId], v.PortId)
+			if !slices.Contains(explicitPorts[v.AssetId], v.PortId) {
+				explicitPorts[v.AssetId] = append(explicitPorts[v.AssetId], v.PortId)
 			}
 		}
 	}
-	for id, ids := range intentPorts {
-		ports[id] = ids
+	for asset, ids := range explicitPorts {
+		ports[asset] = ids
 	}
+	configs := map[uuid.UUID]f.FabricNetworkConfiguration{}
 	covered := map[string]map[uuid.UUID]bool{}
-	for _, a := range plan.Implementation.Assignments {
-		if !domains[string(a.Domain)] {
+	profiles := map[uuid.UUID]f.FabricConfigProfile{}
+	var anchor *f.FabricConfigProfile
+	for _, a := range impl.Assignments {
+		domain := string(a.Domain)
+		if !domains[domain] {
 			continue
 		}
 		if err = r.Context().Err(); err != nil {
 			return out, err
 		}
-		d := string(a.Domain)
-		if covered[d] == nil {
-			covered[d] = map[uuid.UUID]bool{}
+		profile, ok := profiles[a.ProfileId]
+		if !ok || profile.Revision != a.ProfileRevision {
+			profile, err = s.configProfile(r.Context(), p, a.ProfileId, a.ProfileRevision)
+			if err != nil {
+				return out, err
+			}
+			profiles[a.ProfileId] = profile
 		}
-		for _, id := range a.AssetIds {
-			covered[d][id] = true
+		if anchor == nil {
+			copy := profile
+			anchor = &copy
 		}
-		group := f.FabricConfigurationGroupResult{DecisionKey: a.DecisionKey, Domain: f.FabricConfigurationGroupResultDomain(d), TargetCount: len(a.AssetIds), State: "generated"}
-		// 尚未采用的参数候选没有设备命令；直接保留组级待确认项，不创建空ChangeSet。
-		if a.InheritProfileParameters != nil && !*a.InheritProfileParameters && a.Configuration == nil && a.PortDefaults == nil && (a.HostnameFromDeviceName == nil || !*a.HostnameFromDeviceName) && (a.DeviceTargets == nil || len(*a.DeviceTargets) == 0) {
+		if covered[domain] == nil {
+			covered[domain] = map[uuid.UUID]bool{}
+		}
+		group := f.FabricConfigurationGroupResult{DecisionKey: a.DecisionKey, Domain: f.FabricConfigurationGroupResultDomain(domain), TargetCount: len(a.AssetIds), State: "generated"}
+		missing := 0
+		for _, asset := range a.AssetIds {
+			covered[domain][asset] = true
+			config, name, issue := assignmentDeviceConfiguration(a, profile, asset, ports[asset])
+			if profile.Adapter != anchor.Adapter || profile.NosVersionPrefix != anchor.NosVersionPrefix {
+				issue = "该设备配置来源的适配器或NOS版本不一致，请调整规划中的配置来源"
+			}
+			if issue != "" {
+				missing++
+				compilation.issues[asset] = append(compilation.issues[asset], f.FabricConfigurationIssue{Domain: f.FabricConfigurationIssueDomain(domain), Code: "CONFIGURATION_INPUT_REQUIRED", Message: issue})
+				continue
+			}
+			configs[asset] = mergeNetworkConfiguration(configs[asset], config)
+			compilation.names[asset] = compilation.names[asset] || name
+			compilation.profiles[asset] = append(compilation.profiles[asset], profile)
+		}
+		if missing == len(a.AssetIds) {
 			group.State = "missing_information"
-			message := "尚未确认此组设备的配置参数，请在网络规划中确定实施目标。"
-			for _, advice := range plan.Implementation.Advice {
-				if advice.DecisionKey == a.DecisionKey {
-					message = advice.Recommendation
-					break
-				}
-			}
-			group.Message = &message
-			out.Groups = append(out.Groups, group)
-			continue
 		}
-		childID := uuid.NewSHA1(taskID, []byte(a.DecisionKey))
-		// 租约恢复复用已保存工件，不重建配置、不重发任何设备命令。
-		change, e := s.changeSetSummary(r.Context(), p, childID)
-		if errors.Is(e, iam.Missing) {
-			input := f.FabricConfigPreview{WorkspaceRevision: int(workspace.Revision), PlanRevision: int(plan.Revision), ProfileId: a.ProfileId, ProfileRevision: a.ProfileRevision, Targets: []f.FabricConfigTargetInput{}}
-			profile, readErr := s.configProfile(r.Context(), p, a.ProfileId, a.ProfileRevision)
-			if readErr != nil {
-				return out, readErr
-			}
-			overrides := map[uuid.UUID]f.FabricPlanDeviceTarget{}
-			if a.DeviceTargets != nil {
-				for _, v := range *a.DeviceTargets {
-					overrides[v.AssetId] = v
-				}
-			}
-			for _, asset := range a.AssetIds {
-				target := f.FabricConfigTargetInput{AssetId: asset, Port: 22}
-				if d == "port" && len(ports[asset]) > 0 {
-					ids := ports[asset]
-					target.PortIds = &ids
-				}
-				if v, exists := overrides[asset]; exists && v.PortIds != nil {
-					target.PortIds = v.PortIds
-				}
-				config := planningTargetBase(a, profile)
-				if d == "port" && a.PortDefaults != nil {
-					configuredPorts := []f.FabricPortConfig{}
-					if target.PortIds != nil {
-						for _, id := range *target.PortIds {
-							var port f.FabricPortConfig
-							_ = json.Unmarshal(jsonBytes(a.PortDefaults), &port)
-							port.PortId = id
-							configuredPorts = append(configuredPorts, port)
-						}
-					}
-					if len(configuredPorts) > 0 {
-						config.Ports = &configuredPorts
-					}
-				}
-				if a.HostnameFromDeviceName != nil && *a.HostnameFromDeviceName {
-					if config.Baseline == nil {
-						config.Baseline = &f.FabricBaselineConfig{}
-					}
-					config.Baseline.Hostname = nil
-				}
-				// 设备身份参数只能由明确的逐设备目标提供，不向多台复制模板身份。
-				if len(a.AssetIds) > 1 {
-					if config.Baseline != nil {
-						config.Baseline.Hostname = nil
-					}
-					if config.Routing != nil {
-						config.Routing.RouterId = ""
-					}
-				}
-				if v, exists := overrides[asset]; exists && v.Configuration != nil {
-					config = mergeNetworkConfiguration(config, *v.Configuration)
-				}
-				if d == "port" && (config.Ports == nil || len(*config.Ports) == 0) && profile.PortDefaults != nil && (a.InheritProfileParameters == nil || *a.InheritProfileParameters) && target.PortIds != nil {
-					values := []f.FabricPortConfig{}
-					for _, id := range *target.PortIds {
-						var v f.FabricPortConfig
-						_ = json.Unmarshal(jsonBytes(profile.PortDefaults), &v)
-						v.PortId = id
-						values = append(values, v)
-					}
-					config.Ports = &values
-				}
-				target.Configuration = &config
-				input.Targets = append(input.Targets, target)
-			}
-			change, e = s.buildConfigurationPreviewTargets(r, input, childID, true, a.HostnameFromDeviceName != nil && *a.HostnameFromDeviceName)
-		}
-		if e != nil {
-			if r.Context().Err() != nil {
-				return out, r.Context().Err()
-			}
-			group.State = "failed"
-			message := e.Error()
-			var failure *iam.Failure
-			if errors.As(e, &failure) {
-				message = failure.Message
-			}
-			group.Message = &message
-		} else {
-			group.ChangesetId = &childID
-			// 生成工件不等于设备可执行；返回实际目标状态计数供前端准确展示。
-			counts := map[string]int{}
-			if change.TargetCounts != nil {
-				counts = *change.TargetCounts
-			}
-			if len(change.Targets) > 0 {
-				counts = map[string]int{}
-				for _, target := range change.Targets {
-					counts[string(target.Status)]++
-				}
-			}
-			ready, unchanged, attention := counts["ready"], counts["unchanged"], counts["missing_information"]+counts["unsupported"]+counts["conflict"]+counts["failed"]
-			group.ReadyCount, group.UnchangedCount, group.AttentionCount = &ready, &unchanged, &attention
-		}
+		attention := missing
+		group.AttentionCount = &attention
 		out.Groups = append(out.Groups, group)
 	}
-	// 只报告实际缺少目标的设备/域，不把未定义参数的设备伪装成已生成。
-	for _, domain := range in.Domains {
-		missing := 0
-		for _, asset := range planningDomainScope(plan.Implementation, string(domain)) {
-			if !covered[string(domain)][asset] {
-				missing++
+	if anchor == nil {
+		return out, taskError("CONFIGURATION_TARGETS_REQUIRED", "当前规划尚无可用的配置来源，请在网络规划中补充实施参数")
+	}
+	for domain := range domains {
+		for _, asset := range planningDomainScope(impl, domain) {
+			if !covered[domain][asset] {
+				compilation.issues[asset] = append(compilation.issues[asset], f.FabricConfigurationIssue{Domain: f.FabricConfigurationIssueDomain(domain), Code: "CONFIGURATION_TARGET_MISSING", Message: domainMissingMessage(domain)})
 			}
 		}
-		if missing > 0 {
-			message := "该组设备尚未确认此类配置目标，请在网络规划补充后重新生成；其他配置组可以继续实施。"
-			out.Groups = append(out.Groups, f.FabricConfigurationGroupResult{DecisionKey: string(domain) + ":unconfigured", Domain: f.FabricConfigurationGroupResultDomain(domain), TargetCount: missing, State: "missing_information", Message: &message})
+	}
+	input := f.FabricConfigPreview{WorkspaceRevision: int(w.Revision), PlanRevision: int(plan.Revision), ProfileId: anchor.ProfileId, ProfileRevision: anchor.Revision, Targets: []f.FabricConfigTargetInput{}}
+	for _, asset := range impl.TargetAssetIds {
+		config := configs[asset]
+		input.Targets = append(input.Targets, f.FabricConfigTargetInput{AssetId: asset, Port: 22, Configuration: &config})
+	}
+	_, err = s.buildConfigurationPreviewOptions(r, input, id, true, false, compilation)
+	if err != nil {
+		return out, err
+	}
+	out.ChangesetId = &id
+	return
+}
+
+func domainMissingMessage(domain string) string {
+	switch domain {
+	case "baseline":
+		return "尚未确定该设备的初始化参数"
+	case "port":
+		return "尚未确定要配置的端口及端口参数"
+	case "routing":
+		return "尚未提供路由方案所需的VRF、ASN、Router ID及明确邻居参数"
+	case "roce":
+		return "尚未编制该设备的无损网络参数"
+	}
+	return "尚未确定配置参数"
+}
+
+func assignmentDeviceConfiguration(a f.FabricPlanAssignment, p f.FabricConfigProfile, asset uuid.UUID, ports []uuid.UUID) (c f.FabricNetworkConfiguration, name bool, issue string) {
+	_ = json.Unmarshal(jsonBytes(planningTargetBase(a, p)), &c)
+	if a.HostnameFromDeviceName != nil && *a.HostnameFromDeviceName {
+		name = true
+		if c.Baseline == nil {
+			c.Baseline = &f.FabricBaselineConfig{}
+		}
+		c.Baseline.Hostname = nil
+	}
+	if len(a.AssetIds) > 1 {
+		if c.Baseline != nil {
+			c.Baseline.Hostname = nil
+		}
+		if c.Routing != nil {
+			c.Routing.RouterId = ""
 		}
 	}
-	return out, nil
+	if a.DeviceTargets != nil {
+		for _, v := range *a.DeviceTargets {
+			if v.AssetId == asset {
+				if v.PortIds != nil {
+					ports = *v.PortIds
+				}
+				if v.Configuration != nil {
+					c = mergeNetworkConfiguration(c, *v.Configuration)
+				}
+			}
+		}
+	}
+	if a.Domain == "port" && (c.Ports == nil || len(*c.Ports) == 0) {
+		defaults := a.PortDefaults
+		if defaults == nil && (a.InheritProfileParameters == nil || *a.InheritProfileParameters) {
+			defaults = p.PortDefaults
+		}
+		if defaults == nil || len(ports) == 0 {
+			return c, name, "缺少明确的端接端口或端口策略；该设备的其他配置仍可生成"
+		}
+		values := []f.FabricPortConfig{}
+		for _, id := range ports {
+			var value f.FabricPortConfig
+			_ = json.Unmarshal(jsonBytes(defaults), &value)
+			value.PortId = id
+			values = append(values, value)
+		}
+		c.Ports = &values
+	}
+	if validateConfigurationDomain(string(a.Domain), c) != nil {
+		return c, name, domainMissingMessage(string(a.Domain))
+	}
+	if a.Domain == "routing" {
+		if _, e := configurationCommands(c, nil); e != nil {
+			return c, name, domainMissingMessage("routing")
+		}
+	}
+	return
+}
+
+// 单个模块参数错误只省略该模块，不丢掉同一设备已完整的初始化/端口/QoS配置。
+func compileDeviceModules(config f.FabricNetworkConfiguration, names map[uuid.UUID]string, target *f.FabricConfigTarget) (valid f.FabricNetworkConfiguration, commands [][]string) {
+	commands = [][]string{}
+	modules := []struct {
+		domain string
+		config f.FabricNetworkConfiguration
+	}{{"baseline", f.FabricNetworkConfiguration{Baseline: config.Baseline}}, {"port", f.FabricNetworkConfiguration{Ports: config.Ports}}, {"routing", f.FabricNetworkConfiguration{Routing: config.Routing}}, {"roce", f.FabricNetworkConfiguration{Roce: config.Roce}}}
+	for _, module := range modules {
+		if validateConfigurationDomain(module.domain, module.config) != nil {
+			continue
+		}
+		lines, e := configurationCommands(module.config, names)
+		if e != nil {
+			issues := []f.FabricConfigurationIssue{}
+			if target.ModuleIssues != nil {
+				issues = *target.ModuleIssues
+			}
+			issues = append(issues, f.FabricConfigurationIssue{Domain: f.FabricConfigurationIssueDomain(module.domain), Code: "CONFIGURATION_MODULE_INCOMPLETE", Message: e.Error()})
+			target.ModuleIssues = &issues
+			continue
+		}
+		valid = mergeNetworkConfiguration(valid, module.config)
+		commands = append(commands, lines...)
+	}
+	return
 }

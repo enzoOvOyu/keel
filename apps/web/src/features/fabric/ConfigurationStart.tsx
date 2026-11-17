@@ -80,6 +80,7 @@ export function ConfigurationStart({
   });
   const result = task.data?.configuration_result;
   const firstChange =
+    result?.changeset_id ||
     result?.groups.find((group) => group.changeset_id)?.changeset_id ||
     task.data?.changeset_id;
   useEffect(() => {
@@ -337,7 +338,7 @@ export function ConfigurationStart({
           {task.data.message}
         </p>
       )}
-      {result && (
+      {result && (!result.changeset_id || view === "generate") && (
         <section className="rounded-xl border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
             <h3 className="font-medium">
@@ -350,44 +351,65 @@ export function ConfigurationStart({
               </Badge>
             )}
           </div>
-          <div className="flex flex-wrap gap-2 p-4">
-            {result.groups.map((g) => (
-              <button
-                key={g.decision_key}
-                disabled={!g.changeset_id}
-                onClick={() => g.changeset_id && onOpen(g.changeset_id)}
-                className={`max-w-full rounded-lg border px-4 py-3 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-ring ${activeId === g.changeset_id ? "border-primary bg-primary/5" : "hover:bg-muted/40"} disabled:cursor-default disabled:bg-muted/15`}
-              >
-                <span className="flex items-center gap-2 font-medium">
-                  {g.state !== "generated" && (
-                    <CircleAlert className="size-4 text-warning" />
+          {result.changeset_id ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+              <div>
+                <p className="text-sm font-medium">
+                  {result.target_count}
+                  {w(
+                    " 台交换机 · 一个批量配置任务",
+                    " switches · one batch configuration",
                   )}
-                  {w(...planDomainNames[g.domain])} · {g.target_count}
-                  {w(" 台设备", " devices")}
-                  {g.changeset_id && (
-                    <ChevronRight className="ml-auto size-4" />
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {domains.map((d) => w(...planDomainNames[d])).join(" / ")}
+                </p>
+              </div>
+              <Button onClick={() => onOpen(result.changeset_id!)}>
+                {w("检查与编辑设备命令", "Review device commands")}
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2 p-4">
+              {result.groups.map((g) => (
+                <button
+                  key={g.decision_key}
+                  disabled={!g.changeset_id}
+                  onClick={() => g.changeset_id && onOpen(g.changeset_id)}
+                  className={`max-w-full rounded-lg border px-4 py-3 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-ring ${activeId === g.changeset_id ? "border-primary bg-primary/5" : "hover:bg-muted/40"} disabled:cursor-default disabled:bg-muted/15`}
+                >
+                  <span className="flex items-center gap-2 font-medium">
+                    {g.state !== "generated" && (
+                      <CircleAlert className="size-4 text-warning" />
+                    )}
+                    {w(...planDomainNames[g.domain])} · {g.target_count}
+                    {w(" 台设备", " devices")}
+                    {g.changeset_id && (
+                      <ChevronRight className="ml-auto size-4" />
+                    )}
+                  </span>
+                  {describe(g.decision_key) && (
+                    <span className="mt-1 block max-w-96 text-xs text-muted-foreground">
+                      {describe(g.decision_key)}
+                    </span>
                   )}
-                </span>
-                {describe(g.decision_key) && (
-                  <span className="mt-1 block max-w-96 text-xs text-muted-foreground">
-                    {describe(g.decision_key)}
-                  </span>
-                )}
-                {g.ready_count !== undefined && (
-                  <span className="mt-2 block text-xs text-muted-foreground">
-                    {w("待配置", "Needs configuration")} {g.ready_count} ·{" "}
-                    {w("已一致", "Matches target")} {g.unchanged_count} ·{" "}
-                    {w("需处理", "Needs attention")} {g.attention_count}
-                  </span>
-                )}
-                {g.message && (
-                  <span className="mt-2 block max-w-96 text-xs text-destructive">
-                    {g.message}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+                  {g.ready_count !== undefined && (
+                    <span className="mt-2 block text-xs text-muted-foreground">
+                      {w("待配置", "Needs configuration")} {g.ready_count} ·{" "}
+                      {w("已一致", "Matches target")} {g.unchanged_count} ·{" "}
+                      {w("需处理", "Needs attention")} {g.attention_count}
+                    </span>
+                  )}
+                  {g.message && (
+                    <span className="mt-2 block max-w-96 text-xs text-destructive">
+                      {g.message}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       )}
       {(view === "generate" || !activeId) && (

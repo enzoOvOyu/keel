@@ -6451,6 +6451,12 @@ export interface components {
             ssh_private_key_secret: string;
             targets: components["schemas"]["FabricTaskTargetInput"][];
         };
+        FabricConfigurationIssue: {
+            /** @enum {string} */
+            domain: "baseline" | "port" | "routing" | "roce";
+            code: string;
+            message: string;
+        };
         FabricConfigDiff: {
             path: string;
             current: unknown;
@@ -6538,6 +6544,8 @@ export interface components {
             roce?: components["schemas"]["FabricRoCEConfig"];
         };
         FabricConfigTarget: {
+            /** @description Omitted module parameters; do not block other valid device configuration. */
+            module_issues?: components["schemas"]["FabricConfigurationIssue"][];
             connection?: components["schemas"]["FabricTaskTargetInput"];
             /** Format: uuid */
             asset_id: string;
@@ -6564,6 +6572,8 @@ export interface components {
             message: string | null;
         };
         FabricChangeSet: {
+            /** @description Selected domains in a unified device-oriented artifact. Empty/absent denotes a legacy single-profile artifact. */
+            configuration_domains?: ("baseline" | "port" | "routing" | "roce")[];
             /** @description Existing Flows Secret name; never the secret value. */
             credential_reference?: string;
             command_revision?: number;
@@ -6591,7 +6601,9 @@ export interface components {
             created_by: string;
             /** Format: uuid */
             approved_by: string | null;
+            /** @description Zero until an execution binding is explicitly resolved. */
             binding_revision: number;
+            /** @description Zero until an execution binding is explicitly resolved. */
             flow_revision: number;
             flow_id: string;
             /** Format: date-time */
@@ -7013,6 +7025,11 @@ export interface components {
             attention_count?: number;
         };
         FabricConfigurationPlanResult: {
+            /**
+             * Format: uuid
+             * @description One unified artifact, containing each selected device exactly once.
+             */
+            changeset_id?: string;
             /** Format: int64 */
             workspace_revision: number;
             /** Format: int64 */
@@ -14378,6 +14395,8 @@ export interface components {
             expected_revision: number;
         };
         FabricChangeSetSummary: {
+            /** @description Selected domains in a unified device-oriented artifact. Empty/absent denotes a legacy single-profile artifact. */
+            configuration_domains?: ("baseline" | "port" | "routing" | "roce")[];
             /** Format: uuid */
             changeset_id: string;
             /** Format: uuid */
@@ -14393,7 +14412,9 @@ export interface components {
             created_by: string;
             /** Format: uuid */
             approved_by: string | null;
+            /** @description Zero until an execution binding is explicitly resolved. */
             binding_revision: number;
+            /** @description Zero until an execution binding is explicitly resolved. */
             flow_revision: number;
             flow_id: string;
             /** Format: date-time */

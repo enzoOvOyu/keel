@@ -258,6 +258,30 @@ func (e FabricBackgroundTaskRequestKind) Valid() bool {
 	}
 }
 
+// Defines values for FabricChangeSetConfigurationDomains.
+const (
+	FabricChangeSetConfigurationDomainsBaseline FabricChangeSetConfigurationDomains = "baseline"
+	FabricChangeSetConfigurationDomainsPort     FabricChangeSetConfigurationDomains = "port"
+	FabricChangeSetConfigurationDomainsRoce     FabricChangeSetConfigurationDomains = "roce"
+	FabricChangeSetConfigurationDomainsRouting  FabricChangeSetConfigurationDomains = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricChangeSetConfigurationDomains enum.
+func (e FabricChangeSetConfigurationDomains) Valid() bool {
+	switch e {
+	case FabricChangeSetConfigurationDomainsBaseline:
+		return true
+	case FabricChangeSetConfigurationDomainsPort:
+		return true
+	case FabricChangeSetConfigurationDomainsRoce:
+		return true
+	case FabricChangeSetConfigurationDomainsRouting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricChangeSetRisk.
 const (
 	FabricChangeSetRiskHigh FabricChangeSetRisk = "high"
@@ -297,6 +321,30 @@ func (e FabricChangeSetState) Valid() bool {
 	case FabricChangeSetStateSubmitted:
 		return true
 	case FabricChangeSetStateVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricChangeSetSummaryConfigurationDomains.
+const (
+	FabricChangeSetSummaryConfigurationDomainsBaseline FabricChangeSetSummaryConfigurationDomains = "baseline"
+	FabricChangeSetSummaryConfigurationDomainsPort     FabricChangeSetSummaryConfigurationDomains = "port"
+	FabricChangeSetSummaryConfigurationDomainsRoce     FabricChangeSetSummaryConfigurationDomains = "roce"
+	FabricChangeSetSummaryConfigurationDomainsRouting  FabricChangeSetSummaryConfigurationDomains = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricChangeSetSummaryConfigurationDomains enum.
+func (e FabricChangeSetSummaryConfigurationDomains) Valid() bool {
+	switch e {
+	case FabricChangeSetSummaryConfigurationDomainsBaseline:
+		return true
+	case FabricChangeSetSummaryConfigurationDomainsPort:
+		return true
+	case FabricChangeSetSummaryConfigurationDomainsRoce:
+		return true
+	case FabricChangeSetSummaryConfigurationDomainsRouting:
 		return true
 	default:
 		return false
@@ -723,6 +771,30 @@ func (e FabricConfigurationGroupResultState) Valid() bool {
 	case FabricConfigurationGroupResultStateGenerated:
 		return true
 	case FabricConfigurationGroupResultStateMissingInformation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricConfigurationIssueDomain.
+const (
+	FabricConfigurationIssueDomainBaseline FabricConfigurationIssueDomain = "baseline"
+	FabricConfigurationIssueDomainPort     FabricConfigurationIssueDomain = "port"
+	FabricConfigurationIssueDomainRoce     FabricConfigurationIssueDomain = "roce"
+	FabricConfigurationIssueDomainRouting  FabricConfigurationIssueDomain = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricConfigurationIssueDomain enum.
+func (e FabricConfigurationIssueDomain) Valid() bool {
+	switch e {
+	case FabricConfigurationIssueDomainBaseline:
+		return true
+	case FabricConfigurationIssueDomainPort:
+		return true
+	case FabricConfigurationIssueDomainRoce:
+		return true
+	case FabricConfigurationIssueDomainRouting:
 		return true
 	default:
 		return false
@@ -2101,19 +2173,26 @@ type FabricBaselineConfig_DnsServers_Item struct {
 
 // FabricChangeSet defines model for FabricChangeSet.
 type FabricChangeSet struct {
-	ApprovedBy      *openapi_types.UUID `json:"approved_by"`
-	BindingRevision int                 `json:"binding_revision"`
-	ChangesetId     openapi_types.UUID  `json:"changeset_id"`
-	CommandDigest   *string             `json:"command_digest,omitempty"`
-	CommandRevision *int                `json:"command_revision,omitempty"`
-	CreatedAt       time.Time           `json:"created_at"`
-	CreatedBy       openapi_types.UUID  `json:"created_by"`
+	ApprovedBy *openapi_types.UUID `json:"approved_by"`
+
+	// BindingRevision Zero until an execution binding is explicitly resolved.
+	BindingRevision int                `json:"binding_revision"`
+	ChangesetId     openapi_types.UUID `json:"changeset_id"`
+	CommandDigest   *string            `json:"command_digest,omitempty"`
+	CommandRevision *int               `json:"command_revision,omitempty"`
+
+	// ConfigurationDomains Selected domains in a unified device-oriented artifact. Empty/absent denotes a legacy single-profile artifact.
+	ConfigurationDomains *[]FabricChangeSetConfigurationDomains `json:"configuration_domains,omitempty"`
+	CreatedAt            time.Time                              `json:"created_at"`
+	CreatedBy            openapi_types.UUID                     `json:"created_by"`
 
 	// CredentialReference Existing Flows Secret name; never the secret value.
-	CredentialReference      *string              `json:"credential_reference,omitempty"`
-	DryRunBatches            []FabricDryRunBatch  `json:"dry_run_batches"`
-	ExecutionTaskKey         *string              `json:"execution_task_key,omitempty"`
-	FlowId                   string               `json:"flow_id"`
+	CredentialReference *string             `json:"credential_reference,omitempty"`
+	DryRunBatches       []FabricDryRunBatch `json:"dry_run_batches"`
+	ExecutionTaskKey    *string             `json:"execution_task_key,omitempty"`
+	FlowId              string              `json:"flow_id"`
+
+	// FlowRevision Zero until an execution binding is explicitly resolved.
 	FlowRevision             int                  `json:"flow_revision"`
 	PlanRevision             int                  `json:"plan_revision"`
 	ProfileId                openapi_types.UUID   `json:"profile_id"`
@@ -2131,6 +2210,9 @@ type FabricChangeSet struct {
 	WorkspaceRevision        int                  `json:"workspace_revision"`
 }
 
+// FabricChangeSetConfigurationDomains defines model for FabricChangeSet.ConfigurationDomains.
+type FabricChangeSetConfigurationDomains string
+
 // FabricChangeSetRisk defines model for FabricChangeSet.Risk.
 type FabricChangeSetRisk string
 
@@ -2146,14 +2228,21 @@ type FabricChangeSetPage struct {
 
 // FabricChangeSetSummary defines model for FabricChangeSetSummary.
 type FabricChangeSetSummary struct {
-	AppliedCount      int                         `json:"applied_count"`
-	ApprovedBy        *openapi_types.UUID         `json:"approved_by"`
-	BindingRevision   int                         `json:"binding_revision"`
-	ChangesetId       openapi_types.UUID          `json:"changeset_id"`
-	CreatedAt         time.Time                   `json:"created_at"`
-	CreatedBy         openapi_types.UUID          `json:"created_by"`
-	FailedCount       int                         `json:"failed_count"`
-	FlowId            string                      `json:"flow_id"`
+	AppliedCount int                 `json:"applied_count"`
+	ApprovedBy   *openapi_types.UUID `json:"approved_by"`
+
+	// BindingRevision Zero until an execution binding is explicitly resolved.
+	BindingRevision int                `json:"binding_revision"`
+	ChangesetId     openapi_types.UUID `json:"changeset_id"`
+
+	// ConfigurationDomains Selected domains in a unified device-oriented artifact. Empty/absent denotes a legacy single-profile artifact.
+	ConfigurationDomains *[]FabricChangeSetSummaryConfigurationDomains `json:"configuration_domains,omitempty"`
+	CreatedAt            time.Time                                     `json:"created_at"`
+	CreatedBy            openapi_types.UUID                            `json:"created_by"`
+	FailedCount          int                                           `json:"failed_count"`
+	FlowId               string                                        `json:"flow_id"`
+
+	// FlowRevision Zero until an execution binding is explicitly resolved.
 	FlowRevision      int                         `json:"flow_revision"`
 	PlanRevision      int                         `json:"plan_revision"`
 	ProfileId         openapi_types.UUID          `json:"profile_id"`
@@ -2165,6 +2254,9 @@ type FabricChangeSetSummary struct {
 	TargetCount       int                         `json:"target_count"`
 	WorkspaceRevision int                         `json:"workspace_revision"`
 }
+
+// FabricChangeSetSummaryConfigurationDomains defines model for FabricChangeSetSummary.ConfigurationDomains.
+type FabricChangeSetSummaryConfigurationDomains string
 
 // FabricChangeSetSummaryRisk defines model for FabricChangeSetSummary.Risk.
 type FabricChangeSetSummaryRisk string
@@ -2433,8 +2525,11 @@ type FabricConfigTarget struct {
 	DisplayName   string                     `json:"display_name"`
 	ExecutionId   *openapi_types.UUID        `json:"execution_id"`
 	Message       *string                    `json:"message"`
-	PortNames     *map[string]string         `json:"port_names,omitempty"`
-	Status        FabricConfigTargetStatus   `json:"status"`
+
+	// ModuleIssues Omitted module parameters; do not block other valid device configuration.
+	ModuleIssues *[]FabricConfigurationIssue `json:"module_issues,omitempty"`
+	PortNames    *map[string]string          `json:"port_names,omitempty"`
+	Status       FabricConfigTargetStatus    `json:"status"`
 }
 
 // FabricConfigTargetStatus defines model for FabricConfigTarget.Status.
@@ -2484,6 +2579,16 @@ type FabricConfigurationGroupResultDomain string
 // FabricConfigurationGroupResultState defines model for FabricConfigurationGroupResult.State.
 type FabricConfigurationGroupResultState string
 
+// FabricConfigurationIssue defines model for FabricConfigurationIssue.
+type FabricConfigurationIssue struct {
+	Code    string                         `json:"code"`
+	Domain  FabricConfigurationIssueDomain `json:"domain"`
+	Message string                         `json:"message"`
+}
+
+// FabricConfigurationIssueDomain defines model for FabricConfigurationIssue.Domain.
+type FabricConfigurationIssueDomain string
+
 // FabricConfigurationOutput defines model for FabricConfigurationOutput.
 type FabricConfigurationOutput struct {
 	SchemaVersion FabricConfigurationOutputSchemaVersion `json:"schema_version"`
@@ -2505,6 +2610,8 @@ type FabricConfigurationPlanRequestDomains string
 
 // FabricConfigurationPlanResult defines model for FabricConfigurationPlanResult.
 type FabricConfigurationPlanResult struct {
+	// ChangesetId One unified artifact, containing each selected device exactly once.
+	ChangesetId       *openapi_types.UUID              `json:"changeset_id,omitempty"`
 	Groups            []FabricConfigurationGroupResult `json:"groups"`
 	PlanRevision      int64                            `json:"plan_revision"`
 	TargetCount       int                              `json:"target_count"`

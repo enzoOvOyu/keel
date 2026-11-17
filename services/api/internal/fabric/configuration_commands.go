@@ -156,7 +156,15 @@ func (s *Service) saveCommandReview(w http.ResponseWriter, r *http.Request) erro
 			return err
 		}
 		if len(values) == 0 {
-			return taskError("NO_NEW_GENERATED_CONFIGURATION", "没有尚未保存的可实施配置；已编辑的设备配置保持不变")
+			existing, err := s.commandReview(r.Context(), p, id, nil)
+			if err != nil {
+				return err
+			}
+			if existing.Revision != in.ExpectedRevision {
+				return iam.Conflict
+			}
+			iam.JSON(w, 200, existing)
+			return nil
 		}
 	}
 	for _, v := range in.Targets {

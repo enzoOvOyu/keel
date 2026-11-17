@@ -1,0 +1,4 @@
+.monaco-editor .fabric-command-module-highlight {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border-left: 3px solid var(--primary);
+}

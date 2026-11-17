@@ -207,18 +207,17 @@ export function NetworkPlan({
     });
     save.reset();
   };
-  const configurationLink = (
-    id?: string,
-    revision?: number,
-    group?: string,
-  ) => {
+  const configurationLink = () => {
     const p = new URLSearchParams(params);
-    if (id && revision) {
-      p.set("plan_profile", id);
-      if (group) p.set("plan_group", group);
-      p.set("profile_revision", String(revision));
-      p.set("plan_revision", String(plan?.revision || 0));
-    }
+    for (const key of [
+      "plan_profile",
+      "plan_group",
+      "profile_revision",
+      "changeset",
+      "config_asset",
+      "configuration_task",
+    ])
+      p.delete(key);
     p.set("configuration_view", "generate");
     return fabricDestination("configuration", p);
   };

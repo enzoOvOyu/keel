@@ -71,3 +71,48 @@ func planningTargetBase(a f.FabricPlanAssignment, p f.FabricConfigProfile) f.Fab
 	}
 	return target
 }
+
+// AI参数进入待确认规划，不是正式事实或设备执行；一次确认Plan后即可编译。
+// 已确认的项目参数优先，缺少现场地址的路由建议仍然只是文字缺项。
+func stagePlanningParameters(impl *f.FabricImplementationPlan) {
+	if impl.AiStatus != "applied" {
+		return
+	}
+	advice := map[string]f.FabricPlanAdvice{}
+	for _, v := range impl.Advice {
+		advice[v.DecisionKey] = v
+	}
+	for i := range impl.Assignments {
+		a := &impl.Assignments[i]
+		v, ok := advice[a.DecisionKey]
+		if !ok || (v.Applicability != nil && *v.Applicability == "not_applicable") {
+			continue
+		}
+		if v.ConfigurationSuggestion != nil {
+			target := planningConfigurationProposal(*v.ConfigurationSuggestion)
+			if a.Configuration != nil {
+				target = mergeNetworkConfiguration(target, *a.Configuration)
+			}
+			a.Configuration = &target
+		}
+		if a.PortDefaults == nil {
+			a.PortDefaults = v.PortDefaultsSuggestion
+		}
+		if a.HostnameFromDeviceName == nil {
+			a.HostnameFromDeviceName = v.HostnameFromDeviceNameSuggestion
+		}
+		if a.PortSelectionSource == nil && v.PortSelectionSourceSuggestion != nil {
+			source := f.FabricPlanAssignmentPortSelectionSource(*v.PortSelectionSourceSuggestion)
+			a.PortSelectionSource = &source
+		}
+	}
+}
+
+// 当前NVUE适配器由mode调用ASIC预设；厂商示例的动态ECN/Buffer数值
+// 不是逐设备显式配置，不能放入待下发目标冒充已编译的命令。
+func planningConfigurationProposal(value f.FabricNetworkConfiguration) f.FabricNetworkConfiguration {
+	if value.Roce != nil {
+		value.Roce = &f.FabricRoCEConfig{Mode: value.Roce.Mode}
+	}
+	return value
+}

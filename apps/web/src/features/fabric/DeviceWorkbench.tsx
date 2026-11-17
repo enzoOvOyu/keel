@@ -34,6 +34,7 @@ import { Skeleton } from "@keel/ui/components/skeleton";
 import { ErrorNotice, CopyValue, DateValue } from "../admin/common";
 import { DeliveryBadge } from "../cmdb/DeliveryProgress";
 import { fabricDestination } from "./navigation";
+import { planDomainNames } from "./planPresentation";
 import { PreparationTools, PreparationForm, issueName } from "./Preparation";
 type S = components["schemas"];
 export type DeviceFilters = {
@@ -346,6 +347,27 @@ export function DeviceWorkbench({
                             "发现连接参数已齐",
                             "Discovery connection parameters present",
                           )}
+                        </p>
+                      )}
+                      {!!plan?.implementation && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {w("规划配置：", "Planned modules: ")}
+                          {[
+                            ...new Set(
+                              plan.implementation.assignments
+                                .filter(
+                                  (group) =>
+                                    group.asset_ids.includes(a.ci_id) &&
+                                    (group.configuration ||
+                                      group.port_defaults ||
+                                      group.hostname_from_device_name),
+                                )
+                                .map((group) => group.domain),
+                            ),
+                          ]
+                            .map((domain) => w(...planDomainNames[domain]))
+                            .join(" / ") ||
+                            w("尚未编制参数", "Parameters not prepared")}
                         </p>
                       )}
                       {other.length > 0 && (

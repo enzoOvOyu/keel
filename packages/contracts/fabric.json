@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.13.0",
+    "version": "0.14.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -6918,6 +6918,11 @@
           "groups"
         ],
         "properties": {
+          "changeset_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One unified artifact, containing each selected device exactly once."
+          },
           "workspace_revision": {
             "type": "integer",
             "format": "int64"
@@ -9591,6 +9596,14 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "configuration_domains": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["baseline", "port", "routing", "roce"]
+            },
+            "description": "Selected domains in a unified device-oriented artifact. Empty/absent denotes a legacy single-profile artifact."
+          },
           "changeset_id": {
             "type": "string",
             "format": "uuid"
@@ -9635,11 +9648,13 @@
           },
           "binding_revision": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "description": "Zero until an execution binding is explicitly resolved."
           },
           "flow_revision": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "description": "Zero until an execution binding is explicitly resolved."
           },
           "flow_id": {
             "type": "string"
@@ -9952,6 +9967,14 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "configuration_domains": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["baseline", "port", "routing", "roce"]
+            },
+            "description": "Selected domains in a unified device-oriented artifact. Empty/absent denotes a legacy single-profile artifact."
+          },
           "credential_reference": {
             "type": "string",
             "description": "Existing Flows Secret name; never the secret value."
@@ -10027,11 +10050,13 @@
           },
           "binding_revision": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "description": "Zero until an execution binding is explicitly resolved."
           },
           "flow_revision": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 0,
+            "description": "Zero until an execution binding is explicitly resolved."
           },
           "flow_id": {
             "type": "string"
@@ -10084,6 +10109,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "module_issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricConfigurationIssue"
+            },
+            "description": "Omitted module parameters; do not block other valid device configuration."
+          },
           "connection": {
             "$ref": "#/components/schemas/FabricTaskTargetInput"
           },
@@ -10653,6 +10685,23 @@
           }
         },
         "required": []
+      },
+      "FabricConfigurationIssue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["domain", "code", "message"],
+        "properties": {
+          "domain": {
+            "type": "string",
+            "enum": ["baseline", "port", "routing", "roce"]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
       },
       "Error": {
         "type": "object",

@@ -125,7 +125,7 @@ services:
     restart: unless-stopped
     labels: *keel-labels
     environment:
-      API_PROXY_TARGET: http://backend:8080
+      API_PROXY_TARGET: http://keel-v2-dev-backend:8080
     ports: ["0.0.0.0:${FRONTEND_HOST_PORT:-5174}:5173"]
     volumes:
       - ../..:/workspace

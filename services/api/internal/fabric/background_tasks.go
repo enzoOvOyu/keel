@@ -77,6 +77,7 @@ func (s *Service) backgroundTask(ctx context.Context, p iam.Principal, id uuid.U
 				var v f.FabricConfigurationPlanResult
 				e = json.Unmarshal(result, &v)
 				out.ConfigurationResult = &v
+				out.ChangesetId = v.ChangesetId
 			} else {
 				var v f.FabricChangeSet
 				e = json.Unmarshal(result, &v)

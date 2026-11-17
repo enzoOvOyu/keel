@@ -1,3 +1,14 @@
+## Fabric 按交换机统一编制、三栏命令工作台与单次批量提交 — 2026-11-17
+
+- 用户最新授权取代按域多次执行：实施设备→网络规划→配置生成联动；当前 **Fabric0.14.0 / planning Skill v5 / command-assist v3**。权威入口contracts/openapi/fabric.yaml及contracts/FABRIC-API-BASELINE.md末节，依据原任务书§4.4/4.5/6/8和全局Design System/Component Stack。本轮不改冻结CMDB/Topology/Kickoff/Flows事实或HTTP契约。
+- 真实根因不只界面：原生成按Assignment建立多个ChangeSet，同一交换机被按初始化/端口/路由/RoCE拆成多次执行；AI有lossless候选却需要额外采用才进入目标。现在校验后的参数直接编入待确认Plan（既有确认参数优先），用户统一确认；后端按稳定CI合并4类目标、固定源策略/NOS和端接端口，生成**一个ChangeSet、每设备一份完整有序命令**。后台任务恢复复用已保存工件及原Revision，不因后续新Plan重建。
+- 新可选result.changeset_id、ChangeSet/summary.configuration_domains、Target.module_issues为正式生成类型；goose72仅增加Fabric工件元数据。模块缺项只省略相应模块，保留设备其他完整命令，不用空ChangeSet/全设备失败代替。已有单Profile接口及历史工件兼容。配置分类只是编制/导航，正式执行仍沿原命令修订/digest/明确审阅及Flows≤200设备内部批次，一次用户提交。已全部保存时按钮禁用；重复保存不新增修订、不覆盖已编辑/排除设备，旧修订仍冲突。部分实施不自动成为完整交付。
+- 页面保持三个内部页面，检查页为左设备、中完整命令、右命令组成。类别从当前脚本实时识别，点选滚动并高亮全部对应行，编辑后自动重算；保存/切设备/刷新/稳定ID与任务入口保持。统一工件不再显示可重复执行的域组卡片，也不允许把一台设备的完整脚本批量覆盖其他设备；原legacy共享脚本能力保留。设备列表增加已编制模块摘要，规划链接进入统一生成器；命令AI读取此设备实际适用的全部域，避免只读初始化模板或给OOB套RoCE。
+- RoCE采用官方Cumulus5.16 NVUE ASIC预设的实际mode命令，自动参数候选不能把文档回采示例ECN阈值/动态Buffer数值冒充明确下发目标。用户已有确认参数不覆盖。当前确定性范围仍是基础初始化、接口、支持的BGP/ECMP/BFD/策略引用及RoCE mode；完整VLAN/MLAG/EVPN、编号接口IP下发、任意ASIC Buffer及管理账号配置没有被本轮伪装为自动生成完成，具体边界在原API基线列明；人工审阅NVUE命令编辑仍可用。
+- **重要环境根因**：旧Flows预览后端与主后端都宣告Docker别名backend，5174会交替拿到新旧Fabric结构，造成同一任务刷新后root字段/合并展示随机消失。infra/dev/compose.yaml将主前端代理固定到keel-v2-dev-backend:8080；只重建主frontend，保留预览后端、端口与其他基础服务。后续预览不得依赖共享backend别名指向唯一服务。
+- 真实验收沿验收项目6273789a-1f92-48db-9b45-10402741c46a（Fabric Stateful Acceptance a747fb71），不是test-b300。真实AI任务fe18354b-9bca-4624-b595-ddbb763f67a5已返回无损参数并进入草稿（v4）；最终v5另外收敛不可执行的示例阈值，定向领域测试覆盖。测试Plan r6，生成任务3986aaba-e792-46ec-8f38-3396f422fb7a，工件e70d6628-e50e-585e-8d46-020fe2b14ff9：8唯一交换机、6个lossless目标、78条生成命令；一次保存8份各自脚本，每台1次明确apply。OOB无lossless，端接/IP/路由缺项留在实际设备相应模块，不阻断其他模块。
+- Go/TS实际生成与构建、受影响ESLint、定向编译/参数保留/模块隔离/脚本行号测试、OpenAPI校验通过（6个既有unused warnings）。浏览器1440/1920验证真实目标、RoCE/端口高亮和刷新，证据docs/qa/fabric-device-configuration/。后端迁移至72并部署，前端5174生效；临时验证session收口清理。未下发SSH、未启动Flows设备Execution、未审批/标记交付/修改CMDB事实，不声称真机或生产SLO通过。用户及其他任务的未提交修改保持原样。
+
 ## Flows 容器试运行合入当前环境 — 2026-11-17
 
 - 合并提交54d6010已在master生效。当前5174/8082真实API读取Flows2.4.0、Kestra2.0.7与两项可用镜像；Ubuntu Shell/Python、NVUE候选diff/无效命令、同键幂等/异载荷409/CSRF验收通过，87个真实响应按OpenAPI校验。当前页面1440/1920/1280及中英文实测通过，0页面/API错误；截图及回执已归档current-environment。主API/前端就绪200；仅重启Keel后端，其他基础服务未重启；临时验证session已清理。

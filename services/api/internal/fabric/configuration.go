@@ -21,7 +21,7 @@ type configurationFacts interface {
 	ReadNetworkConfiguration(context.Context, iam.Principal, uuid.UUID, []uuid.UUID, string) (cmdb.NetworkConfigurationState, error)
 }
 
-const changesetJSON = `(to_jsonb(c)-ARRAY['tenant_id','deployment_id','workspace_id','ssh_private_key_secret','next_poll_at','launched_by','dry_run_actor_id','dry_run_next_poll_at'])||jsonb_build_object('credential_reference',c.ssh_private_key_secret,'profile_name',(SELECT name FROM fabric.config_profile_revision p WHERE p.profile_id=c.profile_id AND p.revision=c.profile_revision))`
+const changesetJSON = `(to_jsonb(c)-ARRAY['tenant_id','deployment_id','workspace_id','ssh_private_key_secret','next_poll_at','launched_by','dry_run_actor_id','dry_run_next_poll_at'])||jsonb_build_object('credential_reference',c.ssh_private_key_secret,'profile_name',CASE WHEN cardinality(c.configuration_domains)>0 THEN '设备完整配置' ELSE (SELECT name FROM fabric.config_profile_revision p WHERE p.profile_id=c.profile_id AND p.revision=c.profile_revision) END)`
 const configurationTargetJSON = `(to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible'])||jsonb_build_object('connection',jsonb_build_object('asset_id',t.asset_id,'host',t.host,'port',t.port,'username',t.username))`
 
 func (s *Service) changeSet(ctx context.Context, p iam.Principal, id uuid.UUID) (f.FabricChangeSet, error) {
@@ -78,6 +78,10 @@ func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPr
 	return s.buildConfigurationPreviewTargets(r, in, id, false)
 }
 func (s *Service) buildConfigurationPreviewTargets(r *http.Request, in f.FabricConfigPreview, id uuid.UUID, resolved bool, hostnameFromName ...bool) (result f.FabricChangeSet, err error) {
+	useNames := len(hostnameFromName) > 0 && hostnameFromName[0]
+	return s.buildConfigurationPreviewOptions(r, in, id, resolved, useNames, nil)
+}
+func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricConfigPreview, id uuid.UUID, resolved, useNames bool, compilation *configurationCompilation) (result f.FabricChangeSet, err error) {
 	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return result, e
 	}
@@ -217,10 +221,10 @@ func (s *Service) buildConfigurationPreviewTargets(r *http.Request, in f.FabricC
 		}
 		if cause != nil {
 			reason("missing_information", cause.Error())
-		} else if cause = validateConfigurationDomain(string(profile.Domain), config); cause != nil {
+		} else if compilation == nil && validateConfigurationDomain(string(profile.Domain), config) != nil {
 			reason("missing_information", "The device override must remain in the profile's configuration domain")
 		}
-		if resolved && len(hostnameFromName) > 0 && hostnameFromName[0] && config.Baseline != nil && config.Baseline.Hostname == nil {
+		if resolved && (useNames || (compilation != nil && compilation.names[id])) && config.Baseline != nil && config.Baseline.Hostname == nil {
 			name := device.DisplayName
 			config.Baseline.Hostname = &name
 		}
@@ -228,18 +232,30 @@ func (s *Service) buildConfigurationPreviewTargets(r *http.Request, in f.FabricC
 		if device.AssetType != "switch" && device.AssetType != "router" {
 			reason("unsupported", "The NVUE adapter applies to network switches/routers")
 		}
-		if len(profile.ModelRevisionIds) > 0 && (device.ModelRevisionId == nil || !slices.Contains(profile.ModelRevisionIds, *device.ModelRevisionId)) {
-			reason("unsupported", "The exact bound model revision is outside this profile's supported model scope")
-		}
-		if len(profile.Roles) > 0 {
-			matched := device.DeviceRole != nil && slices.Contains(profile.Roles, *device.DeviceRole)
-			for _, v := range plan.Devices {
-				if v.AssetId == id && slices.Contains(profile.Roles, v.Role) {
-					matched = true
-				}
+		applicableProfiles := []f.FabricConfigProfile{profile}
+		if compilation != nil {
+			applicableProfiles = compilation.profiles[id]
+			issues := compilation.issues[id]
+			if issues == nil {
+				issues = []f.FabricConfigurationIssue{}
 			}
-			if !matched {
-				reason("unsupported", "The device's registered role does not match this profile")
+			target.ModuleIssues = &issues
+		}
+		for _, deviceProfile := range applicableProfiles {
+			profile := deviceProfile
+			if len(profile.ModelRevisionIds) > 0 && (device.ModelRevisionId == nil || !slices.Contains(profile.ModelRevisionIds, *device.ModelRevisionId)) {
+				reason("unsupported", "The exact bound model revision is outside this profile's supported model scope")
+			}
+			if len(profile.Roles) > 0 {
+				matched := device.DeviceRole != nil && slices.Contains(profile.Roles, *device.DeviceRole)
+				for _, v := range plan.Devices {
+					if v.AssetId == id && slices.Contains(profile.Roles, v.Role) {
+						matched = true
+					}
+				}
+				if !matched {
+					reason("unsupported", "The device's registered role does not match this profile")
+				}
 			}
 		}
 		if target.Status == "ready" {
@@ -249,6 +265,13 @@ func (s *Service) buildConfigurationPreviewTargets(r *http.Request, in f.FabricC
 			}
 			if e != nil {
 				return result, e
+			}
+			if compilation != nil {
+				config, target.Commands = compileDeviceModules(config, current.PortNames, &target)
+				target.Configuration = config
+				for id, name := range current.PortNames {
+					names[id.String()] = name
+				}
 			}
 			target.Diff = configurationDiff(current.Configuration, config)
 			serial, mac = current.SerialNumber, current.ManagementMAC
@@ -263,7 +286,9 @@ func (s *Service) buildConfigurationPreviewTargets(r *http.Request, in f.FabricC
 				reason("unsupported", "Collected NOS "+current.NOSVersion+" does not match "+profile.NosVersionPrefix)
 			} else {
 				target.Diff = configurationDiff(current.Configuration, config)
-				target.Commands, cause = configurationCommands(config, current.PortNames)
+				if compilation == nil {
+					target.Commands, cause = configurationCommands(config, current.PortNames)
+				}
 				for id, name := range current.PortNames {
 					names[id.String()] = name
 				}
@@ -276,7 +301,7 @@ func (s *Service) buildConfigurationPreviewTargets(r *http.Request, in f.FabricC
 				}
 			}
 		}
-		if target.Status == "missing_information" {
+		if target.Status == "missing_information" && compilation == nil {
 			if commands, err := configurationCommands(config, nil); err == nil {
 				target.Commands = commands
 			}
@@ -287,24 +312,36 @@ func (s *Service) buildConfigurationPreviewTargets(r *http.Request, in f.FabricC
 	// for reading facts, comparing configuration, or authoring commands.
 	bindingRevision, flowID, flowRevision := 0, "", 0
 	risk := "high"
-	if profile.Domain == "baseline" {
+	if profile.Domain == "baseline" && (compilation == nil || len(compilation.domains) == 1) {
 		risk = "low"
 	}
+	configurationDomains := []string{}
+	if compilation != nil {
+		configurationDomains = compilation.domains
+	}
 	e = s.IAM.Transaction(r, "fabric.configuration.preview", id.String(), func(tx pgx.Tx) error {
-		_, e := tx.Exec(r.Context(), `INSERT INTO fabric.configuration_changeset(changeset_id,tenant_id,project_id,deployment_id,workspace_id,workspace_revision,plan_revision,profile_id,profile_revision,created_by,state,binding_revision,flow_id,flow_revision,ssh_private_key_secret,risk)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'preview',$11,$12,$13,$14,$15)`, id, p.TenantID, p.ProjectID, p.DeploymentID, workspace.WorkspaceId, workspace.Revision, in.PlanRevision, profile.ProfileId, profile.Revision, p.UserID, bindingRevision, flowID, flowRevision, configurationString(in.SshPrivateKeySecret), risk)
+		_, e := tx.Exec(r.Context(), `INSERT INTO fabric.configuration_changeset(changeset_id,tenant_id,project_id,deployment_id,workspace_id,workspace_revision,plan_revision,profile_id,profile_revision,created_by,state,binding_revision,flow_id,flow_revision,ssh_private_key_secret,risk,configuration_domains)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'preview',$11,$12,$13,$14,$15,$16)`, id, p.TenantID, p.ProjectID, p.DeploymentID, workspace.WorkspaceId, workspace.Revision, in.PlanRevision, profile.ProfileId, profile.Revision, p.UserID, bindingRevision, flowID, flowRevision, configurationString(in.SshPrivateKeySecret), risk, configurationDomains)
 		if e != nil {
 			return e
 		}
 		rows := [][]any{}
 		for _, v := range records {
-			rows = append(rows, []any{id, v.target.AssetId, v.target.DisplayName, v.target.Status, v.target.Message, v.input.Host, v.input.Port, v.input.Username, v.target.Configuration, v.target.Commands, v.target.Diff, v.names, v.serial, v.mac, v.target.Status == "ready" || v.target.Status == "unchanged"})
+			rows = append(rows, []any{id, v.target.AssetId, v.target.DisplayName, v.target.Status, v.target.Message, v.input.Host, v.input.Port, v.input.Username, v.target.Configuration, v.target.Commands, v.target.Diff, v.names, v.serial, v.mac, v.target.Status == "ready" || v.target.Status == "unchanged", func() any {
+				if v.target.ModuleIssues == nil {
+					return []f.FabricConfigurationIssue{}
+				}
+				return *v.target.ModuleIssues
+			}()})
 		}
-		_, e = tx.CopyFrom(r.Context(), pgx.Identifier{"fabric", "configuration_target"}, []string{"changeset_id", "asset_id", "display_name", "status", "message", "host", "port", "username", "configuration", "commands", "diff", "port_names", "expected_serial", "expected_management_mac", "eligible"}, pgx.CopyFromRows(rows))
+		_, e = tx.CopyFrom(r.Context(), pgx.Identifier{"fabric", "configuration_target"}, []string{"changeset_id", "asset_id", "display_name", "status", "message", "host", "port", "username", "configuration", "commands", "diff", "port_names", "expected_serial", "expected_management_mac", "eligible", "module_issues"}, pgx.CopyFromRows(rows))
 		iam.Audit(r, nil, map[string]any{"changeset_id": id, "targets": len(rows), "profile_revision": profile.Revision})
 		return e
 	})
 	if e != nil {
 		return result, e
+	}
+	if compilation != nil {
+		return s.changeSetSummary(r.Context(), p, id)
 	}
 	out, e := s.changeSet(r.Context(), p, id)
 	if e != nil {

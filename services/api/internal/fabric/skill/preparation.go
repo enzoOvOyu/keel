@@ -27,7 +27,7 @@ func PreparationSchema(groups, chunks []string) json.RawMessage {
 	return raw
 }
 
-const NetworkPlanVersion = "fabric-network-plan.v3"
+const NetworkPlanVersion = "fabric-network-plan.v5"
 
 //go:embed NETWORK-PLAN-SKILL.md
 var NetworkPlanPrompt string

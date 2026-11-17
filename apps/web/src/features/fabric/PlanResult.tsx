@@ -324,6 +324,27 @@ export function PlanResult({
               const source = a
                 ? profileFor(a.profile_id, a.profile_revision)
                 : undefined;
+              const prepared =
+                !!a &&
+                (!advice.configuration_suggestion ||
+                  JSON.stringify(
+                    mergePlanConfiguration(
+                      a.configuration || {},
+                      advice.configuration_suggestion,
+                    ),
+                  ) === JSON.stringify(a.configuration || {})) &&
+                (!advice.port_defaults_suggestion ||
+                  Object.entries(advice.port_defaults_suggestion).every(
+                    ([key, value]) =>
+                      JSON.stringify(
+                        a.port_defaults?.[key as keyof S["FabricPortSettings"]],
+                      ) === JSON.stringify(value),
+                  )) &&
+                (!advice.hostname_from_device_name_suggestion ||
+                  !!a.hostname_from_device_name) &&
+                (!advice.port_selection_source_suggestion ||
+                  a.port_selection_source ===
+                    advice.port_selection_source_suggestion);
               const fields = source
                 ? configurationFields(
                     {
@@ -349,7 +370,17 @@ export function PlanResult({
                       </p>
                     )}
                   </div>
+                  {prepared &&
+                    (advice.configuration_suggestion ||
+                      advice.port_defaults_suggestion ||
+                      advice.hostname_from_device_name_suggestion ||
+                      advice.port_selection_source_suggestion) && (
+                      <span className="text-xs text-muted-foreground">
+                        {w("已编入规划", "Included in plan")}
+                      </span>
+                    )}
                   {can &&
+                    !prepared &&
                     a &&
                     (advice.configuration_suggestion ||
                       advice.port_defaults_suggestion ||

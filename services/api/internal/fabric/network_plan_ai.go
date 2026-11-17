@@ -129,7 +129,12 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			}
 		}
 	}
-	context := map[string]any{"project_id": w.ProjectId, "workspace_revision": w.Revision, "cmdb_revision_id": w.CmdbRevisionId, "kickoff_release_id": w.KickoffReleaseId, "ip_plan_revision_id": w.IpPlanRevisionId, "device_count": len(assets), "groups": contextGroups, "explicit_project_parameters": projectTargets, "network_context": implementation.NetworkContext, "model_capabilities": models, "approved_knowledge": knowledge, "response_language": language}
+	deviceInputs := []map[string]any{}
+	for _, asset := range assets {
+		prep := coverage[asset.CiId]
+		deviceInputs = append(deviceInputs, map[string]any{"asset_id": asset.CiId, "registered_name": asset.DisplayName, "model_revision_id": asset.ModelRevisionId, "management_host": prep.ManagementHost, "registered_ports": prep.PortCount, "connection_endpoints": prep.ConnectionCount})
+	}
+	context := map[string]any{"project_id": w.ProjectId, "workspace_revision": w.Revision, "cmdb_revision_id": w.CmdbRevisionId, "kickoff_release_id": w.KickoffReleaseId, "ip_plan_revision_id": w.IpPlanRevisionId, "device_count": len(assets), "device_implementation_inputs": deviceInputs, "groups": contextGroups, "explicit_project_parameters": projectTargets, "network_context": implementation.NetworkContext, "model_capabilities": models, "approved_knowledge": knowledge, "response_language": language}
 	var configSchemas map[string]any
 	if b, err := configurationSchemas.ReadFile("configuration-profile-schema.json"); err == nil {
 		_ = json.Unmarshal(b, &configSchemas)
@@ -238,6 +243,10 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 				}
 				if len(v.KnowledgeChunkIds) == 0 {
 					break
+				}
+				if v.Configuration != nil {
+					normalized := planningConfigurationProposal(*v.Configuration)
+					v.Configuration = &normalized
 				}
 				if v.Configuration != nil && validateConfigurationDomain(string(d.Domain), *v.Configuration) == nil && planningProposalSiteValues(*v.Configuration, d.Options, explicit, d.DecisionKey) {
 					body := f.FabricConfigProfileWrite{Name: profile.Name, Domain: f.FabricConfigProfileWriteDomain(profile.Domain), Adapter: f.FabricConfigProfileWriteAdapter(profile.Adapter), NosVersionPrefix: profile.NosVersionPrefix, ModelRevisionIds: profile.ModelRevisionIds, Roles: profile.Roles, Target: *v.Configuration, ChangeNote: "AI规划候选", ExpectedRevision: profile.Revision}

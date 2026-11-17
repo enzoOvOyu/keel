@@ -1,0 +1,17 @@
+{
+  "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+  "task_id": "3986aaba-e792-46ec-8f38-3396f422fb7a",
+  "plan_revision": 6,
+  "changeset_id": "e70d6628-e50e-585e-8d46-020fe2b14ff9",
+  "command_revision": 1,
+  "reviewed_devices": 8,
+  "one_apply_per_device": true,
+  "repeat_save_keeps_revision": true,
+  "validated_responses": [
+    "FabricChangeSet",
+    "FabricConfigTargetPage",
+    "FabricBackgroundTask"
+  ],
+  "migration": 72,
+  "device_execution_started": false
+}
