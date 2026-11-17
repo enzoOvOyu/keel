@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.6.0
+  version: 0.7.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -332,6 +332,78 @@ paths:
         required: true
         schema:
           type: string
+  /fabric/plan/generate:
+    post:
+      operationId: fabricGenerateNetworkPlan
+      summary: Generate a bounded implementation plan from selected fixed-input network devices
+      tags:
+      - Fabric
+      x-permission-code: fabric.blueprint.write
+      x-scope: project
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FabricGeneratePlan'
+      responses:
+        '200':
+          description: Candidate only; no planning facts, profiles, execution or CMDB writes. AI failure yields
+            an editable deterministic candidate.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricPlanCandidate'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '409':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '422':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '503':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
   /fabric/workspace:
     get:
       operationId: fabricGetWorkspace
@@ -3253,6 +3325,59 @@ paths:
             schema:
               $ref: '#/components/schemas/FabricProfilePublish'
   /fabric/configuration/profiles/{profile_id}:
+    get:
+      operationId: fabricGetConfigProfileRevision
+      summary: Read exact configuration profile revision
+      tags:
+      - Fabric
+      x-permission-code: fabric.read
+      x-scope: project
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: revision
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Exact readable profile revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FabricConfigProfile'
+        '400':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '401':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '403':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
+        '404':
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: ./platform.yaml#/components/schemas/Error
     put:
       operationId: fabricReviseConfigProfile
       summary: fabricReviseConfigProfile
@@ -3981,6 +4106,250 @@ components:
       - groups
       - advice
       - knowledge_available
+    FabricPlanAssignment:
+      type: object
+      additionalProperties: false
+      properties:
+        decision_key:
+          type: string
+        profile_id:
+          type: string
+          format: uuid
+        profile_revision:
+          type: integer
+          minimum: 1
+        profile_name:
+          type: string
+        domain:
+          type: string
+          enum: &planid001
+          - baseline
+          - port
+          - routing
+          - roce
+        asset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - decision_key
+      - profile_id
+      - profile_revision
+      - profile_name
+      - domain
+      - asset_ids
+    FabricPlanChoice:
+      type: object
+      additionalProperties: false
+      properties:
+        decision_key:
+          type: string
+        profile_id:
+          type: string
+          format: uuid
+        profile_revision:
+          type: integer
+          minimum: 1
+      required:
+      - decision_key
+      - profile_id
+      - profile_revision
+    FabricPlanAdvice:
+      type: object
+      additionalProperties: false
+      properties:
+        decision_key:
+          type: string
+        recommendation:
+          type: string
+          maxLength: 300
+        knowledge_chunk_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - decision_key
+      - recommendation
+      - knowledge_chunk_ids
+    FabricImplementationPlan:
+      type: object
+      additionalProperties: false
+      properties:
+        cmdb_revision_id:
+          type: string
+          format: uuid
+        target_asset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 20000
+        domains:
+          type: array
+          items:
+            type: string
+            enum: *planid001
+          uniqueItems: true
+          minItems: 1
+          maxItems: 4
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricPlanAssignment'
+        summary:
+          type: string
+          maxLength: 600
+        advice:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricPlanAdvice'
+        references:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricKnowledgeReference'
+        ai_status:
+          type: string
+          x-enum-varnames: [NetworkPlanAIApplied, NetworkPlanAINotRequested, NetworkPlanAIUnavailable]
+          enum:
+          - applied
+          - not_requested
+          - unavailable
+        ai_message:
+          type:
+          - string
+          - 'null'
+      required:
+      - cmdb_revision_id
+      - target_asset_ids
+      - domains
+      - assignments
+      - summary
+      - advice
+      - references
+      - ai_status
+      - ai_message
+    FabricPlanDecision:
+      type: object
+      additionalProperties: false
+      properties:
+        decision_key:
+          type: string
+        domain:
+          type: string
+          enum: *planid001
+        model_name:
+          type:
+          - string
+          - 'null'
+        role:
+          type:
+          - string
+          - 'null'
+        asset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricConfigProfile'
+        selected_profile_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        selected_profile_revision:
+          type:
+          - integer
+          - 'null'
+        selection_source:
+          type: string
+          enum:
+          - unique
+          - user
+          - ai
+          - unresolved
+        requirements:
+          type: array
+          items:
+            type: string
+      required:
+      - decision_key
+      - domain
+      - model_name
+      - role
+      - asset_ids
+      - options
+      - selected_profile_id
+      - selected_profile_revision
+      - selection_source
+      - requirements
+    FabricGeneratePlan:
+      type: object
+      additionalProperties: false
+      properties:
+        workspace_revision:
+          type: integer
+          format: int64
+        expected_plan_revision:
+          type: integer
+          format: int64
+          minimum: 0
+        target_asset_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          minItems: 1
+          maxItems: 20000
+        domains:
+          type: array
+          items:
+            type: string
+            enum: *planid001
+          uniqueItems: true
+          minItems: 1
+          maxItems: 4
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricPlanChoice'
+        use_ai:
+          type: boolean
+        language:
+          type: string
+          enum:
+          - zh-CN
+          - en
+      required:
+      - workspace_revision
+      - expected_plan_revision
+      - target_asset_ids
+      - domains
+      - choices
+      - use_ai
+      - language
+    FabricPlanCandidate:
+      type: object
+      additionalProperties: false
+      properties:
+        plan:
+          $ref: '#/components/schemas/FabricPlanWrite'
+        decisions:
+          type: array
+          items:
+            $ref: '#/components/schemas/FabricPlanDecision'
+        device_count:
+          type: integer
+      required:
+      - plan
+      - decisions
+      - device_count
     FabricWorkspaceWrite:
       type: object
       additionalProperties: false
@@ -4127,6 +4496,9 @@ components:
       type: object
       additionalProperties: false
       properties:
+        implementation:
+          $ref: '#/components/schemas/FabricImplementationPlan'
+
         expected_revision:
           type: integer
           format: int64
@@ -4168,6 +4540,9 @@ components:
       type: object
       additionalProperties: false
       properties:
+        implementation:
+          $ref: '#/components/schemas/FabricImplementationPlan'
+
         revision:
           type: integer
           format: int64

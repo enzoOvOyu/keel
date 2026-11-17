@@ -1,3 +1,4 @@
+import { NetworkPlan } from "./NetworkPlan";
 import { PreparationReviewButton } from "./Preparation";
 import {
   DeviceWorkbench,
@@ -96,7 +97,17 @@ function ProjectWorkspace() {
   }, [section, params, location.pathname, location.search, navigate]);
   const deployment = params.get("deployment_id") || undefined;
   const [inputOpen, setInputOpen] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
+  const selectionKey = `fabric-selection:${session?.user.user_id}:${project}:${deployment || ""}`;
+  const [selected, setSelected] = useState<string[]>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(selectionKey) || "[]");
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    sessionStorage.setItem(selectionKey, JSON.stringify(selected));
+  }, [selectionKey, selected]);
   const key = [
     "fabric",
     session?.user.user_id,
@@ -589,6 +600,7 @@ function Workbench({
           />
 
           <Configuration
+            plan={plan.data}
             planRevision={plan.data?.revision || 0}
             workspace={workspace}
             selected={selected}
@@ -651,52 +663,20 @@ function Workbench({
           </div>
         </details>
       )}
-      {section === "plan" && (
-        <div className="space-y-4">
-          <div className="rounded-xl border bg-card p-4 text-sm">
-            <h2 className="font-semibold">{t("fabricUI.inheritedPlan")}</h2>
-            <p className="mt-2 text-muted-foreground">
-              {t("fabricUI.inheritedPlanHint")}
-            </p>
-            <p className="mt-3">
-              {t("fabricUI.ipPlanVersion")}：
-              {workspace.ip_plan_revision_id ? (
-                <span className="font-mono text-xs">
-                  {workspace.ip_plan_revision_id}
-                </span>
-              ) : (
-                t("fabricUI.ipPlanNotBound")
-              )}
-            </p>
-          </div>
-          <DeviceWorkbench
-            planning
+      {section === "plan" &&
+        (plan.isPending ? (
+          <Skeleton className="h-64" />
+        ) : plan.error ? (
+          <ErrorNotice error={plan.error} retry={() => plan.refetch()} />
+        ) : (
+          <NetworkPlan
+            key={`${workspace.revision}:${selected.join(",")}`}
             workspace={workspace}
-            plan={plan.data}
-            data={data}
-            loading={devices.isPending}
-            error={devices.error}
-            retry={() => {
-              if (cursors.length > 1) setCursors([undefined]);
-              else void devices.refetch();
-            }}
-            filters={deviceFilters}
-            filter={(v) => {
-              setDeviceFilters(v);
-              setCursors([undefined]);
-            }}
             selected={selected}
-            select={selectWithNames}
-            previous={() => setCursors((v) => v.slice(0, -1))}
-            next={() =>
-              setCursors((v) => [...v, data?.next_cursor || undefined])
-            }
-            canPrevious={cursors.length > 1}
-            busy={devices.isFetching}
+            plan={plan.data}
             queryKey={queryKey}
           />
-        </div>
-      )}
+        ))}
     </div>
   );
 }

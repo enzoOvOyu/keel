@@ -195,6 +195,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fabric/plan/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a bounded implementation plan from selected fixed-input network devices */
+        post: operations["fabricGenerateNetworkPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fabric/workspace": {
         parameters: {
             query?: never;
@@ -6151,7 +6168,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read exact configuration profile revision */
+        get: operations["fabricGetConfigProfileRevision"];
         /** fabricReviseConfigProfile */
         put: operations["fabricReviseConfigProfile"];
         post?: never;
@@ -6354,6 +6372,44 @@ export interface components {
             port_id_column: string | null;
             port_purpose_column: string | null;
         };
+        FabricPlanAssignment: {
+            decision_key: string;
+            /** Format: uuid */
+            profile_id: string;
+            profile_revision: number;
+            profile_name: string;
+            /** @enum {string} */
+            domain: "baseline" | "port" | "routing" | "roce";
+            asset_ids: string[];
+        };
+        FabricPlanAdvice: {
+            decision_key: string;
+            recommendation: string;
+            knowledge_chunk_ids: string[];
+        };
+        FabricKnowledgeReference: {
+            /** Format: uuid */
+            chunk_id: string;
+            /** Format: uuid */
+            source_revision_id: string;
+            title: string;
+            section: string | null;
+            canonical_url: string;
+            content_hash: string;
+        };
+        FabricImplementationPlan: {
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            target_asset_ids: string[];
+            domains: ("baseline" | "port" | "routing" | "roce")[];
+            assignments: components["schemas"]["FabricPlanAssignment"][];
+            summary: string;
+            advice: components["schemas"]["FabricPlanAdvice"][];
+            references: components["schemas"]["FabricKnowledgeReference"][];
+            /** @enum {string} */
+            ai_status: "applied" | "not_requested" | "unavailable";
+            ai_message: string | null;
+        };
         FabricPlane: {
             /** Format: uuid */
             plane_id: string;
@@ -6393,6 +6449,7 @@ export interface components {
             description: string | null;
         };
         FabricPlan: {
+            implementation?: components["schemas"]["FabricImplementationPlan"];
             /** Format: int64 */
             revision: number;
             /** Format: int64 */
@@ -6716,6 +6773,171 @@ export interface components {
                 message: string;
             }[];
         };
+        FabricPlanChoice: {
+            decision_key: string;
+            /** Format: uuid */
+            profile_id: string;
+            profile_revision: number;
+        };
+        FabricGeneratePlan: {
+            /** Format: int64 */
+            workspace_revision: number;
+            /** Format: int64 */
+            expected_plan_revision: number;
+            target_asset_ids: string[];
+            domains: ("baseline" | "port" | "routing" | "roce")[];
+            choices: components["schemas"]["FabricPlanChoice"][];
+            use_ai: boolean;
+            /** @enum {string} */
+            language: "zh-CN" | "en";
+        };
+        FabricPlanWrite: {
+            implementation?: components["schemas"]["FabricImplementationPlan"];
+            /** Format: int64 */
+            expected_revision: number;
+            /** Format: int64 */
+            workspace_revision: number;
+            planes: components["schemas"]["FabricPlane"][];
+            devices: components["schemas"]["FabricDeviceIntent"][];
+            change_note: string;
+            groups?: components["schemas"]["FabricGroup"][];
+            port_intents?: components["schemas"]["FabricPortIntent"][];
+        };
+        FabricBaselineConfig: {
+            hostname?: string;
+            dns_servers?: (string)[];
+            ntp_servers?: string[];
+            timezone?: string;
+        };
+        FabricPortConfig: {
+            /** Format: uuid */
+            port_id: string;
+            /** @enum {string} */
+            admin_state?: "up" | "down";
+            /** @enum {string} */
+            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
+            /** @enum {string} */
+            fec?: "auto" | "off" | "rs" | "baser";
+            mtu?: number;
+            /** @enum {string} */
+            breakout?: "disabled" | "2x" | "4x" | "8x";
+            description?: string;
+            bond_name?: string;
+        };
+        FabricBGPPeer: {
+            peer: string;
+            remote_asn: number;
+            bfd?: boolean;
+            route_policy_in?: string;
+            route_policy_out?: string;
+            bfd_profile?: string;
+        };
+        FabricBFDProfile: {
+            name: string;
+            detect_multiplier: number;
+            min_tx_interval_ms: number;
+            min_rx_interval_ms: number;
+        };
+        FabricRoutingConfig: {
+            vrf: string;
+            local_asn: number;
+            /** Format: ipv4 */
+            router_id: string;
+            ecmp_paths?: number;
+            peers: components["schemas"]["FabricBGPPeer"][];
+            bfd_profiles?: components["schemas"]["FabricBFDProfile"][];
+        };
+        FabricTrafficMapping: {
+            priority: number;
+            traffic_class: number;
+        };
+        FabricRoCEBufferPool: {
+            name: string;
+            /** @enum {string} */
+            allocation_unit: "bytes" | "percent" | "unlimited" | "unknown";
+            /** Format: double */
+            allocation_value?: number | null;
+            switch_priorities?: number[];
+            traffic_classes?: number[];
+        } & unknown;
+        FabricRoCEConfig: {
+            /** @enum {string} */
+            mode: "lossless" | "lossless-single-ipool" | "lossy";
+            pfc_priorities?: number[];
+            ecn_enabled?: boolean;
+            ecn_min_bytes?: number;
+            ecn_max_bytes?: number;
+            traffic_mapping?: components["schemas"]["FabricTrafficMapping"][];
+            roce_queue?: number;
+            cnp_queue?: number;
+            buffer_pool?: string;
+            buffer_bytes?: number;
+            buffer_pools?: components["schemas"]["FabricRoCEBufferPool"][];
+            pfc_rx_enabled?: boolean;
+            pfc_tx_enabled?: boolean;
+        };
+        FabricNetworkConfiguration: {
+            baseline?: components["schemas"]["FabricBaselineConfig"];
+            ports?: components["schemas"]["FabricPortConfig"][];
+            routing?: components["schemas"]["FabricRoutingConfig"];
+            roce?: components["schemas"]["FabricRoCEConfig"];
+        };
+        FabricPortSettings: {
+            /** @enum {string} */
+            admin_state?: "up" | "down";
+            /** @enum {string} */
+            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
+            /** @enum {string} */
+            fec?: "auto" | "off" | "rs" | "baser";
+            mtu?: number;
+            /** @enum {string} */
+            breakout?: "disabled" | "2x" | "4x" | "8x";
+            description?: string;
+            bond_name?: string;
+        };
+        FabricConfigProfile: {
+            /** Format: uuid */
+            profile_id: string;
+            revision: number;
+            /** @enum {string} */
+            status: "draft" | "published";
+            /** Format: date-time */
+            created_at: string;
+            name: string;
+            /** @enum {string} */
+            domain: "baseline" | "port" | "routing" | "roce";
+            /** @enum {string} */
+            adapter: "cumulus-nvue-5.16.v1";
+            model_revision_ids: string[];
+            nos_version_prefix: string;
+            roles: string[];
+            target: components["schemas"]["FabricNetworkConfiguration"];
+            change_note: string;
+            expected_revision: number;
+            port_defaults?: components["schemas"]["FabricPortSettings"];
+            /** @enum {string} */
+            task_key: "fabric.switch_configure.v1";
+        };
+        FabricPlanDecision: {
+            decision_key: string;
+            /** @enum {string} */
+            domain: "baseline" | "port" | "routing" | "roce";
+            model_name: string | null;
+            role: string | null;
+            asset_ids: string[];
+            options: components["schemas"]["FabricConfigProfile"][];
+            /** Format: uuid */
+            selected_profile_id: string | null;
+            selected_profile_revision: number | null;
+            /** @enum {string} */
+            selection_source: "unique" | "user" | "ai" | "unresolved";
+            requirements: string[];
+        };
+        FabricPlanCandidate: {
+            plan: components["schemas"]["FabricPlanWrite"];
+            decisions: components["schemas"]["FabricPlanDecision"][];
+            device_count: number;
+        };
         FabricWorkspace: {
             /** Format: uuid */
             workspace_id: string;
@@ -6747,17 +6969,6 @@ export interface components {
             ip_plan_revision_id: string | null;
             /** Format: int64 */
             expected_revision: number;
-        };
-        FabricPlanWrite: {
-            /** Format: int64 */
-            expected_revision: number;
-            /** Format: int64 */
-            workspace_revision: number;
-            planes: components["schemas"]["FabricPlane"][];
-            devices: components["schemas"]["FabricDeviceIntent"][];
-            change_note: string;
-            groups?: components["schemas"]["FabricGroup"][];
-            port_intents?: components["schemas"]["FabricPortIntent"][];
         };
         /** @description Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing. */
         FabricAssistantRequest: {
@@ -6799,16 +7010,6 @@ export interface components {
             explanation: string;
             asset_ids: string[];
             knowledge_chunk_ids: string[];
-        };
-        FabricKnowledgeReference: {
-            /** Format: uuid */
-            chunk_id: string;
-            /** Format: uuid */
-            source_revision_id: string;
-            title: string;
-            section: string | null;
-            canonical_url: string;
-            content_hash: string;
         };
         FabricAssistantResponse: {
             preparation_review?: components["schemas"]["FabricPreparationReview"];
@@ -13704,85 +13905,6 @@ export interface components {
             /** @enum {string} */
             status: "unchanged" | "change" | "not_collected";
         };
-        FabricBaselineConfig: {
-            hostname?: string;
-            dns_servers?: (string)[];
-            ntp_servers?: string[];
-            timezone?: string;
-        };
-        FabricPortConfig: {
-            /** Format: uuid */
-            port_id: string;
-            /** @enum {string} */
-            admin_state?: "up" | "down";
-            /** @enum {string} */
-            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
-            /** @enum {string} */
-            fec?: "auto" | "off" | "rs" | "baser";
-            mtu?: number;
-            /** @enum {string} */
-            breakout?: "disabled" | "2x" | "4x" | "8x";
-            description?: string;
-            bond_name?: string;
-        };
-        FabricBGPPeer: {
-            peer: string;
-            remote_asn: number;
-            bfd?: boolean;
-            route_policy_in?: string;
-            route_policy_out?: string;
-            bfd_profile?: string;
-        };
-        FabricBFDProfile: {
-            name: string;
-            detect_multiplier: number;
-            min_tx_interval_ms: number;
-            min_rx_interval_ms: number;
-        };
-        FabricRoutingConfig: {
-            vrf: string;
-            local_asn: number;
-            /** Format: ipv4 */
-            router_id: string;
-            ecmp_paths?: number;
-            peers: components["schemas"]["FabricBGPPeer"][];
-            bfd_profiles?: components["schemas"]["FabricBFDProfile"][];
-        };
-        FabricTrafficMapping: {
-            priority: number;
-            traffic_class: number;
-        };
-        FabricRoCEBufferPool: {
-            name: string;
-            /** @enum {string} */
-            allocation_unit: "bytes" | "percent" | "unlimited" | "unknown";
-            /** Format: double */
-            allocation_value?: number | null;
-            switch_priorities?: number[];
-            traffic_classes?: number[];
-        } & unknown;
-        FabricRoCEConfig: {
-            /** @enum {string} */
-            mode: "lossless" | "lossless-single-ipool" | "lossy";
-            pfc_priorities?: number[];
-            ecn_enabled?: boolean;
-            ecn_min_bytes?: number;
-            ecn_max_bytes?: number;
-            traffic_mapping?: components["schemas"]["FabricTrafficMapping"][];
-            roce_queue?: number;
-            cnp_queue?: number;
-            buffer_pool?: string;
-            buffer_bytes?: number;
-            buffer_pools?: components["schemas"]["FabricRoCEBufferPool"][];
-            pfc_rx_enabled?: boolean;
-            pfc_tx_enabled?: boolean;
-        };
-        FabricNetworkConfiguration: {
-            baseline?: components["schemas"]["FabricBaselineConfig"];
-            ports?: components["schemas"]["FabricPortConfig"][];
-            routing?: components["schemas"]["FabricRoutingConfig"];
-            roce?: components["schemas"]["FabricRoCEConfig"];
-        };
         FabricConfigTarget: {
             /** Format: uuid */
             asset_id: string;
@@ -13833,42 +13955,6 @@ export interface components {
             dry_run_batches: components["schemas"]["FabricDryRunBatch"][];
             /** @enum {string} */
             risk: "low" | "high";
-        };
-        FabricPortSettings: {
-            /** @enum {string} */
-            admin_state?: "up" | "down";
-            /** @enum {string} */
-            speed?: "auto" | "10G" | "25G" | "40G" | "50G" | "100G" | "200G" | "400G" | "800G";
-            /** @enum {string} */
-            fec?: "auto" | "off" | "rs" | "baser";
-            mtu?: number;
-            /** @enum {string} */
-            breakout?: "disabled" | "2x" | "4x" | "8x";
-            description?: string;
-            bond_name?: string;
-        };
-        FabricConfigProfile: {
-            /** Format: uuid */
-            profile_id: string;
-            revision: number;
-            /** @enum {string} */
-            status: "draft" | "published";
-            /** Format: date-time */
-            created_at: string;
-            name: string;
-            /** @enum {string} */
-            domain: "baseline" | "port" | "routing" | "roce";
-            /** @enum {string} */
-            adapter: "cumulus-nvue-5.16.v1";
-            model_revision_ids: string[];
-            nos_version_prefix: string;
-            roles: string[];
-            target: components["schemas"]["FabricNetworkConfiguration"];
-            change_note: string;
-            expected_revision: number;
-            port_defaults?: components["schemas"]["FabricPortSettings"];
-            /** @enum {string} */
-            task_key: "fabric.switch_configure.v1";
         };
         FabricConfigProfilePage: {
             items: components["schemas"]["FabricConfigProfile"][];
@@ -15066,6 +15152,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FabricPreparationImport"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    fabricGenerateNetworkPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FabricGeneratePlan"];
+            };
+        };
+        responses: {
+            /** @description Candidate only; no planning facts, profiles, execution or CMDB writes. AI failure yields an editable deterministic candidate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricPlanCandidate"];
                 };
             };
             /** @description Error */
@@ -30276,6 +30451,66 @@ export interface operations {
                         code: string;
                         message: string;
                     };
+                };
+            };
+        };
+    };
+    fabricGetConfigProfileRevision: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exact readable profile revision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FabricConfigProfile"];
+                };
+            };
+            /** @description Error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Error */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

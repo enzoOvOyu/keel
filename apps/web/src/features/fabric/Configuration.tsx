@@ -1,3 +1,4 @@
+import { planDomainNames } from "./NetworkPlan";
 import { usePreparationParameters } from "./Preparation";
 import { useId, useState } from "react";
 import {
@@ -94,12 +95,14 @@ function Field({
   );
 }
 export function Configuration({
+  plan,
   planRevision,
   workspace,
   selected,
   devices,
   queryKey,
 }: {
+  plan?: S["FabricPlan"];
   planRevision: number;
   workspace: S["FabricWorkspace"];
   selected: string[];
@@ -117,6 +120,46 @@ export function Configuration({
   const [domain, setDomain] = useState<Domain | "all">("all");
   const [editor, setEditor] = useState<Profile | "new" | null>(null);
   const [prepare, setPrepare] = useState<Profile | null>(null);
+  const reference = params.get("plan_profile");
+  const referenceRevision = Number(params.get("profile_revision"));
+  const referencePlan = Number(params.get("plan_revision"));
+  const assignment = plan?.implementation?.assignments.find(
+    (a) =>
+      a.profile_id === reference &&
+      a.profile_revision === referenceRevision &&
+      (!params.get("plan_group") ||
+        a.decision_key === params.get("plan_group")),
+  );
+  const exactPlan =
+    !!assignment &&
+    plan?.revision === referencePlan &&
+    plan?.implementation?.cmdb_revision_id === workspace.cmdb_revision_id;
+  const pinned = useQuery({
+    queryKey: [
+      ...queryKey,
+      "plan-profile",
+      reference,
+      referenceRevision,
+      referencePlan,
+    ],
+    enabled: exactPlan,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/configuration/profiles/{profile_id}", {
+          signal,
+          params: {
+            path: { profile_id: reference! },
+            query: { revision: referenceRevision },
+          },
+        })
+        .then(unwrap),
+    retry: false,
+  });
+  const activePrepare = prepare || (exactPlan ? pinned.data : null);
+  const preparationScope = prepare
+    ? selected
+    : assignment?.asset_ids || selected;
+
   const profiles = useInfiniteQuery({
     queryKey: [...queryKey, "configuration-profiles"],
     initialPageParam: undefined as string | undefined,
@@ -249,6 +292,48 @@ export function Configuration({
       .filter((p) => domain === "all" || p.domain === domain) || [];
   return (
     <div className="space-y-5">
+      {reference && !exactPlan && (
+        <p
+          role="status"
+          className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm"
+        >
+          {w(
+            "规划引用与当前保存版本不一致，请返回网络规划核对，不会自动替换为最新配置方案。",
+            "This plan reference does not match the saved version. Return to Network Plan; the profile will not silently switch to latest.",
+          )}
+        </p>
+      )}
+      <ErrorNotice error={pinned.error} />
+      {plan?.implementation && (
+        <div className="rounded-xl border bg-card p-4">
+          <h2 className="text-sm font-semibold">
+            {w("已确认的网络规划", "Confirmed network plan")} · r{plan.revision}
+          </h2>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {plan.implementation.assignments.map((a) => {
+              const p = new URLSearchParams(params);
+              p.set("plan_profile", a.profile_id);
+              p.set("plan_group", a.decision_key);
+              p.set("profile_revision", String(a.profile_revision));
+              p.set("plan_revision", String(plan.revision));
+              return (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  key={a.decision_key}
+                  onClick={() => {
+                    setPrepare(null);
+                    setParams(p);
+                  }}
+                >
+                  {w(...planDomainNames[a.domain])} · {a.profile_name} r
+                  {a.profile_revision} · {a.asset_ids.length}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold">
@@ -642,9 +727,21 @@ export function Configuration({
         </SheetContent>
       </Sheet>
       <Sheet
-        open={!!prepare}
+        open={!!activePrepare}
         onOpenChange={(open) => {
-          if (!open) setPrepare(null);
+          if (!open) {
+            setPrepare(null);
+            setParams(
+              (p) => {
+                p.delete("plan_profile");
+                p.delete("plan_group");
+                p.delete("profile_revision");
+                p.delete("plan_revision");
+                return p;
+              },
+              { replace: true },
+            );
+          }
         }}
       >
         <SheetContent className="overflow-y-auto sm:max-w-3xl">
@@ -653,22 +750,26 @@ export function Configuration({
               {w("准备设备变更", "Prepare device ChangeSet")}
             </SheetTitle>
             <SheetDescription>
-              {prepare?.name} · r{prepare?.revision}
+              {activePrepare?.name} · r{activePrepare?.revision}
             </SheetDescription>
           </SheetHeader>
-          {prepare && (
+          {activePrepare && (
             <PrepareChange
-              key={prepare.profile_id}
-              profile={prepare}
+              key={`${activePrepare.profile_id}:${activePrepare.revision}:${preparationScope.join(",")}`}
+              profile={activePrepare}
               workspace={workspace}
               planRevision={planRevision}
-              selected={selected}
+              selected={preparationScope}
               devices={devices}
               queryKey={queryKey}
               w={w}
               onCreated={(id) => {
                 setPrepare(null);
                 setParams((p) => {
+                  p.delete("plan_profile");
+                  p.delete("plan_group");
+                  p.delete("profile_revision");
+                  p.delete("plan_revision");
                   p.set("changeset", id);
                   return p;
                 });
@@ -1571,7 +1672,9 @@ function PrepareChange({
     onSuccess: (c) => onCreated(c.changeset_id),
   });
   const name = (id: string) =>
-    devices.find((d) => d.ci_id === id)?.display_name || id;
+    devices.find((d) => d.ci_id === id)?.display_name ||
+    prepared.data?.[id]?.display_name ||
+    id;
   return (
     <div className="mt-6 space-y-5">
       {!selected.length ? (
@@ -1704,7 +1807,7 @@ function PrepareChange({
               !secret.trim() ||
               selected.some(
                 (id) =>
-                  !connections[id]?.host?.trim() ||
+                  !connection(id).host?.trim() ||
                   (profile.domain === "port" &&
                     !connections[id]?.portIds.length),
               )

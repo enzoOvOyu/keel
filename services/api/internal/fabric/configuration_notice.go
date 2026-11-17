@@ -42,6 +42,13 @@ func planTargetSignatures(plan f.FabricPlan) map[uuid.UUID]string {
 			parts[p.AssetId] = append(parts[p.AssetId], string(jsonBytes([]any{"port", p.PortId, p.PlaneId, p.Purpose})))
 		}
 	}
+	if plan.Implementation != nil {
+		for _, assignment := range plan.Implementation.Assignments {
+			for _, id := range assignment.AssetIds {
+				parts[id] = append(parts[id], string(jsonBytes([]any{"implementation_profile", assignment.Domain, assignment.ProfileId, assignment.ProfileRevision})))
+			}
+		}
+	}
 	out := map[uuid.UUID]string{}
 	for id, list := range parts {
 		sort.Strings(list)

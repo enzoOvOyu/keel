@@ -197,6 +197,14 @@ export function DeviceWorkbench({
             <strong>{selected.length}</strong>
           </span>
           {selected.length > 0 && (
+            <Button variant="outline" size="sm" asChild>
+              <Link to={fabricDestination("plan", params)}>
+                {w("生成网络规划", "Plan selected devices")}
+                <ArrowRight className="size-3" />
+              </Link>
+            </Button>
+          )}
+          {selected.length > 0 && (
             <Button variant="ghost" size="sm" onClick={() => select([])}>
               {w("清空选择", "Clear selection")}
             </Button>

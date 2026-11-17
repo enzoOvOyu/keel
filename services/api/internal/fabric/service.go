@@ -54,7 +54,7 @@ type Service struct {
 }
 
 func (s *Service) Register(m *http.ServeMux) {
-	for path, h := range map[string]iam.Handler{"GET /fabric/devices": s.listDevices, "PUT /fabric/devices/preparation": s.updatePreparation, "GET /fabric/devices/preparation/export": s.exportPreparation, "POST /fabric/devices/preparation/import": s.importPreparation, "GET /fabric/workspace": s.getWorkspace, "PUT /fabric/workspace": s.acceptInput, "GET /fabric/plan": s.getPlan, "PUT /fabric/plan": s.savePlan, "POST /fabric/assistant": s.assist} {
+	for path, h := range map[string]iam.Handler{"GET /fabric/devices": s.listDevices, "PUT /fabric/devices/preparation": s.updatePreparation, "GET /fabric/devices/preparation/export": s.exportPreparation, "POST /fabric/devices/preparation/import": s.importPreparation, "GET /fabric/workspace": s.getWorkspace, "PUT /fabric/workspace": s.acceptInput, "GET /fabric/plan": s.getPlan, "POST /fabric/plan/generate": s.generateNetworkPlan, "GET /fabric/configuration/profiles/{profile_id}": s.getConfigProfileRevision, "PUT /fabric/plan": s.savePlan, "POST /fabric/assistant": s.assist} {
 		s.IAM.Route(m, strings.Replace(path, " /", " /api/v1/", 1), "", h)
 	}
 	s.registerImplementation(m)
@@ -258,7 +258,9 @@ func (s *Service) savePlan(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var in f.FabricPlanWrite
-	if iam.Decode(r, &in) != nil {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<20))
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&in) != nil {
 		return iam.Invalid
 	}
 	out, err := s.writePlan(r, in)
@@ -281,6 +283,14 @@ func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.Fabric
 	previous, err := s.plan(r.Context(), workspace)
 	if err != nil {
 		return out, err
+	}
+	if in.Implementation == nil {
+		in.Implementation = previous.Implementation
+	}
+	validationPlan := previous
+	validationPlan.Devices = in.Devices
+	if e := s.validateImplementationPlan(r, workspace, validationPlan, in.Implementation); e != nil {
+		return out, e
 	}
 	// Omitted optional sections preserve previously authored intent for older clients.
 	if in.Groups == nil {
@@ -321,7 +331,7 @@ func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.Fabric
 		if latest != in.ExpectedRevision {
 			return iam.Conflict
 		}
-		out = f.FabricPlan{Revision: latest + 1, WorkspaceRevision: revision, Planes: in.Planes, Devices: in.Devices, Groups: in.Groups, PortIntents: in.PortIntents, ChangeNote: in.ChangeNote, CreatedAt: time.Now().UTC()}
+		out = f.FabricPlan{Revision: latest + 1, WorkspaceRevision: revision, Planes: in.Planes, Devices: in.Devices, Groups: in.Groups, PortIntents: in.PortIntents, Implementation: in.Implementation, ChangeNote: in.ChangeNote, CreatedAt: time.Now().UTC()}
 		_, e := tx.Exec(r.Context(), `INSERT INTO fabric.plan_revision(workspace_id,revision,workspace_revision,payload,created_by) VALUES($1,$2,$3,$4,$5)`, workspace.WorkspaceId, out.Revision, revision, jsonBytes(out), actor.UserID)
 		iam.Audit(r, nil, map[string]any{"workspace_id": workspace.WorkspaceId, "plan_revision": out.Revision})
 		return e

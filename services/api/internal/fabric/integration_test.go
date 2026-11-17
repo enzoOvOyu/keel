@@ -36,6 +36,7 @@ func (workbookScanner) Scan(_ context.Context, _ io.Reader) error { return nil }
 
 type advice struct {
 	called  bool
+	badPlan bool
 	request aigateway.Request
 }
 
@@ -44,6 +45,12 @@ func (g *advice) GenerateStructured(_ context.Context, r aigateway.Request) (aig
 	g.request = r
 	if r.SkillVersion == "fabric-preparation.v1" {
 		return aigateway.Response{JSON: json.RawMessage(`{"summary":"已核查当前工程输入","advice":[]}`), ProviderID: uuid.New(), ModelID: uuid.New()}, nil
+	}
+	if r.SkillVersion == "fabric-network-plan.v1" {
+		if g.badPlan {
+			return aigateway.Response{JSON: json.RawMessage(`{"summary":"invalid reference","decisions":[{"decision_key":"outside-scope","profile_id":null,"profile_revision":null,"recommendation":"wrong","knowledge_chunk_ids":[]}]}`)}, nil
+		}
+		return aigateway.Response{JSON: json.RawMessage(`{"summary":"Use compatible confirmed profiles","decisions":[]}`), ProviderID: uuid.New(), ModelID: uuid.New()}, nil
 	}
 	return aigateway.Response{JSON: json.RawMessage(`{"summary":"Review compute and management separation","recommendations":[],"missing_information":[]}`), ProviderID: uuid.New(), ModelID: uuid.New()}, nil
 }
@@ -562,6 +569,55 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		if !older.Historical {
 			t.Fatal("Older configuration replaced current facts")
 		}
+	})
+
+	t.Run("network-plan-candidate-pinned-profile-and-ai-fallback", func(t *testing.T) {
+		current := call("GET", "/fabric/plan", nil, 200, "")
+		target := map[string]any{"baseline": map[string]any{"dns_servers": []string{"192.0.2.53"}, "ntp_servers": []string{"ntp.example.test"}}}
+		input := map[string]any{"name": "Planning reusable baseline", "domain": "baseline", "adapter": "cumulus-nvue-5.16.v1", "model_revision_ids": []any{}, "nos_version_prefix": "5.16", "roles": []any{}, "target": target, "change_note": "Explicit fixed policy", "expected_revision": 0}
+		profile := call("POST", "/fabric/configuration/profiles", input, 200, "")
+		profileID := profile["profile_id"].(string)
+		call("POST", "/fabric/configuration/profiles/"+profileID+"/publish", map[string]any{"expected_revision": 1}, 200, "")
+		generation := map[string]any{"workspace_revision": workspace["revision"], "expected_plan_revision": current["revision"], "target_asset_ids": []any{ids[0]}, "domains": []string{"baseline", "routing"}, "choices": []any{}, "use_ai": false, "language": "zh-CN"}
+		candidate := call("POST", "/fabric/plan/generate", generation, 200, "")
+		if candidate["device_count"] != float64(1) || call("GET", "/fabric/plan", nil, 200, "")["revision"] != current["revision"] {
+			t.Fatal("generation changed saved state")
+		}
+		key := ""
+		for _, raw := range candidate["decisions"].([]any) {
+			d := raw.(map[string]any)
+			if d["domain"] == "baseline" {
+				key = d["decision_key"].(string)
+			}
+		}
+		generation["choices"] = []any{map[string]any{"decision_key": key, "profile_id": profileID, "profile_revision": 1}}
+		gateway.badPlan = true
+		generation["use_ai"] = true
+		candidate = call("POST", "/fabric/plan/generate", generation, 200, "")
+		implementation := candidate["plan"].(map[string]any)["implementation"].(map[string]any)
+		if implementation["ai_status"] != "unavailable" || len(implementation["assignments"].([]any)) != 1 {
+			t.Fatal("AI failure blocked or destroyed deterministic plan", implementation)
+		}
+		gateway.badPlan = false
+		confirmed := call("PUT", "/fabric/plan", candidate["plan"], 200, "")
+		stored := confirmed["implementation"].(map[string]any)
+		assignment := stored["assignments"].([]any)[0].(map[string]any)
+		if assignment["profile_id"] != profileID || assignment["profile_revision"] != float64(1) || assignment["asset_ids"].([]any)[0] != ids[0] {
+			t.Fatal("fixed profile/scope changed", assignment)
+		}
+		call("POST", "/fabric/plan/generate", generation, 409, "")
+		input["expected_revision"] = 1
+		input["change_note"] = "Newer published policy"
+		input["target"] = map[string]any{"baseline": map[string]any{"dns_servers": []string{"192.0.2.54"}}}
+		call("PUT", "/fabric/configuration/profiles/"+profileID, input, 200, "")
+		call("POST", "/fabric/configuration/profiles/"+profileID+"/publish", map[string]any{"expected_revision": 2}, 200, "")
+		old := call("GET", "/fabric/configuration/profiles/"+profileID+"?revision=1", nil, 200, "")
+		if old["revision"] != float64(1) {
+			t.Fatal("exact profile read followed latest")
+		}
+		candidate["plan"].(map[string]any)["implementation"].(map[string]any)["assignments"].([]any)[0].(map[string]any)["profile_id"] = uuid.NewString()
+		candidate["plan"].(map[string]any)["expected_revision"] = confirmed["revision"]
+		call("PUT", "/fabric/plan", candidate["plan"], 404, "")
 	})
 
 }

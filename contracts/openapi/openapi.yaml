@@ -72,6 +72,8 @@ paths:
     $ref: './fabric.yaml#/paths/~1fabric~1devices~1preparation~1export'
   /fabric/devices/preparation/import:
     $ref: './fabric.yaml#/paths/~1fabric~1devices~1preparation~1import'
+  /fabric/plan/generate:
+    $ref: './fabric.yaml#/paths/~1fabric~1plan~1generate'
   /fabric/workspace:
     $ref: ./fabric.yaml#/paths/~1fabric~1workspace
   /fabric/plan:

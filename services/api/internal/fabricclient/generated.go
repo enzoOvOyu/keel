@@ -720,6 +720,93 @@ func (e FabricDryRunBatchState) Valid() bool {
 	}
 }
 
+// Defines values for FabricGeneratePlanDomains.
+const (
+	FabricGeneratePlanDomainsBaseline FabricGeneratePlanDomains = "baseline"
+	FabricGeneratePlanDomainsPort     FabricGeneratePlanDomains = "port"
+	FabricGeneratePlanDomainsRoce     FabricGeneratePlanDomains = "roce"
+	FabricGeneratePlanDomainsRouting  FabricGeneratePlanDomains = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricGeneratePlanDomains enum.
+func (e FabricGeneratePlanDomains) Valid() bool {
+	switch e {
+	case FabricGeneratePlanDomainsBaseline:
+		return true
+	case FabricGeneratePlanDomainsPort:
+		return true
+	case FabricGeneratePlanDomainsRoce:
+		return true
+	case FabricGeneratePlanDomainsRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricGeneratePlanLanguage.
+const (
+	En   FabricGeneratePlanLanguage = "en"
+	ZhCN FabricGeneratePlanLanguage = "zh-CN"
+)
+
+// Valid indicates whether the value is a known member of the FabricGeneratePlanLanguage enum.
+func (e FabricGeneratePlanLanguage) Valid() bool {
+	switch e {
+	case En:
+		return true
+	case ZhCN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricImplementationPlanAiStatus.
+const (
+	NetworkPlanAIApplied      FabricImplementationPlanAiStatus = "applied"
+	NetworkPlanAINotRequested FabricImplementationPlanAiStatus = "not_requested"
+	NetworkPlanAIUnavailable  FabricImplementationPlanAiStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the FabricImplementationPlanAiStatus enum.
+func (e FabricImplementationPlanAiStatus) Valid() bool {
+	switch e {
+	case NetworkPlanAIApplied:
+		return true
+	case NetworkPlanAINotRequested:
+		return true
+	case NetworkPlanAIUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricImplementationPlanDomains.
+const (
+	FabricImplementationPlanDomainsBaseline FabricImplementationPlanDomains = "baseline"
+	FabricImplementationPlanDomainsPort     FabricImplementationPlanDomains = "port"
+	FabricImplementationPlanDomainsRoce     FabricImplementationPlanDomains = "roce"
+	FabricImplementationPlanDomainsRouting  FabricImplementationPlanDomains = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricImplementationPlanDomains enum.
+func (e FabricImplementationPlanDomains) Valid() bool {
+	switch e {
+	case FabricImplementationPlanDomainsBaseline:
+		return true
+	case FabricImplementationPlanDomainsPort:
+		return true
+	case FabricImplementationPlanDomainsRoce:
+		return true
+	case FabricImplementationPlanDomainsRouting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricLaunchTaskExpectedState.
 const (
 	FabricLaunchTaskExpectedStatePreview FabricLaunchTaskExpectedState = "preview"
@@ -729,6 +816,30 @@ const (
 func (e FabricLaunchTaskExpectedState) Valid() bool {
 	switch e {
 	case FabricLaunchTaskExpectedStatePreview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanAssignmentDomain.
+const (
+	FabricPlanAssignmentDomainBaseline FabricPlanAssignmentDomain = "baseline"
+	FabricPlanAssignmentDomainPort     FabricPlanAssignmentDomain = "port"
+	FabricPlanAssignmentDomainRoce     FabricPlanAssignmentDomain = "roce"
+	FabricPlanAssignmentDomainRouting  FabricPlanAssignmentDomain = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanAssignmentDomain enum.
+func (e FabricPlanAssignmentDomain) Valid() bool {
+	switch e {
+	case FabricPlanAssignmentDomainBaseline:
+		return true
+	case FabricPlanAssignmentDomainPort:
+		return true
+	case FabricPlanAssignmentDomainRoce:
+		return true
+	case FabricPlanAssignmentDomainRouting:
 		return true
 	default:
 		return false
@@ -753,6 +864,54 @@ func (e FabricPlanChangeObjectType) Valid() bool {
 	case FabricPlanChangeObjectTypePlane:
 		return true
 	case FabricPlanChangeObjectTypePort:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanDecisionDomain.
+const (
+	FabricPlanDecisionDomainBaseline FabricPlanDecisionDomain = "baseline"
+	FabricPlanDecisionDomainPort     FabricPlanDecisionDomain = "port"
+	FabricPlanDecisionDomainRoce     FabricPlanDecisionDomain = "roce"
+	FabricPlanDecisionDomainRouting  FabricPlanDecisionDomain = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanDecisionDomain enum.
+func (e FabricPlanDecisionDomain) Valid() bool {
+	switch e {
+	case FabricPlanDecisionDomainBaseline:
+		return true
+	case FabricPlanDecisionDomainPort:
+		return true
+	case FabricPlanDecisionDomainRoce:
+		return true
+	case FabricPlanDecisionDomainRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanDecisionSelectionSource.
+const (
+	Ai         FabricPlanDecisionSelectionSource = "ai"
+	Unique     FabricPlanDecisionSelectionSource = "unique"
+	Unresolved FabricPlanDecisionSelectionSource = "unresolved"
+	User       FabricPlanDecisionSelectionSource = "user"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanDecisionSelectionSource enum.
+func (e FabricPlanDecisionSelectionSource) Valid() bool {
+	switch e {
+	case Ai:
+		return true
+	case Unique:
+		return true
+	case Unresolved:
+		return true
+	case User:
 		return true
 	default:
 		return false
@@ -2007,6 +2166,23 @@ type FabricDryRunBatch struct {
 // FabricDryRunBatchState defines model for FabricDryRunBatch.State.
 type FabricDryRunBatchState string
 
+// FabricGeneratePlan defines model for FabricGeneratePlan.
+type FabricGeneratePlan struct {
+	Choices              []FabricPlanChoice          `json:"choices"`
+	Domains              []FabricGeneratePlanDomains `json:"domains"`
+	ExpectedPlanRevision int64                       `json:"expected_plan_revision"`
+	Language             FabricGeneratePlanLanguage  `json:"language"`
+	TargetAssetIds       []openapi_types.UUID        `json:"target_asset_ids"`
+	UseAi                bool                        `json:"use_ai"`
+	WorkspaceRevision    int64                       `json:"workspace_revision"`
+}
+
+// FabricGeneratePlanDomains defines model for FabricGeneratePlan.Domains.
+type FabricGeneratePlanDomains string
+
+// FabricGeneratePlanLanguage defines model for FabricGeneratePlan.Language.
+type FabricGeneratePlanLanguage string
+
 // FabricGroup defines model for FabricGroup.
 type FabricGroup struct {
 	FailureDomain *string            `json:"failure_domain"`
@@ -2014,6 +2190,25 @@ type FabricGroup struct {
 	Name          string             `json:"name"`
 	PlaneId       openapi_types.UUID `json:"plane_id"`
 }
+
+// FabricImplementationPlan defines model for FabricImplementationPlan.
+type FabricImplementationPlan struct {
+	Advice         []FabricPlanAdvice                `json:"advice"`
+	AiMessage      *string                           `json:"ai_message"`
+	AiStatus       FabricImplementationPlanAiStatus  `json:"ai_status"`
+	Assignments    []FabricPlanAssignment            `json:"assignments"`
+	CmdbRevisionId openapi_types.UUID                `json:"cmdb_revision_id"`
+	Domains        []FabricImplementationPlanDomains `json:"domains"`
+	References     []FabricKnowledgeReference        `json:"references"`
+	Summary        string                            `json:"summary"`
+	TargetAssetIds []openapi_types.UUID              `json:"target_asset_ids"`
+}
+
+// FabricImplementationPlanAiStatus defines model for FabricImplementationPlan.AiStatus.
+type FabricImplementationPlanAiStatus string
+
+// FabricImplementationPlanDomains defines model for FabricImplementationPlan.Domains.
+type FabricImplementationPlanDomains string
 
 // FabricImport defines model for FabricImport.
 type FabricImport struct {
@@ -2081,14 +2276,42 @@ type FabricNetworkConfiguration struct {
 
 // FabricPlan defines model for FabricPlan.
 type FabricPlan struct {
-	ChangeNote        string               `json:"change_note"`
-	CreatedAt         time.Time            `json:"created_at"`
-	Devices           []FabricDeviceIntent `json:"devices"`
-	Groups            *[]FabricGroup       `json:"groups,omitempty"`
-	Planes            []FabricPlane        `json:"planes"`
-	PortIntents       *[]FabricPortIntent  `json:"port_intents,omitempty"`
-	Revision          int64                `json:"revision"`
-	WorkspaceRevision int64                `json:"workspace_revision"`
+	ChangeNote        string                    `json:"change_note"`
+	CreatedAt         time.Time                 `json:"created_at"`
+	Devices           []FabricDeviceIntent      `json:"devices"`
+	Groups            *[]FabricGroup            `json:"groups,omitempty"`
+	Implementation    *FabricImplementationPlan `json:"implementation,omitempty"`
+	Planes            []FabricPlane             `json:"planes"`
+	PortIntents       *[]FabricPortIntent       `json:"port_intents,omitempty"`
+	Revision          int64                     `json:"revision"`
+	WorkspaceRevision int64                     `json:"workspace_revision"`
+}
+
+// FabricPlanAdvice defines model for FabricPlanAdvice.
+type FabricPlanAdvice struct {
+	DecisionKey       string               `json:"decision_key"`
+	KnowledgeChunkIds []openapi_types.UUID `json:"knowledge_chunk_ids"`
+	Recommendation    string               `json:"recommendation"`
+}
+
+// FabricPlanAssignment defines model for FabricPlanAssignment.
+type FabricPlanAssignment struct {
+	AssetIds        []openapi_types.UUID       `json:"asset_ids"`
+	DecisionKey     string                     `json:"decision_key"`
+	Domain          FabricPlanAssignmentDomain `json:"domain"`
+	ProfileId       openapi_types.UUID         `json:"profile_id"`
+	ProfileName     string                     `json:"profile_name"`
+	ProfileRevision int                        `json:"profile_revision"`
+}
+
+// FabricPlanAssignmentDomain defines model for FabricPlanAssignment.Domain.
+type FabricPlanAssignmentDomain string
+
+// FabricPlanCandidate defines model for FabricPlanCandidate.
+type FabricPlanCandidate struct {
+	Decisions   []FabricPlanDecision `json:"decisions"`
+	DeviceCount int                  `json:"device_count"`
+	Plan        FabricPlanWrite      `json:"plan"`
 }
 
 // FabricPlanChange defines model for FabricPlanChange.
@@ -2103,6 +2326,33 @@ type FabricPlanChange struct {
 // FabricPlanChangeObjectType defines model for FabricPlanChange.ObjectType.
 type FabricPlanChangeObjectType string
 
+// FabricPlanChoice defines model for FabricPlanChoice.
+type FabricPlanChoice struct {
+	DecisionKey     string             `json:"decision_key"`
+	ProfileId       openapi_types.UUID `json:"profile_id"`
+	ProfileRevision int                `json:"profile_revision"`
+}
+
+// FabricPlanDecision defines model for FabricPlanDecision.
+type FabricPlanDecision struct {
+	AssetIds                []openapi_types.UUID              `json:"asset_ids"`
+	DecisionKey             string                            `json:"decision_key"`
+	Domain                  FabricPlanDecisionDomain          `json:"domain"`
+	ModelName               *string                           `json:"model_name"`
+	Options                 []FabricConfigProfile             `json:"options"`
+	Requirements            []string                          `json:"requirements"`
+	Role                    *string                           `json:"role"`
+	SelectedProfileId       *openapi_types.UUID               `json:"selected_profile_id"`
+	SelectedProfileRevision *int                              `json:"selected_profile_revision"`
+	SelectionSource         FabricPlanDecisionSelectionSource `json:"selection_source"`
+}
+
+// FabricPlanDecisionDomain defines model for FabricPlanDecision.Domain.
+type FabricPlanDecisionDomain string
+
+// FabricPlanDecisionSelectionSource defines model for FabricPlanDecision.SelectionSource.
+type FabricPlanDecisionSelectionSource string
+
 // FabricPlanDiff defines model for FabricPlanDiff.
 type FabricPlanDiff struct {
 	Changes      []FabricPlanChange `json:"changes"`
@@ -2112,13 +2362,14 @@ type FabricPlanDiff struct {
 
 // FabricPlanWrite defines model for FabricPlanWrite.
 type FabricPlanWrite struct {
-	ChangeNote        string               `json:"change_note"`
-	Devices           []FabricDeviceIntent `json:"devices"`
-	ExpectedRevision  int64                `json:"expected_revision"`
-	Groups            *[]FabricGroup       `json:"groups,omitempty"`
-	Planes            []FabricPlane        `json:"planes"`
-	PortIntents       *[]FabricPortIntent  `json:"port_intents,omitempty"`
-	WorkspaceRevision int64                `json:"workspace_revision"`
+	ChangeNote        string                    `json:"change_note"`
+	Devices           []FabricDeviceIntent      `json:"devices"`
+	ExpectedRevision  int64                     `json:"expected_revision"`
+	Groups            *[]FabricGroup            `json:"groups,omitempty"`
+	Implementation    *FabricImplementationPlan `json:"implementation,omitempty"`
+	Planes            []FabricPlane             `json:"planes"`
+	PortIntents       *[]FabricPortIntent       `json:"port_intents,omitempty"`
+	WorkspaceRevision int64                     `json:"workspace_revision"`
 }
 
 // FabricPlane defines model for FabricPlane.
@@ -2606,6 +2857,11 @@ type FabricCreateConfigProfileParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// FabricGetConfigProfileRevisionParams defines parameters for FabricGetConfigProfileRevision.
+type FabricGetConfigProfileRevisionParams struct {
+	Revision int `form:"revision" json:"revision"`
+}
+
 // FabricReviseConfigProfileParams defines parameters for FabricReviseConfigProfile.
 type FabricReviseConfigProfileParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
@@ -2670,6 +2926,11 @@ type FabricPreviewDevicePreparationImportParams struct {
 type FabricDiffPlanParams struct {
 	FromRevision int64  `form:"from_revision" json:"from_revision"`
 	ToRevision   *int64 `form:"to_revision,omitempty" json:"to_revision,omitempty"`
+}
+
+// FabricGenerateNetworkPlanParams defines parameters for FabricGenerateNetworkPlan.
+type FabricGenerateNetworkPlanParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
 // FabricImportPlanMultipartBody defines parameters for FabricImportPlan.
@@ -2778,6 +3039,9 @@ type FabricPreviewDevicePreparationImportMultipartRequestBody FabricPreviewDevic
 
 // FabricSavePlanJSONRequestBody defines body for FabricSavePlan for application/json ContentType.
 type FabricSavePlanJSONRequestBody = FabricPlanWrite
+
+// FabricGenerateNetworkPlanJSONRequestBody defines body for FabricGenerateNetworkPlan for application/json ContentType.
+type FabricGenerateNetworkPlanJSONRequestBody = FabricGeneratePlan
 
 // FabricImportPlanMultipartRequestBody defines body for FabricImportPlan for multipart/form-data ContentType.
 type FabricImportPlanMultipartRequestBody FabricImportPlanMultipartBody
@@ -3078,6 +3342,11 @@ type ClientInterface interface {
 	// Corresponds with POST /fabric/configuration/profiles (the `FabricCreateConfigProfile` operationId).
 	FabricCreateConfigProfile(ctx context.Context, params *FabricCreateConfigProfileParams, body FabricCreateConfigProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// FabricGetConfigProfileRevision Read exact configuration profile revision
+	//
+	// Corresponds with GET /fabric/configuration/profiles/{profile_id} (the `FabricGetConfigProfileRevision` operationId).
+	FabricGetConfigProfileRevision(ctx context.Context, profileId openapi_types.UUID, params *FabricGetConfigProfileRevisionParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// FabricReviseConfigProfileWithBody fabricReviseConfigProfile
 	//
 	// Takes any type of body and a specified content type.
@@ -3181,6 +3450,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /fabric/plan/diff (the `FabricDiffPlan` operationId).
 	FabricDiffPlan(ctx context.Context, params *FabricDiffPlanParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricGenerateNetworkPlanWithBody Generate a bounded implementation plan from selected fixed-input network devices
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /fabric/plan/generate (the `FabricGenerateNetworkPlan` operationId).
+	FabricGenerateNetworkPlanWithBody(ctx context.Context, params *FabricGenerateNetworkPlanParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricGenerateNetworkPlan Generate a bounded implementation plan from selected fixed-input network devices
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /fabric/plan/generate (the `FabricGenerateNetworkPlan` operationId).
+	FabricGenerateNetworkPlan(ctx context.Context, params *FabricGenerateNetworkPlanParams, body FabricGenerateNetworkPlanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FabricImportPlanWithBody fabricImportPlan
 	//
@@ -3668,6 +3951,21 @@ func (c *Client) FabricCreateConfigProfile(ctx context.Context, params *FabricCr
 	return c.Client.Do(req)
 }
 
+// FabricGetConfigProfileRevision Read exact configuration profile revision
+//
+// Corresponds with GET /fabric/configuration/profiles/{profile_id} (the `FabricGetConfigProfileRevision` operationId).
+func (c *Client) FabricGetConfigProfileRevision(ctx context.Context, profileId openapi_types.UUID, params *FabricGetConfigProfileRevisionParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricGetConfigProfileRevisionRequest(c.Server, profileId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // FabricReviseConfigProfileWithBody fabricReviseConfigProfile
 //
 // Takes any type of body and a specified content type.
@@ -3922,6 +4220,40 @@ func (c *Client) FabricSavePlan(ctx context.Context, body FabricSavePlanJSONRequ
 // Corresponds with GET /fabric/plan/diff (the `FabricDiffPlan` operationId).
 func (c *Client) FabricDiffPlan(ctx context.Context, params *FabricDiffPlanParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFabricDiffPlanRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricGenerateNetworkPlanWithBody Generate a bounded implementation plan from selected fixed-input network devices
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /fabric/plan/generate (the `FabricGenerateNetworkPlan` operationId).
+func (c *Client) FabricGenerateNetworkPlanWithBody(ctx context.Context, params *FabricGenerateNetworkPlanParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricGenerateNetworkPlanRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricGenerateNetworkPlan Generate a bounded implementation plan from selected fixed-input network devices
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /fabric/plan/generate (the `FabricGenerateNetworkPlan` operationId).
+func (c *Client) FabricGenerateNetworkPlan(ctx context.Context, params *FabricGenerateNetworkPlanParams, body FabricGenerateNetworkPlanJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricGenerateNetworkPlanRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5002,6 +5334,63 @@ func NewFabricCreateConfigProfileRequestWithBody(server string, params *FabricCr
 	return req, nil
 }
 
+// NewFabricGetConfigProfileRevisionRequest constructs an http.Request for the FabricGetConfigProfileRevision method
+func NewFabricGetConfigProfileRevisionRequest(server string, profileId openapi_types.UUID, params *FabricGetConfigProfileRevisionParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "profile_id", profileId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/configuration/profiles/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "revision", params.Revision, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewFabricReviseConfigProfileRequest calls the generic FabricReviseConfigProfile builder with application/json body
 func NewFabricReviseConfigProfileRequest(server string, profileId openapi_types.UUID, params *FabricReviseConfigProfileParams, body FabricReviseConfigProfileJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -5664,6 +6053,59 @@ func NewFabricDiffPlanRequest(server string, params *FabricDiffPlanParams) (*htt
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewFabricGenerateNetworkPlanRequest calls the generic FabricGenerateNetworkPlan builder with application/json body
+func NewFabricGenerateNetworkPlanRequest(server string, params *FabricGenerateNetworkPlanParams, body FabricGenerateNetworkPlanJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFabricGenerateNetworkPlanRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewFabricGenerateNetworkPlanRequestWithBody constructs an http.Request for the FabricGenerateNetworkPlan method, with any body, and a specified content type
+func NewFabricGenerateNetworkPlanRequestWithBody(server string, params *FabricGenerateNetworkPlanParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/plan/generate")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
 	}
 
 	return req, nil
@@ -6649,6 +7091,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /fabric/configuration/profiles (the `FabricCreateConfigProfile` operationId).
 	FabricCreateConfigProfileWithResponse(ctx context.Context, params *FabricCreateConfigProfileParams, body FabricCreateConfigProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricCreateConfigProfileResponse, error)
 
+	// FabricGetConfigProfileRevisionWithResponse Read exact configuration profile revision
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fabric/configuration/profiles/{profile_id} (the `FabricGetConfigProfileRevision` operationId).
+	FabricGetConfigProfileRevisionWithResponse(ctx context.Context, profileId openapi_types.UUID, params *FabricGetConfigProfileRevisionParams, reqEditors ...RequestEditorFn) (*FabricGetConfigProfileRevisionResponse, error)
+
 	// FabricReviseConfigProfileWithBodyWithResponse fabricReviseConfigProfile
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -6762,6 +7211,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /fabric/plan/diff (the `FabricDiffPlan` operationId).
 	FabricDiffPlanWithResponse(ctx context.Context, params *FabricDiffPlanParams, reqEditors ...RequestEditorFn) (*FabricDiffPlanResponse, error)
+
+	// FabricGenerateNetworkPlanWithBodyWithResponse Generate a bounded implementation plan from selected fixed-input network devices
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/plan/generate (the `FabricGenerateNetworkPlan` operationId).
+	FabricGenerateNetworkPlanWithBodyWithResponse(ctx context.Context, params *FabricGenerateNetworkPlanParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricGenerateNetworkPlanResponse, error)
+
+	// FabricGenerateNetworkPlanWithResponse Generate a bounded implementation plan from selected fixed-input network devices
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/plan/generate (the `FabricGenerateNetworkPlan` operationId).
+	FabricGenerateNetworkPlanWithResponse(ctx context.Context, params *FabricGenerateNetworkPlanParams, body FabricGenerateNetworkPlanJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricGenerateNetworkPlanResponse, error)
 
 	// FabricImportPlanWithBodyWithResponse fabricImportPlan
 	//
@@ -8434,6 +8897,75 @@ func (r FabricCreateConfigProfileResponse) ContentType() string {
 	return ""
 }
 
+type FabricGetConfigProfileRevisionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricConfigProfile
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricGetConfigProfileRevisionResponse) GetJSON200() *FabricConfigProfile {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricGetConfigProfileRevisionResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricGetConfigProfileRevisionResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricGetConfigProfileRevisionResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricGetConfigProfileRevisionResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricGetConfigProfileRevisionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricGetConfigProfileRevisionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricGetConfigProfileRevisionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricGetConfigProfileRevisionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type FabricReviseConfigProfileResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -9587,6 +10119,96 @@ func (r FabricDiffPlanResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r FabricDiffPlanResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricGenerateNetworkPlanResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricPlanCandidate
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricGenerateNetworkPlanResponse) GetJSON200() *FabricPlanCandidate {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricGenerateNetworkPlanResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricGenerateNetworkPlanResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricGenerateNetworkPlanResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricGenerateNetworkPlanResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricGenerateNetworkPlanResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricGenerateNetworkPlanResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricGenerateNetworkPlanResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricGenerateNetworkPlanResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricGenerateNetworkPlanResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricGenerateNetworkPlanResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricGenerateNetworkPlanResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -11207,6 +11829,19 @@ func (c *ClientWithResponses) FabricCreateConfigProfileWithResponse(ctx context.
 	return ParseFabricCreateConfigProfileResponse(rsp)
 }
 
+// FabricGetConfigProfileRevisionWithResponse Read exact configuration profile revision
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fabric/configuration/profiles/{profile_id} (the `FabricGetConfigProfileRevision` operationId).
+func (c *ClientWithResponses) FabricGetConfigProfileRevisionWithResponse(ctx context.Context, profileId openapi_types.UUID, params *FabricGetConfigProfileRevisionParams, reqEditors ...RequestEditorFn) (*FabricGetConfigProfileRevisionResponse, error) {
+	rsp, err := c.FabricGetConfigProfileRevision(ctx, profileId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricGetConfigProfileRevisionResponse(rsp)
+}
+
 // FabricReviseConfigProfileWithBodyWithResponse fabricReviseConfigProfile
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -11415,6 +12050,32 @@ func (c *ClientWithResponses) FabricDiffPlanWithResponse(ctx context.Context, pa
 		return nil, err
 	}
 	return ParseFabricDiffPlanResponse(rsp)
+}
+
+// FabricGenerateNetworkPlanWithBodyWithResponse Generate a bounded implementation plan from selected fixed-input network devices
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/plan/generate (the `FabricGenerateNetworkPlan` operationId).
+func (c *ClientWithResponses) FabricGenerateNetworkPlanWithBodyWithResponse(ctx context.Context, params *FabricGenerateNetworkPlanParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricGenerateNetworkPlanResponse, error) {
+	rsp, err := c.FabricGenerateNetworkPlanWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricGenerateNetworkPlanResponse(rsp)
+}
+
+// FabricGenerateNetworkPlanWithResponse Generate a bounded implementation plan from selected fixed-input network devices
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/plan/generate (the `FabricGenerateNetworkPlan` operationId).
+func (c *ClientWithResponses) FabricGenerateNetworkPlanWithResponse(ctx context.Context, params *FabricGenerateNetworkPlanParams, body FabricGenerateNetworkPlanJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricGenerateNetworkPlanResponse, error) {
+	rsp, err := c.FabricGenerateNetworkPlan(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricGenerateNetworkPlanResponse(rsp)
 }
 
 // FabricImportPlanWithBodyWithResponse fabricImportPlan
@@ -12826,6 +13487,60 @@ func ParseFabricCreateConfigProfileResponse(rsp *http.Response) (*FabricCreateCo
 	return response, nil
 }
 
+// ParseFabricGetConfigProfileRevisionResponse parses an HTTP response from a FabricGetConfigProfileRevisionWithResponse call
+func ParseFabricGetConfigProfileRevisionResponse(rsp *http.Response) (*FabricGetConfigProfileRevisionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricGetConfigProfileRevisionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricConfigProfile
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseFabricReviseConfigProfileResponse parses an HTTP response from a FabricReviseConfigProfileWithResponse call
 func ParseFabricReviseConfigProfileResponse(rsp *http.Response) (*FabricReviseConfigProfileResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -13673,6 +14388,81 @@ func ParseFabricDiffPlanResponse(rsp *http.Response) (*FabricDiffPlanResponse, e
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest FabricPlanDiff
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricGenerateNetworkPlanResponse parses an HTTP response from a FabricGenerateNetworkPlanWithResponse call
+func ParseFabricGenerateNetworkPlanResponse(rsp *http.Response) (*FabricGenerateNetworkPlanResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricGenerateNetworkPlanResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricPlanCandidate
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

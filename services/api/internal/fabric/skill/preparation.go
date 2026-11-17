@@ -26,3 +26,30 @@ func PreparationSchema(groups, chunks []string) json.RawMessage {
 	raw, _ := json.Marshal(schema)
 	return raw
 }
+
+const NetworkPlanVersion = "fabric-network-plan.v1"
+
+//go:embed NETWORK-PLAN-SKILL.md
+var NetworkPlanPrompt string
+
+func NetworkPlanSchema(keys, profiles, chunks []string) json.RawMessage {
+	id := map[string]any{"type": []string{"string", "null"}}
+	if len(profiles) > 0 {
+		values := []any{nil}
+		for _, v := range profiles {
+			values = append(values, v)
+		}
+		id["enum"] = values
+	} else {
+		id["type"] = "null"
+	}
+	cites := map[string]any{"type": "array", "maxItems": 3, "items": map[string]any{"type": "string"}}
+	if len(chunks) > 0 {
+		cites["items"] = map[string]any{"type": "string", "enum": chunks}
+	} else {
+		cites["maxItems"] = 0
+	}
+	schema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"summary", "decisions"}, "properties": map[string]any{"summary": map[string]any{"type": "string", "maxLength": 300}, "decisions": map[string]any{"type": "array", "maxItems": len(keys), "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"decision_key", "profile_id", "profile_revision", "recommendation", "knowledge_chunk_ids"}, "properties": map[string]any{"decision_key": map[string]any{"type": "string", "enum": keys}, "profile_id": id, "profile_revision": map[string]any{"type": []string{"integer", "null"}}, "recommendation": map[string]any{"type": "string", "maxLength": 300}, "knowledge_chunk_ids": cites}}}}}
+	raw, _ := json.Marshal(schema)
+	return raw
+}

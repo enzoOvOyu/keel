@@ -1,0 +1,29 @@
+{
+  "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+  "device_scope": 8,
+  "ai_status": "applied",
+  "decision_groups": 3,
+  "assignments": 3,
+  "confirmed_revision": 2,
+  "refresh_scope_restored": true,
+  "exact_profile_group_handoff": true,
+  "handoff_target_count": 2,
+  "errors": [],
+  "mutations": [
+    {
+      "method": "POST",
+      "path": "/api/v1/fabric/plan/generate"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/fabric/plan"
+    }
+  ],
+  "device_execution": false,
+  "configuration_preview": {
+    "state": "preview",
+    "targets": 2,
+    "profile_revision": 1,
+    "plan_revision": 2
+  }
+}

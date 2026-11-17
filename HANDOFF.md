@@ -1,3 +1,13 @@
+## Fabric 网络规划：设备范围 → 方案候选 → 确认版本 → 精确配置预览 — 2026-11-17
+
+- 当前 Fabric **0.7.0**；CMDB1.7.0/Topology1.7.0/Flows2.3.0不变。本节取代上一增量“网络规划只读核查”的页面边界；Device专属AI核查、既有配置/执行/交付不重建。
+- `/fabric/plan`按实施设备已选稳定CI生成；选择按账号/项目/部署隔离保留，无勾选时恢复已确认范围。只选择实际需配置的baseline/port/routing/roce域，继承固定输入、角色和型号；按真实型号/角色分组，唯一已发布方案自动关联，多方案供用户选择，无适用方案可先保存待补。不重新导设备/Plane/Role、猜IP/ASN/Peer或调用设备。
+- 新 `POST /fabric/plan/generate`返回未保存候选；既有PUT确认写原不可变Plan Revision的类型化implementation，旧调用省略时保留原值。新精确GET配置Profile Revision支撑配置准备；路由传plan_group/profile/revision及plan_revision，组内完整资产传入原ChangeSet预览，不因同Profile多组串范围，不fallback latest。
+- 规划AI是新领域Skill `fabric/skill/NETWORK-PLAN-SKILL.md`，复用fabric.planning Gateway/批准知识/用量/权限；上下文自动带固定工程输入、覆盖、真实兼容Profile参数。显式生成才调用，短建议按组展示，不覆盖用户选择；不可用仍保留确定性候选。Device工程建议仍只属于devices页。
+- 已修配置准备使用继承连接地址却仍禁用预览的问题；前端与后端按相同解析参数执行。配置版本差异按CI签名关联此规划，不波及无关设备。无CMDB事实/Topology修改、无迁移、无设备下发。
+- 验证：Go/TS实际生成；受影响Go/TS/ESLint/Vite通过；独立真实PostgreSQL至goose69、原Fabric集成及新增固定版本/候选不落库/CAS/无效AI退回/64成员不截断通过。真实Provider+1440/1920浏览器8台QA设备→3组→确认r2→刷新→精确2台配置Profile r1→实际ChangeSet preview通过；未启动设备任务。截图/回执 `docs/qa/fabric-network-plan/`。代码入口 `NetworkPlan.tsx`、`network_plan{,_ai}.go`；唯一契约正文 `contracts/FABRIC-API-BASELINE.md`末节及原OpenAPI0.7.0。
+- 保留边界：现有Cumulus已发布Profile才可选，不伪造其他NOS支持；正式IPAM发布及原输入投影缺项未扩大开发。无适用配置只提示具体组，不设项目总门禁；没有真机/万级SLO结论。用户原未提交文件保留，不push。
+
 ## Fabric 实施设备：继承输入、缺项核查与专用 Skill — 2026-11-17
 
 - 用户已重新授权并明确纠正方向，取代本轮早期暂停/重复编制方案：实施设备首页收集当前已接受 Kickoff Release/固定 CMDB Revision 中的网络设备，展示已有型号/角色/位置、端口/端接覆盖和操作相关缺项。服务器不混入列表；不凭名称猜角色/平面，不重新导入资产。原“网络规划”子路由改为继承输入只读核查，重复 Plane/Role 导入编辑入口已移除；原后端 intent/配置兼容性保留。

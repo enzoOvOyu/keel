@@ -643,7 +643,9 @@ export function usePreparationParameters(
     queryKey: [...queryKey, "preparation-parameters", workspace.revision, ids],
     enabled: ids.length > 0,
     queryFn: async ({ signal }) => {
-      const records: S["FabricDevicePreparation"][] = [];
+      const records: (S["FabricDevicePreparation"] & {
+        display_name?: string;
+      })[] = [];
       for (let start = 0; start < ids.length; start += 200) {
         const page = unwrap(
           await api.GET("/fabric/devices", {
@@ -656,7 +658,13 @@ export function usePreparationParameters(
             },
           }),
         );
-        records.push(...(page.preparation || []));
+        const names = new Map(page.items.map((a) => [a.ci_id, a.display_name]));
+        records.push(
+          ...(page.preparation || []).map((v) => ({
+            ...v,
+            display_name: names.get(v.asset_id),
+          })),
+        );
       }
       return Object.fromEntries(records.map((v) => [v.asset_id, v]));
     },

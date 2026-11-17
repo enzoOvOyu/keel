@@ -1,6 +1,6 @@
 # Fabric API implementation baseline
 
-**Current delivered increment: Fabric 0.6.0 / CMDB 1.7.0 / Topology 1.7.0 / Flows 2.3.0.** Read the final configuration/delivery section below first. Earlier dated slices are historical; they do not override this increment. Kickoff remains 1.11.0.
+**Current delivered increment: Fabric 0.7.0 / CMDB 1.7.0 / Topology 1.7.0 / Flows 2.3.0.** Read the final network-planning section below first. Earlier dated slices are historical; they do not override this increment. Kickoff remains 1.11.0.
 
 Date: 2026-11-16. HTTP authority: `openapi/fabric.yaml` **0.1.0**, aggregated by `openapi/openapi.yaml`. This is the first delivered input/intent/advice slice, not completion of F0–F9 or hardware UAT. Existing CMDB1.5.0 / Kickoff1.11.0 / Topology1.6.1 / Flows2.2.0 wire schemas remain unchanged.
 
@@ -202,3 +202,34 @@ Output is at most one 160-character summary and eight unique advice entries, eac
 - Go/TypeScript clients actually generated from the original OpenAPI, affected packages compiled, frontend build/lint passed; existing Flows chunk/import build warnings remain unrelated.
 - **Still not delivered:** upstream IP Plan draft/commit/Release publication and remaining declared Fabric input sections (`source_backed_network_facts`, etc.). The current page consumes only actually exposed typed facts and explicit reviewed fields; it does not claim complete plane/ASN/BGP/IP data when those projections are unavailable. Source-owned missing facts must be corrected through their owner and an explicitly accepted new input version. No broad IPAM redesign, full network-plan reauthoring or new CMDB fact model is included.
 - Hardware UAT, other NOS families and ten-thousand-device production SLO are not implied by these checks. Existing ZTP/configuration/execution and three-lifecycle boundaries remain unchanged.
+
+
+## Network planning generation and fixed configuration handoff — 2026-11-17
+
+Current HTTP authority: **Fabric 0.7.0**. This supersedes the preceding increment's read-only Network Plan UI, not the existing Device review, configuration execution or completion semantics. CMDB1.7.0 / Topology1.7.0 / Flows2.3.0 remain unchanged.
+
+| Operation / field | Real consumer and semantics |
+| --- | --- |
+| `POST /fabric/plan/generate` | Network Plan explicit generation. Accepts exact workspace/expected plan revisions, selected network CI IDs, requested baseline/port/routing/roce domains, optional compatible fixed profile choices and AI toggle. Returns an unsaved candidate with complete grouped members and actual published compatible profile options. Never allocates IPs, writes CMDB or executes devices. |
+| Existing `PUT /fabric/plan`, optional `implementation` | Explicit confirmation persists the candidate in the existing immutable Fabric plan payload. Retains legacy planes/devices/groups/port intents. Omission preserves prior implementation for compatible callers. Validates project/input scope, non-overlapping per-device/domain assignments, published exact profile revisions and applicability. Pending groups may be saved without inventing a profile. |
+| Existing `GET /fabric/plan` | Restores confirmed scope/domains/profile assignments after refresh. Each assignment includes stable decision key, exact asset IDs and pinned profile revision; profile names are server-resolved. No latest fallback. |
+| `GET /fabric/configuration/profiles/{profile_id}?revision=N` | Configuration handoff reads the exact authorized published revision, including when a newer revision is published. The existing preparation Sheet receives that assignment's member IDs and creates the existing real ChangeSet preview. |
+
+### Deterministic decisions and AI role
+
+Grouping is by requested domain, fixed model revision and explicitly registered/reviewed roles; no hostname role guessing. The latest **published** revision per applicable profile is offered even when a newer draft exists. A unique compatible option is selected deterministically; multiple options are a meaningful user decision. Published profiles remain the original typed Fabric configuration profiles, not a new template store. Current runtime profiles target supported Cumulus switch/router operations; no claim is made that all NOS families are supported.
+
+The new embedded `fabric-network-plan.v1` Skill in `services/api/internal/fabric/skill/NETWORK-PLAN-SKILL.md` uses the existing `fabric.planning` route/Gateway and approved Knowledge service. Context includes fixed input references, model/role/device groups, actual registered port coverage, connection endpoint incidence counts, explicit planes and compatible typed profile parameters. Output is advisory, bounded per group and checked against supplied group/profile/revision/citation references. It cannot replace explicit user choices. Failure retains editable deterministic candidates; AI is never a save/execution gate. No call is made on opening the page. The Device engineering-review drawer stays devices-only.
+
+### Scope, routing and lifecycle
+
+Shared selected device CIs persist per account/project/deployment; a confirmed plan restores its own scope when no selection is present. A changed selection does not silently change saved assignments. Cross-route handoff carries `plan_group`, `plan_profile`, `profile_revision`, `plan_revision`; the group key prevents two groups sharing one profile from receiving each other's targets. Configuration compares the fixed CMDB source before preparing and never silently rebases historical intent. Confirming a plan does not advance asset implementation status.
+
+Inherited connection fields are reused by configuration preparation and validated using their resolved values, so prefilled hosts enable the existing preview action without a redundant edit. Plan/profile signatures participate in the existing per-CI version-difference notice; unrelated groups are not marked changed.
+
+### Actual verification and remaining limits
+
+- Focused Go tests retain all 64 group members and check unique/ambiguous/invalid profile decisions. Isolated PostgreSQL integration migrated through69, exercised unsaved generation, confirmed persistence, CAS409, invalid AI fallback, exact old profile revision after publishing a newer version and out-of-scope profile rejection. Original Fabric integration remains passing; temporary DBs cleaned.
+- Go/TS generation and affected Go compile/test, frontend TypeScript/ESLint/build passed. Existing unrelated Flows build warnings remain. No schema migration or frozen CMDB core change.
+- Real configured Provider and browser1440/1920 on the existing explicit QA project `6273789a-1f92-48db-9b45-10402741c46a`:8 selected devices,3 decision groups/assignments, explicit generation, confirmation r2, refresh restoration, exact two-device group handoff and actual ChangeSet `preview` with pinned profile r1/plan r2. No device execution launched. Screenshots/receipt: `docs/qa/fabric-network-plan/`.
+- Missing domain profiles remain local pending decisions. Routing IPAM/ASN/Peer, actual NOS and port selection are supplied or checked at the applicable existing configuration step, not guessed during generation. Formal IPAM publication and undeployed input sections remain the previously recorded upstream dependencies. This does not implement another network authoring/import subsystem, CMDB fact model or hardware UAT/SLO.

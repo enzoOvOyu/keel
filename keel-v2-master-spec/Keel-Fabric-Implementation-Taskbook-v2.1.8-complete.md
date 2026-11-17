@@ -290,12 +290,13 @@ NOS、ZTP Profile、DHCP Option 239 状态、Bootstrap URL / Script Revision
 
 ## 4.4 Network Plan
 
-包含网络规划导入、Sheet / 字段映射、Device / Port 匹配、Plane / Tier /
-Role / Group、Port Intent、Underlay / Routing、RoCE / QoS、Revision
-Diff。
+当前用户确认整改（2026-11-17，Fabric0.7.0）：网络规划消费实施设备页选择的稳定 CI，以及已接受的 Kickoff Release/固定 CMDB Revision 中的型号、角色、平面与端接信息。不得重复要求导入 Kickoff 已确认的规划，不重新维护资产/物理连接/IP分配。历史导入/映射接口保留兼容，不作为当前页面主流程。
 
-导入只形成 Fabric-owned Intent，不重复导入资产、机柜、物理连接和 IP
-分配。
+页面流程：选择必要配置域 → 显式生成确定性候选及可选AI建议 → 按真实型号/角色组确认适用已发布配置 Profile Revision → 保存 Fabric Plan Revision → 精确设备组进入原配置准备/差异预览。唯一适用版本自动关联，多个版本方案供用户选择；缺方案只标记本组待补，可先保存规划。生成不写 CMDB、不执行命令、不推进实施状态。
+
+新领域 Skill 复用现有 AI Gateway 和已审核知识，自动读取固定工程上下文和实际兼容配置；建议简短按组展示，模型不猜IP/ASN/Peer、不代替配置校验或发布，AI不可用不阻断手工确认。设备页工程核查工具仍专属于devices。现有Plane/Role/Group/Port Intent和Revision Diff兼容保留；配置阶段按实际端口、NOS与操作校验必要参数。
+
+正式API与固定版本/组范围/验收边界见 `contracts/FABRIC-API-BASELINE.md` 网络规划增量及 `contracts/openapi/fabric.yaml`0.7.0；不另建规划事实库。
 
 ## 4.5 Configuration
 

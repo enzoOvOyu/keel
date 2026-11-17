@@ -4465,6 +4465,93 @@ func (e FabricDryRunBatchState) Valid() bool {
 	}
 }
 
+// Defines values for FabricGeneratePlanDomains.
+const (
+	FabricGeneratePlanDomainsBaseline FabricGeneratePlanDomains = "baseline"
+	FabricGeneratePlanDomainsPort     FabricGeneratePlanDomains = "port"
+	FabricGeneratePlanDomainsRoce     FabricGeneratePlanDomains = "roce"
+	FabricGeneratePlanDomainsRouting  FabricGeneratePlanDomains = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricGeneratePlanDomains enum.
+func (e FabricGeneratePlanDomains) Valid() bool {
+	switch e {
+	case FabricGeneratePlanDomainsBaseline:
+		return true
+	case FabricGeneratePlanDomainsPort:
+		return true
+	case FabricGeneratePlanDomainsRoce:
+		return true
+	case FabricGeneratePlanDomainsRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricGeneratePlanLanguage.
+const (
+	FabricGeneratePlanLanguageEn   FabricGeneratePlanLanguage = "en"
+	FabricGeneratePlanLanguageZhCN FabricGeneratePlanLanguage = "zh-CN"
+)
+
+// Valid indicates whether the value is a known member of the FabricGeneratePlanLanguage enum.
+func (e FabricGeneratePlanLanguage) Valid() bool {
+	switch e {
+	case FabricGeneratePlanLanguageEn:
+		return true
+	case FabricGeneratePlanLanguageZhCN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricImplementationPlanAiStatus.
+const (
+	NetworkPlanAIApplied      FabricImplementationPlanAiStatus = "applied"
+	NetworkPlanAINotRequested FabricImplementationPlanAiStatus = "not_requested"
+	NetworkPlanAIUnavailable  FabricImplementationPlanAiStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the FabricImplementationPlanAiStatus enum.
+func (e FabricImplementationPlanAiStatus) Valid() bool {
+	switch e {
+	case NetworkPlanAIApplied:
+		return true
+	case NetworkPlanAINotRequested:
+		return true
+	case NetworkPlanAIUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricImplementationPlanDomains.
+const (
+	FabricImplementationPlanDomainsBaseline FabricImplementationPlanDomains = "baseline"
+	FabricImplementationPlanDomainsPort     FabricImplementationPlanDomains = "port"
+	FabricImplementationPlanDomainsRoce     FabricImplementationPlanDomains = "roce"
+	FabricImplementationPlanDomainsRouting  FabricImplementationPlanDomains = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricImplementationPlanDomains enum.
+func (e FabricImplementationPlanDomains) Valid() bool {
+	switch e {
+	case FabricImplementationPlanDomainsBaseline:
+		return true
+	case FabricImplementationPlanDomainsPort:
+		return true
+	case FabricImplementationPlanDomainsRoce:
+		return true
+	case FabricImplementationPlanDomainsRouting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricLaunchTaskExpectedState.
 const (
 	FabricLaunchTaskExpectedStatePreview FabricLaunchTaskExpectedState = "preview"
@@ -4474,6 +4561,30 @@ const (
 func (e FabricLaunchTaskExpectedState) Valid() bool {
 	switch e {
 	case FabricLaunchTaskExpectedStatePreview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanAssignmentDomain.
+const (
+	FabricPlanAssignmentDomainBaseline FabricPlanAssignmentDomain = "baseline"
+	FabricPlanAssignmentDomainPort     FabricPlanAssignmentDomain = "port"
+	FabricPlanAssignmentDomainRoce     FabricPlanAssignmentDomain = "roce"
+	FabricPlanAssignmentDomainRouting  FabricPlanAssignmentDomain = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanAssignmentDomain enum.
+func (e FabricPlanAssignmentDomain) Valid() bool {
+	switch e {
+	case FabricPlanAssignmentDomainBaseline:
+		return true
+	case FabricPlanAssignmentDomainPort:
+		return true
+	case FabricPlanAssignmentDomainRoce:
+		return true
+	case FabricPlanAssignmentDomainRouting:
 		return true
 	default:
 		return false
@@ -4498,6 +4609,54 @@ func (e FabricPlanChangeObjectType) Valid() bool {
 	case FabricPlanChangeObjectTypePlane:
 		return true
 	case FabricPlanChangeObjectTypePort:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanDecisionDomain.
+const (
+	FabricPlanDecisionDomainBaseline FabricPlanDecisionDomain = "baseline"
+	FabricPlanDecisionDomainPort     FabricPlanDecisionDomain = "port"
+	FabricPlanDecisionDomainRoce     FabricPlanDecisionDomain = "roce"
+	FabricPlanDecisionDomainRouting  FabricPlanDecisionDomain = "routing"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanDecisionDomain enum.
+func (e FabricPlanDecisionDomain) Valid() bool {
+	switch e {
+	case FabricPlanDecisionDomainBaseline:
+		return true
+	case FabricPlanDecisionDomainPort:
+		return true
+	case FabricPlanDecisionDomainRoce:
+		return true
+	case FabricPlanDecisionDomainRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanDecisionSelectionSource.
+const (
+	FabricPlanDecisionSelectionSourceAi         FabricPlanDecisionSelectionSource = "ai"
+	FabricPlanDecisionSelectionSourceUnique     FabricPlanDecisionSelectionSource = "unique"
+	FabricPlanDecisionSelectionSourceUnresolved FabricPlanDecisionSelectionSource = "unresolved"
+	FabricPlanDecisionSelectionSourceUser       FabricPlanDecisionSelectionSource = "user"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanDecisionSelectionSource enum.
+func (e FabricPlanDecisionSelectionSource) Valid() bool {
+	switch e {
+	case FabricPlanDecisionSelectionSourceAi:
+		return true
+	case FabricPlanDecisionSelectionSourceUnique:
+		return true
+	case FabricPlanDecisionSelectionSourceUnresolved:
+		return true
+	case FabricPlanDecisionSelectionSourceUser:
 		return true
 	default:
 		return false
@@ -7491,16 +7650,16 @@ func (e RoleWriteScope) Valid() bool {
 
 // Defines values for SettingsDefaultLocale.
 const (
-	EnUS SettingsDefaultLocale = "en-US"
-	ZhCN SettingsDefaultLocale = "zh-CN"
+	SettingsDefaultLocaleEnUS SettingsDefaultLocale = "en-US"
+	SettingsDefaultLocaleZhCN SettingsDefaultLocale = "zh-CN"
 )
 
 // Valid indicates whether the value is a known member of the SettingsDefaultLocale enum.
 func (e SettingsDefaultLocale) Valid() bool {
 	switch e {
-	case EnUS:
+	case SettingsDefaultLocaleEnUS:
 		return true
-	case ZhCN:
+	case SettingsDefaultLocaleZhCN:
 		return true
 	default:
 		return false
@@ -14623,6 +14782,23 @@ type FabricDryRunBatch struct {
 // FabricDryRunBatchState defines model for FabricDryRunBatch.State.
 type FabricDryRunBatchState string
 
+// FabricGeneratePlan defines model for FabricGeneratePlan.
+type FabricGeneratePlan struct {
+	Choices              []FabricPlanChoice          `json:"choices"`
+	Domains              []FabricGeneratePlanDomains `json:"domains"`
+	ExpectedPlanRevision int64                       `json:"expected_plan_revision"`
+	Language             FabricGeneratePlanLanguage  `json:"language"`
+	TargetAssetIds       []openapi_types.UUID        `json:"target_asset_ids"`
+	UseAi                bool                        `json:"use_ai"`
+	WorkspaceRevision    int64                       `json:"workspace_revision"`
+}
+
+// FabricGeneratePlanDomains defines model for FabricGeneratePlan.Domains.
+type FabricGeneratePlanDomains string
+
+// FabricGeneratePlanLanguage defines model for FabricGeneratePlan.Language.
+type FabricGeneratePlanLanguage string
+
 // FabricGroup defines model for FabricGroup.
 type FabricGroup struct {
 	FailureDomain *string            `json:"failure_domain"`
@@ -14630,6 +14806,25 @@ type FabricGroup struct {
 	Name          string             `json:"name"`
 	PlaneId       openapi_types.UUID `json:"plane_id"`
 }
+
+// FabricImplementationPlan defines model for FabricImplementationPlan.
+type FabricImplementationPlan struct {
+	Advice         []FabricPlanAdvice                `json:"advice"`
+	AiMessage      *string                           `json:"ai_message"`
+	AiStatus       FabricImplementationPlanAiStatus  `json:"ai_status"`
+	Assignments    []FabricPlanAssignment            `json:"assignments"`
+	CmdbRevisionId openapi_types.UUID                `json:"cmdb_revision_id"`
+	Domains        []FabricImplementationPlanDomains `json:"domains"`
+	References     []FabricKnowledgeReference        `json:"references"`
+	Summary        string                            `json:"summary"`
+	TargetAssetIds []openapi_types.UUID              `json:"target_asset_ids"`
+}
+
+// FabricImplementationPlanAiStatus defines model for FabricImplementationPlan.AiStatus.
+type FabricImplementationPlanAiStatus string
+
+// FabricImplementationPlanDomains defines model for FabricImplementationPlan.Domains.
+type FabricImplementationPlanDomains string
 
 // FabricImport defines model for FabricImport.
 type FabricImport struct {
@@ -14697,14 +14892,42 @@ type FabricNetworkConfiguration struct {
 
 // FabricPlan defines model for FabricPlan.
 type FabricPlan struct {
-	ChangeNote        string               `json:"change_note"`
-	CreatedAt         time.Time            `json:"created_at"`
-	Devices           []FabricDeviceIntent `json:"devices"`
-	Groups            *[]FabricGroup       `json:"groups,omitempty"`
-	Planes            []FabricPlane        `json:"planes"`
-	PortIntents       *[]FabricPortIntent  `json:"port_intents,omitempty"`
-	Revision          int64                `json:"revision"`
-	WorkspaceRevision int64                `json:"workspace_revision"`
+	ChangeNote        string                    `json:"change_note"`
+	CreatedAt         time.Time                 `json:"created_at"`
+	Devices           []FabricDeviceIntent      `json:"devices"`
+	Groups            *[]FabricGroup            `json:"groups,omitempty"`
+	Implementation    *FabricImplementationPlan `json:"implementation,omitempty"`
+	Planes            []FabricPlane             `json:"planes"`
+	PortIntents       *[]FabricPortIntent       `json:"port_intents,omitempty"`
+	Revision          int64                     `json:"revision"`
+	WorkspaceRevision int64                     `json:"workspace_revision"`
+}
+
+// FabricPlanAdvice defines model for FabricPlanAdvice.
+type FabricPlanAdvice struct {
+	DecisionKey       string               `json:"decision_key"`
+	KnowledgeChunkIds []openapi_types.UUID `json:"knowledge_chunk_ids"`
+	Recommendation    string               `json:"recommendation"`
+}
+
+// FabricPlanAssignment defines model for FabricPlanAssignment.
+type FabricPlanAssignment struct {
+	AssetIds        []openapi_types.UUID       `json:"asset_ids"`
+	DecisionKey     string                     `json:"decision_key"`
+	Domain          FabricPlanAssignmentDomain `json:"domain"`
+	ProfileId       openapi_types.UUID         `json:"profile_id"`
+	ProfileName     string                     `json:"profile_name"`
+	ProfileRevision int                        `json:"profile_revision"`
+}
+
+// FabricPlanAssignmentDomain defines model for FabricPlanAssignment.Domain.
+type FabricPlanAssignmentDomain string
+
+// FabricPlanCandidate defines model for FabricPlanCandidate.
+type FabricPlanCandidate struct {
+	Decisions   []FabricPlanDecision `json:"decisions"`
+	DeviceCount int                  `json:"device_count"`
+	Plan        FabricPlanWrite      `json:"plan"`
 }
 
 // FabricPlanChange defines model for FabricPlanChange.
@@ -14719,6 +14942,33 @@ type FabricPlanChange struct {
 // FabricPlanChangeObjectType defines model for FabricPlanChange.ObjectType.
 type FabricPlanChangeObjectType string
 
+// FabricPlanChoice defines model for FabricPlanChoice.
+type FabricPlanChoice struct {
+	DecisionKey     string             `json:"decision_key"`
+	ProfileId       openapi_types.UUID `json:"profile_id"`
+	ProfileRevision int                `json:"profile_revision"`
+}
+
+// FabricPlanDecision defines model for FabricPlanDecision.
+type FabricPlanDecision struct {
+	AssetIds                []openapi_types.UUID              `json:"asset_ids"`
+	DecisionKey             string                            `json:"decision_key"`
+	Domain                  FabricPlanDecisionDomain          `json:"domain"`
+	ModelName               *string                           `json:"model_name"`
+	Options                 []FabricConfigProfile             `json:"options"`
+	Requirements            []string                          `json:"requirements"`
+	Role                    *string                           `json:"role"`
+	SelectedProfileId       *openapi_types.UUID               `json:"selected_profile_id"`
+	SelectedProfileRevision *int                              `json:"selected_profile_revision"`
+	SelectionSource         FabricPlanDecisionSelectionSource `json:"selection_source"`
+}
+
+// FabricPlanDecisionDomain defines model for FabricPlanDecision.Domain.
+type FabricPlanDecisionDomain string
+
+// FabricPlanDecisionSelectionSource defines model for FabricPlanDecision.SelectionSource.
+type FabricPlanDecisionSelectionSource string
+
 // FabricPlanDiff defines model for FabricPlanDiff.
 type FabricPlanDiff struct {
 	Changes      []FabricPlanChange `json:"changes"`
@@ -14728,13 +14978,14 @@ type FabricPlanDiff struct {
 
 // FabricPlanWrite defines model for FabricPlanWrite.
 type FabricPlanWrite struct {
-	ChangeNote        string               `json:"change_note"`
-	Devices           []FabricDeviceIntent `json:"devices"`
-	ExpectedRevision  int64                `json:"expected_revision"`
-	Groups            *[]FabricGroup       `json:"groups,omitempty"`
-	Planes            []FabricPlane        `json:"planes"`
-	PortIntents       *[]FabricPortIntent  `json:"port_intents,omitempty"`
-	WorkspaceRevision int64                `json:"workspace_revision"`
+	ChangeNote        string                    `json:"change_note"`
+	Devices           []FabricDeviceIntent      `json:"devices"`
+	ExpectedRevision  int64                     `json:"expected_revision"`
+	Groups            *[]FabricGroup            `json:"groups,omitempty"`
+	Implementation    *FabricImplementationPlan `json:"implementation,omitempty"`
+	Planes            []FabricPlane             `json:"planes"`
+	PortIntents       *[]FabricPortIntent       `json:"port_intents,omitempty"`
+	WorkspaceRevision int64                     `json:"workspace_revision"`
 }
 
 // FabricPlane defines model for FabricPlane.
@@ -20474,6 +20725,11 @@ type FabricCreateConfigProfileParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// FabricGetConfigProfileRevisionParams defines parameters for FabricGetConfigProfileRevision.
+type FabricGetConfigProfileRevisionParams struct {
+	Revision int `form:"revision" json:"revision"`
+}
+
 // FabricReviseConfigProfileParams defines parameters for FabricReviseConfigProfile.
 type FabricReviseConfigProfileParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
@@ -20538,6 +20794,11 @@ type FabricPreviewDevicePreparationImportParams struct {
 type FabricDiffPlanParams struct {
 	FromRevision int64  `form:"from_revision" json:"from_revision"`
 	ToRevision   *int64 `form:"to_revision,omitempty" json:"to_revision,omitempty"`
+}
+
+// FabricGenerateNetworkPlanParams defines parameters for FabricGenerateNetworkPlan.
+type FabricGenerateNetworkPlanParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
 // FabricImportPlanMultipartBody defines parameters for FabricImportPlan.
@@ -22376,6 +22637,9 @@ type FabricPreviewDevicePreparationImportMultipartRequestBody FabricPreviewDevic
 
 // FabricSavePlanJSONRequestBody defines body for FabricSavePlan for application/json ContentType.
 type FabricSavePlanJSONRequestBody = FabricPlanWrite
+
+// FabricGenerateNetworkPlanJSONRequestBody defines body for FabricGenerateNetworkPlan for application/json ContentType.
+type FabricGenerateNetworkPlanJSONRequestBody = FabricGeneratePlan
 
 // FabricImportPlanMultipartRequestBody defines body for FabricImportPlan for multipart/form-data ContentType.
 type FabricImportPlanMultipartRequestBody FabricImportPlanMultipartBody
@@ -25545,6 +25809,9 @@ type ServerInterface interface {
 	// FabricCreateConfigProfile fabricCreateConfigProfile
 	// (POST /fabric/configuration/profiles)
 	FabricCreateConfigProfile(w http.ResponseWriter, r *http.Request, params FabricCreateConfigProfileParams)
+	// FabricGetConfigProfileRevision Read exact configuration profile revision
+	// (GET /fabric/configuration/profiles/{profile_id})
+	FabricGetConfigProfileRevision(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID, params FabricGetConfigProfileRevisionParams)
 	// FabricReviseConfigProfile fabricReviseConfigProfile
 	// (PUT /fabric/configuration/profiles/{profile_id})
 	FabricReviseConfigProfile(w http.ResponseWriter, r *http.Request, profileId openapi_types.UUID, params FabricReviseConfigProfileParams)
@@ -25578,6 +25845,9 @@ type ServerInterface interface {
 	// FabricDiffPlan fabricDiffPlan
 	// (GET /fabric/plan/diff)
 	FabricDiffPlan(w http.ResponseWriter, r *http.Request, params FabricDiffPlanParams)
+	// FabricGenerateNetworkPlan Generate a bounded implementation plan from selected fixed-input network devices
+	// (POST /fabric/plan/generate)
+	FabricGenerateNetworkPlan(w http.ResponseWriter, r *http.Request, params FabricGenerateNetworkPlanParams)
 	// FabricImportPlan fabricImportPlan
 	// (POST /fabric/plan/imports)
 	FabricImportPlan(w http.ResponseWriter, r *http.Request, params FabricImportPlanParams)
@@ -40205,6 +40475,48 @@ func (siw *ServerInterfaceWrapper) FabricCreateConfigProfile(w http.ResponseWrit
 	handler.ServeHTTP(w, r)
 }
 
+// FabricGetConfigProfileRevision operation middleware
+func (siw *ServerInterfaceWrapper) FabricGetConfigProfileRevision(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "profile_id" -------------
+	var profileId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "profile_id", r.PathValue("profile_id"), &profileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "profile_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricGetConfigProfileRevisionParams
+
+	// ------------- Required query parameter "revision" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "revision", r.URL.Query(), &params.Revision, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "revision"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "revision", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGetConfigProfileRevision(w, r, profileId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // FabricReviseConfigProfile operation middleware
 func (siw *ServerInterfaceWrapper) FabricReviseConfigProfile(w http.ResponseWriter, r *http.Request) {
 
@@ -40729,6 +41041,51 @@ func (siw *ServerInterfaceWrapper) FabricDiffPlan(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FabricDiffPlan(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricGenerateNetworkPlan operation middleware
+func (siw *ServerInterfaceWrapper) FabricGenerateNetworkPlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricGenerateNetworkPlanParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGenerateNetworkPlan(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -55120,6 +55477,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}/reconcile", wrapper.ReconcileFabricConfigurationResults)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/profiles", wrapper.FabricListConfigProfiles)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/profiles", wrapper.FabricCreateConfigProfile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/profiles/{profile_id}", wrapper.FabricGetConfigProfileRevision)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/configuration/profiles/{profile_id}", wrapper.FabricReviseConfigProfile)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/profiles/{profile_id}/publish", wrapper.FabricPublishConfigProfile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/deliveries", wrapper.ListFabricDeliveries)
@@ -55131,6 +55489,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan", wrapper.FabricGetPlan)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/plan", wrapper.FabricSavePlan)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/plan/diff", wrapper.FabricDiffPlan)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/generate", wrapper.FabricGenerateNetworkPlan)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/imports", wrapper.FabricImportPlan)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/imports/{import_id}/apply", wrapper.FabricApplyPlanImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/tasks", wrapper.FabricListTasks)

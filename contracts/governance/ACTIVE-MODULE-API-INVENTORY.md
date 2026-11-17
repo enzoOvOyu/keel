@@ -416,3 +416,11 @@ Fabric0.5.0/CMDB1.7.0/Topology1.7.0/Flows2.3.0: original OpenAPI adds typed immu
 - `POST /fabric/devices/preparation/import`: scanned XLSX/CSV preview; no writes before confirmation.
 - Existing `POST /fabric/assistant` gains bounded `mode=preparation`, expected workspace version and grouped review output; devices-only drawer confirmation, shared AI Gateway `fabric.planning`, no fact/execution writes.
 - Authority/remaining upstream gaps: `../FABRIC-API-BASELINE.md` final device-preparation section. CMDB1.7.0/Topology1.7.0/Flows2.3.0/Kickoff1.11.0 unchanged.
+
+
+## Fabric0.7.0 network planning — 2026-11-17
+
+- `POST /api/v1/fabric/plan/generate` / `fabricGenerateNetworkPlan`: selected fixed-input network CIs + configuration domains + optional published profile choices → unsaved grouped candidate; optional bounded AI through existing fabric.planning. Does not execute or write CMDB.
+- Existing `GET/PUT /api/v1/fabric/plan` adds optional typed `implementation`: exact CMDB source, complete group assignments, published profile revisions, advice and pending domains. Explicit confirmation only; original intent retained for compatible clients.
+- `GET /api/v1/fabric/configuration/profiles/{profile_id}?revision=N` / `fabricGetConfigProfileRevision`: exact authorized fixed profile for the real plan-to-configuration handoff; no latest fallback.
+- Real consumers: Network Plan generation/confirmation, Configuration exact group preparation and original ChangeSet preview. Contract/limits/evidence: `contracts/FABRIC-API-BASELINE.md` final section. Go/TS generated; isolated DB integration and real Provider/browser generation→confirmation→preview verified. No migration, device launch or CMDB/Topology schema change.
