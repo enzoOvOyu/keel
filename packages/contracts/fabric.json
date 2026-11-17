@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -26,6 +26,345 @@
     }
   ],
   "paths": {
+    "/fabric/background-tasks": {
+      "post": {
+        "operationId": "fabricCreateBackgroundTask",
+        "summary": "Queue a persistent Fabric calculation or review",
+        "tags": ["Fabric"],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Authorized persistent task state or result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricBackgroundTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-permission-by-kind": {
+          "plan_generation": "fabric.blueprint.write",
+          "device_review": "fabric.blueprint.write",
+          "configuration_preview": "fabric.configure"
+        },
+        "description": "Actual permission depends on task kind: planning/device review require blueprint.write; configuration preview requires configure. Queueing never launches a device task.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FabricBackgroundTaskRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fabric/background-tasks/{task_id}": {
+      "get": {
+        "operationId": "fabricGetBackgroundTask",
+        "summary": "Read persistent task and its typed result",
+        "tags": ["Fabric"],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persistent task state or result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricBackgroundTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fabric/task-records": {
+      "get": {
+        "operationId": "fabricListTaskRecords",
+        "summary": "Project task history across calculation, discovery, ZTP and configuration",
+        "tags": ["Fabric"],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "plan_generation",
+                "device_review",
+                "configuration_preview",
+                "discovery",
+                "ztp",
+                "configuration_execution",
+                "configuration_readback",
+                "plan_import"
+              ]
+            }
+          },
+          {
+            "name": "workspace_revision",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persistent task state or result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricTaskRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/fabric/devices": {
       "get": {
         "operationId": "fabricListDevices",
@@ -5673,6 +6012,132 @@
       }
     },
     "schemas": {
+      "FabricBackgroundTaskRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "request_id"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan_generation",
+              "device_review",
+              "configuration_preview"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planning": {
+            "$ref": "#/components/schemas/FabricGeneratePlan"
+          },
+          "preparation": {
+            "$ref": "#/components/schemas/FabricAssistantRequest"
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/FabricConfigPreview"
+          }
+        }
+      },
+      "FabricTaskRecord": {
+        "type": "object",
+        "required": [
+          "task_id",
+          "kind",
+          "title",
+          "state",
+          "target_count",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan_generation",
+              "device_review",
+              "configuration_preview",
+              "discovery",
+              "ztp",
+              "configuration_execution",
+              "configuration_readback",
+              "plan_import"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "description": "Native business state; never equates Flow success with acceptance."
+          },
+          "target_count": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_revision": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "FabricTaskRecordPage": {
+        "type": "object",
+        "required": ["items", "has_more"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricTaskRecord"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "FabricBackgroundTask": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FabricTaskRecord"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request": {
+                "$ref": "#/components/schemas/FabricBackgroundTaskRequest"
+              },
+              "planning_result": {
+                "$ref": "#/components/schemas/FabricPlanCandidate"
+              },
+              "preparation_result": {
+                "$ref": "#/components/schemas/FabricAssistantResponse"
+              },
+              "changeset_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ]
+      },
       "FabricDevicePage": {
         "type": "object",
         "additionalProperties": false,
@@ -9204,6 +9669,31 @@
         },
         "required": []
       },
+      "Error": {
+        "type": "object",
+        "required": ["code", "message", "details", "request_id"],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Service unavailable",
+          "details": {},
+          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+        }
+      },
       "CmdbProjectDeliveryProgress": {
         "type": "object",
         "additionalProperties": false,
@@ -9562,31 +10052,6 @@
           "fact_state",
           "provenance"
         ]
-      },
-      "Error": {
-        "type": "object",
-        "required": ["code", "message", "details", "request_id"],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "example": {
-          "code": "DEPENDENCY_UNAVAILABLE",
-          "message": "Service unavailable",
-          "details": {},
-          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-        }
       },
       "CmdbRevisionRef": {
         "type": "object",

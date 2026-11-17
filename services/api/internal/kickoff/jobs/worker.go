@@ -1,4 +1,4 @@
-// Package jobs 运行 Kickoff 导入/投影及知识资料任务；不提供设备执行、任意工作流或公共入队 API。
+// Package jobs 运行已注册的资料/知识/Fabric计算任务；不提供设备执行、任意工作流或公共入队 API。
 package jobs
 
 import (
@@ -31,11 +31,21 @@ type Worker struct {
 }
 
 func (w *Worker) Enqueue(ctx context.Context, tenant, project uuid.UUID, kind, key string, payload json.RawMessage) (uuid.UUID, error) {
-	if tenant == uuid.Nil || project == uuid.Nil || key == "" || (kind != "import" && kind != "projection") || !json.Valid(payload) {
+	return w.enqueue(ctx, w.Pool, tenant, project, kind, key, payload)
+}
+
+// EnqueueTx lets an owning module persist its request and queue reference atomically.
+func (w *Worker) EnqueueTx(ctx context.Context, tx pgx.Tx, tenant, project uuid.UUID, kind, key string, payload json.RawMessage) (uuid.UUID, error) {
+	return w.enqueue(ctx, tx, tenant, project, kind, key, payload)
+}
+func (w *Worker) enqueue(ctx context.Context, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, tenant, project uuid.UUID, kind, key string, payload json.RawMessage) (uuid.UUID, error) {
+	if tenant == uuid.Nil || project == uuid.Nil || key == "" || (kind != "import" && kind != "projection" && kind != "fabric") || !json.Valid(payload) {
 		return uuid.Nil, errors.New("invalid kickoff job")
 	}
 	var id uuid.UUID
-	err := w.Pool.QueryRow(ctx, `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(tenant_id,project_id,kind,idempotency_key) DO UPDATE SET idempotency_key=EXCLUDED.idempotency_key WHERE kickoff.job.payload=EXCLUDED.payload RETURNING job_id`, uuid.New(), tenant, project, kind, key, payload).Scan(&id)
+	err := db.QueryRow(ctx, `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(tenant_id,project_id,kind,idempotency_key) DO UPDATE SET idempotency_key=EXCLUDED.idempotency_key WHERE kickoff.job.payload=EXCLUDED.payload RETURNING job_id`, uuid.New(), tenant, project, kind, key, payload).Scan(&id)
 	return id, err
 }
 func (w *Worker) claim(ctx context.Context) (Job, error) {
@@ -89,7 +99,7 @@ func (w *Worker) Run(ctx context.Context) error {
 		return errors.New("invalid worker bounds")
 	}
 	for k, h := range w.Handlers {
-		if (k != "import" && k != "projection" && k != "knowledge_ingest" && k != "knowledge_pack") || h == nil {
+		if (k != "import" && k != "projection" && k != "knowledge_ingest" && k != "knowledge_pack" && k != "fabric") || h == nil {
 			return errors.New("unsupported job handler")
 		}
 	}
@@ -127,4 +137,11 @@ func (w *Worker) Run(ctx context.Context) error {
 	}
 	wg.Wait()
 	return ctx.Err()
+}
+
+// Status exposes queue state without requiring other modules to query queue tables.
+func (w *Worker) Status(ctx context.Context, id, tenant, project uuid.UUID) (string, error) {
+	var state string
+	e := w.Pool.QueryRow(ctx, `SELECT status FROM kickoff.job WHERE job_id=$1 AND tenant_id=$2 AND project_id=$3`, id, tenant, project).Scan(&state)
+	return state, e
 }

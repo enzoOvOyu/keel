@@ -1,3 +1,4 @@
+import { useFabricBackgroundTask } from "./background";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -10,7 +11,7 @@ import {
   Server,
   SlidersHorizontal,
 } from "lucide-react";
-import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
+import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Link, useSearchParams } from "@/routing";
 import { Button } from "@keel/ui/components/button";
@@ -120,49 +121,67 @@ export function NetworkPlan({
   const cache = useQueryClient();
   const [params] = useSearchParams();
   const saved = plan?.implementation;
+  const [domainOverride, setDomains] = useState<Domain[] | null>(null);
+  const [useAI, setUseAI] = useState(true);
+  const background = useFabricBackgroundTask(
+    "plan_generation",
+    workspace,
+    queryKey,
+  );
   const scope = selected.length
     ? [...new Set(selected)].sort()
-    : saved?.target_asset_ids || [];
-  const [domains, setDomains] = useState<Domain[]>(
-    saved?.domains || ["baseline"],
-  );
-  const [useAI, setUseAI] = useState(true);
-  const [candidate, setCandidate] = useState<S["FabricPlanCandidate"] | null>(
+    : background.task?.request?.planning?.target_asset_ids ||
+      saved?.target_asset_ids ||
+      [];
+  const domains = domainOverride ||
+    background.task?.request?.planning?.domains ||
+    saved?.domains || ["baseline"];
+  const [edited, setCandidate] = useState<S["FabricPlanCandidate"] | null>(
     null,
   );
-  const generate = useMutation({
-    mutationFn: () =>
-      api
-        .POST("/fabric/plan/generate", {
-          params: { header: csrfHeaders() },
-          body: {
-            workspace_revision: workspace.revision,
-            expected_plan_revision: plan?.revision || 0,
-            target_asset_ids: scope,
-            domains,
-            choices:
-              candidate?.decisions
-                .filter(
-                  (d) =>
-                    d.selection_source === "user" &&
-                    d.selected_profile_id &&
-                    d.selected_profile_revision,
-                )
-                .map((d) => ({
-                  decision_key: d.decision_key,
-                  profile_id: d.selected_profile_id!,
-                  profile_revision: d.selected_profile_revision!,
-                })) || [],
-            use_ai: useAI,
-            language: i18n.language.startsWith("en") ? "en" : "zh-CN",
-          },
-        })
-        .then(unwrap),
-    onSuccess: (value) => {
-      setCandidate(value);
+  const restored = background.task?.planning_result;
+  const currentResult =
+    restored?.plan.expected_revision === (plan?.revision || 0) &&
+    JSON.stringify(
+      [...(restored?.plan.implementation?.target_asset_ids || [])].sort(),
+    ) === JSON.stringify([...scope].sort()) &&
+    JSON.stringify(
+      [...(restored?.plan.implementation?.domains || [])].sort(),
+    ) === JSON.stringify([...domains].sort())
+      ? restored
+      : null;
+  const candidate = background.running ? null : edited || currentResult;
+  const generate = {
+    isPending: background.running,
+    error: background.error,
+    mutate: () => {
+      setCandidate(null);
       save.reset();
+      background.start({
+        planning: {
+          workspace_revision: workspace.revision,
+          expected_plan_revision: plan?.revision || 0,
+          target_asset_ids: scope,
+          domains,
+          choices:
+            candidate?.decisions
+              .filter(
+                (d) =>
+                  d.selection_source === "user" &&
+                  d.selected_profile_id &&
+                  d.selected_profile_revision,
+              )
+              .map((d) => ({
+                decision_key: d.decision_key,
+                profile_id: d.selected_profile_id!,
+                profile_revision: d.selected_profile_revision!,
+              })) || [],
+          use_ai: useAI,
+          language: i18n.language.startsWith("en") ? "en" : "zh-CN",
+        },
+      });
     },
-  });
+  };
   const save = useMutation({
     mutationFn: () =>
       api.PUT("/fabric/plan", { body: candidate!.plan }).then(unwrap),
@@ -172,7 +191,8 @@ export function NetworkPlan({
     },
   });
   const choose = (key: string, value: string) => {
-    setCandidate((c) => {
+    setCandidate(() => {
+      const c = candidate;
       if (!c || !c.plan.implementation) return c;
       const decisions = c.decisions.map((d) => {
         if (d.decision_key !== key) return d;
@@ -283,8 +303,10 @@ export function NetworkPlan({
                     disabled={!can || generate.isPending}
                     checked={domains.includes(d)}
                     onCheckedChange={(checked) => {
-                      setDomains((v) =>
-                        checked ? [...v, d] : v.filter((x) => x !== d),
+                      setDomains(
+                        checked
+                          ? [...domains, d]
+                          : domains.filter((x) => x !== d),
                       );
                       setCandidate(null);
                       save.reset();
@@ -331,6 +353,39 @@ export function NetworkPlan({
         </div>
       </section>
       <ErrorNotice error={generate.error} />
+      {background.task && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm"
+        >
+          <span>
+            {background.running
+              ? w(
+                  "配置核查正在后台执行，切换页面不会中断",
+                  "Configuration review continues in the background",
+                )
+              : background.task.state === "failed"
+                ? background.task.message
+                : w(
+                    "核查任务已完成，结果已保存",
+                    "Review complete; results saved",
+                  )}
+          </span>
+          <Button variant="ghost" size="sm" asChild>
+            <Link
+              to={fabricDestination(
+                "tasks",
+                new URLSearchParams({
+                  activity: background.task.task_id,
+                  kind: "plan_generation",
+                }),
+              )}
+            >
+              {w("任务记录", "Task history")}
+            </Link>
+          </Button>
+        </div>
+      )}
       {generate.isPending && (
         <div
           role="status"

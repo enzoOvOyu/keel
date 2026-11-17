@@ -150,56 +150,64 @@ func planAssignments(decisions []f.FabricPlanDecision) []f.FabricPlanAssignment 
 	return out
 }
 func (s *Service) generateNetworkPlan(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.blueprint.write", false); e != nil {
-		return e
-	}
 	var in f.FabricGeneratePlan
 	if e := iam.Decode(r, &in); e != nil {
 		return e
 	}
+	result, e := s.buildNetworkPlan(r, in)
+	if e != nil {
+		return e
+	}
+	iam.JSON(w, 200, result)
+	return nil
+}
+func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (result f.FabricPlanCandidate, err error) {
+	if _, e := s.scope(r, "fabric.blueprint.write", false); e != nil {
+		return result, e
+	}
 	if len(in.TargetAssetIds) == 0 || len(in.TargetAssetIds) > 20000 || len(in.Domains) == 0 || len(in.Domains) > 4 {
-		return iam.Invalid
+		return result, iam.Invalid
 	}
 	seen := map[uuid.UUID]bool{}
 	for _, id := range in.TargetAssetIds {
 		if seen[id] {
-			return iam.Invalid
+			return result, iam.Invalid
 		}
 		seen[id] = true
 	}
 	seenDomains := map[string]bool{}
 	for _, v := range in.Domains {
 		if v != "baseline" && v != "port" && v != "routing" && v != "roce" || seenDomains[string(v)] {
-			return iam.Invalid
+			return result, iam.Invalid
 		}
 		seenDomains[string(v)] = true
 	}
 	actor := *iam.Current(r)
 	workspace, e := s.workspace(r.Context(), actor)
 	if e != nil {
-		return e
+		return result, e
 	}
 	previous, e := s.plan(r.Context(), workspace)
 	if e != nil {
-		return e
+		return result, e
 	}
 	if workspace.Revision != in.WorkspaceRevision || previous.Revision != in.ExpectedPlanRevision {
-		return iam.Conflict
+		return result, iam.Conflict
 	}
 	assets, e := s.preparationAssets(r.Context(), actor, workspace, in.TargetAssetIds)
 	if e != nil {
-		return e
+		return result, e
 	}
 	if len(assets) != len(in.TargetAssetIds) {
-		return taskError("PLAN_NETWORK_SCOPE_REQUIRED", "规划目标必须是当前输入中的网络设备，不能混入服务器或范围外设备")
+		return result, taskError("PLAN_NETWORK_SCOPE_REQUIRED", "规划目标必须是当前输入中的网络设备，不能混入服务器或范围外设备")
 	}
 	profiles, e := s.publishedPlanningProfiles(r.Context(), actor)
 	if e != nil {
-		return e
+		return result, e
 	}
 	decisions, e := buildPlanDecisions(assets, previous, in.Domains, profiles, workspace, in.Choices)
 	if e != nil {
-		return e
+		return result, e
 	}
 	if in.Language == "en" {
 		for i := range decisions {
@@ -220,8 +228,8 @@ func (s *Service) generateNetworkPlan(w http.ResponseWriter, r *http.Request) er
 	}
 	implementation.Assignments = planAssignments(decisions)
 	candidate := f.FabricPlanCandidate{DeviceCount: len(assets), Decisions: decisions, Plan: f.FabricPlanWrite{ExpectedRevision: previous.Revision, WorkspaceRevision: workspace.Revision, Planes: previous.Planes, Devices: previous.Devices, Groups: previous.Groups, PortIntents: previous.PortIntents, Implementation: &implementation, ChangeNote: "确认网络实施规划"}}
-	iam.JSON(w, 200, candidate)
-	return nil
+
+	return candidate, nil
 }
 func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspace, previous f.FabricPlan, impl *f.FabricImplementationPlan) error {
 	if impl == nil {

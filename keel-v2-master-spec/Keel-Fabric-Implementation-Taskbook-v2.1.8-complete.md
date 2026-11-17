@@ -316,6 +316,10 @@ Fabric；实施进度来自Fabric权威记录及CMDB同口径读侧投影，事�
 列表；从列表选择设备时定位架构视图。全局图不展开所有端口，端口级查看进入矩阵和
 Device Drawer。
 
+### 统一任务记录（2026-11-17 用户授权增量）
+
+Sidebar增加真实项目子路由 `/fabric/tasks`，统一查看规划核查、设备工程核查、配置差异预览、发现、ZTP、配置执行与回采，按类型筛选及分页。核查类操作复用既有后台队列持久执行，切页不取消、刷新可恢复，结果留存并回到原业务确认，不自动保存规划或启动设备。任务参数/结果属于Fabric，原生执行日志仍属Flows；实际API及恢复边界见contracts中的Fabric0.8.0增量。
+
 ## 4.7 Device Detail Drawer
 
 -   Overview：CMDB Asset / Model / Rack / Project / Deployment；

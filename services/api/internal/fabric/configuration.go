@@ -52,48 +52,56 @@ func (s *Service) getChangeSet(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 func (s *Service) previewChangeSet(w http.ResponseWriter, r *http.Request) error {
-	if _, e := s.scope(r, "fabric.configure", true); e != nil {
-		return e
-	}
 	var in f.FabricConfigPreview
 	if e := iam.Decode(r, &in); e != nil {
 		return e
 	}
-	if e := validateConfiguration("preview", in); e != nil {
+	result, e := s.buildConfigurationPreview(r, in, uuid.New())
+	if e != nil {
 		return e
 	}
+	iam.JSON(w, 200, result)
+	return nil
+}
+func (s *Service) buildConfigurationPreview(r *http.Request, in f.FabricConfigPreview, id uuid.UUID) (result f.FabricChangeSet, err error) {
+	if _, e := s.scope(r, "fabric.configure", true); e != nil {
+		return result, e
+	}
+	if e := validateConfiguration("preview", in); e != nil {
+		return result, e
+	}
 	if len(in.Targets) == 0 {
-		return iam.Invalid
+		return result, iam.Invalid
 	}
 	facts, ok := s.CMDB.(configurationFacts)
 	if !ok || s.Jobs == nil {
-		return iam.Unavailable
+		return result, iam.Unavailable
 	}
 	p := *iam.Current(r)
 	workspace, e := s.workspace(r.Context(), p)
 	if e != nil {
-		return e
+		return result, e
 	}
 	if workspace.Revision != int64(in.WorkspaceRevision) {
-		return iam.Conflict
+		return result, iam.Conflict
 	}
 	plan, e := s.plan(r.Context(), workspace)
 	if e != nil {
-		return e
+		return result, e
 	}
 	if in.PlanRevision != 0 && int64(in.PlanRevision) != plan.Revision {
-		return iam.Conflict
+		return result, iam.Conflict
 	}
 	profile, e := s.configProfile(r.Context(), p, in.ProfileId, in.ProfileRevision)
 	if e != nil {
-		return e
+		return result, e
 	}
 	if profile.Status != "published" {
-		return taskError("PROFILE_NOT_PUBLISHED", "Publish this exact profile revision before preparing a configuration task")
+		return result, taskError("PROFILE_NOT_PUBLISHED", "Publish this exact profile revision before preparing a configuration task")
 	}
 	allowed, e := s.CMDB.FabricDeviceIDs(r.Context(), p, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId)
 	if e != nil {
-		return e
+		return result, e
 	}
 	members := map[uuid.UUID]bool{}
 	for _, id := range allowed {
@@ -103,10 +111,10 @@ func (s *Service) previewChangeSet(w http.ResponseWriter, r *http.Request) error
 	ids := []uuid.UUID{}
 	for _, target := range in.Targets {
 		if !members[target.AssetId] {
-			return iam.Denied
+			return result, iam.Denied
 		}
 		if _, ok := selected[target.AssetId]; ok {
-			return taskError("DUPLICATE_CONFIGURATION_TARGET", "Each original CI can occur once per ChangeSet")
+			return result, taskError("DUPLICATE_CONFIGURATION_TARGET", "Each original CI can occur once per ChangeSet")
 		}
 		selected[target.AssetId] = target
 		ids = append(ids, target.AssetId)
@@ -116,7 +124,7 @@ func (s *Service) previewChangeSet(w http.ResponseWriter, r *http.Request) error
 	for start := 0; start < len(ids); start += 200 {
 		rows, e := s.CMDB.FabricDevices(r.Context(), p, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, ids[start:min(start+200, len(ids))])
 		if e != nil {
-			return e
+			return result, e
 		}
 		for _, v := range rows {
 			devices[v.CiId] = v
@@ -167,7 +175,7 @@ func (s *Service) previewChangeSet(w http.ResponseWriter, r *http.Request) error
 		if target.Status == "ready" {
 			current, e := facts.ReadNetworkConfiguration(r.Context(), p, id, configurationPorts(config), configurationVRF(config))
 			if e != nil {
-				return e
+				return result, e
 			}
 			serial, mac = current.SerialNumber, current.ManagementMAC
 			if serial == "" && mac == "" {
@@ -199,12 +207,11 @@ func (s *Service) previewChangeSet(w http.ResponseWriter, r *http.Request) error
 	_ = json.Unmarshal(jsonBytes(job), &parameters)
 	def, binding, e := s.Jobs.TaskBinding(r.Context(), p, configurationTask, parameters)
 	if e != nil {
-		return e
+		return result, e
 	}
 	if def.Domain != "fabric" {
-		return iam.Invalid
+		return result, iam.Invalid
 	}
-	id := uuid.New()
 	risk := "high"
 	if profile.Domain == "baseline" {
 		risk = "low"
@@ -223,14 +230,14 @@ func (s *Service) previewChangeSet(w http.ResponseWriter, r *http.Request) error
 		return e
 	})
 	if e != nil {
-		return e
+		return result, e
 	}
 	out, e := s.changeSet(r.Context(), p, id)
 	if e != nil {
-		return e
+		return result, e
 	}
-	iam.JSON(w, 200, out)
-	return nil
+
+	return out, nil
 }
 func (s *Service) listChangeSets(w http.ResponseWriter, r *http.Request) error {
 	if _, e := s.scope(r, "fabric.read", false); e != nil {

@@ -40,26 +40,34 @@ func groupPreparation(preps []f.FabricDevicePreparation) []f.FabricPreparationIs
 	return out
 }
 func (s *Service) reviewPreparation(w http.ResponseWriter, r *http.Request, in f.FabricAssistantRequest) error {
-	if _, e := s.scope(r, "fabric.blueprint.write", false); e != nil {
+	result, e := s.buildPreparationReview(r, in)
+	if e != nil {
 		return e
+	}
+	iam.JSON(w, 200, result)
+	return nil
+}
+func (s *Service) buildPreparationReview(r *http.Request, in f.FabricAssistantRequest) (result f.FabricAssistantResponse, err error) {
+	if _, e := s.scope(r, "fabric.blueprint.write", false); e != nil {
+		return result, e
 	}
 	actor := *iam.Current(r)
 	workspace, e := s.workspace(r.Context(), actor)
 	if e != nil {
-		return e
+		return result, e
 	}
 	if in.ExpectedWorkspaceRevision == nil || *in.ExpectedWorkspaceRevision != workspace.Revision {
-		return iam.Conflict
+		return result, iam.Conflict
 	}
 	if s.Gateway == nil {
-		return iam.Unavailable
+		return result, iam.Unavailable
 	}
 	assets, e := s.preparationAssets(r.Context(), actor, workspace, in.AssetIds)
 	if e != nil {
-		return e
+		return result, e
 	}
 	if len(assets) == 0 {
-		return taskError("PREPARATION_NO_NETWORK_DEVICES", "当前固定输入没有网络设备，无法发起实施信息核查")
+		return result, taskError("PREPARATION_NO_NETWORK_DEVICES", "当前固定输入没有网络设备，无法发起实施信息核查")
 	}
 	preps := []f.FabricDevicePreparation{}
 	for start := 0; start < len(assets); start += 200 {
@@ -69,7 +77,7 @@ func (s *Service) reviewPreparation(w http.ResponseWriter, r *http.Request, in f
 		}
 		page, e := s.devicePreparation(r.Context(), actor, workspace, assets[start:end])
 		if e != nil {
-			return e
+			return result, e
 		}
 		preps = append(preps, page...)
 	}
@@ -126,11 +134,11 @@ func (s *Service) reviewPreparation(w http.ResponseWriter, r *http.Request, in f
 		for {
 			response, e := s.CMDB.ReadFabricInput(r.Context(), actor, workspace.ProjectId, workspace.DeploymentId, workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId, "model_revisions", cursor, 200)
 			if e != nil {
-				return e
+				return result, e
 			}
 			page, e := response.AsCmdbFabricModelRevisionsPage()
 			if e != nil {
-				return e
+				return result, e
 			}
 			for _, m := range page.Items {
 				if modelIDs[m.ModelRevisionId] {
@@ -158,7 +166,7 @@ func (s *Service) reviewPreparation(w http.ResponseWriter, r *http.Request, in f
 	if s.Knowledge != nil {
 		pack, e = s.Knowledge.ActiveRevision(r.Context())
 		if e != nil {
-			return e
+			return result, e
 		}
 		if pack != nil {
 			queries := []string{"switch deployment prerequisites management SSH network interface addressing"}
@@ -176,7 +184,7 @@ func (s *Service) reviewPreparation(w http.ResponseWriter, r *http.Request, in f
 				}
 				found, e := s.Knowledge.SearchBatch(r.Context(), *pack, queries[start:end])
 				if e != nil {
-					return e
+					return result, e
 				}
 				for _, c := range found {
 					key := c.ChunkId.String()
@@ -196,19 +204,19 @@ func (s *Service) reviewPreparation(w http.ResponseWriter, r *http.Request, in f
 		language = "en"
 	}
 	input := map[string]any{"project_id": workspace.ProjectId, "kickoff_release_id": workspace.KickoffReleaseId, "cmdb_revision_id": workspace.CmdbRevisionId, "workspace_revision": workspace.Revision, "ip_plan_revision_id": workspace.IpPlanRevisionId, "device_count": len(assets), "families": summaries, "model_specs": models, "issue_groups": compact, "approved_knowledge": knowledge, "response_language": language}
-	result, e := s.Gateway.GenerateStructured(r.Context(), aigateway.Request{TenantID: *actor.TenantID, ProjectID: workspace.ProjectId, ActorID: actor.UserID, OperationID: uuid.New(), Task: "fabric.planning", PackRevision: pack, PromptVersion: skill.Version, SkillVersion: skill.Version, SchemaVersion: skill.Version, Prompt: skill.PreparationPrompt, Schema: skill.PreparationSchema(groupRefs, chunks), Context: jsonBytes(input)})
+	generated, e := s.Gateway.GenerateStructured(r.Context(), aigateway.Request{TenantID: *actor.TenantID, ProjectID: workspace.ProjectId, ActorID: actor.UserID, OperationID: uuid.New(), Task: "fabric.planning", PackRevision: pack, PromptVersion: skill.Version, SkillVersion: skill.Version, SchemaVersion: skill.Version, Prompt: skill.PreparationPrompt, Schema: skill.PreparationSchema(groupRefs, chunks), Context: jsonBytes(input)})
 	if e != nil {
-		return &iam.Failure{Status: 503, Code: "FABRIC_AI_UNAVAILABLE", Message: fmt.Sprintf("工程核查建议暂不可用：%v；设备缺项和 Excel 补充仍可继续", e)}
+		return result, &iam.Failure{Status: 503, Code: "FABRIC_AI_UNAVAILABLE", Message: fmt.Sprintf("工程核查建议暂不可用：%v；设备缺项和 Excel 补充仍可继续", e)}
 	}
 	var candidate struct {
 		Summary string                      `json:"summary"`
 		Advice  []f.FabricPreparationAdvice `json:"advice"`
 	}
-	if e = json.Unmarshal(result.JSON, &candidate); e != nil {
-		return e
+	if e = json.Unmarshal(generated.JSON, &candidate); e != nil {
+		return result, e
 	}
 	if e = validatePreparationAdvice(candidate.Summary, candidate.Advice, groupRefs, chunks); e != nil {
-		return e
+		return result, e
 	}
 	used := map[string]bool{}
 	for _, a := range candidate.Advice {
@@ -224,11 +232,11 @@ func (s *Service) reviewPreparation(w http.ResponseWriter, r *http.Request, in f
 	}
 	plan, e := s.plan(r.Context(), workspace)
 	if e != nil {
-		return e
+		return result, e
 	}
 	review := f.FabricPreparationReview{Summary: candidate.Summary, DeviceCount: len(assets), Groups: groups, Advice: candidate.Advice, KnowledgeAvailable: len(chunks) > 0}
-	iam.JSON(w, 200, f.FabricAssistantResponse{Summary: candidate.Summary, Recommendations: []f.FabricRecommendation{}, MissingInformation: []string{}, PreparationReview: &review, References: cited, KnowledgePackRevisionId: pack, CmdbRevisionId: workspace.CmdbRevisionId, WorkspaceRevision: workspace.Revision, PlanRevision: plan.Revision, ProviderId: result.ProviderID, ModelId: result.ModelID})
-	return nil
+
+	return f.FabricAssistantResponse{Summary: candidate.Summary, Recommendations: []f.FabricRecommendation{}, MissingInformation: []string{}, PreparationReview: &review, References: cited, KnowledgePackRevisionId: pack, CmdbRevisionId: workspace.CmdbRevisionId, WorkspaceRevision: workspace.Revision, PlanRevision: plan.Revision, ProviderId: generated.ProviderID, ModelId: generated.ModelID}, nil
 }
 func validatePreparationAdvice(summary string, advice []f.FabricPreparationAdvice, groups, chunks []string) error {
 	allowed := map[string]bool{}

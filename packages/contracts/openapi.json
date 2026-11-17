@@ -70,6 +70,351 @@
     }
   ],
   "paths": {
+    "/fabric/background-tasks": {
+      "post": {
+        "operationId": "fabricCreateBackgroundTask",
+        "summary": "Queue a persistent Fabric calculation or review",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Authorized persistent task state or result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricBackgroundTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-permission-by-kind": {
+          "plan_generation": "fabric.blueprint.write",
+          "device_review": "fabric.blueprint.write",
+          "configuration_preview": "fabric.configure"
+        },
+        "description": "Actual permission depends on task kind: planning/device review require blueprint.write; configuration preview requires configure. Queueing never launches a device task.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FabricBackgroundTaskRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fabric/background-tasks/{task_id}": {
+      "get": {
+        "operationId": "fabricGetBackgroundTask",
+        "summary": "Read persistent task and its typed result",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persistent task state or result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricBackgroundTask"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fabric/task-records": {
+      "get": {
+        "operationId": "fabricListTaskRecords",
+        "summary": "Project task history across calculation, discovery, ZTP and configuration",
+        "tags": [
+          "Fabric"
+        ],
+        "x-permission-code": "fabric.read",
+        "x-scope": "project",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "plan_generation",
+                "device_review",
+                "configuration_preview",
+                "discovery",
+                "ztp",
+                "configuration_execution",
+                "configuration_readback",
+                "plan_import"
+              ]
+            }
+          },
+          {
+            "name": "workspace_revision",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized persistent task state or result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FabricTaskRecordPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cmdb/projects/{projectId}/delivery-progress": {
       "get": {
         "operationId": "cmdbGetProjectDeliveryProgress",
@@ -37194,299 +37539,727 @@
           "targets"
         ]
       },
-      "CmdbProjectDeliveryProgress": {
+      "FabricPlanChoice": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "project_id": {
+          "decision_key": {
+            "type": "string"
+          },
+          "profile_id": {
             "type": "string",
             "format": "uuid"
           },
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "planning",
-              "network_implementing",
-              "network_complete"
-            ]
-          },
-          "source_record_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "source_version": {
+          "profile_revision": {
             "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "updated_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "task_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
+            "minimum": 1
           }
         },
         "required": [
-          "project_id",
-          "asset_id",
-          "state",
-          "source_record_id",
-          "source_version",
-          "updated_at",
-          "task_id"
+          "decision_key",
+          "profile_id",
+          "profile_revision"
         ]
       },
-      "CmdbProjectDeliverySummary": {
+      "FabricGeneratePlan": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "items": {
-            "type": "array",
-            "description": "Requested current-page projections; omitted when asset_ids is absent.",
-            "items": {
-              "$ref": "#/components/schemas/CmdbProjectDeliveryProgress"
-            }
-          },
-          "project_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "total": {
+          "workspace_revision": {
             "type": "integer",
-            "minimum": 0
+            "format": "int64"
           },
-          "planning": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "network_implementing": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "network_complete": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "project_id",
-          "total",
-          "planning",
-          "network_implementing",
-          "network_complete"
-        ]
-      },
-      "CmdbIPAMConflict": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_assignment_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "ip_address": {
-            "type": "string"
-          },
-          "address_domain_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflicting_interface_ci_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "item_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "item_id",
-          "code",
-          "message",
-          "address_domain_id",
-          "ip_address"
-        ]
-      },
-      "CmdbErrorDetails": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "field_errors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "field": {
-                  "type": "string"
-                },
-                "code": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "field",
-                "code",
-                "message"
-              ]
-            }
-          },
-          "conflict_refs": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "ipam_conflicts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CmdbIPAMConflict"
-            },
-            "maxItems": 200
-          },
-          "expected_revision": {
-            "type": "integer"
-          },
-          "actual_revision": {
-            "type": "integer"
-          },
-          "policy_revision": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "conflict_count": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "truncated": {
-            "type": "boolean"
-          }
-        },
-        "required": []
-      },
-      "CmdbErrorEnvelope": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string",
-            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "$ref": "#/components/schemas/CmdbErrorDetails"
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
-        ]
-      },
-      "FabricImportMapping": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
           "expected_plan_revision": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
           },
-          "asset_id_column": {
-            "type": "string"
+          "target_asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 20000
           },
-          "plane_column": {
-            "type": "string"
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "baseline",
+                "port",
+                "routing",
+                "roce"
+              ]
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 4
           },
-          "purpose_column": {
-            "type": "string"
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlanChoice"
+            }
           },
-          "technology_column": {
-            "type": "string"
+          "use_ai": {
+            "type": "boolean"
           },
-          "role_column": {
-            "type": "string"
-          },
-          "tier_column": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "group_column": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "port_id_column": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "port_purpose_column": {
-            "type": [
-              "string",
-              "null"
+          "language": {
+            "type": "string",
+            "enum": [
+              "zh-CN",
+              "en"
             ]
           }
         },
         "required": [
+          "workspace_revision",
           "expected_plan_revision",
-          "asset_id_column",
-          "plane_column",
-          "purpose_column",
-          "technology_column",
-          "role_column",
-          "tier_column",
-          "group_column",
-          "port_id_column",
-          "port_purpose_column"
+          "target_asset_ids",
+          "domains",
+          "choices",
+          "use_ai",
+          "language"
         ]
+      },
+      "FabricAssistantRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing.",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "preparation"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "expected_workspace_revision"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "planning",
+                    "diagnostics"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "prompt"
+              ]
+            }
+          }
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "diagnostics",
+              "preparation"
+            ]
+          },
+          "expected_workspace_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000
+          },
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 200,
+            "uniqueItems": true
+          },
+          "execution_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "mode",
+          "asset_ids",
+          "execution_id"
+        ]
+      },
+      "FabricBaselineConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253
+          },
+          "dns_servers": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "ipv4"
+                },
+                {
+                  "type": "string",
+                  "format": "ipv6"
+                }
+              ]
+            }
+          },
+          "ntp_servers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timezone": {
+            "type": "string"
+          }
+        },
+        "required": []
+      },
+      "FabricPortConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "port_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "admin_state": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "speed": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "10G",
+              "25G",
+              "40G",
+              "50G",
+              "100G",
+              "200G",
+              "400G",
+              "800G"
+            ]
+          },
+          "fec": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "off",
+              "rs",
+              "baser"
+            ]
+          },
+          "mtu": {
+            "type": "integer",
+            "minimum": 576,
+            "maximum": 9216
+          },
+          "breakout": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "2x",
+              "4x",
+              "8x"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "bond_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "port_id"
+        ]
+      },
+      "FabricBGPPeer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "peer": {
+            "type": "string"
+          },
+          "remote_asn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "bfd": {
+            "type": "boolean"
+          },
+          "route_policy_in": {
+            "type": "string"
+          },
+          "route_policy_out": {
+            "type": "string"
+          },
+          "bfd_profile": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "peer",
+          "remote_asn"
+        ]
+      },
+      "FabricBFDProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detect_multiplier": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 255
+          },
+          "min_tx_interval_ms": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 60000
+          },
+          "min_rx_interval_ms": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 60000
+          }
+        },
+        "required": [
+          "name",
+          "detect_multiplier",
+          "min_tx_interval_ms",
+          "min_rx_interval_ms"
+        ]
+      },
+      "FabricRoutingConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "vrf": {
+            "type": "string"
+          },
+          "local_asn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "router_id": {
+            "type": "string",
+            "format": "ipv4"
+          },
+          "ecmp_paths": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256
+          },
+          "peers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricBGPPeer"
+            }
+          },
+          "bfd_profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricBFDProfile"
+            }
+          }
+        },
+        "required": [
+          "vrf",
+          "local_asn",
+          "router_id",
+          "peers"
+        ]
+      },
+      "FabricTrafficMapping": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "traffic_class": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          }
+        },
+        "required": [
+          "priority",
+          "traffic_class"
+        ]
+      },
+      "FabricRoCEBufferPool": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "allocation_unit": {
+            "type": "string",
+            "enum": [
+              "bytes",
+              "percent",
+              "unlimited",
+              "unknown"
+            ]
+          },
+          "allocation_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "format": "double"
+          },
+          "switch_priorities": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          },
+          "traffic_classes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          }
+        },
+        "required": [
+          "name",
+          "allocation_unit"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "allocation_unit": {
+                  "enum": [
+                    "bytes",
+                    "percent"
+                  ]
+                }
+              },
+              "required": [
+                "allocation_unit"
+              ]
+            },
+            "then": {
+              "required": [
+                "allocation_value"
+              ],
+              "properties": {
+                "allocation_value": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        ]
+      },
+      "FabricRoCEConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "lossless",
+              "lossless-single-ipool",
+              "lossy"
+            ]
+          },
+          "pfc_priorities": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            }
+          },
+          "ecn_enabled": {
+            "type": "boolean"
+          },
+          "ecn_min_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ecn_max_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "traffic_mapping": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricTrafficMapping"
+            }
+          },
+          "roce_queue": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "cnp_queue": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "buffer_pool": {
+            "type": "string"
+          },
+          "buffer_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "buffer_pools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricRoCEBufferPool"
+            }
+          },
+          "pfc_rx_enabled": {
+            "type": "boolean"
+          },
+          "pfc_tx_enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "FabricNetworkConfiguration": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/FabricBaselineConfig"
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPortConfig"
+            }
+          },
+          "routing": {
+            "$ref": "#/components/schemas/FabricRoutingConfig"
+          },
+          "roce": {
+            "$ref": "#/components/schemas/FabricRoCEConfig"
+          }
+        },
+        "required": []
+      },
+      "FabricConfigTargetInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "host": {
+            "type": "string",
+            "minLength": 1
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "username": {
+            "type": "string",
+            "minLength": 1
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/FabricNetworkConfiguration"
+          },
+          "port_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "asset_id",
+          "host",
+          "port",
+          "username"
+        ]
+      },
+      "FabricConfigPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profile_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "plan_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ssh_private_key_secret": {
+            "type": "string",
+            "minLength": 1
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricConfigTargetInput"
+            }
+          }
+        },
+        "required": [
+          "profile_id",
+          "profile_revision",
+          "workspace_revision",
+          "plan_revision",
+          "ssh_private_key_secret",
+          "targets"
+        ]
+      },
+      "FabricBackgroundTaskRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "request_id"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan_generation",
+              "device_review",
+              "configuration_preview"
+            ]
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planning": {
+            "$ref": "#/components/schemas/FabricGeneratePlan"
+          },
+          "preparation": {
+            "$ref": "#/components/schemas/FabricAssistantRequest"
+          },
+          "configuration": {
+            "$ref": "#/components/schemas/FabricConfigPreview"
+          }
+        }
+      },
+      "FabricTaskRecord": {
+        "type": "object",
+        "required": [
+          "task_id",
+          "kind",
+          "title",
+          "state",
+          "target_count",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "plan_generation",
+              "device_review",
+              "configuration_preview",
+              "discovery",
+              "ztp",
+              "configuration_execution",
+              "configuration_readback",
+              "plan_import"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "description": "Native business state; never equates Flow success with acceptance."
+          },
+          "target_count": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspace_revision": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
       },
       "FabricPlanAssignment": {
         "type": "object",
@@ -37838,6 +38611,919 @@
           "description"
         ]
       },
+      "FabricPlanWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "implementation": {
+            "$ref": "#/components/schemas/FabricImplementationPlan"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "planes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlane"
+            },
+            "maxItems": 200
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricDeviceIntent"
+            }
+          },
+          "change_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricGroup"
+            },
+            "maxItems": 200
+          },
+          "port_intents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPortIntent"
+            },
+            "maxItems": 20000
+          }
+        },
+        "required": [
+          "expected_revision",
+          "workspace_revision",
+          "planes",
+          "devices",
+          "change_note"
+        ]
+      },
+      "FabricPortSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "admin_state": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "speed": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "10G",
+              "25G",
+              "40G",
+              "50G",
+              "100G",
+              "200G",
+              "400G",
+              "800G"
+            ]
+          },
+          "fec": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "off",
+              "rs",
+              "baser"
+            ]
+          },
+          "mtu": {
+            "type": "integer",
+            "minimum": 576,
+            "maximum": 9216
+          },
+          "breakout": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "2x",
+              "4x",
+              "8x"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "bond_name": {
+            "type": "string"
+          }
+        },
+        "required": []
+      },
+      "FabricConfigProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "baseline",
+              "port",
+              "routing",
+              "roce"
+            ]
+          },
+          "adapter": {
+            "type": "string",
+            "enum": [
+              "cumulus-nvue-5.16.v1"
+            ]
+          },
+          "model_revision_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "nos_version_prefix": {
+            "type": "string",
+            "minLength": 1
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "target": {
+            "$ref": "#/components/schemas/FabricNetworkConfiguration"
+          },
+          "change_note": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "port_defaults": {
+            "$ref": "#/components/schemas/FabricPortSettings"
+          },
+          "task_key": {
+            "type": "string",
+            "enum": [
+              "fabric.switch_configure.v1"
+            ]
+          }
+        },
+        "required": [
+          "profile_id",
+          "revision",
+          "status",
+          "created_at",
+          "name",
+          "domain",
+          "adapter",
+          "model_revision_ids",
+          "nos_version_prefix",
+          "roles",
+          "target",
+          "change_note",
+          "expected_revision",
+          "task_key"
+        ]
+      },
+      "FabricPlanDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "decision_key": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "baseline",
+              "port",
+              "routing",
+              "roce"
+            ]
+          },
+          "model_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricConfigProfile"
+            }
+          },
+          "selected_profile_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "selected_profile_revision": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "selection_source": {
+            "type": "string",
+            "enum": [
+              "unique",
+              "user",
+              "ai",
+              "unresolved"
+            ]
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "decision_key",
+          "domain",
+          "model_name",
+          "role",
+          "asset_ids",
+          "options",
+          "selected_profile_id",
+          "selected_profile_revision",
+          "selection_source",
+          "requirements"
+        ]
+      },
+      "FabricPlanCandidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/FabricPlanWrite"
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlanDecision"
+            }
+          },
+          "device_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plan",
+          "decisions",
+          "device_count"
+        ]
+      },
+      "FabricPreparationIssueGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group_ref": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "management_host",
+              "ssh_username",
+              "model_revision_id",
+              "device_role",
+              "ports",
+              "connections",
+              "ip_plan_revision_id"
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "discovery",
+              "configuration",
+              "routing"
+            ]
+          },
+          "count": {
+            "type": "integer"
+          },
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "message": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_ref",
+          "field",
+          "stage",
+          "count",
+          "asset_ids",
+          "message",
+          "action"
+        ]
+      },
+      "FabricPreparationAdvice": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group_ref": {
+            "type": "string"
+          },
+          "finding": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "recommendation": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "knowledge_chunk_ids": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "group_ref",
+          "finding",
+          "recommendation",
+          "knowledge_chunk_ids"
+        ]
+      },
+      "FabricPreparationReview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "device_count": {
+            "type": "integer"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPreparationIssueGroup"
+            }
+          },
+          "advice": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/FabricPreparationAdvice"
+            }
+          },
+          "knowledge_available": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "summary",
+          "device_count",
+          "groups",
+          "advice",
+          "knowledge_available"
+        ]
+      },
+      "FabricRecommendation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "knowledge_chunk_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "explanation",
+          "asset_ids",
+          "knowledge_chunk_ids"
+        ]
+      },
+      "FabricAssistantResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "preparation_review": {
+            "$ref": "#/components/schemas/FabricPreparationReview"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricRecommendation"
+            }
+          },
+          "missing_information": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricKnowledgeReference"
+            }
+          },
+          "knowledge_pack_revision_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "plan_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "provider_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "summary",
+          "recommendations",
+          "missing_information",
+          "references",
+          "knowledge_pack_revision_id",
+          "cmdb_revision_id",
+          "workspace_revision",
+          "plan_revision",
+          "provider_id",
+          "model_id"
+        ]
+      },
+      "FabricBackgroundTask": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/FabricTaskRecord"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request": {
+                "$ref": "#/components/schemas/FabricBackgroundTaskRequest"
+              },
+              "planning_result": {
+                "$ref": "#/components/schemas/FabricPlanCandidate"
+              },
+              "preparation_result": {
+                "$ref": "#/components/schemas/FabricAssistantResponse"
+              },
+              "changeset_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "example": {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "message": "Service unavailable",
+          "details": {},
+          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
+        }
+      },
+      "FabricTaskRecordPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "has_more"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricTaskRecord"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        }
+      },
+      "CmdbProjectDeliveryProgress": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "network_implementing",
+              "network_complete"
+            ]
+          },
+          "source_record_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "source_version": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "project_id",
+          "asset_id",
+          "state",
+          "source_record_id",
+          "source_version",
+          "updated_at",
+          "task_id"
+        ]
+      },
+      "CmdbProjectDeliverySummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Requested current-page projections; omitted when asset_ids is absent.",
+            "items": {
+              "$ref": "#/components/schemas/CmdbProjectDeliveryProgress"
+            }
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "planning": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "network_implementing": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "network_complete": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "project_id",
+          "total",
+          "planning",
+          "network_implementing",
+          "network_complete"
+        ]
+      },
+      "CmdbIPAMConflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_assignment_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "address_domain_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflicting_interface_ci_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "code",
+          "message",
+          "address_domain_id",
+          "ip_address"
+        ]
+      },
+      "CmdbErrorDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field_errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "code",
+                "message"
+              ]
+            }
+          },
+          "conflict_refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "ipam_conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CmdbIPAMConflict"
+            },
+            "maxItems": 200
+          },
+          "expected_revision": {
+            "type": "integer"
+          },
+          "actual_revision": {
+            "type": "integer"
+          },
+          "policy_revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conflict_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": []
+      },
+      "CmdbErrorEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable domain codes: UNAUTHENTICATED, FORBIDDEN, INVALID_REQUEST, NOT_FOUND, REVISION_NOT_FOUND, RELEASE_NOT_PUBLISHED, RELEASE_REVISION_MISMATCH, CURSOR_SCOPE_MISMATCH, STALE_DRAFT, REVISION_CONFLICT, IDEMPOTENCY_CONFLICT, IDENTITY_SCOPE_REQUIRED, IDENTITY_CONFLICT, SOURCE_NOT_AUTHORIZED, FIELD_NOT_AUTHORIZED, POLICY_REVISION_MISMATCH, IP_CONFLICT, DRAFT_COMMITTED, DEPENDENCY_UNAVAILABLE. Preserve unknown additive codes."
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/CmdbErrorDetails"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "details",
+          "request_id"
+        ]
+      },
+      "FabricImportMapping": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected_plan_revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "asset_id_column": {
+            "type": "string"
+          },
+          "plane_column": {
+            "type": "string"
+          },
+          "purpose_column": {
+            "type": "string"
+          },
+          "technology_column": {
+            "type": "string"
+          },
+          "role_column": {
+            "type": "string"
+          },
+          "tier_column": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "group_column": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port_id_column": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "port_purpose_column": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "expected_plan_revision",
+          "asset_id_column",
+          "plane_column",
+          "purpose_column",
+          "technology_column",
+          "role_column",
+          "tier_column",
+          "group_column",
+          "port_id_column",
+          "port_purpose_column"
+        ]
+      },
       "FabricPlan": {
         "type": "object",
         "additionalProperties": false,
@@ -37942,36 +39628,6 @@
           "issues",
           "issues_truncated"
         ]
-      },
-      "Error": {
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "details",
-          "request_id"
-        ],
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": true
-          },
-          "request_id": {
-            "type": "string"
-          }
-        },
-        "example": {
-          "code": "DEPENDENCY_UNAVAILABLE",
-          "message": "Service unavailable",
-          "details": {},
-          "request_id": "94c3e960-5f25-449c-9471-6cd620e6ea70"
-        }
       },
       "FabricImport": {
         "type": "object",
@@ -39083,802 +40739,6 @@
           "issues"
         ]
       },
-      "FabricPlanChoice": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "decision_key": {
-            "type": "string"
-          },
-          "profile_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "profile_revision": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        "required": [
-          "decision_key",
-          "profile_id",
-          "profile_revision"
-        ]
-      },
-      "FabricGeneratePlan": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "workspace_revision": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "expected_plan_revision": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "target_asset_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "uniqueItems": true,
-            "minItems": 1,
-            "maxItems": 20000
-          },
-          "domains": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "baseline",
-                "port",
-                "routing",
-                "roce"
-              ]
-            },
-            "uniqueItems": true,
-            "minItems": 1,
-            "maxItems": 4
-          },
-          "choices": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricPlanChoice"
-            }
-          },
-          "use_ai": {
-            "type": "boolean"
-          },
-          "language": {
-            "type": "string",
-            "enum": [
-              "zh-CN",
-              "en"
-            ]
-          }
-        },
-        "required": [
-          "workspace_revision",
-          "expected_plan_revision",
-          "target_asset_ids",
-          "domains",
-          "choices",
-          "use_ai",
-          "language"
-        ]
-      },
-      "FabricPlanWrite": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "implementation": {
-            "$ref": "#/components/schemas/FabricImplementationPlan"
-          },
-          "expected_revision": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "workspace_revision": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
-          },
-          "planes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricPlane"
-            },
-            "maxItems": 200
-          },
-          "devices": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricDeviceIntent"
-            }
-          },
-          "change_note": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricGroup"
-            },
-            "maxItems": 200
-          },
-          "port_intents": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricPortIntent"
-            },
-            "maxItems": 20000
-          }
-        },
-        "required": [
-          "expected_revision",
-          "workspace_revision",
-          "planes",
-          "devices",
-          "change_note"
-        ]
-      },
-      "FabricBaselineConfig": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "hostname": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 253
-          },
-          "dns_servers": {
-            "type": "array",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "ipv4"
-                },
-                {
-                  "type": "string",
-                  "format": "ipv6"
-                }
-              ]
-            }
-          },
-          "ntp_servers": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "timezone": {
-            "type": "string"
-          }
-        },
-        "required": []
-      },
-      "FabricPortConfig": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "port_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "admin_state": {
-            "type": "string",
-            "enum": [
-              "up",
-              "down"
-            ]
-          },
-          "speed": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "10G",
-              "25G",
-              "40G",
-              "50G",
-              "100G",
-              "200G",
-              "400G",
-              "800G"
-            ]
-          },
-          "fec": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "off",
-              "rs",
-              "baser"
-            ]
-          },
-          "mtu": {
-            "type": "integer",
-            "minimum": 576,
-            "maximum": 9216
-          },
-          "breakout": {
-            "type": "string",
-            "enum": [
-              "disabled",
-              "2x",
-              "4x",
-              "8x"
-            ]
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 240
-          },
-          "bond_name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "port_id"
-        ]
-      },
-      "FabricBGPPeer": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "peer": {
-            "type": "string"
-          },
-          "remote_asn": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 4294967295
-          },
-          "bfd": {
-            "type": "boolean"
-          },
-          "route_policy_in": {
-            "type": "string"
-          },
-          "route_policy_out": {
-            "type": "string"
-          },
-          "bfd_profile": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": [
-          "peer",
-          "remote_asn"
-        ]
-      },
-      "FabricBFDProfile": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "detect_multiplier": {
-            "type": "integer",
-            "minimum": 2,
-            "maximum": 255
-          },
-          "min_tx_interval_ms": {
-            "type": "integer",
-            "minimum": 50,
-            "maximum": 60000
-          },
-          "min_rx_interval_ms": {
-            "type": "integer",
-            "minimum": 50,
-            "maximum": 60000
-          }
-        },
-        "required": [
-          "name",
-          "detect_multiplier",
-          "min_tx_interval_ms",
-          "min_rx_interval_ms"
-        ]
-      },
-      "FabricRoutingConfig": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "vrf": {
-            "type": "string"
-          },
-          "local_asn": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 4294967295
-          },
-          "router_id": {
-            "type": "string",
-            "format": "ipv4"
-          },
-          "ecmp_paths": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 256
-          },
-          "peers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricBGPPeer"
-            }
-          },
-          "bfd_profiles": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricBFDProfile"
-            }
-          }
-        },
-        "required": [
-          "vrf",
-          "local_asn",
-          "router_id",
-          "peers"
-        ]
-      },
-      "FabricTrafficMapping": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "priority": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 7
-          },
-          "traffic_class": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 7
-          }
-        },
-        "required": [
-          "priority",
-          "traffic_class"
-        ]
-      },
-      "FabricRoCEBufferPool": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "allocation_unit": {
-            "type": "string",
-            "enum": [
-              "bytes",
-              "percent",
-              "unlimited",
-              "unknown"
-            ]
-          },
-          "allocation_value": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "minimum": 0,
-            "format": "double"
-          },
-          "switch_priorities": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 7
-            }
-          },
-          "traffic_classes": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 7
-            }
-          }
-        },
-        "required": [
-          "name",
-          "allocation_unit"
-        ],
-        "allOf": [
-          {
-            "if": {
-              "properties": {
-                "allocation_unit": {
-                  "enum": [
-                    "bytes",
-                    "percent"
-                  ]
-                }
-              },
-              "required": [
-                "allocation_unit"
-              ]
-            },
-            "then": {
-              "required": [
-                "allocation_value"
-              ],
-              "properties": {
-                "allocation_value": {
-                  "type": "number",
-                  "minimum": 0
-                }
-              }
-            }
-          }
-        ]
-      },
-      "FabricRoCEConfig": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "lossless",
-              "lossless-single-ipool",
-              "lossy"
-            ]
-          },
-          "pfc_priorities": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 7
-            }
-          },
-          "ecn_enabled": {
-            "type": "boolean"
-          },
-          "ecn_min_bytes": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "ecn_max_bytes": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "traffic_mapping": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricTrafficMapping"
-            }
-          },
-          "roce_queue": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 7
-          },
-          "cnp_queue": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 7
-          },
-          "buffer_pool": {
-            "type": "string"
-          },
-          "buffer_bytes": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "buffer_pools": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricRoCEBufferPool"
-            }
-          },
-          "pfc_rx_enabled": {
-            "type": "boolean"
-          },
-          "pfc_tx_enabled": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "mode"
-        ]
-      },
-      "FabricNetworkConfiguration": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "baseline": {
-            "$ref": "#/components/schemas/FabricBaselineConfig"
-          },
-          "ports": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricPortConfig"
-            }
-          },
-          "routing": {
-            "$ref": "#/components/schemas/FabricRoutingConfig"
-          },
-          "roce": {
-            "$ref": "#/components/schemas/FabricRoCEConfig"
-          }
-        },
-        "required": []
-      },
-      "FabricPortSettings": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "admin_state": {
-            "type": "string",
-            "enum": [
-              "up",
-              "down"
-            ]
-          },
-          "speed": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "10G",
-              "25G",
-              "40G",
-              "50G",
-              "100G",
-              "200G",
-              "400G",
-              "800G"
-            ]
-          },
-          "fec": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "off",
-              "rs",
-              "baser"
-            ]
-          },
-          "mtu": {
-            "type": "integer",
-            "minimum": 576,
-            "maximum": 9216
-          },
-          "breakout": {
-            "type": "string",
-            "enum": [
-              "disabled",
-              "2x",
-              "4x",
-              "8x"
-            ]
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 240
-          },
-          "bond_name": {
-            "type": "string"
-          }
-        },
-        "required": []
-      },
-      "FabricConfigProfile": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "profile_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "draft",
-              "published"
-            ]
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "domain": {
-            "type": "string",
-            "enum": [
-              "baseline",
-              "port",
-              "routing",
-              "roce"
-            ]
-          },
-          "adapter": {
-            "type": "string",
-            "enum": [
-              "cumulus-nvue-5.16.v1"
-            ]
-          },
-          "model_revision_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "nos_version_prefix": {
-            "type": "string",
-            "minLength": 1
-          },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "target": {
-            "$ref": "#/components/schemas/FabricNetworkConfiguration"
-          },
-          "change_note": {
-            "type": "string",
-            "minLength": 1
-          },
-          "expected_revision": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "port_defaults": {
-            "$ref": "#/components/schemas/FabricPortSettings"
-          },
-          "task_key": {
-            "type": "string",
-            "enum": [
-              "fabric.switch_configure.v1"
-            ]
-          }
-        },
-        "required": [
-          "profile_id",
-          "revision",
-          "status",
-          "created_at",
-          "name",
-          "domain",
-          "adapter",
-          "model_revision_ids",
-          "nos_version_prefix",
-          "roles",
-          "target",
-          "change_note",
-          "expected_revision",
-          "task_key"
-        ]
-      },
-      "FabricPlanDecision": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "decision_key": {
-            "type": "string"
-          },
-          "domain": {
-            "type": "string",
-            "enum": [
-              "baseline",
-              "port",
-              "routing",
-              "roce"
-            ]
-          },
-          "model_name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "role": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "asset_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "options": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricConfigProfile"
-            }
-          },
-          "selected_profile_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "selected_profile_revision": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "selection_source": {
-            "type": "string",
-            "enum": [
-              "unique",
-              "user",
-              "ai",
-              "unresolved"
-            ]
-          },
-          "requirements": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "decision_key",
-          "domain",
-          "model_name",
-          "role",
-          "asset_ids",
-          "options",
-          "selected_profile_id",
-          "selected_profile_revision",
-          "selection_source",
-          "requirements"
-        ]
-      },
-      "FabricPlanCandidate": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "plan": {
-            "$ref": "#/components/schemas/FabricPlanWrite"
-          },
-          "decisions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricPlanDecision"
-            }
-          },
-          "device_count": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "plan",
-          "decisions",
-          "device_count"
-        ]
-      },
       "FabricWorkspace": {
         "type": "object",
         "additionalProperties": false,
@@ -39977,309 +40837,6 @@
           "cmdb_revision_id",
           "ip_plan_revision_id",
           "expected_revision"
-        ]
-      },
-      "FabricAssistantRequest": {
-        "type": "object",
-        "additionalProperties": false,
-        "description": "Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing.",
-        "allOf": [
-          {
-            "if": {
-              "properties": {
-                "mode": {
-                  "const": "preparation"
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "expected_workspace_revision"
-              ]
-            }
-          },
-          {
-            "if": {
-              "properties": {
-                "mode": {
-                  "enum": [
-                    "planning",
-                    "diagnostics"
-                  ]
-                }
-              }
-            },
-            "then": {
-              "required": [
-                "prompt"
-              ]
-            }
-          }
-        ],
-        "properties": {
-          "mode": {
-            "type": "string",
-            "enum": [
-              "planning",
-              "diagnostics",
-              "preparation"
-            ]
-          },
-          "expected_workspace_revision": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
-          },
-          "prompt": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 12000
-          },
-          "asset_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "maxItems": 200,
-            "uniqueItems": true
-          },
-          "execution_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "mode",
-          "asset_ids",
-          "execution_id"
-        ]
-      },
-      "FabricPreparationIssueGroup": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "group_ref": {
-            "type": "string"
-          },
-          "field": {
-            "type": "string",
-            "enum": [
-              "management_host",
-              "ssh_username",
-              "model_revision_id",
-              "device_role",
-              "ports",
-              "connections",
-              "ip_plan_revision_id"
-            ]
-          },
-          "stage": {
-            "type": "string",
-            "enum": [
-              "discovery",
-              "configuration",
-              "routing"
-            ]
-          },
-          "count": {
-            "type": "integer"
-          },
-          "asset_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "message": {
-            "type": "string"
-          },
-          "action": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "group_ref",
-          "field",
-          "stage",
-          "count",
-          "asset_ids",
-          "message",
-          "action"
-        ]
-      },
-      "FabricPreparationAdvice": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "group_ref": {
-            "type": "string"
-          },
-          "finding": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "recommendation": {
-            "type": "string",
-            "maxLength": 240
-          },
-          "knowledge_chunk_ids": {
-            "type": "array",
-            "maxItems": 3,
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        },
-        "required": [
-          "group_ref",
-          "finding",
-          "recommendation",
-          "knowledge_chunk_ids"
-        ]
-      },
-      "FabricPreparationReview": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "summary": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "device_count": {
-            "type": "integer"
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricPreparationIssueGroup"
-            }
-          },
-          "advice": {
-            "type": "array",
-            "maxItems": 8,
-            "items": {
-              "$ref": "#/components/schemas/FabricPreparationAdvice"
-            }
-          },
-          "knowledge_available": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "summary",
-          "device_count",
-          "groups",
-          "advice",
-          "knowledge_available"
-        ]
-      },
-      "FabricRecommendation": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "explanation": {
-            "type": "string"
-          },
-          "asset_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "knowledge_chunk_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        },
-        "required": [
-          "title",
-          "explanation",
-          "asset_ids",
-          "knowledge_chunk_ids"
-        ]
-      },
-      "FabricAssistantResponse": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "preparation_review": {
-            "$ref": "#/components/schemas/FabricPreparationReview"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "recommendations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricRecommendation"
-            }
-          },
-          "missing_information": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "references": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricKnowledgeReference"
-            }
-          },
-          "knowledge_pack_revision_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid"
-          },
-          "cmdb_revision_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "workspace_revision": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 1
-          },
-          "plan_revision": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
-          "provider_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "model_id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "summary",
-          "recommendations",
-          "missing_information",
-          "references",
-          "knowledge_pack_revision_id",
-          "cmdb_revision_id",
-          "workspace_revision",
-          "plan_revision",
-          "provider_id",
-          "model_id"
         ]
       },
       "CmdbOverviewTypeCount": {
@@ -71903,86 +72460,6 @@
           "items",
           "has_more",
           "next_cursor"
-        ]
-      },
-      "FabricConfigTargetInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "asset_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "host": {
-            "type": "string",
-            "minLength": 1
-          },
-          "port": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 65535
-          },
-          "username": {
-            "type": "string",
-            "minLength": 1
-          },
-          "configuration": {
-            "$ref": "#/components/schemas/FabricNetworkConfiguration"
-          },
-          "port_ids": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "uniqueItems": true
-          }
-        },
-        "required": [
-          "asset_id",
-          "host",
-          "port",
-          "username"
-        ]
-      },
-      "FabricConfigPreview": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "profile_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "profile_revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "workspace_revision": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "plan_revision": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "ssh_private_key_secret": {
-            "type": "string",
-            "minLength": 1
-          },
-          "targets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FabricConfigTargetInput"
-            }
-          }
-        },
-        "required": [
-          "profile_id",
-          "profile_revision",
-          "workspace_revision",
-          "plan_revision",
-          "ssh_private_key_secret",
-          "targets"
         ]
       },
       "FabricTaskTargetInput": {

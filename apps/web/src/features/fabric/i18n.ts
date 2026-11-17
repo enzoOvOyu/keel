@@ -9,6 +9,7 @@ const zh = {
   configurationBridge: "保存网络规划后，选择配置方案，预览设备差异并执行。",
   ztp: "ZTP / 接入",
   architecture: "网络架构",
+  tasks: "任务记录",
   publishedInputOnly:
     "请从已发布的网络输入中选择；新版本由具备发布权限的项目成员发布。",
   modelBound: "已关联配置",
@@ -115,6 +116,7 @@ const en: Record<keyof typeof zh, string> = {
     "Save the network plan, choose a configuration profile, then preview device differences and execute.",
   ztp: "ZTP / Onboarding",
   architecture: "Network architecture",
+  tasks: "Task history",
   publishedInputOnly:
     "Choose a published network input. New versions are published by a project member with release permission.",
   modelBound: "Configuration bound",

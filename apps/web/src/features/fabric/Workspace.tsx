@@ -1,3 +1,4 @@
+import { TaskRecords } from "./TaskRecords";
 import { NetworkPlan } from "./NetworkPlan";
 import { PreparationReviewButton } from "./Preparation";
 import {
@@ -504,6 +505,7 @@ function Workbench({
   const [deviceFilters, setDeviceFilters] =
     useState<DeviceFilters>(emptyDeviceFilters);
   const devices = useQuery({
+    enabled: section !== "tasks",
     queryKey: [
       ...queryKey,
       workspace.revision,
@@ -590,6 +592,7 @@ function Workbench({
           </Link>
         </div>
       </div>
+      {section === "tasks" && <TaskRecords queryKey={queryKey} />}
       {section === "configuration" && (
         <div className="mt-4 space-y-4">
           <Delivery

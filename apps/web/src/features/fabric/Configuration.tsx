@@ -1,3 +1,4 @@
+import { useFabricBackgroundTask } from "./background";
 import { planDomainNames } from "./NetworkPlan";
 import { usePreparationParameters } from "./Preparation";
 import { useId, useState } from "react";
@@ -1636,41 +1637,53 @@ function PrepareChange({
         ...v,
       },
     }));
-  const create = useMutation({
-    mutationFn: () =>
-      api
-        .POST("/fabric/configuration/changesets", {
-          params: { header: csrfHeaders() },
-          body: {
-            profile_id: profile.profile_id,
-            profile_revision: profile.revision,
-            workspace_revision: workspace.revision,
-            plan_revision: planRevision,
-            ssh_private_key_secret: secret,
-            targets: selected.map((id) => ({
-              asset_id: id,
-              host: connection(id).host,
-              port: connection(id).port,
-              username: connection(id).username,
-              ...(profile.domain === "port"
-                ? { port_ids: connections[id]?.portIds || [] }
-                : {}),
-              ...(profile.domain === "baseline" && connections[id]?.hostname
-                ? {
-                    configuration: {
-                      baseline: {
-                        ...profile.target.baseline,
-                        hostname: connections[id].hostname,
-                      },
+  const background = useFabricBackgroundTask(
+    "configuration_preview",
+    workspace,
+    queryKey,
+    (task) => {
+      const input = task.request?.configuration;
+      return (
+        input?.profile_id === profile.profile_id &&
+        input.profile_revision === profile.revision &&
+        JSON.stringify(input.targets.map((t) => t.asset_id).sort()) ===
+          JSON.stringify([...selected].sort())
+      );
+    },
+  );
+  const create = {
+    isPending: background.running,
+    error: background.error,
+    mutate: () =>
+      background.start({
+        configuration: {
+          profile_id: profile.profile_id,
+          profile_revision: profile.revision,
+          workspace_revision: workspace.revision,
+          plan_revision: planRevision,
+          ssh_private_key_secret: secret,
+          targets: selected.map((id) => ({
+            asset_id: id,
+            host: connection(id).host,
+            port: connection(id).port,
+            username: connection(id).username,
+            ...(profile.domain === "port"
+              ? { port_ids: connections[id]?.portIds || [] }
+              : {}),
+            ...(profile.domain === "baseline" && connections[id]?.hostname
+              ? {
+                  configuration: {
+                    baseline: {
+                      ...profile.target.baseline,
+                      hostname: connections[id].hostname,
                     },
-                  }
-                : {}),
-            })),
-          },
-        })
-        .then(unwrap),
-    onSuccess: (c) => onCreated(c.changeset_id),
-  });
+                  },
+                }
+              : {}),
+          })),
+        },
+      }),
+  };
   const name = (id: string) =>
     devices.find((d) => d.ci_id === id)?.display_name ||
     prepared.data?.[id]?.display_name ||
@@ -1800,6 +1813,28 @@ function PrepareChange({
             ))}
           </div>
           <ErrorNotice error={create.error} />
+          {background.task?.state === "failed" && (
+            <p role="alert" className="text-sm text-destructive">
+              {background.task.message}
+            </p>
+          )}
+          {background.task?.changeset_id && (
+            <Button
+              variant="outline"
+              onClick={() => onCreated(background.task!.changeset_id!)}
+            >
+              {w("查看核查结果", "View review result")}
+            </Button>
+          )}
+          {background.running && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {w(
+                "配置差异核查正在后台执行，离开此页不会中断。",
+                "Configuration review continues after leaving this page.",
+              )}
+            </p>
+          )}
+
           <Button
             className="w-full"
             disabled={

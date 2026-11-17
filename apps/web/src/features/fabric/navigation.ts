@@ -4,6 +4,7 @@ export const fabricSections = [
   "plan",
   "configuration",
   "architecture",
+  "tasks",
 ] as const;
 export type FabricSection = (typeof fabricSections)[number];
 export function fabricSection(

@@ -26,6 +26,7 @@ import (
 	fl "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff"
+	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/platform/aigateway"
 	"keel/services/api/internal/project"
 )
@@ -137,6 +138,8 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		t.Fatal(e)
 	}
 	module := &fabric.Service{Scanner: workbookScanner{}, Files: scriptFiles{}, IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Gateway: gateway}
+	worker := &jobs.Worker{Pool: pool, Concurrency: 1, Lease: 30 * time.Second, Handlers: map[string]jobs.Handler{"fabric": module.HandleBackgroundTask}}
+	module.Worker = worker
 	facts.FabricDelivery = module.DeliveryProgress
 	facts.FabricTopologyDelivery = module.ReadTopologyDelivery
 	identity.RegisterExtra = func(m *http.ServeMux) { facts.Register(m); ingest.Register(m); module.Register(m) }
@@ -618,6 +621,75 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		candidate["plan"].(map[string]any)["implementation"].(map[string]any)["assignments"].([]any)[0].(map[string]any)["profile_id"] = uuid.NewString()
 		candidate["plan"].(map[string]any)["expected_revision"] = confirmed["revision"]
 		call("PUT", "/fabric/plan", candidate["plan"], 404, "")
+	})
+
+	t.Run("persistent-background-calculation-and-unified-history", func(t *testing.T) {
+		current := call("GET", "/fabric/plan", nil, 200, "")
+		input := map[string]any{"kind": "plan_generation", "request_id": uuid.NewString(), "planning": map[string]any{"workspace_revision": workspace["revision"], "expected_plan_revision": current["revision"], "target_asset_ids": []any{ids[0]}, "domains": []string{"baseline"}, "use_ai": false, "choices": []any{}, "language": "zh-CN"}}
+		queued := call("POST", "/fabric/background-tasks", input, 202, "")
+		id := queued["task_id"].(string)
+		if queued["state"] != "queued" || call("POST", "/fabric/background-tasks", input, 202, "")["task_id"] != id {
+			t.Fatal("queue/idempotency", queued)
+		}
+		// The submitting HTTP request is over before any worker starts. A new worker
+		// instance must recover the persisted job and result without that request.
+		runCtx, cancel := context.WithCancel(ctx)
+		done := make(chan error, 1)
+		go func() { done <- worker.Run(runCtx) }()
+		wait := func(id string, state string) map[string]any {
+			t.Helper()
+			deadline := time.Now().Add(12 * time.Second)
+			for time.Now().Before(deadline) {
+				v := call("GET", "/fabric/background-tasks/"+id, nil, 200, "")
+				if v["state"] == state {
+					return v
+				}
+				if v["state"] == "failed" {
+					t.Fatal("unexpected failure", v)
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+			t.Fatal("background task not completed")
+			return nil
+		}
+		result := wait(id, "succeeded")
+		cancel()
+		<-done
+		if result["planning_result"].(map[string]any)["device_count"] != float64(1) || call("GET", "/fabric/plan", nil, 200, "")["revision"] != current["revision"] {
+			t.Fatal("candidate scope/save changed", result)
+		}
+		seen := map[string]bool{}
+		kinds := map[string]bool{}
+		cursor := ""
+		for page := 0; page < 30; page++ {
+			path := "/fabric/task-records?limit=2"
+			if cursor != "" {
+				path += "&cursor=" + url.QueryEscape(cursor)
+			}
+			v := call("GET", path, nil, 200, "")
+			for _, raw := range v["items"].([]any) {
+				item := raw.(map[string]any)
+				key := item["kind"].(string) + ":" + item["task_id"].(string)
+				if seen[key] {
+					t.Fatal("repeated history item", key)
+				}
+				seen[key] = true
+				kinds[item["kind"].(string)] = true
+			}
+			if !v["has_more"].(bool) {
+				break
+			}
+			cursor = v["next_cursor"].(string)
+		}
+		if !seen["plan_generation:"+id] || !kinds["discovery"] || !kinds["configuration_execution"] {
+			t.Fatal("history omits task families", kinds)
+		}
+		if cursor != "" {
+			call("GET", "/fabric/task-records?kind=plan_generation&limit=2&cursor="+url.QueryEscape(cursor), nil, 409, "")
+		}
+		requestProject = other
+		call("GET", "/fabric/background-tasks/"+id, nil, 404, "")
+		requestProject = p
 	})
 
 }

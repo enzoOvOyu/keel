@@ -195,6 +195,63 @@ func (e FabricAssistantRequestMode) Valid() bool {
 	}
 }
 
+// Defines values for FabricBackgroundTaskKind.
+const (
+	FabricBackgroundTaskKindConfigurationExecution FabricBackgroundTaskKind = "configuration_execution"
+	FabricBackgroundTaskKindConfigurationPreview   FabricBackgroundTaskKind = "configuration_preview"
+	FabricBackgroundTaskKindConfigurationReadback  FabricBackgroundTaskKind = "configuration_readback"
+	FabricBackgroundTaskKindDeviceReview           FabricBackgroundTaskKind = "device_review"
+	FabricBackgroundTaskKindDiscovery              FabricBackgroundTaskKind = "discovery"
+	FabricBackgroundTaskKindPlanGeneration         FabricBackgroundTaskKind = "plan_generation"
+	FabricBackgroundTaskKindPlanImport             FabricBackgroundTaskKind = "plan_import"
+	FabricBackgroundTaskKindZtp                    FabricBackgroundTaskKind = "ztp"
+)
+
+// Valid indicates whether the value is a known member of the FabricBackgroundTaskKind enum.
+func (e FabricBackgroundTaskKind) Valid() bool {
+	switch e {
+	case FabricBackgroundTaskKindConfigurationExecution:
+		return true
+	case FabricBackgroundTaskKindConfigurationPreview:
+		return true
+	case FabricBackgroundTaskKindConfigurationReadback:
+		return true
+	case FabricBackgroundTaskKindDeviceReview:
+		return true
+	case FabricBackgroundTaskKindDiscovery:
+		return true
+	case FabricBackgroundTaskKindPlanGeneration:
+		return true
+	case FabricBackgroundTaskKindPlanImport:
+		return true
+	case FabricBackgroundTaskKindZtp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricBackgroundTaskRequestKind.
+const (
+	FabricBackgroundTaskRequestKindConfigurationPreview FabricBackgroundTaskRequestKind = "configuration_preview"
+	FabricBackgroundTaskRequestKindDeviceReview         FabricBackgroundTaskRequestKind = "device_review"
+	FabricBackgroundTaskRequestKindPlanGeneration       FabricBackgroundTaskRequestKind = "plan_generation"
+)
+
+// Valid indicates whether the value is a known member of the FabricBackgroundTaskRequestKind enum.
+func (e FabricBackgroundTaskRequestKind) Valid() bool {
+	switch e {
+	case FabricBackgroundTaskRequestKindConfigurationPreview:
+		return true
+	case FabricBackgroundTaskRequestKindDeviceReview:
+		return true
+	case FabricBackgroundTaskRequestKindPlanGeneration:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricChangeSetRisk.
 const (
 	FabricChangeSetRiskHigh FabricChangeSetRisk = "high"
@@ -1404,6 +1461,42 @@ func (e FabricTaskState) Valid() bool {
 	}
 }
 
+// Defines values for FabricTaskRecordKind.
+const (
+	FabricTaskRecordKindConfigurationExecution FabricTaskRecordKind = "configuration_execution"
+	FabricTaskRecordKindConfigurationPreview   FabricTaskRecordKind = "configuration_preview"
+	FabricTaskRecordKindConfigurationReadback  FabricTaskRecordKind = "configuration_readback"
+	FabricTaskRecordKindDeviceReview           FabricTaskRecordKind = "device_review"
+	FabricTaskRecordKindDiscovery              FabricTaskRecordKind = "discovery"
+	FabricTaskRecordKindPlanGeneration         FabricTaskRecordKind = "plan_generation"
+	FabricTaskRecordKindPlanImport             FabricTaskRecordKind = "plan_import"
+	FabricTaskRecordKindZtp                    FabricTaskRecordKind = "ztp"
+)
+
+// Valid indicates whether the value is a known member of the FabricTaskRecordKind enum.
+func (e FabricTaskRecordKind) Valid() bool {
+	switch e {
+	case FabricTaskRecordKindConfigurationExecution:
+		return true
+	case FabricTaskRecordKindConfigurationPreview:
+		return true
+	case FabricTaskRecordKindConfigurationReadback:
+		return true
+	case FabricTaskRecordKindDeviceReview:
+		return true
+	case FabricTaskRecordKindDiscovery:
+		return true
+	case FabricTaskRecordKindPlanGeneration:
+		return true
+	case FabricTaskRecordKindPlanImport:
+		return true
+	case FabricTaskRecordKindZtp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricTaskSummaryState.
 const (
 	FabricTaskSummaryStateNeedsAttention FabricTaskSummaryState = "needs_attention"
@@ -1557,6 +1650,42 @@ func (e FabricListDevicesParamsStage) Valid() bool {
 	case FabricListDevicesParamsStageNetworkImplementing:
 		return true
 	case FabricListDevicesParamsStagePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricListTaskRecordsParamsKind.
+const (
+	FabricListTaskRecordsParamsKindConfigurationExecution FabricListTaskRecordsParamsKind = "configuration_execution"
+	FabricListTaskRecordsParamsKindConfigurationPreview   FabricListTaskRecordsParamsKind = "configuration_preview"
+	FabricListTaskRecordsParamsKindConfigurationReadback  FabricListTaskRecordsParamsKind = "configuration_readback"
+	FabricListTaskRecordsParamsKindDeviceReview           FabricListTaskRecordsParamsKind = "device_review"
+	FabricListTaskRecordsParamsKindDiscovery              FabricListTaskRecordsParamsKind = "discovery"
+	FabricListTaskRecordsParamsKindPlanGeneration         FabricListTaskRecordsParamsKind = "plan_generation"
+	FabricListTaskRecordsParamsKindPlanImport             FabricListTaskRecordsParamsKind = "plan_import"
+	FabricListTaskRecordsParamsKindZtp                    FabricListTaskRecordsParamsKind = "ztp"
+)
+
+// Valid indicates whether the value is a known member of the FabricListTaskRecordsParamsKind enum.
+func (e FabricListTaskRecordsParamsKind) Valid() bool {
+	switch e {
+	case FabricListTaskRecordsParamsKindConfigurationExecution:
+		return true
+	case FabricListTaskRecordsParamsKindConfigurationPreview:
+		return true
+	case FabricListTaskRecordsParamsKindConfigurationReadback:
+		return true
+	case FabricListTaskRecordsParamsKindDeviceReview:
+		return true
+	case FabricListTaskRecordsParamsKindDiscovery:
+		return true
+	case FabricListTaskRecordsParamsKindPlanGeneration:
+		return true
+	case FabricListTaskRecordsParamsKindPlanImport:
+		return true
+	case FabricListTaskRecordsParamsKindZtp:
 		return true
 	default:
 		return false
@@ -1731,6 +1860,42 @@ type FabricBGPPeer struct {
 	RoutePolicyIn  *string `json:"route_policy_in,omitempty"`
 	RoutePolicyOut *string `json:"route_policy_out,omitempty"`
 }
+
+// FabricBackgroundTask defines model for FabricBackgroundTask.
+type FabricBackgroundTask struct {
+	ChangesetId       *openapi_types.UUID          `json:"changeset_id,omitempty"`
+	CreatedAt         time.Time                    `json:"created_at"`
+	Kind              FabricBackgroundTaskKind     `json:"kind"`
+	Message           *string                      `json:"message,omitempty"`
+	PlanningResult    *FabricPlanCandidate         `json:"planning_result,omitempty"`
+	PreparationResult *FabricAssistantResponse     `json:"preparation_result,omitempty"`
+	Request           *FabricBackgroundTaskRequest `json:"request,omitempty"`
+
+	// State Native business state; never equates Flow success with acceptance.
+	State             string             `json:"state"`
+	TargetCount       int                `json:"target_count"`
+	TaskId            openapi_types.UUID `json:"task_id"`
+	Title             string             `json:"title"`
+	UpdatedAt         time.Time          `json:"updated_at"`
+	WorkspaceRevision *int               `json:"workspace_revision,omitempty"`
+}
+
+// FabricBackgroundTaskKind defines model for FabricBackgroundTask.Kind.
+type FabricBackgroundTaskKind string
+
+// FabricBackgroundTaskRequest defines model for FabricBackgroundTaskRequest.
+type FabricBackgroundTaskRequest struct {
+	Configuration *FabricConfigPreview            `json:"configuration,omitempty"`
+	Kind          FabricBackgroundTaskRequestKind `json:"kind"`
+	Planning      *FabricGeneratePlan             `json:"planning,omitempty"`
+
+	// Preparation Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing.
+	Preparation *FabricAssistantRequest `json:"preparation,omitempty"`
+	RequestId   openapi_types.UUID      `json:"request_id"`
+}
+
+// FabricBackgroundTaskRequestKind defines model for FabricBackgroundTaskRequest.Kind.
+type FabricBackgroundTaskRequestKind string
 
 // FabricBaselineConfig defines model for FabricBaselineConfig.
 type FabricBaselineConfig struct {
@@ -2628,6 +2793,31 @@ type FabricTaskPreview struct {
 	WorkspaceRevision  int64                  `json:"workspace_revision"`
 }
 
+// FabricTaskRecord defines model for FabricTaskRecord.
+type FabricTaskRecord struct {
+	CreatedAt time.Time            `json:"created_at"`
+	Kind      FabricTaskRecordKind `json:"kind"`
+	Message   *string              `json:"message,omitempty"`
+
+	// State Native business state; never equates Flow success with acceptance.
+	State             string             `json:"state"`
+	TargetCount       int                `json:"target_count"`
+	TaskId            openapi_types.UUID `json:"task_id"`
+	Title             string             `json:"title"`
+	UpdatedAt         time.Time          `json:"updated_at"`
+	WorkspaceRevision *int               `json:"workspace_revision,omitempty"`
+}
+
+// FabricTaskRecordKind defines model for FabricTaskRecord.Kind.
+type FabricTaskRecordKind string
+
+// FabricTaskRecordPage defines model for FabricTaskRecordPage.
+type FabricTaskRecordPage struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []FabricTaskRecord `json:"items"`
+	NextCursor *string            `json:"next_cursor,omitempty"`
+}
+
 // FabricTaskSummary defines model for FabricTaskSummary.
 type FabricTaskSummary struct {
 	CollectedCount int                    `json:"collected_count"`
@@ -2803,6 +2993,11 @@ type FabricZTPTarget struct {
 // FabricZTPTargetStatus defines model for FabricZTPTarget.Status.
 type FabricZTPTargetStatus string
 
+// FabricCreateBackgroundTaskParams defines parameters for FabricCreateBackgroundTask.
+type FabricCreateBackgroundTaskParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // FabricDownloadBootstrapParams defines parameters for FabricDownloadBootstrap.
 type FabricDownloadBootstrapParams struct {
 	CUMULUSMGMTMAC      string  `json:"CUMULUS-MGMT-MAC"`
@@ -2948,6 +3143,17 @@ type FabricApplyPlanImportParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// FabricListTaskRecordsParams defines parameters for FabricListTaskRecords.
+type FabricListTaskRecordsParams struct {
+	Kind              *FabricListTaskRecordsParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+	WorkspaceRevision *int                             `form:"workspace_revision,omitempty" json:"workspace_revision,omitempty"`
+	Cursor            *string                          `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit             *int                             `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// FabricListTaskRecordsParamsKind defines parameters for FabricListTaskRecords.
+type FabricListTaskRecordsParamsKind string
+
 // FabricListTasksParams defines parameters for FabricListTasks.
 type FabricListTasksParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -3000,6 +3206,9 @@ type FabricReviseZTPProfileParams struct {
 
 // FabricAssistJSONRequestBody defines body for FabricAssist for application/json ContentType.
 type FabricAssistJSONRequestBody = FabricAssistantRequest
+
+// FabricCreateBackgroundTaskJSONRequestBody defines body for FabricCreateBackgroundTask for application/json ContentType.
+type FabricCreateBackgroundTaskJSONRequestBody = FabricBackgroundTaskRequest
 
 // FabricBootstrapCallbackJSONRequestBody defines body for FabricBootstrapCallback for application/json ContentType.
 type FabricBootstrapCallbackJSONRequestBody = FabricZTPCallback
@@ -3219,6 +3428,29 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /fabric/assistant (the `FabricAssist` operationId).
 	FabricAssist(ctx context.Context, body FabricAssistJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricCreateBackgroundTaskWithBody Queue a persistent Fabric calculation or review
+	//
+	// Actual permission depends on task kind: planning/device review require blueprint.write; configuration preview requires configure. Queueing never launches a device task.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /fabric/background-tasks (the `FabricCreateBackgroundTask` operationId).
+	FabricCreateBackgroundTaskWithBody(ctx context.Context, params *FabricCreateBackgroundTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricCreateBackgroundTask Queue a persistent Fabric calculation or review
+	//
+	// Actual permission depends on task kind: planning/device review require blueprint.write; configuration preview requires configure. Queueing never launches a device task.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /fabric/background-tasks (the `FabricCreateBackgroundTask` operationId).
+	FabricCreateBackgroundTask(ctx context.Context, params *FabricCreateBackgroundTaskParams, body FabricCreateBackgroundTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricGetBackgroundTask Read persistent task and its typed result
+	//
+	// Corresponds with GET /fabric/background-tasks/{task_id} (the `FabricGetBackgroundTask` operationId).
+	FabricGetBackgroundTask(ctx context.Context, taskId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FabricDownloadBootstrap 设备下载固定Bootstrap / Download fixed device bootstrap
 	//
@@ -3486,6 +3718,11 @@ type ClientInterface interface {
 	// Corresponds with POST /fabric/plan/imports/{import_id}/apply (the `FabricApplyPlanImport` operationId).
 	FabricApplyPlanImport(ctx context.Context, importId openapi_types.UUID, params *FabricApplyPlanImportParams, body FabricApplyPlanImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// FabricListTaskRecords Project task history across calculation, discovery, ZTP and configuration
+	//
+	// Corresponds with GET /fabric/task-records (the `FabricListTaskRecords` operationId).
+	FabricListTaskRecords(ctx context.Context, params *FabricListTaskRecordsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// FabricListTasks fabricListTasks
 	//
 	// Corresponds with GET /fabric/tasks (the `FabricListTasks` operationId).
@@ -3639,6 +3876,59 @@ func (c *Client) FabricAssistWithBody(ctx context.Context, contentType string, b
 // Corresponds with POST /fabric/assistant (the `FabricAssist` operationId).
 func (c *Client) FabricAssist(ctx context.Context, body FabricAssistJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFabricAssistRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricCreateBackgroundTaskWithBody Queue a persistent Fabric calculation or review
+//
+// Actual permission depends on task kind: planning/device review require blueprint.write; configuration preview requires configure. Queueing never launches a device task.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /fabric/background-tasks (the `FabricCreateBackgroundTask` operationId).
+func (c *Client) FabricCreateBackgroundTaskWithBody(ctx context.Context, params *FabricCreateBackgroundTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricCreateBackgroundTaskRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricCreateBackgroundTask Queue a persistent Fabric calculation or review
+//
+// Actual permission depends on task kind: planning/device review require blueprint.write; configuration preview requires configure. Queueing never launches a device task.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /fabric/background-tasks (the `FabricCreateBackgroundTask` operationId).
+func (c *Client) FabricCreateBackgroundTask(ctx context.Context, params *FabricCreateBackgroundTaskParams, body FabricCreateBackgroundTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricCreateBackgroundTaskRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricGetBackgroundTask Read persistent task and its typed result
+//
+// Corresponds with GET /fabric/background-tasks/{task_id} (the `FabricGetBackgroundTask` operationId).
+func (c *Client) FabricGetBackgroundTask(ctx context.Context, taskId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricGetBackgroundTaskRequest(c.Server, taskId)
 	if err != nil {
 		return nil, err
 	}
@@ -4315,6 +4605,21 @@ func (c *Client) FabricApplyPlanImport(ctx context.Context, importId openapi_typ
 	return c.Client.Do(req)
 }
 
+// FabricListTaskRecords Project task history across calculation, discovery, ZTP and configuration
+//
+// Corresponds with GET /fabric/task-records (the `FabricListTaskRecords` operationId).
+func (c *Client) FabricListTaskRecords(ctx context.Context, params *FabricListTaskRecordsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricListTaskRecordsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // FabricListTasks fabricListTasks
 //
 // Corresponds with GET /fabric/tasks (the `FabricListTasks` operationId).
@@ -4679,6 +4984,93 @@ func NewFabricAssistRequestWithBody(server string, contentType string, body io.R
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewFabricCreateBackgroundTaskRequest calls the generic FabricCreateBackgroundTask builder with application/json body
+func NewFabricCreateBackgroundTaskRequest(server string, params *FabricCreateBackgroundTaskParams, body FabricCreateBackgroundTaskJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFabricCreateBackgroundTaskRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewFabricCreateBackgroundTaskRequestWithBody constructs an http.Request for the FabricCreateBackgroundTask method, with any body, and a specified content type
+func NewFabricCreateBackgroundTaskRequestWithBody(server string, params *FabricCreateBackgroundTaskParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/background-tasks")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewFabricGetBackgroundTaskRequest constructs an http.Request for the FabricGetBackgroundTask method
+func NewFabricGetBackgroundTaskRequest(server string, taskId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "task_id", taskId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/background-tasks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -6213,6 +6605,96 @@ func NewFabricApplyPlanImportRequestWithBody(server string, importId openapi_typ
 	return req, nil
 }
 
+// NewFabricListTaskRecordsRequest constructs an http.Request for the FabricListTaskRecords method
+func NewFabricListTaskRecordsRequest(server string, params *FabricListTaskRecordsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/task-records")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.WorkspaceRevision != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "workspace_revision", *params.WorkspaceRevision, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewFabricListTasksRequest constructs an http.Request for the FabricListTasks method
 func NewFabricListTasksRequest(server string, params *FabricListTasksParams) (*http.Request, error) {
 	var err error
@@ -6961,6 +7443,31 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /fabric/assistant (the `FabricAssist` operationId).
 	FabricAssistWithResponse(ctx context.Context, body FabricAssistJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricAssistResponse, error)
 
+	// FabricCreateBackgroundTaskWithBodyWithResponse Queue a persistent Fabric calculation or review
+	//
+	// Actual permission depends on task kind: planning/device review require blueprint.write; configuration preview requires configure. Queueing never launches a device task.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/background-tasks (the `FabricCreateBackgroundTask` operationId).
+	FabricCreateBackgroundTaskWithBodyWithResponse(ctx context.Context, params *FabricCreateBackgroundTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricCreateBackgroundTaskResponse, error)
+
+	// FabricCreateBackgroundTaskWithResponse Queue a persistent Fabric calculation or review
+	//
+	// Actual permission depends on task kind: planning/device review require blueprint.write; configuration preview requires configure. Queueing never launches a device task.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/background-tasks (the `FabricCreateBackgroundTask` operationId).
+	FabricCreateBackgroundTaskWithResponse(ctx context.Context, params *FabricCreateBackgroundTaskParams, body FabricCreateBackgroundTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricCreateBackgroundTaskResponse, error)
+
+	// FabricGetBackgroundTaskWithResponse Read persistent task and its typed result
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fabric/background-tasks/{task_id} (the `FabricGetBackgroundTask` operationId).
+	FabricGetBackgroundTaskWithResponse(ctx context.Context, taskId openapi_types.UUID, reqEditors ...RequestEditorFn) (*FabricGetBackgroundTaskResponse, error)
+
 	// FabricDownloadBootstrapWithResponse 设备下载固定Bootstrap / Download fixed device bootstrap
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -7247,6 +7754,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /fabric/plan/imports/{import_id}/apply (the `FabricApplyPlanImport` operationId).
 	FabricApplyPlanImportWithResponse(ctx context.Context, importId openapi_types.UUID, params *FabricApplyPlanImportParams, body FabricApplyPlanImportJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricApplyPlanImportResponse, error)
 
+	// FabricListTaskRecordsWithResponse Project task history across calculation, discovery, ZTP and configuration
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fabric/task-records (the `FabricListTaskRecords` operationId).
+	FabricListTaskRecordsWithResponse(ctx context.Context, params *FabricListTaskRecordsParams, reqEditors ...RequestEditorFn) (*FabricListTaskRecordsResponse, error)
+
 	// FabricListTasksWithResponse fabricListTasks
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -7472,6 +7986,172 @@ func (r FabricAssistResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r FabricAssistResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricCreateBackgroundTaskResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *FabricBackgroundTask
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r FabricCreateBackgroundTaskResponse) GetJSON202() *FabricBackgroundTask {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricCreateBackgroundTaskResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricCreateBackgroundTaskResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricCreateBackgroundTaskResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricCreateBackgroundTaskResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricCreateBackgroundTaskResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricCreateBackgroundTaskResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricCreateBackgroundTaskResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricCreateBackgroundTaskResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricCreateBackgroundTaskResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricCreateBackgroundTaskResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricGetBackgroundTaskResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricBackgroundTask
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricGetBackgroundTaskResponse) GetJSON200() *FabricBackgroundTask {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricGetBackgroundTaskResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricGetBackgroundTaskResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricGetBackgroundTaskResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricGetBackgroundTaskResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricGetBackgroundTaskResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricGetBackgroundTaskResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricGetBackgroundTaskResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricGetBackgroundTaskResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricGetBackgroundTaskResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricGetBackgroundTaskResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -10395,6 +11075,89 @@ func (r FabricApplyPlanImportResponse) ContentType() string {
 	return ""
 }
 
+type FabricListTaskRecordsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricTaskRecordPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricListTaskRecordsResponse) GetJSON200() *FabricTaskRecordPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricListTaskRecordsResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricListTaskRecordsResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricListTaskRecordsResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricListTaskRecordsResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricListTaskRecordsResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricListTaskRecordsResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricListTaskRecordsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricListTaskRecordsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricListTaskRecordsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricListTaskRecordsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type FabricListTasksResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -11591,6 +12354,49 @@ func (c *ClientWithResponses) FabricAssistWithResponse(ctx context.Context, body
 	return ParseFabricAssistResponse(rsp)
 }
 
+// FabricCreateBackgroundTaskWithBodyWithResponse Queue a persistent Fabric calculation or review
+//
+// Actual permission depends on task kind: planning/device review require blueprint.write; configuration preview requires configure. Queueing never launches a device task.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/background-tasks (the `FabricCreateBackgroundTask` operationId).
+func (c *ClientWithResponses) FabricCreateBackgroundTaskWithBodyWithResponse(ctx context.Context, params *FabricCreateBackgroundTaskParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricCreateBackgroundTaskResponse, error) {
+	rsp, err := c.FabricCreateBackgroundTaskWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricCreateBackgroundTaskResponse(rsp)
+}
+
+// FabricCreateBackgroundTaskWithResponse Queue a persistent Fabric calculation or review
+//
+// Actual permission depends on task kind: planning/device review require blueprint.write; configuration preview requires configure. Queueing never launches a device task.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/background-tasks (the `FabricCreateBackgroundTask` operationId).
+func (c *ClientWithResponses) FabricCreateBackgroundTaskWithResponse(ctx context.Context, params *FabricCreateBackgroundTaskParams, body FabricCreateBackgroundTaskJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricCreateBackgroundTaskResponse, error) {
+	rsp, err := c.FabricCreateBackgroundTask(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricCreateBackgroundTaskResponse(rsp)
+}
+
+// FabricGetBackgroundTaskWithResponse Read persistent task and its typed result
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fabric/background-tasks/{task_id} (the `FabricGetBackgroundTask` operationId).
+func (c *ClientWithResponses) FabricGetBackgroundTaskWithResponse(ctx context.Context, taskId openapi_types.UUID, reqEditors ...RequestEditorFn) (*FabricGetBackgroundTaskResponse, error) {
+	rsp, err := c.FabricGetBackgroundTask(ctx, taskId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricGetBackgroundTaskResponse(rsp)
+}
+
 // FabricDownloadBootstrapWithResponse 设备下载固定Bootstrap / Download fixed device bootstrap
 //
 // Returns a wrapper object for the known response body format(s).
@@ -12117,6 +12923,19 @@ func (c *ClientWithResponses) FabricApplyPlanImportWithResponse(ctx context.Cont
 	return ParseFabricApplyPlanImportResponse(rsp)
 }
 
+// FabricListTaskRecordsWithResponse Project task history across calculation, discovery, ZTP and configuration
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fabric/task-records (the `FabricListTaskRecords` operationId).
+func (c *ClientWithResponses) FabricListTaskRecordsWithResponse(ctx context.Context, params *FabricListTaskRecordsParams, reqEditors ...RequestEditorFn) (*FabricListTaskRecordsResponse, error) {
+	rsp, err := c.FabricListTaskRecords(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricListTaskRecordsResponse(rsp)
+}
+
 // FabricListTasksWithResponse fabricListTasks
 //
 // Returns a wrapper object for the known response body format(s).
@@ -12439,6 +13258,142 @@ func ParseFabricAssistResponse(rsp *http.Response) (*FabricAssistResponse, error
 			return nil, err
 		}
 		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricCreateBackgroundTaskResponse parses an HTTP response from a FabricCreateBackgroundTaskWithResponse call
+func ParseFabricCreateBackgroundTaskResponse(rsp *http.Response) (*FabricCreateBackgroundTaskResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricCreateBackgroundTaskResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest FabricBackgroundTask
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricGetBackgroundTaskResponse parses an HTTP response from a FabricGetBackgroundTaskWithResponse call
+func ParseFabricGetBackgroundTaskResponse(rsp *http.Response) (*FabricGetBackgroundTaskResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricGetBackgroundTaskResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricBackgroundTask
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
 		var dest Error
@@ -14659,6 +15614,74 @@ func ParseFabricApplyPlanImportResponse(rsp *http.Response) (*FabricApplyPlanImp
 			return nil, err
 		}
 		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricListTaskRecordsResponse parses an HTTP response from a FabricListTaskRecordsWithResponse call
+func ParseFabricListTaskRecordsResponse(rsp *http.Response) (*FabricListTaskRecordsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricListTaskRecordsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricTaskRecordPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
 		var dest Error

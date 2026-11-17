@@ -9,6 +9,7 @@ import {
   GitBranch,
   SlidersHorizontal,
   Network,
+  ListChecks,
 } from "lucide-react";
 import {
   fabricDestination,
@@ -42,6 +43,7 @@ const pages = [
   ["plan", GitBranch],
   ["configuration", SlidersHorizontal],
   ["architecture", Network],
+  ["tasks", ListChecks],
 ] as const;
 export function FabricNavigation() {
   const { t } = useTranslation();

@@ -1050,6 +1050,27 @@ type CmdbTerminationPoint struct {
 	IbPortGuid       pgtype.Text
 }
 
+type FabricBackgroundTask struct {
+	TaskID            uuid.UUID
+	JobID             uuid.UUID
+	TenantID          uuid.UUID
+	ProjectID         uuid.UUID
+	DeploymentID      pgtype.UUID
+	ActorID           uuid.UUID
+	WorkspaceID       uuid.UUID
+	WorkspaceRevision int64
+	Kind              string
+	RequestID         uuid.UUID
+	Request           []byte
+	State             string
+	TargetCount       int32
+	Attempt           int32
+	Result            []byte
+	Message           pgtype.Text
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+}
+
 type FabricConfigProfilePublication struct {
 	ProfileID   uuid.UUID
 	Revision    int64

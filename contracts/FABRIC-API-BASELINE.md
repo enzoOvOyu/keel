@@ -1,6 +1,6 @@
 # Fabric API implementation baseline
 
-**Current delivered increment: Fabric 0.7.0 / CMDB 1.7.0 / Topology 1.7.0 / Flows 2.3.0.** Read the final network-planning section below first. Earlier dated slices are historical; they do not override this increment. Kickoff remains 1.11.0.
+**Current delivered increment: Fabric 0.8.0 / CMDB 1.7.0 / Topology 1.7.0 / Flows 2.3.0.** Read the final persistent-task section below first. Earlier dated slices are historical; they do not override this increment. Kickoff remains 1.11.0.
 
 Date: 2026-11-16. HTTP authority: `openapi/fabric.yaml` **0.1.0**, aggregated by `openapi/openapi.yaml`. This is the first delivered input/intent/advice slice, not completion of F0–F9 or hardware UAT. Existing CMDB1.5.0 / Kickoff1.11.0 / Topology1.6.1 / Flows2.2.0 wire schemas remain unchanged.
 
@@ -233,3 +233,22 @@ Inherited connection fields are reused by configuration preparation and validate
 - Go/TS generation and affected Go compile/test, frontend TypeScript/ESLint/build passed. Existing unrelated Flows build warnings remain. No schema migration or frozen CMDB core change.
 - Real configured Provider and browser1440/1920 on the existing explicit QA project `6273789a-1f92-48db-9b45-10402741c46a`:8 selected devices,3 decision groups/assignments, explicit generation, confirmation r2, refresh restoration, exact two-device group handoff and actual ChangeSet `preview` with pinned profile r1/plan r2. No device execution launched. Screenshots/receipt: `docs/qa/fabric-network-plan/`.
 - Missing domain profiles remain local pending decisions. Routing IPAM/ASN/Peer, actual NOS and port selection are supplied or checked at the applicable existing configuration step, not guessed during generation. Formal IPAM publication and undeployed input sections remain the previously recorded upstream dependencies. This does not implement another network authoring/import subsystem, CMDB fact model or hardware UAT/SLO.
+
+
+## Persistent calculations and unified Fabric task history — 2026-11-17
+
+**Fabric0.8.0**, existing CMDB/Topology/Flows versions unchanged. This is an authorized compatible addition to the preceding network planning increment.
+
+| Operation | Consumer and ownership |
+| --- | --- |
+| `POST /fabric/background-tasks` | Explicit plan generation, devices-only engineering review and configuration-difference preview. Request identifies exactly one typed existing input and a UUID idempotency key. Returns202 with persisted task identity immediately; does not launch device commands. Planning/review requires blueprint.write; preview requires configure. |
+| `GET /fabric/background-tasks/{task_id}` | Scoped task state, original typed request, actual failure message and typed candidate/review result or resulting ChangeSet ID. Restores progress/results after navigation and refresh. |
+| `GET /fabric/task-records` | Project/deployment-scoped unified history, optional type/input-version filters and bound cursor pagination. Includes existing discovery tasks, ZTP batches, configuration changes/execution/readback, historical plan imports and the new background calculations. Lists summaries only; original native detail/Flows logs remain authoritative. |
+
+The existing leased jobs worker is extended with an explicitly registered `fabric` calculation handler; no new workflow engine or device worker. Fabric owns `background_task` request/result/state, atomically linked to the existing queue through the queue owner's `EnqueueTx`. Goose70 adds this table/indexes and allows the new project-scoped queue kind. It does not change Kickoff's import/projection/knowledge handlers or CMDB facts.
+
+Tasks retain initiating actor, authorized project/deployment, exact workspace/input and typed parameters. Domain services recheck current grants and pinned revisions when processing. Browser disconnects do not cancel jobs. Server restarts resume persisted jobs through the existing lease mechanism; recovery of an interrupted running attempt waits for its lease expiry. Terminal calculation failures are recorded for explicit user retry, not silently repeated device executions. Preview ChangeSet uses a stable task-derived ID; a retry after its commit reuses that artifact instead of duplicating it. Results are persisted and never automatically confirmed as a plan or launched as device execution.
+
+Frontend `/projects/:projectId/fabric/tasks` is a real sixth Sidebar child route, including collapsed navigation and bilingual labels. Plan/review/preview show progress locally and recover the latest matching task; full history is filtered/paginated with one result Sheet. Configuration preview results are matched to exact profile revision and target IDs. All task types retain their original actionable workspace/detail links; original task creation/execution controls are preserved. History queries independently scope and page each indexed source before bounded target aggregation; list payloads exclude parameters, full candidates, targets and native logs.
+
+Verification: isolated PostgreSQL migrations through70 and real HTTP/DB integration cover queueing/idempotency, task completion after the submitting request ends, recoverable persisted input/results, unchanged saved Plan, project isolation404 and multi-source cursor/filter behavior. Affected Go compilation, Go/TS generation, frontend build/lint, contract lint/layout checks and real browser1440/1920 navigation/refresh/result handoff are required for this increment. Browser evidence is `docs/qa/fabric-tasks/`; no device launch is part of this task.

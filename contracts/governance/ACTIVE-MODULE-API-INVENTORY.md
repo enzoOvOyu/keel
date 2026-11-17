@@ -424,3 +424,11 @@ Fabric0.5.0/CMDB1.7.0/Topology1.7.0/Flows2.3.0: original OpenAPI adds typed immu
 - Existing `GET/PUT /api/v1/fabric/plan` adds optional typed `implementation`: exact CMDB source, complete group assignments, published profile revisions, advice and pending domains. Explicit confirmation only; original intent retained for compatible clients.
 - `GET /api/v1/fabric/configuration/profiles/{profile_id}?revision=N` / `fabricGetConfigProfileRevision`: exact authorized fixed profile for the real plan-to-configuration handoff; no latest fallback.
 - Real consumers: Network Plan generation/confirmation, Configuration exact group preparation and original ChangeSet preview. Contract/limits/evidence: `contracts/FABRIC-API-BASELINE.md` final section. Go/TS generated; isolated DB integration and real Provider/browser generation→confirmation→preview verified. No migration, device launch or CMDB/Topology schema change.
+
+
+## Fabric0.8.0 persistent tasks — 2026-11-17
+
+- `POST /fabric/background-tasks` / `fabricCreateBackgroundTask`: typed planning/device-review/configuration-preview request →202 persisted calculation. Conditional existing blueprint.write/configure permissions; original leased queue, no device execution.
+- `GET /fabric/background-tasks/{task_id}` / `fabricGetBackgroundTask`: exact authorized request/state/typed result, restores across navigation/reload.
+- `GET /fabric/task-records` / `fabricListTaskRecords`: scoped multi-source Fabric history with type/input-revision filtering and bound cursor pagination. Sidebar `/fabric/tasks` plus originating workspaces are actual consumers. Native detail/log APIs remain the original authority.
+- Goose70 only Fabric-owned calculation persistence/queue-kind integration. Contracts/limits: `../FABRIC-API-BASELINE.md` final persistent-task section; CMDB/Topology/Flows wire versions unchanged.

@@ -4123,6 +4123,63 @@ func (e FabricAssistantRequestMode) Valid() bool {
 	}
 }
 
+// Defines values for FabricBackgroundTaskKind.
+const (
+	FabricBackgroundTaskKindConfigurationExecution FabricBackgroundTaskKind = "configuration_execution"
+	FabricBackgroundTaskKindConfigurationPreview   FabricBackgroundTaskKind = "configuration_preview"
+	FabricBackgroundTaskKindConfigurationReadback  FabricBackgroundTaskKind = "configuration_readback"
+	FabricBackgroundTaskKindDeviceReview           FabricBackgroundTaskKind = "device_review"
+	FabricBackgroundTaskKindDiscovery              FabricBackgroundTaskKind = "discovery"
+	FabricBackgroundTaskKindPlanGeneration         FabricBackgroundTaskKind = "plan_generation"
+	FabricBackgroundTaskKindPlanImport             FabricBackgroundTaskKind = "plan_import"
+	FabricBackgroundTaskKindZtp                    FabricBackgroundTaskKind = "ztp"
+)
+
+// Valid indicates whether the value is a known member of the FabricBackgroundTaskKind enum.
+func (e FabricBackgroundTaskKind) Valid() bool {
+	switch e {
+	case FabricBackgroundTaskKindConfigurationExecution:
+		return true
+	case FabricBackgroundTaskKindConfigurationPreview:
+		return true
+	case FabricBackgroundTaskKindConfigurationReadback:
+		return true
+	case FabricBackgroundTaskKindDeviceReview:
+		return true
+	case FabricBackgroundTaskKindDiscovery:
+		return true
+	case FabricBackgroundTaskKindPlanGeneration:
+		return true
+	case FabricBackgroundTaskKindPlanImport:
+		return true
+	case FabricBackgroundTaskKindZtp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricBackgroundTaskRequestKind.
+const (
+	FabricBackgroundTaskRequestKindConfigurationPreview FabricBackgroundTaskRequestKind = "configuration_preview"
+	FabricBackgroundTaskRequestKindDeviceReview         FabricBackgroundTaskRequestKind = "device_review"
+	FabricBackgroundTaskRequestKindPlanGeneration       FabricBackgroundTaskRequestKind = "plan_generation"
+)
+
+// Valid indicates whether the value is a known member of the FabricBackgroundTaskRequestKind enum.
+func (e FabricBackgroundTaskRequestKind) Valid() bool {
+	switch e {
+	case FabricBackgroundTaskRequestKindConfigurationPreview:
+		return true
+	case FabricBackgroundTaskRequestKindDeviceReview:
+		return true
+	case FabricBackgroundTaskRequestKindPlanGeneration:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricChangeSetRisk.
 const (
 	FabricChangeSetRiskHigh FabricChangeSetRisk = "high"
@@ -5143,6 +5200,42 @@ func (e FabricTaskState) Valid() bool {
 	case FabricTaskStateReconciled:
 		return true
 	case FabricTaskStateSubmitted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricTaskRecordKind.
+const (
+	FabricTaskRecordKindConfigurationExecution FabricTaskRecordKind = "configuration_execution"
+	FabricTaskRecordKindConfigurationPreview   FabricTaskRecordKind = "configuration_preview"
+	FabricTaskRecordKindConfigurationReadback  FabricTaskRecordKind = "configuration_readback"
+	FabricTaskRecordKindDeviceReview           FabricTaskRecordKind = "device_review"
+	FabricTaskRecordKindDiscovery              FabricTaskRecordKind = "discovery"
+	FabricTaskRecordKindPlanGeneration         FabricTaskRecordKind = "plan_generation"
+	FabricTaskRecordKindPlanImport             FabricTaskRecordKind = "plan_import"
+	FabricTaskRecordKindZtp                    FabricTaskRecordKind = "ztp"
+)
+
+// Valid indicates whether the value is a known member of the FabricTaskRecordKind enum.
+func (e FabricTaskRecordKind) Valid() bool {
+	switch e {
+	case FabricTaskRecordKindConfigurationExecution:
+		return true
+	case FabricTaskRecordKindConfigurationPreview:
+		return true
+	case FabricTaskRecordKindConfigurationReadback:
+		return true
+	case FabricTaskRecordKindDeviceReview:
+		return true
+	case FabricTaskRecordKindDiscovery:
+		return true
+	case FabricTaskRecordKindPlanGeneration:
+		return true
+	case FabricTaskRecordKindPlanImport:
+		return true
+	case FabricTaskRecordKindZtp:
 		return true
 	default:
 		return false
@@ -9409,6 +9502,42 @@ func (e FabricListDevicesParamsStage) Valid() bool {
 	case FabricListDevicesParamsStageNetworkImplementing:
 		return true
 	case FabricListDevicesParamsStagePlanning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricListTaskRecordsParamsKind.
+const (
+	FabricListTaskRecordsParamsKindConfigurationExecution FabricListTaskRecordsParamsKind = "configuration_execution"
+	FabricListTaskRecordsParamsKindConfigurationPreview   FabricListTaskRecordsParamsKind = "configuration_preview"
+	FabricListTaskRecordsParamsKindConfigurationReadback  FabricListTaskRecordsParamsKind = "configuration_readback"
+	FabricListTaskRecordsParamsKindDeviceReview           FabricListTaskRecordsParamsKind = "device_review"
+	FabricListTaskRecordsParamsKindDiscovery              FabricListTaskRecordsParamsKind = "discovery"
+	FabricListTaskRecordsParamsKindPlanGeneration         FabricListTaskRecordsParamsKind = "plan_generation"
+	FabricListTaskRecordsParamsKindPlanImport             FabricListTaskRecordsParamsKind = "plan_import"
+	FabricListTaskRecordsParamsKindZtp                    FabricListTaskRecordsParamsKind = "ztp"
+)
+
+// Valid indicates whether the value is a known member of the FabricListTaskRecordsParamsKind enum.
+func (e FabricListTaskRecordsParamsKind) Valid() bool {
+	switch e {
+	case FabricListTaskRecordsParamsKindConfigurationExecution:
+		return true
+	case FabricListTaskRecordsParamsKindConfigurationPreview:
+		return true
+	case FabricListTaskRecordsParamsKindConfigurationReadback:
+		return true
+	case FabricListTaskRecordsParamsKindDeviceReview:
+		return true
+	case FabricListTaskRecordsParamsKindDiscovery:
+		return true
+	case FabricListTaskRecordsParamsKindPlanGeneration:
+		return true
+	case FabricListTaskRecordsParamsKindPlanImport:
+		return true
+	case FabricListTaskRecordsParamsKindZtp:
 		return true
 	default:
 		return false
@@ -14490,6 +14619,42 @@ type FabricBGPPeer struct {
 	RoutePolicyOut *string `json:"route_policy_out,omitempty"`
 }
 
+// FabricBackgroundTask defines model for FabricBackgroundTask.
+type FabricBackgroundTask struct {
+	ChangesetId       *openapi_types.UUID          `json:"changeset_id,omitempty"`
+	CreatedAt         time.Time                    `json:"created_at"`
+	Kind              FabricBackgroundTaskKind     `json:"kind"`
+	Message           *string                      `json:"message,omitempty"`
+	PlanningResult    *FabricPlanCandidate         `json:"planning_result,omitempty"`
+	PreparationResult *FabricAssistantResponse     `json:"preparation_result,omitempty"`
+	Request           *FabricBackgroundTaskRequest `json:"request,omitempty"`
+
+	// State Native business state; never equates Flow success with acceptance.
+	State             string             `json:"state"`
+	TargetCount       int                `json:"target_count"`
+	TaskId            openapi_types.UUID `json:"task_id"`
+	Title             string             `json:"title"`
+	UpdatedAt         time.Time          `json:"updated_at"`
+	WorkspaceRevision *int               `json:"workspace_revision,omitempty"`
+}
+
+// FabricBackgroundTaskKind defines model for FabricBackgroundTask.Kind.
+type FabricBackgroundTaskKind string
+
+// FabricBackgroundTaskRequest defines model for FabricBackgroundTaskRequest.
+type FabricBackgroundTaskRequest struct {
+	Configuration *FabricConfigPreview            `json:"configuration,omitempty"`
+	Kind          FabricBackgroundTaskRequestKind `json:"kind"`
+	Planning      *FabricGeneratePlan             `json:"planning,omitempty"`
+
+	// Preparation Preparation mode automatically reviews the accepted project input and requires expected_workspace_revision, with no user-authored prompt. Planning/diagnostics retain their prompt requirement. All modes use the existing AI Gateway and task routing.
+	Preparation *FabricAssistantRequest `json:"preparation,omitempty"`
+	RequestId   openapi_types.UUID      `json:"request_id"`
+}
+
+// FabricBackgroundTaskRequestKind defines model for FabricBackgroundTaskRequest.Kind.
+type FabricBackgroundTaskRequestKind string
+
 // FabricBaselineConfig defines model for FabricBaselineConfig.
 type FabricBaselineConfig struct {
 	DnsServers *[]FabricBaselineConfig_DnsServers_Item `json:"dns_servers,omitempty"`
@@ -15242,6 +15407,31 @@ type FabricTaskPreview struct {
 	TargetAssets       []openapi_types.UUID   `json:"target_assets"`
 	TaskKey            string                 `json:"task_key"`
 	WorkspaceRevision  int64                  `json:"workspace_revision"`
+}
+
+// FabricTaskRecord defines model for FabricTaskRecord.
+type FabricTaskRecord struct {
+	CreatedAt time.Time            `json:"created_at"`
+	Kind      FabricTaskRecordKind `json:"kind"`
+	Message   *string              `json:"message,omitempty"`
+
+	// State Native business state; never equates Flow success with acceptance.
+	State             string             `json:"state"`
+	TargetCount       int                `json:"target_count"`
+	TaskId            openapi_types.UUID `json:"task_id"`
+	Title             string             `json:"title"`
+	UpdatedAt         time.Time          `json:"updated_at"`
+	WorkspaceRevision *int               `json:"workspace_revision,omitempty"`
+}
+
+// FabricTaskRecordKind defines model for FabricTaskRecord.Kind.
+type FabricTaskRecordKind string
+
+// FabricTaskRecordPage defines model for FabricTaskRecordPage.
+type FabricTaskRecordPage struct {
+	HasMore    bool               `json:"has_more"`
+	Items      []FabricTaskRecord `json:"items"`
+	NextCursor *string            `json:"next_cursor,omitempty"`
 }
 
 // FabricTaskSummary defines model for FabricTaskSummary.
@@ -20671,6 +20861,11 @@ type ArchiveDeploymentParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
+// FabricCreateBackgroundTaskParams defines parameters for FabricCreateBackgroundTask.
+type FabricCreateBackgroundTaskParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // FabricDownloadBootstrapParams defines parameters for FabricDownloadBootstrap.
 type FabricDownloadBootstrapParams struct {
 	CUMULUSMGMTMAC      string  `json:"CUMULUS-MGMT-MAC"`
@@ -20815,6 +21010,17 @@ type FabricImportPlanParams struct {
 type FabricApplyPlanImportParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
+
+// FabricListTaskRecordsParams defines parameters for FabricListTaskRecords.
+type FabricListTaskRecordsParams struct {
+	Kind              *FabricListTaskRecordsParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+	WorkspaceRevision *int                             `form:"workspace_revision,omitempty" json:"workspace_revision,omitempty"`
+	Cursor            *string                          `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit             *int                             `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// FabricListTaskRecordsParamsKind defines parameters for FabricListTaskRecords.
+type FabricListTaskRecordsParamsKind string
 
 // FabricListTasksParams defines parameters for FabricListTasks.
 type FabricListTasksParams struct {
@@ -22598,6 +22804,9 @@ type UpdateDeploymentJSONRequestBody = DeploymentUpdate
 
 // FabricAssistJSONRequestBody defines body for FabricAssist for application/json ContentType.
 type FabricAssistJSONRequestBody = FabricAssistantRequest
+
+// FabricCreateBackgroundTaskJSONRequestBody defines body for FabricCreateBackgroundTask for application/json ContentType.
+type FabricCreateBackgroundTaskJSONRequestBody = FabricBackgroundTaskRequest
 
 // FabricBootstrapCallbackJSONRequestBody defines body for FabricBootstrapCallback for application/json ContentType.
 type FabricBootstrapCallbackJSONRequestBody = FabricZTPCallback
@@ -25776,6 +25985,12 @@ type ServerInterface interface {
 	// FabricAssist fabricAssist
 	// (POST /fabric/assistant)
 	FabricAssist(w http.ResponseWriter, r *http.Request)
+	// FabricCreateBackgroundTask Queue a persistent Fabric calculation or review
+	// (POST /fabric/background-tasks)
+	FabricCreateBackgroundTask(w http.ResponseWriter, r *http.Request, params FabricCreateBackgroundTaskParams)
+	// FabricGetBackgroundTask Read persistent task and its typed result
+	// (GET /fabric/background-tasks/{task_id})
+	FabricGetBackgroundTask(w http.ResponseWriter, r *http.Request, taskId openapi_types.UUID)
 	// FabricDownloadBootstrap 设备下载固定Bootstrap / Download fixed device bootstrap
 	// (GET /fabric/bootstrap/{token})
 	FabricDownloadBootstrap(w http.ResponseWriter, r *http.Request, token string, params FabricDownloadBootstrapParams)
@@ -25854,6 +26069,9 @@ type ServerInterface interface {
 	// FabricApplyPlanImport fabricApplyPlanImport
 	// (POST /fabric/plan/imports/{import_id}/apply)
 	FabricApplyPlanImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params FabricApplyPlanImportParams)
+	// FabricListTaskRecords Project task history across calculation, discovery, ZTP and configuration
+	// (GET /fabric/task-records)
+	FabricListTaskRecords(w http.ResponseWriter, r *http.Request, params FabricListTaskRecordsParams)
 	// FabricListTasks fabricListTasks
 	// (GET /fabric/tasks)
 	FabricListTasks(w http.ResponseWriter, r *http.Request, params FabricListTasksParams)
@@ -39901,6 +40119,77 @@ func (siw *ServerInterfaceWrapper) FabricAssist(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// FabricCreateBackgroundTask operation middleware
+func (siw *ServerInterfaceWrapper) FabricCreateBackgroundTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricCreateBackgroundTaskParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricCreateBackgroundTask(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricGetBackgroundTask operation middleware
+func (siw *ServerInterfaceWrapper) FabricGetBackgroundTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "task_id" -------------
+	var taskId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "task_id", r.PathValue("task_id"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricGetBackgroundTask(w, r, taskId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // FabricDownloadBootstrap operation middleware
 func (siw *ServerInterfaceWrapper) FabricDownloadBootstrap(w http.ResponseWriter, r *http.Request) {
 
@@ -41185,6 +41474,78 @@ func (siw *ServerInterfaceWrapper) FabricApplyPlanImport(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FabricApplyPlanImport(w, r, importId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricListTaskRecords operation middleware
+func (siw *ServerInterfaceWrapper) FabricListTaskRecords(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricListTaskRecordsParams
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "workspace_revision" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace_revision", r.URL.Query(), &params.WorkspaceRevision, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "workspace_revision"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "workspace_revision", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricListTaskRecords(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -55466,6 +55827,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/deployments/{deployment_id}", wrapper.UpdateDeployment)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/deployments/{deployment_id}/archive", wrapper.ArchiveDeployment)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/assistant", wrapper.FabricAssist)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/background-tasks", wrapper.FabricCreateBackgroundTask)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/background-tasks/{task_id}", wrapper.FabricGetBackgroundTask)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/bootstrap/{token}", wrapper.FabricDownloadBootstrap)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/bootstrap/{token}/callback", wrapper.FabricBootstrapCallback)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets", wrapper.FabricListChangeSets)
@@ -55492,6 +55855,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/generate", wrapper.FabricGenerateNetworkPlan)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/imports", wrapper.FabricImportPlan)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/plan/imports/{import_id}/apply", wrapper.FabricApplyPlanImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/task-records", wrapper.FabricListTaskRecords)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/tasks", wrapper.FabricListTasks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/tasks", wrapper.FabricPreviewTask)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/tasks/{task_id}", wrapper.FabricGetTask)

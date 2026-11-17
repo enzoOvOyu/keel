@@ -1,3 +1,4 @@
+import { useFabricBackgroundTask } from "./background";
 import { toast } from "sonner";
 import { useState } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -457,24 +458,28 @@ export function PreparationReviewButton({
   const w: W = (z, e) => (i18n.language.startsWith("en") ? e : z);
   const engineering = useEngineering();
   const can = engineering.data?.permissions.includes("fabric.blueprint.write");
-  const reviewKey = [...queryKey, "preparation-review", workspace.revision];
   const [open, setOpen] = useState(false);
-  const run = useMutation({
-    mutationKey: reviewKey,
-    mutationFn: () =>
-      api
-        .POST("/fabric/assistant", {
-          body: {
-            mode: "preparation",
-            asset_ids: [],
-            execution_id: null,
-            expected_workspace_revision: workspace.revision,
-            prompt: i18n.language.startsWith("en") ? "English" : "中文",
-          },
-        })
-        .then(unwrap),
-  });
-  const review = run.isSuccess ? run.data?.preparation_review : undefined;
+  const background = useFabricBackgroundTask(
+    "device_review",
+    workspace,
+    queryKey,
+  );
+  const run = {
+    isPending: background.running,
+    isSuccess: background.task?.state === "succeeded",
+    error: background.error,
+    mutate: () =>
+      background.start({
+        preparation: {
+          mode: "preparation",
+          asset_ids: [],
+          execution_id: null,
+          expected_workspace_revision: workspace.revision,
+          prompt: i18n.language.startsWith("en") ? "English" : "中文",
+        },
+      }),
+  };
+  const review = background.task?.preparation_result?.preparation_review;
   return (
     <>
       <Button variant="outline" disabled={!can} onClick={() => setOpen(true)}>
@@ -555,6 +560,11 @@ export function PreparationReviewButton({
               </div>
             )}
             <ErrorNotice error={run.error} />
+            {background.task?.state === "failed" && (
+              <p role="alert" className="text-sm text-destructive">
+                {background.task.message}
+              </p>
+            )}
             {review && (
               <>
                 <p className="text-sm font-medium">{review.summary}</p>

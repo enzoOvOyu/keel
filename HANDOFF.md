@@ -1,3 +1,11 @@
+## Fabric 持久核查任务与统一任务记录 — 2026-11-17
+
+- Fabric **0.8.0**；现有CMDB/Topology/Flows契约不变。新增真实项目子路由 `/fabric/tasks`，Sidebar第六入口“任务记录”，按类型筛选/游标分页/详情恢复，统一现有发现、ZTP、配置变更/执行/回采、历史规划导入和新增核查任务。原业务按钮和原执行/日志入口保留，不复制Flows原始日志。
+- 网络规划生成、devices专属工程核查、配置差异预览改用 `POST /fabric/background-tasks`202；typed请求、固定输入、发起者/项目/部署及结果持久保存，GET精确任务恢复。进度留在发起操作处，切页/刷新不丢结果；确认方案和设备启动仍需原有显式操作。
+- 复用原 `kickoff/jobs.Worker`，仅增加注册的fabric计算handler及原子EnqueueTx/状态读取边界，不新建引擎。goose70新增Fabric后台任务记录和两个范围索引/队列kind约束；原Kickoff handler、CMDB事实和冻结Topology不变。服务重启由原租约恢复，运行中断需等租约过期；配置预览以同任务稳定ID恢复已提交ChangeSet，不重复生成。原同步端点保持兼容，同后台共用类型化领域方法。
+- 契约唯一正文 `contracts/openapi/fabric.yaml`0.8.0、`contracts/FABRIC-API-BASELINE.md`末节；代码 `background_tasks.go`、`background.ts`、`TaskRecords.tsx`；新旧任务来源分页后才做本页计数，不全量下载目标/结果。
+- 验证/截图见 `docs/qa/fabric-tasks/`。独立空库至70、受影响真实HTTP/DB集成已覆盖提交结束后执行、幂等、结果留存、Plan不自动保存、跨项目404及多源分页/筛选；Go/TS生成及构建/lint通过后收口。真实浏览器覆盖任务入口、切页/刷新、规划结果恢复、配置预览精确结果跳转；不启动设备执行。原有IPAM/NOS/生产SLO边界不因任务化而改变。用户原未提交工作保留，不push。
+
 ## Fabric 网络规划：设备范围 → 方案候选 → 确认版本 → 精确配置预览 — 2026-11-17
 
 - 当前 Fabric **0.7.0**；CMDB1.7.0/Topology1.7.0/Flows2.3.0不变。本节取代上一增量“网络规划只读核查”的页面边界；Device专属AI核查、既有配置/执行/交付不重建。

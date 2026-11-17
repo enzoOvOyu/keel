@@ -257,6 +257,7 @@ export function App() {
             <Route path="plan" element={<></>} />
             <Route path="configuration" element={<></>} />
             <Route path="architecture" element={<></>} />
+            <Route path="tasks" element={<></>} />
           </Route>
           <Route
             path="/projects/:workspaceProjectId/flows/*"
