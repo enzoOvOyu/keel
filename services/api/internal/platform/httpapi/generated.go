@@ -8785,6 +8785,24 @@ func (e WorkbenchExecutionActionAction) Valid() bool {
 	}
 }
 
+// Defines values for WorkbenchExecutionEnvironmentKind.
+const (
+	Container      WorkbenchExecutionEnvironmentKind = "container"
+	VirtualMachine WorkbenchExecutionEnvironmentKind = "virtual_machine"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchExecutionEnvironmentKind enum.
+func (e WorkbenchExecutionEnvironmentKind) Valid() bool {
+	switch e {
+	case Container:
+		return true
+	case VirtualMachine:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkbenchExecutionSummaryOrigin.
 const (
 	WorkbenchExecutionSummaryOriginAutoJob  WorkbenchExecutionSummaryOrigin = "auto_job"
@@ -19182,6 +19200,28 @@ type WorkbenchExecutionDetail struct {
 	TaskRunCount        int                       `json:"task_run_count"`
 }
 
+// WorkbenchExecutionEnvironment defines model for WorkbenchExecutionEnvironment.
+type WorkbenchExecutionEnvironment struct {
+	Available bool `json:"available"`
+
+	// EntryPoint Verified image startup required for this environment; resolved by the backend. / 后端提供的已验证镜像启动入口。
+	EntryPoint        *[]string                         `json:"entry_point,omitempty"`
+	EnvironmentId     string                            `json:"environment_id"`
+	ImageRef          *string                           `json:"image_ref,omitempty"`
+	ImageTag          *string                           `json:"image_tag,omitempty"`
+	Kind              WorkbenchExecutionEnvironmentKind `json:"kind"`
+	Limitations       []string                          `json:"limitations"`
+	Name              string                            `json:"name"`
+	OsName            string                            `json:"os_name"`
+	OsVersion         string                            `json:"os_version"`
+	Tools             []string                          `json:"tools"`
+	UnavailableReason *string                           `json:"unavailable_reason,omitempty"`
+	VerifiedAt        *time.Time                        `json:"verified_at,omitempty"`
+}
+
+// WorkbenchExecutionEnvironmentKind defines model for WorkbenchExecutionEnvironment.Kind.
+type WorkbenchExecutionEnvironmentKind string
+
 // WorkbenchExecutionLaunch See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。 inputs retain native types; declared FILE inputs use input_files; credentials use server-owned references. Namespace and reserved labels are server-owned.
 type WorkbenchExecutionLaunch struct {
 	FlowId       string                   `json:"flow_id"`
@@ -19490,6 +19530,18 @@ type WorkbenchRevisionPage struct {
 	HasMore    bool                    `json:"has_more"`
 	Items      []WorkbenchFlowRevision `json:"items"`
 	NextCursor *string                 `json:"next_cursor"`
+}
+
+// WorkbenchScriptTrialRequest defines model for WorkbenchScriptTrialRequest.
+type WorkbenchScriptTrialRequest struct {
+	EnvironmentId        string            `json:"environment_id"`
+	EnvironmentVariables map[string]string `json:"environment_variables"`
+
+	// Files Inline UTF-8 test files keyed by relative path. / 相对路径对应的UTF-8测试文件，不是设备或宿主挂载。
+	Files  map[string]string      `json:"files"`
+	Inputs map[string]interface{} `json:"inputs"`
+	Source string                 `json:"source"`
+	TaskId string                 `json:"task_id"`
 }
 
 // WorkbenchSourceDocument defines model for WorkbenchSourceDocument.
@@ -21543,6 +21595,11 @@ type GetFlowWorkbenchContextParams struct {
 	XProjectID WorkbenchProject `json:"X-Project-ID"`
 }
 
+// ListWorkbenchExecutionEnvironmentsParams defines parameters for ListWorkbenchExecutionEnvironments.
+type ListWorkbenchExecutionEnvironmentsParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
 // ListWorkbenchExecutionsParams defines parameters for ListWorkbenchExecutions.
 type ListWorkbenchExecutionsParams struct {
 	// ParentExecutionId Page direct native Loop/Subflow child executions of this authorized parent. / 分页读取已授权父执行的原生循环或子流程执行。
@@ -21776,6 +21833,13 @@ type GetWorkbenchPluginParams struct {
 	Version     *string               `form:"version,omitempty" json:"version,omitempty"`
 	XProjectID  WorkbenchProject      `json:"X-Project-ID"`
 	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
+// CreateWorkbenchScriptTrialParams defines parameters for CreateWorkbenchScriptTrial.
+type CreateWorkbenchScriptTrialParams struct {
+	XProjectID     WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF    `json:"X-CSRF-Token"`
+	IdempotencyKey string           `json:"Idempotency-Key"`
 }
 
 // ValidateWorkbenchSourceParams defines parameters for ValidateWorkbenchSource.
@@ -23341,6 +23405,9 @@ type GetWorkbenchDraftGraphJSONRequestBody = WorkbenchSourceWrite
 
 // PutWorkbenchNamespaceFileJSONRequestBody defines body for PutWorkbenchNamespaceFile for application/json ContentType.
 type PutWorkbenchNamespaceFileJSONRequestBody = WorkbenchFileWrite
+
+// CreateWorkbenchScriptTrialJSONRequestBody defines body for CreateWorkbenchScriptTrial for application/json ContentType.
+type CreateWorkbenchScriptTrialJSONRequestBody = WorkbenchScriptTrialRequest
 
 // ValidateWorkbenchSourceJSONRequestBody defines body for ValidateWorkbenchSource for application/json ContentType.
 type ValidateWorkbenchSourceJSONRequestBody = WorkbenchSourceWrite
@@ -26576,6 +26643,9 @@ type ServerInterface interface {
 	// GetFlowWorkbenchContext 工作台上下文 / Workbench context
 	// (GET /flows/workbench/context)
 	GetFlowWorkbenchContext(w http.ResponseWriter, r *http.Request, params GetFlowWorkbenchContextParams)
+	// ListWorkbenchExecutionEnvironments 已验证执行环境 / Verified execution environments
+	// (GET /flows/workbench/execution-environments)
+	ListWorkbenchExecutionEnvironments(w http.ResponseWriter, r *http.Request, params ListWorkbenchExecutionEnvironmentsParams)
 	// ListWorkbenchExecutions 执行记录 / Execution history
 	// (GET /flows/workbench/executions)
 	ListWorkbenchExecutions(w http.ResponseWriter, r *http.Request, params ListWorkbenchExecutionsParams)
@@ -26666,6 +26736,9 @@ type ServerInterface interface {
 	// GetWorkbenchPlugin 插件规格和本地文档 / Plugin schema and local docs
 	// (GET /flows/workbench/plugins/{plugin_type})
 	GetWorkbenchPlugin(w http.ResponseWriter, r *http.Request, pluginType string, params GetWorkbenchPluginParams)
+	// CreateWorkbenchScriptTrial 本地容器试运行 / Local container script dry-run
+	// (POST /flows/workbench/script-trials)
+	CreateWorkbenchScriptTrial(w http.ResponseWriter, r *http.Request, params CreateWorkbenchScriptTrialParams)
 	// ValidateWorkbenchSource 校验源文 / Validate source
 	// (POST /flows/workbench/validate)
 	ValidateWorkbenchSource(w http.ResponseWriter, r *http.Request, params ValidateWorkbenchSourceParams)
@@ -43314,6 +43387,51 @@ func (siw *ServerInterfaceWrapper) GetFlowWorkbenchContext(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// ListWorkbenchExecutionEnvironments operation middleware
+func (siw *ServerInterfaceWrapper) ListWorkbenchExecutionEnvironments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWorkbenchExecutionEnvironmentsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWorkbenchExecutionEnvironments(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListWorkbenchExecutions operation middleware
 func (siw *ServerInterfaceWrapper) ListWorkbenchExecutions(w http.ResponseWriter, r *http.Request) {
 
@@ -45948,6 +46066,97 @@ func (siw *ServerInterfaceWrapper) GetWorkbenchPlugin(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetWorkbenchPlugin(w, r, pluginType, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateWorkbenchScriptTrial operation middleware
+func (siw *ServerInterfaceWrapper) CreateWorkbenchScriptTrial(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateWorkbenchScriptTrialParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateWorkbenchScriptTrial(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -56561,6 +56770,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/blueprints", wrapper.ListWorkbenchBlueprints)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/blueprints/{blueprint_id}", wrapper.GetWorkbenchBlueprint)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/context", wrapper.GetFlowWorkbenchContext)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/execution-environments", wrapper.ListWorkbenchExecutionEnvironments)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions", wrapper.ListWorkbenchExecutions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/workbench/executions", wrapper.LaunchWorkbenchExecution)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}", wrapper.GetWorkbenchExecution)
@@ -56591,6 +56801,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/namespace-files/revisions", wrapper.ListWorkbenchNamespaceFileRevisions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/plugins", wrapper.ListWorkbenchPlugins)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/plugins/{plugin_type}", wrapper.GetWorkbenchPlugin)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/workbench/script-trials", wrapper.CreateWorkbenchScriptTrial)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/workbench/validate", wrapper.ValidateWorkbenchSource)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.GetHealth)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/ipam/address-domains", wrapper.CmdbListAddressDomains)

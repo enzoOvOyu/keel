@@ -1,0 +1,37 @@
+FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df
+ARG DEBIAN_FRONTEND=noninteractive
+LABEL com.keel.project="keel" com.keel.product="keel-v2" com.keel.environment="development" com.keel.purpose="flows-nvue-command-validation"
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked apt-get update && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
+    && curl -fsSL https://download.nvidia.com/cumulus/apt.cumulusnetworks.com/repo/pool/cumulus/c/cumulus-archive-keyring/cumulus-archive-keyring_4-cl5.18.1u1_all.deb -o /tmp/keyring.deb \
+    && echo 'f8e91c2e4d082daad1916caf4f1e5f13adc306542be26200f84e521022bc5758  /tmp/keyring.deb' | sha256sum -c - \
+    && dpkg-deb -x /tmp/keyring.deb /tmp/keyring \
+    && cat /tmp/keyring/usr/share/keyrings/*.gpg > /usr/share/keyrings/keel-cumulus.gpg \
+    && printf '%s\n' 'deb [signed-by=/usr/share/keyrings/keel-cumulus.gpg] https://download.nvidia.com/cumulus/apt.cumulusnetworks.com/repo CumulusLinux-5.18.3 cumulus upstream' > /etc/apt/sources.list.d/cumulus.list \
+    && printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d \
+    && printf 'Package: *\nPin: origin "download.nvidia.com"\nPin-Priority: 100\n' > /etc/apt/preferences.d/cumulus \
+    && apt-get update && apt-get install -y --no-install-recommends \
+      bash procps curl ca-certificates jq openssh-client iproute2 ethtool shellcheck sudo nvme-cli \
+      python3 python3-werkzeug python3-sh python3-connexion python3-pydash python3-terminaltables \
+      python3-ruamel.yaml python3-flask python3-daemon python3-jsonschema=3.2.0-5+cl5.18.1u1 \
+      python3-jinja2 python3-lockfile python3-itsdangerous python3-click python3-markupsafe \
+      python3-inflection python3-argcomplete python3-pygments python3-pycurl python3-packaging \
+      python3-pycryptodome python3-paramiko python3-scp python3-cryptography python3-systemd \
+      python3-colorama netcat-openbsd python3-jwt python3-grpcio python3-protobuf \
+      python3-googleapis-common-protos python3-psutil python3-ujson python3-apscheduler \
+      git jc libpwquality1 python3-natsort ifplugd \
+    && curl -fsSL https://download.nvidia.com/cumulus/apt.cumulusnetworks.com/repo/pool/cumulus/n/nvue-addons/nvue-addons_1.0-cl5.18.1u1_amd64.deb -o /tmp/nvue-addons.deb \
+    && echo 'a3ba0fc9c0e596560f50a28eabce931668d76c58b402f8eebef4b904a7de651a  /tmp/nvue-addons.deb' | sha256sum -c - \
+    && dpkg-deb --fsys-tarfile /tmp/nvue-addons.deb | tar -x --keep-directory-symlink -C / \
+    && curl -fsSL https://download.nvidia.com/cumulus/apt.cumulusnetworks.com/repo/pool/cumulus/p/python3-nvue/python3-nvue_1.14.0.81-cl5.18.2u5_all.deb -o /tmp/python3-nvue.deb \
+    && echo '0f42fa62a26359827e460315eb56ec794ff92b1a4ccc8a119d8a4dac16e55829  /tmp/python3-nvue.deb' | sha256sum -c - \
+    && dpkg-deb --fsys-tarfile /tmp/python3-nvue.deb | tar -x --keep-directory-symlink -C / \
+    && dpkg-query -W -f='${Package}\t${Version}\n' > /usr/local/share/keel-package-manifest.tsv \
+    && printf '%s\n' 'NVUE original package: 1.14.0.81-cl5.18.2u5 (from Cumulus 5.18.3 repository)' >> /usr/local/share/keel-package-manifest.tsv \
+    && rm -rf /var/lib/apt/lists/* /tmp/*.deb /tmp/keyring*
+ENV USER=root
+RUN useradd --system --home-dir /run/nvue --shell /usr/sbin/nologin --groups sudo,shadow nvue && mkdir -p /var/lib/nvue /run/nvue
+WORKDIR /work
+CMD ["bash"]
+COPY nvue-entrypoint.sh /usr/local/bin/keel-nvue-entrypoint
+RUN chmod 0755 /usr/local/bin/keel-nvue-entrypoint
+ENTRYPOINT ["/usr/local/bin/keel-nvue-entrypoint"]

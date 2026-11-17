@@ -1,4 +1,13 @@
-import { parseDocument, isMap, isSeq, isNode, YAMLMap, type Node } from "yaml";
+import {
+  parseDocument,
+  isMap,
+  isSeq,
+  isNode,
+  YAMLMap,
+  visit as visitYaml,
+  isScalar,
+  type Node,
+} from "yaml";
 export type YAMLPath = (string | number)[];
 export type FlowTask = {
   path: YAMLPath;
@@ -158,11 +167,14 @@ export function addFlowTask(
       "io.kestra.plugin.core.flow.Dag",
       "io.kestra.plugin.core.flow.Parallel",
       "io.kestra.plugin.core.flow.Loop",
+      "io.kestra.plugin.core.flow.LoopUntil",
     ].includes(type)
   )
     task.tasks = [];
   if (type === "io.kestra.plugin.core.flow.Loop")
     task.values = '["first", "second"]';
+  if (type === "io.kestra.plugin.core.flow.LoopUntil")
+    task.condition = "{{ true }}";
   if (type === "io.kestra.plugin.core.flow.If")
     Object.assign(task, { condition: "{{ true }}", then: [] });
   if (type === "io.kestra.plugin.core.flow.If") task.else = [];
@@ -320,4 +332,56 @@ export function wrapScriptsInDag(source: string): string {
   if (!isSeq(seq)) throw new Error("TASK_COLLECTION_REQUIRED");
   seq.add(group);
   return patchFlow(source, ["tasks"], seq);
+}
+
+// Rename known task references atomically; arbitrary script text outside Pebble expressions is untouched.
+export function renameFlowTask(source: string, task: FlowTask, nextId: string) {
+  const parsed = flowDocument(source);
+  if (
+    !/^[a-zA-Z0-9_-]+$/.test(nextId) ||
+    parsed.tasks.some(
+      (t) => t.id === nextId && taskKey(t.path) !== taskKey(task.path),
+    )
+  )
+    throw new Error("TASK_ID_INVALID_OR_DUPLICATE");
+  if (nextId === task.id) return source;
+  const doc = parsed.doc.clone();
+  doc.setIn([...task.path, "id"], nextId);
+  const escaped = task.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const dot = new RegExp("\\boutputs\\." + escaped + "(?=[.\\[\\s}|]|$)", "g");
+  const bracket = new RegExp("\\boutputs\\[([\"'])" + escaped + "\\1\\]", "g");
+  visitYaml(doc, (_key, node, path) => {
+    if (!isScalar(node) || typeof node.value !== "string") return;
+    const inDependency = path.some(
+      (p) =>
+        isMap(p) &&
+        isSeq(p.get("dependsOn")) &&
+        (p.get("dependsOn") as { items: unknown[] }).items.includes(node),
+    );
+    if (inDependency && node.value === task.id) node.value = nextId;
+    else
+      node.value = node.value.replace(/{{[\s\S]*?}}|{%[\s\S]*?%}/g, (expr) =>
+        expr
+          .replace(dot, "outputs." + nextId)
+          .replace(
+            bracket,
+            (_match, quote: string) =>
+              "outputs[" + quote + nextId + quote + "]",
+          ),
+      );
+  });
+  let next = source;
+  for (const pair of doc.contents && isMap(doc.contents)
+    ? doc.contents.items
+    : []) {
+    const key = String(pair.key);
+    const old = parsed.doc.getIn([key], true),
+      value = doc.getIn([key], true);
+    if (
+      JSON.stringify(isNode(old) ? old.toJSON() : old) !==
+      JSON.stringify(isNode(value) ? value.toJSON() : value)
+    )
+      next = patchFlow(next, [key], value);
+  }
+  return next;
 }

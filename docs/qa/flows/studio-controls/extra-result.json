@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "Canvas selects actual Loop and Python tasks",
+    "Runtime configuration hidden by default and expandable",
+    "Schedule input mapping available",
+    "1280x800 desktop layout",
+    "English task picker and canvas"
+  ],
+  "pageErrors": []
+}

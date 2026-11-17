@@ -1,3 +1,27 @@
+## Flows 容器试运行合入当前环境 — 2026-11-17
+
+- 用户明确授权将控制流恢复207ba14与容器试运行7305e0a合入当前master；本节取代下方“仅独立预览、不合并”的阶段限制。先在独立集成worktree合并，保留当前Fabric0.13.0及双方交接记录，按合并后OpenAPI重新生成全部受影响Go/TS产物，不采用旧分支的聚合客户端覆盖当前契约。
+- 正式Flows API保持本次新基线2.4.0：GET `/api/v1/flows/workbench/execution-environments`、POST `/api/v1/flows/workbench/script-trials`；原OpenAPI、聚合引用、`contracts/FLOWS-API-BASELINE.md` §7与`contracts/governance/ACTIVE-MODULE-API-INVENTORY.md`记录权限、Envelope、幂等、结果读取和环境限制。无迁移、端口变更或其他模块API改动。
+- 主工作区其他未提交设计、Fabric/Kickoff代码及契约清理保持原样；仅对共享API清单做三方合并以叠加本次Flows记录，不将他人未提交修改纳入本次提交。前端沿5174热更新，后端8082加载新代码；不重建/重启PG、Kestra、MinIO或其他业务容器。当前环境验收追加到`docs/qa/flows/container-dry-run/current-environment/`，原独立验收证据保留。
+
+## Flows Studio：显式环境与真实本地 Docker 试运行 — 2026-11-17
+
+- 用户当前授权在独立worktree `/tmp/keel-flows-dry-run`、`feat/flows-container-dry-run`继续整改（基于207ba14控制流恢复）。最新明确最小Docker即可，不要求完整Cumulus VX/KVM；不合并主工作区，不覆盖并行Fabric开发。
+- 执行镜像移回任务配置显式位置：已验证环境自动默认，展示镜像tag/固定ID、工具与范围；已有自定义镜像不静默替换。原有控制任务、参数绑定及高级Runner配置保留。单Shell/Python草稿可不保存原Flow直接“容器试运行”。
+- 当前Flows HTTP **2.4.0**：原OpenAPI增加GET execution-environments / POST script-trials，原聚合引用和Go/TS实际生成。变更与消费者记录在contracts/FLOWS-API-BASELINE.md §7及原API清单；无数据库迁移或新增权限。结果复用原execution/task-runs/outputs/file/actions接口，Kestra2按task_run_id读取任务文件。
+- 试运行生成独立项目namespace Flow，经原Kestra Docker Runner执行，断网/非privileged/1CPU/1GB/PT2M，不继承原hooks/凭据/namespace文件/挂载/Runner。采集真实退出码、stdout/stderr与文件，Collector SUCCESS不伪装脚本成功；空stderr正确处理。原流程不修改，内部试运行定义在原生分页前从普通目录排除。
+- 实际构建Ubuntu26.10 GPU实施基础工具镜像，以及Debian12+原始NVIDIA NVUE组件镜像（Cumulus5.18.3源，NVUE1.14.0.81-cl5.18.2u5）。原生nvued初始化无Mock；help、hostname候选、diff和无效命令已实测，不冒充完整VX/ASIC/端口/转发或GPU硬件验证。构建/校验/能力边界见infra/dev/flows-runtime/README.md。
+- 幂等复用原workbench_command；同键同载荷复用执行，异载荷409。修复原回执核对的Kestra2标签过滤格式，并按原flow_id/namespace/request_id核对；真实QA模拟丢失响应后找回原执行，无重发。独立开发API禁用后台消费者和bootstrap，防止旧worktree领取共享业务任务或覆盖定义。
+- 独立预览http://localhost:5188、API127.0.0.1:8087；启动说明infra/dev/flows-dry-run-preview/README.md。主5174/API8082未由本次重启。真实API覆盖NVUE有效/无效与Python退出3、参数/文件/幂等/CSRF；原OpenAPI校验78个响应，生成Go Client现场调用通过。相关Go、17项Node回归、TS/ESLint/Vite及定向生成漂移检查通过；既有大分包/Library及契约风格告警保留。浏览器与截图、逐条需求映射和限制见docs/qa/flows/container-dry-run/，不宣称真机或生产SLO。
+
+## Flows Studio：恢复流程控制、明确配置及完整传参 — 2026-11-17
+
+- 用户已纠正上一轮“只能新增脚本”的错误收窄，本节取代先前 Flows 独立整改的产品边界。本阶段仅在 `/tmp/keel-flows-controls`、`fix/flows-studio-controls` 实施，不合并当前主工作区，不覆盖并行 Codex 工作。依据当前 Flows 任务书§5.1–5.4及全局 Design System/Component Stack。
+- 新增任务恢复 Shell/Python、顺序/并行、If、Loop、LoopUntil、Dag、Subflow及Log，按当前插件Schema可用性启用；分支/循环/容器、流程级失败/结束处理有真实添加入口。当前Kestra使用Loop而不是不存在的ForEach；控制任务图折叠内部路由、保留原生边成员及then/else，纵向布局避免全部缩成不可读。非脚本选择返回画布，Inspector选择重置滚动，唯一高级YAML定位当前任务。
+- 字段由实际Schema控制，常用项说明用途/引用/默认；镜像/Runner自动沿原锚点默认，摘要显示，高级才编辑。弃用字段不供新增，已有值保留；可选字段可移除真实YAML键及再次添加。移除重复任务YAML区域、插件帮助按需Markdown；没有高级项不显示空入口。
+- 固定流程设置入口：类型化输入定义、运行时填写→脚本环境变量绑定（含Loop item.value）；Schedule与输入分区，默认停用、Cron/时区/启停/移除/触发输入映射。未知输入/触发器扩展保留到高级模式。改任务ID按明确引用更新DAG及Pebble outputs，不修改无关脚本文本。
+- 无API/OpenAPI/后端/Schema/迁移/生成类型/依赖变更，按用户要求明确记录；沿现有source/graph/plugin/validate/save/launch接口。独立预览容器keel-v2-dev-flows-controls-preview，端口5186，复用现有后端权限；5174及既有服务未重启。
+- 验证：17项Node测试、TS/受影响ESLint/Vite通过（原有构建提示保留）；七种控制结构实际Kestra校验均成功；真实1440/1920浏览器新增Loop→If→Python/Log、类型输入/绑定/删除可选字段/保存/刷新通过，补充1280及英文/高级环境展开检查。实际运行仅QA本地打印/日志：父执行与两个Loop子执行SUCCESS，运行参数与两个分支消息实际核对，未SSH/设备/AI/CMDB写入，Schedule未启用。证据docs/qa/flows/studio-controls/，最新截图final-*；预览启动文档infra/dev/flows-controls-preview/。原脚本DAG连线/删除/保存/刷新回归及控制选择/URL刷新/当前任务YAML定位也已通过；临时QA验证session已清理，主Web/预览/API健康200。
 ## Fabric 实际网络规划与命令生成闭环 — 2026-11-17
 
 - 当前 **Fabric HTTP0.13.0 / fabric-network-plan.v3**，权威入口contracts/openapi/fabric.yaml及contracts/FABRIC-API-BASELINE.md末节。依据原任务书§4.4/4.5/8、既有固定CMDB输入与全局UI规范。上两轮仅补参数能力/空白页，不等于项目完成了网络规划；本轮已通过真实模型→确认Plan→设备命令链路，取代“仍只含UTC”的状态。

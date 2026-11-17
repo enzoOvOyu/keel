@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Flows & Auto Jobs
-  version: 2.3.0
+  version: 2.4.0
   description: Keel 脚本优先工作台与保留的工程任务 API / Script-first Keel workbench and existing Auto Jobs
   license:
     name: Proprietary
@@ -2650,6 +2650,78 @@ paths:
       x-product-scope: v2.4-workbench
       x-upstream-operation-ids:
       - getFlowDependencies
+  /flows/workbench/execution-environments:
+    get:
+      operationId: listWorkbenchExecutionEnvironments
+      tags: [FlowsWorkbench]
+      summary: 已验证执行环境 / Verified execution environments
+      x-permission: flows.read
+      x-consumer: Script task environment selector and container dry-run
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      responses:
+        '200':
+          description: 已验证环境与明确不可用项 / Verified environments and explicit unavailable entries
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WorkbenchExecutionEnvironment'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
+  /flows/workbench/script-trials:
+    post:
+      operationId: createWorkbenchScriptTrial
+      tags: [FlowsWorkbench]
+      summary: 本地容器试运行 / Local container script dry-run
+      description: Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。
+      x-permission: autojobs.execution.launch + flows.manage
+      x-consumer: Flow Studio container dry-run panel
+      x-kestra: Saved isolated Flow + public execution launch; no second executor
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 128}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkbenchScriptTrialRequest'
+      responses:
+        '202':
+          description: 执行派发回执 / Dispatch receipt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkbenchLaunchReceipt'
+        '400':
+          $ref: '#/components/responses/WorkbenchError'
+        '401':
+          $ref: '#/components/responses/WorkbenchError'
+        '403':
+          $ref: '#/components/responses/WorkbenchError'
+        '404':
+          $ref: '#/components/responses/WorkbenchError'
+        '409':
+          $ref: '#/components/responses/WorkbenchError'
+        '422':
+          $ref: '#/components/responses/WorkbenchError'
+        '503':
+          $ref: '#/components/responses/WorkbenchError'
 components:
   securitySchemes:
     sessionCookie:
@@ -3176,6 +3248,49 @@ components:
       required:
       - name
       - available
+    WorkbenchExecutionEnvironment:
+      type: object
+      additionalProperties: false
+      required: [environment_id, name, os_name, os_version, kind, available, tools, limitations]
+      properties:
+        environment_id: {type: string}
+        name: {type: string}
+        os_name: {type: string}
+        os_version: {type: string}
+        kind: {type: string, enum: [container, virtual_machine]}
+        image_ref: {type: string}
+        image_tag: {type: string}
+        entry_point:
+          type: array
+          description: Verified image startup required for this environment; resolved by the backend. / 后端提供的已验证镜像启动入口。
+          items: {type: string}
+        verified_at: {type: string, format: date-time}
+        available: {type: boolean}
+        unavailable_reason: {type: string}
+        tools:
+          type: array
+          items: {type: string}
+        limitations:
+          type: array
+          items: {type: string}
+    WorkbenchScriptTrialRequest:
+      type: object
+      additionalProperties: false
+      required: [source, task_id, environment_id, inputs, environment_variables, files]
+      properties:
+        source: {type: string, minLength: 1, maxLength: 262144}
+        task_id: {type: string, minLength: 1}
+        environment_id: {type: string, minLength: 1}
+        inputs:
+          type: object
+          additionalProperties: {}
+        environment_variables:
+          type: object
+          additionalProperties: {type: string}
+        files:
+          type: object
+          description: Inline UTF-8 test files keyed by relative path. / 相对路径对应的UTF-8测试文件，不是设备或宿主挂载。
+          additionalProperties: {type: string}
     WorkbenchWorkbenchContext:
       type: object
       additionalProperties: false

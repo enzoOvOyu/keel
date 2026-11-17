@@ -35,8 +35,10 @@ var wbMetadata sync.Map // Installed plugin metadata only; contains no project o
 
 func (s *Service) registerWorkbench(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
-		"GET /flows/workbench/context": s.wbContext,
-		"GET /flows/workbench/flows":   s.wbFlows, "POST /flows/workbench/flows": s.wbSave,
+		"GET /flows/workbench/execution-environments": s.wbEnvironments,
+		"POST /flows/workbench/script-trials":         s.wbScriptTrial,
+		"GET /flows/workbench/context":                s.wbContext,
+		"GET /flows/workbench/flows":                  s.wbFlows, "POST /flows/workbench/flows": s.wbSave,
 		"GET /flows/workbench/flows/{flow_id}": s.wbFlow, "PUT /flows/workbench/flows/{flow_id}": s.wbSave, "DELETE /flows/workbench/flows/{flow_id}": s.wbDelete,
 		"GET /flows/workbench/flows/{flow_id}/source": s.wbSource, "GET /flows/workbench/flows/{flow_id}/revisions": s.wbRevisions,
 		"GET /flows/workbench/flows/{flow_id}/dependencies": s.wbDependencies, "GET /flows/workbench/flows/{flow_id}/export": s.wbExport,
@@ -226,7 +228,7 @@ func (s *Service) wbContext(w http.ResponseWriter, r *http.Request) error {
 	}
 	var configured bool
 	_ = s.IAM.Pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM platform.ai_task_profile WHERE task_profile='flows.authoring' AND primary_model_id IS NOT NULL)`).Scan(&configured)
-	return wbTyped[f.WorkbenchWorkbenchContext](w, 200, wbObject{"project_id": p, "namespace": namespace(p), "runtime_version": config["version"], "api_version": "2.2.0", "permissions": perms, "capabilities": []any{wbCapability("docker_runner", true)}, "catalog_revision": fmt.Sprint(config["pluginsHash"]), "ai_configured": configured})
+	return wbTyped[f.WorkbenchWorkbenchContext](w, 200, wbObject{"project_id": p, "namespace": namespace(p), "runtime_version": config["version"], "api_version": "2.4.0", "permissions": perms, "capabilities": []any{wbCapability("docker_runner", true)}, "catalog_revision": fmt.Sprint(config["pluginsHash"]), "ai_configured": configured})
 }
 func (s *Service) wbFlows(w http.ResponseWriter, r *http.Request) error {
 	p, e := s.scope(r, "flows.read", false)
@@ -238,6 +240,7 @@ func (s *Service) wbFlows(w http.ResponseWriter, r *http.Request) error {
 		return e
 	}
 	q := url.Values{"size": {strconv.Itoa(limit)}, "page": {strconv.Itoa(offset/limit + 1)}, "filters[namespace][EQUALS]": {namespace(p)}, "sort": {"id:asc"}}
+	q.Set("filters[labels][NOT_EQUALS][keel_script_trial]", "true")
 	if search := r.URL.Query().Get("q"); search != "" {
 		q.Set("filters[q][EQUALS]", search)
 	}

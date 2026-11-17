@@ -532,14 +532,18 @@ func (s *Service) wbReceipt(w http.ResponseWriter, r *http.Request) error {
 		return e
 	}
 	if v["dispatch_state"] == "unknown" {
-		q := url.Values{"size": {"2"}, "filters[namespace][EQUALS]": {namespace(p)}, "filters[labels][EQUALS]": {"keel_request_id:" + id.String()}}
+		var flow string
+		if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT flow_id FROM flows.workbench_command WHERE project_id=$1 AND request_id=$2`, p, id).Scan(&flow); e != nil {
+			return e
+		}
+		q := url.Values{"size": {"2"}, "filters[namespace][EQUALS]": {namespace(p)}, "filters[flowId][EQUALS]": {flow}, "filters[labels][EQUALS][keel_request_id]": {id.String()}}
 		found, e := s.wbGet(r.Context(), "/api/v1/main/executions/search?"+q.Encode())
 		if e != nil {
 			return e
 		}
 		if a := wbArray(found["results"]); len(a) == 1 {
 			ex := wbMap(a[0])
-			if ex["namespace"] == namespace(p) {
+			if ex["namespace"] == namespace(p) && ex["flowId"] == flow {
 				_, e = s.IAM.Pool.Exec(r.Context(), `UPDATE flows.workbench_command SET dispatch_state='dispatched',kestra_execution_id=$2,error=NULL WHERE request_id=$1 AND project_id=$3`, id, wbString(ex["id"]), p)
 				if e != nil {
 					return e

@@ -252,6 +252,24 @@ func (e WorkbenchExecutionActionAction) Valid() bool {
 	}
 }
 
+// Defines values for WorkbenchExecutionEnvironmentKind.
+const (
+	Container      WorkbenchExecutionEnvironmentKind = "container"
+	VirtualMachine WorkbenchExecutionEnvironmentKind = "virtual_machine"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchExecutionEnvironmentKind enum.
+func (e WorkbenchExecutionEnvironmentKind) Valid() bool {
+	switch e {
+	case Container:
+		return true
+	case VirtualMachine:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkbenchExecutionSummaryOrigin.
 const (
 	WorkbenchExecutionSummaryOriginAutoJob  WorkbenchExecutionSummaryOrigin = "auto_job"
@@ -743,6 +761,28 @@ type WorkbenchExecutionDetail struct {
 	TaskRunCount        int                       `json:"task_run_count"`
 }
 
+// WorkbenchExecutionEnvironment defines model for WorkbenchExecutionEnvironment.
+type WorkbenchExecutionEnvironment struct {
+	Available bool `json:"available"`
+
+	// EntryPoint Verified image startup required for this environment; resolved by the backend. / 后端提供的已验证镜像启动入口。
+	EntryPoint        *[]string                         `json:"entry_point,omitempty"`
+	EnvironmentId     string                            `json:"environment_id"`
+	ImageRef          *string                           `json:"image_ref,omitempty"`
+	ImageTag          *string                           `json:"image_tag,omitempty"`
+	Kind              WorkbenchExecutionEnvironmentKind `json:"kind"`
+	Limitations       []string                          `json:"limitations"`
+	Name              string                            `json:"name"`
+	OsName            string                            `json:"os_name"`
+	OsVersion         string                            `json:"os_version"`
+	Tools             []string                          `json:"tools"`
+	UnavailableReason *string                           `json:"unavailable_reason,omitempty"`
+	VerifiedAt        *time.Time                        `json:"verified_at,omitempty"`
+}
+
+// WorkbenchExecutionEnvironmentKind defines model for WorkbenchExecutionEnvironment.Kind.
+type WorkbenchExecutionEnvironmentKind string
+
 // WorkbenchExecutionLaunch See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。 inputs retain native types; declared FILE inputs use input_files; credentials use server-owned references. Namespace and reserved labels are server-owned.
 type WorkbenchExecutionLaunch struct {
 	FlowId       string                   `json:"flow_id"`
@@ -1053,6 +1093,18 @@ type WorkbenchRevisionPage struct {
 	NextCursor *string                 `json:"next_cursor"`
 }
 
+// WorkbenchScriptTrialRequest defines model for WorkbenchScriptTrialRequest.
+type WorkbenchScriptTrialRequest struct {
+	EnvironmentId        string            `json:"environment_id"`
+	EnvironmentVariables map[string]string `json:"environment_variables"`
+
+	// Files Inline UTF-8 test files keyed by relative path. / 相对路径对应的UTF-8测试文件，不是设备或宿主挂载。
+	Files  map[string]string      `json:"files"`
+	Inputs map[string]interface{} `json:"inputs"`
+	Source string                 `json:"source"`
+	TaskId string                 `json:"task_id"`
+}
+
 // WorkbenchSourceDocument defines model for WorkbenchSourceDocument.
 type WorkbenchSourceDocument struct {
 	Etag      string `json:"etag"`
@@ -1248,6 +1300,11 @@ type GetWorkbenchBlueprintParams struct {
 
 // GetFlowWorkbenchContextParams defines parameters for GetFlowWorkbenchContext.
 type GetFlowWorkbenchContextParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// ListWorkbenchExecutionEnvironmentsParams defines parameters for ListWorkbenchExecutionEnvironments.
+type ListWorkbenchExecutionEnvironmentsParams struct {
 	XProjectID WorkbenchProject `json:"X-Project-ID"`
 }
 
@@ -1486,6 +1543,13 @@ type GetWorkbenchPluginParams struct {
 	IfNoneMatch *WorkbenchIfNoneMatch `json:"If-None-Match,omitempty"`
 }
 
+// CreateWorkbenchScriptTrialParams defines parameters for CreateWorkbenchScriptTrial.
+type CreateWorkbenchScriptTrialParams struct {
+	XProjectID     WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF    `json:"X-CSRF-Token"`
+	IdempotencyKey string           `json:"Idempotency-Key"`
+}
+
 // ValidateWorkbenchSourceParams defines parameters for ValidateWorkbenchSource.
 type ValidateWorkbenchSourceParams struct {
 	XProjectID WorkbenchProject `json:"X-Project-ID"`
@@ -1542,6 +1606,9 @@ type GetWorkbenchDraftGraphJSONRequestBody = WorkbenchSourceWrite
 
 // PutWorkbenchNamespaceFileJSONRequestBody defines body for PutWorkbenchNamespaceFile for application/json ContentType.
 type PutWorkbenchNamespaceFileJSONRequestBody = WorkbenchFileWrite
+
+// CreateWorkbenchScriptTrialJSONRequestBody defines body for CreateWorkbenchScriptTrial for application/json ContentType.
+type CreateWorkbenchScriptTrialJSONRequestBody = WorkbenchScriptTrialRequest
 
 // ValidateWorkbenchSourceJSONRequestBody defines body for ValidateWorkbenchSource for application/json ContentType.
 type ValidateWorkbenchSourceJSONRequestBody = WorkbenchSourceWrite
@@ -1791,6 +1858,11 @@ type ClientInterface interface {
 	// Corresponds with GET /flows/workbench/context (the `GetFlowWorkbenchContext` operationId).
 	GetFlowWorkbenchContext(ctx context.Context, params *GetFlowWorkbenchContextParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListWorkbenchExecutionEnvironments 已验证执行环境 / Verified execution environments
+	//
+	// Corresponds with GET /flows/workbench/execution-environments (the `ListWorkbenchExecutionEnvironments` operationId).
+	ListWorkbenchExecutionEnvironments(ctx context.Context, params *ListWorkbenchExecutionEnvironmentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListWorkbenchExecutions 执行记录 / Execution history
 	//
 	// Corresponds with GET /flows/workbench/executions (the `ListWorkbenchExecutions` operationId).
@@ -1994,6 +2066,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /flows/workbench/plugins/{plugin_type} (the `GetWorkbenchPlugin` operationId).
 	GetWorkbenchPlugin(ctx context.Context, pluginType string, params *GetWorkbenchPluginParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateWorkbenchScriptTrialWithBody 本地容器试运行 / Local container script dry-run
+	//
+	// Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /flows/workbench/script-trials (the `CreateWorkbenchScriptTrial` operationId).
+	CreateWorkbenchScriptTrialWithBody(ctx context.Context, params *CreateWorkbenchScriptTrialParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateWorkbenchScriptTrial 本地容器试运行 / Local container script dry-run
+	//
+	// Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /flows/workbench/script-trials (the `CreateWorkbenchScriptTrial` operationId).
+	CreateWorkbenchScriptTrial(ctx context.Context, params *CreateWorkbenchScriptTrialParams, body CreateWorkbenchScriptTrialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ValidateWorkbenchSourceWithBody 校验源文 / Validate source
 	//
@@ -2421,6 +2511,21 @@ func (c *Client) GetWorkbenchBlueprint(ctx context.Context, blueprintId string, 
 // Corresponds with GET /flows/workbench/context (the `GetFlowWorkbenchContext` operationId).
 func (c *Client) GetFlowWorkbenchContext(ctx context.Context, params *GetFlowWorkbenchContextParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetFlowWorkbenchContextRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkbenchExecutionEnvironments 已验证执行环境 / Verified execution environments
+//
+// Corresponds with GET /flows/workbench/execution-environments (the `ListWorkbenchExecutionEnvironments` operationId).
+func (c *Client) ListWorkbenchExecutionEnvironments(ctx context.Context, params *ListWorkbenchExecutionEnvironmentsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkbenchExecutionEnvironmentsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -2985,6 +3090,44 @@ func (c *Client) ListWorkbenchPlugins(ctx context.Context, params *ListWorkbench
 // Corresponds with GET /flows/workbench/plugins/{plugin_type} (the `GetWorkbenchPlugin` operationId).
 func (c *Client) GetWorkbenchPlugin(ctx context.Context, pluginType string, params *GetWorkbenchPluginParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetWorkbenchPluginRequest(c.Server, pluginType, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateWorkbenchScriptTrialWithBody 本地容器试运行 / Local container script dry-run
+//
+// Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /flows/workbench/script-trials (the `CreateWorkbenchScriptTrial` operationId).
+func (c *Client) CreateWorkbenchScriptTrialWithBody(ctx context.Context, params *CreateWorkbenchScriptTrialParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateWorkbenchScriptTrialRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateWorkbenchScriptTrial 本地容器试运行 / Local container script dry-run
+//
+// Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /flows/workbench/script-trials (the `CreateWorkbenchScriptTrial` operationId).
+func (c *Client) CreateWorkbenchScriptTrial(ctx context.Context, params *CreateWorkbenchScriptTrialParams, body CreateWorkbenchScriptTrialJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateWorkbenchScriptTrialRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -4030,6 +4173,46 @@ func NewGetFlowWorkbenchContextRequest(server string, params *GetFlowWorkbenchCo
 	}
 
 	operationPath := fmt.Sprintf("/flows/workbench/context")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWorkbenchExecutionEnvironmentsRequest constructs an http.Request for the ListWorkbenchExecutionEnvironments method
+func NewListWorkbenchExecutionEnvironmentsRequest(server string, params *ListWorkbenchExecutionEnvironmentsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/execution-environments")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -6504,6 +6687,77 @@ func NewGetWorkbenchPluginRequest(server string, pluginType string, params *GetW
 	return req, nil
 }
 
+// NewCreateWorkbenchScriptTrialRequest calls the generic CreateWorkbenchScriptTrial builder with application/json body
+func NewCreateWorkbenchScriptTrialRequest(server string, params *CreateWorkbenchScriptTrialParams, body CreateWorkbenchScriptTrialJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateWorkbenchScriptTrialRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateWorkbenchScriptTrialRequestWithBody constructs an http.Request for the CreateWorkbenchScriptTrial method, with any body, and a specified content type
+func NewCreateWorkbenchScriptTrialRequestWithBody(server string, params *CreateWorkbenchScriptTrialParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/script-trials")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
 // NewValidateWorkbenchSourceRequest calls the generic ValidateWorkbenchSource builder with application/json body
 func NewValidateWorkbenchSourceRequest(server string, params *ValidateWorkbenchSourceParams, body ValidateWorkbenchSourceJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -6803,6 +7057,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /flows/workbench/context (the `GetFlowWorkbenchContext` operationId).
 	GetFlowWorkbenchContextWithResponse(ctx context.Context, params *GetFlowWorkbenchContextParams, reqEditors ...RequestEditorFn) (*GetFlowWorkbenchContextResponse, error)
 
+	// ListWorkbenchExecutionEnvironmentsWithResponse 已验证执行环境 / Verified execution environments
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/execution-environments (the `ListWorkbenchExecutionEnvironments` operationId).
+	ListWorkbenchExecutionEnvironmentsWithResponse(ctx context.Context, params *ListWorkbenchExecutionEnvironmentsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchExecutionEnvironmentsResponse, error)
+
 	// ListWorkbenchExecutionsWithResponse 执行记录 / Execution history
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -7054,6 +7315,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /flows/workbench/plugins/{plugin_type} (the `GetWorkbenchPlugin` operationId).
 	GetWorkbenchPluginWithResponse(ctx context.Context, pluginType string, params *GetWorkbenchPluginParams, reqEditors ...RequestEditorFn) (*GetWorkbenchPluginResponse, error)
+
+	// CreateWorkbenchScriptTrialWithBodyWithResponse 本地容器试运行 / Local container script dry-run
+	//
+	// Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/script-trials (the `CreateWorkbenchScriptTrial` operationId).
+	CreateWorkbenchScriptTrialWithBodyWithResponse(ctx context.Context, params *CreateWorkbenchScriptTrialParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWorkbenchScriptTrialResponse, error)
+
+	// CreateWorkbenchScriptTrialWithResponse 本地容器试运行 / Local container script dry-run
+	//
+	// Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/workbench/script-trials (the `CreateWorkbenchScriptTrial` operationId).
+	CreateWorkbenchScriptTrialWithResponse(ctx context.Context, params *CreateWorkbenchScriptTrialParams, body CreateWorkbenchScriptTrialJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWorkbenchScriptTrialResponse, error)
 
 	// ValidateWorkbenchSourceWithBodyWithResponse 校验源文 / Validate source
 	//
@@ -8516,6 +8795,72 @@ func (r GetFlowWorkbenchContextResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetFlowWorkbenchContextResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorkbenchExecutionEnvironmentsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Items []WorkbenchExecutionEnvironment `json:"items"`
+	}
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkbenchExecutionEnvironmentsResponse) GetJSON200() *struct {
+	Items []WorkbenchExecutionEnvironment `json:"items"`
+} {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWorkbenchExecutionEnvironmentsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWorkbenchExecutionEnvironmentsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWorkbenchExecutionEnvironmentsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkbenchExecutionEnvironmentsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkbenchExecutionEnvironmentsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkbenchExecutionEnvironmentsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkbenchExecutionEnvironmentsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -11449,6 +11794,96 @@ func (r GetWorkbenchPluginResponse) ContentType() string {
 	return ""
 }
 
+type CreateWorkbenchScriptTrialResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *WorkbenchLaunchReceipt
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r CreateWorkbenchScriptTrialResponse) GetJSON202() *WorkbenchLaunchReceipt {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateWorkbenchScriptTrialResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CreateWorkbenchScriptTrialResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateWorkbenchScriptTrialResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateWorkbenchScriptTrialResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CreateWorkbenchScriptTrialResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateWorkbenchScriptTrialResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r CreateWorkbenchScriptTrialResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateWorkbenchScriptTrialResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateWorkbenchScriptTrialResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateWorkbenchScriptTrialResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateWorkbenchScriptTrialResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ValidateWorkbenchSourceResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -11887,6 +12322,19 @@ func (c *ClientWithResponses) GetFlowWorkbenchContextWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseGetFlowWorkbenchContextResponse(rsp)
+}
+
+// ListWorkbenchExecutionEnvironmentsWithResponse 已验证执行环境 / Verified execution environments
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/execution-environments (the `ListWorkbenchExecutionEnvironments` operationId).
+func (c *ClientWithResponses) ListWorkbenchExecutionEnvironmentsWithResponse(ctx context.Context, params *ListWorkbenchExecutionEnvironmentsParams, reqEditors ...RequestEditorFn) (*ListWorkbenchExecutionEnvironmentsResponse, error) {
+	rsp, err := c.ListWorkbenchExecutionEnvironments(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkbenchExecutionEnvironmentsResponse(rsp)
 }
 
 // ListWorkbenchExecutionsWithResponse 执行记录 / Execution history
@@ -12355,6 +12803,36 @@ func (c *ClientWithResponses) GetWorkbenchPluginWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseGetWorkbenchPluginResponse(rsp)
+}
+
+// CreateWorkbenchScriptTrialWithBodyWithResponse 本地容器试运行 / Local container script dry-run
+//
+// Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/script-trials (the `CreateWorkbenchScriptTrial` operationId).
+func (c *ClientWithResponses) CreateWorkbenchScriptTrialWithBodyWithResponse(ctx context.Context, params *CreateWorkbenchScriptTrialParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateWorkbenchScriptTrialResponse, error) {
+	rsp, err := c.CreateWorkbenchScriptTrialWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateWorkbenchScriptTrialResponse(rsp)
+}
+
+// CreateWorkbenchScriptTrialWithResponse 本地容器试运行 / Local container script dry-run
+//
+// Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/workbench/script-trials (the `CreateWorkbenchScriptTrial` operationId).
+func (c *ClientWithResponses) CreateWorkbenchScriptTrialWithResponse(ctx context.Context, params *CreateWorkbenchScriptTrialParams, body CreateWorkbenchScriptTrialJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateWorkbenchScriptTrialResponse, error) {
+	rsp, err := c.CreateWorkbenchScriptTrial(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateWorkbenchScriptTrialResponse(rsp)
 }
 
 // ValidateWorkbenchSourceWithBodyWithResponse 校验源文 / Validate source
@@ -13598,6 +14076,55 @@ func ParseGetFlowWorkbenchContextResponse(rsp *http.Response) (*GetFlowWorkbench
 			return nil, err
 		}
 		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkbenchExecutionEnvironmentsResponse parses an HTTP response from a ListWorkbenchExecutionEnvironmentsWithResponse call
+func ParseListWorkbenchExecutionEnvironmentsResponse(rsp *http.Response) (*ListWorkbenchExecutionEnvironmentsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkbenchExecutionEnvironmentsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []WorkbenchExecutionEnvironment `json:"items"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
 
 	}
 
@@ -16166,6 +16693,81 @@ func ParseGetWorkbenchPluginResponse(rsp *http.Response) (*GetWorkbenchPluginRes
 			headers.ETag = &value
 		}
 		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCreateWorkbenchScriptTrialResponse parses an HTTP response from a CreateWorkbenchScriptTrialWithResponse call
+func ParseCreateWorkbenchScriptTrialResponse(rsp *http.Response) (*CreateWorkbenchScriptTrialResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateWorkbenchScriptTrialResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest WorkbenchLaunchReceipt
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
 	}
 
 	return response, nil

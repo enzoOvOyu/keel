@@ -1,0 +1,73 @@
+{
+  "items": [
+    {
+      "environment_id": "ubuntu-26.10-gpu-r1",
+      "name": "Ubuntu 26.10 \u00b7 GPU implementation tools",
+      "os_name": "Ubuntu",
+      "os_version": "26.10",
+      "kind": "container",
+      "image_ref": "sha256:ed9ed8b9d7874a45a56fa599771b0f62d96319907759818e157e077524b0ff7b",
+      "image_tag": "keel-v2-dev-flows-ubuntu-gpu:26.10-r1",
+      "verified_at": "2026-11-17T09:33:32.874769+00:00",
+      "available": true,
+      "tools": [
+        "bash",
+        "python3",
+        "ssh",
+        "ansible",
+        "curl",
+        "jq",
+        "ip",
+        "ethtool",
+        "lspci",
+        "numactl",
+        "nvme",
+        "smartctl",
+        "ibv_devinfo",
+        "ibstat",
+        "ib_write_bw",
+        "iperf3",
+        "fio",
+        "shellcheck",
+        "yamllint",
+        "dmidecode"
+      ],
+      "limitations": [
+        "No GPU/ASIC access or driver validation",
+        "No full systemd boot",
+        "Container dry-run networking is disabled"
+      ]
+    },
+    {
+      "environment_id": "cumulus-nvue-5.18.3-r1",
+      "name": "Cumulus 5.18.3 \u00b7 NVUE command validation",
+      "os_name": "Debian 12 + NVIDIA NVUE",
+      "os_version": "Cumulus 5.18.3 repository / NVUE 1.14.0.81-cl5.18.2u5",
+      "kind": "container",
+      "available": true,
+      "tools": [
+        "bash",
+        "python3",
+        "ssh",
+        "curl",
+        "jq",
+        "ip",
+        "ethtool",
+        "shellcheck",
+        "nv --help",
+        "nv set system hostname",
+        "nv config diff"
+      ],
+      "limitations": [
+        "Not a complete Cumulus VX appliance",
+        "No ASIC, real port, forwarding or RoCE performance validation"
+      ],
+      "image_ref": "sha256:2e8617b69071a75e798b125a2121dcdb77d76b8050d217ae3fcde4e5fe13ace7",
+      "image_tag": "keel-v2-dev-flows-nvue:5.18.3-r1",
+      "entry_point": [
+        "/usr/local/bin/keel-nvue-entrypoint"
+      ],
+      "verified_at": "2026-11-17T09:34:05.652048+00:00"
+    }
+  ]
+}

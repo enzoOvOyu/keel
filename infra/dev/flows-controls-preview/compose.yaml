@@ -1,0 +1,35 @@
+name: keel-v2-dev-flows-controls-preview
+services:
+  frontend:
+    image: keel-v2-dev-frontend:development
+    container_name: keel-v2-dev-flows-controls-preview
+    working_dir: /workspace
+    command: [node, node_modules/vite/bin/vite.js, preview, apps/web, --configLoader, runner, --config, infra/dev/flows-controls-preview/vite.config.mts, --host, 0.0.0.0, --port, '5173', --strictPort]
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.0
+    labels:
+      com.keel.project: keel
+      com.keel.product: keel-v2
+      com.keel.environment: development
+      com.keel.managed-by: docker-compose
+      com.keel.purpose: flows-controls-preview
+    environment:
+      API_PROXY_TARGET: http://backend:8080
+    ports: ['0.0.0.0:5186:5173']
+    volumes:
+      - ../../..:/workspace
+      - node-modules:/workspace/node_modules:ro
+      - web-node-modules:/workspace/apps/web/node_modules:ro
+    networks: [dev]
+volumes:
+  node-modules:
+    external: true
+    name: keel-v2-dev-node-modules
+  web-node-modules:
+    external: true
+    name: keel-v2-dev-web-node-modules
+networks:
+  dev:
+    external: true
+    name: keel-v2-dev-net

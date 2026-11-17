@@ -1,7 +1,15 @@
+import {
+  useExecutionEnvironments,
+  type ExecutionEnvironment,
+} from "./ExecutionEnvironment";
+import { ScriptTrial } from "./ScriptTrial";
+import { FlowSettings } from "./FlowSettings";
+import { taskChoices } from "./studioConfig";
+import ReactMarkdown from "react-markdown";
 import { TaskFields } from "./TaskFields";
 import { FlowErrorNotice as ErrorNotice } from "./Notice";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -26,7 +34,6 @@ import { Link, projectFromURL, useNavigate, useSearchParams } from "@/routing";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Badge } from "@keel/ui/components/badge";
-import { Textarea } from "@keel/ui/components/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@keel/ui/components/tabs";
 import {
   Dialog,
@@ -53,6 +60,7 @@ import {
   taskEntryPath,
   removeFlowTask,
   wrapScriptsInDag,
+  renameFlowTask,
   flowDocument,
   flowLabels,
   patchFlow,
@@ -77,10 +85,6 @@ const Copilot = lazy(() =>
   import("./Copilot").then((m) => ({ default: m.Copilot })),
 );
 type Validation = components["schemas"]["WorkbenchValidation"];
-const knownTaskTypes = [
-  "io.kestra.plugin.scripts.shell.Commands",
-  "io.kestra.plugin.scripts.python.Script",
-];
 export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -90,6 +94,7 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
   const creating = id === "new";
   const editable = can("flows.manage");
   const [source, setSource] = useState("");
+  const configScroll = useRef<HTMLDivElement>(null);
   const [base, setBase] = useState<SourceDocument>();
   const [selected, setSelected] = useState(params.get("task") || "");
   const [mode, setMode] = useState(params.get("mode") || "script");
@@ -101,8 +106,15 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
   const [error, setError] = useState<unknown>();
   const [review, setReview] = useState(false);
   const [running, setRunning] = useState(params.has("run_revision"));
+  const [trialOpen, setTrialOpen] = useState(false);
+  const environments = useExecutionEnvironments(project);
+  const defaultEnvironment = environments.data?.items.find(
+    (e) => e.available && e.kind === "container",
+  );
   const [runAfterSave, setRunAfterSave] = useState(false);
   const [taskPicker, setTaskPicker] = useState(false);
+  const [pickerTarget, setPickerTarget] = useState<YAMLPath>(["tasks"]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [discardPrompt, setDiscardPrompt] = useState(false);
   const [history, setHistory] = useState(false);
   const [historical, setHistorical] = useState<SourceDocument>();
@@ -131,10 +143,21 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
     refetchOnWindowFocus: false,
   });
   useEffect(() => {
-    if (initialized.current || (!creating && !original.data)) return;
+    if (
+      initialized.current ||
+      (!creating && !original.data) ||
+      (creating && environments.isPending)
+    )
+      return;
     initialized.current = true;
     let server = original.data;
     let initial = server?.source || freshFlow(context.namespace);
+    if (!server && defaultEnvironment?.image_ref)
+      initial = patchFlow(
+        initial,
+        ["tasks", 0, "containerImage"],
+        defaultEnvironment.image_ref,
+      );
     if (creating) {
       const template = sessionStorage.getItem("flows-template:" + project);
       if (template) {
@@ -172,7 +195,16 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
             ? "script"
             : "canvas",
       );
-  }, [creating, original.data, context.namespace, draftKey, project, params]);
+  }, [
+    creating,
+    original.data,
+    context.namespace,
+    draftKey,
+    project,
+    params,
+    environments.isPending,
+    defaultEnvironment,
+  ]);
   const dirty = source !== (base?.source || "");
   useEffect(() => {
     if (!initialized.current || !source) return;
@@ -221,11 +253,34 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
       setError(e);
     }
   };
-  const select = (value: FlowTask) => {
+  useEffect(() => {
+    configScroll.current?.scrollTo({ top: 0 });
+  }, [selected]);
+  const showMode = (next: string, clearSelection = false) => {
+    setMode(next);
+    if (clearSelection) setSelected("");
+    setParams(
+      (p) => {
+        p.set("mode", next);
+        if (clearSelection) {
+          p.delete("task");
+          p.delete("task_id");
+        }
+        return p;
+      },
+      { replace: true },
+    );
+  };
+  const select = (value: FlowTask, forceMode?: string) => {
+    const nextMode =
+      forceMode ||
+      (mode === "script" && !scriptField(value.type) ? "canvas" : mode);
+    setMode(nextMode);
     setSelected(taskKey(value.path));
     setParams(
       (p) => {
         p.set("task", taskKey(value.path));
+        p.set("mode", nextMode);
         return p;
       },
       { replace: true },
@@ -267,6 +322,28 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
     staleTime: 300000,
     retry: false,
   });
+  const taskPlugins = useQueries({
+    queries: taskChoices.map((choice) => ({
+      queryKey: ["flows-wb", project, "plugin", choice.type],
+      queryFn: async ({ signal }: { signal: AbortSignal }) =>
+        unwrap(
+          await api.GET("/flows/workbench/plugins/{plugin_type}", {
+            signal,
+            params: {
+              header: { "X-Project-ID": project },
+              path: { plugin_type: choice.type },
+            },
+          }),
+        ),
+      enabled: taskPicker,
+      staleTime: 300000,
+      retry: false,
+    })),
+  });
+  const openTaskPicker = (target: YAMLPath = ["tasks"]) => {
+    setPickerTarget(target);
+    setTaskPicker(true);
+  };
   const validate = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -447,14 +524,22 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
         .replace(/[^a-z0-9_]/g, "_");
       let number = parsed.tasks.length + 1;
       while (parsed.tasks.some((v) => v.id === `${prefix}_${number}`)) number++;
-      const name = `${prefix}_${number}`,
-        next = addFlowTask(source, type, name, target);
+      const name = `${prefix}_${number}`;
+      let next = addFlowTask(source, type, name, target);
+      if (scriptField(type) && defaultEnvironment?.image_ref) {
+        const added = flowDocument(next).tasks.find((v) => v.id === name);
+        if (added)
+          next = patchFlow(
+            next,
+            [...added.path, "containerImage"],
+            defaultEnvironment.image_ref,
+          );
+      }
       change(next);
       const added = flowDocument(next).tasks.find((v) => v.id === name);
       if (added) {
-        select(added);
+        select(added, scriptField(type) ? "script" : "canvas");
         setRight("config");
-        setMode(scriptField(type) ? "script" : "canvas");
       }
     } catch (e) {
       setError(e);
@@ -682,10 +767,10 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                 size="sm"
                 variant="outline"
                 className="h-8 px-2"
-                onClick={() => setTaskPicker(true)}
+                onClick={() => openTaskPicker()}
               >
                 <Plus className="size-3.5" />
-                {t("wb.addScript")}
+                {t("wb.addTask")}
               </Button>
             )}
           </div>
@@ -722,13 +807,35 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                     {item.id}
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {item.type.split(".").pop()}
+                    {t(
+                      "wb." +
+                        (taskChoices.find((c) => c.type === item.type)?.label ||
+                          ""),
+                      { defaultValue: item.type.split(".").pop() },
+                    )}
+                    {item.path.includes("then")
+                      ? " · " + t("wb.branch_then")
+                      : item.path.includes("else")
+                        ? " · " + t("wb.branch_else")
+                        : item.path.includes("errors")
+                          ? " · " + t("wb.branch_errors")
+                          : item.path.includes("finally")
+                            ? " · " + t("wb.branch_finally")
+                            : ""}
                   </span>
                 </span>
               </button>
             ))}
           </div>
           <div className="border-t px-3 py-3 text-xs text-muted-foreground">
+            <Button
+              className="mb-3 w-full justify-start"
+              variant="outline"
+              size="sm"
+              onClick={() => setSettingsOpen(true)}
+            >
+              {t("wb.flowSettings")}
+            </Button>
             <span className="flex items-center gap-1.5">
               <Layers className="size-3" />
               {parsed.tasks.length} {t("wb.tasks")}
@@ -782,6 +889,18 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
             {mode === "yaml" ? (
               <CodeEditor
                 language="yaml"
+                onMount={(editor) => {
+                  if (!task) return;
+                  const node = parsed.doc.getIn(task.path, true) as
+                    { range?: number[] } | undefined;
+                  const model = editor.getModel();
+                  if (node?.range && model) {
+                    const position = model.getPositionAt(node.range[0]);
+                    editor.setPosition(position);
+                    editor.revealLineInCenter(position.lineNumber);
+                    editor.focus();
+                  }
+                }}
                 path={`keel://${project}/flows/${encodeURIComponent(id)}/source.yaml`}
                 onSave={() => {
                   if (editable && dirty) setReview(true);
@@ -793,29 +912,30 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
             ) : mode === "canvas" ? (
               <>
                 <div className="flex flex-wrap items-center gap-2 border-b bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
-                  <span className="min-w-0 flex-1">
-                    {t(dag ? "wb.scriptDagHint" : "wb.scriptSequentialHint")}
-                  </span>
-                  {editable && !dag && parsed.tasks.length > 0 && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        try {
-                          const next = wrapScriptsInDag(source);
-                          change(next);
-                          const selectedTask = flowDocument(next).tasks.find(
-                            (v) => v.id === task?.id,
-                          );
-                          if (selectedTask) select(selectedTask);
-                        } catch (e) {
-                          setError(e);
-                        }
-                      }}
-                    >
-                      {t("wb.enableScriptGraph")}
-                    </Button>
-                  )}
+                  <span className="min-w-0 flex-1">{t("wb.branchHint")}</span>
+                  {editable &&
+                    !dag &&
+                    parsed.tasks.length > 0 &&
+                    parsed.tasks.every((v) => !!scriptField(v.type)) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          try {
+                            const next = wrapScriptsInDag(source);
+                            change(next);
+                            const selectedTask = flowDocument(next).tasks.find(
+                              (v) => v.id === task?.id,
+                            );
+                            if (selectedTask) select(selectedTask);
+                          } catch (e) {
+                            setError(e);
+                          }
+                        }}
+                      >
+                        {t("wb.enableScriptGraph")}
+                      </Button>
+                    )}
                 </div>
                 <ErrorNotice
                   error={graph.error}
@@ -858,6 +978,16 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                     {task.id}.
                     {scriptLanguage(task.type) === "python" ? "py" : "sh"}
                   </span>
+                  {editable && can("autojobs.execution.launch") && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="ml-auto h-7 text-xs"
+                      onClick={() => setTrialOpen(true)}
+                    >
+                      {t("wb.containerTrial")}
+                    </Button>
+                  )}
                   {editable && (
                     <Button
                       variant="ghost"
@@ -891,7 +1021,7 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setMode("yaml")}
+                  onClick={() => showMode("yaml")}
                 >
                   {t("wb.yaml")}
                 </Button>
@@ -996,7 +1126,10 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                   </div>
                 )}
               </div>
-              <div className="flex-1 space-y-4 overflow-y-auto p-4">
+              <div
+                ref={configScroll}
+                className="flex-1 space-y-4 overflow-y-auto p-4"
+              >
                 {creating && (
                   <Field label={t("wb.flowName")}>
                     <Input
@@ -1007,21 +1140,21 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                 )}
                 {task ? (
                   <>
-                    <Field label={t("wb.task")}>
-                      <Input
-                        value={task.id}
-                        disabled={!editable}
-                        onChange={(e) =>
-                          patch([...task.path, "id"], e.target.value)
+                    <TaskIdentity
+                      key={taskKey(task.path)}
+                      id={task.id}
+                      disabled={!editable}
+                      onApply={(value) => {
+                        try {
+                          change(renameFlowTask(source, task, value));
+                        } catch (e) {
+                          setError(e);
                         }
-                      />
-                    </Field>
-                    <p className="break-all font-mono text-xs text-muted-foreground">
-                      {task.type}
-                    </p>
+                      }}
+                    />
                     <p className="text-xs leading-5 text-muted-foreground">
                       {t("wb.taskPurpose_" + task.type.split(".").pop(), {
-                        defaultValue: t("wb.configAdvancedHint"),
+                        defaultValue: "",
                       })}
                     </p>
                     {plugin.isPending && <Skeleton className="h-24" />}
@@ -1033,8 +1166,40 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                       <TaskFields
                         key={taskKey(task.path) + task.type}
                         task={task}
+                        project={project}
+                        onEnvironmentChange={(
+                          environment: ExecutionEnvironment,
+                        ) =>
+                          patch(task.path, {
+                            ...task.value,
+                            containerImage: environment.image_ref,
+                            taskRunner: {
+                              ...(task.value.taskRunner &&
+                              (task.value.taskRunner as { type?: string })
+                                .type ===
+                                "io.kestra.plugin.scripts.runner.docker.Docker"
+                                ? (task.value.taskRunner as Record<
+                                    string,
+                                    unknown
+                                  >)
+                                : {}),
+                              type: "io.kestra.plugin.scripts.runner.docker.Docker",
+                              pullPolicy: "NEVER",
+                              entryPoint: environment.entry_point || [""],
+                            },
+                          })
+                        }
                         schema={plugin.data.schema}
                         disabled={!editable}
+                        inputIds={(root.inputs || []).map(
+                          (v: { id: string }) => v.id,
+                        )}
+                        inLoop={parsed.tasks.some(
+                          (v) =>
+                            v.type === "io.kestra.plugin.core.flow.Loop" &&
+                            v.path.length < task.path.length &&
+                            v.path.every((part, i) => part === task.path[i]),
+                        )}
                         patch={(key, value) =>
                           patch([...task.path, key], value)
                         }
@@ -1052,53 +1217,38 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                               >) || {}),
                         )
                         .map((key) => (
-                          <DropdownMenu key={key}>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={!editable}
-                              >
-                                <Plus className="size-3" />
-                                {key}
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                              {knownTaskTypes.map((type) => (
-                                <DropdownMenuItem
-                                  key={type}
-                                  onClick={() => add(type, [...task.path, key])}
-                                >
-                                  {type.split(".").pop()}
-                                </DropdownMenuItem>
-                              ))}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          <Button
+                            key={key}
+                            variant="outline"
+                            size="sm"
+                            disabled={!editable}
+                            onClick={() => openTaskPicker([...task.path, key])}
+                          >
+                            <Plus className="size-3" />
+                            {t("wb.branch_" + key)}
+                          </Button>
                         ))}
                     </div>
-                    <details className="border-t pt-3">
-                      <summary className="cursor-pointer text-xs font-medium">
-                        {t("wb.code")}
-                      </summary>
-                      <TaskCode
-                        key={taskKey(task.path)}
-                        source={source}
-                        task={task}
-                        disabled={!editable}
-                        patch={(value) => patch(task.path, value)}
-                        onError={setError}
-                      />
-                    </details>
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="h-auto whitespace-normal px-0 text-left"
+                      onClick={() => showMode("yaml")}
+                    >
+                      {t("wb.advancedSource")}
+                    </Button>
                     {plugin.data && (
                       <details className="border-t pt-3">
                         <summary className="cursor-pointer text-xs font-medium">
-                          {t("wb.documentation")}
+                          {t("wb.pluginHelp")}
                         </summary>
-                        <pre className="mt-3 whitespace-pre-wrap break-words text-xs leading-5 text-muted-foreground">
-                          {plugin.data.documentation_markdown
-                            .replace(/^---[\s\S]*?---/, "")
-                            .replace(/!\[[^\]]*\]\([^)]*\)/g, "")}
-                        </pre>
+                        <div className="mt-3 break-words text-xs leading-5 text-muted-foreground [&_pre]:overflow-x-auto [&_a]:text-primary">
+                          <ReactMarkdown skipHtml>
+                            {plugin.data.documentation_markdown
+                              .replace(/^---[\s\S]*?---/, "")
+                              .replace(/!\[[^\]]*\]\([^)]*\)/g, "")}
+                          </ReactMarkdown>
+                        </div>
                       </details>
                     )}
                   </>
@@ -1107,16 +1257,6 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                     {t("wb.noSelection")}
                   </p>
                 )}
-                <details className="border-t pt-3">
-                  <summary className="cursor-pointer text-xs font-medium">
-                    {t("wb.inputs")} / {t("wb.triggers")}
-                  </summary>
-                  <RootFields
-                    source={source}
-                    disabled={!editable}
-                    patch={patch}
-                  />
-                </details>
                 {!creating && (
                   <div className="flex flex-wrap gap-2 border-t pt-4">
                     <Button
@@ -1168,30 +1308,94 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
       <Dialog open={taskPicker} onOpenChange={setTaskPicker}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("wb.addScript")}</DialogTitle>
-            <DialogDescription>{t("wb.addScriptHint")}</DialogDescription>
-          </DialogHeader>
-          {knownTaskTypes.map((type) => (
-            <Button
-              key={type}
-              variant="outline"
-              className="h-auto items-start gap-3 whitespace-normal p-4 text-left"
-              onClick={() => {
-                add(type);
-                setTaskPicker(false);
-              }}
-            >
-              <Terminal className="size-4 shrink-0" />
-              <span>
-                <span className="block font-medium">
-                  {type.includes("python") ? "Python" : "Shell / Bash"}
-                </span>
-                <span className="mt-1 block text-xs font-normal text-muted-foreground">
-                  {t("wb.taskPurpose_" + type.split(".").pop())}
-                </span>
+            <DialogTitle>{t("wb.addTask")}</DialogTitle>
+            <DialogDescription>
+              {t("wb.addTaskHint")}
+              <span className="mt-2 block font-medium">
+                {t("wb.addTo", {
+                  target:
+                    (parsed.tasks.find(
+                      (v) =>
+                        taskKey(v.path) === taskKey(pickerTarget.slice(0, -1)),
+                    )?.id || String(root.id || "Flow")) +
+                    " · " +
+                    t("wb.branch_" + pickerTarget.at(-1)),
+                })}
               </span>
-            </Button>
+            </DialogDescription>
+          </DialogHeader>
+          {pickerTarget.length === 1 && (
+            <div className="flex flex-wrap gap-2">
+              {["tasks", "errors", "finally"].map((key) => (
+                <Button
+                  key={key}
+                  size="sm"
+                  variant={pickerTarget[0] === key ? "secondary" : "outline"}
+                  onClick={() => setPickerTarget([key])}
+                >
+                  {t("wb.branch_" + key)}
+                </Button>
+              ))}
+            </div>
+          )}
+          {taskPlugins.some((p) => p.isPending) && (
+            <Skeleton className="h-12" />
+          )}
+          {["scripts", "control", "utilities"].map((group) => (
+            <section key={group} className="space-y-2">
+              <h3 className="text-xs font-semibold">{t("wb." + group)}</h3>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {taskChoices.map(
+                  (choice, i) =>
+                    choice.group === group && (
+                      <div key={choice.type}>
+                        <Button
+                          disabled={!editable || !taskPlugins[i].data}
+                          variant="outline"
+                          className="h-auto w-full justify-start whitespace-normal p-3 text-left"
+                          onClick={() => {
+                            add(choice.type, pickerTarget);
+                            setTaskPicker(false);
+                          }}
+                        >
+                          {choice.group === "scripts" ? (
+                            <Terminal className="size-4 shrink-0" />
+                          ) : (
+                            <GitBranch className="size-4 shrink-0" />
+                          )}
+                          <span>{t("wb." + choice.label)}</span>
+                        </Button>
+                        {taskPlugins[i].error && (
+                          <ErrorNotice
+                            error={taskPlugins[i].error}
+                            retry={() => void taskPlugins[i].refetch()}
+                          />
+                        )}
+                      </div>
+                    ),
+                )}
+              </div>
+            </section>
           ))}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{t("wb.flowSettings")}</DialogTitle>
+            <DialogDescription>{t("wb.settingsHint")}</DialogDescription>
+          </DialogHeader>
+          <FlowSettings
+            source={source}
+            project={project}
+            namespace={context.namespace}
+            disabled={!editable}
+            patch={patch}
+            onCode={() => {
+              setSettingsOpen(false);
+              showMode("yaml", true);
+            }}
+          />
         </DialogContent>
       </Dialog>
       <Dialog open={discardPrompt} onOpenChange={setDiscardPrompt}>
@@ -1463,6 +1667,16 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {trialOpen && task && scriptProperty && (
+        <ScriptTrial
+          key={project + task.id}
+          source={source}
+          task={task}
+          project={project}
+          canStop={can("autojobs.execution.manage")}
+          onClose={() => setTrialOpen(false)}
+        />
+      )}
       <FileRevisionPicker
         open={filePicker}
         onClose={() => setFilePicker(false)}
@@ -1472,126 +1686,34 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
     </>
   );
 }
-function TaskCode({
-  source,
-  task,
+
+function TaskIdentity({
+  id,
   disabled,
-  patch,
-  onError,
+  onApply,
 }: {
-  source: string;
-  task: FlowTask;
+  id: string;
   disabled: boolean;
-  patch: (value: unknown) => void;
-  onError: (e: unknown) => void;
+  onApply: (value: string) => void;
 }) {
-  const [value, setValue] = useState(
-    () => flowDocument(source).doc.getIn(task.path, true)?.toString() || "",
-  );
   const { t } = useTranslation();
-  const pathKey = taskKey(task.path);
-  useEffect(() => {
-    const path = JSON.parse(pathKey) as YAMLPath;
-    setValue(flowDocument(source).doc.getIn(path, true)?.toString() || "");
-  }, [source, pathKey]);
+  const [value, setValue] = useState(id);
+  useEffect(() => setValue(id), [id]);
   return (
-    <div className="mt-3 space-y-2">
-      <Textarea
-        className="min-h-48 font-mono text-xs"
+    <Field label={t("wb.task")} help={t("wb.taskIdHint")}>
+      <Input
         value={value}
         disabled={disabled}
         onChange={(e) => setValue(e.target.value)}
+        onBlur={() => {
+          if (value !== id) onApply(value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.currentTarget.blur();
+          }
+        }}
       />
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={disabled}
-        onClick={() => {
-          try {
-            const doc = flowDocument(value);
-            if (doc.error) throw new Error(doc.error);
-            patch(doc.doc.contents);
-          } catch (e) {
-            onError(e);
-          }
-        }}
-      >
-        {t("wb.apply")}
-      </Button>
-    </div>
-  );
-}
-function RootFields({
-  source,
-  disabled,
-  patch,
-}: {
-  source: string;
-  disabled: boolean;
-  patch: (path: YAMLPath, value: unknown) => void;
-}) {
-  const parsed = flowDocument(source);
-  const [value, setValue] = useState(
-    JSON.stringify(
-      {
-        inputs: parsed.doc.toJS()?.inputs || [],
-        triggers: parsed.doc.toJS()?.triggers || [],
-      },
-      null,
-      2,
-    ),
-  );
-  const [error, setError] = useState<unknown>();
-  const { t } = useTranslation();
-  useEffect(() => {
-    const value = flowDocument(source).doc.toJS();
-    setValue(
-      JSON.stringify(
-        { inputs: value?.inputs || [], triggers: value?.triggers || [] },
-        null,
-        2,
-      ),
-    );
-  }, [source]);
-  return (
-    <div className="mt-3 space-y-2">
-      <Textarea
-        className="min-h-44 font-mono text-xs"
-        value={value}
-        disabled={disabled}
-        onChange={(e) => setValue(e.target.value)}
-      />
-      <ErrorNotice error={error} />
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={disabled}
-        onClick={() => {
-          try {
-            const v = JSON.parse(value);
-            patch(["inputs"], v.inputs);
-          } catch (e) {
-            setError(e);
-          }
-        }}
-      >
-        {t("wb.inputs")}
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={disabled}
-        onClick={() => {
-          try {
-            const v = JSON.parse(value);
-            patch(["triggers"], v.triggers);
-          } catch (e) {
-            setError(e);
-          }
-        }}
-      >
-        {t("wb.triggers")}
-      </Button>
-    </div>
+    </Field>
   );
 }

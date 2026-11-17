@@ -106,12 +106,25 @@ export function FlowCanvas({
           height: n.task_id ? 70 : 32,
         })),
     ];
+    const vertical =
+      editable &&
+      graph.nodes.some((n) =>
+        [
+          "io.kestra.plugin.core.flow.If",
+          "io.kestra.plugin.core.flow.Loop",
+          "io.kestra.plugin.core.flow.LoopUntil",
+        ].includes(
+          String(
+            (n.native_attributes.task as { type?: string } | undefined)?.type,
+          ),
+        ),
+      );
     void elk
       .layout({
         id: "flow",
         layoutOptions: {
           "elk.algorithm": "layered",
-          "elk.direction": "RIGHT",
+          "elk.direction": vertical ? "DOWN" : "RIGHT",
           "elk.hierarchyHandling": "INCLUDE_CHILDREN",
           "elk.edgeRouting": "ORTHOGONAL",
           "elk.spacing.nodeNode": "32",
@@ -190,8 +203,8 @@ export function FlowCanvas({
                   </div>
                 ),
               },
-              sourcePosition: Position.Right,
-              targetPosition: Position.Left,
+              sourcePosition: vertical ? Position.Bottom : Position.Right,
+              targetPosition: vertical ? Position.Top : Position.Left,
               className:
                 "!border-border !bg-surface !text-foreground !shadow-sm",
               style: {
@@ -213,7 +226,16 @@ export function FlowCanvas({
             source: e.source_id,
             target: e.target_id,
             type: "smoothstep",
-            label: e.label || undefined,
+            label: e.label
+              ? e.label
+                  .split(" · ")
+                  .map((label) =>
+                    ["then", "else", "errors", "finally"].includes(label)
+                      ? t("wb.branch_" + label)
+                      : label,
+                  )
+                  .join(" · ")
+              : undefined,
             style: { stroke: "var(--muted-foreground)", strokeWidth: 1.4 },
             markerEnd: { type: MarkerType.ArrowClosed },
             interactionWidth: 12,
@@ -234,13 +256,19 @@ export function FlowCanvas({
     return () => {
       current = false;
     };
-  }, [graph, projection, editable]);
+  }, [graph, projection, editable, t]);
   useEffect(() => {
     const frame = requestAnimationFrame(
-      () => void instance.current?.fitView({ padding: 0.15, duration: 150 }),
+      () =>
+        void instance.current?.fitView({
+          padding: 0.15,
+          duration: 150,
+          minZoom: editable ? 0.55 : undefined,
+          maxZoom: editable ? 1 : undefined,
+        }),
     );
     return () => cancelAnimationFrame(frame);
-  }, [layoutVersion]);
+  }, [layoutVersion, editable]);
   const taskId = (nodeId: string) =>
     graph?.nodes.find((n) => n.node_id === nodeId)?.task_id;
   const removable = edges.find((e) => e.id === selectedEdge);
@@ -248,12 +276,27 @@ export function FlowCanvas({
   const to = removable ? taskId(removable.target) : undefined;
   if (error) return <ErrorNotice error={error} />;
   if (!graph) return <Skeleton className="h-full min-h-96" />;
+  if (!graph.nodes.length)
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-sm text-muted-foreground">
+        <p>{t("wb.incompleteCanvas")}</p>
+        {graph.diagnostics.map((d, i) => (
+          <p key={i} className="max-w-lg break-words text-xs">
+            {d.message}
+          </p>
+        ))}
+      </div>
+    );
   return (
     <ReactFlow<Node, Edge>
       nodeTypes={nodeTypes}
       onInit={(value) => {
         instance.current = value;
-        void value.fitView({ padding: 0.15 });
+        void value.fitView({
+          padding: 0.15,
+          minZoom: editable ? 0.55 : undefined,
+          maxZoom: editable ? 1 : undefined,
+        });
       }}
       nodesDraggable={!editable}
       className={

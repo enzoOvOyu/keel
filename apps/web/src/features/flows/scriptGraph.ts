@@ -1,7 +1,7 @@
 import type { components } from "@keel/api-client/schema";
 type Graph = components["schemas"]["WorkbenchGraph"];
 
-// Hide engine routing nodes only for script-only groups. Every displayed edge
+// Hide engine routing nodes for scripts and verified native controls. Every displayed edge
 // retains the IDs of the native edges it traverses; never infer dependencies from layout.
 export function scriptCanvasGraph(graph: Graph, scriptIds: string[]) {
   const scripts = new Set(scriptIds);
@@ -13,16 +13,30 @@ export function scriptCanvasGraph(graph: Graph, scriptIds: string[]) {
       "io.kestra.plugin.core.flow.Parallel",
     ].includes(task?.type || "");
   };
+  const supportedControl = (node: Graph["nodes"][number]) =>
+    ["If", "Loop", "LoopUntil", "Subflow"].some(
+      (type) =>
+        (node.native_attributes.task as { type?: string } | undefined)?.type ===
+        "io.kestra.plugin.core.flow." + type,
+    ) ||
+    (node.native_attributes.task as { type?: string } | undefined)?.type ===
+      "io.kestra.plugin.core.log.Log";
   if (
     graph.nodes.some(
-      (n) => n.task_id && !scripts.has(n.task_id) && !isContainer(n),
+      (n) =>
+        n.task_id &&
+        !scripts.has(n.task_id) &&
+        !isContainer(n) &&
+        !supportedControl(n),
     )
   )
     return {
       graph,
       edgeMembers: new Map(graph.edges.map((e) => [e.edge_id, [e.edge_id]])),
     };
-  const nodes = graph.nodes.filter((n) => n.task_id && scripts.has(n.task_id));
+  const nodes = graph.nodes.filter(
+    (n) => n.task_id && (scripts.has(n.task_id) || supportedControl(n)),
+  );
   const visible = new Set(nodes.map((n) => n.node_id));
   const outgoing = new Map<string, Graph["edges"]>();
   for (const e of graph.edges)

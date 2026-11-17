@@ -190,8 +190,13 @@ func run() error {
 		flowAdapter.Password = credential
 	}
 	flowService := &flows.Service{IAM: identity, Projects: projects, Adapter: flowAdapter, Gateway: gateway, ValidateTargets: cmdbService.ValidateExecutionTargets}
-	if err = flowService.Bootstrap(ctx); err != nil {
-		return err
+	// A separate development API can serve a worktree without claiming jobs or
+	// rewriting shared bootstrap definitions owned by the running application.
+	preview := os.Getenv("KEEL_ENVIRONMENT") == "development" && os.Getenv("KEEL_DISABLE_BACKGROUND_WORKERS") == "true"
+	if !preview {
+		if err = flowService.Bootstrap(ctx); err != nil {
+			return err
+		}
 	}
 	fabricService := &fabric.Service{Worker: worker, IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution, Jobs: flowService, Files: flowService, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
 	cmdbService.FabricDelivery = fabricService.DeliveryProgress
@@ -199,7 +204,9 @@ func run() error {
 	flowService.ValidateRelease = fabricService.ValidateExecutionRelease
 	flowService.ValidateArtifact = fabricService.ValidateConfigurationArtifact
 	worker.Handlers["fabric"] = fabricService.HandleBackgroundTask
-	go fabricService.Run(ctx)
+	if !preview {
+		go fabricService.Run(ctx)
+	}
 	identity.RegisterExtra = func(mux *http.ServeMux) {
 		fabricService.Register(mux)
 		flowService.Register(mux)
@@ -217,7 +224,9 @@ func run() error {
 		}
 	}
 	app.Storage = configuration.StorageHealth
-	go func() { _ = worker.Run(ctx) }()
+	if !preview {
+		go func() { _ = worker.Run(ctx) }()
+	}
 	address := os.Getenv("KEEL_HTTP_ADDR")
 	if address == "" {
 		address = ":8080"
