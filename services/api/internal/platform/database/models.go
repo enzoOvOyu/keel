@@ -1148,6 +1148,18 @@ type FabricDelivery struct {
 	CreatedAt              pgtype.Timestamptz
 }
 
+type FabricDevicePreparation struct {
+	WorkspaceID       uuid.UUID
+	WorkspaceRevision int64
+	AssetID           uuid.UUID
+	Revision          int64
+	ManagementHost    pgtype.Text
+	SshUsername       pgtype.Text
+	SshPort           pgtype.Int4
+	UpdatedBy         uuid.UUID
+	UpdatedAt         pgtype.Timestamptz
+}
+
 type FabricDeviceProgressRecord struct {
 	RecordID          uuid.UUID
 	SourceVersion     pgtype.Int8
