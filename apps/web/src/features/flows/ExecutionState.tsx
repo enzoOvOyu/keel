@@ -13,17 +13,6 @@ export const isActiveState = (value: string) =>
   ].includes(value);
 export function NativeState({ value }: { value: string }) {
   const { t } = useTranslation();
-  const labels: Record<string, string> = {
-    SUCCESS: "success",
-    FAILED: "failed",
-    RUNNING: "running",
-    CREATED: "queued",
-    QUEUED: "queued",
-    RETRYING: "running",
-    PAUSED: "paused",
-    KILLED: "cancelled",
-    WARNING: "warning",
-  };
   return (
     <Badge
       variant="outline"
@@ -45,8 +34,9 @@ export function NativeState({ value }: { value: string }) {
       ) : (
         <Activity className="size-3" />
       )}
-      {labels[value] && <span>{t("flows." + labels[value])}</span>}
-      <span className="font-mono text-xs">{value}</span>
+      <span title={value}>
+        {t("lc.state." + value, { defaultValue: value })}
+      </span>
     </Badge>
   );
 }

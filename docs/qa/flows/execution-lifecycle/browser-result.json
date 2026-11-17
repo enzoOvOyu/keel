@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "errors": [],
+  "checks": [
+    "grouped",
+    "temporal",
+    "error navigation",
+    "server search",
+    "filtered download",
+    "actual histories",
+    "single list timestamp",
+    "1440/1920/1280 viewports"
+  ]
+}

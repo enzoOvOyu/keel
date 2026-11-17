@@ -1,3 +1,9 @@
+## Flows 生命周期与日志整改合并授权 — 2026-11-17
+
+- 用户明确要求“先合并”，授权把b289d8e合入当前环境。本节取代下方本轮“仅独立worktree、不合并”的阶段限制；工程任务页面本轮仅检查，未做整改，不包含在本次合并中。
+- 基于当前master cd77fea，在独立集成worktree保留Fabric HTTP0.15.0、双方HANDOFF和API清单，按合并后的原OpenAPI重新生成聚合Go/TS。Flows保持2.6.0，无新增迁移；用户未提交设计、Kickoff及共享清单改动保留。仅重载Keel API，现有5174/8082端口不变，Kestra/PG/MinIO及其他基础容器不重启。
+- 当前环境验收将在docs/qa/flows/execution-lifecycle/current-environment/归档；原独立浏览器及安全真实执行证据保留，不冒充Fabric/Provision业务验收。
+
 ## Fabric IP录入、固定规划与规划/实际双栏 — 2026-11-17
 
 - 用户本轮目标是Fabric录入工程地址，不能把CMDB/IPAM读取当作录入前置。本节取代上一条“只读交换机详情/等待IPAM读接口”的实施方向。当前 **Fabric HTTP0.15.0**，唯一正文contracts/openapi/fabric.yaml及contracts/FABRIC-API-BASELINE.md末节；CMDB/Topology/Kickoff冻结事实模型、HTTP与既有业务主流程保持。
@@ -15,6 +21,14 @@
 - 修复真实遗漏：Auto Jobs正式输出直接是outputs.targets，旧详情误读outputs.result，已有成功回采NOS也显示为空。现在按精确CI读取direct输出，兼容历史result包装；失败/其他CI的输出不当作当前设备成功回采。验收项目现有设备实际显示Cumulus Linux 5.16.0，确认Plan兼容5.16；没有启动任何安装/生成/执行操作。
 - **真实查询缺口，不能伪装为数据未登记**：`GET /ipam/interfaces/{interfaceId}/assignments`虽然在当前冻结OpenAPI/生成Client存在，当前服务未实现（真实404）；项目级IP分配相关领域/表实现也未交付。本轮不扩张IPAM业务或修改冻结契约。管理IP/Loopback保留正式接口对接和分页，服务不可用显示“地址查询尚未接通”，不能将连接host/DNS伪装成接口IP，不能用空数组宣称没有地址。后续由IPAM所有者实现既有Operation后自动消费。管理地址和已登记MAC/接口/NOS现在正常展示。
 - TypeScript/Vite、受影响ESLint、6项导航/交换机语义定向测试通过；真实5174在既有验收项目6273789a-1f92-48db-9b45-10402741c46a，1440/1920截图及请求记录见`docs/qa/fabric-switch-details/`。验证抽屉字段/NOS、URL刷新、独立实施详情返回和Escape，0页面错误/业务写入；IPAM404按上述真实未交付项单独记录，不宣称全API通过。未改API/Schema/迁移/后端，不影响其他模块；临时验证session已清理。
+
+## Flows 执行生命周期与 Kestra 日志整改（独立 Worktree）— 2026-11-17
+
+- 用户否决旧“范围与时间”页面与四时间列；本记录取代下方旧执行中心布局结论。主任务是生命周期及本地Kestra日志交互。分支 `fix/flows-execution-usability`、目录 `/tmp/keel-flows-execution-usability`，不合并主环境，不触碰并行修改。
+- 实际检查本地Kestra OSS2.0.7日志页面与同版源码。默认全宽日志；任务/尝试分组、时间顺序、错误/警告跳转、搜索、最低/精确级别、任务/尝试筛选、折叠、复制/下载、实时跟随；执行过程使用真实Execution/TaskRun.histories；画布移到更多检查。列表只有一个发起时间，保留模块、目标范围、发起人和状态。
+- Flows HTTP2.6.0：原详情增加histories，原日志及下载增加一致筛选，新增项目授权logs/follow SSE；原OpenAPI、contracts/FLOWS-API-BASELINE.md §9及API清单记录并生成Go/TS。修复LOOP日志遗漏、LEVEL不支持EQUALS、resume必须multipart，以及同原版本restart显式revision导致原生返回旧ID；无迁移/新日志库/事件平台。
+- 安全QA真实执行覆盖暂停/继续/重放/终止/失败重试/原版本重启；53个真实响应按Schema校验。真实浏览器验证日志分组/时间顺序/搜索/过滤下载/错误跳转，分时输出经SSE无需刷新，页面终止、状态历史及1440/1920/1280截图；21项Node回归及相关Go、生成漂移检查通过。详细验收、限制和截图见docs/qa/flows/execution-lifecycle/。
+- 独立预览http://localhost:5192、API127.0.0.1:8089；唯一代理别名与容器，禁用bootstrap/后台消费者。主5174/8082及Kestra/PG/MinIO未重启。未执行硬件命令，不声称Fabric/Provision业务完成；不同版本restart未验收。
 
 ## Flows 执行中心合入当前环境 — 2026-11-17
 

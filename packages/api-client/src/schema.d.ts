@@ -5972,6 +5972,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/flows/workbench/executions/{execution_id}/logs/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 跟随原生日志 / Follow native execution logs
+         * @description Project-authorized native SSE, normalized to WorkbenchLogEntry; no replay cursor, event bus or log copy. Client disconnect cancels upstream. / 授权后的原生日志流；断开即取消上游，不另建日志库或事件系统。
+         */
+        get: operations["followWorkbenchLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/flows/workbench/executions/{execution_id}/logs": {
         parameters: {
             query?: never;
@@ -14200,7 +14220,14 @@ export interface components {
             schedule_at?: string | null;
             input_files?: components["schemas"]["WorkbenchInputFileRef"][];
         };
+        WorkbenchStateTransition: {
+            state: string;
+            /** Format: date-time */
+            at: string;
+        };
         WorkbenchExecutionDetail: {
+            /** @description Actual native execution state transitions, never inferred from task states. / 引擎实际状态历史，不由任务状态推导。 */
+            histories?: components["schemas"]["WorkbenchStateTransition"][];
             summary: components["schemas"]["WorkbenchExecutionSummary"];
             inputs: {
                 [key: string]: unknown;
@@ -14215,11 +14242,6 @@ export interface components {
             native_state: string;
             started_at?: string | null;
             ended_at?: string | null;
-        };
-        WorkbenchStateTransition: {
-            state: string;
-            /** Format: date-time */
-            at: string;
         };
         WorkbenchTaskRun: {
             task_run_id: string;
@@ -29732,6 +29754,42 @@ export interface operations {
             504: components["responses"]["WorkbenchError"];
         };
     };
+    followWorkbenchLogs: {
+        parameters: {
+            query?: {
+                task_run_id?: string;
+                level?: string;
+                q?: string;
+                min_level?: "TRACE" | "DEBUG" | "INFO" | "WARN" | "ERROR";
+                /** @description Zero-based native attempt number. / 原生从0起的尝试编号。 */
+                attempt?: number;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                execution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SSE data events contain one WorkbenchLogEntry; error event means interruption. / data事件逐条返回日志，error事件表示连接中断。 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+        };
+    };
     listWorkbenchLogs: {
         parameters: {
             query?: {
@@ -29740,6 +29798,10 @@ export interface operations {
                 task_run_id?: string;
                 level?: string;
                 after?: string;
+                q?: string;
+                min_level?: "TRACE" | "DEBUG" | "INFO" | "WARN" | "ERROR";
+                /** @description Zero-based native attempt number. / 原生从0起的尝试编号。 */
+                attempt?: number;
             };
             header: {
                 "X-Project-ID": components["parameters"]["WorkbenchProject"];
@@ -29772,7 +29834,14 @@ export interface operations {
     };
     downloadWorkbenchLogs: {
         parameters: {
-            query?: never;
+            query?: {
+                task_run_id?: string;
+                level?: string;
+                q?: string;
+                min_level?: "TRACE" | "DEBUG" | "INFO" | "WARN" | "ERROR";
+                /** @description Zero-based native attempt number. / 原生从0起的尝试编号。 */
+                attempt?: number;
+            };
             header: {
                 "X-Project-ID": components["parameters"]["WorkbenchProject"];
             };

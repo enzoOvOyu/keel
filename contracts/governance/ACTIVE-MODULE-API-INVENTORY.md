@@ -457,3 +457,6 @@ Existing execution list/detail summaries gain optional dispatch metadata from ex
 - Existing Plan confirmation captures address goals/preparation revisions; existing configuration generation consumes that immutable capture. No guessed site addresses from AI/shared templates, no implicit execution or CMDB fact writes.
 - `GET /fabric/devices` defaults to observed identity/NOS summaries; `include_observed_details=true` serves selected-device evidence. `details_deferred` is not empty inventory; per-field observation times preserve earlier hardware evidence during partial readback. The two-column device drawer is the actual consumer.
 - Fabric0.15 uses existing HTTP operations only. Forward migrations73/74, generated Go/TS/runtime schemas, actual scope and remaining formal IPAM/Flow-binding boundaries are recorded in `../FABRIC-API-BASELINE.md` final section and current HANDOFF.
+
+### Flows 2.6.0 执行日志与生命周期增量（2026-11-17）
+正式来源 `contracts/openapi/flows.yaml`：新增 execution logs/follow SSE；原日志及下载增加一致的任务/尝试/关键字/最低级别筛选，原执行详情增加真实 histories。Go/TypeScript沿原工具链生成。项目授权、凭据边界、实时窗口及原生resume修复见 `contracts/FLOWS-API-BASELINE.md` §9；无数据库迁移。

@@ -1,10 +1,11 @@
 package flows
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"golang.org/x/sync/singleflight"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"path"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/sync/singleflight"
 	f "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 )
@@ -43,7 +45,7 @@ func wbExecutionSummary(v wbObject) wbObject {
 		}
 	}
 	current := wbString(state["current"])
-	active := current == "CREATED" || current == "QUEUED" || current == "RUNNING" || current == "RETRYING" || current == "PAUSED" || current == "KILLING"
+	active := current == "CREATED" || current == "RESTARTED" || current == "QUEUED" || current == "RUNNING" || current == "RETRYING" || current == "PAUSED" || current == "KILLING"
 	caps := []any{wbCapability("kill", active), wbCapability("pause", current == "RUNNING"), wbCapability("resume", current == "PAUSED"), wbCapability("restart", current == "FAILED" || current == "KILLED"), wbCapability("replay", !active)}
 	return wbObject{"execution_id": v["id"], "namespace": v["namespace"], "flow_id": v["flowId"], "flow_revision": v["flowRevision"], "native_state": current, "started_at": state["startDate"], "ended_at": state["endDate"], "duration_ms": duration, "labels": labels, "capabilities": caps, "keel_execution_id": business, "origin": origin, "parent_execution_id": v["parentId"], "parent_task_run_id": wbMap(v["loopRun"])["taskRunId"], "iteration_value": wbMap(v["loopRun"])["value"], "iteration_index": wbMap(v["loopRun"])["index"], "etag": hash(v), "observed_at": time.Now().UTC()}
 }
@@ -143,7 +145,12 @@ func (s *Service) wbExecution(w http.ResponseWriter, r *http.Request) error {
 	if e = s.wbDispatchMetadata(r, p, []any{summary}); e != nil {
 		return e
 	}
-	return wbTyped[f.WorkbenchExecutionDetail](w, 200, wbObject{"summary": summary, "inputs": inputs, "parent_execution_id": v["parentId"], "original_execution_id": v["originalId"], "task_run_count": len(wbArray(v["taskRunList"]))})
+	histories := []any{}
+	for _, raw := range wbArray(wbMap(v["state"])["histories"]) {
+		h := wbMap(raw)
+		histories = append(histories, wbObject{"state": h["state"], "at": h["date"]})
+	}
+	return wbTyped[f.WorkbenchExecutionDetail](w, 200, wbObject{"histories": histories, "summary": summary, "inputs": inputs, "parent_execution_id": v["parentId"], "original_execution_id": v["originalId"], "task_run_count": len(wbArray(v["taskRunList"]))})
 }
 func (s *Service) wbExecutionSource(w http.ResponseWriter, r *http.Request) error {
 	p, v, e := s.wbScopedExecution(r)
@@ -213,15 +220,13 @@ func (s *Service) wbLogs(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
-	q := url.Values{"page": {strconv.Itoa(offset/limit + 1)}, "size": {strconv.Itoa(limit)}, "sort": {"timestamp:asc"}, "filters[executionId][EQUALS]": {wbString(v["id"])}}
-	for in, out := range map[string]string{"task_run_id": "taskRunId", "level": "level"} {
-		if value := r.URL.Query().Get(in); value != "" {
-			q.Set("filters["+out+"][EQUALS]", value)
-		}
+	q, e := wbLogFilters(r, v)
+	if e != nil {
+		return e
 	}
-	if value := r.URL.Query().Get("after"); value != "" {
-		q.Set("filters[timestamp][GREATER_THAN]", value)
-	}
+	q.Set("page", strconv.Itoa(offset/limit+1))
+	q.Set("size", strconv.Itoa(limit))
+	q.Set("sort", "timestamp:asc")
 	logs, e := s.wbGet(r.Context(), "/api/v1/main/logs/search?"+q.Encode())
 	if e != nil {
 		return e
@@ -229,7 +234,7 @@ func (s *Service) wbLogs(w http.ResponseWriter, r *http.Request) error {
 	items := []any{}
 	for _, raw := range wbArray(logs["results"]) {
 		v := wbMap(raw)
-		items = append(items, wbObject{"timestamp": v["timestamp"], "level": v["level"], "message": v["message"], "task_id": v["taskId"], "task_run_id": v["taskRunId"], "attempt": v["attemptNumber"], "thread": v["thread"]})
+		items = append(items, wbLogEntry(v))
 	}
 	return wbTyped[f.WorkbenchLogPage](w, 200, wbPage(items, wbInt(logs["total"]), offset, limit, key))
 }
@@ -238,7 +243,11 @@ func (s *Service) wbLogDownload(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
-	b, e := s.wbDo(r.Context(), "GET", "/api/v1/main/logs/"+wbPath(wbString(v["id"]))+"/download", "", nil)
+	q, e := wbLogFilters(r, v)
+	if e != nil {
+		return e
+	}
+	b, e := s.wbDo(r.Context(), "GET", "/api/v1/main/logs/"+wbPath(wbString(v["id"]))+"/download?"+q.Encode(), "", nil)
 	if e != nil {
 		return e
 	}
@@ -608,6 +617,11 @@ func (s *Service) wbAction(w http.ResponseWriter, r *http.Request) error {
 		}
 		revision = *in.FlowRevision
 		q.Set("revision", strconv.Itoa(revision))
+		if action == "restart" && revision == wbInt(ex["flowRevision"]) {
+			// 原版本原地重启：Kestra 在显式 revision 时创建新执行，
+			// 2.0.7 的阻塞回执却返回旧 ID；省略该参数仍使用原执行固定版本。
+			q.Del("revision")
+		}
 	}
 	if in.TaskRunId != nil {
 		q.Set("taskRunId", *in.TaskRunId)
@@ -627,11 +641,21 @@ func (s *Service) wbAction(w http.ResponseWriter, r *http.Request) error {
 		if e != nil {
 			return e
 		}
-		b, callErr := s.wbDo(ctx, method, "/api/v1/main/executions/"+wbPath(wbString(ex["id"]))+"/actions/"+action+"?"+q.Encode(), "application/json", nil)
+		contentType := "application/json"
+		var body []byte
+		if action == "resume" {
+			// Kestra 的继续接口只接受 multipart，即使本次没有恢复参数。
+			var form bytes.Buffer
+			writer := multipart.NewWriter(&form)
+			_ = writer.Close()
+			body, contentType = form.Bytes(), writer.FormDataContentType()
+		}
+		b, callErr := s.wbDo(ctx, method, "/api/v1/main/executions/"+wbPath(wbString(ex["id"]))+"/actions/"+action+"?"+q.Encode(), contentType, body)
 		if callErr != nil {
 			status := "unknown"
 			var native *RuntimeError
-			if errors.As(callErr, &native) && native.StatusCode >= 400 && native.StatusCode < 500 {
+			var failure *iam.Failure
+			if (errors.As(callErr, &native) && native.StatusCode >= 400 && native.StatusCode < 500) || (errors.As(callErr, &failure) && failure.Status >= 400 && failure.Status < 500) {
 				status = "failed"
 			}
 			_, e = s.IAM.Pool.Exec(ctx, `UPDATE flows.workbench_command SET error=$2,dispatch_state=$3 WHERE request_id=$1`, id, callErr.Error(), status)

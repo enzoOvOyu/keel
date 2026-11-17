@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "execution_id": "4kGvGh2SLnGA60cvM5ZEpf",
+  "follows": 2,
+  "checks": [
+    "real live SSE through preview proxy",
+    "two outputs eight seconds apart without reload",
+    "terminate from UI",
+    "actual terminal histories"
+  ]
+}
