@@ -1,7 +1,7 @@
 import { PlanResult } from "./PlanResult";
 import { planDomainNames } from "./planPresentation";
 import { useFabricBackgroundTask } from "./background";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,7 +10,6 @@ import {
   ArrowRight,
   Check,
   Loader2,
-  Server,
   SlidersHorizontal,
 } from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
@@ -81,9 +80,32 @@ export function NetworkPlan({
   const domains = domainOverride ||
     background.task?.request?.planning?.domains ||
     saved?.domains || ["baseline", "port"];
+  const draftKey = `fabric-plan-draft:${queryKey.join(":")}:${workspace.revision}`;
   const [edited, setCandidate] = useState<S["FabricPlanCandidate"] | null>(
-    null,
+    () => {
+      try {
+        const value = JSON.parse(sessionStorage.getItem(draftKey) || "null") as
+          S["FabricPlanCandidate"] | null;
+        return value &&
+          value.plan.expected_revision === (plan?.revision || 0) &&
+          JSON.stringify(
+            [...(value.plan.implementation?.target_asset_ids || [])].sort(),
+          ) === JSON.stringify([...scope].sort())
+          ? value
+          : null;
+      } catch {
+        return null;
+      }
+    },
   );
+  useEffect(() => {
+    try {
+      if (edited) sessionStorage.setItem(draftKey, JSON.stringify(edited));
+      else sessionStorage.removeItem(draftKey);
+    } catch {
+      /* 浏览器存储不可用时保留当前页面草稿。 */
+    }
+  }, [draftKey, edited]);
   const restored = background.task?.planning_result;
   const currentResult =
     restored?.plan.expected_revision === (plan?.revision || 0) &&
@@ -249,27 +271,14 @@ export function NetworkPlan({
   return (
     <div className="space-y-5">
       <section className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-primary/10 p-2 text-primary">
-              <Server className="size-5" />
-            </div>
-            <div>
-              <h2 className="font-semibold">
-                {scope.length} {w("台已选网络设备", "selected network devices")}
-              </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {w(
-                  "自动继承固定版本设备、型号、角色与已有工程信息",
-                  "Uses fixed-version devices, models, roles and existing engineering information",
-                )}
-              </p>
-            </div>
-          </div>
-          <Button variant="ghost" asChild>
+        <div className="flex items-center justify-between border-b px-5 py-3 text-sm">
+          <span>
+            {scope.length}
+            {w(" 台实施设备", " implementation devices")}
+          </span>
+          <Button size="sm" variant="ghost" asChild>
             <Link to={fabricDestination("devices", params)}>
-              {w("调整设备范围", "Change device scope")}
-              <ArrowRight className="size-4" />
+              {w("调整范围", "Change scope")}
             </Link>
           </Button>
         </div>
@@ -338,39 +347,40 @@ export function NetworkPlan({
         </div>
       </section>
       <ErrorNotice error={generate.error} />
-      {background.task && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm"
-        >
-          <span>
-            {background.running
-              ? w(
-                  "配置核查正在后台执行，切换页面不会中断",
-                  "Configuration review continues in the background",
-                )
-              : background.task.state === "failed"
-                ? background.task.message
-                : w(
-                    "核查任务已完成，结果已保存",
-                    "Review complete; results saved",
-                  )}
-          </span>
-          <Button variant="ghost" size="sm" asChild>
-            <Link
-              to={fabricDestination(
-                "tasks",
-                new URLSearchParams({
-                  activity: background.task.task_id,
-                  kind: "plan_generation",
-                }),
-              )}
-            >
-              {w("任务记录", "Task history")}
-            </Link>
-          </Button>
-        </div>
-      )}
+      {background.task &&
+        (background.running || background.task.state === "failed") && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm"
+          >
+            <span>
+              {background.running
+                ? w(
+                    "配置核查正在后台执行，切换页面不会中断",
+                    "Configuration review continues in the background",
+                  )
+                : background.task.state === "failed"
+                  ? background.task.message
+                  : w(
+                      "核查任务已完成，结果已保存",
+                      "Review complete; results saved",
+                    )}
+            </span>
+            <Button variant="ghost" size="sm" asChild>
+              <Link
+                to={fabricDestination(
+                  "tasks",
+                  new URLSearchParams({
+                    activity: background.task.task_id,
+                    kind: "plan_generation",
+                  }),
+                )}
+              >
+                {w("任务记录", "Task history")}
+              </Link>
+            </Button>
+          </div>
+        )}
       {generate.isPending && (
         <div
           role="status"
@@ -418,10 +428,8 @@ export function NetworkPlan({
               {w("确认本次实施方案", "Confirm this implementation plan")}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {w(
-                "保存目标设置与设备范围，随后核查实际差异；此步不下发设备。",
-                "Save the selected targets and scope, then review actual differences. No device commands are sent.",
-              )}
+              {result.target_asset_ids.length}
+              {w(" 台设备", " devices")}
             </p>
           </div>
           <Button

@@ -15,6 +15,8 @@ const zh = {
   modelBound: "已关联配置",
   configuration: "配置与核查",
   title: "网络实施",
+  workbench: "实施工作台",
+  discover: "设备发现与接入",
   subtitle: "从已确认的工程输入开始，组织网络方案与设备实施。",
   devices: "实施设备",
   plan: "网络规划",
@@ -122,6 +124,8 @@ const en: Record<keyof typeof zh, string> = {
   modelBound: "Configuration bound",
   configuration: "Configuration",
   title: "Network implementation",
+  workbench: "Implementation workbench",
+  discover: "Device discovery & onboarding",
   subtitle:
     "Organize network intent and implementation from confirmed engineering inputs.",
   devices: "Implementation",

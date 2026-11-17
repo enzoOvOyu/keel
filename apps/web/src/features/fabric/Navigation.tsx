@@ -6,8 +6,7 @@ import {
   ChevronRight,
   ServerCog,
   RadioTower,
-  GitBranch,
-  SlidersHorizontal,
+  PanelsTopLeft,
   Network,
   ListChecks,
 } from "lucide-react";
@@ -40,8 +39,7 @@ import {
 const pages = [
   ["devices", ServerCog],
   ["ztp", RadioTower],
-  ["plan", GitBranch],
-  ["configuration", SlidersHorizontal],
+  ["plan", PanelsTopLeft],
   ["architecture", Network],
   ["tasks", ListChecks],
 ] as const;
@@ -52,7 +50,11 @@ export function FabricNavigation() {
   const active = pathname === "/fabric" || pathname.startsWith("/fabric/");
   const params = new URLSearchParams(active ? search : "");
   const section = fabricSection(pathname, params);
-  const selected = (key: FabricSection) => active && section === key;
+  const selected = (key: FabricSection) =>
+    active &&
+    (key === "plan"
+      ? section === "plan" || section === "configuration"
+      : section === key);
   const close = () => setOpenMobile(false);
   if (state === "collapsed" && !isMobile)
     return (
@@ -81,7 +83,7 @@ export function FabricNavigation() {
                   }}
                 >
                   <Icon />
-                  {t("fabricUI." + key)}
+                  {t("fabricUI." + (key === "plan" ? "workbench" : key))}
                 </Link>
               </DropdownMenuItem>
             ))}
@@ -121,7 +123,9 @@ export function FabricNavigation() {
                     aria-current={selected(key) ? "page" : undefined}
                   >
                     <Icon />
-                    <span>{t("fabricUI." + key)}</span>
+                    <span>
+                      {t("fabricUI." + (key === "plan" ? "workbench" : key))}
+                    </span>
                   </Link>
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>

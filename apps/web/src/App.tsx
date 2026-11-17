@@ -253,6 +253,9 @@ export function App() {
           >
             <Route index element={<></>} />
             <Route path="devices" element={<></>} />
+            <Route path="devices/:assetId" element={<></>} />
+            <Route path="workbench" element={<></>} />
+            <Route path="workbench/:view" element={<></>} />
             <Route path="ztp" element={<></>} />
             <Route path="plan" element={<></>} />
             <Route path="configuration" element={<></>} />

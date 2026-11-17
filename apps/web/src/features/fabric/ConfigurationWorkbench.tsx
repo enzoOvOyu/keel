@@ -11,10 +11,16 @@ import {
 import { useTranslation } from "react-i18next";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
-import { Link, useSearchParams, projectFromURL } from "@/routing";
+import {
+  Link,
+  useSearchParams,
+  projectFromURL,
+  useNavigate,
+  useLocation,
+} from "@/routing";
 import { useEngineering } from "../project/context";
 import { useSession } from "../auth/session";
-import { ErrorNotice } from "../admin/common";
+import { ErrorNotice, DateValue } from "../admin/common";
 import { CodeEditor } from "../flows/CodeEditor";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
@@ -47,7 +53,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@keel/ui/components/dialog";
-import { Tabs, TabsList, TabsTrigger } from "@keel/ui/components/tabs";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import {
   FileCode2,
@@ -60,6 +65,7 @@ import {
   ShieldCheck,
   Terminal,
   Plus,
+  ArrowRight,
 } from "lucide-react";
 import { ProfileForm, PrepareChange, TargetResult } from "./Configuration";
 import {
@@ -68,6 +74,7 @@ import {
   type W,
 } from "./planPresentation";
 import { useFabricBackgroundTask } from "./background";
+import { fabricDestination, fabricDeviceDestination } from "./navigation";
 import { Delivery } from "./Delivery";
 import { ConfigurationStart } from "./ConfigurationStart";
 import { TaskState } from "./TaskRecords";
@@ -109,9 +116,13 @@ function suggestedScript(target: S["FabricConfigTarget"]) {
 export function ConfigurationWorkbench(props: Props) {
   const { i18n } = useTranslation();
   const w: W = (z, e) => (i18n.language.startsWith("en") ? e : z);
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   const id = params.get("changeset");
-  const requestedView = params.get("configuration_view");
+  const requestedView = location.pathname.endsWith("/results")
+    ? "results"
+    : params.get("configuration_view");
   const view =
     requestedView === "generate" ||
     requestedView === "configure" ||
@@ -122,16 +133,49 @@ export function ConfigurationWorkbench(props: Props) {
         : id
           ? "configure"
           : "generate";
-  const setView = (value: string) =>
-    setParams((p) => {
-      p.set("configuration_view", value);
-      p.delete("config_tab");
-      return p;
-    });
+  const setView = (value: string) => {
+    const query = new URLSearchParams(params);
+    query.set("configuration_view", value);
+    query.delete("config_tab");
+    navigate(fabricDestination("configuration", query));
+  };
   const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const { session: draftSession } = useSession();
+  const draftKey = `fabric-command-drafts:${draftSession?.user.user_id}:${props.workspace.project_id}:${props.workspace.deployment_id || ""}:${props.workspace.revision}`;
   const [draftsByChange, setDraftsByChange] = useState<
     Record<string, Record<string, string>>
-  >({});
+  >(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(draftKey) || "{}");
+    } catch {
+      return {};
+    }
+  });
+  useEffect(() => {
+    try {
+      if (Object.keys(draftsByChange).length)
+        sessionStorage.setItem(draftKey, JSON.stringify(draftsByChange));
+      else sessionStorage.removeItem(draftKey);
+    } catch {
+      /* 保留当前页面内的编辑。 */
+    }
+  }, [draftKey, draftsByChange]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const history = useInfiniteQuery({
+    queryKey: [...props.queryKey, "configuration-artifacts"],
+    enabled: historyOpen,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ signal, pageParam }) =>
+      api
+        .GET("/fabric/configuration/changesets", {
+          signal,
+          params: { query: { limit: 25, cursor: pageParam } },
+        })
+        .then(unwrap),
+    getNextPageParam: (p) =>
+      p.has_more ? p.next_cursor || undefined : undefined,
+    retry: false,
+  });
   const [profilesOpen, setProfilesOpen] = useState(false);
   const [profileEdit, setProfileEdit] = useState<
     S["FabricConfigProfile"] | "new" | null
@@ -156,22 +200,19 @@ export function ConfigurationWorkbench(props: Props) {
       p.has_more ? p.next_cursor || undefined : undefined,
   });
   const openChange = (value: string) => {
-    setParams((p) => {
-      p.set("changeset", value);
-      p.set("configuration_view", view === "results" ? "results" : "configure");
-      p.delete("config_asset");
-      p.delete("config_tab");
-      return p;
-    });
+    const query = new URLSearchParams(params);
+    query.set("changeset", value);
+    query.set(
+      "configuration_view",
+      view === "results" ? "results" : "configure",
+    );
+    query.delete("config_asset");
+    query.delete("config_tab");
+    navigate(fabricDestination("configuration", query));
   };
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">
-            {w("交换机配置", "Switch configuration")}
-          </h2>
-        </div>
+      <div className="flex justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -183,12 +224,18 @@ export function ConfigurationWorkbench(props: Props) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setView("generate")}>
+              {w("重新生成命令", "Regenerate commands")}
+            </DropdownMenuItem>
             {canWrite && (
               <DropdownMenuItem onSelect={() => setProfilesOpen(true)}>
                 <SlidersHorizontal className="size-4" />
                 {w("复用模板", "Reusable templates")}
               </DropdownMenuItem>
             )}
+            <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>
+              {w("历史配置", "Configuration history")}
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setDeliveryOpen(true)}>
               <ShieldCheck className="size-4" />
               {w("完成与交付", "Completion & delivery")}
@@ -196,19 +243,6 @@ export function ConfigurationWorkbench(props: Props) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <Tabs value={view} onValueChange={setView}>
-        <TabsList className="grid w-full grid-cols-3 sm:max-w-2xl">
-          <TabsTrigger value="generate">
-            {w("生成配置", "Generate configuration")}
-          </TabsTrigger>
-          <TabsTrigger value="configure">
-            {w("检查与编辑", "Review & edit")}
-          </TabsTrigger>
-          <TabsTrigger value="results">
-            {w("实施结果", "Implementation results")}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
       <ConfigurationStart
         {...props}
         view={view}
@@ -244,8 +278,8 @@ export function ConfigurationWorkbench(props: Props) {
             </h3>
             <p className="mt-4 text-sm text-muted-foreground">
               {w(
-                "生成后选择配置组，查看其设备。",
-                "Generate and select a configuration group to see its devices.",
+                "生成设备命令后查看实施目标。",
+                "Generate device commands to view implementation targets.",
               )}
             </p>
           </aside>
@@ -262,7 +296,7 @@ export function ConfigurationWorkbench(props: Props) {
               </p>
               <p className="mt-2 max-w-md text-sm text-muted-foreground">
                 {w(
-                  "请选择已生成的配置组。",
+                  "请先生成设备命令，或从历史配置中选择。",
                   "Generate the device configuration first.",
                 )}
               </p>
@@ -270,6 +304,80 @@ export function ConfigurationWorkbench(props: Props) {
           </main>
         </div>
       ) : null}
+      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+        <SheetContent className="overflow-y-auto sm:max-w-xl">
+          <SheetHeader>
+            <SheetTitle>{w("历史配置", "Configuration history")}</SheetTitle>
+            <SheetDescription>
+              {w(
+                "查看当前项目已生成的配置",
+                "Configurations generated for this project",
+              )}
+            </SheetDescription>
+          </SheetHeader>
+          <div className="space-y-3 p-6">
+            <ErrorNotice error={history.error} />
+            {history.isPending && (
+              <p className="text-sm text-muted-foreground">
+                {w("加载中…", "Loading…")}
+              </p>
+            )}
+            {history.data?.pages
+              .flatMap((page) => page.items)
+              .map((change) => (
+                <Button
+                  key={change.changeset_id}
+                  variant="outline"
+                  className="h-auto w-full justify-between p-4 text-left"
+                  onClick={() => {
+                    openChange(change.changeset_id);
+                    setHistoryOpen(false);
+                  }}
+                >
+                  <span className="whitespace-normal">
+                    {change.profile_name} · Plan r{change.plan_revision}
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      <DateValue value={change.created_at} /> ·{" "}
+                      {change.target_count}
+                      {w(" 台", " devices")}
+                    </span>
+                  </span>
+                  <span className="ml-3 text-xs text-muted-foreground">
+                    {w(
+                      ...(
+                        {
+                          preview: ["待确认", "Draft"],
+                          approved: ["已审阅", "Reviewed"],
+                          submitted: ["已提交", "Submitted"],
+                          verified: ["已核查", "Verified"],
+                          needs_attention: ["待处理", "Needs attention"],
+                        } satisfies Record<
+                          S["FabricChangeSetSummary"]["state"],
+                          [string, string]
+                        >
+                      )[change.state],
+                    )}
+                  </span>
+                </Button>
+              ))}
+            {history.data &&
+              !history.data.pages.some((p) => p.items.length) && (
+                <p className="text-sm text-muted-foreground">
+                  {w("暂无配置", "No configurations")}
+                </p>
+              )}
+            {history.hasNextPage && (
+              <Button
+                variant="outline"
+                disabled={history.isFetchingNextPage}
+                onClick={() => history.fetchNextPage()}
+              >
+                {w("加载更多", "Load more")}
+              </Button>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
       <Sheet open={deliveryOpen} onOpenChange={setDeliveryOpen}>
         <SheetContent className="overflow-y-auto sm:max-w-6xl">
           <SheetHeader>
@@ -426,14 +534,41 @@ function ChangeWorkbench({
   const engineering = useEngineering();
   const may = (p: string) => !!engineering.data?.permissions.includes(p);
   const { session } = useSession();
-  const [filter, setFilter] = useState("all");
-  const [q, setQ] = useState("");
-  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const listKey = `fabric-command-list:${key.join(":")}`;
+  const [restoredList] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(listKey) || "{}") as {
+        filter?: string;
+        q?: string;
+        cursors?: (string | undefined)[];
+        batchIds?: string[];
+      };
+    } catch {
+      return {};
+    }
+  });
+  const [filter, setFilter] = useState(restoredList.filter || "all");
+  const [q, setQ] = useState(restoredList.q || "");
+  const [cursors, setCursors] = useState<(string | undefined)[]>(
+    restoredList.cursors?.map((v) => v || undefined) || [undefined],
+  );
   const cursor = cursors[cursors.length - 1];
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const [setup, setSetup] = useState(false);
-  const [batchIds, setBatchIds] = useState<string[]>([]);
+  const [batchIds, setBatchIds] = useState<string[]>(
+    restoredList.batchIds || [],
+  );
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        listKey,
+        JSON.stringify({ filter, q, cursors, batchIds }),
+      );
+    } catch {
+      /* 当前页面仍可正常筛选和编辑。 */
+    }
+  }, [listKey, filter, q, cursors, batchIds]);
   const summary = useQuery({
     queryKey: [...key, "summary"],
     queryFn: ({ signal }) =>
@@ -870,6 +1005,19 @@ function ChangeWorkbench({
                     {w(" 条生成命令", " generated commands")}
                   </span>
                 </button>
+                <Link
+                  to={fabricDeviceDestination(
+                    t.asset_id,
+                    params,
+                    `/fabric/workbench/${view === "results" ? "results" : "commands"}?${params}`,
+                  )}
+                  className="mr-3 shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline focus-visible:outline-ring"
+                  aria-label={
+                    w("实施详情：", "Implementation details: ") + t.display_name
+                  }
+                >
+                  <ArrowRight className="size-4" />
+                </Link>
               </div>
             ))}
             {targets.isPending && (
@@ -1307,7 +1455,7 @@ function CommandEditor({
           )}
         </span>
         <Link
-          to="/fabric/plan"
+          to={fabricDestination("plan", new URLSearchParams())}
           className="shrink-0 text-primary hover:underline"
         >
           {w("调整规划目标", "Edit planning targets")}
@@ -1478,7 +1626,7 @@ function CommandEditor({
     </div>
   );
 }
-function ExecutionResults({
+export function ExecutionResults({
   change,
   target,
   w,

@@ -52,6 +52,7 @@ export function ImplementationTasks({
   devices,
   queryKey,
   children,
+  compact = false,
 }: {
   planRevision: number;
   workspace: S["FabricWorkspace"];
@@ -59,6 +60,7 @@ export function ImplementationTasks({
   devices: S["CmdbAsset"][];
   queryKey: unknown[];
   children?: ReactNode;
+  compact?: boolean;
 }) {
   const { i18n } = useTranslation();
   const en = i18n.language.startsWith("en");
@@ -75,6 +77,7 @@ export function ImplementationTasks({
   });
   const tasks = useInfiniteQuery({
     queryKey: [...queryKey, "tasks"],
+    enabled: !compact || !!taskId,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ signal, pageParam }) =>
       api
@@ -130,33 +133,42 @@ export function ImplementationTasks({
           </span>
           <div>
             <h2 className="font-semibold">
-              {w("实施操作", "Implementation actions")}
+              {compact
+                ? w("设备发现", "Device discovery")
+                : w("实施操作", "Implementation actions")}
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {w(
-                "确认目标后后台持续执行，逐设备关联原 CI 并回写实际事实。",
-                "Runs persistently in the background; each device retains its original CI.",
-              )}
-            </p>
+            {!compact && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {w(
+                  "确认目标后后台持续执行，逐设备关联原 CI 并回写实际事实。",
+                  "Runs persistently in the background; each device retains its original CI.",
+                )}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild>
-            <Link to={fabricDestination("plan", params)}>
-              {w("网络规划", "Network plan")}
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link to={fabricDestination("ztp", params)}>
-              {w("ZTP 接入", "ZTP onboarding")}
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link to={fabricDestination("configuration", params)}>
-              {w("配置实施", "Configure devices")}
-              {selected.length > 0 && ` · ${selected.length}`}
-            </Link>
-          </Button>
+          {!compact && (
+            <>
+              {" "}
+              <Button variant="outline" asChild>
+                <Link to={fabricDestination("plan", params)}>
+                  {w("网络规划", "Network plan")}
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to={fabricDestination("ztp", params)}>
+                  {w("ZTP 接入", "ZTP onboarding")}
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to={fabricDestination("configuration", params)}>
+                  {w("配置实施", "Configure devices")}
+                  {selected.length > 0 && ` · ${selected.length}`}
+                </Link>
+              </Button>
+            </>
+          )}{" "}
           {can && (
             <Button onClick={() => setOpen(true)} disabled={!selected.length}>
               <Play className="size-4" />
@@ -168,6 +180,7 @@ export function ImplementationTasks({
       </div>
       {children}
       <details
+        hidden={compact && !taskId}
         className="rounded-xl border bg-card"
         open={taskId ? true : undefined}
       >

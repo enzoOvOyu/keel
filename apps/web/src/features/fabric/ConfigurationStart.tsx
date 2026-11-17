@@ -1,10 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { useSearchParams } from "@/routing";
@@ -12,10 +7,9 @@ import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Loader2, Terminal, ChevronRight, CircleAlert } from "lucide-react";
-import { ErrorNotice, DateValue } from "../admin/common";
+import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { planDomainNames, roleName, type W } from "./planPresentation";
-import { TaskState } from "./TaskRecords";
 import type { ConfigurationProps } from "./ConfigurationWorkbench";
 type S = components["schemas"];
 type Domain = S["FabricConfigurationPlanRequest"]["domains"][number];
@@ -84,8 +78,13 @@ export function ConfigurationStart({
     result?.groups.find((group) => group.changeset_id)?.changeset_id ||
     task.data?.changeset_id;
   useEffect(() => {
-    if (view !== "generate" && !activeId && firstChange) onOpen(firstChange);
-  }, [view, activeId, firstChange, onOpen]);
+    if (
+      !activeId &&
+      firstChange &&
+      (view !== "generate" || !params.has("configuration_view"))
+    )
+      onOpen(firstChange);
+  }, [view, activeId, firstChange, onOpen, params]);
   const running = ["queued", "running"].includes(task.data?.state || "");
   const generate = useMutation({
     mutationFn: () =>
@@ -120,26 +119,6 @@ export function ConfigurationStart({
         queryKey: [...props.queryKey, "task-records"],
       });
     },
-  });
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const history = useInfiniteQuery({
-    queryKey: [
-      ...props.queryKey,
-      "configuration-artifacts",
-      task.data?.updated_at,
-    ],
-    enabled: historyOpen,
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ signal, pageParam }) =>
-      api
-        .GET("/fabric/configuration/changesets", {
-          signal,
-          params: { query: { limit: 25, cursor: pageParam } },
-        })
-        .then(unwrap),
-    getNextPageParam: (p) =>
-      p.has_more ? p.next_cursor || undefined : undefined,
-    retry: false,
   });
   const groups = implementation?.network_context?.groups || [];
   const describe = (key: string) => {
@@ -198,120 +177,51 @@ export function ConfigurationStart({
             </div>
           </div>
           <div className="space-y-5 p-5">
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              {available.map((domain) => {
-                const count = new Set(
-                  implementation?.assignments
-                    .filter((a) => a.domain === domain)
-                    .flatMap((a) => a.asset_ids),
-                ).size;
-                return (
-                  <label
-                    key={domain}
-                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/30 ${domains.includes(domain) ? "border-primary/40 bg-primary/5" : ""}`}
-                  >
-                    <Checkbox
-                      className="mt-0.5"
-                      checked={domains.includes(domain)}
-                      disabled={running || generate.isPending}
-                      onCheckedChange={(v) =>
-                        setPicked(
-                          v === true
-                            ? [...domains, domain]
-                            : domains.filter((d) => d !== domain),
-                        )
-                      }
-                    />
-                    <div>
-                      <p className="text-sm font-medium">
-                        {w(...planDomainNames[domain])}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {count}
-                        {w(
-                          " 台已确认配置目标",
-                          " devices with confirmed targets",
-                        )}
-                      </p>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-            {groups.length > 0 && (
-              <details className="rounded-lg border">
-                <summary className="cursor-pointer px-4 py-3 text-sm">
-                  {w("查看设备范围", "View device scope")}
-                </summary>
-                <div className="overflow-x-auto border-t">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-muted/25 text-xs text-muted-foreground">
-                      <tr>
-                        <th className="px-4 py-3 font-medium">
-                          {w("网络 / 设备", "Network / devices")}
-                        </th>
-                        <th className="px-4 py-3 font-medium">
-                          {w("型号与角色", "Model & role")}
-                        </th>
-                        <th className="px-4 py-3 font-medium">
-                          {w("实施范围", "Implementation scope")}
-                        </th>
-                        <th className="px-4 py-3 text-right font-medium">
-                          {w("设备数", "Devices")}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {groups.map((g) => (
-                        <tr key={g.group_ref} className="border-t">
-                          <td className="px-4 py-3">
-                            {g.plane_name ||
-                              w("未登记网络", "Network not recorded")}
-                          </td>
-                          <td className="px-4 py-3">
-                            <p>
-                              {g.model_name ||
-                                w("型号未登记", "Model not recorded")}
-                            </p>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {g.roles.map((r) => roleName(r, w)).join(" / ") ||
-                                "—"}
-                            </p>
-                          </td>
-                          <td className="px-4 py-3">
-                            {domains
-                              .filter((d) =>
-                                implementation?.assignments.some(
-                                  (a) =>
-                                    a.domain === d &&
-                                    a.asset_ids.some((id) =>
-                                      g.asset_ids.includes(id),
-                                    ),
-                                ),
-                              )
-                              .map((d) => w(...planDomainNames[d]))
-                              .join(" / ") ||
-                              w("待明确配置目标", "Targets not defined")}
-                          </td>
-                          <td className="px-4 py-3 text-right tabular-nums">
-                            {g.asset_ids.length}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            )}
-            {!implementation && (
-              <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                {w(
-                  "尚无已确认的网络规划，请先在网络规划确认实施目标。",
-                  "Confirm the implementation targets in Network Plan first.",
-                )}
-              </p>
-            )}
-            <ErrorNotice error={generate.error || records.error} />
+            <details>
+              <summary className="w-fit cursor-pointer text-sm text-muted-foreground">
+                {w("调整本次生成范围", "Adjust generation scope")}
+              </summary>
+              <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                {available.map((domain) => {
+                  const count = new Set(
+                    implementation?.assignments
+                      .filter((a) => a.domain === domain)
+                      .flatMap((a) => a.asset_ids),
+                  ).size;
+                  return (
+                    <label
+                      key={domain}
+                      className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/30 ${domains.includes(domain) ? "border-primary/40 bg-primary/5" : ""}`}
+                    >
+                      <Checkbox
+                        className="mt-0.5"
+                        checked={domains.includes(domain)}
+                        disabled={running || generate.isPending}
+                        onCheckedChange={(v) =>
+                          setPicked(
+                            v === true
+                              ? [...domains, domain]
+                              : domains.filter((d) => d !== domain),
+                          )
+                        }
+                      />
+                      <div>
+                        <p className="text-sm font-medium">
+                          {w(...planDomainNames[domain])}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {count}
+                          {w(
+                            " 台已确认配置目标",
+                            " devices with confirmed targets",
+                          )}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            </details>
           </div>
         </section>
       )}
@@ -411,57 +321,6 @@ export function ConfigurationStart({
             </div>
           )}
         </section>
-      )}
-      {(view === "generate" || !activeId) && (
-        <details
-          className="rounded-xl border bg-card"
-          onToggle={(e) => setHistoryOpen(e.currentTarget.open)}
-        >
-          <summary className="cursor-pointer px-5 py-4 text-sm font-medium">
-            {w(
-              "已有配置与实施记录",
-              "Existing configurations & implementations",
-            )}
-          </summary>
-          <ErrorNotice error={history.error} />
-          {history.data?.pages
-            .flatMap((p) => p.items)
-            .map((c) => (
-              <button
-                key={c.changeset_id}
-                onClick={() => onOpen(c.changeset_id)}
-                className="flex w-full items-center gap-3 border-t px-5 py-3 text-left text-sm hover:bg-muted/30"
-              >
-                <div className="flex-1">
-                  <p>
-                    {c.target_count}
-                    {w(" 台设备", " devices")} · {c.profile_name}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {w("规划", "Plan")} r{c.plan_revision} ·{" "}
-                    <DateValue value={c.created_at} />
-                  </p>
-                </div>
-                <TaskState state={c.state} />
-                <ChevronRight className="size-4" />
-              </button>
-            ))}
-          {history.data?.pages[0]?.items.length === 0 && (
-            <p className="px-5 pb-4 text-sm text-muted-foreground">
-              {w("尚无生成配置。", "No configurations yet.")}
-            </p>
-          )}
-          {history.hasNextPage && (
-            <Button
-              className="m-3"
-              variant="ghost"
-              disabled={history.isFetchingNextPage}
-              onClick={() => history.fetchNextPage()}
-            >
-              {w("更多配置", "More configurations")}
-            </Button>
-          )}
-        </details>
       )}
     </div>
   );

@@ -1,3 +1,5 @@
+import { DeviceImplementationDetail } from "./DeviceImplementationDetail";
+import { WorkbenchNavigation } from "./WorkbenchNavigation";
 import { TaskRecords } from "./TaskRecords";
 import { NetworkPlan } from "./NetworkPlan";
 import { PreparationReviewButton } from "./Preparation";
@@ -14,6 +16,7 @@ import { useState, useEffect } from "react";
 import {
   fabricSection,
   fabricDestination,
+  fabricCanonicalLocation,
   type FabricSection,
 } from "./navigation";
 import {
@@ -36,7 +39,6 @@ import {
 import { api, unwrap, APIError, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import {
-  Link,
   projectFromURL,
   useSearchParams,
   useLocation,
@@ -47,7 +49,6 @@ import { useSession } from "../auth/session";
 import { useEngineering } from "../project/context";
 import { ErrorNotice, DateValue } from "../admin/common";
 import { Button } from "@keel/ui/components/button";
-import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
   Select,
@@ -91,7 +92,7 @@ function ProjectWorkspace() {
   const navigate = useNavigate();
   const section = fabricSection(location.pathname, params);
   useEffect(() => {
-    const destination = fabricDestination(section, params);
+    const destination = fabricCanonicalLocation(location.pathname, params);
     if (location.pathname + location.search !== destination)
       navigate(destination, { replace: true });
   }, [section, params, location.pathname, location.search, navigate]);
@@ -147,49 +148,54 @@ function ProjectWorkspace() {
   }
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-            <Network className="size-4" />
-            Fabric
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t("fabricUI." + section)}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("fabricUI.subtitle")}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {workspace.data && (
-            <>
-              {section === "devices" && (
-                <PreparationReviewButton
-                  workspace={workspace.data}
-                  queryKey={key}
-                />
+      {!location.pathname.startsWith("/fabric/devices/") && (
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+              <Network className="size-4" />
+              Fabric
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {t(
+                "fabricUI." +
+                  (section === "plan" || section === "configuration"
+                    ? "workbench"
+                    : section),
               )}
+            </h1>
+          </div>
+          <div className="flex gap-2">
+            {workspace.data && (
+              <>
+                {section === "devices" &&
+                  !location.pathname.startsWith("/fabric/devices/") && (
+                    <PreparationReviewButton
+                      workspace={workspace.data}
+                      queryKey={key}
+                    />
+                  )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("fabricUI.reload")}
+                  onClick={() => workspace.refetch()}
+                >
+                  <RefreshCw className="size-4" />
+                </Button>
+              </>
+            )}
+            {can("fabric.blueprint.write") && (
               <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t("fabricUI.reload")}
-                onClick={() => workspace.refetch()}
+                variant={workspace.data ? "outline" : "default"}
+                onClick={() => setInputOpen(true)}
               >
-                <RefreshCw className="size-4" />
+                <Layers3 className="size-4" />
+                {t(workspace.data ? "fabricUI.changeInput" : "fabricUI.input")}
               </Button>
-            </>
-          )}
-          {can("fabric.blueprint.write") && (
-            <Button
-              variant={workspace.data ? "outline" : "default"}
-              onClick={() => setInputOpen(true)}
-            >
-              <Layers3 className="size-4" />
-              {t(workspace.data ? "fabricUI.changeInput" : "fabricUI.input")}
-            </Button>
-          )}
-        </div>
-      </header>
+            )}
+          </div>
+        </header>
+      )}
       {workspace.data ? (
         <Workbench
           key={`${project}:${workspace.data.revision}`}
@@ -499,12 +505,21 @@ function Workbench({
   params: URLSearchParams;
 }) {
   const { t } = useTranslation();
+  const location = useLocation();
+  const detailId = location.pathname.startsWith("/fabric/devices/")
+    ? decodeURIComponent(location.pathname.split("/")[3])
+    : null;
+  const [operationsOpen, setOperationsOpen] = useState(!!params.get("task"));
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
   const [deviceFilters, setDeviceFilters] =
     useState<DeviceFilters>(emptyDeviceFilters);
   const devices = useQuery({
-    enabled: section !== "tasks",
+    enabled:
+      !detailId &&
+      (section === "devices" ||
+        section === "ztp" ||
+        (section === "plan" && operationsOpen)),
     queryKey: [
       ...queryKey,
       workspace.revision,
@@ -557,40 +572,31 @@ function Workbench({
   };
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
-        <div className="flex items-center gap-3 text-sm">
-          <span className="rounded-md bg-primary/10 p-2 text-primary">
-            <Layers3 className="size-4" />
-          </span>
+      {!detailId && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
           <span>
-            {t("fabricUI.fixed")}
-            <span className="ml-2 font-mono text-xs text-muted-foreground">
-              {workspace.cmdb_revision_id.slice(0, 8)}
-            </span>
-          </span>
-          <Badge variant="outline">{t("fabricUI.planningInput")}</Badge>
-          <span className="text-xs text-muted-foreground">
-            Plan r{plan.data?.revision || 0}
+            {t("fabricUI.snapshot")} · {workspace.cmdb_revision_id.slice(0, 8)}{" "}
+            · Plan r{plan.data?.revision || 0}
           </span>
         </div>
-        <div className="flex items-center gap-4 text-sm">
-          {data?.total !== undefined && (
-            <span>
-              <strong className="tabular-nums">{data.total}</strong>{" "}
-              <span className="text-muted-foreground">
-                {t("fabricUI.count")}
-              </span>
-            </span>
-          )}
-          <Link
-            to={fabricDestination("architecture", params)}
-            className="inline-flex items-center gap-1 text-primary hover:underline"
-          >
-            {t("fabricUI.viewTopology")}
-            <ArrowRight className="size-3" />
-          </Link>
-        </div>
-      </div>
+      )}
+      {(section === "plan" || section === "configuration") && (
+        <WorkbenchNavigation />
+      )}
+      {detailId &&
+        (plan.isPending ? (
+          <Skeleton className="h-96" />
+        ) : plan.error ? (
+          <ErrorNotice error={plan.error} retry={() => plan.refetch()} />
+        ) : (
+          <DeviceImplementationDetail
+            key={detailId}
+            id={detailId}
+            workspace={workspace}
+            plan={plan.data}
+            queryKey={queryKey}
+          />
+        ))}
       {section === "tasks" && <TaskRecords queryKey={queryKey} />}
       {section === "configuration" && (
         <div className="mt-4 space-y-4">
@@ -614,7 +620,7 @@ function Workbench({
           />
         </div>
       )}
-      {section === "devices" && (
+      {section === "devices" && !detailId && (
         <DeviceWorkbench
           workspace={workspace}
           plan={plan.data}
@@ -639,25 +645,6 @@ function Workbench({
           queryKey={queryKey}
         />
       )}
-      {section === "devices" && (
-        <details
-          className="rounded-xl border bg-card"
-          open={params.get("task") ? true : undefined}
-        >
-          <summary className="cursor-pointer p-4 text-sm font-medium">
-            {t("fabricUI.implementationActions")}
-          </summary>
-          <div className="p-4 pt-0">
-            <ImplementationTasks
-              planRevision={plan.data?.revision || 0}
-              workspace={workspace}
-              selected={selected}
-              devices={namedDevices}
-              queryKey={queryKey}
-            ></ImplementationTasks>
-          </div>
-        </details>
-      )}
       {section === "plan" &&
         (plan.isPending ? (
           <Skeleton className="h-64" />
@@ -672,6 +659,30 @@ function Workbench({
             queryKey={queryKey}
           />
         ))}
+      {((section === "devices" && params.get("task")) ||
+        section === "plan") && (
+        <details
+          className="rounded-xl border bg-card"
+          open={!!params.get("task") || operationsOpen}
+          onToggle={(event) => setOperationsOpen(event.currentTarget.open)}
+        >
+          <summary className="cursor-pointer p-4 text-sm font-medium">
+            {t("fabricUI.discover")}
+          </summary>
+          <div className="p-4 pt-0">
+            {(operationsOpen || params.get("task")) && (
+              <ImplementationTasks
+                compact
+                planRevision={plan.data?.revision || 0}
+                workspace={workspace}
+                selected={selected}
+                devices={namedDevices}
+                queryKey={queryKey}
+              />
+            )}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

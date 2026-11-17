@@ -32,6 +32,7 @@ export function PlanDeviceDetails({
   plan,
   queryKey,
   w,
+  showSettings = true,
 }: {
   device: S["CmdbAsset"];
   workspace: S["FabricWorkspace"];
@@ -39,8 +40,9 @@ export function PlanDeviceDetails({
   plan: S["FabricPlan"] | S["FabricPlanWrite"];
   queryKey: unknown[];
   w: W;
+  showSettings?: boolean;
 }) {
-  const [tab, setTab] = useState("settings");
+  const [tab, setTab] = useState(showSettings ? "settings" : "ports");
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
   const section = tab === "connections" ? "connections" : "ports";
@@ -88,9 +90,11 @@ export function PlanDeviceDetails({
       }}
     >
       <TabsList>
-        <TabsTrigger value="settings">
-          {w("目标设置", "Target settings")}
-        </TabsTrigger>
+        {showSettings && (
+          <TabsTrigger value="settings">
+            {w("目标设置", "Target settings")}
+          </TabsTrigger>
+        )}
         <TabsTrigger value="ports">
           {w("登记端口", "Registered ports")}
         </TabsTrigger>

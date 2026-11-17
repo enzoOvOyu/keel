@@ -1,3 +1,12 @@
+## Fabric 页面职责收敛与实施工作台子路由 — 2026-11-17
+
+- 用户批准本轮只重组页面/路由，不改变规划生成、命令编制、审阅、Flows提交、回采、RBAC及固定版本语义。依据 Fabric 任务书§4.1–4.7/§6/§8、全局Design System/Component Stack；用户新批准的独立设备详情取代旧§4.7大抽屉形式。当前Fabric HTTP仍 **0.14.0**，无API/Schema/生成客户端/后端/数据库迁移修改。
+- Sidebar保留实施设备、ZTP/接入、实施工作台、网络架构、任务记录；原网络规划及配置与核查合为一个工作台入口。工作台真实子路由为 `/projects/:projectId/fabric/workbench/{plan,commands,results}`，原 `/fabric/plan`、`/fabric/configuration`（含旧结果参数）兼容转向，不再被Workspace归一化抹掉子路径。共享项目导航适配器、稳定CI/工件/任务ID、项目授权与请求上下文保持。
+- 实施设备页只负责准备清单、筛选/选择、Excel及本页AI缺项核查；点设备名进入 `/projects/:projectId/fabric/devices/:ciId`。独立详情按实施概况、端口与连接、配置与结果组织，读取现有Fabric/固定CMDB输入及已有执行结果，连接参数仍用小抽屉编辑，不再把所有元数据塞入大抽屉。显示已确认Plan目标与真实已返回活动，不伪称完整历史或推断实际NOS；命令工件Plan版本独立标识。
+- 方案编制按配置域切换，展示角色/型号组的真实目标参数，保留兼容方案选择、缺项、AI建议和原参数编辑确认；删除重复设备目录/网络统计/无效下一步链接，模板/依据收进次级详情。命令与实施保留左设备、中编辑器、右命令组成及原保存/审阅/提交链路；结果单独子路由。历史配置仍可从更多操作按需分页选择，所有后台任务沿原任务记录访问；发现/接入的原任务能力保留在方案页次级入口及旧task链接，不删除功能。
+- 命令草稿、命令清单筛选/分页/批量选择以及规划编辑草稿按用户/项目/授权上下文/输入版本隔离恢复；设备详情返回传精确CI/工件和站内return_to，工作台类别与详情Tab由URL恢复。不会因查看设备而保存规划、执行AI或操作交换机。
+- 验证：受影响ESLint、TypeScript、Vite构建与5项导航/命令分类Node测试通过（原有大chunk/Flows动态导入提示保留）。真实5174浏览器在既有验收项目6273789a-1f92-48db-9b45-10402741c46a读取现有Plan r6/8设备：旧URL兼容、独立详情/端口、三子路由/刷新、命令草稿返回恢复、参数编辑/连接抽屉Escape、历史配置、任务记录及中英文通过；1440×900/1920×1080截图在 `docs/qa/fabric-workbench-navigation/`，browser.json与state-browser.json记录结果。仅GET业务数据，无新生成/保存/执行/CMDB写入；没有重复真机或AI流程测试。主5174沿现有HMR生效，未重启其他模块/基础服务；原工作区无关未提交修改保留。
+
 ## Fabric 按交换机统一编制、三栏命令工作台与单次批量提交 — 2026-11-17
 
 - 用户最新授权取代按域多次执行：实施设备→网络规划→配置生成联动；当前 **Fabric0.14.0 / planning Skill v5 / command-assist v3**。权威入口contracts/openapi/fabric.yaml及contracts/FABRIC-API-BASELINE.md末节，依据原任务书§4.4/4.5/6/8和全局Design System/Component Stack。本轮不改冻结CMDB/Topology/Kickoff/Flows事实或HTTP契约。
