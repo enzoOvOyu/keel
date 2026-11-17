@@ -14,7 +14,7 @@
 - 画布只包装脚本：折叠Kestra内部路由节点，连线保留实际原生边成员。顺序流程显式转换成Dag保留原先后关系；连接/移除依赖写入真实{task,dependsOn}结构，拒绝循环/跨组，删除清理同组引用；脚本选择/首次保存后的深链接与刷新恢复。其他复杂控制流保留原生图，不伪称完整通用编排器。
 - API/Schema/迁移/后端/生成文件：无修改；复用现有source/graph/validate/save。按用户要求明确记录，HTTP契约版本保持。主要文件Studio/FlowCanvas/document/TaskFields/scriptGraph及定向测试。
 - 验证：12项Node定向测试、TS、ESLint、Vite构建通过（既有大分包/Library混合导入提示保留）；真实浏览器1440/1920新增/编辑/连线移除再连接/原生校验/保存/刷新，另验空任务后重建、复杂JSON错误和英文入口，0页面/API错误。未启动Execution或设备命令。证据docs/qa/flows/script-studio/；仅QA namespace内保留明确命名的演示Flow。
-- 独立构建预览容器keel-v2-dev-flows-studio-preview运行5185，沿项目命名前缀与现有网络，依赖卷只读、Vite缓存私有；5174及API健康200。预览复用现有后端和权限，保存写入对应真实项目namespace；验收使用记录的QA项目。启动文件infra/dev/flows-studio-preview/。尚未合入主分支。
+- 独立构建预览容器keel-v2-dev-flows-studio-preview运行5185，沿项目命名前缀与现有网络，依赖卷只读、Vite缓存私有；5174及API健康200。预览复用现有后端和权限，保存写入对应真实项目namespace；验收使用记录的QA项目。启动文件infra/dev/flows-studio-preview/。已按用户要求合入当前master（e21efe1），5174热更新生效；合并仅交接记录新增段落冲突，双方记录均保留。合并后12项定向测试通过，当前5174真实浏览器1440/1920验证双脚本节点、原生依赖及脚本选择，0页面错误；Web/API健康200，未重启现有服务、未触发Execution。当前环境证据docs/qa/flows/script-studio/current-environment/；临时验证session已清理。
 
 ## Fabric 网络规划结果整改：工程结构、设备目标、差异决策与实施衔接 — 2026-11-17
 

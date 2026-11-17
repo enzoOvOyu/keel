@@ -1,0 +1,12 @@
+{
+  "base": "http://127.0.0.1:5174",
+  "flow": "qa_script_canvas_1794900572026",
+  "checks": [
+    "2 script nodes",
+    "native dependency displayed",
+    "canvas selection opens script editor",
+    "1440 and 1920 viewport"
+  ],
+  "pageErrors": [],
+  "executionStarted": false
+}
