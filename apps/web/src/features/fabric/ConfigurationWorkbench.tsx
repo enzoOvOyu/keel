@@ -17,11 +17,11 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Label } from "@keel/ui/components/label";
 import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@keel/ui/components/tabs";
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@keel/ui/components/dropdown-menu";
 import {
   Select,
   SelectTrigger,
@@ -47,8 +47,8 @@ import {
 import { Checkbox } from "@keel/ui/components/checkbox";
 import {
   FileCode2,
+  Ellipsis,
   SlidersHorizontal,
-  ArrowLeft,
   Save,
   Sparkles,
   Loader2,
@@ -103,7 +103,10 @@ export function ConfigurationWorkbench(props: Props) {
   const w: W = (z, e) => (i18n.language.startsWith("en") ? e : z);
   const [params, setParams] = useSearchParams();
   const id = params.get("changeset");
-  const [screen, setScreen] = useState("work");
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const [draftsByChange, setDraftsByChange] = useState<
+    Record<string, Record<string, string>>
+  >({});
   const [profilesOpen, setProfilesOpen] = useState(false);
   const [profileEdit, setProfileEdit] = useState<
     S["FabricConfigProfile"] | "new" | null
@@ -131,55 +134,118 @@ export function ConfigurationWorkbench(props: Props) {
     setParams((p) => {
       p.set("changeset", value);
       p.delete("config_asset");
-      p.set("config_tab", "commands");
+      p.delete("config_tab");
       return p;
     });
   };
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={screen} onValueChange={setScreen}>
-          <TabsList>
-            <TabsTrigger value="work">
-              <FileCode2 className="mr-2 size-4" />
-              {w("配置实施", "Configuration implementation")}
-            </TabsTrigger>
-            <TabsTrigger value="delivery">
-              <ShieldCheck className="mr-2 size-4" />
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">
+            {w("交换机配置", "Switch configuration")}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {w(
+              "生成设备命令，在本页检查、编辑并确认实施。",
+              "Generate device commands, review and edit them here, then confirm implementation.",
+            )}
+          </p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={w("更多操作", "More actions")}
+            >
+              <Ellipsis className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {canWrite && (
+              <DropdownMenuItem onSelect={() => setProfilesOpen(true)}>
+                <SlidersHorizontal className="size-4" />
+                {w("复用模板", "Reusable templates")}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onSelect={() => setDeliveryOpen(true)}>
+              <ShieldCheck className="size-4" />
               {w("完成与交付", "Completion & delivery")}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-        {canWrite && screen === "work" && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setProfilesOpen(true)}
-          >
-            <SlidersHorizontal className="size-4" />
-            {w("复用模板", "Reusable templates")}
-          </Button>
-        )}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      {screen === "delivery" ? (
-        <Delivery
-          workspace={props.workspace}
-          planRevision={props.planRevision}
-          selected={props.selected}
-          queryKey={props.queryKey}
+      <ConfigurationStart {...props} activeId={id} onOpen={openChange} w={w} />
+      {id ? (
+        <ChangeWorkbench
+          key={id}
+          {...props}
+          id={id}
+          w={w}
+          drafts={draftsByChange[id] || {}}
+          onDraft={(asset, value) =>
+            setDraftsByChange((current) => {
+              const next = { ...current[id] };
+              if (value === undefined) delete next[asset];
+              else next[asset] = value;
+              return { ...current, [id]: next };
+            })
+          }
         />
       ) : (
-        <>
-          {!id && <ConfigurationSteps active={0} w={w} />}
-          <ConfigurationStart
-            {...props}
-            activeId={id}
-            onOpen={openChange}
-            w={w}
-          />
-          {id && <ChangeWorkbench key={id} {...props} id={id} w={w} />}
-        </>
+        <div className="grid min-h-[580px] overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
+          <aside className="border-b bg-muted/15 p-4 lg:border-r lg:border-b-0">
+            <h3 className="text-sm font-semibold">
+              {w("目标设备", "Target devices")}
+            </h3>
+            <p className="mt-4 text-sm text-muted-foreground">
+              {w(
+                "生成后选择配置组，查看其设备。",
+                "Generate and select a configuration group to see its devices.",
+              )}
+            </p>
+          </aside>
+          <main className="min-w-0 p-5">
+            <h3 className="font-medium">
+              {w("设备配置", "Device configuration")}
+            </h3>
+            <div className="mt-4 flex min-h-80 flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center">
+              <Terminal className="mb-3 size-6 text-muted-foreground" />
+              <p className="text-sm font-medium">
+                {w("尚未选择配置", "No configuration selected")}
+              </p>
+              <p className="mt-2 max-w-md text-sm text-muted-foreground">
+                {w(
+                  "生成的内容是各设备已确认目标对应的 NVUE 命令。选择上方生成结果后，在此检查、编辑和保存。",
+                  "Generation produces NVUE commands for each device's confirmed targets. Select a generated group above to review, edit and save them here.",
+                )}
+              </p>
+            </div>
+          </main>
+        </div>
       )}
+      <Sheet open={deliveryOpen} onOpenChange={setDeliveryOpen}>
+        <SheetContent className="overflow-y-auto sm:max-w-6xl">
+          <SheetHeader>
+            <SheetTitle>{w("完成与交付", "Completion & delivery")}</SheetTitle>
+            <SheetDescription>
+              {w(
+                "核查实施结果并生成正式交付记录。",
+                "Review implementation outcomes and create the delivery record.",
+              )}
+            </SheetDescription>
+          </SheetHeader>
+          <div className="mt-5">
+            <Delivery
+              workspace={props.workspace}
+              planRevision={props.planRevision}
+              selected={props.selected}
+              queryKey={props.queryKey}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
       <Sheet open={profilesOpen} onOpenChange={setProfilesOpen}>
         <SheetContent className="overflow-y-auto sm:max-w-2xl">
           <SheetHeader>
@@ -293,32 +359,18 @@ export function ConfigurationWorkbench(props: Props) {
     </div>
   );
 }
-function ConfigurationSteps({ active, w }: { active: number; w: W }) {
-  return (
-    <ol
-      aria-label={w("配置实施流程", "Configuration workflow")}
-      className="grid grid-cols-3 overflow-hidden rounded-lg border bg-muted/15"
-    >
-      {[
-        w("生成配置", "Generate configuration"),
-        w("检查与调整", "Review & edit"),
-        w("提交实施", "Implement"),
-      ].map((label, index) => (
-        <li
-          key={index}
-          aria-current={active === index ? "step" : undefined}
-          className={`flex items-center gap-2 px-4 py-3 text-sm ${active === index ? "bg-primary/5 font-medium text-primary" : "text-muted-foreground"}`}
-        >
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border text-xs">
-            {index + 1}
-          </span>
-          {label}
-        </li>
-      ))}
-    </ol>
-  );
-}
-function ChangeWorkbench({ id, w, ...props }: Props & { id: string; w: W }) {
+function ChangeWorkbench({
+  id,
+  w,
+  drafts,
+  onDraft,
+  ...props
+}: Props & {
+  id: string;
+  w: W;
+  drafts: Record<string, string>;
+  onDraft: (asset: string, value?: string) => void;
+}) {
   const [params, setParams] = useSearchParams();
   const cache = useQueryClient();
   const key = [...props.queryKey, "configuration-workbench", id];
@@ -329,12 +381,13 @@ function ChangeWorkbench({ id, w, ...props }: Props & { id: string; w: W }) {
   const [q, setQ] = useState("");
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
-  const [tab, setTab] = useState(params.get("config_tab") || "commands");
+  const [resultsOpen, setResultsOpen] = useState(
+    params.get("config_tab") === "execution",
+  );
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const [setup, setSetup] = useState(false);
   const [batchIds, setBatchIds] = useState<string[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const summary = useQuery({
     queryKey: [...key, "summary"],
     queryFn: ({ signal }) =>
@@ -444,8 +497,14 @@ function ChangeWorkbench({ id, w, ...props }: Props & { id: string; w: W }) {
         )
         .then(unwrap);
     },
-    onSuccess: () => {
+    onSuccess: (_value, action) => {
       setReviewOpen(false);
+      if (
+        action === "launch" ||
+        action === "dry-run" ||
+        action === "retry-results"
+      )
+        setResultsOpen(true);
       void refresh();
     },
   });
@@ -473,35 +532,13 @@ function ChangeWorkbench({ id, w, ...props }: Props & { id: string; w: W }) {
       p.set("config_asset", v);
       return p;
     });
-  const setActiveTab = (v: string) => {
-    setTab(v);
-    setParams((p) => {
-      p.set("config_tab", v);
-      return p;
-    });
-  };
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={w("返回配置记录", "Back to configuration history")}
-            onClick={() =>
-              setParams((p) => {
-                p.delete("changeset");
-                p.delete("config_asset");
-                p.delete("config_tab");
-                return p;
-              })
-            }
-          >
-            <ArrowLeft className="size-4" />
-          </Button>
           <div>
             <h2 className="font-semibold">
-              {w("交换机配置实施", "Switch configuration")}
+              {w("设备配置", "Device configuration")}
               {change && (
                 <span className="ml-2 text-sm font-normal text-muted-foreground">
                   {change.target_count}
@@ -588,7 +625,6 @@ function ChangeWorkbench({ id, w, ...props }: Props & { id: string; w: W }) {
           )}
         </div>
       </div>
-      <ConfigurationSteps active={mutable ? 1 : 2} w={w} />
       {change && (
         <details className="text-xs text-muted-foreground">
           <summary className="w-fit cursor-pointer">
@@ -651,7 +687,7 @@ function ChangeWorkbench({ id, w, ...props }: Props & { id: string; w: W }) {
                 )
               }
               onClick={() => {
-                setActiveTab("execution");
+                setResultsOpen(true);
                 transition.mutate("dry-run", {
                   onSuccess: () => setSetup(false),
                 });
@@ -765,9 +801,8 @@ function ChangeWorkbench({ id, w, ...props }: Props & { id: string; w: W }) {
                     )}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {w(...targetLabels[t.status])} ·{" "}
-                    {t.diff.filter((d) => d.status !== "unchanged").length}
-                    {w("项差异", " differences")}
+                    {w(...targetLabels[t.status])} · {t.commands.length}
+                    {w(" 条生成命令", " generated commands")}
                   </span>
                 </button>
               </div>
@@ -815,91 +850,65 @@ function ChangeWorkbench({ id, w, ...props }: Props & { id: string; w: W }) {
           </div>
         </aside>
         <main className="min-w-0 p-5">
-          <Tabs value={tab} onValueChange={setActiveTab}>
-            <TabsList>
-              <TabsTrigger value="difference">
-                {w("规划与实际差异", "Planned vs actual")}
-              </TabsTrigger>
-              <TabsTrigger value="commands">
-                {w("设备配置", "Device configuration")}
-              </TabsTrigger>
-              <TabsTrigger value="execution">
-                {w("执行与回采", "Execution & readback")}
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="difference" className="mt-5">
-              {target ? (
-                <>
-                  <TargetResult
-                    embedded
+          <div className="space-y-5">
+            {target && change && (
+              <CommandEditor
+                key={`${target.asset_id}:${review.data?.revision || 0}`}
+                id={id}
+                batchIds={batchIds}
+                draft={drafts[target.asset_id]}
+                onDraft={onDraft}
+                target={target}
+                change={change}
+                workspace={props.workspace}
+                queryKey={props.queryKey}
+                mutable={!!mutable && may("fabric.configure")}
+                w={w}
+                onSaved={refresh}
+              />
+            )}
+
+            {!target && (
+              <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+                {targets.isPending
+                  ? w("正在加载设备配置…", "Loading device configuration…")
+                  : w(
+                      "选择左侧设备查看配置命令。",
+                      "Select a device on the left to inspect its commands.",
+                    )}
+              </p>
+            )}
+            <details
+              open={resultsOpen}
+              onToggle={(e) => setResultsOpen(e.currentTarget.open)}
+              className="rounded-lg border"
+            >
+              <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+                {w("执行与回采结果", "Execution & readback results")}
+              </summary>
+              <div className="space-y-4 border-t p-4">
+                {resultsOpen && change && (
+                  <ExecutionResults
+                    change={change}
                     target={target}
-                    state={(s) => (targetLabels[s] ? w(...targetLabels[s]) : s)}
                     w={w}
+                    queryKey={key}
                   />
-                  <Button
-                    className="mt-4"
-                    variant="outline"
-                    onClick={() => setActiveTab("commands")}
-                  >
-                    <Terminal className="size-4" />
-                    {w("编写本设备命令", "Author device commands")}
-                  </Button>
-                </>
-              ) : (
-                <p className="p-6 text-sm text-muted-foreground">
-                  {w(
-                    "选择左侧设备查看详情。",
-                    "Select a device to inspect its configuration.",
+                )}{" "}
+                {change?.state === "needs_attention" &&
+                  may("fabric.deploy") && (
+                    <Button
+                      className="mt-4"
+                      variant="outline"
+                      disabled={transition.isPending}
+                      onClick={() => transition.mutate("retry-results")}
+                    >
+                      {w("重新接收原执行结果", "Reconcile original results")}
+                    </Button>
                   )}
-                </p>
-              )}
-            </TabsContent>
-            <TabsContent value="commands" className="mt-5">
-              {target && change && (
-                <CommandEditor
-                  key={`${target.asset_id}:${review.data?.revision || 0}`}
-                  id={id}
-                  batchIds={batchIds}
-                  draft={drafts[target.asset_id]}
-                  onDraft={(asset, value) =>
-                    setDrafts((p) => {
-                      const next = { ...p };
-                      if (value === undefined) delete next[asset];
-                      else next[asset] = value;
-                      return next;
-                    })
-                  }
-                  target={target}
-                  change={change}
-                  workspace={props.workspace}
-                  queryKey={props.queryKey}
-                  mutable={!!mutable && may("fabric.configure")}
-                  w={w}
-                  onSaved={refresh}
-                />
-              )}
-            </TabsContent>
-            <TabsContent value="execution" className="mt-5">
-              {change && (
-                <ExecutionResults
-                  change={change}
-                  target={target}
-                  w={w}
-                  queryKey={key}
-                />
-              )}{" "}
-              {change?.state === "needs_attention" && may("fabric.deploy") && (
-                <Button
-                  className="mt-4"
-                  variant="outline"
-                  disabled={transition.isPending}
-                  onClick={() => transition.mutate("retry-results")}
-                >
-                  {w("重新接收原执行结果", "Reconcile original results")}
-                </Button>
-              )}
-            </TabsContent>
-          </Tabs>
+              </div>
+            </details>
+          </div>
         </main>
       </div>
       <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
@@ -1113,7 +1122,15 @@ function CommandEditor({
                     "已按规划生成，待检查保存",
                     "Generated from plan; review and save",
                   )}{" "}
-            · {w("命令版本", "Command revision")} r{saved.data?.revision || 0}
+            ·{" "}
+            {
+              script
+                .split("\n")
+                .filter((line) => line.trim() && !line.trim().startsWith("#"))
+                .length
+            }
+            {w(" 条命令", " commands")} · {w("命令版本", "Command revision")} r
+            {saved.data?.revision || 0}
           </p>
         </div>
         <div className="flex gap-2">
@@ -1157,6 +1174,11 @@ function CommandEditor({
           )}{" "}
           · {batchIds.length}
         </label>
+      )}
+      {target.message && (
+        <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm">
+          {target.message}
+        </p>
       )}
       <ErrorNotice error={saved.error || save.error} />
       <div className="h-[350px] overflow-hidden rounded-lg border">
