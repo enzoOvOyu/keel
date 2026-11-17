@@ -1,5 +1,6 @@
 ## Flows 执行中心合入当前环境 — 2026-11-17
 
+- 合并f1867af已在master及当前5174/8082生效。合并后Go/TS生成无漂移、Go构建、TS/Vite、定向ESLint及21项Node测试通过；当前真实API2.5.0的8个响应按Schema校验，开始时间区间/非法时间/cursor隔离与提交元数据实测通过。当前浏览器1440/1920/1280、中英文、真实资产范围/结果、URL刷新及local试运行退出码通过，0页面/API错误；原chunk/Library和契约告警保留。仅GET业务历史，无新Execution/SSH/CMDB写入，临时验证session已清理。
 - 用户已明确授权合并7069b13；本节取代下方“仅worktree、不合并”的阶段限制。保留当前Fabric0.14及实施工作台导航重组，不回退并行成果；双方HANDOFF记录完整保留，受影响聚合Go/TS从合并后的原契约重新生成。
 - 当前Flows HTTP2.5.0，执行中心按下发范围、发起人和提交/开始/结束时间组织；真实结果、任务/日志/文件和高级执行图仍在。原contracts/openapi/flows.yaml、contracts/FLOWS-API-BASELINE.md §8及API清单记录可选dispatch元数据、权限和时间过滤修复，无新端点/迁移。
 - 5174沿现有前端加载，8082只重启Keel API；不改端口，不重启Kestra/PG/MinIO，不覆盖主工作区无关未提交修改。当前环境验收独立归档docs/qa/flows/execution-center/current-environment/；此前独立预览证据保留。

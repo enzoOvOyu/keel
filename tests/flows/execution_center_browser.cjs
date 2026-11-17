@@ -121,7 +121,24 @@ assert(token && project);
       )
       .waitFor();
     await page.getByRole("tab", { name: "任务与时间线", exact: true }).click();
+    await page
+      .locator('[role="tab"][data-state="active"]')
+      .filter({ hasText: "任务与时间线" })
+      .waitFor();
+    await page.screenshot({
+      path: out + "/task-timeline-1440.png",
+      fullPage: true,
+    });
     await page.getByRole("tab", { name: "范围与时间", exact: true }).click();
+    await page
+      .locator('[role="tab"][data-state="active"]')
+      .filter({ hasText: "范围与时间" })
+      .waitFor();
+    await page
+      .locator(
+        'a[href$="/cmdb/assets/' + original.request.target_assets[0] + '"]',
+      )
+      .waitFor();
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.screenshot({ path: out + "/scope-1920.png", fullPage: true });
     await page.setViewportSize({ width: 1280, height: 800 });

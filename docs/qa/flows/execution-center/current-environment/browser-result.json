@@ -1,0 +1,18 @@
+{
+  "project": "6273789a-1f92-48db-9b45-10402741c46a",
+  "execution_id": "1YfCXKaQPSIxrZodTey8YZ",
+  "keel_execution_id": "0e195c12-69a7-4206-a25d-2c6e7bfaa711",
+  "target_count": 4,
+  "pageErrors": [],
+  "apiErrors": [],
+  "graphLoadedByDefault": false,
+  "realSubmissionScope": true,
+  "timeFilterVerified": true,
+  "deepLinkRefresh": true,
+  "viewports": [
+    1440,
+    1920,
+    1280
+  ],
+  "deviceCommands": false
+}
