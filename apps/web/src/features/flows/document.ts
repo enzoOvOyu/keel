@@ -1,4 +1,4 @@
-import { parseDocument, isMap, isSeq, isNode, type Node } from "yaml";
+import { parseDocument, isMap, isSeq, isNode, YAMLMap, type Node } from "yaml";
 export type YAMLPath = (string | number)[];
 export type FlowTask = {
   path: YAMLPath;
@@ -74,39 +74,47 @@ export function patchFlow(
   if (value === undefined) edited.deleteIn(path);
   else edited.setIn(path, value);
   const rendered = edited.toString({ lineWidth: 0 });
+  const splice = (old: Node, next: Node) => {
+    const range = old.range!;
+    let replacement = rendered.slice(next.range![0], next.range![1]);
+    const lineStart = source.lastIndexOf("\n", range[0] - 1) + 1;
+    // A flow collection can share its key's line; its block replacement cannot.
+    if (
+      (isSeq(next) || isMap(next)) &&
+      !next.flow &&
+      /:\s*$/.test(source.slice(lineStart, range[0]))
+    ) {
+      const nextLineStart = rendered.lastIndexOf("\n", next.range![0] - 1) + 1;
+      replacement =
+        "\n" + rendered.slice(nextLineStart, next.range![0]) + replacement;
+    }
+    // Block collections include their final newline, flow collections do not.
+    // Preserve that boundary when replacing the last task with an empty list.
+    if (
+      /\n$/.test(source.slice(range[0], range[1])) &&
+      !replacement.endsWith("\n")
+    )
+      replacement += "\n";
+    return source.slice(0, range[0]) + replacement + source.slice(range[1]);
+  };
   if (!parent.length) {
     // Root collections (tasks/inputs/labels) are patched as a single collection, preserving other root fields.
     const old = doc.getIn([path[0]], true);
     const nextDoc = parseDocument(rendered);
     const next = nextDoc.getIn([path[0]], true);
     if (isNode(old) && old.range && isNode(next) && next.range)
-      return (
-        source.slice(0, old.range[0]) +
-        rendered.slice(next.range[0], next.range[1]) +
-        source.slice(old.range[1])
-      );
+      return splice(old, next);
     if (path.length === 1 && !isNode(old)) {
       const isolated = parseDocument("");
       isolated.setIn(path, value);
       return source.trimEnd() + "\n" + isolated.toString({ lineWidth: 0 });
     }
-    // Identity scalar updates are local too; malformed/unsupported YAML remains Code-only.
-    if (isNode(old) && old.range && isNode(next) && next.range)
-      return (
-        source.slice(0, old.range[0]) +
-        rendered.slice(next.range[0], next.range[1]) +
-        source.slice(old.range[1])
-      );
     throw new Error("This structure requires YAML mode");
   }
   const next = parseDocument(rendered).getIn(parent, true);
   if (!range || !isNode(next) || !next.range)
     throw new Error("This structure requires YAML mode");
-  return (
-    source.slice(0, range[0]) +
-    rendered.slice(next.range[0], next.range[1]) +
-    source.slice(range[1])
-  );
+  return splice(original!, next);
 }
 export function addFlowTask(
   source: string,
@@ -147,6 +155,7 @@ export function addFlowTask(
   if (
     [
       "io.kestra.plugin.core.flow.Sequential",
+      "io.kestra.plugin.core.flow.Dag",
       "io.kestra.plugin.core.flow.Parallel",
       "io.kestra.plugin.core.flow.Loop",
     ].includes(type)
@@ -156,7 +165,17 @@ export function addFlowTask(
     task.values = '["first", "second"]';
   if (type === "io.kestra.plugin.core.flow.If")
     Object.assign(task, { condition: "{{ true }}", then: [] });
-  if (isSeq(existing)) existing.add(doc.createNode(task));
+  if (type === "io.kestra.plugin.core.flow.If") task.else = [];
+  if (type === "io.kestra.plugin.core.log.Log")
+    task.message = "Hello from Keel";
+  const owner = doc.getIn([...parent.slice(0, -1), "type"]);
+  if (isSeq(existing)) existing.flow = false;
+  if (isSeq(existing))
+    existing.add(
+      doc.createNode(
+        owner === "io.kestra.plugin.core.flow.Dag" ? { task } : task,
+      ),
+    );
   return patchFlow(source, parent, existing);
 }
 export const taskKey = (p: YAMLPath) => JSON.stringify(p);
@@ -184,4 +203,121 @@ export function scriptField(type?: string): "commands" | "script" | undefined {
 }
 export function scriptLanguage(type?: string): "shell" | "python" {
   return type === "io.kestra.plugin.scripts.python.Script" ? "python" : "shell";
+}
+
+// Dag stores wrappers ({task, dependsOn}), unlike Sequential/Parallel task arrays.
+export function taskEntryPath(task: FlowTask): YAMLPath {
+  return task.path.at(-1) === "task" && typeof task.path.at(-2) === "number"
+    ? task.path.slice(0, -1)
+    : task.path;
+}
+export function dagForTask(source: string, id: string) {
+  const parsed = flowDocument(source);
+  const task = parsed.tasks.find((t) => t.id === id);
+  if (!task || task.path.at(-1) !== "task") return undefined;
+  const path = task.path.slice(0, -3);
+  const parent = parsed.tasks.find((t) => taskKey(t.path) === taskKey(path));
+  return parent?.type === "io.kestra.plugin.core.flow.Dag" ? parent : undefined;
+}
+export function setTaskDependency(
+  source: string,
+  from: string,
+  to: string,
+  remove = false,
+): string {
+  const parsed = flowDocument(source);
+  const parent = dagForTask(source, from);
+  if (!parent || parent.id !== dagForTask(source, to)?.id)
+    throw new Error("DAG_SAME_CONTAINER_REQUIRED");
+  if (from === to) throw new Error("DAG_CYCLE");
+  const path = [...parent.path, "tasks"];
+  const seq = parsed.doc.clone().getIn(path, true);
+  if (!isSeq(seq)) throw new Error("DAG_SAME_CONTAINER_REQUIRED");
+  const target = seq.items.find(
+    (item) => isMap(item) && item.getIn(["task", "id"]) === to,
+  );
+  if (!isMap(target)) throw new Error("DAG_TASK_NOT_FOUND");
+  const dependencies = target.get("dependsOn");
+  const values = isSeq(dependencies) ? (dependencies.toJSON() as string[]) : [];
+  const next = remove
+    ? values.filter((id) => id !== from)
+    : [...new Set([...values, from])];
+  if (next.length) target.set("dependsOn", parsed.doc.createNode(next));
+  else target.delete("dependsOn");
+  const parents = new Map<string, string[]>();
+  for (const item of seq.items)
+    if (isMap(item))
+      parents.set(
+        String(item.getIn(["task", "id"])),
+        (item.get("dependsOn") as { toJSON?: () => string[] })?.toJSON?.() ||
+          [],
+      );
+  const visiting = new Set<string>(),
+    done = new Set<string>();
+  const visit = (id: string) => {
+    if (visiting.has(id)) throw new Error("DAG_CYCLE");
+    if (done.has(id)) return;
+    visiting.add(id);
+    for (const parent of parents.get(id) || []) visit(parent);
+    visiting.delete(id);
+    done.add(id);
+  };
+  for (const id of parents.keys()) visit(id);
+  return patchFlow(source, path, seq);
+}
+
+export function removeFlowTask(source: string, task: FlowTask): string {
+  const parsed = flowDocument(source);
+  const entry = taskEntryPath(task),
+    path = entry.slice(0, -1),
+    index = entry.at(-1);
+  if (typeof index !== "number") throw new Error("TASK_COLLECTION_REQUIRED");
+  const seq = parsed.doc.clone().getIn(path, true);
+  if (!isSeq(seq)) throw new Error("TASK_COLLECTION_REQUIRED");
+  seq.items.splice(index, 1);
+  if (dagForTask(source, task.id))
+    for (const item of seq.items)
+      if (isMap(item)) {
+        const deps = item.get("dependsOn");
+        if (isSeq(deps)) {
+          const rest = (deps.toJSON() as string[]).filter(
+            (id) => id !== task.id,
+          );
+          if (rest.length) item.set("dependsOn", parsed.doc.createNode(rest));
+          else item.delete("dependsOn");
+        }
+      }
+  return patchFlow(source, path, seq);
+}
+
+// Explicit conversion preserves the old top-level sequence as Dag dependencies.
+export function wrapScriptsInDag(source: string): string {
+  const parsed = flowDocument(source),
+    root = parsed.doc.getIn(["tasks"], true);
+  if (!isSeq(root) || !root.items.length)
+    throw new Error("TASK_COLLECTION_REQUIRED");
+  let id = "script_graph";
+  while (parsed.tasks.some((t) => t.id === id)) id += "_group";
+  const group = parsed.doc.createNode({
+    id,
+    type: "io.kestra.plugin.core.flow.Dag",
+    tasks: [] as unknown[],
+  });
+  if (!isMap(group)) throw new Error("TASK_COLLECTION_REQUIRED");
+  const tasks = group.get("tasks");
+  if (!isSeq(tasks)) throw new Error("TASK_COLLECTION_REQUIRED");
+  let previous: string | undefined;
+  for (const item of root.items) {
+    if (!isMap(item)) throw new Error("TASK_COLLECTION_REQUIRED");
+    const wrapper = new YAMLMap();
+    if (!isMap(wrapper)) throw new Error("TASK_COLLECTION_REQUIRED");
+    wrapper.set("task", item.clone());
+    if (previous) wrapper.set("dependsOn", parsed.doc.createNode([previous]));
+    tasks.add(wrapper);
+    previous = String(item.get("id"));
+  }
+  const seq = parsed.doc.createNode([] as unknown[]);
+  if (!isSeq(seq)) throw new Error("TASK_COLLECTION_REQUIRED");
+  seq.add(group);
+  return patchFlow(source, ["tasks"], seq);
 }

@@ -1,10 +1,15 @@
+import { scriptCanvasGraph } from "./scriptGraph";
 import { FlowErrorNotice as ErrorNotice } from "./Notice";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow,
   Background,
   Controls,
   applyNodeChanges,
+  applyEdgeChanges,
+  Panel,
+  type ReactFlowInstance,
+  type NodeProps,
   Position,
   MarkerType,
   type Node,
@@ -13,28 +18,61 @@ import {
 import ELK from "elkjs/lib/elk.bundled.js";
 import type { ElkNode } from "elkjs/lib/elk-api";
 import type { components } from "@keel/api-client/schema";
+import { useTranslation } from "react-i18next";
+import { Button } from "@keel/ui/components/button";
 import { Skeleton } from "@keel/ui/components/skeleton";
 
 import "@xyflow/react/dist/style.css";
 type Graph = components["schemas"]["WorkbenchGraph"];
 const elk = new ELK();
+const nodeTypes = {
+  group: ({ data }: NodeProps) => <div>{data.label as React.ReactNode}</div>,
+};
 export function FlowCanvas({
-  graph,
+  graph: nativeGraph,
+  scriptTaskIds,
   selected,
   selectedTaskRun,
   onSelect,
+  editable = false,
+  onConnectTasks,
+  onRemoveDependency,
+  canConnectTasks,
+  canRemoveDependency,
 }: {
   graph?: Graph;
+  scriptTaskIds?: string[];
   selected?: string;
   selectedTaskRun?: string;
   onSelect: (task: string, taskRunId?: string) => void;
+  editable?: boolean;
+  onConnectTasks?: (from: string, to: string) => void;
+  onRemoveDependency?: (from: string, to: string) => void;
+  canConnectTasks?: (from: string, to: string) => boolean;
+  canRemoveDependency?: (from: string, to: string) => boolean;
 }) {
+  const { t } = useTranslation();
+  const projection = useMemo(
+    () =>
+      nativeGraph && scriptTaskIds
+        ? scriptCanvasGraph(nativeGraph, scriptTaskIds)
+        : undefined,
+    [nativeGraph, scriptTaskIds],
+  );
+  const graph = projection?.graph || nativeGraph;
+  const instance = useRef<Pick<ReactFlowInstance, "fitView"> | null>(null);
+  const [layoutVersion, setLayoutVersion] = useState(0);
+  const [selectedEdge, setSelectedEdge] = useState<string>();
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
     let current = true;
-    if (!graph) return;
+    if (!graph) {
+      setNodes([]);
+      setEdges([]);
+      return;
+    }
     const ids = new Set(graph.nodes.map((n) => n.node_id));
     const actualEdges = graph.edges.filter(
       (e) => ids.has(e.source_id) && ids.has(e.target_id),
@@ -114,7 +152,9 @@ export function FlowCanvas({
                   height: item.height,
                   borderRadius: 10,
                 },
-                draggable: true,
+                draggable: !editable,
+                deletable: false,
+                connectable: false,
               });
               flatten(item.children, item.id);
               continue;
@@ -160,6 +200,8 @@ export function FlowCanvas({
                 borderRadius: 8,
               },
               ariaLabel: n.label,
+              deletable: false,
+              connectable: !!n.task_id,
             });
           }
         };
@@ -175,8 +217,15 @@ export function FlowCanvas({
             style: { stroke: "var(--muted-foreground)", strokeWidth: 1.4 },
             markerEnd: { type: MarkerType.ArrowClosed },
             interactionWidth: 12,
+            data: {
+              native_edge_ids: projection?.edgeMembers.get(e.edge_id) || [
+                e.edge_id,
+              ],
+            },
           })),
         );
+        setLayoutVersion((v) => v + 1);
+        setSelectedEdge(undefined);
         setError(undefined);
       })
       .catch((e) => {
@@ -185,20 +234,80 @@ export function FlowCanvas({
     return () => {
       current = false;
     };
-  }, [graph]);
+  }, [graph, projection, editable]);
+  useEffect(() => {
+    const frame = requestAnimationFrame(
+      () => void instance.current?.fitView({ padding: 0.15, duration: 150 }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [layoutVersion]);
+  const taskId = (nodeId: string) =>
+    graph?.nodes.find((n) => n.node_id === nodeId)?.task_id;
+  const removable = edges.find((e) => e.id === selectedEdge);
+  const from = removable ? taskId(removable.source) : undefined;
+  const to = removable ? taskId(removable.target) : undefined;
   if (error) return <ErrorNotice error={error} />;
   if (!graph) return <Skeleton className="h-full min-h-96" />;
   return (
-    <ReactFlow
-      nodes={nodes.map((n) => ({
-        ...n,
-        selected: selectedTaskRun
+    <ReactFlow<Node, Edge>
+      nodeTypes={nodeTypes}
+      onInit={(value) => {
+        instance.current = value;
+        void value.fitView({ padding: 0.15 });
+      }}
+      nodesDraggable={!editable}
+      className={
+        editable
+          ? "[&_.react-flow__handle]:!size-2.5 [&_.react-flow__handle]:!border-surface [&_.react-flow__handle]:!bg-primary"
+          : undefined
+      }
+      connectionRadius={24}
+      nodes={nodes.map((n) => {
+        const active = selectedTaskRun
           ? !!graph.nodes
               .find((v) => v.node_id === n.id)
               ?.task_run_ids.includes(selectedTaskRun)
-          : graph.nodes.find((v) => v.node_id === n.id)?.task_id === selected,
+          : graph.nodes.find((v) => v.node_id === n.id)?.task_id === selected;
+        return {
+          ...n,
+          selected: active,
+          className: active
+            ? n.className?.replace("!border-border", "!border-primary") +
+              " ring-2 ring-primary/20"
+            : n.className,
+        };
+      })}
+      edges={edges.map((edge) => ({
+        ...edge,
+        deletable: false,
+        style: {
+          ...edge.style,
+          stroke:
+            edge.id === selectedEdge
+              ? "var(--primary)"
+              : "var(--muted-foreground)",
+        },
       }))}
-      edges={edges}
+      onEdgesChange={(changes) =>
+        setEdges((old) =>
+          applyEdgeChanges(
+            changes.filter((c) => c.type !== "remove"),
+            old,
+          ),
+        )
+      }
+      onEdgeClick={(_, edge) => setSelectedEdge(edge.id)}
+      onPaneClick={() => setSelectedEdge(undefined)}
+      isValidConnection={(connection) => {
+        const from = taskId(connection.source),
+          to = taskId(connection.target);
+        return !!(editable && from && to && canConnectTasks?.(from, to));
+      }}
+      onConnect={(connection) => {
+        const from = taskId(connection.source!),
+          to = taskId(connection.target!);
+        if (from && to) onConnectTasks?.(from, to);
+      }}
       onNodesChange={(changes) => setNodes((n) => applyNodeChanges(changes, n))}
       onNodeClick={(_, node) => {
         const fact = graph.nodes.find((n) => n.node_id === node.id);
@@ -208,13 +317,24 @@ export function FlowCanvas({
             fact.task_run_ids.length === 1 ? fact.task_run_ids[0] : undefined,
           );
       }}
-      nodesConnectable={false}
+      nodesConnectable={editable}
       edgesReconnectable={false}
       fitView
       minZoom={0.2}
       maxZoom={1.8}
       proOptions={{ hideAttribution: true }}
     >
+      {editable && from && to && canRemoveDependency?.(from, to) && (
+        <Panel position="top-right">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => onRemoveDependency?.(from, to)}
+          >
+            {t("wb.removeDependency")}: {from} → {to}
+          </Button>
+        </Panel>
+      )}
       <Background gap={20} size={1} />
       <Controls showInteractive={false} />
     </ReactFlow>

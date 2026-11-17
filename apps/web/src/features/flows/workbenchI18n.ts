@@ -1,5 +1,56 @@
 import i18n from "i18next";
 const en = {
+  addScript: "Add script",
+  addScriptHint:
+    "Creates a script task in the current dependency group or sequence. Configure its code and environment after creation.",
+  scriptDagHint:
+    "Drag from one script’s right handle to another’s left handle to set execution order. Select a dependency to remove it.",
+  scriptSequentialHint:
+    "This Flow runs in sequence. Enable script dependencies to edit its connections; existing order will be preserved.",
+  enableScriptGraph: "Enable script dependencies",
+
+  dagCycle: "This connection would create a dependency cycle.",
+  dagScope:
+    "Dependency connections require two tasks within the same Dag container.",
+  removeDependency: "Remove dependency",
+
+  discardDraft: "Discard draft",
+  discardDraftHint:
+    "Discard local changes and restore the saved version, or the initial template for a new Flow. This does not change the saved Flow.",
+  taskEmpty: "No tasks yet. Use + to add the first task.",
+
+  configDraftHint:
+    "Changes update the selected task in the local Flow draft. Validate and save a revision to persist them.",
+  configAdvancedHint:
+    "Plugin-specific parameter. See plugin documentation for its execution behavior.",
+  configDefault: "Default",
+  configUnset: "Not set — use plugin default",
+  configTrue: "Enabled",
+  configFalse: "Disabled",
+  configJsonHint:
+    "Edit JSON; wrap expressions in quotes. Apply to draft when ready.",
+  configInvalidJson: "Invalid JSON. The current task has not been changed.",
+  applyDraft: "Apply to draft",
+  configAdd: "Add optional parameter",
+  configAddHint:
+    "Only parameters declared by this deployed plugin are available.",
+  taskPurpose_Commands:
+    "Runs commands in the configured execution environment. The image and task runner determine where they run.",
+  taskPurpose_Script:
+    "Runs the script using this plugin. Configure its execution environment and any file or environment-variable inputs.",
+  taskPurpose_Sequential:
+    "Runs child tasks in order. Add tasks below this container.",
+  taskPurpose_Parallel:
+    "Runs child tasks concurrently. Configure concurrency only if supported by the plugin.",
+  taskPurpose_If:
+    "Evaluates a condition and selects then/else tasks. Add tasks to the appropriate branch.",
+  taskPurpose_Loop:
+    "Runs child tasks for each supplied value. Set values and add child tasks.",
+  taskPurpose_Subflow:
+    "Starts another Flow. Set its namespace, ID and required inputs.",
+  taskPurpose_Log:
+    "Writes a message to the execution log. It does not run a device command.",
+
   aiCopyManual: "Select the code and press Ctrl/Cmd+C to copy.",
   discardFileDraft: "Discard local draft",
   saveAndRun: "Save & run",
@@ -210,6 +261,48 @@ const en = {
   retry: "Retry",
 };
 const zh: typeof en = {
+  addScript: "新增脚本",
+  addScriptHint:
+    "在当前依赖组或顺序流程中创建脚本任务，随后编辑代码和执行环境。",
+  scriptDagHint:
+    "从脚本右侧连接点拖到另一脚本左侧，设置执行依赖。选中依赖线可移除。",
+  scriptSequentialHint:
+    "当前流程按顺序运行；启用脚本依赖编排后可编辑连线，转换会保留已有执行顺序。",
+  enableScriptGraph: "启用脚本依赖编排",
+
+  dagCycle: "此连线会产生循环依赖，未修改流程。",
+  dagScope: "依赖连线只适用于同一 Dag 容器内的两个任务。",
+  removeDependency: "移除依赖",
+
+  discardDraft: "放弃草稿",
+  discardDraftHint:
+    "放弃本地修改，恢复已保存版本；新流程恢复初始模板。不修改已保存的流程。",
+  taskEmpty: "暂无任务，点击 + 添加第一个任务。",
+
+  configDraftHint:
+    "修改写入当前任务的本地流程草稿；校验并保存版本后才会持久化。",
+  configAdvancedHint: "插件专属参数，执行行为请参阅插件说明。",
+  configDefault: "默认值",
+  configUnset: "未设置，使用插件默认行为",
+  configTrue: "启用",
+  configFalse: "关闭",
+  configJsonHint: "使用 JSON 编辑；表达式放在引号内。完成后应用到草稿。",
+  configInvalidJson: "JSON 格式错误，当前任务未被修改。",
+  applyDraft: "应用到草稿",
+  configAdd: "添加可选参数",
+  configAddHint: "仅列出当前部署插件实际声明的参数。",
+  taskPurpose_Commands:
+    "在指定执行环境中运行命令；镜像和任务运行器决定命令在哪里执行。",
+  taskPurpose_Script:
+    "通过当前插件运行脚本，可配置执行环境、文件及环境变量输入。",
+  taskPurpose_Sequential: "按顺序执行子任务，请在此容器下添加任务。",
+  taskPurpose_Parallel: "并行执行子任务；并发参数以插件实际支持能力为准。",
+  taskPurpose_If: "根据条件执行 then 或 else 分支，请向对应分支添加任务。",
+  taskPurpose_Loop: "针对每个输入值执行子任务；需设置 values 并添加子任务。",
+  taskPurpose_Subflow:
+    "调用另一个流程，需配置其 Namespace、流程 ID 和所需输入。",
+  taskPurpose_Log: "将消息写入执行日志，不执行设备命令。",
+
   aiCopyManual: "可选中代码后使用 Ctrl/Cmd+C 复制。",
   discardFileDraft: "放弃本地草稿",
   saveAndRun: "保存并运行",

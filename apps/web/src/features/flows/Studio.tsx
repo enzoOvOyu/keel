@@ -1,5 +1,6 @@
+import { TaskFields } from "./TaskFields";
 import { FlowErrorNotice as ErrorNotice } from "./Notice";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -25,16 +26,8 @@ import { Link, projectFromURL, useNavigate, useSearchParams } from "@/routing";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Badge } from "@keel/ui/components/badge";
-import { Checkbox } from "@keel/ui/components/checkbox";
 import { Textarea } from "@keel/ui/components/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@keel/ui/components/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectTrigger,
-  SelectValue,
-  SelectItem,
-} from "@keel/ui/components/select";
 import {
   Dialog,
   DialogContent,
@@ -55,6 +48,11 @@ import { useSession } from "../auth/session";
 import { CodeEditor, CodeDiff } from "./CodeEditor";
 import { FlowCanvas } from "./FlowCanvas";
 import {
+  setTaskDependency,
+  dagForTask,
+  taskEntryPath,
+  removeFlowTask,
+  wrapScriptsInDag,
   flowDocument,
   flowLabels,
   patchFlow,
@@ -82,12 +80,6 @@ type Validation = components["schemas"]["WorkbenchValidation"];
 const knownTaskTypes = [
   "io.kestra.plugin.scripts.shell.Commands",
   "io.kestra.plugin.scripts.python.Script",
-  "io.kestra.plugin.core.flow.Sequential",
-  "io.kestra.plugin.core.flow.Parallel",
-  "io.kestra.plugin.core.flow.If",
-  "io.kestra.plugin.core.flow.Loop",
-  "io.kestra.plugin.core.flow.Subflow",
-  "io.kestra.plugin.core.log.Log",
 ];
 export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
   const { t } = useTranslation();
@@ -110,6 +102,8 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
   const [review, setReview] = useState(false);
   const [running, setRunning] = useState(params.has("run_revision"));
   const [runAfterSave, setRunAfterSave] = useState(false);
+  const [taskPicker, setTaskPicker] = useState(false);
+  const [discardPrompt, setDiscardPrompt] = useState(false);
   const [history, setHistory] = useState(false);
   const [historical, setHistorical] = useState<SourceDocument>();
   const [conflict, setConflict] = useState<SourceDocument>();
@@ -165,15 +159,16 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
         current ||
         taskKey(
           tasks.find((t) => t.id === params.get("task_id"))?.path ||
+            tasks.find((t) => scriptField(t.type))?.path ||
             tasks[0]?.path ||
             [],
         ),
     );
     if (!params.get("mode"))
       setMode(
-        tasks.length > 1
+        tasks.filter((t) => scriptField(t.type)).length > 1
           ? "canvas"
-          : scriptField(tasks[0]?.type)
+          : tasks.some((t) => scriptField(t.type))
             ? "script"
             : "canvas",
       );
@@ -195,6 +190,13 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
       window.removeEventListener("beforeunload", prevent);
     };
   }, [source, base, dirty, draftKey]);
+  const scriptTaskIds = useMemo(
+    () =>
+      flowDocument(source)
+        .tasks.filter((t) => scriptField(t.type))
+        .map((t) => t.id),
+    [source],
+  );
   const parsed = flowDocument(source);
   const task = parsed.tasks.find((v) => taskKey(v.path) === selected);
   const root = parsed.error ? {} : parsed.doc.toJS() || {};
@@ -318,7 +320,12 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
         navigate(
           "/flows/studio/" +
             encodeURIComponent(v.flow_id) +
-            (runAfterSave ? "?run_revision=" + v.revision : ""),
+            "?" +
+            new URLSearchParams({
+              ...(task ? { task_id: task.id } : {}),
+              mode,
+              ...(runAfterSave ? { run_revision: String(v.revision) } : {}),
+            }),
           { replace: true },
         );
       else {
@@ -427,39 +434,97 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
   });
   const add = (type: string, parent?: YAMLPath) => {
     try {
-      const name =
-        type
-          .split(".")
-          .pop()!
-          .toLowerCase()
-          .replace(/[^a-z0-9_]/g, "_") +
-        "_" +
-        (parsed.tasks.length + 1);
-      change(addFlowTask(source, type, name, parent));
+      const owner =
+        task &&
+        (task.type === "io.kestra.plugin.core.flow.Dag"
+          ? task
+          : dagForTask(source, task.id));
+      const target = parent || (owner ? [...owner.path, "tasks"] : undefined);
+      const prefix = type
+        .split(".")
+        .pop()!
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "_");
+      let number = parsed.tasks.length + 1;
+      while (parsed.tasks.some((v) => v.id === `${prefix}_${number}`)) number++;
+      const name = `${prefix}_${number}`,
+        next = addFlowTask(source, type, name, target);
+      change(next);
+      const added = flowDocument(next).tasks.find((v) => v.id === name);
+      if (added) {
+        select(added);
+        setRight("config");
+        setMode(scriptField(type) ? "script" : "canvas");
+      }
     } catch (e) {
       setError(e);
     }
   };
   const reorder = (step: number | undefined) => {
     if (!task) return;
-    const parent = task.path.slice(0, -1),
-      index = Number(task.path.at(-1));
-    const seq = flowDocument(source).doc.clone().getIn(parent, true);
-    if (!isSeq(seq)) return;
-    if (step === undefined) {
-      seq.items.splice(index, 1);
-      setSelected("");
-    } else {
-      const target = index + step;
-      if (target < 0 || target >= seq.items.length) return;
-      [seq.items[index], seq.items[target]] = [
-        seq.items[target],
-        seq.items[index],
-      ];
-      setSelected(taskKey([...parent, target]));
+    const entry = taskEntryPath(task),
+      parent = entry.slice(0, -1),
+      index = Number(entry.at(-1));
+    try {
+      const seq = parsed.doc.clone().getIn(parent, true);
+      if (!isSeq(seq) || !Number.isInteger(index)) return;
+      let next: string;
+      if (step === undefined) next = removeFlowTask(source, task);
+      else {
+        const target = index + step;
+        if (target < 0 || target >= seq.items.length) return;
+        [seq.items[index], seq.items[target]] = [
+          seq.items[target],
+          seq.items[index],
+        ];
+        next = patchFlow(source, parent, seq);
+      }
+      change(next);
+      const remaining = flowDocument(next).tasks;
+      const keep =
+        remaining.find((v) => v.id === task.id) ||
+        remaining.find((v) => scriptField(v.type)) ||
+        remaining[0];
+      if (keep) select(keep);
+      else {
+        setSelected("");
+        setParams(
+          (p) => {
+            p.delete("task");
+            return p;
+          },
+          { replace: true },
+        );
+      }
+    } catch (e) {
+      setError(e);
     }
-    patch(parent, seq);
   };
+  const dependency = (from: string, to: string, remove = false) => {
+    try {
+      change(setTaskDependency(source, from, to, remove));
+    } catch (e) {
+      setError(
+        new Error(
+          t(
+            e instanceof Error && e.message === "DAG_CYCLE"
+              ? "wb.dagCycle"
+              : "wb.dagScope",
+          ),
+        ),
+      );
+    }
+  };
+  const dag = parsed.tasks.find(
+    (t) => t.type === "io.kestra.plugin.core.flow.Dag",
+  );
+  const entry = task ? taskEntryPath(task) : [];
+  const siblings = task
+    ? parsed.doc.getIn(entry.slice(0, -1), true)
+    : undefined;
+  const siblingCount = isSeq(siblings) ? siblings.items.length : 0;
+  const taskIndex = Number(entry.at(-1));
+
   const bindFile = (file: SelectedFile) => {
     if (!task || !scriptProperty) return;
     try {
@@ -599,36 +664,37 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
         )}
       </WBHeader>
       <ErrorNotice error={error} />
+      {parsed.error && editable && (
+        <Button
+          variant="outline"
+          className="mb-3"
+          onClick={() => setDiscardPrompt(true)}
+        >
+          {t("wb.discardDraft")}
+        </Button>
+      )}
       <div className="flex min-h-[650px] h-[calc(100dvh-220px)] overflow-hidden rounded-xl border bg-surface shadow-sm">
         <aside className="flex w-[210px] shrink-0 flex-col border-r bg-muted/20 max-lg:w-[170px]">
           <div className="flex h-12 items-center justify-between border-b px-3">
             <span className="text-xs font-semibold">{t("wb.tasks")}</span>
             {editable && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="size-7"
-                    aria-label={t("wb.add")}
-                  >
-                    <Plus className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  {knownTaskTypes.map((type) => (
-                    <DropdownMenuItem key={type} onClick={() => add(type)}>
-                      {type.split(".").pop()}
-                    </DropdownMenuItem>
-                  ))}
-                  <DropdownMenuItem onClick={() => setPluginsOpen(true)}>
-                    {t("wb.plugins")}…
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 px-2"
+                onClick={() => setTaskPicker(true)}
+              >
+                <Plus className="size-3.5" />
+                {t("wb.addScript")}
+              </Button>
             )}
           </div>
           <div className="flex-1 overflow-y-auto p-2">
+            {!parsed.tasks.length && (
+              <p className="p-2 text-xs text-muted-foreground">
+                {t("wb.taskEmpty")}
+              </p>
+            )}
             {parsed.tasks.map((item) => (
               <button
                 key={taskKey(item.path)}
@@ -726,15 +792,64 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
               />
             ) : mode === "canvas" ? (
               <>
-                <ErrorNotice error={graph.error} />
-                <FlowCanvas
-                  graph={graph.data}
-                  selected={task?.id}
-                  onSelect={(id) => {
-                    const selected = parsed.tasks.find((v) => v.id === id);
-                    if (selected) select(selected);
-                  }}
+                <div className="flex flex-wrap items-center gap-2 border-b bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+                  <span className="min-w-0 flex-1">
+                    {t(dag ? "wb.scriptDagHint" : "wb.scriptSequentialHint")}
+                  </span>
+                  {editable && !dag && parsed.tasks.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        try {
+                          const next = wrapScriptsInDag(source);
+                          change(next);
+                          const selectedTask = flowDocument(next).tasks.find(
+                            (v) => v.id === task?.id,
+                          );
+                          if (selectedTask) select(selectedTask);
+                        } catch (e) {
+                          setError(e);
+                        }
+                      }}
+                    >
+                      {t("wb.enableScriptGraph")}
+                    </Button>
+                  )}
+                </div>
+                <ErrorNotice
+                  error={graph.error}
+                  retry={() => void graph.refetch()}
                 />
+                <div className="h-[calc(100%-64px)] min-h-64">
+                  <FlowCanvas
+                    graph={graphSource === source ? graph.data : undefined}
+                    selected={task?.id}
+                    scriptTaskIds={scriptTaskIds}
+                    editable={editable}
+                    onConnectTasks={(from, to) => dependency(from, to)}
+                    onRemoveDependency={(from, to) =>
+                      dependency(from, to, true)
+                    }
+                    canConnectTasks={(from, to) => {
+                      try {
+                        setTaskDependency(source, from, to);
+                        return true;
+                      } catch {
+                        return false;
+                      }
+                    }}
+                    canRemoveDependency={(from, to) =>
+                      !!dagForTask(source, from) &&
+                      dagForTask(source, from)?.id ===
+                        dagForTask(source, to)?.id
+                    }
+                    onSelect={(id) => {
+                      const selected = parsed.tasks.find((v) => v.id === id);
+                      if (selected) select(selected);
+                    }}
+                  />
+                </div>
               </>
             ) : task && scriptProperty ? (
               <div className="flex h-full flex-col">
@@ -846,6 +961,11 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                       size="icon"
                       className="size-7"
                       aria-label={t("wb.moveUp")}
+                      disabled={
+                        !Number.isInteger(taskIndex) ||
+                        taskIndex === 0 ||
+                        !!(task && dagForTask(source, task.id))
+                      }
                       onClick={() => reorder(-1)}
                     >
                       <ChevronUp className="size-4" />
@@ -855,6 +975,11 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                       size="icon"
                       className="size-7"
                       aria-label={t("wb.moveDown")}
+                      disabled={
+                        !Number.isInteger(taskIndex) ||
+                        taskIndex >= siblingCount - 1 ||
+                        !!(task && dagForTask(source, task.id))
+                      }
                       onClick={() => reorder(1)}
                     >
                       <ChevronDown className="size-4" />
@@ -894,9 +1019,19 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                     <p className="break-all font-mono text-xs text-muted-foreground">
                       {task.type}
                     </p>
-                    <ErrorNotice error={plugin.error} />
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      {t("wb.taskPurpose_" + task.type.split(".").pop(), {
+                        defaultValue: t("wb.configAdvancedHint"),
+                      })}
+                    </p>
+                    {plugin.isPending && <Skeleton className="h-24" />}
+                    <ErrorNotice
+                      error={plugin.error}
+                      retry={() => void plugin.refetch()}
+                    />
                     {plugin.data && (
                       <TaskFields
+                        key={taskKey(task.path) + task.type}
                         task={task}
                         schema={plugin.data.schema}
                         disabled={!editable}
@@ -1030,6 +1165,65 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
           )}
         </aside>
       </div>
+      <Dialog open={taskPicker} onOpenChange={setTaskPicker}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("wb.addScript")}</DialogTitle>
+            <DialogDescription>{t("wb.addScriptHint")}</DialogDescription>
+          </DialogHeader>
+          {knownTaskTypes.map((type) => (
+            <Button
+              key={type}
+              variant="outline"
+              className="h-auto items-start gap-3 whitespace-normal p-4 text-left"
+              onClick={() => {
+                add(type);
+                setTaskPicker(false);
+              }}
+            >
+              <Terminal className="size-4 shrink-0" />
+              <span>
+                <span className="block font-medium">
+                  {type.includes("python") ? "Python" : "Shell / Bash"}
+                </span>
+                <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                  {t("wb.taskPurpose_" + type.split(".").pop())}
+                </span>
+              </span>
+            </Button>
+          ))}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={discardPrompt} onOpenChange={setDiscardPrompt}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("wb.discardDraft")}</DialogTitle>
+            <DialogDescription>{t("wb.discardDraftHint")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDiscardPrompt(false)}>
+              {t("wb.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                const next = base?.source || freshFlow(context.namespace);
+                sessionStorage.removeItem(draftKey);
+                change(next);
+                setSelected(
+                  taskKey(
+                    flowDocument(next).tasks.find((t) => scriptField(t.type))
+                      ?.path || [],
+                  ),
+                );
+                setDiscardPrompt(false);
+              }}
+            >
+              {t("wb.discardDraft")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog
         open={review}
         onOpenChange={(v) => {
@@ -1275,138 +1469,6 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
         onPick={bindFile}
         scriptOnly
       />
-    </>
-  );
-}
-function TaskFields({
-  task,
-  schema,
-  disabled,
-  patch,
-}: {
-  task: FlowTask;
-  schema: Record<string, unknown>;
-  disabled: boolean;
-  patch: (key: string, value: unknown) => void;
-}) {
-  const { t } = useTranslation();
-  const properties = (schema.properties || {}) as Record<
-    string,
-    Record<string, unknown>
-  >;
-  const required = (schema.required || []) as string[];
-  const fields = Object.entries(properties).filter(
-    ([key, v]) =>
-      ![
-        "id",
-        "type",
-        "script",
-        "commands",
-        "taskRunner",
-        "inputFiles",
-        "outputFiles",
-        "namespaceFiles",
-        "inputs",
-        "outputs",
-        "tasks",
-        "then",
-        "else",
-        "errors",
-        "finally",
-        "assets",
-      ].includes(key) &&
-      !v.$secret &&
-      (key in task.value ||
-        required.includes(key) ||
-        ["description", "timeout", "containerImage", "disabled"].includes(key)),
-  );
-  return (
-    <>
-      {fields.map(([key, spec]) => {
-        const value = task.value[key];
-        const values = (spec.enum ||
-          (Array.isArray(spec.allOf)
-            ? (spec.allOf as Record<string, unknown>[]).find((v) => v.enum)
-                ?.enum
-            : undefined)) as string[] | undefined;
-        if (values)
-          return (
-            <Field key={key} label={key}>
-              <Select
-                disabled={disabled}
-                value={String(value ?? "__unset")}
-                onValueChange={(value) =>
-                  patch(key, value === "__unset" ? undefined : value)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__unset">—</SelectItem>
-                  {values.map((v) => (
-                    <SelectItem key={v} value={v}>
-                      {v}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          );
-        if (typeof value === "boolean" || spec.type === "boolean")
-          return (
-            <label key={key} className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={value === true}
-                disabled={disabled}
-                onCheckedChange={(v) => patch(key, v === true)}
-              />
-              {key}
-            </label>
-          );
-        if (value !== undefined && typeof value === "object") return null;
-        return (
-          <Field
-            key={key}
-            label={
-              t(
-                (
-                  {
-                    containerImage: "wb.image",
-                    description: "wb.description",
-                    timeout: "wb.timeout",
-                  } as Record<string, string>
-                )[key] || key,
-                { defaultValue: key },
-              ) + (required.includes(key) ? " *" : "")
-            }
-          >
-            <Input
-              disabled={disabled}
-              value={String(value ?? "")}
-              placeholder={String(spec.default ?? "")}
-              onChange={(e) =>
-                patch(
-                  key,
-                  spec.type === "integer" || spec.type === "number"
-                    ? Number(e.target.value)
-                    : e.target.value,
-                )
-              }
-            />
-          </Field>
-        );
-      })}
-      {task.value.taskRunner !== undefined && (
-        <div className="rounded-md border bg-muted/20 p-3 text-xs">
-          <span className="font-medium">{t("wb.runner")}</span>
-          <p className="mt-1 break-all font-mono text-muted-foreground">
-            {String(
-              (task.value.taskRunner as Record<string, unknown>)?.type || "",
-            )}
-          </p>
-        </div>
-      )}
     </>
   );
 }

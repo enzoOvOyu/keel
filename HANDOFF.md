@@ -7,6 +7,15 @@
 - 上一轮未提交的命令编辑后端为本次必要依赖：迁移71、不可变command revision/digest、原生reviewed NVUE任务及连接/回采/结果恢复等一并承接；未修改其他用户未提交设计/数据文件。模板管理、完成交付和原ZTP/设备/规划入口保留。
 - 依据Fabric任务书§4.5/§6/§8、全局Design System与Component Stack及本轮用户明确边界。按用户要求不跑浏览器/设备/AI回归，由用户验证前端；本次仅生成正式客户端、Go构建、TypeScript及受影响ESLint/差异检查。不得使用旧截图冒充新界面验收，也不宣称真机/生产SLO通过。
 
+## Flows 脚本与画布独立整改 — 2026-11-17
+
+- 用户最终范围收窄为“脚本功能的画布包装”，不扩展通用工作流、dry-run、工具栏或其他模块。分支fix/flows-studio-usability，worktree /tmp/keel-flows-studio；本次先前主工作区的Flows前端修改已迁走并反向恢复，仅触及本任务文件，未覆盖其他Codex的Fabric/后端/契约修改。
+- 新增可见Shell/Python脚本入口，自动选择与脚本编辑同步；配置读取实际插件Schema，支持说明、可选字段及复杂JSON显式应用。YAML AST修复block/flow集合互换时的前后换行，删除最后任务不再拼成[]inputs:；保留无关原文/表达式。
+- 画布只包装脚本：折叠Kestra内部路由节点，连线保留实际原生边成员。顺序流程显式转换成Dag保留原先后关系；连接/移除依赖写入真实{task,dependsOn}结构，拒绝循环/跨组，删除清理同组引用；脚本选择/首次保存后的深链接与刷新恢复。其他复杂控制流保留原生图，不伪称完整通用编排器。
+- API/Schema/迁移/后端/生成文件：无修改；复用现有source/graph/validate/save。按用户要求明确记录，HTTP契约版本保持。主要文件Studio/FlowCanvas/document/TaskFields/scriptGraph及定向测试。
+- 验证：12项Node定向测试、TS、ESLint、Vite构建通过（既有大分包/Library混合导入提示保留）；真实浏览器1440/1920新增/编辑/连线移除再连接/原生校验/保存/刷新，另验空任务后重建、复杂JSON错误和英文入口，0页面/API错误。未启动Execution或设备命令。证据docs/qa/flows/script-studio/；仅QA namespace内保留明确命名的演示Flow。
+- 独立构建预览容器keel-v2-dev-flows-studio-preview运行5185，沿项目命名前缀与现有网络，依赖卷只读、Vite缓存私有；5174及API健康200。预览复用现有后端和权限，保存写入对应真实项目namespace；验收使用记录的QA项目。启动文件infra/dev/flows-studio-preview/。尚未合入主分支。
+
 ## Fabric 网络规划结果整改：工程结构、设备目标、差异决策与实施衔接 — 2026-11-17
 
 - Fabric **0.9.0**；本节取代0.7/0.8的Profile清单式结果展示。网络规划结果按“已有网络组织→设备与目标→需要决定→下一步实施”呈现，设备名/型号/位置/角色与真实DNS/NTP/MTU/FEC/路由/PFC/ECN等参数为主体；Profile名称、Adapter及版本收进次级详情。没有将匹配成功说成实际配置通过。

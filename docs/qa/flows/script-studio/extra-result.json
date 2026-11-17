@@ -1,0 +1,8 @@
+{
+  "delete_last_with_root_inputs": true,
+  "readd_shell": true,
+  "malformed_runner_does_not_replace_source": true,
+  "native_validation": true,
+  "english_add_python": true,
+  "page_errors": []
+}
