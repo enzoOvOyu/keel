@@ -5608,6 +5608,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/flows/workbench/execution-environments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 已验证执行环境 / Verified execution environments */
+        get: operations["listWorkbenchExecutionEnvironments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/workbench/script-trials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 本地容器试运行 / Local container script dry-run
+         * @description Run one Shell/Python task from the supplied draft in a pinned approved image. No original Flow revision, trigger, SSH credential or task runner is inherited. The backend fixes the Docker runner and disables networking. stdout/stderr, actual exit code and files use existing execution APIs. / 在固定已验证镜像内运行单脚本草稿；原流程不改，不继承触发器、SSH凭据和Runner，固定本地隔离运行。结果沿现有执行API读取。
+         */
+        post: operations["createWorkbenchScriptTrial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/flows/workbench/context": {
         parameters: {
             query?: never;
@@ -13763,6 +13800,46 @@ export interface components {
             expected_revision: number;
             mapping_revision_ids: string[];
         };
+        WorkbenchExecutionEnvironment: {
+            environment_id: string;
+            name: string;
+            os_name: string;
+            os_version: string;
+            /** @enum {string} */
+            kind: "container" | "virtual_machine";
+            image_ref?: string;
+            image_tag?: string;
+            /** @description Verified image startup required for this environment; resolved by the backend. / 后端提供的已验证镜像启动入口。 */
+            entry_point?: string[];
+            /** Format: date-time */
+            verified_at?: string;
+            available: boolean;
+            unavailable_reason?: string;
+            tools: string[];
+            limitations: string[];
+        };
+        WorkbenchScriptTrialRequest: {
+            source: string;
+            task_id: string;
+            environment_id: string;
+            inputs: {
+                [key: string]: unknown;
+            };
+            environment_variables: {
+                [key: string]: string;
+            };
+            /** @description Inline UTF-8 test files keyed by relative path. / 相对路径对应的UTF-8测试文件，不是设备或宿主挂载。 */
+            files: {
+                [key: string]: string;
+            };
+        };
+        WorkbenchLaunchReceipt: {
+            request_id: string;
+            /** @enum {string} */
+            dispatch_state: "accepted" | "dispatched" | "unknown" | "failed";
+            execution_id?: string | null;
+            message?: string | null;
+        };
         WorkbenchActionCapability: {
             name: string;
             available: boolean;
@@ -13970,13 +14047,6 @@ export interface components {
             labels?: components["schemas"]["WorkbenchLabel"][];
             schedule_at?: string | null;
             input_files?: components["schemas"]["WorkbenchInputFileRef"][];
-        };
-        WorkbenchLaunchReceipt: {
-            request_id: string;
-            /** @enum {string} */
-            dispatch_state: "accepted" | "dispatched" | "unknown" | "failed";
-            execution_id?: string | null;
-            message?: string | null;
         };
         WorkbenchExecutionDetail: {
             summary: components["schemas"]["WorkbenchExecutionSummary"];
@@ -14455,10 +14525,10 @@ export interface components {
         /** @description 当前资源 revision/ETag，用于并发控制 / Current resource revision/ETag */
         IfMatch: string;
         WorkbenchProject: string;
+        WorkbenchCSRF: string;
         WorkbenchCursor: string;
         WorkbenchLimit: number;
         WorkbenchQuery: string;
-        WorkbenchCSRF: string;
         WorkbenchIdempotency: string;
         WorkbenchIfNoneMatch: string;
         WorkbenchIfMatch: string;
@@ -28626,6 +28696,68 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    listWorkbenchExecutionEnvironments: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已验证环境与明确不可用项 / Verified environments and explicit unavailable entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["WorkbenchExecutionEnvironment"][];
+                    };
+                };
+            };
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+        };
+    };
+    createWorkbenchScriptTrial: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkbenchScriptTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description 执行派发回执 / Dispatch receipt */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchLaunchReceipt"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
         };
     };
     getFlowWorkbenchContext: {

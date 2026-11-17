@@ -602,6 +602,10 @@ paths:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1sections
   /kickoff/imports/{importId}/mapping:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1imports~1{importId}~1mapping
+  /flows/workbench/execution-environments:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1execution-environments
+  /flows/workbench/script-trials:
+    $ref: ./flows.yaml#/paths/~1flows~1workbench~1script-trials
   /flows/workbench/context:
     $ref: ./flows.yaml#/paths/~1flows~1workbench~1context
   /flows/workbench/flows:

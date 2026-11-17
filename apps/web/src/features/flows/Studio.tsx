@@ -1,3 +1,8 @@
+import {
+  useExecutionEnvironments,
+  type ExecutionEnvironment,
+} from "./ExecutionEnvironment";
+import { ScriptTrial } from "./ScriptTrial";
 import { FlowSettings } from "./FlowSettings";
 import { taskChoices } from "./studioConfig";
 import ReactMarkdown from "react-markdown";
@@ -101,6 +106,11 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
   const [error, setError] = useState<unknown>();
   const [review, setReview] = useState(false);
   const [running, setRunning] = useState(params.has("run_revision"));
+  const [trialOpen, setTrialOpen] = useState(false);
+  const environments = useExecutionEnvironments(project);
+  const defaultEnvironment = environments.data?.items.find(
+    (e) => e.available && e.kind === "container",
+  );
   const [runAfterSave, setRunAfterSave] = useState(false);
   const [taskPicker, setTaskPicker] = useState(false);
   const [pickerTarget, setPickerTarget] = useState<YAMLPath>(["tasks"]);
@@ -133,10 +143,21 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
     refetchOnWindowFocus: false,
   });
   useEffect(() => {
-    if (initialized.current || (!creating && !original.data)) return;
+    if (
+      initialized.current ||
+      (!creating && !original.data) ||
+      (creating && environments.isPending)
+    )
+      return;
     initialized.current = true;
     let server = original.data;
     let initial = server?.source || freshFlow(context.namespace);
+    if (!server && defaultEnvironment?.image_ref)
+      initial = patchFlow(
+        initial,
+        ["tasks", 0, "containerImage"],
+        defaultEnvironment.image_ref,
+      );
     if (creating) {
       const template = sessionStorage.getItem("flows-template:" + project);
       if (template) {
@@ -174,7 +195,16 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
             ? "script"
             : "canvas",
       );
-  }, [creating, original.data, context.namespace, draftKey, project, params]);
+  }, [
+    creating,
+    original.data,
+    context.namespace,
+    draftKey,
+    project,
+    params,
+    environments.isPending,
+    defaultEnvironment,
+  ]);
   const dirty = source !== (base?.source || "");
   useEffect(() => {
     if (!initialized.current || !source) return;
@@ -494,8 +524,17 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
         .replace(/[^a-z0-9_]/g, "_");
       let number = parsed.tasks.length + 1;
       while (parsed.tasks.some((v) => v.id === `${prefix}_${number}`)) number++;
-      const name = `${prefix}_${number}`,
-        next = addFlowTask(source, type, name, target);
+      const name = `${prefix}_${number}`;
+      let next = addFlowTask(source, type, name, target);
+      if (scriptField(type) && defaultEnvironment?.image_ref) {
+        const added = flowDocument(next).tasks.find((v) => v.id === name);
+        if (added)
+          next = patchFlow(
+            next,
+            [...added.path, "containerImage"],
+            defaultEnvironment.image_ref,
+          );
+      }
       change(next);
       const added = flowDocument(next).tasks.find((v) => v.id === name);
       if (added) {
@@ -939,6 +978,16 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                     {task.id}.
                     {scriptLanguage(task.type) === "python" ? "py" : "sh"}
                   </span>
+                  {editable && can("autojobs.execution.launch") && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="ml-auto h-7 text-xs"
+                      onClick={() => setTrialOpen(true)}
+                    >
+                      {t("wb.containerTrial")}
+                    </Button>
+                  )}
                   {editable && (
                     <Button
                       variant="ghost"
@@ -1117,6 +1166,29 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
                       <TaskFields
                         key={taskKey(task.path) + task.type}
                         task={task}
+                        project={project}
+                        onEnvironmentChange={(
+                          environment: ExecutionEnvironment,
+                        ) =>
+                          patch(task.path, {
+                            ...task.value,
+                            containerImage: environment.image_ref,
+                            taskRunner: {
+                              ...(task.value.taskRunner &&
+                              (task.value.taskRunner as { type?: string })
+                                .type ===
+                                "io.kestra.plugin.scripts.runner.docker.Docker"
+                                ? (task.value.taskRunner as Record<
+                                    string,
+                                    unknown
+                                  >)
+                                : {}),
+                              type: "io.kestra.plugin.scripts.runner.docker.Docker",
+                              pullPolicy: "NEVER",
+                              entryPoint: environment.entry_point || [""],
+                            },
+                          })
+                        }
                         schema={plugin.data.schema}
                         disabled={!editable}
                         inputIds={(root.inputs || []).map(
@@ -1595,6 +1667,16 @@ export function Studio({ id, context, can }: WorkbenchProps & { id: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {trialOpen && task && scriptProperty && (
+        <ScriptTrial
+          key={project + task.id}
+          source={source}
+          task={task}
+          project={project}
+          canStop={can("autojobs.execution.manage")}
+          onClose={() => setTrialOpen(false)}
+        />
+      )}
       <FileRevisionPicker
         open={filePicker}
         onClose={() => setFilePicker(false)}

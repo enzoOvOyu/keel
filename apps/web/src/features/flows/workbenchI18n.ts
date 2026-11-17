@@ -1,5 +1,46 @@
 import i18n from "i18next";
 const en = {
+  executionEnvironment: "Execution environment",
+  executionImage: "Execution image",
+  executionImageHint:
+    "Use a verified environment. The image and version remain explicit; trials and normal runs can use the same image.",
+  customEnvironment: "Current custom image",
+  environmentUnavailable: "Unavailable",
+  environmentNotSelected: "No environment selected",
+  environmentTools: "Verified tools and scope",
+  environmentVerifiedAt: "Verified at",
+  containerTrial: "Container dry-run",
+  containerTrialHint:
+    "Runs the selected draft script in the chosen image without saving the original flow. Networking is disabled, limited to 1 CPU / 1 GB / 2 minutes; device credentials, mounts and task hooks are not inherited.",
+  trialInputs: "Test inputs",
+  trialEnv: "Test environment overrides",
+  trialEnvHint:
+    "JSON key/value object overriding task bindings. Supply explicit test values for loop items or prior outputs.",
+  trialFiles: "Test files",
+  trialFilesHint:
+    'JSON object mapping relative filenames to text, e.g. {"data.txt":"hello"}.',
+  trialExpectedExit: "Expected exit code",
+  trialExpectedText: "stdout contains (optional)",
+  trialResult: "Validation result",
+  trialReady:
+    "Start a trial after entering test values. Results include actual exit code, stdout, stderr and output files.",
+  trialUncertain:
+    "Dispatch is being reconciled. The execution will not be triggered again automatically.",
+  trialEngineState: "Container task state",
+  trialPassed: "Matches expectations",
+  trialMismatch: "Does not match expectations",
+  trialActualExit: "Actual exit code",
+  trialNoResult:
+    "No script result artifact was produced. Inspect engine logs; this is not a successful validation.",
+  trialOutputFiles: "Output files",
+  trialRunning: "Preparing container / running script…",
+  trialExecutionDetail: "View execution details",
+  trialStop: "Stop trial",
+  trialAgain: "Run again",
+  trialStart: "Start trial",
+  trialMapInvalid:
+    "Environment overrides and files must be JSON objects with text values.",
+  trialExpectedInvalid: "Expected exit code must be an integer from 0 to 255.",
   advancedFlowSource: "Edit flow in advanced YAML mode",
   triggerInputs: "Inputs for automatic runs",
   triggerInputsHint:
@@ -412,6 +453,45 @@ const en = {
   retry: "Retry",
 };
 const zh: typeof en = {
+  executionEnvironment: "执行环境",
+  executionImage: "执行镜像",
+  executionImageHint:
+    "默认使用已验证环境，镜像和版本明确保留；试运行与正式流程可使用同一镜像。",
+  customEnvironment: "当前自定义镜像",
+  environmentUnavailable: "暂不可用",
+  environmentNotSelected: "尚未选择执行环境",
+  environmentTools: "已验证工具与范围",
+  environmentVerifiedAt: "验证时间",
+  containerTrial: "容器试运行（Dry-run）",
+  containerTrialHint:
+    "在所选镜像中执行当前脚本草稿，不要求保存原流程。运行环境断网，限制为 1 CPU／1 GB／2 分钟；不继承设备凭据、挂载或前置命令。",
+  trialInputs: "本次测试参数",
+  trialEnv: "测试环境变量覆盖",
+  trialEnvHint:
+    "JSON 键值对象。覆盖脚本已有绑定；循环项或前序输出请提供明确测试值。",
+  trialFiles: "测试文件",
+  trialFilesHint:
+    'JSON 对象：相对文件名对应文本内容，例如 {"data.txt":"hello"}。',
+  trialExpectedExit: "预期退出码",
+  trialExpectedText: "stdout 应包含（可选）",
+  trialResult: "验证结果",
+  trialReady:
+    "填写参数后启动试运行。结果包括实际退出码、stdout、stderr 和输出文件。",
+  trialUncertain: "执行回执待核实，正在查询。不会自动重复触发。",
+  trialEngineState: "容器任务状态",
+  trialPassed: "符合预期",
+  trialMismatch: "不符合预期",
+  trialActualExit: "实际退出码",
+  trialNoResult:
+    "本次未取得脚本结果文件。请检查引擎错误日志，不能据此判定验证通过。",
+  trialOutputFiles: "输出文件",
+  trialRunning: "准备容器／执行脚本中…",
+  trialExecutionDetail: "查看此次执行详情",
+  trialStop: "停止试运行",
+  trialAgain: "重新试运行",
+  trialStart: "开始试运行",
+  trialMapInvalid: "环境变量和测试文件必须是 JSON 对象，值为文本。",
+  trialExpectedInvalid: "预期退出码必须是 0–255 的整数。",
   advancedFlowSource: "在 YAML 高级模式编辑流程",
   triggerInputs: "自动触发的输入值",
   triggerInputsHint:

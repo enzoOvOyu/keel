@@ -1,6 +1,6 @@
 # Flows / Auto Jobs — 已交付 API 接入基线
 
-基线日期：2026-11-14。正式 HTTP 契约 **2.2.0**，Kestra OSS **2.0.7**，实现锚点 `29048a0`。当前 Flows 自研工作台、执行适配和 AI 辅助已收口；本文是现有契约的接入索引，不新增 API、DTO 或业务状态。
+当前脚本容器试运行增量：2026-11-17，正式 HTTP 契约 **2.4.0**，Kestra OSS **2.0.7**。原2026-11-14/2.2.0/`29048a0`是历史接入锚点；新增能力和边界见§7，字段仍以原OpenAPI为唯一正文。
 
 ## 1. 权威与生成产物
 
@@ -151,3 +151,20 @@ Cookie: <existing-authenticated-session>
 - 四项 authoring 修复与两轮真实 AI 会话、Diff/应用/撤销证据：[authoring-fixes](../docs/qa/flows/authoring-fixes/)。不将测试项目或测试 Flow ID 写死为业务依赖。
 - 尚未交付：Fabric/Provision 业务任务/领域验收和 Artifact 生产者；proposal 中独立候选的导入/高级触发器/Backfill/KV/Metrics 等；生产并发/大介质流式传输 SLO。依赖图 `revision_bound=false` 的结果不能用作固定历史依赖证明。构建的 Monaco/ELK 大分包及 Library 静态/动态引用提示保留。
 - 变更正式 HTTP 时在原 `flows.yaml` 兼容版本化，生成并使用 Go/TS，执行 `bash scripts/check-flows-generated.sh`。本次仅文档收口，沿用已通过的运行时证据，不重跑 SSH/浏览器/生成器。
+
+## 7. 2.4.0：显式镜像与本地容器试运行
+
+| 新增方法与路径（前缀/api/v1） | operationId | 权限/结果 |
+|---|---|---|
+| `GET /flows/workbench/execution-environments` | `listWorkbenchExecutionEnvironments` | flows.read；200 已验证环境目录、镜像固定ID、工具和能力限制 |
+| `POST /flows/workbench/script-trials` | `createWorkbenchScriptTrial` | flows.manage + autojobs.execution.launch；项目授权、CSRF、幂等；202 原WorkbenchLaunchReceipt |
+
+请求为草稿source、task_id、environment_id、inputs、environment_variables、files；客户端不能指定任意试运行镜像/挂载/Runner。服务端选固定已验证镜像和必要entry_point，将单个Shell/Python脚本包装为项目namespace内独立Kestra Flow，原流程、版本、触发器和锚点机执行均不改变。普通Flow目录在原生分页前排除keel_script_trial标签的内部定义。无新增数据库迁移、执行引擎或权限代码。
+
+既有执行详情/task-runs/outputs/file/actions/launches接口复用；Kestra2任务文件必须以task_run_id及path=outputFiles读取，不能把Flow outputs误当Task outputs。实际脚本退出码在`.keel_result.json`与原生输出变量中；包装任务成功只表示结果收集完成，UI对比真实退出码与显式预期值。stdout/stderr和用户声明outputFiles均从Kestra存储读取，不复制到Keel数据库。
+
+试运行不继承beforeCommands、原Runner、宿主挂载、namespace文件或设备凭据。SECRET/FILE及前序任务/Loop/运行上下文需要显式本地测试输入，不能伪造。默认断网、非privileged、1CPU/1GB、PT2M。Ubuntu基础工具和原生NVUE容器支持已实测命令；NVUE不是完整VX，不宣称ASIC/端口/转发验证。镜像构建与能力边界见`infra/dev/flows-runtime/README.md`。
+
+同键同载荷复用持久回执，同键异载荷409；可能接受但响应丢失时沿已持久化request_id标签、项目namespace及精确flow_id核对，不盲目重发。状态/结果暂不可读保留真实错误。内部测试定义与执行保留于Kestra，可按既有保留策略清理。
+
+本次同步原OpenAPI、聚合引用、Go Client/服务端类型及TypeScript类型；实际浏览器通过生成TS客户端调用新API，Python验收对真实响应逐项执行OpenAPI Schema校验。验收证据见`docs/qa/flows/container-dry-run/`，独立预览5188/8087不合入或重启当前业务服务。

@@ -440,3 +440,8 @@ Fabric0.5.0/CMDB1.7.0/Topology1.7.0/Flows2.3.0: original OpenAPI adds typed immu
 - Planning result consumers display per-device concrete target parameters, fixed-input port/incident-connection inspection, actionable alternatives and precise configuration handoff. Compatible confirmed configuration revisions are retained on regeneration; Profile metadata is secondary.
 - Existing CMDB `fabric-input` singleton connection filter now means incident at either end, with both endpoint members still authorized by the immutable Release. Canonical optional device/port names come from fixed snapshot members after paging. No CMDB core/Topology wire changes.
 - Authority and verification: `../FABRIC-API-BASELINE.md` final engineering-plan result section; `../../docs/qa/fabric-plan-results/`.
+
+
+### Flows 2.4.0 — local container script trials (2026-11-17)
+
+The original Flows OpenAPI adds GET `/flows/workbench/execution-environments` and POST `/flows/workbench/script-trials`. Real consumers are the explicit Studio image picker and Shell/Python container dry-run panel. Existing project/RBAC/CSRF/idempotency, receipt reconciliation, Kestra Docker runner and execution/task-output/file APIs are reused. No migration or second executor. Verified Ubuntu 26.10 tools and original NVUE components from the Cumulus 5.18.3 repository run without KVM; this is not a full VX/ASIC/forwarding emulator. Exact API changes, generated clients and limits: `../FLOWS-API-BASELINE.md` §7; evidence: `docs/qa/flows/container-dry-run/`. This worktree preview is independent from the running main application.

@@ -1,3 +1,13 @@
+## Flows Studio：显式环境与真实本地 Docker 试运行 — 2026-11-17
+
+- 用户当前授权在独立worktree `/tmp/keel-flows-dry-run`、`feat/flows-container-dry-run`继续整改（基于207ba14控制流恢复）。最新明确最小Docker即可，不要求完整Cumulus VX/KVM；不合并主工作区，不覆盖并行Fabric开发。
+- 执行镜像移回任务配置显式位置：已验证环境自动默认，展示镜像tag/固定ID、工具与范围；已有自定义镜像不静默替换。原有控制任务、参数绑定及高级Runner配置保留。单Shell/Python草稿可不保存原Flow直接“容器试运行”。
+- 当前Flows HTTP **2.4.0**：原OpenAPI增加GET execution-environments / POST script-trials，原聚合引用和Go/TS实际生成。变更与消费者记录在contracts/FLOWS-API-BASELINE.md §7及原API清单；无数据库迁移或新增权限。结果复用原execution/task-runs/outputs/file/actions接口，Kestra2按task_run_id读取任务文件。
+- 试运行生成独立项目namespace Flow，经原Kestra Docker Runner执行，断网/非privileged/1CPU/1GB/PT2M，不继承原hooks/凭据/namespace文件/挂载/Runner。采集真实退出码、stdout/stderr与文件，Collector SUCCESS不伪装脚本成功；空stderr正确处理。原流程不修改，内部试运行定义在原生分页前从普通目录排除。
+- 实际构建Ubuntu26.10 GPU实施基础工具镜像，以及Debian12+原始NVIDIA NVUE组件镜像（Cumulus5.18.3源，NVUE1.14.0.81-cl5.18.2u5）。原生nvued初始化无Mock；help、hostname候选、diff和无效命令已实测，不冒充完整VX/ASIC/端口/转发或GPU硬件验证。构建/校验/能力边界见infra/dev/flows-runtime/README.md。
+- 幂等复用原workbench_command；同键同载荷复用执行，异载荷409。修复原回执核对的Kestra2标签过滤格式，并按原flow_id/namespace/request_id核对；真实QA模拟丢失响应后找回原执行，无重发。独立开发API禁用后台消费者和bootstrap，防止旧worktree领取共享业务任务或覆盖定义。
+- 独立预览http://localhost:5188、API127.0.0.1:8087；启动说明infra/dev/flows-dry-run-preview/README.md。主5174/API8082未由本次重启。真实API覆盖NVUE有效/无效与Python退出3、参数/文件/幂等/CSRF；原OpenAPI校验78个响应，生成Go Client现场调用通过。相关Go、17项Node回归、TS/ESLint/Vite及定向生成漂移检查通过；既有大分包/Library及契约风格告警保留。浏览器与截图、逐条需求映射和限制见docs/qa/flows/container-dry-run/，不宣称真机或生产SLO。
+
 ## Flows Studio：恢复流程控制、明确配置及完整传参 — 2026-11-17
 
 - 用户已纠正上一轮“只能新增脚本”的错误收窄，本节取代先前 Flows 独立整改的产品边界。本阶段仅在 `/tmp/keel-flows-controls`、`fix/flows-studio-controls` 实施，不合并当前主工作区，不覆盖并行 Codex 工作。依据当前 Flows 任务书§5.1–5.4及全局 Design System/Component Stack。

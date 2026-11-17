@@ -1,3 +1,7 @@
+import {
+  ExecutionEnvironmentPicker,
+  type ExecutionEnvironment,
+} from "./ExecutionEnvironment";
 import { ParameterBindings } from "./ParameterBindings";
 import { advancedTaskKeys, fieldHelp } from "./studioConfig";
 import { useEffect, useState } from "react";
@@ -101,7 +105,11 @@ export function TaskFields({
   patch,
   inputIds = [],
   inLoop = false,
+  project,
+  onEnvironmentChange,
 }: {
+  project: string;
+  onEnvironmentChange: (environment: ExecutionEnvironment) => void;
   inputIds?: string[];
   inLoop?: boolean;
   task: FlowTask;
@@ -128,6 +136,7 @@ export function TaskFields({
     "branches",
     "cases",
     "assets",
+    "containerImage",
   ]);
   const candidates = Object.entries(properties)
     .map(([key, raw]) => [key, fieldSpec(raw, schema)] as const)
@@ -273,16 +282,17 @@ export function TaskFields({
   };
   return (
     <div className="space-y-4">
-      {typeof task.value.containerImage === "string" && (
-        <div className="space-y-1 rounded-md bg-muted/30 p-3">
-          <p className="text-xs font-medium">{t("wb.runtimeSummary")}</p>
-          <p className="break-all font-mono text-xs">
-            {task.value.containerImage}
-          </p>
-          <p className="text-xs leading-5 text-muted-foreground">
-            {t("wb.runtimeHelp")}
-          </p>
-        </div>
+      {task.type.startsWith("io.kestra.plugin.scripts.") && (
+        <ExecutionEnvironmentPicker
+          project={project}
+          value={
+            typeof task.value.containerImage === "string"
+              ? task.value.containerImage
+              : undefined
+          }
+          disabled={disabled}
+          onChange={onEnvironmentChange}
+        />
       )}
       {visible.map((entry) => (
         <div key={entry[0]} className="space-y-1">
