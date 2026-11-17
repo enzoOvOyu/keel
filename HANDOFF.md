@@ -1,3 +1,10 @@
+## Flows 生命周期与日志已在当前环境生效 — 2026-11-17
+
+- 合并09cd8d6已在master和5174/8082生效，保留Fabric0.15.0及用户/并行未提交改动。工程任务页面仅检查，未混入其整改。
+- 合并后相关Go/Fabric测试、服务构建、Go/TS生成无漂移、TypeScript/Vite/定向ESLint与21项Node回归通过。主容器实际源码额外编译通过；主API健康200，Flows context2.6.0，3个JSON响应按当前契约校验，真实重启历史/ERROR筛选与经5174代理的SSE读取通过。
+- 当前真实浏览器1440/1920/1280、日志分组/时间顺序/错误跳转/搜索/筛选下载/历史/单时间列表通过，0页面错误；证据docs/qa/flows/execution-lifecycle/current-environment/。仅GET既有历史，无新Execution或设备命令。
+- 仅重载Keel后端；Kestra/PG/MinIO/Loki/前端未重启，端口不变，无新增迁移。临时session已清理。原独立预览证据与不同版本restart等限制保留。
+
 ## Flows 生命周期与日志整改合并授权 — 2026-11-17
 
 - 用户明确要求“先合并”，授权把b289d8e合入当前环境。本节取代下方本轮“仅独立worktree、不合并”的阶段限制；工程任务页面本轮仅检查，未做整改，不包含在本次合并中。

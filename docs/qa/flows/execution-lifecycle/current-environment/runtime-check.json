@@ -1,0 +1,33 @@
+{
+  "services": [
+    {
+      "container": "keel-v2-dev-kestra",
+      "started_at": "2026-11-17T06:52:54.42411025Z",
+      "unchanged": true
+    },
+    {
+      "container": "keel-v2-dev-postgres",
+      "started_at": "2026-11-09T02:29:10.272638052Z",
+      "unchanged": true
+    },
+    {
+      "container": "keel-v2-dev-minio",
+      "started_at": "2026-11-09T02:29:10.207077071Z",
+      "unchanged": true
+    },
+    {
+      "container": "keel-v2-dev-loki",
+      "started_at": "2026-11-09T02:29:11.9064335Z",
+      "unchanged": true
+    },
+    {
+      "container": "keel-v2-dev-frontend",
+      "started_at": "2026-11-17T10:31:20.149489779Z",
+      "unchanged": true
+    }
+  ],
+  "main_frontend_port": 5174,
+  "main_api_port": 8082,
+  "no_new_migrations": true,
+  "engineering_jobs_modified": false
+}
