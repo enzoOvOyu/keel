@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.12.0",
+    "version": "0.13.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -7369,6 +7369,15 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "inherit_profile_parameters": {
+            "type": "boolean",
+            "description": "Omitted/true preserves legacy template defaults. False uses only confirmed project configuration and explicit device targets; template example values do not become project facts."
+          },
+          "port_selection_source": {
+            "type": "string",
+            "enum": ["confirmed_connections"],
+            "description": "Resolve exact port endpoints from the fixed input's confirmed physical connections at generation time; no copies or guessed ports."
+          },
           "hostname_from_device_name": {
             "type": "boolean",
             "description": "Explicit operator choice for baseline initialization; use each original device's registered name from the fixed input as its desired hostname. Per-device hostname overrides take precedence."
@@ -7469,6 +7478,17 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "applicability": {
+            "type": "string",
+            "enum": ["applicable", "requires_input", "not_applicable"]
+          },
+          "hostname_from_device_name_suggestion": {
+            "type": "boolean"
+          },
+          "port_selection_source_suggestion": {
+            "type": "string",
+            "enum": ["confirmed_connections"]
+          },
           "configuration_suggestion": {
             "$ref": "#/components/schemas/FabricNetworkConfiguration",
             "description": "AI candidate only; not an applied target until explicitly adopted by the operator."
@@ -7497,6 +7517,22 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "domain_scopes": {
+            "type": "object",
+            "maxProperties": 4,
+            "propertyNames": {
+              "enum": ["baseline", "port", "routing", "roce"]
+            },
+            "additionalProperties": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Exact applicable device scope per domain; omission preserves legacy whole-plan scope. Explicit empty scope is not a gap."
+          },
           "network_context": {
             "$ref": "#/components/schemas/FabricPlanNetworkContext"
           },
@@ -7574,6 +7610,10 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "applicability": {
+            "type": "string",
+            "enum": ["applicable", "requires_input", "not_applicable"]
+          },
           "decision_key": {
             "type": "string"
           },

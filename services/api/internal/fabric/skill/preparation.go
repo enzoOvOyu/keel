@@ -27,7 +27,7 @@ func PreparationSchema(groups, chunks []string) json.RawMessage {
 	return raw
 }
 
-const NetworkPlanVersion = "fabric-network-plan.v2"
+const NetworkPlanVersion = "fabric-network-plan.v3"
 
 //go:embed NETWORK-PLAN-SKILL.md
 var NetworkPlanPrompt string
@@ -49,11 +49,15 @@ func NetworkPlanSchema(keys, profiles, chunks []string, configurations ...map[st
 	} else {
 		cites["maxItems"] = 0
 	}
-	schema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"summary", "decisions"}, "properties": map[string]any{"summary": map[string]any{"type": "string", "maxLength": 300}, "decisions": map[string]any{"type": "array", "maxItems": len(keys), "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"decision_key", "profile_id", "profile_revision", "recommendation", "knowledge_chunk_ids"}, "properties": map[string]any{"decision_key": map[string]any{"type": "string", "enum": keys}, "profile_id": id, "profile_revision": map[string]any{"type": []string{"integer", "null"}}, "recommendation": map[string]any{"type": "string", "maxLength": 300}, "knowledge_chunk_ids": cites}}}}}
+	schema := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"summary", "decisions"}, "properties": map[string]any{"summary": map[string]any{"type": "string", "maxLength": 300}, "decisions": map[string]any{"type": "array", "minItems": len(keys), "maxItems": len(keys), "items": map[string]any{"type": "object", "additionalProperties": false, "required": []string{"decision_key", "profile_id", "profile_revision", "recommendation", "knowledge_chunk_ids"}, "properties": map[string]any{"decision_key": map[string]any{"type": "string", "enum": keys}, "profile_id": id, "profile_revision": map[string]any{"type": []string{"integer", "null"}}, "recommendation": map[string]any{"type": "string", "maxLength": 300}, "knowledge_chunk_ids": cites}}}}}
 	if len(configurations) > 0 {
 		schema["components"] = configurations[0]["components"]
 		decision := schema["properties"].(map[string]any)["decisions"].(map[string]any)["items"].(map[string]any)
 		fields := decision["properties"].(map[string]any)
+		fields["applicability"] = map[string]any{"type": "string", "enum": []string{"applicable", "requires_input", "not_applicable"}}
+		decision["required"] = append(decision["required"].([]string), "applicability")
+		fields["hostname_from_device_name"] = map[string]any{"type": "boolean"}
+		fields["port_selection_source"] = map[string]any{"type": []string{"string", "null"}, "enum": []any{"confirmed_connections", nil}}
 		fields["configuration"] = map[string]any{"anyOf": []any{map[string]any{"type": "null"}, map[string]any{"$ref": "#/components/schemas/FabricNetworkConfiguration"}}}
 		fields["port_defaults"] = map[string]any{"anyOf": []any{map[string]any{"type": "null"}, map[string]any{"$ref": "#/components/schemas/FabricPortSettings"}}}
 	}

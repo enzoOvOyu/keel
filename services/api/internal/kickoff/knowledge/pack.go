@@ -250,6 +250,11 @@ func (s *Service) ActiveRevision(ctx context.Context) (*uuid.UUID, error) {
 // SearchBatch retrieves bounded topic evidence in one round trip. The published pack
 // and source approval checks are identical for every topic; project files are excluded.
 func (s *Service) SearchBatch(ctx context.Context, revision uuid.UUID, queries []string) ([]RetrievedChunk, error) {
+	return s.SearchVersionBatch(ctx, revision, queries, "")
+}
+
+// Consumers can pin the relevant vendor/NOS documentation without altering other tasks' retrieval.
+func (s *Service) SearchVersionBatch(ctx context.Context, revision uuid.UUID, queries []string, version string) ([]RetrievedChunk, error) {
 	if len(queries) == 0 || len(queries) > 201 {
 		return nil, iam.Invalid
 	}
@@ -260,12 +265,13 @@ func (s *Service) SearchBatch(ctx context.Context, revision uuid.UUID, queries [
  row_number() OVER(ORDER BY ts_rank_cd(c.search_vector,websearch_to_tsquery('english',q.query))+similarity(c.text,q.query) DESC,c.chunk_id) match_rank
  FROM platform.knowledge_chunk c JOIN platform.knowledge_source s USING(source_revision_id) JOIN platform.knowledge_pack p ON c.source_revision_id=ANY(p.source_revision_ids)
  WHERE p.revision_id=$1 AND p.state='passed' AND s.state IN ('approved','superseded')
+ AND ($3='' OR strpos(lower(s.document_version),lower($3))>0)
  AND (c.search_vector @@ websearch_to_tsquery('english',q.query) OR c.text % q.query OR c.text ILIKE '%'||q.query||'%')
  ORDER BY score DESC,c.chunk_id LIMIT 3
  ) hit
  ), dedup AS (SELECT DISTINCT ON(chunk_id) * FROM candidates ORDER BY chunk_id,match_rank,ordinal,score DESC)
  SELECT chunk_id,source_revision_id,text,page,section,content_hash,title,publisher,canonical_url,document_version
- FROM dedup ORDER BY match_rank,ordinal,score DESC,chunk_id LIMIT 12`, revision, queries)
+ FROM dedup ORDER BY match_rank,ordinal,score DESC,chunk_id LIMIT 12`, revision, queries, version)
 	if err != nil {
 		return nil, err
 	}

@@ -1,3 +1,13 @@
+## Fabric 实际网络规划与命令生成闭环 — 2026-11-17
+
+- 当前 **Fabric HTTP0.13.0 / fabric-network-plan.v3**，权威入口contracts/openapi/fabric.yaml及contracts/FABRIC-API-BASELINE.md末节。依据原任务书§4.4/4.5/8、既有固定CMDB输入与全局UI规范。上两轮仅补参数能力/空白页，不等于项目完成了网络规划；本轮已通过真实模型→确认Plan→设备命令链路，取代“仍只含UTC”的状态。
+- 根因：原规划把选中Profile示例当项目目标，知识命中DGX目录/错误NOS版本，整份型号模板重复撑爆上下文，任务120秒又被Provider30秒截断。现在兼容Profile仅为Adapter/策略引用，显式项目参数与设备覆盖优先；inherit_profile_parameters=false不继承示例地址/时区。AI逐一回答全部决策组，返回适用性与强类型参数候选；既有确认目标不能被新建议自动删除。
+- 端口策略可明确采用confirmed_connections，CMDB自有固定输入投影按所选设备分页读取真实端接端口；Port Intent/逐设备覆盖优先。domain_scopes区分真实适用域，OOB不被强制要求RoCE。不复制CMDB事实、不全量浏览器下载。未采用参数的组直接返回真实待确认项，不创建空ChangeSet；正确组正常生成。
+- 官方Quick Start/Port Attributes/RoCE/Basic BGP四份Cumulus5.16正文已通过原上传、扫描、提取、审核及Pack构建发布，当前Pack01a1e8c6-ce9c-7ed8-bd8b-5fa064b7fb10保留全部旧源。检索按NOS版本与实际配置主题，型号上下文仅保留能力摘要。原Kickoff已固定Pack不变；旧SearchBatch与其他AI任务超时规则不变。
+- 真实范围：项目6273789a-1f92-48db-9b45-10402741c46a，固定CMDB d15d5312-0cee-433a-8d97-ab9d32f0f8c0，8台SN5610。真实模型任务4cc296c2-8b59-4fe3-be76-d7852852743d返回12/12组，已明确采用5组有效参数并通过原PUT保存新Plan r4；旧r3及证据未改。最终生成任务50012500-3efe-4e32-87b1-f58c25799724：5组/14个设备-配置域目标ready，8个唯一设备，**72条命令（8主机名+64接口策略）**。端口策略为已登记16个本地端口的admin up/speed auto/FEC auto/MTU9216，没有UTC或伪造现场地址。
+- 真实未决输入：OOB没有确认端接；路由没有正式现场ASN/Router ID/Peer；计算网RoCE lossless建议尚未由用户选定。保留原规划页建议/参数采用入口和确认步骤，不自动启用RoCE或造路由，不阻断已明确初始化/端口组。暂无新迁移、CMDB/Topology冻结契约修改或其他模块页面修改。
+- 验证：Go/TS生成和实际构建、受影响TypeScript/ESLint、定向规划/域回归、OpenAPI校验通过（6个既有未使用组件警告）；真实API确认以上目标和命令。后端已部署/ready，前端5174沿HMR生效。按用户要求不重复浏览器/设备测试，前端回归用户执行；未运行SSH、Flows执行、审批、交付或CMDB事实写入，不声称真机通过。临时授权验证session收口时清理。
+
 ## Fabric 生成命令→检查页空白与旧 AI 上下文修复 — 2026-11-17
 
 - 用户实际任务40d66e7e-a530-4992-a7cb-5a89b2efed4f已成功生成3组/8设备，但检查页不自动选择ChangeSet；旧规划r3只包含baseline.timezone=UTC且设备已一致，旧代码清空commands，造成点击生成后像没有结果。修复为进入检查/结果页自动选第一个有效工件，已有选中保持；不假造新配置、不修改用户项目规划。

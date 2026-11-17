@@ -201,6 +201,15 @@ export function PlanResult({
   };
   const targetText = (d: Decision, assetId?: string) => {
     const p = selectedProfile(d, assetId);
+    const assignment = impl.assignments.find(
+      (a) => a.decision_key === d.decision_key,
+    );
+    if (d.applicability === "not_applicable")
+      return w("此网络无需该配置", "Not applicable to this network");
+    if (assignment?.hostname_from_device_name && !p?.target.baseline?.hostname)
+      return assetId && exactDevices?.items.find((a) => a.ci_id === assetId)
+        ? `${w("主机名", "Hostname")}: ${exactDevices.items.find((a) => a.ci_id === assetId)!.display_name}`
+        : w("各设备登记名 → 主机名", "Registered name → hostname");
     return p
       ? profileSummary(p, w)
       : d.selected_profile_id
@@ -217,12 +226,14 @@ export function PlanResult({
       active.port_intents?.map((p) => p.asset_id) || [],
     );
     return decisionGaps(d, selectedProfile(d), w, {
-      ports: d.asset_ids.every(
-        (id) =>
-          own.get(id)?.port_ids?.length ||
-          own.get(id)?.configuration?.ports?.length ||
-          portAssets.has(id),
-      ),
+      ports:
+        a?.port_selection_source === "confirmed_connections" ||
+        d.asset_ids.every(
+          (id) =>
+            own.get(id)?.port_ids?.length ||
+            own.get(id)?.configuration?.ports?.length ||
+            portAssets.has(id),
+        ),
       hostname:
         !!a?.hostname_from_device_name ||
         d.asset_ids.every(
@@ -239,9 +250,9 @@ export function PlanResult({
         .filter((a) => a.domain === domain)
         .flatMap((a) => a.asset_ids),
     );
-    const count = impl.target_asset_ids.filter(
-      (id) => !assigned.has(id),
-    ).length;
+    const count = (
+      impl.domain_scopes?.[domain] || impl.target_asset_ids
+    ).filter((id) => !assigned.has(id)).length;
     return count ? [{ domain, count }] : [];
   });
   const targetsByAsset = new Map<string, Decision[]>();
@@ -341,7 +352,9 @@ export function PlanResult({
                   {can &&
                     a &&
                     (advice.configuration_suggestion ||
-                      advice.port_defaults_suggestion) && (
+                      advice.port_defaults_suggestion ||
+                      advice.hostname_from_device_name_suggestion ||
+                      advice.port_selection_source_suggestion) && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -349,6 +362,16 @@ export function PlanResult({
                         onClick={() => {
                           updateAssignment({
                             ...a,
+                            inherit_profile_parameters: false,
+                            ...(advice.hostname_from_device_name_suggestion
+                              ? { hostname_from_device_name: true }
+                              : {}),
+                            ...(advice.port_selection_source_suggestion
+                              ? {
+                                  port_selection_source:
+                                    advice.port_selection_source_suggestion,
+                                }
+                              : {}),
                             ...(advice.configuration_suggestion
                               ? {
                                   configuration: mergePlanConfiguration(

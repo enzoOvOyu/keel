@@ -53,7 +53,11 @@ export function PlanTargetEditor({
       .target,
   );
   const [defaults, setDefaults] = useState(
-    assignment.port_defaults || profile.port_defaults || {},
+    assignment.port_defaults ||
+      (assignment.inherit_profile_parameters === false
+        ? {}
+        : profile.port_defaults) ||
+      {},
   );
   const inheritedPorts = (id: string) =>
     plan.port_intents?.filter((p) => p.asset_id === id).map((p) => p.port_id) ||
@@ -128,7 +132,12 @@ export function PlanTargetEditor({
     const ownPorts = next.device_targets?.find((t) => t.asset_id === id);
     const ownSettings = ownPorts?.configuration?.ports?.[0];
     setDefaults(
-      ownSettings || next.port_defaults || profile.port_defaults || {},
+      ownSettings ||
+        next.port_defaults ||
+        (next.inherit_profile_parameters === false
+          ? {}
+          : profile.port_defaults) ||
+        {},
     );
     setPortIds(ownPorts?.port_ids || inheritedPorts(id));
   };

@@ -28,6 +28,7 @@ function assignments(
   decisions: S["FabricPlanDecision"][],
 ): S["FabricPlanAssignment"][] {
   return decisions.flatMap((d) => {
+    if (d.applicability === "not_applicable") return [];
     const p = d.options.find(
       (p) =>
         p.profile_id === d.selected_profile_id &&

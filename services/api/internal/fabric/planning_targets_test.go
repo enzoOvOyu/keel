@@ -45,8 +45,12 @@ func TestPlanningAIProposalDoesNotInventSiteAddresses(t *testing.T) {
 	_ = json.Unmarshal([]byte(`{"baseline":{"dns_servers":["192.0.2.53"]}}`), &known)
 	_ = json.Unmarshal([]byte(`{"baseline":{"dns_servers":["198.51.100.53"]}}`), &invented)
 	profiles := []f.FabricConfigProfile{{Target: known}}
-	if !planningProposalSiteValues(profiles[0].Target, profiles, f.FabricPlan{}, "group") {
-		t.Fatal("known DNS rejected")
+	if planningProposalSiteValues(profiles[0].Target, profiles, f.FabricPlan{}, "group") {
+		t.Fatal("template example became a project DNS address")
+	}
+	explicit := f.FabricPlan{Implementation: &f.FabricImplementationPlan{Assignments: []f.FabricPlanAssignment{{DecisionKey: "group", Configuration: &known}}}}
+	if !planningProposalSiteValues(known, profiles, explicit, "group") {
+		t.Fatal("confirmed project DNS rejected")
 	}
 	if planningProposalSiteValues(invented, profiles, f.FabricPlan{}, "group") {
 		t.Fatal("invented DNS accepted")
@@ -71,5 +75,35 @@ func TestPlanningLegacyUnchangedTargetStillDisplaysItsCommands(t *testing.T) {
 	restoreUnchangedTargetCommands(&target)
 	if target.Status != "unchanged" || len(target.Commands) != 1 || target.Commands[0][len(target.Commands[0])-1] != zone {
 		t.Fatal("no-op target lost its reviewable configuration")
+	}
+}
+
+func TestPlanningExplicitParametersExcludeTemplateSamples(t *testing.T) {
+	var sample f.FabricNetworkConfiguration
+	_ = json.Unmarshal([]byte(`{"baseline":{"timezone":"UTC","dns_servers":["192.0.2.53"]}}`), &sample)
+	inherit := false
+	host := "leaf-01"
+	a := f.FabricPlanAssignment{InheritProfileParameters: &inherit, Configuration: &f.FabricNetworkConfiguration{Baseline: &f.FabricBaselineConfig{Hostname: &host}}}
+	target := planningTargetBase(a, f.FabricConfigProfile{Target: sample})
+	if target.Baseline.Hostname == nil || target.Baseline.DnsServers != nil || target.Baseline.Timezone != nil {
+		t.Fatal("sample values leaked into explicit project target", target)
+	}
+	a.InheritProfileParameters = nil
+	if planningTargetBase(a, f.FabricConfigProfile{Target: sample}).Baseline.Timezone == nil {
+		t.Fatal("legacy semantics changed")
+	}
+}
+func TestPlanningDomainScopeAndNonApplicableAssignments(t *testing.T) {
+	id := uuid.New()
+	empty := map[string][]uuid.UUID{"roce": {}}
+	plan := f.FabricImplementationPlan{TargetAssetIds: []uuid.UUID{id}, DomainScopes: &empty}
+	if len(planningDomainScope(&plan, "roce")) != 0 || len(planningDomainScope(&plan, "baseline")) != 1 {
+		t.Fatal("not applicable confused with missing")
+	}
+	profile := uuid.New()
+	rev := 1
+	no := f.FabricPlanDecisionApplicability("not_applicable")
+	if len(planAssignments([]f.FabricPlanDecision{{SelectedProfileId: &profile, SelectedProfileRevision: &rev, Applicability: &no, Options: []f.FabricConfigProfile{{ProfileId: profile, Revision: rev}}}})) != 0 {
+		t.Fatal("not-applicable domain became executable")
 	}
 }

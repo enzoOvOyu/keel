@@ -171,7 +171,7 @@ func buildPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, domains []
 func planAssignments(decisions []f.FabricPlanDecision) []f.FabricPlanAssignment {
 	out := []f.FabricPlanAssignment{}
 	for _, d := range decisions {
-		if d.SelectedProfileId == nil || d.SelectedProfileRevision == nil {
+		if d.SelectedProfileId == nil || d.SelectedProfileRevision == nil || (d.Applicability != nil && *d.Applicability == "not_applicable") {
 			continue
 		}
 		for _, p := range d.Options {
@@ -267,6 +267,12 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 		s.networkPlanAdvice(r, actor, workspace, assets, &decisions, &implementation, string(in.Language), preps, previous)
 	}
 	implementation.Assignments = planAssignments(decisions)
+	if implementation.AiStatus == "applied" {
+		for i := range implementation.Assignments {
+			inherit := false
+			implementation.Assignments[i].InheritProfileParameters = &inherit
+		}
+	}
 	// 重新组织范围时保留用户确认的工程参数，型号/角色改变的组不近似关联。
 	if previous.Implementation != nil {
 		old := map[string]f.FabricPlanAssignment{}
@@ -277,6 +283,10 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 			a := &implementation.Assignments[i]
 			if v, exists := old[a.DecisionKey]; exists {
 				a.Configuration, a.PortDefaults, a.HostnameFromDeviceName = v.Configuration, v.PortDefaults, v.HostnameFromDeviceName
+				if v.InheritProfileParameters != nil {
+					a.InheritProfileParameters = v.InheritProfileParameters
+				}
+				a.PortSelectionSource = v.PortSelectionSource
 				if v.DeviceTargets != nil {
 					kept := []f.FabricPlanDeviceTarget{}
 					for _, t := range *v.DeviceTargets {
@@ -330,6 +340,20 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 		}
 		domains[string(d)] = true
 	}
+	if impl.DomainScopes != nil {
+		for domain, ids := range *impl.DomainScopes {
+			if !domains[domain] {
+				return iam.Invalid
+			}
+			seen := map[uuid.UUID]bool{}
+			for _, id := range ids {
+				if _, ok := byID[id]; !ok || seen[id] {
+					return iam.Invalid
+				}
+				seen[id] = true
+			}
+		}
+	}
 	portOwners := map[uuid.UUID]uuid.UUID{}
 	used := map[string]bool{}
 	profiles := map[string]f.FabricConfigProfile{}
@@ -358,7 +382,7 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 		if assignment.HostnameFromDeviceName != nil && assignment.Domain != "baseline" {
 			return iam.Invalid
 		}
-		if assignment.PortDefaults != nil && assignment.Domain != "port" {
+		if (assignment.PortDefaults != nil || assignment.PortSelectionSource != nil) && assignment.Domain != "port" {
 			return iam.Invalid
 		}
 		validateTarget := func(target f.FabricNetworkConfiguration, defaults *f.FabricPortSettings) error {
@@ -366,10 +390,7 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 			return validateConfiguration("profile", body)
 		}
 		if assignment.Configuration != nil || assignment.PortDefaults != nil {
-			target := profile.Target
-			if assignment.Configuration != nil {
-				target = mergeNetworkConfiguration(target, *assignment.Configuration)
-			}
+			target := planningTargetBase(assignment, profile)
 			defaults := profile.PortDefaults
 			if assignment.PortDefaults != nil {
 				defaults = assignment.PortDefaults
@@ -386,10 +407,7 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 				}
 				seenTargets[t.AssetId] = true
 				if t.Configuration != nil {
-					base := profile.Target
-					if assignment.Configuration != nil {
-						base = mergeNetworkConfiguration(base, *assignment.Configuration)
-					}
+					base := planningTargetBase(assignment, profile)
 					if e = validateTarget(mergeNetworkConfiguration(base, *t.Configuration), nil); e != nil {
 						return e
 					}
@@ -420,7 +438,7 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 		for _, id := range assignment.AssetIds {
 			a, ok := byID[id]
 			pair := id.String() + ":" + string(assignment.Domain)
-			if !ok || used[pair] || !profileApplies(profile, a, previous) {
+			if !ok || used[pair] || !slices.Contains(planningDomainScope(impl, string(assignment.Domain)), id) || !profileApplies(profile, a, previous) {
 				return taskError("PLAN_PROFILE_NOT_APPLICABLE", "方案与设备范围、角色或精确型号不相符")
 			}
 			used[pair] = true

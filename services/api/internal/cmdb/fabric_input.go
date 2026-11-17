@@ -115,6 +115,9 @@ func (s *Service) fabricInput(w http.ResponseWriter, r *http.Request) error {
 func (s *Service) ReadFabricInput(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int) (c.CmdbFabricInputResponse, error) {
 	return s.readFabricInput(ctx, p, project, dep, revision, release, ip, section, cursor, limit, nil)
 }
+func (s *Service) ReadFabricInputForDevices(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int, ids []uuid.UUID) (c.CmdbFabricInputResponse, error) {
+	return s.readFabricInputQuery(ctx, p, project, dep, revision, release, ip, section, cursor, limit, ids, "", true, false)
+}
 func (s *Service) readFabricInput(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, revision, release uuid.UUID, ip *uuid.UUID, section, cursor string, limit int, selection []uuid.UUID) (c.CmdbFabricInputResponse, error) {
 	return s.readFabricInputQuery(ctx, p, project, dep, revision, release, ip, section, cursor, limit, selection, "", false, false)
 }

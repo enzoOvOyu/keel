@@ -6764,6 +6764,13 @@ export interface components {
             port_ids?: string[];
         };
         FabricPlanAssignment: {
+            /** @description Omitted/true preserves legacy template defaults. False uses only confirmed project configuration and explicit device targets; template example values do not become project facts. */
+            inherit_profile_parameters?: boolean;
+            /**
+             * @description Resolve exact port endpoints from the fixed input's confirmed physical connections at generation time; no copies or guessed ports.
+             * @enum {string}
+             */
+            port_selection_source?: "confirmed_connections";
             /** @description Explicit operator choice for baseline initialization; use each original device's registered name from the fixed input as its desired hostname. Per-device hostname overrides take precedence. */
             hostname_from_device_name?: boolean;
             /** @description Explicit confirmed group targets; authoritative over template defaults. Not actual device observations. */
@@ -6780,6 +6787,11 @@ export interface components {
             asset_ids: string[];
         };
         FabricPlanAdvice: {
+            /** @enum {string} */
+            applicability?: "applicable" | "requires_input" | "not_applicable";
+            hostname_from_device_name_suggestion?: boolean;
+            /** @enum {string} */
+            port_selection_source_suggestion?: "confirmed_connections";
             /** @description AI candidate only; not an applied target until explicitly adopted by the operator. */
             configuration_suggestion?: components["schemas"]["FabricNetworkConfiguration"];
             port_defaults_suggestion?: components["schemas"]["FabricPortSettings"];
@@ -6788,6 +6800,10 @@ export interface components {
             knowledge_chunk_ids: string[];
         };
         FabricImplementationPlan: {
+            /** @description Exact applicable device scope per domain; omission preserves legacy whole-plan scope. Explicit empty scope is not a gap. */
+            domain_scopes?: {
+                [key: string]: string[];
+            };
             network_context?: components["schemas"]["FabricPlanNetworkContext"];
             /** Format: uuid */
             cmdb_revision_id: string;
@@ -6875,6 +6891,8 @@ export interface components {
             task_key: "fabric.switch_configure.v1";
         };
         FabricPlanDecision: {
+            /** @enum {string} */
+            applicability?: "applicable" | "requires_input" | "not_applicable";
             decision_key: string;
             /** @enum {string} */
             domain: "baseline" | "port" | "routing" | "roce";

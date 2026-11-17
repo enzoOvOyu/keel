@@ -145,6 +145,7 @@ export function decisionGaps(
   configured: { ports?: boolean; hostname?: boolean; routerId?: boolean } = {},
 ) {
   const out: string[] = [];
+  if (d.applicability === "not_applicable") return out;
   if (!p && d.selected_profile_id)
     return [
       w(
@@ -166,7 +167,10 @@ export function decisionGaps(
     );
     return out;
   }
-  if (!configurationFields(p, w).length)
+  if (
+    !configurationFields(p, w).length &&
+    !(p.domain === "baseline" && configured.hostname)
+  )
     out.push(w("尚未定义具体目标参数", "No concrete target parameters"));
   if (p.domain === "port" && p.port_defaults && !configured.ports)
     out.push(
@@ -225,7 +229,7 @@ export function planningProfile(
   assetId?: string,
 ): S["FabricConfigProfile"] {
   let target = mergePlanConfiguration(
-    profile.target,
+    assignment?.inherit_profile_parameters === false ? {} : profile.target,
     assignment?.configuration,
   );
   if (assetId)
@@ -237,6 +241,10 @@ export function planningProfile(
   return {
     ...profile,
     target,
-    port_defaults: assignment?.port_defaults || profile.port_defaults,
+    port_defaults:
+      assignment?.port_defaults ||
+      (assignment?.inherit_profile_parameters === false
+        ? undefined
+        : profile.port_defaults),
   };
 }

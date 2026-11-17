@@ -32,17 +32,20 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			return
 		}
 		if pack != nil {
-			queries := []string{"network implementation Cumulus configuration deployment prerequisites RoCE"}
+			queries := []string{"hostname NVUE", "MTU FEC", "RoCE lossless", "BGP unnumbered"}
 			seen := map[string]bool{}
-			for _, a := range assets {
-				if nonempty(a.ModelName) && !seen[*a.ModelName] {
-					queries = append(queries, *a.ModelName+" network deployment architecture configuration")
-					seen[*a.ModelName] = true
+			version := ""
+			for _, d := range *decisions {
+				for _, profile := range d.Options {
+					if version == "" {
+						version = profile.NosVersionPrefix
+					}
 				}
 			}
+
 			for start := 0; start < len(queries); start += 200 {
 				end := min(start+200, len(queries))
-				found, e := s.Knowledge.SearchBatch(r.Context(), *pack, queries[start:end])
+				found, e := s.Knowledge.SearchVersionBatch(r.Context(), *pack, queries[start:end], version)
 				if e != nil {
 					unavailable("知识检索暂不可用，可继续确定性规划")
 					return
@@ -82,14 +85,18 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 				planes[*v.InheritedPlane]++
 			}
 		}
-		contextGroups = append(contextGroups, map[string]any{"decision_key": d.DecisionKey, "domain": d.Domain, "model_name": d.ModelName, "roles": d.Role, "device_count": len(d.AssetIds), "registered_port_count": ports, "connection_endpoint_incidence_count": connections, "explicit_input_planes": planes, "published_compatible_profiles": d.Options, "requirements": d.Requirements, "selection_source": d.SelectionSource, "chosen_profile_id": d.SelectedProfileId, "chosen_profile_revision": d.SelectedProfileRevision})
+		menu := []map[string]any{}
+		for _, profile := range d.Options {
+			menu = append(menu, map[string]any{"profile_id": profile.ProfileId, "revision": profile.Revision, "domain": profile.Domain, "adapter": profile.Adapter, "nos_version_prefix": profile.NosVersionPrefix})
+		}
+		contextGroups = append(contextGroups, map[string]any{"decision_key": d.DecisionKey, "domain": d.Domain, "model_name": d.ModelName, "roles": d.Role, "device_count": len(d.AssetIds), "registered_port_count": ports, "connection_endpoint_incidence_count": connections, "explicit_input_planes": planes, "published_compatible_profiles": menu, "requirements": d.Requirements, "selection_source": d.SelectionSource, "chosen_profile_id": d.SelectedProfileId, "chosen_profile_revision": d.SelectedProfileRevision})
 	}
 	profiles := []string{}
 	for id := range profileSet {
 		profiles = append(profiles, id)
 	}
 	sort.Strings(profiles)
-	models := map[uuid.UUID]cm.CmdbModelRevision{}
+	models := map[uuid.UUID]map[string]any{}
 	if catalog, ok := s.CMDB.(configurationCatalog); ok {
 		ids := []uuid.UUID{}
 		seenModels := map[uuid.UUID]bool{}
@@ -102,12 +109,27 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 		for start := 0; start < len(ids); start += 200 {
 			if batch, err := catalog.ImportModelTemplates(r.Context(), actor, ids[start:min(start+200, len(ids))]); err == nil {
 				for id, model := range batch {
-					models[id] = model
+					portCapabilities := map[string]int{}
+					if model.PortTemplates != nil {
+						for _, port := range *model.PortTemplates {
+							signature := string(jsonBytes([]any{port.PortKind, port.Connector, port.SupportedSpeedBps, port.BreakoutModes}))
+							portCapabilities[signature]++
+						}
+					}
+					models[id] = map[string]any{"model_revision_id": id, "specification": model.Specification, "expected_port_capability_counts": portCapabilities}
 				}
 			}
 		}
 	}
-	context := map[string]any{"project_id": w.ProjectId, "workspace_revision": w.Revision, "cmdb_revision_id": w.CmdbRevisionId, "kickoff_release_id": w.KickoffReleaseId, "ip_plan_revision_id": w.IpPlanRevisionId, "device_count": len(assets), "groups": contextGroups, "explicit_plan": explicit, "model_capabilities": models, "approved_knowledge": knowledge, "response_language": language}
+	projectTargets := []f.FabricPlanAssignment{}
+	if explicit.Implementation != nil {
+		for _, a := range explicit.Implementation.Assignments {
+			if a.Configuration != nil || a.PortDefaults != nil || a.DeviceTargets != nil || a.HostnameFromDeviceName != nil {
+				projectTargets = append(projectTargets, a)
+			}
+		}
+	}
+	context := map[string]any{"project_id": w.ProjectId, "workspace_revision": w.Revision, "cmdb_revision_id": w.CmdbRevisionId, "kickoff_release_id": w.KickoffReleaseId, "ip_plan_revision_id": w.IpPlanRevisionId, "device_count": len(assets), "groups": contextGroups, "explicit_project_parameters": projectTargets, "network_context": implementation.NetworkContext, "model_capabilities": models, "approved_knowledge": knowledge, "response_language": language}
 	var configSchemas map[string]any
 	if b, err := configurationSchemas.ReadFile("configuration-profile-schema.json"); err == nil {
 		_ = json.Unmarshal(b, &configSchemas)
@@ -120,16 +142,19 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 	var candidate struct {
 		Summary   string `json:"summary"`
 		Decisions []struct {
-			Configuration     *f.FabricNetworkConfiguration `json:"configuration"`
-			PortDefaults      *f.FabricPortSettings         `json:"port_defaults"`
-			DecisionKey       string                        `json:"decision_key"`
-			ProfileId         *uuid.UUID                    `json:"profile_id"`
-			ProfileRevision   *int                          `json:"profile_revision"`
-			Recommendation    string                        `json:"recommendation"`
-			KnowledgeChunkIds []uuid.UUID                   `json:"knowledge_chunk_ids"`
+			Applicability          string                        `json:"applicability"`
+			HostnameFromDeviceName *bool                         `json:"hostname_from_device_name"`
+			PortSelectionSource    *string                       `json:"port_selection_source"`
+			Configuration          *f.FabricNetworkConfiguration `json:"configuration"`
+			PortDefaults           *f.FabricPortSettings         `json:"port_defaults"`
+			DecisionKey            string                        `json:"decision_key"`
+			ProfileId              *uuid.UUID                    `json:"profile_id"`
+			ProfileRevision        *int                          `json:"profile_revision"`
+			Recommendation         string                        `json:"recommendation"`
+			KnowledgeChunkIds      []uuid.UUID                   `json:"knowledge_chunk_ids"`
 		} `json:"decisions"`
 	}
-	if e = json.Unmarshal(result.JSON, &candidate); e != nil || len([]rune(candidate.Summary)) > 300 {
+	if e = json.Unmarshal(result.JSON, &candidate); e != nil || len([]rune(candidate.Summary)) > 300 || len(candidate.Decisions) != len(keys) {
 		unavailable("AI 建议格式无效，保留确定性候选")
 		return
 	}
@@ -162,6 +187,21 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			used[id] = true
 		}
 		d := &proposed[index]
+		if v.Applicability != "applicable" && v.Applicability != "requires_input" && v.Applicability != "not_applicable" {
+			unavailable("AI未完整说明配置域适用性")
+			return
+		}
+		// 已确认的项目目标不能由新的AI建议删除；分歧仍由操作者在规划中决定。
+		if v.Applicability == "not_applicable" && explicit.Implementation != nil {
+			for _, a := range explicit.Implementation.Assignments {
+				if a.DecisionKey == d.DecisionKey && (a.Configuration != nil || a.PortDefaults != nil || a.HostnameFromDeviceName != nil || a.DeviceTargets != nil) {
+					v.Applicability = "requires_input"
+					break
+				}
+			}
+		}
+		classification := f.FabricPlanDecisionApplicability(v.Applicability)
+		d.Applicability = &classification
 		if v.ProfileId != nil {
 			matched := false
 			for _, p := range d.Options {
@@ -182,7 +222,15 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			}
 		}
 		if strings.TrimSpace(v.Recommendation) != "" {
-			item := f.FabricPlanAdvice{DecisionKey: v.DecisionKey, Recommendation: v.Recommendation, KnowledgeChunkIds: v.KnowledgeChunkIds}
+			classification := f.FabricPlanAdviceApplicability(v.Applicability)
+			item := f.FabricPlanAdvice{DecisionKey: v.DecisionKey, Recommendation: v.Recommendation, KnowledgeChunkIds: v.KnowledgeChunkIds, Applicability: &classification}
+			if d.Domain == "baseline" {
+				item.HostnameFromDeviceNameSuggestion = v.HostnameFromDeviceName
+			}
+			if d.Domain == "port" && v.PortSelectionSource != nil && *v.PortSelectionSource == "confirmed_connections" {
+				selector := f.FabricPlanAdvicePortSelectionSourceSuggestion("confirmed_connections")
+				item.PortSelectionSourceSuggestion = &selector
+			}
 			// 参数仍是待采用候选。校验类型/配置域及来源，单条不合格不丢弃其他建议。
 			for _, profile := range d.Options {
 				if d.SelectedProfileId == nil || profile.ProfileId != *d.SelectedProfileId || d.SelectedProfileRevision == nil || profile.Revision != *d.SelectedProfileRevision {
@@ -192,13 +240,13 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 					break
 				}
 				if v.Configuration != nil && validateConfigurationDomain(string(d.Domain), *v.Configuration) == nil && planningProposalSiteValues(*v.Configuration, d.Options, explicit, d.DecisionKey) {
-					body := f.FabricConfigProfileWrite{Name: profile.Name, Domain: f.FabricConfigProfileWriteDomain(profile.Domain), Adapter: f.FabricConfigProfileWriteAdapter(profile.Adapter), NosVersionPrefix: profile.NosVersionPrefix, ModelRevisionIds: profile.ModelRevisionIds, Roles: profile.Roles, Target: mergeNetworkConfiguration(profile.Target, *v.Configuration), ChangeNote: "AI规划候选", ExpectedRevision: profile.Revision}
+					body := f.FabricConfigProfileWrite{Name: profile.Name, Domain: f.FabricConfigProfileWriteDomain(profile.Domain), Adapter: f.FabricConfigProfileWriteAdapter(profile.Adapter), NosVersionPrefix: profile.NosVersionPrefix, ModelRevisionIds: profile.ModelRevisionIds, Roles: profile.Roles, Target: *v.Configuration, ChangeNote: "AI规划候选", ExpectedRevision: profile.Revision}
 					if validateConfiguration("profile", body) == nil {
 						item.ConfigurationSuggestion = v.Configuration
 					}
 				}
 				if d.Domain == "port" && v.PortDefaults != nil {
-					body := f.FabricConfigProfileWrite{Name: profile.Name, Domain: "port", Adapter: f.FabricConfigProfileWriteAdapter(profile.Adapter), NosVersionPrefix: profile.NosVersionPrefix, ModelRevisionIds: profile.ModelRevisionIds, Roles: profile.Roles, Target: profile.Target, PortDefaults: v.PortDefaults, ChangeNote: "AI端口策略候选", ExpectedRevision: profile.Revision}
+					body := f.FabricConfigProfileWrite{Name: profile.Name, Domain: "port", Adapter: f.FabricConfigProfileWriteAdapter(profile.Adapter), NosVersionPrefix: profile.NosVersionPrefix, ModelRevisionIds: profile.ModelRevisionIds, Roles: profile.Roles, Target: f.FabricNetworkConfiguration{}, PortDefaults: v.PortDefaults, ChangeNote: "AI端口策略候选", ExpectedRevision: profile.Revision}
 					if validateConfiguration("profile", body) == nil {
 						item.PortDefaultsSuggestion = v.PortDefaults
 					}
@@ -208,6 +256,17 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			advice = append(advice, item)
 		}
 	}
+	scopes := map[string][]uuid.UUID{}
+	for _, domain := range implementation.Domains {
+		scopes[string(domain)] = []uuid.UUID{}
+	}
+	for _, d := range proposed {
+		if d.Applicability == nil || *d.Applicability != "not_applicable" {
+			scopes[string(d.Domain)] = append(scopes[string(d.Domain)], d.AssetIds...)
+		}
+	}
+	raw := jsonBytes(scopes)
+	_ = json.Unmarshal(raw, &implementation.DomainScopes)
 	*decisions = proposed
 	implementation.Advice = advice
 	implementation.AiStatus = "applied"
@@ -221,9 +280,7 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 // 防止把模型补出的现场地址/身份当成资料已有值；通用工程策略仍可由AI提出。
 func planningProposalSiteValues(value f.FabricNetworkConfiguration, profiles []f.FabricConfigProfile, explicit f.FabricPlan, key string) bool {
 	sources := []f.FabricNetworkConfiguration{}
-	for _, p := range profiles {
-		sources = append(sources, p.Target)
-	}
+	_ = profiles // Profile示例不是项目现场参数的权威来源。
 	if explicit.Implementation != nil {
 		for _, a := range explicit.Implementation.Assignments {
 			if a.DecisionKey == key && a.Configuration != nil {

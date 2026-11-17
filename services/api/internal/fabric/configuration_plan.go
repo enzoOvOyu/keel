@@ -54,12 +54,28 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 	}
 	out = f.FabricConfigurationPlanResult{WorkspaceRevision: workspace.Revision, PlanRevision: plan.Revision, TargetCount: len(plan.Implementation.TargetAssetIds), Groups: []f.FabricConfigurationGroupResult{}}
 	ports := map[uuid.UUID][]uuid.UUID{}
+	selected := []uuid.UUID{}
+	for _, a := range plan.Implementation.Assignments {
+		if domains[string(a.Domain)] && a.PortSelectionSource != nil {
+			selected = append(selected, a.AssetIds...)
+		}
+	}
+	if len(selected) > 0 {
+		ports, err = s.connectedPlanningPorts(r, workspace, selected)
+		if err != nil {
+			return out, err
+		}
+	}
+	intentPorts := map[uuid.UUID][]uuid.UUID{}
 	if plan.PortIntents != nil {
 		for _, v := range *plan.PortIntents {
-			if !slices.Contains(ports[v.AssetId], v.PortId) {
-				ports[v.AssetId] = append(ports[v.AssetId], v.PortId)
+			if !slices.Contains(intentPorts[v.AssetId], v.PortId) {
+				intentPorts[v.AssetId] = append(intentPorts[v.AssetId], v.PortId)
 			}
 		}
+	}
+	for id, ids := range intentPorts {
+		ports[id] = ids
 	}
 	covered := map[string]map[uuid.UUID]bool{}
 	for _, a := range plan.Implementation.Assignments {
@@ -77,6 +93,20 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 			covered[d][id] = true
 		}
 		group := f.FabricConfigurationGroupResult{DecisionKey: a.DecisionKey, Domain: f.FabricConfigurationGroupResultDomain(d), TargetCount: len(a.AssetIds), State: "generated"}
+		// 尚未采用的参数候选没有设备命令；直接保留组级待确认项，不创建空ChangeSet。
+		if a.InheritProfileParameters != nil && !*a.InheritProfileParameters && a.Configuration == nil && a.PortDefaults == nil && (a.HostnameFromDeviceName == nil || !*a.HostnameFromDeviceName) && (a.DeviceTargets == nil || len(*a.DeviceTargets) == 0) {
+			group.State = "missing_information"
+			message := "尚未确认此组设备的配置参数，请在网络规划中确定实施目标。"
+			for _, advice := range plan.Implementation.Advice {
+				if advice.DecisionKey == a.DecisionKey {
+					message = advice.Recommendation
+					break
+				}
+			}
+			group.Message = &message
+			out.Groups = append(out.Groups, group)
+			continue
+		}
 		childID := uuid.NewSHA1(taskID, []byte(a.DecisionKey))
 		// 租约恢复复用已保存工件，不重建配置、不重发任何设备命令。
 		change, e := s.changeSetSummary(r.Context(), p, childID)
@@ -101,10 +131,7 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 				if v, exists := overrides[asset]; exists && v.PortIds != nil {
 					target.PortIds = v.PortIds
 				}
-				config := profile.Target
-				if a.Configuration != nil {
-					config = mergeNetworkConfiguration(config, *a.Configuration)
-				}
+				config := planningTargetBase(a, profile)
 				if d == "port" && a.PortDefaults != nil {
 					configuredPorts := []f.FabricPortConfig{}
 					if target.PortIds != nil {
@@ -137,7 +164,7 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 				if v, exists := overrides[asset]; exists && v.Configuration != nil {
 					config = mergeNetworkConfiguration(config, *v.Configuration)
 				}
-				if d == "port" && (config.Ports == nil || len(*config.Ports) == 0) && profile.PortDefaults != nil && target.PortIds != nil {
+				if d == "port" && (config.Ports == nil || len(*config.Ports) == 0) && profile.PortDefaults != nil && (a.InheritProfileParameters == nil || *a.InheritProfileParameters) && target.PortIds != nil {
 					values := []f.FabricPortConfig{}
 					for _, id := range *target.PortIds {
 						var v f.FabricPortConfig
@@ -184,7 +211,7 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 	// 只报告实际缺少目标的设备/域，不把未定义参数的设备伪装成已生成。
 	for _, domain := range in.Domains {
 		missing := 0
-		for _, asset := range plan.Implementation.TargetAssetIds {
+		for _, asset := range planningDomainScope(plan.Implementation, string(domain)) {
 			if !covered[string(domain)][asset] {
 				missing++
 			}

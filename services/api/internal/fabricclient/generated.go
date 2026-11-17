@@ -978,6 +978,42 @@ func (e FabricLaunchTaskExpectedState) Valid() bool {
 	}
 }
 
+// Defines values for FabricPlanAdviceApplicability.
+const (
+	FabricPlanAdviceApplicabilityApplicable    FabricPlanAdviceApplicability = "applicable"
+	FabricPlanAdviceApplicabilityNotApplicable FabricPlanAdviceApplicability = "not_applicable"
+	FabricPlanAdviceApplicabilityRequiresInput FabricPlanAdviceApplicability = "requires_input"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanAdviceApplicability enum.
+func (e FabricPlanAdviceApplicability) Valid() bool {
+	switch e {
+	case FabricPlanAdviceApplicabilityApplicable:
+		return true
+	case FabricPlanAdviceApplicabilityNotApplicable:
+		return true
+	case FabricPlanAdviceApplicabilityRequiresInput:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanAdvicePortSelectionSourceSuggestion.
+const (
+	FabricPlanAdvicePortSelectionSourceSuggestionConfirmedConnections FabricPlanAdvicePortSelectionSourceSuggestion = "confirmed_connections"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanAdvicePortSelectionSourceSuggestion enum.
+func (e FabricPlanAdvicePortSelectionSourceSuggestion) Valid() bool {
+	switch e {
+	case FabricPlanAdvicePortSelectionSourceSuggestionConfirmedConnections:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricPlanAssignmentDomain.
 const (
 	FabricPlanAssignmentDomainBaseline FabricPlanAssignmentDomain = "baseline"
@@ -1002,6 +1038,21 @@ func (e FabricPlanAssignmentDomain) Valid() bool {
 	}
 }
 
+// Defines values for FabricPlanAssignmentPortSelectionSource.
+const (
+	FabricPlanAssignmentPortSelectionSourceConfirmedConnections FabricPlanAssignmentPortSelectionSource = "confirmed_connections"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanAssignmentPortSelectionSource enum.
+func (e FabricPlanAssignmentPortSelectionSource) Valid() bool {
+	switch e {
+	case FabricPlanAssignmentPortSelectionSourceConfirmedConnections:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricPlanChangeObjectType.
 const (
 	FabricPlanChangeObjectTypeDevice FabricPlanChangeObjectType = "device"
@@ -1020,6 +1071,27 @@ func (e FabricPlanChangeObjectType) Valid() bool {
 	case FabricPlanChangeObjectTypePlane:
 		return true
 	case FabricPlanChangeObjectTypePort:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricPlanDecisionApplicability.
+const (
+	FabricPlanDecisionApplicabilityApplicable    FabricPlanDecisionApplicability = "applicable"
+	FabricPlanDecisionApplicabilityNotApplicable FabricPlanDecisionApplicability = "not_applicable"
+	FabricPlanDecisionApplicabilityRequiresInput FabricPlanDecisionApplicability = "requires_input"
+)
+
+// Valid indicates whether the value is a known member of the FabricPlanDecisionApplicability enum.
+func (e FabricPlanDecisionApplicability) Valid() bool {
+	switch e {
+	case FabricPlanDecisionApplicabilityApplicable:
+		return true
+	case FabricPlanDecisionApplicabilityNotApplicable:
+		return true
+	case FabricPlanDecisionApplicabilityRequiresInput:
 		return true
 	default:
 		return false
@@ -2590,11 +2662,14 @@ type FabricGroup struct {
 
 // FabricImplementationPlan defines model for FabricImplementationPlan.
 type FabricImplementationPlan struct {
-	Advice         []FabricPlanAdvice                `json:"advice"`
-	AiMessage      *string                           `json:"ai_message"`
-	AiStatus       FabricImplementationPlanAiStatus  `json:"ai_status"`
-	Assignments    []FabricPlanAssignment            `json:"assignments"`
-	CmdbRevisionId openapi_types.UUID                `json:"cmdb_revision_id"`
+	Advice         []FabricPlanAdvice               `json:"advice"`
+	AiMessage      *string                          `json:"ai_message"`
+	AiStatus       FabricImplementationPlanAiStatus `json:"ai_status"`
+	Assignments    []FabricPlanAssignment           `json:"assignments"`
+	CmdbRevisionId openapi_types.UUID               `json:"cmdb_revision_id"`
+
+	// DomainScopes Exact applicable device scope per domain; omission preserves legacy whole-plan scope. Explicit empty scope is not a gap.
+	DomainScopes   *map[string][]openapi_types.UUID  `json:"domain_scopes,omitempty"`
 	Domains        []FabricImplementationPlanDomains `json:"domains"`
 	NetworkContext *FabricPlanNetworkContext         `json:"network_context,omitempty"`
 	References     []FabricKnowledgeReference        `json:"references"`
@@ -2687,13 +2762,23 @@ type FabricPlan struct {
 
 // FabricPlanAdvice defines model for FabricPlanAdvice.
 type FabricPlanAdvice struct {
+	Applicability *FabricPlanAdviceApplicability `json:"applicability,omitempty"`
+
 	// ConfigurationSuggestion AI candidate only; not an applied target until explicitly adopted by the operator.
-	ConfigurationSuggestion *FabricNetworkConfiguration `json:"configuration_suggestion,omitempty"`
-	DecisionKey             string                      `json:"decision_key"`
-	KnowledgeChunkIds       []openapi_types.UUID        `json:"knowledge_chunk_ids"`
-	PortDefaultsSuggestion  *FabricPortSettings         `json:"port_defaults_suggestion,omitempty"`
-	Recommendation          string                      `json:"recommendation"`
+	ConfigurationSuggestion          *FabricNetworkConfiguration                    `json:"configuration_suggestion,omitempty"`
+	DecisionKey                      string                                         `json:"decision_key"`
+	HostnameFromDeviceNameSuggestion *bool                                          `json:"hostname_from_device_name_suggestion,omitempty"`
+	KnowledgeChunkIds                []openapi_types.UUID                           `json:"knowledge_chunk_ids"`
+	PortDefaultsSuggestion           *FabricPortSettings                            `json:"port_defaults_suggestion,omitempty"`
+	PortSelectionSourceSuggestion    *FabricPlanAdvicePortSelectionSourceSuggestion `json:"port_selection_source_suggestion,omitempty"`
+	Recommendation                   string                                         `json:"recommendation"`
 }
+
+// FabricPlanAdviceApplicability defines model for FabricPlanAdvice.Applicability.
+type FabricPlanAdviceApplicability string
+
+// FabricPlanAdvicePortSelectionSourceSuggestion defines model for FabricPlanAdvice.PortSelectionSourceSuggestion.
+type FabricPlanAdvicePortSelectionSourceSuggestion string
 
 // FabricPlanAssignment defines model for FabricPlanAssignment.
 type FabricPlanAssignment struct {
@@ -2706,15 +2791,24 @@ type FabricPlanAssignment struct {
 	Domain        FabricPlanAssignmentDomain  `json:"domain"`
 
 	// HostnameFromDeviceName Explicit operator choice for baseline initialization; use each original device's registered name from the fixed input as its desired hostname. Per-device hostname overrides take precedence.
-	HostnameFromDeviceName *bool               `json:"hostname_from_device_name,omitempty"`
-	PortDefaults           *FabricPortSettings `json:"port_defaults,omitempty"`
-	ProfileId              openapi_types.UUID  `json:"profile_id"`
-	ProfileName            string              `json:"profile_name"`
-	ProfileRevision        int                 `json:"profile_revision"`
+	HostnameFromDeviceName *bool `json:"hostname_from_device_name,omitempty"`
+
+	// InheritProfileParameters Omitted/true preserves legacy template defaults. False uses only confirmed project configuration and explicit device targets; template example values do not become project facts.
+	InheritProfileParameters *bool               `json:"inherit_profile_parameters,omitempty"`
+	PortDefaults             *FabricPortSettings `json:"port_defaults,omitempty"`
+
+	// PortSelectionSource Resolve exact port endpoints from the fixed input's confirmed physical connections at generation time; no copies or guessed ports.
+	PortSelectionSource *FabricPlanAssignmentPortSelectionSource `json:"port_selection_source,omitempty"`
+	ProfileId           openapi_types.UUID                       `json:"profile_id"`
+	ProfileName         string                                   `json:"profile_name"`
+	ProfileRevision     int                                      `json:"profile_revision"`
 }
 
 // FabricPlanAssignmentDomain defines model for FabricPlanAssignment.Domain.
 type FabricPlanAssignmentDomain string
+
+// FabricPlanAssignmentPortSelectionSource Resolve exact port endpoints from the fixed input's confirmed physical connections at generation time; no copies or guessed ports.
+type FabricPlanAssignmentPortSelectionSource string
 
 // FabricPlanCandidate defines model for FabricPlanCandidate.
 type FabricPlanCandidate struct {
@@ -2744,6 +2838,7 @@ type FabricPlanChoice struct {
 
 // FabricPlanDecision defines model for FabricPlanDecision.
 type FabricPlanDecision struct {
+	Applicability           *FabricPlanDecisionApplicability  `json:"applicability,omitempty"`
 	AssetIds                []openapi_types.UUID              `json:"asset_ids"`
 	DecisionKey             string                            `json:"decision_key"`
 	Domain                  FabricPlanDecisionDomain          `json:"domain"`
@@ -2755,6 +2850,9 @@ type FabricPlanDecision struct {
 	SelectedProfileRevision *int                              `json:"selected_profile_revision"`
 	SelectionSource         FabricPlanDecisionSelectionSource `json:"selection_source"`
 }
+
+// FabricPlanDecisionApplicability defines model for FabricPlanDecision.Applicability.
+type FabricPlanDecisionApplicability string
 
 // FabricPlanDecisionDomain defines model for FabricPlanDecision.Domain.
 type FabricPlanDecisionDomain string
