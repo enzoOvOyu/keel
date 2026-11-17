@@ -1,5 +1,6 @@
 ## Flows 容器试运行合入当前环境 — 2026-11-17
 
+- 合并提交54d6010已在master生效。当前5174/8082真实API读取Flows2.4.0、Kestra2.0.7与两项可用镜像；Ubuntu Shell/Python、NVUE候选diff/无效命令、同键幂等/异载荷409/CSRF验收通过，87个真实响应按OpenAPI校验。当前页面1440/1920/1280及中英文实测通过，0页面/API错误；截图及回执已归档current-environment。主API/前端就绪200；仅重启Keel后端，其他基础服务未重启；临时验证session已清理。
 - 用户明确授权将控制流恢复207ba14与容器试运行7305e0a合入当前master；本节取代下方“仅独立预览、不合并”的阶段限制。先在独立集成worktree合并，保留当前Fabric0.13.0及双方交接记录，按合并后OpenAPI重新生成全部受影响Go/TS产物，不采用旧分支的聚合客户端覆盖当前契约。
 - 正式Flows API保持本次新基线2.4.0：GET `/api/v1/flows/workbench/execution-environments`、POST `/api/v1/flows/workbench/script-trials`；原OpenAPI、聚合引用、`contracts/FLOWS-API-BASELINE.md` §7与`contracts/governance/ACTIVE-MODULE-API-INVENTORY.md`记录权限、Envelope、幂等、结果读取和环境限制。无迁移、端口变更或其他模块API改动。
 - 主工作区其他未提交设计、Fabric/Kickoff代码及契约清理保持原样；仅对共享API清单做三方合并以叠加本次Flows记录，不将他人未提交修改纳入本次提交。前端沿5174热更新，后端8082加载新代码；不重建/重启PG、Kestra、MinIO或其他业务容器。当前环境验收追加到`docs/qa/flows/container-dry-run/current-environment/`，原独立验收证据保留。

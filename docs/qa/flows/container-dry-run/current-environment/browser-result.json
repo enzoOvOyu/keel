@@ -1,0 +1,32 @@
+{
+  "project": "e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc",
+  "steps": [
+    "Pinned execution image explicitly visible in script configuration",
+    "Unsaved Shell draft executed with parameters and files; exit 7 is reported as mismatch, stdout/stderr and output files verified",
+    "Run again creates a new execution; expected exit 7 matches actual result",
+    "Original draft was not saved and internal trial definitions stay out of normal Flow catalog",
+    "Genuine NVUE candidate configuration executed through Kestra Docker; native diff exit 1 and hostname verified at 1280px",
+    "English UI verified"
+  ],
+  "first": {
+    "dispatch_state": "dispatched",
+    "execution_id": "4b3N3vXPsJR4jouVdSLPLj",
+    "request_id": "933b2beb-e768-49ae-a288-18a3c883e6cd"
+  },
+  "second": {
+    "dispatch_state": "dispatched",
+    "execution_id": "64zCwARQ9c75XLFOFpiLoD",
+    "request_id": "560219d5-d5f8-4e8f-9083-61c739f4677c"
+  },
+  "nvue": {
+    "dispatch_state": "dispatched",
+    "execution_id": "35AawjHnGfvpl8XFCJJEa2",
+    "request_id": "22d9ba30-a6b3-4ebf-a247-6076aa87566f"
+  },
+  "environment": "ubuntu-26.10-gpu-r1",
+  "image": "sha256:ed9ed8b9d7874a45a56fa599771b0f62d96319907759818e157e077524b0ff7b",
+  "pageErrors": [],
+  "apiErrors": [],
+  "originalFlowSaved": false,
+  "deviceCommands": false
+}

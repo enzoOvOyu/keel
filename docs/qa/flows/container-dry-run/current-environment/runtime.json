@@ -1,0 +1,19 @@
+{
+  "merge_commit": "54d601026500c6a953383c4f0a7927eebcdb14b4",
+  "frontend": "http://localhost:5174",
+  "backend": "http://127.0.0.1:8082",
+  "api_version": "2.4.0",
+  "runtime_version": "2.0.7",
+  "environments": [
+    {
+      "environment_id": "ubuntu-26.10-gpu-r1",
+      "image_ref": "sha256:ed9ed8b9d7874a45a56fa599771b0f62d96319907759818e157e077524b0ff7b",
+      "available": true
+    },
+    {
+      "environment_id": "cumulus-nvue-5.18.3-r1",
+      "image_ref": "sha256:2e8617b69071a75e798b125a2121dcdb77d76b8050d217ae3fcde4e5fe13ace7",
+      "available": true
+    }
+  ]
+}
