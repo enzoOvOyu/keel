@@ -22,11 +22,13 @@ type Domain = S["FabricConfigurationPlanRequest"]["domains"][number];
 
 export function ConfigurationStart({
   activeId,
+  view,
   onOpen,
   w,
   ...props
 }: ConfigurationProps & {
   activeId: string | null;
+  view: "generate" | "configure" | "results";
   onOpen: (id: string) => void;
   w: W;
 }) {
@@ -104,6 +106,7 @@ export function ConfigurationStart({
         p.delete("changeset");
         p.delete("config_asset");
         p.delete("config_tab");
+        p.set("configuration_view", "generate");
         return p;
       });
       void cache.invalidateQueries({
@@ -154,167 +157,157 @@ export function ConfigurationStart({
   // 首页只读取摘要；设备级命令/端口/差异在选择配置组后按页加载。
   return (
     <div className="space-y-4">
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b p-5">
-          <div>
-            <h2 className="text-lg font-semibold">
-              {w("配置范围与生成", "Scope & generation")}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {w(
-                "根据已确认目标生成各设备 NVUE 命令，不会自动补齐未定义的配置参数。",
-                "Generate device NVUE commands from confirmed targets; undefined configuration parameters are not filled automatically.",
-              )}
-            </p>
+      {view === "generate" && (
+        <section className="overflow-hidden rounded-xl border bg-card">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b p-5">
+            <div>
+              <h2 className="text-lg font-semibold">
+                {w("配置范围与生成", "Scope & generation")}
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge variant="outline">
+                {w("规划", "Plan")} r{props.planRevision} ·{" "}
+                {implementation?.target_asset_ids.length || 0}
+                {w(" 台设备", " devices")}
+              </Badge>{" "}
+              <Button
+                disabled={
+                  !canWrite ||
+                  !implementation ||
+                  !domains.length ||
+                  generate.isPending ||
+                  running
+                }
+                onClick={() => generate.mutate()}
+              >
+                {generate.isPending || running ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Terminal className="size-4" />
+                )}
+                {w("生成设备命令", "Generate device commands")}
+              </Button>
+            </div>
           </div>
-          <Badge variant="outline">
-            {w("规划", "Plan")} r{props.planRevision} ·{" "}
-            {implementation?.target_asset_ids.length || 0}
-            {w(" 台设备", " devices")}
-          </Badge>
-        </div>
-        <div className="space-y-5 p-5">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {available.map((domain) => {
-              const count = new Set(
-                implementation?.assignments
-                  .filter((a) => a.domain === domain)
-                  .flatMap((a) => a.asset_ids),
-              ).size;
-              return (
-                <label
-                  key={domain}
-                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/30 ${domains.includes(domain) ? "border-primary/40 bg-primary/5" : ""}`}
-                >
-                  <Checkbox
-                    className="mt-0.5"
-                    checked={domains.includes(domain)}
-                    disabled={running || generate.isPending}
-                    onCheckedChange={(v) =>
-                      setPicked(
-                        v === true
-                          ? [...domains, domain]
-                          : domains.filter((d) => d !== domain),
-                      )
-                    }
-                  />
-                  <div>
-                    <p className="text-sm font-medium">
-                      {w(...planDomainNames[domain])}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {count}
-                      {w(
-                        " 台已确认配置目标",
-                        " devices with confirmed targets",
-                      )}
-                    </p>
-                  </div>
-                </label>
-              );
-            })}
-          </div>
-          {groups.length > 0 && (
-            <details className="rounded-lg border">
-              <summary className="cursor-pointer px-4 py-3 text-sm">
-                {w("查看设备范围", "View device scope")}
-              </summary>
-              <div className="overflow-x-auto border-t">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-muted/25 text-xs text-muted-foreground">
-                    <tr>
-                      <th className="px-4 py-3 font-medium">
-                        {w("网络 / 设备", "Network / devices")}
-                      </th>
-                      <th className="px-4 py-3 font-medium">
-                        {w("型号与角色", "Model & role")}
-                      </th>
-                      <th className="px-4 py-3 font-medium">
-                        {w("实施范围", "Implementation scope")}
-                      </th>
-                      <th className="px-4 py-3 text-right font-medium">
-                        {w("设备数", "Devices")}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {groups.map((g) => (
-                      <tr key={g.group_ref} className="border-t">
-                        <td className="px-4 py-3">
-                          {g.plane_name ||
-                            w("未登记网络", "Network not recorded")}
-                        </td>
-                        <td className="px-4 py-3">
-                          <p>
-                            {g.model_name ||
-                              w("型号未登记", "Model not recorded")}
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {g.roles.map((r) => roleName(r, w)).join(" / ") ||
-                              "—"}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3">
-                          {domains
-                            .filter((d) =>
-                              implementation?.assignments.some(
-                                (a) =>
-                                  a.domain === d &&
-                                  a.asset_ids.some((id) =>
-                                    g.asset_ids.includes(id),
-                                  ),
-                              ),
-                            )
-                            .map((d) => w(...planDomainNames[d]))
-                            .join(" / ") ||
-                            w("待明确配置目标", "Targets not defined")}
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums">
-                          {g.asset_ids.length}
-                        </td>
+          <div className="space-y-5 p-5">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              {available.map((domain) => {
+                const count = new Set(
+                  implementation?.assignments
+                    .filter((a) => a.domain === domain)
+                    .flatMap((a) => a.asset_ids),
+                ).size;
+                return (
+                  <label
+                    key={domain}
+                    className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors hover:bg-muted/30 ${domains.includes(domain) ? "border-primary/40 bg-primary/5" : ""}`}
+                  >
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={domains.includes(domain)}
+                      disabled={running || generate.isPending}
+                      onCheckedChange={(v) =>
+                        setPicked(
+                          v === true
+                            ? [...domains, domain]
+                            : domains.filter((d) => d !== domain),
+                        )
+                      }
+                    />
+                    <div>
+                      <p className="text-sm font-medium">
+                        {w(...planDomainNames[domain])}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {count}
+                        {w(
+                          " 台已确认配置目标",
+                          " devices with confirmed targets",
+                        )}
+                      </p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+            {groups.length > 0 && (
+              <details className="rounded-lg border">
+                <summary className="cursor-pointer px-4 py-3 text-sm">
+                  {w("查看设备范围", "View device scope")}
+                </summary>
+                <div className="overflow-x-auto border-t">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-muted/25 text-xs text-muted-foreground">
+                      <tr>
+                        <th className="px-4 py-3 font-medium">
+                          {w("网络 / 设备", "Network / devices")}
+                        </th>
+                        <th className="px-4 py-3 font-medium">
+                          {w("型号与角色", "Model & role")}
+                        </th>
+                        <th className="px-4 py-3 font-medium">
+                          {w("实施范围", "Implementation scope")}
+                        </th>
+                        <th className="px-4 py-3 text-right font-medium">
+                          {w("设备数", "Devices")}
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-          )}
-          {!implementation && (
-            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-              {w(
-                "尚无已确认的网络规划，请先在网络规划确认实施目标。",
-                "Confirm the implementation targets in Network Plan first.",
-              )}
-            </p>
-          )}
-          <ErrorNotice error={generate.error || records.error} />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-muted-foreground">
-              {w(
-                "自动继承设备、固定配置版本与明确的端口用途；生成不会执行设备命令。",
-                "Inherits devices, pinned configuration and explicit port intent. Generation does not execute commands.",
-              )}
-            </span>
-            <Button
-              disabled={
-                !canWrite ||
-                !implementation ||
-                !domains.length ||
-                generate.isPending ||
-                running
-              }
-              onClick={() => generate.mutate()}
-            >
-              {generate.isPending || running ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Terminal className="size-4" />
-              )}
-              {w("生成设备命令", "Generate device commands")}
-            </Button>
+                    </thead>
+                    <tbody>
+                      {groups.map((g) => (
+                        <tr key={g.group_ref} className="border-t">
+                          <td className="px-4 py-3">
+                            {g.plane_name ||
+                              w("未登记网络", "Network not recorded")}
+                          </td>
+                          <td className="px-4 py-3">
+                            <p>
+                              {g.model_name ||
+                                w("型号未登记", "Model not recorded")}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {g.roles.map((r) => roleName(r, w)).join(" / ") ||
+                                "—"}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3">
+                            {domains
+                              .filter((d) =>
+                                implementation?.assignments.some(
+                                  (a) =>
+                                    a.domain === d &&
+                                    a.asset_ids.some((id) =>
+                                      g.asset_ids.includes(id),
+                                    ),
+                                ),
+                              )
+                              .map((d) => w(...planDomainNames[d]))
+                              .join(" / ") ||
+                              w("待明确配置目标", "Targets not defined")}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums">
+                            {g.asset_ids.length}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            )}
+            {!implementation && (
+              <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                {w(
+                  "尚无已确认的网络规划，请先在网络规划确认实施目标。",
+                  "Confirm the implementation targets in Network Plan first.",
+                )}
+              </p>
+            )}
+            <ErrorNotice error={generate.error || records.error} />
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       <ErrorNotice error={task.error} />
       {running && (
         <div
@@ -391,52 +384,57 @@ export function ConfigurationStart({
           </div>
         </section>
       )}
-      <details
-        className="rounded-xl border bg-card"
-        onToggle={(e) => setHistoryOpen(e.currentTarget.open)}
-      >
-        <summary className="cursor-pointer px-5 py-4 text-sm font-medium">
-          {w("已有配置与实施记录", "Existing configurations & implementations")}
-        </summary>
-        <ErrorNotice error={history.error} />
-        {history.data?.pages
-          .flatMap((p) => p.items)
-          .map((c) => (
-            <button
-              key={c.changeset_id}
-              onClick={() => onOpen(c.changeset_id)}
-              className="flex w-full items-center gap-3 border-t px-5 py-3 text-left text-sm hover:bg-muted/30"
+      {(view === "generate" || !activeId) && (
+        <details
+          className="rounded-xl border bg-card"
+          onToggle={(e) => setHistoryOpen(e.currentTarget.open)}
+        >
+          <summary className="cursor-pointer px-5 py-4 text-sm font-medium">
+            {w(
+              "已有配置与实施记录",
+              "Existing configurations & implementations",
+            )}
+          </summary>
+          <ErrorNotice error={history.error} />
+          {history.data?.pages
+            .flatMap((p) => p.items)
+            .map((c) => (
+              <button
+                key={c.changeset_id}
+                onClick={() => onOpen(c.changeset_id)}
+                className="flex w-full items-center gap-3 border-t px-5 py-3 text-left text-sm hover:bg-muted/30"
+              >
+                <div className="flex-1">
+                  <p>
+                    {c.target_count}
+                    {w(" 台设备", " devices")} · {c.profile_name}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {w("规划", "Plan")} r{c.plan_revision} ·{" "}
+                    <DateValue value={c.created_at} />
+                  </p>
+                </div>
+                <TaskState state={c.state} />
+                <ChevronRight className="size-4" />
+              </button>
+            ))}
+          {history.data?.pages[0]?.items.length === 0 && (
+            <p className="px-5 pb-4 text-sm text-muted-foreground">
+              {w("尚无生成配置。", "No configurations yet.")}
+            </p>
+          )}
+          {history.hasNextPage && (
+            <Button
+              className="m-3"
+              variant="ghost"
+              disabled={history.isFetchingNextPage}
+              onClick={() => history.fetchNextPage()}
             >
-              <div className="flex-1">
-                <p>
-                  {c.target_count}
-                  {w(" 台设备", " devices")} · {c.profile_name}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {w("规划", "Plan")} r{c.plan_revision} ·{" "}
-                  <DateValue value={c.created_at} />
-                </p>
-              </div>
-              <TaskState state={c.state} />
-              <ChevronRight className="size-4" />
-            </button>
-          ))}
-        {history.data?.pages[0]?.items.length === 0 && (
-          <p className="px-5 pb-4 text-sm text-muted-foreground">
-            {w("尚无生成配置。", "No configurations yet.")}
-          </p>
-        )}
-        {history.hasNextPage && (
-          <Button
-            className="m-3"
-            variant="ghost"
-            disabled={history.isFetchingNextPage}
-            onClick={() => history.fetchNextPage()}
-          >
-            {w("更多配置", "More configurations")}
-          </Button>
-        )}
-      </details>
+              {w("更多配置", "More configurations")}
+            </Button>
+          )}
+        </details>
+      )}
     </div>
   );
 }

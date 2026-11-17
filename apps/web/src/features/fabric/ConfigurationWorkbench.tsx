@@ -44,6 +44,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@keel/ui/components/dialog";
+import { Tabs, TabsList, TabsTrigger } from "@keel/ui/components/tabs";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import {
   FileCode2,
@@ -103,6 +104,23 @@ export function ConfigurationWorkbench(props: Props) {
   const w: W = (z, e) => (i18n.language.startsWith("en") ? e : z);
   const [params, setParams] = useSearchParams();
   const id = params.get("changeset");
+  const requestedView = params.get("configuration_view");
+  const view =
+    requestedView === "generate" ||
+    requestedView === "configure" ||
+    requestedView === "results"
+      ? requestedView
+      : params.get("config_tab") === "execution"
+        ? "results"
+        : id
+          ? "configure"
+          : "generate";
+  const setView = (value: string) =>
+    setParams((p) => {
+      p.set("configuration_view", value);
+      p.delete("config_tab");
+      return p;
+    });
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [draftsByChange, setDraftsByChange] = useState<
     Record<string, Record<string, string>>
@@ -133,6 +151,7 @@ export function ConfigurationWorkbench(props: Props) {
   const openChange = (value: string) => {
     setParams((p) => {
       p.set("changeset", value);
+      p.set("configuration_view", view === "results" ? "results" : "configure");
       p.delete("config_asset");
       p.delete("config_tab");
       return p;
@@ -145,12 +164,6 @@ export function ConfigurationWorkbench(props: Props) {
           <h2 className="text-lg font-semibold">
             {w("交换机配置", "Switch configuration")}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {w(
-              "生成设备命令，在本页检查、编辑并确认实施。",
-              "Generate device commands, review and edit them here, then confirm implementation.",
-            )}
-          </p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -176,24 +189,47 @@ export function ConfigurationWorkbench(props: Props) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <ConfigurationStart {...props} activeId={id} onOpen={openChange} w={w} />
+      <Tabs value={view} onValueChange={setView}>
+        <TabsList className="grid w-full grid-cols-3 sm:max-w-2xl">
+          <TabsTrigger value="generate">
+            {w("生成配置", "Generate configuration")}
+          </TabsTrigger>
+          <TabsTrigger value="configure">
+            {w("检查与编辑", "Review & edit")}
+          </TabsTrigger>
+          <TabsTrigger value="results">
+            {w("实施结果", "Implementation results")}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <ConfigurationStart
+        {...props}
+        view={view}
+        activeId={id}
+        onOpen={openChange}
+        w={w}
+      />
       {id ? (
-        <ChangeWorkbench
-          key={id}
-          {...props}
-          id={id}
-          w={w}
-          drafts={draftsByChange[id] || {}}
-          onDraft={(asset, value) =>
-            setDraftsByChange((current) => {
-              const next = { ...current[id] };
-              if (value === undefined) delete next[asset];
-              else next[asset] = value;
-              return { ...current, [id]: next };
-            })
-          }
-        />
-      ) : (
+        <div hidden={view === "generate"}>
+          <ChangeWorkbench
+            view={view === "results" ? "results" : "configure"}
+            onResults={() => setView("results")}
+            key={id}
+            {...props}
+            id={id}
+            w={w}
+            drafts={draftsByChange[id] || {}}
+            onDraft={(asset, value) =>
+              setDraftsByChange((current) => {
+                const next = { ...current[id] };
+                if (value === undefined) delete next[asset];
+                else next[asset] = value;
+                return { ...current, [id]: next };
+              })
+            }
+          />
+        </div>
+      ) : view !== "generate" ? (
         <div className="grid min-h-[580px] overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
           <aside className="border-b bg-muted/15 p-4 lg:border-r lg:border-b-0">
             <h3 className="text-sm font-semibold">
@@ -208,7 +244,9 @@ export function ConfigurationWorkbench(props: Props) {
           </aside>
           <main className="min-w-0 p-5">
             <h3 className="font-medium">
-              {w("设备配置", "Device configuration")}
+              {view === "results"
+                ? w("实施结果", "Implementation results")
+                : w("设备配置", "Device configuration")}
             </h3>
             <div className="mt-4 flex min-h-80 flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center">
               <Terminal className="mb-3 size-6 text-muted-foreground" />
@@ -217,14 +255,14 @@ export function ConfigurationWorkbench(props: Props) {
               </p>
               <p className="mt-2 max-w-md text-sm text-muted-foreground">
                 {w(
-                  "生成的内容是各设备已确认目标对应的 NVUE 命令。选择上方生成结果后，在此检查、编辑和保存。",
-                  "Generation produces NVUE commands for each device's confirmed targets. Select a generated group above to review, edit and save them here.",
+                  "请选择已生成的配置组。",
+                  "Select a generated configuration group.",
                 )}
               </p>
             </div>
           </main>
         </div>
-      )}
+      ) : null}
       <Sheet open={deliveryOpen} onOpenChange={setDeliveryOpen}>
         <SheetContent className="overflow-y-auto sm:max-w-6xl">
           <SheetHeader>
@@ -364,11 +402,15 @@ function ChangeWorkbench({
   w,
   drafts,
   onDraft,
+  view,
+  onResults,
   ...props
 }: Props & {
   id: string;
   w: W;
   drafts: Record<string, string>;
+  view: "configure" | "results";
+  onResults: () => void;
   onDraft: (asset: string, value?: string) => void;
 }) {
   const [params, setParams] = useSearchParams();
@@ -381,9 +423,6 @@ function ChangeWorkbench({
   const [q, setQ] = useState("");
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
-  const [resultsOpen, setResultsOpen] = useState(
-    params.get("config_tab") === "execution",
-  );
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const [setup, setSetup] = useState(false);
@@ -504,7 +543,7 @@ function ChangeWorkbench({
         action === "dry-run" ||
         action === "retry-results"
       )
-        setResultsOpen(true);
+        onResults();
       void refresh();
     },
   });
@@ -538,7 +577,9 @@ function ChangeWorkbench({
         <div className="flex items-center gap-3">
           <div>
             <h2 className="font-semibold">
-              {w("设备配置", "Device configuration")}
+              {view === "results"
+                ? w("实施结果", "Implementation results")
+                : w("设备配置", "Device configuration")}
               {change && (
                 <span className="ml-2 text-sm font-normal text-muted-foreground">
                   {change.target_count}
@@ -555,7 +596,19 @@ function ChangeWorkbench({
           {change && <TaskState state={change.state} />}
         </div>
         <div className="flex flex-wrap gap-2">
-          {mutable && may("fabric.configure") && (
+          {view === "results" &&
+            change?.state === "needs_attention" &&
+            may("fabric.deploy") && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={transition.isPending}
+                onClick={() => transition.mutate("retry-results")}
+              >
+                {w("重新接收结果", "Reconcile results")}
+              </Button>
+            )}
+          {view === "configure" && mutable && may("fabric.configure") && (
             <Button
               size="sm"
               variant="outline"
@@ -574,13 +627,13 @@ function ChangeWorkbench({
               )}
               {batchIds.length
                 ? w(
-                    "保存所选设备生成配置",
-                    "Save generated configuration for selection",
+                    "保存所选配置",
+                    "Save selected configurations",
                   )
-                : w("保存本组生成配置", "Save generated group configuration")}
+                : w("保存全组配置", "Save group configurations")}
             </Button>
           )}
-          {may("fabric.deploy") && (
+          {view === "results" && may("fabric.deploy") && (
             <Button
               size="sm"
               variant="outline"
@@ -600,7 +653,7 @@ function ChangeWorkbench({
               {w("只读回采", "Read-only collection")}
             </Button>
           )}
-          {mutable && (
+          {view === "configure" && mutable && (
             <Button
               size="sm"
               disabled={
@@ -619,7 +672,7 @@ function ChangeWorkbench({
               }}
             >
               <ShieldCheck className="size-4" />
-              {w("检查并提交实施", "Review implementation")} ·{" "}
+              {w("确认实施", "Confirm implementation")} ·{" "}
               {review.data?.target_asset_ids.length || 0}
             </Button>
           )}
@@ -636,15 +689,12 @@ function ChangeWorkbench({
           </p>
         </details>
       )}
-      {saveGenerated.isSuccess && (
+      {view === "configure" && saveGenerated.isSuccess && (
         <p role="status" className="rounded-lg border px-4 py-3 text-sm">
-          {w(
-            "已逐设备保存生成配置，保留此前编辑；尚未执行。请核对后提交实施。",
-            "Saved each device's generated configuration, preserving earlier edits. Nothing has executed; review before submitting.",
-          )}
+          {w("配置已保存，尚未执行。", "Configuration saved; not executed.")}
         </p>
       )}
-      {Object.keys(drafts).length > 0 && (
+      {view === "configure" && Object.keys(drafts).length > 0 && (
         <p role="status" className="rounded-lg border px-4 py-3 text-sm">
           {w(
             "有未保存的设备配置，请保存或撤销修改后再提交实施。",
@@ -687,7 +737,7 @@ function ChangeWorkbench({
                 )
               }
               onClick={() => {
-                setResultsOpen(true);
+                onResults();
                 transition.mutate("dry-run", {
                   onSuccess: () => setSetup(false),
                 });
@@ -749,7 +799,7 @@ function ChangeWorkbench({
             </Select>
           </div>
           <div className="max-h-[560px] overflow-y-auto">
-            {mutable && may("fabric.configure") && (
+            {view === "configure" && mutable && may("fabric.configure") && (
               <label className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
                 <Checkbox
                   aria-label={w("选择本页设备", "Select devices on this page")}
@@ -773,7 +823,7 @@ function ChangeWorkbench({
             )}
             {targets.data?.items.map((t) => (
               <div key={t.asset_id} className="flex items-center border-b">
-                {mutable && may("fabric.configure") && (
+                {view === "configure" && mutable && may("fabric.configure") && (
                   <Checkbox
                     className="ml-4"
                     aria-label={w("选择", "Select ") + t.display_name}
@@ -851,7 +901,7 @@ function ChangeWorkbench({
         </aside>
         <main className="min-w-0 p-5">
           <div className="space-y-5">
-            {target && change && (
+            {view === "configure" && target && change && (
               <CommandEditor
                 key={`${target.asset_id}:${review.data?.revision || 0}`}
                 id={id}
@@ -868,7 +918,7 @@ function ChangeWorkbench({
               />
             )}
 
-            {!target && (
+            {view === "configure" && !target && (
               <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
                 {targets.isPending
                   ? w("正在加载设备配置…", "Loading device configuration…")
@@ -878,36 +928,14 @@ function ChangeWorkbench({
                     )}
               </p>
             )}
-            <details
-              open={resultsOpen}
-              onToggle={(e) => setResultsOpen(e.currentTarget.open)}
-              className="rounded-lg border"
-            >
-              <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-                {w("执行与回采结果", "Execution & readback results")}
-              </summary>
-              <div className="space-y-4 border-t p-4">
-                {resultsOpen && change && (
-                  <ExecutionResults
-                    change={change}
-                    target={target}
-                    w={w}
-                    queryKey={key}
-                  />
-                )}{" "}
-                {change?.state === "needs_attention" &&
-                  may("fabric.deploy") && (
-                    <Button
-                      className="mt-4"
-                      variant="outline"
-                      disabled={transition.isPending}
-                      onClick={() => transition.mutate("retry-results")}
-                    >
-                      {w("重新接收原执行结果", "Reconcile original results")}
-                    </Button>
-                  )}
-              </div>
-            </details>
+            {view === "results" && change && (
+              <ExecutionResults
+                change={change}
+                target={target}
+                w={w}
+                queryKey={key}
+              />
+            )}
           </div>
         </main>
       </div>
@@ -1197,8 +1225,8 @@ function CommandEditor({
       </div>
       <p className="text-xs text-muted-foreground">
         {w(
-          "每行一条 NVUE 命令。需要应用变更时，请明确写入 nv config apply；空白内容保存后将该设备移出执行范围。",
-          "One NVUE command per line. Include nv config apply explicitly when needed. Saving an empty script excludes this device from execution.",
+          "每行一条 NVUE 命令，应用变更需包含 nv config apply。",
+          "One NVUE command per line; include nv config apply to apply changes.",
         )}
       </p>
       {aiOpen && (
