@@ -6,9 +6,21 @@
       "FabricCollectedDevice": {
         "additionalProperties": false,
         "properties": {
+          "addressing": {
+            "description": "Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.",
+            "items": {
+              "$ref": "#/components/schemas/FabricInterfaceAddressTarget"
+            },
+            "maxItems": 256,
+            "type": "array"
+          },
           "asset_id": {
             "format": "uuid",
             "type": "string"
+          },
+          "details_deferred": {
+            "description": "Fabric list projection only. True means interface/address collections are intentionally deferred; do not interpret empty arrays as observed absence.",
+            "type": "boolean"
           },
           "error": {
             "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
@@ -16,6 +28,26 @@
               "string",
               "null"
             ]
+          },
+          "field_observed_at": {
+            "additionalProperties": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "description": "Per-field retained observation time for progressive enrichment; a partial configuration readback cannot erase earlier hardware/interface evidence.",
+            "propertyNames": {
+              "enum": [
+                "hostname",
+                "manufacturer",
+                "model",
+                "serial_number",
+                "nos_name",
+                "nos_version",
+                "interfaces",
+                "addressing"
+              ]
+            },
+            "type": "object"
           },
           "hostname": {
             "description": "Absent or null means not reported by the collector; never clears an existing confirmed fact.",
@@ -103,6 +135,13 @@
       "FabricCollectedInterface": {
         "additionalProperties": false,
         "properties": {
+          "ip_addresses": {
+            "description": "Actual interface prefixes from native device collection, never copied from requested targets.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "kind": {
             "enum": [
               "ethernet",
@@ -188,6 +227,52 @@
           "remote_chassis_id",
           "remote_port_name",
           "protocol"
+        ],
+        "type": "object"
+      },
+      "FabricInterfaceAddressTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "addresses": {
+            "description": "Host address with explicit IPv4/IPv6 prefix. Server validates and canonicalizes with net/netip; never masks away the host bits.",
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 0,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "gateway": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "interface_name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_.:-]+$",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "management",
+              "loopback",
+              "interface"
+            ],
+            "type": "string"
+          },
+          "vrf": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_.:-]+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "interface_name",
+          "addresses"
         ],
         "type": "object"
       }

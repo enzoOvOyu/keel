@@ -82,7 +82,15 @@ tasks:
       \        except ValueError:pass\n       pools.append(pool)\n     if mapping:\n      r['traffic_mapping']=mapping\n \
       \     roce_tc=path_value(q,'roce-queue');cnp_tc=path_value(q,'cnp-queue')\n      if roce_tc is not None:r['roce_queue']=int(roce_tc)\n\
       \      if cnp_tc is not None:r['cnp_queue']=int(cnp_tc)\n     if pools:r['buffer_pools']=pools\n     actual['roce']=r\n\
-      \   result.update(status='success',current_step='completed',configuration=actual,native_readback=native,observed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())\n\
+      \   if expected.get('addressing') is not None:\n    actual['addressing']=[]\n    for wanted in expected['addressing']:\n\
+      \     name=wanted['interface_name'];tree=show('interface',name);native.setdefault('addressing',{})[name]=tree\n    \
+      \ found=[]\n     for family in ['ipv4','ipv6']:\n      values=path_value(tree,family,'address')\n      if isinstance(values,dict):found.extend(values.keys())\n\
+      \      elif isinstance(values,list):found.extend(str(v) for v in values)\n     address=dict(purpose=wanted['purpose'],interface_name=name,addresses=sorted(found))\n\
+      \     vrf=path_value(tree,'ip','vrf')\n     if vrf is not None:address['vrf']=str(vrf)\n     elif wanted.get('vrf'):\n\
+      \      links=json.loads(run(['ip','-d','-j','link','show','dev',name]))\n      if links:address['vrf']=links[0].get('master','default')\n\
+      \     if wanted.get('gateway'):\n      family='ipv6' if ':'in wanted['gateway'] else 'ipv4';gateway=path_value(tree,family,'gateway')\n\
+      \      if isinstance(gateway,dict) and gateway:address['gateway']=next(iter(gateway))\n      elif isinstance(gateway,str):address['gateway']=gateway\n\
+      \     actual['addressing'].append(address)\n   result.update(status='success',current_step='completed',configuration=actual,native_readback=native,observed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())\n\
       except Exception as error:\n result['error']=str(error);result['error_code']='IDENTITY_CONFLICT'if str(error).startswith('IDENTITY_CONFLICT')else\
       \ 'READBACK_FAILED'if result['current_step']=='readback'else 'COMMAND_FAILED'\nprint('::'+json.dumps({'outputs':{'device':result}},separators=(',',':'))+'::')\n\
       KEEL_NVUE\n"

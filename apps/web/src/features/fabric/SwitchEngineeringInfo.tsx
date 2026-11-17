@@ -1,19 +1,15 @@
-import { useState, type ReactNode } from "react";
-import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import { useState, useRef } from "react";
+import { useQuery, useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { api, unwrap, APIError } from "@keel/api-client/index";
+import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
-import { Skeleton } from "@keel/ui/components/skeleton";
-import { ErrorNotice } from "../admin/common";
+import { ErrorNotice, DateValue } from "../admin/common";
+import { useEngineering } from "../project/context";
 import { roleName } from "./planPresentation";
-import {
-  isManagementInterface,
-  isLoopbackInterface,
-  targetNos,
-  collectedDevice,
-} from "./switchPresentation";
+import { targetNos, collectedDevice } from "./switchPresentation";
+import { AddressEditor } from "./AddressEditor";
 type S = components["schemas"];
 export function SwitchEngineeringInfo({
   device,
@@ -21,72 +17,32 @@ export function SwitchEngineeringInfo({
   plan,
   activities,
   queryKey,
+  workspace,
+  observed: retained,
 }: {
   device: S["CmdbAsset"];
   preparation?: S["FabricDevicePreparation"];
   plan?: S["FabricPlan"];
   activities: S["FabricDeviceActivity"][];
   queryKey: unknown[];
+  workspace: S["FabricWorkspace"];
+  observed?: S["FabricCollectedDevice"];
 }) {
   const { i18n } = useTranslation();
   const w = (z: string, e: string) => (i18n.language.startsWith("en") ? e : z);
   const id = device.ci_id;
-  const [addressInterface, setAddressInterface] = useState<string | null>(null);
-  const interfaces = useInfiniteQuery({
-    queryKey: [...queryKey, "switch-interfaces", id],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ signal, pageParam }) =>
-      api
-        .GET("/cmdb/assets/{assetId}/interfaces", {
-          signal,
-          params: {
-            path: { assetId: id },
-            query: { limit: 50, cursor: pageParam },
-          },
-        })
-        .then(unwrap),
-    getNextPageParam: (p) =>
-      p.has_more ? p.next_cursor || undefined : undefined,
-    retry: false,
-  });
-  const identities = useInfiniteQuery({
-    queryKey: [...queryKey, "switch-identities", id],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ signal, pageParam }) =>
-      api
-        .GET("/cmdb/ci/{ciId}/external-refs", {
-          signal,
-          params: {
-            path: { ciId: id },
-            query: { limit: 50, cursor: pageParam },
-          },
-        })
-        .then(unwrap),
-    getNextPageParam: (p) =>
-      p.has_more ? p.next_cursor || undefined : undefined,
-    retry: false,
-  });
-  const ports = interfaces.data?.pages.flatMap((p) => p.items) || [];
-  const management = ports.filter(isManagementInterface);
-  const loopbacks = ports.filter(isLoopbackInterface);
-  const refs = identities.data?.pages.flatMap((p) => p.items) || [];
-  const intents = plan?.devices.filter((d) => d.asset_id === id) || [];
-  const roles =
-    preparation?.inherited_role ||
-    device.device_role ||
-    [...new Set(intents.map((d) => d.role))].join(" / ");
-  const planes =
-    preparation?.inherited_plane ||
-    [
-      ...new Set(
-        intents.flatMap(
-          (d) =>
-            plan?.planes
-              .filter((p) => p.plane_id === d.plane_id)
-              .map((p) => p.name) || [],
-        ),
-      ),
-    ].join(" / ");
+  const [editing, setEditing] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const finishEditing = () => {
+    setEditing(false);
+    requestAnimationFrame(() =>
+      root.current
+        ?.querySelector<HTMLButtonElement>("[data-edit-address]")
+        ?.focus(),
+    );
+  };
+  const [visiblePorts, setVisiblePorts] = useState(25);
+  const engineering = useEngineering();
   const assigned = [
     ...new Map(
       (
@@ -117,11 +73,11 @@ export function SwitchEngineeringInfo({
       retry: false,
     })),
   });
-  const target = targetNos(profiles.flatMap((p) => (p.data ? [p.data] : [])));
+  const nos = targetNos(profiles.flatMap((p) => (p.data ? [p.data] : [])));
   const executionId = activities.find((a) => a.execution_id)?.execution_id;
   const execution = useQuery({
     queryKey: [...queryKey, "device-latest-execution", executionId],
-    enabled: !!executionId,
+    enabled: !retained && !!executionId,
     queryFn: ({ signal }) =>
       api
         .GET("/auto-jobs/executions/{execution_id}", {
@@ -131,299 +87,342 @@ export function SwitchEngineeringInfo({
         .then(unwrap),
     retry: false,
   });
-  const observed = collectedDevice(execution.data?.outputs, id);
-  const unknown = w("未登记", "Not recorded");
-  const values = (
-    items: S["CmdbInterface"][],
-    kind: "ip" | "mac",
-  ): ReactNode => {
-    if (kind === "mac")
-      return (
-        items
-          .flatMap((p) =>
-            p.mac_address ? [`${p.name} · ${p.mac_address}`] : [],
-          )
-          .join("\n") || unknown
-      );
-    return items.length ? (
-      <div className="space-y-2">
-        {items.map((p) => (
-          <div key={p.interface_id}>
-            <span className="text-xs text-muted-foreground">{p.name}</span>
-            <InterfaceAddresses
-              interfaceId={p.interface_id}
-              queryKey={queryKey}
-            />
-          </div>
-        ))}
-      </div>
-    ) : interfaces.isPending ? (
-      w("读取中…", "Loading…")
-    ) : interfaces.hasNextPage ? (
-      w("继续加载接口查看", "Load more interfaces")
-    ) : (
-      unknown
-    );
-  };
-  const identityMac = [
-    ...new Set(
-      refs
-        .filter(
-          (r) =>
-            r.ci_id === id &&
-            r.identifier_type === "mac_address" &&
-            !r.scope_ci_id &&
-            !r.valid_to,
+  const observed = retained?.details_deferred
+    ? undefined
+    : retained || collectedDevice(execution.data?.outputs, id);
+  const intents = plan?.devices.filter((d) => d.asset_id === id) || [];
+  const roles =
+    preparation?.inherited_role ||
+    device.device_role ||
+    [...new Set(intents.map((d) => d.role))].join(" / ");
+  const planes =
+    preparation?.inherited_plane ||
+    [
+      ...new Set(
+        intents.flatMap(
+          (d) =>
+            plan?.planes
+              .filter((p) => p.plane_id === d.plane_id)
+              .map((p) => p.name) || [],
+        ),
+      ),
+    ].join(" / ");
+  const targets = preparation?.addressing || [];
+  const plannedIPs = (purpose: string) =>
+    targets
+      .filter((v) => v.purpose === purpose)
+      .flatMap((v) =>
+        v.addresses.map(
+          (a) => `${v.interface_name} · ${a}${v.vrf ? ` · ${v.vrf}` : ""}`,
+        ),
+      )
+      .sort()
+      .join("\n");
+  const actualIPs = (purpose: string) =>
+    observed?.addressing
+      ?.filter((v) => v.purpose === purpose)
+      .flatMap((v) =>
+        v.addresses.map(
+          (a) => `${v.interface_name} · ${a}${v.vrf ? ` · ${v.vrf}` : ""}`,
+        ),
+      )
+      .sort()
+      .join("\n") || "";
+  const managementName = observed?.addressing?.find(
+    (v) => v.purpose === "management",
+  )?.interface_name;
+  const actualMAC =
+    observed?.interfaces
+      .filter(
+        (v) =>
+          v.name === managementName ||
+          (!managementName &&
+            observed.nos_name?.toLowerCase().includes("cumulus") &&
+            v.name === "eth0"),
+      )
+      .map((v) => v.mac_address)
+      .filter(Boolean)
+      .join(" / ") || "";
+  const source = device.source_details?.engineering;
+  const rows = [
+    {
+      label: w("设备名称", "Hostname"),
+      planned: device.display_name,
+      actual: observed?.hostname || "",
+      compare: true,
+    },
+    {
+      label: w("型号 / SN", "Model / SN"),
+      planned: [device.model_name, device.primary_serial]
+        .filter(Boolean)
+        .join(" · "),
+      actual: [observed?.model, observed?.serial_number]
+        .filter(Boolean)
+        .join(" · "),
+      compare: false,
+    },
+    {
+      label: w("角色 / 平面", "Role / plane"),
+      planned: [roleName(roles, w), planes].filter(Boolean).join(" · "),
+      actual: "",
+      compare: false,
+    },
+    {
+      label: w("机柜 / U位", "Rack / U"),
+      planned:
+        device.locations
+          ?.map((p) => `${p.rack_name} · U${p.u_start}`)
+          .join(" / ") || "",
+      actual: "",
+      compare: false,
+    },
+    {
+      label: w("管理 IP/前缀", "Management IP/prefix"),
+      planned: plannedIPs("management"),
+      actual: actualIPs("management"),
+      compare: true,
+    },
+    {
+      label: w("管理 MAC", "Management MAC"),
+      planned: source?.management_mac || "",
+      actual: actualMAC,
+      compare: true,
+    },
+    {
+      label: w("Loopback IP/前缀", "Loopback IP/prefix"),
+      planned: plannedIPs("loopback"),
+      actual: actualIPs("loopback"),
+      compare: true,
+    },
+    {
+      label: w("网关", "Gateway"),
+      planned: targets
+        .flatMap((v) =>
+          v.gateway ? [`${v.interface_name} · ${v.gateway}`] : [],
         )
-        .map((r) => r.identifier_value),
-    ),
-  ].join("\n");
-  const fields: [string, ReactNode][] = [
-    [w("型号", "Model"), device.model_name || unknown],
-    [
-      "SN",
-      device.primary_serial ||
-        refs
-          .filter((r) => r.identifier_type === "serial_number" && !r.valid_to)
-          .map((r) => r.identifier_value)
-          .join(" / ") ||
-        unknown,
-    ],
-    [
-      w("角色 / 网络平面", "Role / network plane"),
-      [roleName(roles, w), planes].filter(Boolean).join(" · "),
-    ],
-    [
-      w("机柜 / U位", "Rack / U"),
-      device.locations
-        ?.map((p) => `${p.rack_name} · U${p.u_start}`)
-        .join(" / ") || unknown,
-    ],
-    [
-      w("管理地址", "Management address"),
-      preparation?.management_host || unknown,
-    ],
-    [w("设备 MAC", "Device MAC"), identityMac || unknown],
-    [w("管理 IP", "Management IP"), values(management, "ip")],
-    [w("管理 MAC", "Management MAC"), values(management, "mac")],
-    [w("回环地址", "Loopback address"), values(loopbacks, "ip")],
-    [
-      w("当前 NOS", "Current NOS"),
-      [observed?.nos_name, observed?.nos_version].filter(Boolean).join(" ") ||
-        w("尚无成功回采结果", "No successful readback"),
-    ],
-    [
-      w("实施目标 NOS", "Implementation NOS"),
-      target.name ||
-        w("尚未选择实施方案", "No implementation strategy selected"),
-    ],
-    [
-      w("安装镜像 / 版本", "Installation image / version"),
-      w("尚未指定", "Not specified"),
-    ],
-    [
-      w("配置兼容版本", "Configuration compatibility"),
-      target.versions.join(" / ") || unknown,
-    ],
+        .join("\n"),
+      actual:
+        observed?.addressing
+          ?.flatMap((v) =>
+            v.gateway ? [`${v.interface_name} · ${v.gateway}`] : [],
+          )
+          .join("\n") || "",
+      compare: true,
+    },
+    {
+      label: w("NOS 平台 / 版本", "NOS platform / version"),
+      planned: nos.name
+        ? [
+            nos.name,
+            nos.versions.join(" / ") +
+              w("（配置兼容）", " (configuration compatibility)"),
+          ].join(" · ")
+        : "",
+      actual: [observed?.nos_name, observed?.nos_version]
+        .filter(Boolean)
+        .join(" "),
+      compare: false,
+    },
   ];
   return (
-    <div className="space-y-5">
-      <ErrorNotice
-        error={
-          interfaces.error ||
-          identities.error ||
-          profiles.find((p) => p.error)?.error ||
-          execution.error
-        }
-      />
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-lg border bg-card p-4 xl:grid-cols-3">
-        {fields.map(([label, value]) => (
-          <div key={label} className="min-w-0">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="mt-1 whitespace-pre-line break-words font-mono text-sm leading-6">
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <section className="overflow-hidden rounded-lg border bg-card">
-        <div className="flex items-center justify-between border-b px-4 py-3">
-          <h3 className="text-sm font-semibold">
-            {w("接口与 IP 地址", "Interfaces & IP addresses")}
-          </h3>
-          <span className="text-xs text-muted-foreground">
-            {ports.length}
-            {interfaces.hasNextPage ? "+" : ""}
-            {w(" 个接口", " interfaces")}
+    <div ref={root} className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-xs text-muted-foreground">
+          {w("当前接入地址", "Current access address")}{" "}
+          <span className="ml-2 font-mono text-foreground">
+            {preparation?.management_host || "—"}
           </span>
         </div>
-        {interfaces.isPending ? (
-          <Skeleton className="m-4 h-32" />
-        ) : (
-          <div className="max-h-80 overflow-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-muted">
-                <tr>
-                  {[
-                    w("接口", "Interface"),
-                    w("类型", "Type"),
-                    "MAC",
-                    w("IP / 前缀", "IP / prefix"),
-                  ].map((h) => (
-                    <th className="px-4 py-2 font-medium" key={h}>
+        {engineering.data?.permissions.includes("fabric.blueprint.write") &&
+          !editing && (
+            <Button
+              size="sm"
+              variant="outline"
+              data-edit-address
+              onClick={() => setEditing(true)}
+            >
+              {w("编辑规划信息", "Edit planned information")}
+            </Button>
+          )}
+      </div>
+      <ErrorNotice
+        error={execution.error || profiles.find((p) => p.error)?.error}
+      />
+      <div className="grid gap-x-4 gap-y-0 md:grid-cols-2">
+        {(["planned", "actual"] as const).map((column) => (
+          <section
+            key={column}
+            className="grid overflow-hidden rounded-xl border bg-card"
+            style={{ gridRow: "span 10", gridTemplateRows: "subgrid" }}
+          >
+            <header className="flex items-center justify-between border-b bg-muted/20 px-4 py-3">
+              <h3 className="text-sm font-semibold">
+                {column === "planned"
+                  ? w("规划信息", "Planned information")
+                  : w("实际信息", "Observed information")}
+              </h3>
+              <span className="text-xs text-muted-foreground">
+                {column === "planned" ? (
+                  "Kickoff / Fabric"
+                ) : observed ? (
+                  <DateValue value={observed.observed_at} />
+                ) : retained?.details_deferred ? (
+                  w("读取实际信息…", "Loading observations…")
+                ) : (
+                  w("尚无成功回采", "No successful collection")
+                )}
+              </span>
+            </header>
+            <dl className="contents">
+              {rows.map((r, index) => {
+                const difference =
+                  r.compare && r.planned && r.actual && r.planned !== r.actual;
+                return (
+                  <div
+                    key={r.label}
+                    className="grid min-h-12 grid-cols-[100px_minmax(0,1fr)] items-start gap-3 border-b px-4 py-2.5 last:border-b-0"
+                  >
+                    <dt className="pt-0.5 text-xs text-muted-foreground">
+                      {r.label}
+                    </dt>
+                    <dd
+                      title={
+                        column === "actual" &&
+                        observed?.field_observed_at?.[
+                          [
+                            "hostname",
+                            "serial_number",
+                            "",
+                            "",
+                            "addressing",
+                            "interfaces",
+                            "addressing",
+                            "addressing",
+                            "nos_version",
+                          ][index]
+                        ]
+                          ? new Date(
+                              observed.field_observed_at[
+                                [
+                                  "hostname",
+                                  "serial_number",
+                                  "",
+                                  "",
+                                  "addressing",
+                                  "interfaces",
+                                  "addressing",
+                                  "addressing",
+                                  "nos_version",
+                                ][index]
+                              ],
+                            ).toLocaleString(i18n.language)
+                          : undefined
+                      }
+                      className="min-w-0 whitespace-pre-line break-words font-mono text-xs leading-5"
+                    >
+                      {r[column] || (
+                        <span className="font-sans text-muted-foreground">
+                          {column === "planned"
+                            ? w("未填写", "Not provided")
+                            : retained?.details_deferred
+                              ? w("读取中…", "Loading…")
+                              : w("未回采此项", "Not collected")}
+                        </span>
+                      )}
+                      {difference && (
+                        <Badge
+                          variant="outline"
+                          className="ml-2 border-warning/40 text-[10px] text-warning"
+                        >
+                          {w("不同", "Different")}
+                        </Badge>
+                      )}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </section>
+        ))}
+      </div>
+      {editing && (
+        <div className="rounded-xl border bg-card p-4">
+          <AddressEditor
+            ids={[id]}
+            workspace={workspace}
+            queryKey={queryKey}
+            onSaved={finishEditing}
+            onCancel={finishEditing}
+          />
+        </div>
+      )}
+      {targets.some((v) => v.purpose === "interface") && (
+        <section className="rounded-lg border p-4">
+          <h3 className="mb-2 text-sm font-medium">
+            {w("接口地址规划", "Planned interface addresses")}
+          </h3>
+          <div className="grid gap-2 text-xs">
+            {targets
+              .filter((v) => v.purpose === "interface")
+              .map((v) => (
+                <div
+                  className="grid grid-cols-[100px_1fr] gap-3 font-mono"
+                  key={v.interface_name}
+                >
+                  <span>{v.interface_name}</span>
+                  <span>
+                    {v.addresses.join("; ")} {v.vrf && `· ${v.vrf}`}
+                  </span>
+                </div>
+              ))}
+          </div>
+        </section>
+      )}
+      <details className="rounded-lg border bg-card">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+          {w("实际接口详情", "Observed interface details")} ·{" "}
+          {observed?.interfaces.length || 0}
+        </summary>
+        <div className="max-h-80 overflow-auto border-t">
+          <table className="w-full text-left text-xs">
+            <thead className="sticky top-0 bg-muted">
+              <tr>
+                {[w("接口", "Interface"), w("类型", "Type"), "MAC", "IP"].map(
+                  (h) => (
+                    <th key={h} className="px-4 py-2 font-medium">
                       {h}
                     </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {ports.map((p) => {
-                  return (
-                    <tr
-                      key={p.interface_id}
-                      className="border-t hover:bg-muted/30"
-                    >
-                      <td className="px-4 py-2.5 font-mono">
-                        {p.name}
-                        <Badge variant="outline" className="ml-2 text-[10px]">
-                          {p.fact_state === "planned"
-                            ? w("规划", "Planned")
-                            : p.fact_state === "expected"
-                              ? w("预期", "Expected")
-                              : w("实际", "Actual")}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {isLoopbackInterface(p)
-                          ? "Loopback"
-                          : isManagementInterface(p)
-                            ? w("管理", "Management")
-                            : p.interface_kind}
-                      </td>
-                      <td className="px-4 py-2.5 font-mono">
-                        {p.mac_address || "—"}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {isManagementInterface(p) ||
-                        isLoopbackInterface(p) ||
-                        addressInterface === p.interface_id ? (
-                          <InterfaceAddresses
-                            interfaceId={p.interface_id}
-                            queryKey={queryKey}
-                          />
-                        ) : (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-1 text-xs"
-                            onClick={() => setAddressInterface(p.interface_id)}
-                          >
-                            {w("查看地址", "Show addresses")}
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {!ports.length && (
-                  <tr>
-                    <td colSpan={4} className="p-4 text-muted-foreground">
-                      {w("尚未登记接口", "No interfaces recorded")}
-                    </td>
-                  </tr>
+                  ),
                 )}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {(interfaces.hasNextPage || identities.hasNextPage) && (
-          <div className="flex gap-2 border-t p-3">
-            {interfaces.hasNextPage && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={interfaces.isFetchingNextPage}
-                onClick={() => interfaces.fetchNextPage()}
-              >
-                {w("加载更多接口", "Load more interfaces")}
-              </Button>
-            )}
-            {identities.hasNextPage && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={identities.isFetchingNextPage}
-                onClick={() => identities.fetchNextPage()}
-              >
-                {w("加载更多身份信息", "Load more identities")}
-              </Button>
-            )}
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function InterfaceAddresses({
-  interfaceId,
-  queryKey,
-}: {
-  interfaceId: string;
-  queryKey: unknown[];
-}) {
-  const { i18n } = useTranslation();
-  const w = (z: string, e: string) => (i18n.language.startsWith("en") ? e : z);
-  const query = useInfiniteQuery({
-    queryKey: [...queryKey, "switch-interface-addresses", interfaceId],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ signal, pageParam }) =>
-      api
-        .GET("/ipam/interfaces/{interfaceId}/assignments", {
-          signal,
-          params: {
-            path: { interfaceId },
-            query: { limit: 50, cursor: pageParam },
-          },
-        })
-        .then(unwrap),
-    getNextPageParam: (p) =>
-      p.has_more ? p.next_cursor || undefined : undefined,
-    staleTime: 30000,
-    retry: false,
-  });
-  const items =
-    query.data?.pages
-      .flatMap((p) => p.items)
-      .filter((a) => a.assignment_state !== "released") || [];
-  if (query.error instanceof APIError && query.error.status === 404)
-    return (
-      <span className="text-xs text-muted-foreground">
-        {w("地址查询尚未接通", "Address query not connected")}
-      </span>
-    );
-  return (
-    <div className="space-y-1">
-      <ErrorNotice error={query.error} />
-      {query.isPending
-        ? w("读取中…", "Loading…")
-        : items.map((a) => (
-            <div className="break-all font-mono text-xs" key={a.assignment_id}>
-              {a.ip_address}/{a.prefix_length}
-              {a.fact_state === "planned" && w("（规划）", " (planned)")}
-            </div>
-          ))}
-      {!query.isPending && !query.error && !items.length && "—"}
-      {query.hasNextPage && (
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={query.isFetchingNextPage}
-          onClick={() => query.fetchNextPage()}
-        >
-          {w("更多地址", "More addresses")}
-        </Button>
-      )}
+              </tr>
+            </thead>
+            <tbody>
+              {observed?.interfaces.slice(0, visiblePorts).map((p) => (
+                <tr className="border-t hover:bg-muted/30" key={p.name}>
+                  <td className="px-4 py-2 font-mono">{p.name}</td>
+                  <td className="px-4 py-2">{p.kind}</td>
+                  <td className="px-4 py-2 font-mono">
+                    {p.mac_address || "—"}
+                  </td>
+                  <td className="px-4 py-2 font-mono">
+                    {p.ip_addresses?.join("; ") || "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {observed && observed.interfaces.length > visiblePorts && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="m-2"
+              onClick={() => setVisiblePorts((n) => n + 25)}
+            >
+              {w("加载更多接口", "More interfaces")}
+            </Button>
+          )}
+        </div>
+      </details>
     </div>
   );
 }

@@ -66,6 +66,17 @@ tasks:
         speed=read('/sys/class/net/'+name+'/speed');speed=int(speed)*1000000 if speed and speed.isdigit() and int(speed)>0 else None
         state=link.get('operstate','UNKNOWN').lower();state=state if state in ['up','down'] else 'unknown'
         result['interfaces'].append(dict(name=name,kind=kind,physical_port=physical,mac_address=link.get('address') if kind!='infiniband' else None,oper_state=state,oper_speed_bps=speed,supported_speed_bps=[]))
+       address_rows=command(['ip','-j','address','show']) or []
+       result['addressing']=[]
+       for entry in address_rows:
+        prefixes=[str(v['local'])+'/'+str(v['prefixlen']) for v in entry.get('addr_info',[]) if v.get('family') in ['inet','inet6'] and v.get('local') not in ['127.0.0.1','::1'] and v.get('scope')!='link']
+        if not prefixes:continue
+        name=entry['ifname'];purpose='loopback' if entry.get('link_type')=='loopback' else 'management' if name=='eth0' else 'interface'
+        goal=dict(purpose=purpose,interface_name=name,addresses=prefixes)
+        goal['vrf']=entry.get('master','default')
+        result['addressing'].append(goal)
+        for link in result['interfaces']:
+         if link['name']==name:link['ip_addresses']=prefixes
        lldp=command(['lldpctl','-f','json']) or {}
        interfaces=lldp.get('lldp',{}).get('interface',[])
        if isinstance(interfaces,dict):interfaces=[interfaces]

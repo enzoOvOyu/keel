@@ -236,6 +236,9 @@ func (s *Service) listConfigProfiles(w http.ResponseWriter, r *http.Request) err
 	return nil
 }
 func validateConfigurationDomain(domain string, c f.FabricNetworkConfiguration) error {
+	if c.Addressing != nil {
+		return taskError("DEVICE_ADDRESS_TARGET_REQUIRED", "现场地址请在设备IP规划录入，不放入共享配置模板")
+	}
 	sections := 0
 	if c.Baseline != nil {
 		sections++

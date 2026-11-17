@@ -1,3 +1,13 @@
+## Fabric IP录入、固定规划与规划/实际双栏 — 2026-11-17
+
+- 用户本轮目标是Fabric录入工程地址，不能把CMDB/IPAM读取当作录入前置。本节取代上一条“只读交换机详情/等待IPAM读接口”的实施方向。当前 **Fabric HTTP0.15.0**，唯一正文contracts/openapi/fabric.yaml及contracts/FABRIC-API-BASELINE.md末节；CMDB/Topology/Kickoff冻结事实模型、HTTP与既有业务主流程保持。
+- 现有preparation接口增加强类型addressing：管理口、Loopback及明确接口名、IPv4/IPv6主机地址/前缀、VRF/网关；保留inherited_addressing。页面单台编辑、25台分页批量编辑/多行TSV粘贴和Excel共用原保存/CAS/RBAC服务。Excel新增“接口地址”明细页，支持多Loopback及普通接口，不用一个通用JSON格或单个Loopback摘要覆盖全部目标；明细更新/删除显式、源身份/版本只读。单纯连接host不被伪装成正式地址分配。
+- 保存地址后沿原PUT Plan确认目标，不重跑AI；server捕获精确CI、preparation revision及完整目标到不可变Plan。原统一生成器按配置域合成IPv4/IPv6/VRF/Gateway命令，命令编辑器新增IP地址组成定位。Go检查CIDR保留主机位、同项目同VRF的单播目标冲突；地址不来自模型常识/共享模板，不要求先发现物理端口，不再增加“无上游IPAM版本”全局缺项。管理VRF默认mgmt，其他default，均可显式编辑。目标移除不暗中执行设备地址删除，具体增量配置范围见原API基线。
+- 抽屉分“规划信息 / 实际信息”，同字段两栏对齐、空缺明确；Kickoff/Fabric目标不能填入实际栏。修复部分配置回采遮盖先前MAC/接口/硬件的缺陷：逐字段保留最近成功数据及field_observed_at，旧结果不倒灌新NOS。Fabric保留自己的业务证据；旧成功执行通过Flows所有者新增内部批量只读证据方法补一次缓存，不读其私有表、不刷新Kestra、不加平行HTTP API。首页默认轻摘要，单设备按需include_observed_details读取接口，details_deferred不是零库存。首页优先设备、管理IP/当前接入、Loopback、角色平面、当前NOS/实施平台及真实交付进度；未新增Sidebar入口。
+- 原官方Flow源码增加原生接口IP/VRF采集与真实地址回采；**旧项目绑定仍固定原版本**，采用新版官方Flow Revision后才会返回新增字段。旧结果缺字段只显示未回采，不假装匹配。正式CMDB IPAM分配/Revision/Release写回仍是既有未交付能力，本轮没有建立替代IPAM或伪造正式事实；它不再阻断Fabric目标录入。单播地址编辑不等于已交付Anycast/共享分配工作流。
+- Forward goose73/74仅Fabric目标/证据存储及窄索引，sqlc模型按原工具生成。Go模块单元测试/服务器构建、TS/Vite/受影响ESLint、9项Node测试、Go/TS/runtime schema实际生成及漂移检查通过。实际API验证单/批量录入、前缀与冲突、固定Plan、管理/Loopback命令、Excel明细导入导出及旧工件不受后改影响；浏览器1440/1920、中英文、两栏/时间/旧MAC保留、单台保存、多行粘贴、Excel预览与保存/刷新通过。证据docs/qa/fabric-address-planning/。收尾发现并修复过一次OpenAPI参数缩进导致的启动失败，当前8082 ready200，5174已生效；其余基础服务未重启。
+- 验收沿独立既有QA项目6273789a-1f92-48db-9b45-10402741c46a：地址确认Plan r7、实际生成工件ID见api.json；页面编辑/导入到r10，验收后恢复原地址目标，当前r11，历史固定工件保留。无AI调用、交换机SSH/安装/配置下发或新CMDB工程事实写入，未宣称真机/生产SLO通过。临时验证session已清理；当前任务之外的用户未提交改动保留。
+
 ## Fabric 交换机关键详情抽屉 — 2026-11-17
 
 - 用户最新要求取代上条连接参数小抽屉：实施设备清单点名称/查看详情，打开宽版高密度只读交换机详情；移除清单及独立详情的连接参数按钮/编辑抽屉。已有Excel导入导出、设备选择、AI核查、规划/命令/实施流程保留。独立实施详情路由继续有效，抽屉内可进入，返回恢复inspect稳定CI；旧connection查询仅兼容打开信息详情，不恢复编辑表单。

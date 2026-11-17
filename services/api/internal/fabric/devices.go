@@ -182,6 +182,21 @@ func (s *Service) listDevices(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
+	observed, e := s.observedDevicePage(r.Context(), p, workspace, pageIDs)
+	if e != nil {
+		return e
+	}
+	observed = s.retainLegacyCollection(r.Context(), p, out.Activities, observed)
+	if q.Get("include_observed_details") != "true" {
+		for i := range observed {
+			v := true
+			observed[i].DetailsDeferred = &v
+			observed[i].Interfaces = []f.FabricCollectedInterface{}
+			observed[i].Neighbors = []f.FabricCollectedNeighbor{}
+			observed[i].Addressing = nil
+		}
+	}
+	out.ObservedDevices = &observed
 	out.Preparation = &prep
 	iam.JSON(w, 200, out)
 	return nil

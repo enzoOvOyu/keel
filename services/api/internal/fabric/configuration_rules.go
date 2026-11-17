@@ -15,6 +15,13 @@ import (
 // never become shell fragments, inferred peers, or a second command runner.
 func configurationCommands(c f.FabricNetworkConfiguration, names map[uuid.UUID]string) ([][]string, error) {
 	out := [][]string{}
+	if c.Addressing != nil {
+		lines, e := addressCommands(*c.Addressing)
+		if e != nil {
+			return nil, e
+		}
+		out = append(out, lines...)
+	}
 	set := func(path []string, value any) {
 		text := fmt.Sprint(value)
 		// OpenAPI的IPv4/IPv6联合值不是Go字符串；按其JSON标量取真实地址。

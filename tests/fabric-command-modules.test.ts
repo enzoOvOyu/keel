@@ -27,3 +27,13 @@ test("comments are not commands and actual layer2 edits remain visible", () => {
     [["layer2", [1, 2]]],
   );
 });
+test("IP and VRF interface commands have a dedicated address section", () => {
+  const groups = commandModules(
+    "nv set interface eth0 ipv4 address 192.0.2.10/24\nnv set interface lo type loopback\nnv set interface swp1 link mtu 9216",
+  );
+  assert.deepEqual(
+    groups.find((v) => v.domain === "addressing")?.lines,
+    [1, 2],
+  );
+  assert.deepEqual(groups.find((v) => v.domain === "port")?.lines, [3]);
+});

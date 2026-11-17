@@ -18,6 +18,7 @@ import {
   SheetDescription,
 } from "@keel/ui/components/sheet";
 import { ErrorNotice } from "../admin/common";
+import { syncAddressPlan } from "./addressing-api";
 import { useEngineering } from "../project/context";
 type S = components["schemas"];
 type W = (z: string, e: string) => string;
@@ -130,9 +131,8 @@ export function PreparationTools({
   const apply = useMutation({
     mutationFn: async () => {
       const data = preview.data!;
-      let completed = 0;
-      setSaved(0);
-      for (let start = 0; start < data.items.length; start += 200) {
+      let completed = saved;
+      for (let start = saved; start < data.items.length; start += 200) {
         const result = unwrap(
           await api.PUT("/fabric/devices/preparation", {
             params: { header: csrfHeaders() },
@@ -145,8 +145,24 @@ export function PreparationTools({
         completed += result.updated;
         setSaved(completed);
       }
+      if (data.items.some((v) => v.addressing !== undefined))
+        await syncAddressPlan(data.workspace_revision);
     },
     onSettled: () => cache.invalidateQueries({ queryKey }),
+  });
+  const previewIDs =
+    preview.data?.items.slice(0, 10).map((v) => v.asset_id) || [];
+  const previewNames = useQuery({
+    queryKey: [...queryKey, "address-import-names", previewIDs],
+    enabled: previewIDs.length > 0,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/fabric/devices", {
+          signal,
+          params: { query: { asset_ids: previewIDs.join(","), limit: 10 } },
+        })
+        .then(unwrap),
+    retry: false,
   });
   return (
     <>
@@ -179,21 +195,21 @@ export function PreparationTools({
             }}
           >
             <Upload className="size-4" />
-            {w("导入补充", "Import edits")}
+            {w("导入Excel", "Import Excel")}
           </Button>
         )}
       </div>
       <ErrorNotice error={download.error} />
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="overflow-y-auto sm:max-w-xl">
+        <SheetContent className="overflow-y-auto sm:max-w-3xl">
           <SheetHeader>
             <SheetTitle>
-              {w("批量补充实施参数", "Bulk implementation parameters")}
+              {w("导入设备与地址规划", "Import device & address plans")}
             </SheetTitle>
             <SheetDescription>
               {w(
-                "先导出设备表，只编辑连接地址、登录用户和 SSH 端口。已有资产与规划信息不被重新导入；空白单元格保留已有参数。",
-                "Export devices, edit connection address, login user and SSH port, then import. Existing assets and planning facts are not reimported; blank cells preserve existing parameters.",
+                "设备清单维护接入参数；接口地址页维护 IP/前缀、VRF 与网关。先预览修改，再保存到规划。",
+                "Edit access settings in the device sheet and IP/prefix, VRF and gateway in the interface-address sheet. Preview changes before saving the plan.",
               )}
             </SheetDescription>
           </SheetHeader>
@@ -249,13 +265,44 @@ export function PreparationTools({
                 {preview.data.items.slice(0, 10).map((v) => (
                   <div
                     key={v.asset_id}
-                    className="grid grid-cols-3 gap-2 border-t pt-2 text-xs"
+                    className="space-y-2 border-t pt-3 text-xs"
                   >
-                    <span className="font-mono">
-                      {v.management_host || "—"}
-                    </span>
-                    <span>{v.ssh_username || "—"}</span>
-                    <span>SSH {v.ssh_port ?? 22}</span>
+                    <p className="font-medium">
+                      {previewNames.data?.items.find(
+                        (d) => d.ci_id === v.asset_id,
+                      )?.display_name ||
+                        w("读取设备名称…", "Loading device name…")}
+                    </p>
+                    {v.management_host !== undefined && (
+                      <p>
+                        {w("接入地址：", "Access: ")}
+                        {v.management_host || w("清空", "Clear")}
+                      </p>
+                    )}
+                    {v.ssh_username !== undefined && (
+                      <p>SSH {v.ssh_username}</p>
+                    )}
+                    {v.ssh_port !== undefined && (
+                      <p>
+                        SSH {w("端口：", "port: ")}
+                        {v.ssh_port}
+                      </p>
+                    )}
+                    {v.addressing?.map((g) => (
+                      <p key={g.interface_name} className="font-mono">
+                        {g.interface_name} · {g.addresses.join("; ")}{" "}
+                        {g.vrf && `· VRF ${g.vrf}`}{" "}
+                        {g.gateway && `· Gateway ${g.gateway}`}
+                      </p>
+                    ))}
+                    {v.addressing?.length === 0 && (
+                      <p>
+                        {w(
+                          "移除已保存的地址目标",
+                          "Remove saved address goals",
+                        )}
+                      </p>
+                    )}
                   </div>
                 ))}
                 {preview.data.items.length > 10 && (
@@ -271,7 +318,9 @@ export function PreparationTools({
                     !preview.data.items.length ||
                     apply.isPending ||
                     apply.isSuccess ||
-                    (saved > 0 && !!apply.error)
+                    (saved > 0 &&
+                      saved < preview.data.items.length &&
+                      !!apply.error)
                   }
                   onClick={() => apply.mutate()}
                 >

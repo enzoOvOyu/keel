@@ -186,9 +186,63 @@
         ],
         "type": "object"
       },
+      "FabricInterfaceAddressTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "addresses": {
+            "description": "Host address with explicit IPv4/IPv6 prefix. Server validates and canonicalizes with net/netip; never masks away the host bits.",
+            "items": {
+              "maxLength": 64,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 0,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "gateway": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "interface_name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_.:-]+$",
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "management",
+              "loopback",
+              "interface"
+            ],
+            "type": "string"
+          },
+          "vrf": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_.:-]+$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose",
+          "interface_name",
+          "addresses"
+        ],
+        "type": "object"
+      },
       "FabricNetworkConfiguration": {
         "additionalProperties": false,
         "properties": {
+          "addressing": {
+            "description": "Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.",
+            "items": {
+              "$ref": "#/components/schemas/FabricInterfaceAddressTarget"
+            },
+            "maxItems": 256,
+            "type": "array"
+          },
           "baseline": {
             "$ref": "#/components/schemas/FabricBaselineConfig"
           },

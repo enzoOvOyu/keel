@@ -198,7 +198,7 @@ func run() error {
 			return err
 		}
 	}
-	fabricService := &fabric.Service{Worker: worker, IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution, Jobs: flowService, Files: flowService, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
+	fabricService := &fabric.Service{Worker: worker, IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution, ExecutionOutputs: flowService.ReadExecutionOutputs, Jobs: flowService, Files: flowService, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
 	cmdbService.FabricDelivery = fabricService.DeliveryProgress
 	cmdbService.FabricTopologyDelivery = fabricService.ReadTopologyDelivery
 	flowService.ValidateRelease = fabricService.ValidateExecutionRelease

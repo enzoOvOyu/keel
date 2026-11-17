@@ -1126,6 +1126,7 @@ type FabricConfigurationChangeset struct {
 	ExecutionTaskKey         string
 	ReadbackRound            int32
 	ReadbackBindingRevision  int64
+	ConfigurationDomains     []string
 }
 
 type FabricConfigurationCommandRevision struct {
@@ -1171,6 +1172,7 @@ type FabricConfigurationTarget struct {
 	Diff                  []byte
 	ExecutionID           pgtype.UUID
 	RawResult             []byte
+	ModuleIssues          []byte
 }
 
 type FabricDelivery struct {
@@ -1203,6 +1205,7 @@ type FabricDevicePreparation struct {
 	SshPort           pgtype.Int4
 	UpdatedBy         uuid.UUID
 	UpdatedAt         pgtype.Timestamptz
+	Addressing        []byte
 }
 
 type FabricDeviceProgressRecord struct {
@@ -1300,6 +1303,7 @@ type FabricTaskTarget struct {
 	EvidenceRef        pgtype.Text
 	FactCount          int32
 	OnboardingRecordID pgtype.UUID
+	EngineeringResult  []byte
 }
 
 type FabricWorkspace struct {

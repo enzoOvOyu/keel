@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -16,7 +17,7 @@ import (
 	"keel/services/api/internal/kickoff/ingestion"
 )
 
-var preparationColumns = []string{"CI ID（只读）", "设备名称（只读）", "型号（只读）", "角色（只读）", "网络平面（只读）", "机柜（只读）", "连接地址", "SSH 用户名", "SSH 端口", "待补充信息（只读）", "参数版本（只读）", "输入版本（只读）", "工程快照（只读）"}
+var preparationColumns = []string{"CI ID（只读）", "设备名称（只读）", "型号（只读）", "角色（只读）", "网络平面（只读）", "机柜（只读）", "连接地址", "SSH 用户名", "SSH 端口", "待补充信息（只读）", "参数版本（只读）", "输入版本（只读）", "工程快照（只读）", "管理接口（只读）", "管理IP/前缀（只读）", "管理网关（只读）", "管理VRF（只读）", "Loopback接口（只读）", "LoopbackIP/前缀（只读）", "LoopbackVRF（只读）"}
 
 func exportIDs(r *http.Request) ([]uuid.UUID, error) {
 	out := []uuid.UUID{}
@@ -64,6 +65,20 @@ func (s *Service) exportPreparation(w http.ResponseWriter, r *http.Request) erro
 	if e = stream.SetRow("A1", header); e != nil {
 		return e
 	}
+	const addressSheet = "接口地址"
+	_, e = book.NewSheet(addressSheet)
+	if e != nil {
+		return e
+	}
+	addressStream, e := book.NewStreamWriter(addressSheet)
+	if e != nil {
+		return e
+	}
+	addressHeaders := []interface{}{"CI ID（只读）", "设备名称（只读）", "接口名称", "用途", "VRF", "IP/前缀", "网关", "操作", "参数版本（只读）", "输入版本（只读）", "工程快照（只读）"}
+	if e = addressStream.SetRow("A1", addressHeaders); e != nil {
+		return e
+	}
+	addressRow := 2
 	row := 2
 	str := func(v *string) string {
 		if v == nil {
@@ -97,9 +112,41 @@ func (s *Service) exportPreparation(w http.ResponseWriter, r *http.Request) erro
 				port = *v.SshPort
 			}
 			values := []interface{}{a.CiId.String(), a.DisplayName, str(a.ModelName), str(v.InheritedRole), str(v.InheritedPlane), strings.Join(racks, "; "), str(v.ManagementHost), str(v.SshUsername), port, strings.Join(issues, "; "), v.Revision, workspace.Revision, workspace.CmdbRevisionId.String()}
+			extra := make([]interface{}, 7)
+			if v.Addressing != nil {
+				for _, address := range *v.Addressing {
+					if address.Purpose == "management" {
+						extra[0] = address.InterfaceName
+						extra[1] = strings.Join(address.Addresses, "; ")
+						extra[2] = str(address.Gateway)
+						extra[3] = str(address.Vrf)
+					}
+					if address.Purpose == "loopback" {
+						extra[4] = address.InterfaceName
+						extra[5] = strings.Join(address.Addresses, "; ")
+						extra[6] = str(address.Vrf)
+					}
+				}
+			}
+			values = append(values, extra...)
 			axis, _ := excelize.CoordinatesToCellName(1, row)
 			if e = stream.SetRow(axis, values); e != nil {
 				return e
+			}
+			goals := []f.FabricInterfaceAddressTarget{}
+			if v.Addressing != nil {
+				goals = *v.Addressing
+			}
+			if len(goals) == 0 {
+				goals = []f.FabricInterfaceAddressTarget{{Purpose: "management", InterfaceName: "eth0"}, {Purpose: "loopback", InterfaceName: "lo"}}
+			}
+			for _, goal := range goals {
+				axis, _ := excelize.CoordinatesToCellName(1, addressRow)
+				line := []interface{}{a.CiId.String(), a.DisplayName, goal.InterfaceName, string(goal.Purpose), str(goal.Vrf), strings.Join(goal.Addresses, "; "), str(goal.Gateway), "更新", v.Revision, workspace.Revision, workspace.CmdbRevisionId.String()}
+				if e = addressStream.SetRow(axis, line); e != nil {
+					return e
+				}
+				addressRow++
 			}
 			row++
 		}
@@ -107,6 +154,11 @@ func (s *Service) exportPreparation(w http.ResponseWriter, r *http.Request) erro
 	if e = stream.Flush(); e != nil {
 		return e
 	}
+	if e = addressStream.Flush(); e != nil {
+		return e
+	}
+	_ = book.SetColWidth(addressSheet, "A", "K", 24)
+	_ = book.SetColVisible(addressSheet, "I:K", false)
 	_ = book.SetColWidth(sheet, "A", "F", 24)
 	_ = book.SetColWidth(sheet, "G", "I", 22)
 	_ = book.SetColWidth(sheet, "J", "J", 60)
@@ -162,6 +214,9 @@ func (s *Service) importPreparation(w http.ResponseWriter, r *http.Request) erro
 		Message string `json:"message"`
 		Row     int    `json:"row"`
 	}{}}
+	addressEdits := map[uuid.UUID][]f.FabricInterfaceAddressTarget{}
+	addressDeletes := map[uuid.UUID]map[string]bool{}
+	addressVersions := map[uuid.UUID]int64{}
 	seen := map[uuid.UUID]bool{}
 	e = ingestion.Parse(r.Context(), temp.Name(), header.Filename, func(row ingestion.Row) error {
 		values := map[string]string{}
@@ -169,6 +224,63 @@ func (s *Service) importPreparation(w http.ResponseWriter, r *http.Request) erro
 			if i < len(row.Cells) {
 				values[h] = strings.TrimSpace(row.Cells[i].Raw)
 			}
+		}
+		if row.Section == "接口地址" {
+			if values["CI ID（只读）"] == "" {
+				return nil
+			}
+			fail := func(message string) {
+				out.Issues = append(out.Issues, struct {
+					Message string `json:"message"`
+					Row     int    `json:"row"`
+				}{"接口地址：" + message, row.Number})
+			}
+			id, err := uuid.Parse(values["CI ID（只读）"])
+			if err != nil {
+				fail("设备标识无效")
+				return nil
+			}
+			rev, err := strconv.ParseInt(values["参数版本（只读）"], 10, 64)
+			if err != nil {
+				fail("参数版本无效")
+				return nil
+			}
+			if values["输入版本（只读）"] != strconv.FormatInt(workspace.Revision, 10) || values["工程快照（只读）"] != workspace.CmdbRevisionId.String() {
+				return &iam.Failure{Status: 409, Code: "PREPARATION_INPUT_CHANGED", Message: "接口地址表不是当前输入版本，请重新导出"}
+			}
+			addressVersions[id] = rev
+			name := values["接口名称"]
+			if values["操作"] == "删除" {
+				if !interfaceIdentifier.MatchString(name) {
+					fail("删除操作需要有效接口名称")
+					return nil
+				}
+				if addressDeletes[id] == nil {
+					addressDeletes[id] = map[string]bool{}
+				}
+				addressDeletes[id][name] = true
+				return nil
+			}
+			if values["IP/前缀"] == "" {
+				return nil
+			}
+			purpose := values["用途"]
+			if purpose == "管理" {
+				purpose = "management"
+			}
+			if purpose == "回环" {
+				purpose = "loopback"
+			}
+			if purpose == "接口" {
+				purpose = "interface"
+			}
+			goal := f.FabricInterfaceAddressTarget{InterfaceName: name, Purpose: f.FabricInterfaceAddressTargetPurpose(purpose), Vrf: textPointer(values["VRF"]), Addresses: splitAddresses(values["IP/前缀"]), Gateway: textPointer(values["网关"])}
+			if err = normalizeAddressing([]f.FabricInterfaceAddressTarget{goal}); err != nil {
+				fail(err.Error())
+				return nil
+			}
+			addressEdits[id] = append(addressEdits[id], goal)
+			return nil
 		}
 		if values[preparationColumns[0]] == "" {
 			return nil
@@ -203,11 +315,48 @@ func (s *Service) importPreparation(w http.ResponseWriter, r *http.Request) erro
 			}
 			item.SshPort = &port
 		}
+		if _, present := values["管理IP/前缀"]; present {
+			list := []f.FabricInterfaceAddressTarget{}
+			for _, cols := range []struct{ purpose, name, addresses, gateway, vrf string }{{"management", "管理接口", "管理IP/前缀", "管理网关", "管理VRF"}, {"loopback", "Loopback接口", "LoopbackIP/前缀", "", "LoopbackVRF"}} {
+				if raw := values[cols.addresses]; raw != "" {
+					name := values[cols.name]
+					if name == "" {
+						if cols.purpose == "management" {
+							name = "eth0"
+						} else {
+							name = "lo"
+						}
+					}
+					v := f.FabricInterfaceAddressTarget{Purpose: f.FabricInterfaceAddressTargetPurpose(cols.purpose), InterfaceName: name, Addresses: splitAddresses(raw), Vrf: textPointer(values[cols.vrf]), Gateway: textPointer(values[cols.gateway])}
+					list = append(list, v)
+				}
+			}
+			if e := normalizeAddressing(list); e != nil {
+				issue(e.Error())
+				return nil
+			}
+			item.Addressing = &list
+		}
 		out.Items = append(out.Items, item)
 		return nil
 	})
 	if e != nil {
 		return e
+	}
+	for id, rev := range addressVersions {
+		found := false
+		for _, v := range out.Items {
+			if v.AssetId == id {
+				found = true
+				if v.ExpectedRevision != rev {
+					return iam.Invalid
+				}
+				break
+			}
+		}
+		if !found {
+			out.Items = append(out.Items, f.FabricPreparationItem{AssetId: id, ExpectedRevision: rev})
+		}
 	}
 	if len(out.Items) == 0 && len(out.Issues) == 0 {
 		return taskError("PREPARATION_COLUMNS_MISSING", "没有识别到导出模板中的设备行，请保留原表头和只读标识列")
@@ -263,11 +412,57 @@ func (s *Service) importPreparation(w http.ResponseWriter, r *http.Request) erro
 			if item.SshPort != nil && *item.SshPort == port {
 				item.SshPort = nil
 			}
-			if item.ManagementHost != nil || item.SshUsername != nil || item.SshPort != nil {
+			if _, has := addressVersions[item.AssetId]; has {
+				goals := []f.FabricInterfaceAddressTarget{}
+				if current.Addressing != nil {
+					for _, g := range *current.Addressing {
+						replace := false
+						for _, edit := range addressEdits[item.AssetId] {
+							if edit.InterfaceName == g.InterfaceName {
+								replace = true
+							}
+						}
+						if !replace && !addressDeletes[item.AssetId][g.InterfaceName] {
+							goals = append(goals, g)
+						}
+					}
+				}
+				goals = append(goals, addressEdits[item.AssetId]...)
+				if reflect.DeepEqual(goals, func() []f.FabricInterfaceAddressTarget {
+					if current.Addressing != nil {
+						return *current.Addressing
+					}
+					return []f.FabricInterfaceAddressTarget{}
+				}()) {
+					item.Addressing = nil
+				} else {
+					item.Addressing = &goals
+				}
+			}
+			if _, hasAddressSheet := addressVersions[item.AssetId]; item.Addressing != nil && !hasAddressSheet { // Excel主表只修改管理口/Loopback，保留页面中编制的其他接口目标。
+				merged := []f.FabricInterfaceAddressTarget{}
+				if current.Addressing != nil {
+					for _, v := range *current.Addressing {
+						if v.Purpose == "interface" {
+							merged = append(merged, v)
+						}
+					}
+				}
+				merged = append(merged, (*item.Addressing)...)
+				item.Addressing = &merged
+				if reflect.DeepEqual(item.Addressing, current.Addressing) {
+					item.Addressing = nil
+				}
+			}
+			if item.Addressing != nil || item.ManagementHost != nil || item.SshUsername != nil || item.SshPort != nil {
 				out.Items = append(out.Items, item)
 			}
 		}
 	}
 	iam.JSON(w, 200, out)
 	return nil
+}
+
+func splitAddresses(raw string) []string {
+	return strings.FieldsFunc(raw, func(r rune) bool { return r == ';' || r == ',' || r == '\n' || r == ' ' || r == '；' })
 }

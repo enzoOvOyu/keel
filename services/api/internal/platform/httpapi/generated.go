@@ -4351,6 +4351,99 @@ func (e FabricChangeSetTransitionExpectedState) Valid() bool {
 	}
 }
 
+// Defines values for FabricCollectedDeviceStatus.
+const (
+	FabricCollectedDeviceStatusFailed      FabricCollectedDeviceStatus = "failed"
+	FabricCollectedDeviceStatusSuccess     FabricCollectedDeviceStatus = "success"
+	FabricCollectedDeviceStatusUnsupported FabricCollectedDeviceStatus = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the FabricCollectedDeviceStatus enum.
+func (e FabricCollectedDeviceStatus) Valid() bool {
+	switch e {
+	case FabricCollectedDeviceStatusFailed:
+		return true
+	case FabricCollectedDeviceStatusSuccess:
+		return true
+	case FabricCollectedDeviceStatusUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricCollectedInterfaceKind.
+const (
+	FabricCollectedInterfaceKindBond       FabricCollectedInterfaceKind = "bond"
+	FabricCollectedInterfaceKindBridge     FabricCollectedInterfaceKind = "bridge"
+	FabricCollectedInterfaceKindEthernet   FabricCollectedInterfaceKind = "ethernet"
+	FabricCollectedInterfaceKindInfiniband FabricCollectedInterfaceKind = "infiniband"
+	FabricCollectedInterfaceKindLoopback   FabricCollectedInterfaceKind = "loopback"
+	FabricCollectedInterfaceKindOther      FabricCollectedInterfaceKind = "other"
+	FabricCollectedInterfaceKindVlan       FabricCollectedInterfaceKind = "vlan"
+)
+
+// Valid indicates whether the value is a known member of the FabricCollectedInterfaceKind enum.
+func (e FabricCollectedInterfaceKind) Valid() bool {
+	switch e {
+	case FabricCollectedInterfaceKindBond:
+		return true
+	case FabricCollectedInterfaceKindBridge:
+		return true
+	case FabricCollectedInterfaceKindEthernet:
+		return true
+	case FabricCollectedInterfaceKindInfiniband:
+		return true
+	case FabricCollectedInterfaceKindLoopback:
+		return true
+	case FabricCollectedInterfaceKindOther:
+		return true
+	case FabricCollectedInterfaceKindVlan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricCollectedInterfaceOperState.
+const (
+	FabricCollectedInterfaceOperStateDown    FabricCollectedInterfaceOperState = "down"
+	FabricCollectedInterfaceOperStateUnknown FabricCollectedInterfaceOperState = "unknown"
+	FabricCollectedInterfaceOperStateUp      FabricCollectedInterfaceOperState = "up"
+)
+
+// Valid indicates whether the value is a known member of the FabricCollectedInterfaceOperState enum.
+func (e FabricCollectedInterfaceOperState) Valid() bool {
+	switch e {
+	case FabricCollectedInterfaceOperStateDown:
+		return true
+	case FabricCollectedInterfaceOperStateUnknown:
+		return true
+	case FabricCollectedInterfaceOperStateUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricCollectedNeighborProtocol.
+const (
+	FabricCollectedNeighborProtocolIbDiscovery FabricCollectedNeighborProtocol = "ib_discovery"
+	FabricCollectedNeighborProtocolLldp        FabricCollectedNeighborProtocol = "lldp"
+)
+
+// Valid indicates whether the value is a known member of the FabricCollectedNeighborProtocol enum.
+func (e FabricCollectedNeighborProtocol) Valid() bool {
+	switch e {
+	case FabricCollectedNeighborProtocolIbDiscovery:
+		return true
+	case FabricCollectedNeighborProtocolLldp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricCommandAssistLanguage.
 const (
 	FabricCommandAssistLanguageEn   FabricCommandAssistLanguage = "en"
@@ -4774,6 +4867,27 @@ func (e FabricImplementationPlanDomains) Valid() bool {
 	case FabricImplementationPlanDomainsRoce:
 		return true
 	case FabricImplementationPlanDomainsRouting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricInterfaceAddressTargetPurpose.
+const (
+	FabricInterfaceAddressTargetPurposeInterface  FabricInterfaceAddressTargetPurpose = "interface"
+	FabricInterfaceAddressTargetPurposeLoopback   FabricInterfaceAddressTargetPurpose = "loopback"
+	FabricInterfaceAddressTargetPurposeManagement FabricInterfaceAddressTargetPurpose = "management"
+)
+
+// Valid indicates whether the value is a known member of the FabricInterfaceAddressTargetPurpose enum.
+func (e FabricInterfaceAddressTargetPurpose) Valid() bool {
+	switch e {
+	case FabricInterfaceAddressTargetPurposeInterface:
+		return true
+	case FabricInterfaceAddressTargetPurposeLoopback:
+		return true
+	case FabricInterfaceAddressTargetPurposeManagement:
 		return true
 	default:
 		return false
@@ -15093,6 +15207,84 @@ type FabricChangeSetTransition struct {
 // FabricChangeSetTransitionExpectedState defines model for FabricChangeSetTransition.ExpectedState.
 type FabricChangeSetTransitionExpectedState string
 
+// FabricCollectedDevice defines model for FabricCollectedDevice.
+type FabricCollectedDevice struct {
+	// Addressing Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.
+	Addressing *[]FabricInterfaceAddressTarget `json:"addressing,omitempty"`
+	AssetId    openapi_types.UUID              `json:"asset_id"`
+
+	// DetailsDeferred Fabric list projection only. True means interface/address collections are intentionally deferred; do not interpret empty arrays as observed absence.
+	DetailsDeferred *bool `json:"details_deferred,omitempty"`
+
+	// Error Absent or null means not reported by the collector; never clears an existing confirmed fact.
+	Error *string `json:"error,omitempty"`
+
+	// FieldObservedAt Per-field retained observation time for progressive enrichment; a partial configuration readback cannot erase earlier hardware/interface evidence.
+	FieldObservedAt *map[string]time.Time `json:"field_observed_at,omitempty"`
+
+	// Hostname Absent or null means not reported by the collector; never clears an existing confirmed fact.
+	Hostname   *string                    `json:"hostname,omitempty"`
+	Interfaces []FabricCollectedInterface `json:"interfaces"`
+
+	// Manufacturer Absent or null means not reported by the collector; never clears an existing confirmed fact.
+	Manufacturer *string `json:"manufacturer,omitempty"`
+
+	// Model Absent or null means not reported by the collector; never clears an existing confirmed fact.
+	Model     *string                   `json:"model,omitempty"`
+	Neighbors []FabricCollectedNeighbor `json:"neighbors"`
+
+	// NosName Absent or null means not reported by the collector; never clears an existing confirmed fact.
+	NosName *string `json:"nos_name,omitempty"`
+
+	// NosVersion Absent or null means not reported by the collector; never clears an existing confirmed fact.
+	NosVersion *string   `json:"nos_version,omitempty"`
+	ObservedAt time.Time `json:"observed_at"`
+
+	// SerialNumber Absent or null means not reported by the collector; never clears an existing confirmed fact.
+	SerialNumber *string                     `json:"serial_number,omitempty"`
+	Status       FabricCollectedDeviceStatus `json:"status"`
+	Warnings     []string                    `json:"warnings"`
+}
+
+// FabricCollectedDeviceStatus defines model for FabricCollectedDevice.Status.
+type FabricCollectedDeviceStatus string
+
+// FabricCollectedInterface defines model for FabricCollectedInterface.
+type FabricCollectedInterface struct {
+	// IpAddresses Actual interface prefixes from native device collection, never copied from requested targets.
+	IpAddresses *[]string                    `json:"ip_addresses,omitempty"`
+	Kind        FabricCollectedInterfaceKind `json:"kind"`
+
+	// MacAddress Absent or null means not reported by the collector; never clears an existing confirmed fact.
+	MacAddress *string `json:"mac_address,omitempty"`
+	Name       string  `json:"name"`
+
+	// OperSpeedBps Absent or null means not reported by the collector; never clears an existing confirmed fact.
+	OperSpeedBps *int                              `json:"oper_speed_bps,omitempty"`
+	OperState    FabricCollectedInterfaceOperState `json:"oper_state"`
+
+	// PhysicalPort Only true when collected hardware evidence identifies a physical port.
+	PhysicalPort      bool  `json:"physical_port"`
+	SupportedSpeedBps []int `json:"supported_speed_bps"`
+}
+
+// FabricCollectedInterfaceKind defines model for FabricCollectedInterface.Kind.
+type FabricCollectedInterfaceKind string
+
+// FabricCollectedInterfaceOperState defines model for FabricCollectedInterface.OperState.
+type FabricCollectedInterfaceOperState string
+
+// FabricCollectedNeighbor defines model for FabricCollectedNeighbor.
+type FabricCollectedNeighbor struct {
+	LocalInterface  string                          `json:"local_interface"`
+	Protocol        FabricCollectedNeighborProtocol `json:"protocol"`
+	RemoteChassisId string                          `json:"remote_chassis_id"`
+	RemotePortName  string                          `json:"remote_port_name"`
+}
+
+// FabricCollectedNeighborProtocol defines model for FabricCollectedNeighbor.Protocol.
+type FabricCollectedNeighborProtocol string
+
 // FabricCommandAssist defines model for FabricCommandAssist.
 type FabricCommandAssist struct {
 	AssetId     openapi_types.UUID           `json:"asset_id"`
@@ -15371,6 +15563,13 @@ type FabricDeviceActivity struct {
 // FabricDeviceActivityKind defines model for FabricDeviceActivity.Kind.
 type FabricDeviceActivityKind string
 
+// FabricDeviceAddressTarget defines model for FabricDeviceAddressTarget.
+type FabricDeviceAddressTarget struct {
+	Addressing          []FabricInterfaceAddressTarget `json:"addressing"`
+	AssetId             openapi_types.UUID             `json:"asset_id"`
+	PreparationRevision int64                          `json:"preparation_revision"`
+}
+
 // FabricDeviceIntent defines model for FabricDeviceIntent.
 type FabricDeviceIntent struct {
 	AssetId openapi_types.UUID  `json:"asset_id"`
@@ -15382,10 +15581,13 @@ type FabricDeviceIntent struct {
 
 // FabricDevicePage defines model for FabricDevicePage.
 type FabricDevicePage struct {
-	Activities        []FabricDeviceActivity     `json:"activities"`
-	HasMore           bool                       `json:"has_more"`
-	Items             []CmdbAsset                `json:"items"`
-	NextCursor        *string                    `json:"next_cursor"`
+	Activities []FabricDeviceActivity `json:"activities"`
+	HasMore    bool                   `json:"has_more"`
+	Items      []CmdbAsset            `json:"items"`
+	NextCursor *string                `json:"next_cursor"`
+
+	// ObservedDevices Latest successfully reconciled Fabric result per returned device, read in one scoped batch. Missing means no retained result.
+	ObservedDevices   *[]FabricCollectedDevice   `json:"observed_devices,omitempty"`
 	PlanRevision      int64                      `json:"plan_revision"`
 	Preparation       *[]FabricDevicePreparation `json:"preparation,omitempty"`
 	Total             int                        `json:"total"`
@@ -15394,16 +15596,21 @@ type FabricDevicePage struct {
 
 // FabricDevicePreparation defines model for FabricDevicePreparation.
 type FabricDevicePreparation struct {
-	AssetId         openapi_types.UUID       `json:"asset_id"`
-	ConnectionCount int                      `json:"connection_count"`
-	InheritedPlane  *string                  `json:"inherited_plane"`
-	InheritedRole   *string                  `json:"inherited_role"`
-	Issues          []FabricPreparationIssue `json:"issues"`
-	ManagementHost  *string                  `json:"management_host"`
-	PortCount       int                      `json:"port_count"`
-	Revision        int64                    `json:"revision"`
-	SshPort         *int                     `json:"ssh_port"`
-	SshUsername     *string                  `json:"ssh_username"`
+	// Addressing Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.
+	Addressing      *[]FabricInterfaceAddressTarget `json:"addressing,omitempty"`
+	AssetId         openapi_types.UUID              `json:"asset_id"`
+	ConnectionCount int                             `json:"connection_count"`
+
+	// InheritedAddressing Explicit Kickoff source values, retained separately from Fabric edits.
+	InheritedAddressing *[]FabricInterfaceAddressTarget `json:"inherited_addressing,omitempty"`
+	InheritedPlane      *string                         `json:"inherited_plane"`
+	InheritedRole       *string                         `json:"inherited_role"`
+	Issues              []FabricPreparationIssue        `json:"issues"`
+	ManagementHost      *string                         `json:"management_host"`
+	PortCount           int                             `json:"port_count"`
+	Revision            int64                           `json:"revision"`
+	SshPort             *int                            `json:"ssh_port"`
+	SshUsername         *string                         `json:"ssh_username"`
 }
 
 // FabricDryRunBatch defines model for FabricDryRunBatch.
@@ -15445,6 +15652,8 @@ type FabricGroup struct {
 
 // FabricImplementationPlan defines model for FabricImplementationPlan.
 type FabricImplementationPlan struct {
+	// AddressTargets Server-captured address goals by stable CI at Plan confirmation. Command generation uses this immutable capture, never live preparation.
+	AddressTargets *[]FabricDeviceAddressTarget     `json:"address_targets,omitempty"`
 	Advice         []FabricPlanAdvice               `json:"advice"`
 	AiMessage      *string                          `json:"ai_message"`
 	AiStatus       FabricImplementationPlanAiStatus `json:"ai_status"`
@@ -15504,6 +15713,19 @@ type FabricImportResult struct {
 	UnresolvedRows  int        `json:"unresolved_rows"`
 }
 
+// FabricInterfaceAddressTarget defines model for FabricInterfaceAddressTarget.
+type FabricInterfaceAddressTarget struct {
+	// Addresses Host address with explicit IPv4/IPv6 prefix. Server validates and canonicalizes with net/netip; never masks away the host bits.
+	Addresses     []string                            `json:"addresses"`
+	Gateway       *string                             `json:"gateway,omitempty"`
+	InterfaceName string                              `json:"interface_name"`
+	Purpose       FabricInterfaceAddressTargetPurpose `json:"purpose"`
+	Vrf           *string                             `json:"vrf,omitempty"`
+}
+
+// FabricInterfaceAddressTargetPurpose defines model for FabricInterfaceAddressTarget.Purpose.
+type FabricInterfaceAddressTargetPurpose string
+
 // FabricKnowledgeReference defines model for FabricKnowledgeReference.
 type FabricKnowledgeReference struct {
 	CanonicalUrl     string             `json:"canonical_url"`
@@ -15524,10 +15746,12 @@ type FabricLaunchTaskExpectedState string
 
 // FabricNetworkConfiguration defines model for FabricNetworkConfiguration.
 type FabricNetworkConfiguration struct {
-	Baseline *FabricBaselineConfig `json:"baseline,omitempty"`
-	Ports    *[]FabricPortConfig   `json:"ports,omitempty"`
-	Roce     *FabricRoCEConfig     `json:"roce,omitempty"`
-	Routing  *FabricRoutingConfig  `json:"routing,omitempty"`
+	// Addressing Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.
+	Addressing *[]FabricInterfaceAddressTarget `json:"addressing,omitempty"`
+	Baseline   *FabricBaselineConfig           `json:"baseline,omitempty"`
+	Ports      *[]FabricPortConfig             `json:"ports,omitempty"`
+	Roce       *FabricRoCEConfig               `json:"roce,omitempty"`
+	Routing    *FabricRoutingConfig            `json:"routing,omitempty"`
 }
 
 // FabricPlan defines model for FabricPlan.
@@ -15819,11 +16043,13 @@ type FabricPreparationIssueGroupStage string
 
 // FabricPreparationItem defines model for FabricPreparationItem.
 type FabricPreparationItem struct {
-	AssetId          openapi_types.UUID `json:"asset_id"`
-	ExpectedRevision int64              `json:"expected_revision"`
-	ManagementHost   *string            `json:"management_host,omitempty"`
-	SshPort          *int               `json:"ssh_port,omitempty"`
-	SshUsername      *string            `json:"ssh_username,omitempty"`
+	// Addressing Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.
+	Addressing       *[]FabricInterfaceAddressTarget `json:"addressing,omitempty"`
+	AssetId          openapi_types.UUID              `json:"asset_id"`
+	ExpectedRevision int64                           `json:"expected_revision"`
+	ManagementHost   *string                         `json:"management_host,omitempty"`
+	SshPort          *int                            `json:"ssh_port,omitempty"`
+	SshUsername      *string                         `json:"ssh_username,omitempty"`
 }
 
 // FabricPreparationReview defines model for FabricPreparationReview.
@@ -21581,13 +21807,15 @@ type CreateFabricDeliveryParams struct {
 
 // FabricListDevicesParams defines parameters for FabricListDevices.
 type FabricListDevicesParams struct {
-	Q       *string                       `form:"q,omitempty" json:"q,omitempty"`
-	PlaneId *string                       `form:"plane_id,omitempty" json:"plane_id,omitempty"`
-	Role    *string                       `form:"role,omitempty" json:"role,omitempty"`
-	Tier    *string                       `form:"tier,omitempty" json:"tier,omitempty"`
-	GroupId *string                       `form:"group_id,omitempty" json:"group_id,omitempty"`
-	Cursor  *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Stage   *FabricListDevicesParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
+	// IncludeObservedDetails List defaults to observed identity/NOS summary; true loads exact selected-device interfaces/addresses. Deferred collections are not an empty hardware inventory.
+	IncludeObservedDetails *bool                         `form:"include_observed_details,omitempty" json:"include_observed_details,omitempty"`
+	Q                      *string                       `form:"q,omitempty" json:"q,omitempty"`
+	PlaneId                *string                       `form:"plane_id,omitempty" json:"plane_id,omitempty"`
+	Role                   *string                       `form:"role,omitempty" json:"role,omitempty"`
+	Tier                   *string                       `form:"tier,omitempty" json:"tier,omitempty"`
+	GroupId                *string                       `form:"group_id,omitempty" json:"group_id,omitempty"`
+	Cursor                 *string                       `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Stage                  *FabricListDevicesParamsStage `form:"stage,omitempty" json:"stage,omitempty"`
 
 	// AssetIds Exact authorized IDs for selected-device name hydration; at most 200, comma-separated.
 	AssetIds *string `form:"asset_ids,omitempty" json:"asset_ids,omitempty"`
@@ -41932,6 +42160,19 @@ func (siw *ServerInterfaceWrapper) FabricListDevices(w http.ResponseWriter, r *h
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params FabricListDevicesParams
+
+	// ------------- Optional query parameter "include_observed_details" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_observed_details", r.URL.Query(), &params.IncludeObservedDetails, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_observed_details"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_observed_details", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "q" -------------
 

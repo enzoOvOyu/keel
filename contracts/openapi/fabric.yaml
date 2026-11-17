@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.14.0
+  version: 0.15.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -418,6 +418,10 @@ paths:
       security:
         - sessionCookie: []
       parameters:
+        - in: query
+          name: include_observed_details
+          schema: {type: boolean, default: false}
+          description: List defaults to observed identity/NOS summary; true loads exact selected-device interfaces/addresses. Deferred collections are not an empty hardware inventory.
         - name: q
           in: query
           schema:
@@ -4577,6 +4581,10 @@ components:
           workspace_revision,
         ]
       properties:
+        observed_devices:
+          type: array
+          items: {$ref: '#/components/schemas/FabricCollectedDevice'}
+          description: Latest successfully reconciled Fabric result per returned device, read in one scoped batch. Missing means no retained result.
         preparation:
           type: array
           items:
@@ -4672,6 +4680,15 @@ components:
       type: object
       additionalProperties: false
       properties:
+        inherited_addressing:
+          type: array
+          items: {$ref: '#/components/schemas/FabricInterfaceAddressTarget'}
+          description: Explicit Kickoff source values, retained separately from Fabric edits.
+        addressing:
+          type: array
+          maxItems: 256
+          items: {$ref: '#/components/schemas/FabricInterfaceAddressTarget'}
+          description: Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.
         asset_id:
           type: string
           format: uuid
@@ -4721,6 +4738,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        addressing:
+          type: array
+          maxItems: 256
+          items: {$ref: '#/components/schemas/FabricInterfaceAddressTarget'}
+          description: Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.
         asset_id:
           type: string
           format: uuid
@@ -4991,6 +5013,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        address_targets:
+          type: array
+          items: {$ref: '#/components/schemas/FabricDeviceAddressTarget'}
+          description: Server-captured address goals by stable CI at Plan confirmation. Command generation uses this immutable capture, never live preparation.
         domain_scopes:
           type: object
           maxProperties: 4
@@ -5702,6 +5728,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        ip_addresses:
+          type: array
+          items: {type: string}
+          description: Actual interface prefixes from native device collection, never copied from requested targets.
         name:
           type: string
           minLength: 1
@@ -5770,6 +5800,19 @@ components:
       type: object
       additionalProperties: false
       properties:
+        details_deferred:
+          type: boolean
+          description: Fabric list projection only. True means interface/address collections are intentionally deferred; do not interpret empty arrays as observed absence.
+        field_observed_at:
+          type: object
+          propertyNames: {enum: [hostname, manufacturer, model, serial_number, nos_name, nos_version, interfaces, addressing]}
+          additionalProperties: {type: string, format: date-time}
+          description: Per-field retained observation time for progressive enrichment; a partial configuration readback cannot erase earlier hardware/interface evidence.
+        addressing:
+          type: array
+          maxItems: 256
+          items: {$ref: '#/components/schemas/FabricInterfaceAddressTarget'}
+          description: Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.
         asset_id:
           type: string
           format: uuid
@@ -7437,6 +7480,11 @@ components:
       type: object
       additionalProperties: false
       properties:
+        addressing:
+          type: array
+          maxItems: 256
+          items: {$ref: '#/components/schemas/FabricInterfaceAddressTarget'}
+          description: Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts.
         baseline:
           $ref: '#/components/schemas/FabricBaselineConfig'
         ports:
@@ -7647,3 +7695,30 @@ components:
         domain: {type: string, enum: [baseline, port, routing, roce]}
         code: {type: string}
         message: {type: string}
+
+    FabricInterfaceAddressTarget:
+      type: object
+      additionalProperties: false
+      properties:
+        purpose: {type: string, enum: [management, loopback, interface]}
+        interface_name: {type: string, minLength: 1, maxLength: 64, pattern: '^[a-zA-Z0-9_.:-]+$'}
+        vrf: {type: string, minLength: 1, maxLength: 64, pattern: '^[a-zA-Z0-9_.:-]+$'}
+        addresses:
+          type: array
+          minItems: 0
+          maxItems: 64
+          uniqueItems: true
+          items: {type: string, maxLength: 64}
+          description: Host address with explicit IPv4/IPv6 prefix. Server validates and canonicalizes with net/netip; never masks away the host bits.
+        gateway: {type: string, maxLength: 64}
+      required: [purpose, interface_name, addresses]
+    FabricDeviceAddressTarget:
+      type: object
+      additionalProperties: false
+      properties:
+        asset_id: {type: string, format: uuid}
+        preparation_revision: {type: integer, format: int64}
+        addressing:
+          type: array
+          items: {$ref: '#/components/schemas/FabricInterfaceAddressTarget'}
+      required: [asset_id, preparation_revision, addressing]

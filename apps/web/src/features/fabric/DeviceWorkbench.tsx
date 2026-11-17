@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueries } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { useTranslation } from "react-i18next";
 import { Search, Server, ArrowRight } from "lucide-react";
@@ -34,6 +34,16 @@ import { Skeleton } from "@keel/ui/components/skeleton";
 import { ErrorNotice } from "../admin/common";
 import { fabricDeviceDestination, fabricDestination } from "./navigation";
 import { SwitchEngineeringInfo } from "./SwitchEngineeringInfo";
+import { useEngineering } from "../project/context";
+import { AddressEditor } from "./AddressEditor";
+import { targetNos } from "./switchPresentation";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@keel/ui/components/dialog";
 import { DeliveryBadge } from "../cmdb/DeliveryProgress";
 import { PreparationTools, issueName } from "./Preparation";
 type S = components["schemas"];
@@ -89,6 +99,7 @@ export function DeviceWorkbench({
   planning?: boolean;
 }) {
   const { i18n } = useTranslation();
+  const engineering = useEngineering();
   const w = (z: string, e: string) => (i18n.language.startsWith("en") ? e : z);
   const [search, setSearch] = useState(filters.q);
   const [params, setParams] = useSearchParams();
@@ -97,13 +108,25 @@ export function DeviceWorkbench({
   const prep = new Map(data?.preparation?.map((v) => [v.asset_id, v]));
   const connectionId = params.get("inspect") || params.get("connection");
   const connection = useQuery({
-    queryKey: [...queryKey, "device", workspace.revision, connectionId],
-    enabled: !!connectionId && !items.some((d) => d.ci_id === connectionId),
+    queryKey: [
+      ...queryKey,
+      "device",
+      workspace.revision,
+      connectionId,
+      "observed-details",
+    ],
+    enabled: !!connectionId,
     queryFn: ({ signal }) =>
       api
         .GET("/fabric/devices", {
           signal,
-          params: { query: { asset_ids: connectionId!, limit: 1 } },
+          params: {
+            query: {
+              asset_ids: connectionId!,
+              limit: 1,
+              include_observed_details: true,
+            },
+          },
         })
         .then(unwrap),
     retry: false,
@@ -115,6 +138,37 @@ export function DeviceWorkbench({
   const inspected =
     items.find((d) => d.ci_id === connectionId) ||
     connection.data?.items.find((d) => d.ci_id === connectionId);
+  const [addressOpen, setAddressOpen] = useState(false);
+  const refs = [
+    ...new Map(
+      (plan?.implementation?.assignments || []).map((a) => [
+        `${a.profile_id}:${a.profile_revision}`,
+        a,
+      ]),
+    ).values(),
+  ];
+  const profiles = useQueries({
+    queries: refs.map((a) => ({
+      queryKey: [
+        ...queryKey,
+        "fixed-plan-profile",
+        a.profile_id,
+        a.profile_revision,
+      ],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        api
+          .GET("/fabric/configuration/profiles/{profile_id}", {
+            signal,
+            params: {
+              path: { profile_id: a.profile_id },
+              query: { revision: a.profile_revision },
+            },
+          })
+          .then(unwrap),
+      retry: false,
+    })),
+  });
+  const observed = new Map(data?.observed_devices?.map((v) => [v.asset_id, v]));
   const chosen = new Set(selected);
   const open = (id: string | null) =>
     setParams(
@@ -134,11 +188,25 @@ export function DeviceWorkbench({
             {w("网络设备清单", "Network devices")}
           </h2>
           {!planning && (
-            <PreparationTools
-              workspace={workspace}
-              selected={selected}
-              queryKey={queryKey}
-            />
+            <div className="flex items-center gap-2">
+              {engineering.data?.permissions.includes(
+                "fabric.blueprint.write",
+              ) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!items.length && !selected.length}
+                  onClick={() => setAddressOpen(true)}
+                >
+                  {w("批量录入IP", "Enter IPs in bulk")}
+                </Button>
+              )}
+              <PreparationTools
+                workspace={workspace}
+                selected={selected}
+                queryKey={queryKey}
+              />
+            </div>
           )}
         </div>
         <div className="flex flex-wrap gap-3 border-b p-4">
@@ -257,11 +325,11 @@ export function DeviceWorkbench({
                 </TableHead>
                 {[
                   w("设备 / 型号", "Device / model"),
-                  w("前置角色 / 平面", "Inherited role / plane"),
-                  w("机柜 / U 位", "Rack / U"),
-                  w("端口 / 端接", "Ports / connections"),
-                  w("连接地址 / 用户", "Connection / user"),
-                  w("待补充信息", "Missing inputs"),
+                  w("管理IP / 接入地址", "Management IP / access"),
+                  "Loopback",
+                  w("角色 / 平面", "Role / plane"),
+                  w("当前 → 目标NOS", "Current → target NOS"),
+                  w("实施状态 / 待处理", "Progress / action needed"),
                   "",
                 ].map((v, i) => (
                   <TableHead key={i}>{v}</TableHead>
@@ -306,66 +374,81 @@ export function DeviceWorkbench({
                         {a.model_name || w("未关联型号", "No model bound")}
                       </p>
                     </TableCell>
+                    <TableCell className="max-w-48 whitespace-normal">
+                      <span className="font-mono text-xs">
+                        {v?.addressing
+                          ?.filter((g) => g.purpose === "management")
+                          .flatMap((g) => g.addresses)
+                          .join("; ") || "—"}
+                      </span>
+                      {v?.management_host && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {v.management_host}
+                        </p>
+                      )}
+                    </TableCell>
+                    <TableCell className="max-w-48 whitespace-normal font-mono text-xs">
+                      {v?.addressing
+                        ?.filter((g) => g.purpose === "loopback")
+                        .flatMap((g) => g.addresses)
+                        .join("; ") || w("未规划", "Not planned")}
+                    </TableCell>
                     <TableCell>
                       <span>
                         {v?.inherited_role ||
-                          w("未登记角色", "No recorded role")}
+                          a.device_role ||
+                          plan?.devices.find((d) => d.asset_id === a.ci_id)
+                            ?.role ||
+                          "—"}
                       </span>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {v?.inherited_plane ||
-                          w(
-                            "前置输入未提供平面",
-                            "Plane not supplied in input",
-                          )}
+                          plan?.planes.find((p) =>
+                            plan.devices.some(
+                              (d) =>
+                                d.asset_id === a.ci_id &&
+                                d.plane_id === p.plane_id,
+                            ),
+                          )?.name ||
+                          "—"}
                       </p>
                     </TableCell>
-                    <TableCell>
-                      {a.locations?.length ? (
-                        a.locations.map((l, i) => (
-                          <p className="text-xs" key={i}>
-                            {l.rack_name} · U{l.u_start}
-                          </p>
-                        ))
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          {w("未登记位置", "No recorded placement")}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="tabular-nums">
-                      {v?.port_count ?? "—"} / {v?.connection_count ?? "—"}
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-mono text-xs">
-                        {v?.management_host || "—"}
+                    <TableCell className="max-w-48 whitespace-normal text-xs">
+                      <span>
+                        {observed.get(a.ci_id)?.nos_version ||
+                          w("待回采", "Not collected")}
                       </span>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {v?.ssh_username || w("未填用户", "No login user")}
+                      <p className="mt-1 text-muted-foreground">
+                        →{" "}
+                        {targetNos(
+                          profiles.flatMap((q) =>
+                            q.data &&
+                            plan?.implementation?.assignments.some(
+                              (p) =>
+                                p.profile_id === q.data!.profile_id &&
+                                p.asset_ids.includes(a.ci_id),
+                            )
+                              ? [q.data]
+                              : [],
+                          ),
+                        ).name || w("待确定", "Not selected")}
                       </p>
                     </TableCell>
                     <TableCell className="max-w-56 whitespace-normal">
-                      {discovery.length > 0 ? (
-                        <p className="text-xs text-warning">
-                          {w("发现接入前：", "Before discovery: ")}
+                      <DeliveryBadge
+                        progress={a.delivery_progress || undefined}
+                      />
+                      {discovery.length > 0 && (
+                        <p className="mt-2 text-xs text-warning">
                           {discovery
                             .map((i) => issueName(i.field, w))
                             .join("、")}
                         </p>
-                      ) : (
-                        <p className="text-xs">
-                          {w(
-                            "发现连接参数已齐",
-                            "Discovery connection parameters present",
-                          )}
-                        </p>
                       )}
                       {other.length > 0 && (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {w(
-                            "相关配置前核查",
-                            "Review before applicable configuration",
-                          )}{" "}
-                          · {other.length}
+                          {other.length}
+                          {w("项配置前核查", " configuration checks")}
                         </p>
                       )}
                     </TableCell>
@@ -417,6 +500,33 @@ export function DeviceWorkbench({
           </Button>
         </div>
       </div>
+      <Dialog open={addressOpen} onOpenChange={setAddressOpen}>
+        <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-6xl">
+          <DialogHeader>
+            <DialogTitle>
+              {w("设备IP规划录入", "Device IP planning")}
+            </DialogTitle>
+            <DialogDescription>
+              {selected.length
+                ? w(
+                    `选中 ${selected.length} 台设备`,
+                    `Selected ${selected.length} devices`,
+                  )
+                : w(
+                    `本页 ${items.length} 台设备`,
+                    `Current page: ${items.length} devices`,
+                  )}
+            </DialogDescription>
+          </DialogHeader>
+          <AddressEditor
+            ids={selected.length ? selected : items.map((d) => d.ci_id)}
+            workspace={workspace}
+            queryKey={queryKey}
+            onSaved={() => setAddressOpen(false)}
+            onCancel={() => setAddressOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
       <Sheet
         open={!!connectionId}
         onOpenChange={(v) => {
@@ -458,6 +568,12 @@ export function DeviceWorkbench({
                     []
                   ).filter((a) => a.asset_id === inspected.ci_id)}
                   queryKey={queryKey}
+                  workspace={workspace}
+                  observed={
+                    connection.data?.observed_devices?.find(
+                      (v) => v.asset_id === inspected.ci_id,
+                    ) || observed.get(inspected.ci_id)
+                  }
                 />
                 <div className="flex justify-end">
                   <Button variant="outline" asChild>

@@ -1,0 +1,22 @@
+{
+  "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+  "asset_ids": [
+    "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+    "79c73977-c819-4e5a-a473-168865243f5f"
+  ],
+  "plan_revision": 7,
+  "changeset_id": "9ae1cef0-99e2-5706-a0ef-857f16a25f39",
+  "task_id": "d9baa77b-8d6f-4874-a8e1-73d5a02fcd4d",
+  "typed_save_and_read": true,
+  "invalid_prefix_rejected": true,
+  "scoped_conflict_rejected": true,
+  "fixed_plan_capture": true,
+  "management_commands": true,
+  "loopback_commands": true,
+  "device_execution_started": false,
+  "excel_address_sheet": true,
+  "excel_typed_import": true,
+  "old_artifact_immutable_after_edits": true,
+  "qa_address_goals_restored": true,
+  "restored_plan_revision": 11
+}

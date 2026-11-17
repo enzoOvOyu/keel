@@ -6464,6 +6464,15 @@ export interface components {
             /** @enum {string} */
             status: "unchanged" | "change" | "not_collected";
         };
+        FabricInterfaceAddressTarget: {
+            /** @enum {string} */
+            purpose: "management" | "loopback" | "interface";
+            interface_name: string;
+            vrf?: string;
+            /** @description Host address with explicit IPv4/IPv6 prefix. Server validates and canonicalizes with net/netip; never masks away the host bits. */
+            addresses: string[];
+            gateway?: string;
+        };
         FabricBaselineConfig: {
             hostname?: string;
             dns_servers?: (string)[];
@@ -6538,6 +6547,8 @@ export interface components {
             pfc_tx_enabled?: boolean;
         };
         FabricNetworkConfiguration: {
+            /** @description Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts. */
+            addressing?: components["schemas"]["FabricInterfaceAddressTarget"][];
             baseline?: components["schemas"]["FabricBaselineConfig"];
             ports?: components["schemas"]["FabricPortConfig"][];
             routing?: components["schemas"]["FabricRoutingConfig"];
@@ -6774,6 +6785,13 @@ export interface components {
             script: string;
             references: components["schemas"]["FabricKnowledgeReference"][];
         };
+        FabricDeviceAddressTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            /** Format: int64 */
+            preparation_revision: number;
+            addressing: components["schemas"]["FabricInterfaceAddressTarget"][];
+        };
         FabricPlanNetworkGroup: {
             group_ref: string;
             plane_name?: string | null;
@@ -6849,6 +6867,8 @@ export interface components {
             knowledge_chunk_ids: string[];
         };
         FabricImplementationPlan: {
+            /** @description Server-captured address goals by stable CI at Plan confirmation. Command generation uses this immutable capture, never live preparation. */
+            address_targets?: components["schemas"]["FabricDeviceAddressTarget"][];
             /** @description Exact applicable device scope per domain; omission preserves legacy whole-plan scope. Explicit empty scope is not a gap. */
             domain_scopes?: {
                 [key: string]: string[];
@@ -7266,6 +7286,62 @@ export interface components {
             to_revision: number;
             changes: components["schemas"]["FabricPlanChange"][];
         };
+        FabricCollectedInterface: {
+            /** @description Actual interface prefixes from native device collection, never copied from requested targets. */
+            ip_addresses?: string[];
+            name: string;
+            /** @enum {string} */
+            kind: "ethernet" | "infiniband" | "loopback" | "bridge" | "bond" | "vlan" | "other";
+            /** @description Only true when collected hardware evidence identifies a physical port. */
+            physical_port: boolean;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            mac_address?: string | null;
+            /** @enum {string} */
+            oper_state: "up" | "down" | "unknown";
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            oper_speed_bps?: number | null;
+            supported_speed_bps: number[];
+        };
+        FabricCollectedNeighbor: {
+            local_interface: string;
+            remote_chassis_id: string;
+            remote_port_name: string;
+            /** @enum {string} */
+            protocol: "lldp" | "ib_discovery";
+        };
+        FabricCollectedDevice: {
+            /** @description Fabric list projection only. True means interface/address collections are intentionally deferred; do not interpret empty arrays as observed absence. */
+            details_deferred?: boolean;
+            /** @description Per-field retained observation time for progressive enrichment; a partial configuration readback cannot erase earlier hardware/interface evidence. */
+            field_observed_at?: {
+                [key: string]: string;
+            };
+            /** @description Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts. */
+            addressing?: components["schemas"]["FabricInterfaceAddressTarget"][];
+            /** Format: uuid */
+            asset_id: string;
+            /** @enum {string} */
+            status: "success" | "failed" | "unsupported";
+            /** Format: date-time */
+            observed_at: string;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            hostname?: string | null;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            manufacturer?: string | null;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            model?: string | null;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            serial_number?: string | null;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            nos_name?: string | null;
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            nos_version?: string | null;
+            interfaces: components["schemas"]["FabricCollectedInterface"][];
+            neighbors: components["schemas"]["FabricCollectedNeighbor"][];
+            warnings: string[];
+            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
+            error?: string | null;
+        };
         FabricPreparationIssue: {
             /** @enum {string} */
             field: "management_host" | "ssh_username" | "model_revision_id" | "device_role" | "ports" | "connections" | "ip_plan_revision_id";
@@ -7275,6 +7351,10 @@ export interface components {
             action: string;
         };
         FabricDevicePreparation: {
+            /** @description Explicit Kickoff source values, retained separately from Fabric edits. */
+            inherited_addressing?: components["schemas"]["FabricInterfaceAddressTarget"][];
+            /** @description Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts. */
+            addressing?: components["schemas"]["FabricInterfaceAddressTarget"][];
             /** Format: uuid */
             asset_id: string;
             /** Format: int64 */
@@ -7397,6 +7477,8 @@ export interface components {
             host: string | null;
         };
         FabricDevicePage: {
+            /** @description Latest successfully reconciled Fabric result per returned device, read in one scoped batch. Missing means no retained result. */
+            observed_devices?: components["schemas"]["FabricCollectedDevice"][];
             preparation?: components["schemas"]["FabricDevicePreparation"][];
             items: components["schemas"]["CmdbAsset"][];
             total: number;
@@ -7409,6 +7491,8 @@ export interface components {
             workspace_revision: number;
         };
         FabricPreparationItem: {
+            /** @description Explicit project address targets. Omission preserves existing values; an explicit empty list clears the saved plan. Not discovered IPAM facts. */
+            addressing?: components["schemas"]["FabricInterfaceAddressTarget"][];
             /** Format: uuid */
             asset_id: string;
             /** Format: int64 */
@@ -14447,52 +14531,6 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
         };
-        FabricCollectedInterface: {
-            name: string;
-            /** @enum {string} */
-            kind: "ethernet" | "infiniband" | "loopback" | "bridge" | "bond" | "vlan" | "other";
-            /** @description Only true when collected hardware evidence identifies a physical port. */
-            physical_port: boolean;
-            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
-            mac_address?: string | null;
-            /** @enum {string} */
-            oper_state: "up" | "down" | "unknown";
-            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
-            oper_speed_bps?: number | null;
-            supported_speed_bps: number[];
-        };
-        FabricCollectedNeighbor: {
-            local_interface: string;
-            remote_chassis_id: string;
-            remote_port_name: string;
-            /** @enum {string} */
-            protocol: "lldp" | "ib_discovery";
-        };
-        FabricCollectedDevice: {
-            /** Format: uuid */
-            asset_id: string;
-            /** @enum {string} */
-            status: "success" | "failed" | "unsupported";
-            /** Format: date-time */
-            observed_at: string;
-            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
-            hostname?: string | null;
-            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
-            manufacturer?: string | null;
-            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
-            model?: string | null;
-            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
-            serial_number?: string | null;
-            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
-            nos_name?: string | null;
-            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
-            nos_version?: string | null;
-            interfaces: components["schemas"]["FabricCollectedInterface"][];
-            neighbors: components["schemas"]["FabricCollectedNeighbor"][];
-            warnings: string[];
-            /** @description Absent or null means not reported by the collector; never clears an existing confirmed fact. */
-            error?: string | null;
-        };
     };
     responses: {
         /** @description Forbidden */
@@ -15811,6 +15849,8 @@ export interface operations {
     fabricListDevices: {
         parameters: {
             query?: {
+                /** @description List defaults to observed identity/NOS summary; true loads exact selected-device interfaces/addresses. Deferred collections are not an empty hardware inventory. */
+                include_observed_details?: boolean;
                 q?: string;
                 plane_id?: string;
                 role?: string;

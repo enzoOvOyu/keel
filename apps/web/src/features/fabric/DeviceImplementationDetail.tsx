@@ -46,12 +46,20 @@ export function DeviceImplementationDetail({
   const [params, setParams] = useSearchParams();
   const view = params.get("device_view") || "overview";
   const detail = useQuery({
-    queryKey: [...queryKey, "device", workspace.revision, id],
+    queryKey: [
+      ...queryKey,
+      "device",
+      workspace.revision,
+      id,
+      "observed-details",
+    ],
     queryFn: ({ signal }) =>
       api
         .GET("/fabric/devices", {
           signal,
-          params: { query: { asset_ids: id, limit: 1 } },
+          params: {
+            query: { asset_ids: id, limit: 1, include_observed_details: true },
+          },
         })
         .then(unwrap),
     retry: false,
@@ -277,6 +285,8 @@ export function DeviceImplementationDetail({
         plan={plan}
         activities={activities}
         queryKey={queryKey}
+        workspace={workspace}
+        observed={detail.data?.observed_devices?.find((v) => v.asset_id === id)}
       />
       <Tabs
         value={view}

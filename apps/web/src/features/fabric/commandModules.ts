@@ -1,6 +1,13 @@
 // Navigation is derived from the current script, so edits never leave stale line offsets.
 export type CommandModule =
-  "baseline" | "port" | "routing" | "roce" | "layer2" | "apply" | "other";
+  | "baseline"
+  | "addressing"
+  | "port"
+  | "routing"
+  | "roce"
+  | "layer2"
+  | "apply"
+  | "other";
 export function commandModules(
   script: string,
 ): { domain: CommandModule; lines: number[] }[] {
@@ -20,12 +27,20 @@ export function commandModules(
       /^nv\s+(set|unset|show)\s+interface\s+\S+\s+(bridge|bond)\b/.test(command)
     )
       domain = "layer2";
+    else if (
+      /^nv\s+(set|unset|show)\s+interface\s+\S+\s+(ipv4|ipv6|ip)\b/.test(
+        command,
+      ) ||
+      /^nv\s+set\s+interface\s+\S+\s+type\s+loopback\b/.test(command)
+    )
+      domain = "addressing";
     else if (/^nv\s+(set|unset|show)\s+interface\b/.test(command))
       domain = "port";
     groups.set(domain, [...(groups.get(domain) || []), index + 1]);
   });
   const order: CommandModule[] = [
     "baseline",
+    "addressing",
     "port",
     "layer2",
     "routing",

@@ -45,7 +45,7 @@ func inheritedPreparation(a cm.CmdbAsset) f.FabricDevicePreparation {
 			}
 			return nil
 		}
-		v.ManagementHost = first("management_ip", "management_address", "management_host")
+		v.ManagementHost = connectionAddress(first("management_ip", "management_address", "management_host"))
 		v.SshUsername = first("ssh_username")
 		v.InheritedPlane = first("network_plane", "plane")
 	}
@@ -74,9 +74,6 @@ func preparationIssues(a cm.CmdbAsset, v f.FabricDevicePreparation, w f.FabricWo
 	if v.ConnectionCount == 0 {
 		add("connections", "configuration", "当前规划版本没有登记端接关系", "核查开局端接资料；物理端接不能由 LLDP 或型号模板替代")
 	}
-	if w.IpPlanRevisionId == nil {
-		add("ip_plan_revision_id", "routing", "当前输入未绑定正式 IP 规划版本", "路由配置前补齐上游 IPAM 规划与发布引用；不影响设备发现")
-	}
 	return out
 }
 func (s *Service) devicePreparation(ctx context.Context, p iam.Principal, w f.FabricWorkspace, assets []cm.CmdbAsset) ([]f.FabricDevicePreparation, error) {
@@ -98,7 +95,7 @@ func (s *Service) devicePreparation(ctx context.Context, p iam.Principal, w f.Fa
 	} else {
 		return nil, iam.Unavailable
 	}
-	rows, e := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON(asset_id) asset_id,revision,management_host,ssh_username,ssh_port,workspace_revision FROM fabric.device_preparation WHERE workspace_id=$1 AND workspace_revision<=$2 AND asset_id=ANY($3) ORDER BY asset_id,workspace_revision DESC`, w.WorkspaceId, w.Revision, ids)
+	rows, e := s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON(asset_id) asset_id,revision,management_host,ssh_username,ssh_port,workspace_revision,addressing FROM fabric.device_preparation WHERE workspace_id=$1 AND workspace_revision<=$2 AND asset_id=ANY($3) ORDER BY asset_id,workspace_revision DESC`, w.WorkspaceId, w.Revision, ids)
 	if e != nil {
 		return nil, e
 	}
@@ -107,11 +104,18 @@ func (s *Service) devicePreparation(ctx context.Context, p iam.Principal, w f.Fa
 	for rows.Next() {
 		var v f.FabricDevicePreparation
 		var inputRevision int64
-		if e = rows.Scan(&v.AssetId, &v.Revision, &v.ManagementHost, &v.SshUsername, &v.SshPort, &inputRevision); e != nil {
+		var raw []byte
+		if e = rows.Scan(&v.AssetId, &v.Revision, &v.ManagementHost, &v.SshUsername, &v.SshPort, &inputRevision, &raw); e != nil {
 			return nil, e
 		}
 		if inputRevision != w.Revision {
 			v.Revision = 0
+		}
+		v.Addressing = decodeAddressing(raw)
+		if v.Addressing != nil {
+			if e = normalizeAddressing(*v.Addressing); e != nil {
+				return nil, e
+			}
 		}
 		edits[v.AssetId] = v
 	}
@@ -143,6 +147,9 @@ func (s *Service) devicePreparation(ctx context.Context, p iam.Principal, w f.Fa
 	}
 	for _, a := range assets {
 		v := inheritedPreparation(a)
+		source := sourceAddressing(a)
+		v.InheritedAddressing = &source
+		v.Addressing = &source
 		if old, ok := known[a.CiId]; ok {
 			if v.ManagementHost == nil {
 				v.ManagementHost = old.ManagementHost
@@ -156,6 +163,9 @@ func (s *Service) devicePreparation(ctx context.Context, p iam.Principal, w f.Fa
 		v.ConnectionCount = coverage[a.CiId].ConnectionCount
 		if edit, ok := edits[a.CiId]; ok {
 			v.Revision = edit.Revision
+			if edit.Addressing != nil && (edit.Revision > 0 || len(source) == 0) {
+				v.Addressing = edit.Addressing
+			}
 			if edit.ManagementHost != nil && (edit.Revision > 0 || v.ManagementHost == nil) {
 				v.ManagementHost = edit.ManagementHost
 			}
@@ -230,6 +240,11 @@ func (s *Service) updatePreparation(w http.ResponseWriter, r *http.Request) erro
 		if seen[v.AssetId] || v.ExpectedRevision < 0 || v.SshPort != nil && (*v.SshPort < 1 || *v.SshPort > 65535) {
 			return iam.Invalid
 		}
+		if v.Addressing != nil {
+			if e := normalizeAddressing(*v.Addressing); e != nil {
+				return e
+			}
+		}
 		seen[v.AssetId] = true
 		ids = append(ids, v.AssetId)
 		if v.ManagementHost != nil && (len(*v.ManagementHost) > 253 || strings.ContainsAny(*v.ManagementHost, "\r\n\t /")) {
@@ -259,12 +274,46 @@ func (s *Service) updatePreparation(w http.ResponseWriter, r *http.Request) erro
 		if rev != in.WorkspaceRevision {
 			return iam.Conflict
 		}
+		// 单一项目/VRF内核查目标冲突；新批次覆盖自身旧值，不把不同VRF误判为重复地址。
+		currentIDs, e := s.CMDB.FabricDeviceIDs(r.Context(), *iam.Current(r), workspace.CmdbRevisionId, workspace.KickoffReleaseId, workspace.IpPlanRevisionId)
+		if e != nil {
+			return e
+		}
+		all := map[uuid.UUID][]f.FabricInterfaceAddressTarget{}
+		rows, e := tx.Query(r.Context(), `SELECT DISTINCT ON(asset_id) asset_id,addressing FROM fabric.device_preparation WHERE workspace_id=$1 AND workspace_revision<=$2 AND addressing IS NOT NULL AND asset_id=ANY($3) ORDER BY asset_id,workspace_revision DESC`, workspace.WorkspaceId, workspace.Revision, currentIDs)
+		if e != nil {
+			return e
+		}
+		for rows.Next() {
+			var id uuid.UUID
+			var raw []byte
+			if e = rows.Scan(&id, &raw); e != nil {
+				rows.Close()
+				return e
+			}
+			if v := decodeAddressing(raw); v != nil {
+				all[id] = *v
+			}
+		}
+		e = rows.Err()
+		rows.Close()
+		if e != nil {
+			return e
+		}
+		for _, v := range in.Items {
+			if v.Addressing != nil {
+				all[v.AssetId] = *v.Addressing
+			}
+		}
+		if e = validateAddressConflicts(all); e != nil {
+			return e
+		}
 		// CAS on each row protects prior edits in a previously exported workbook. No partial batch is committed.
 		batch := &pgx.Batch{}
 		for _, v := range in.Items {
-			batch.Queue(`INSERT INTO fabric.device_preparation AS old(workspace_id,workspace_revision,asset_id,management_host,ssh_username,ssh_port,updated_by)
-    SELECT $1,$2,$3,nullif($4,''),nullif($5,''),$6,$7 WHERE $8::bigint=0 OR EXISTS(SELECT 1 FROM fabric.device_preparation WHERE workspace_id=$1 AND workspace_revision=$2 AND asset_id=$3)
-    ON CONFLICT(workspace_id,workspace_revision,asset_id) DO UPDATE SET management_host=CASE WHEN $4::text IS NULL THEN old.management_host ELSE nullif($4,'') END,ssh_username=CASE WHEN $5::text IS NULL THEN old.ssh_username ELSE nullif($5,'') END,ssh_port=coalesce($6,old.ssh_port),revision=old.revision+1,updated_by=$7,updated_at=now() WHERE old.revision=$8 RETURNING revision`, workspace.WorkspaceId, workspace.Revision, v.AssetId, v.ManagementHost, v.SshUsername, v.SshPort, iam.Current(r).UserID, v.ExpectedRevision)
+			batch.Queue(`INSERT INTO fabric.device_preparation AS old(workspace_id,workspace_revision,asset_id,management_host,ssh_username,ssh_port,updated_by,addressing)
+    SELECT $1,$2,$3,nullif($4,''),nullif($5,''),$6,$7,$9::jsonb WHERE $8::bigint=0 OR EXISTS(SELECT 1 FROM fabric.device_preparation WHERE workspace_id=$1 AND workspace_revision=$2 AND asset_id=$3)
+    ON CONFLICT(workspace_id,workspace_revision,asset_id) DO UPDATE SET management_host=CASE WHEN $4::text IS NULL THEN old.management_host ELSE nullif($4,'') END,ssh_username=CASE WHEN $5::text IS NULL THEN old.ssh_username ELSE nullif($5,'') END,ssh_port=coalesce($6,old.ssh_port),addressing=coalesce($9::jsonb,old.addressing),revision=old.revision+1,updated_by=$7,updated_at=now() WHERE old.revision=$8 RETURNING revision`, workspace.WorkspaceId, workspace.Revision, v.AssetId, v.ManagementHost, v.SshUsername, v.SshPort, iam.Current(r).UserID, v.ExpectedRevision, addressJSON(v.Addressing))
 		}
 		results := tx.SendBatch(r.Context(), batch)
 		defer results.Close()

@@ -109,7 +109,7 @@ func buildPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, domains []
 					d.Requirements = append(d.Requirements, "尚无适用的已发布配置方案；可先保存规划，补齐该域方案后再准备配置")
 				}
 				if domain == "routing" && w.IpPlanRevisionId == nil {
-					d.Requirements = append(d.Requirements, "路由实施前需要正式 IP 规划/接口绑定及明确 ASN、Peer；不从物理连接推导")
+					d.Requirements = append(d.Requirements, "路由实施前录入接口地址、Loopback及明确 ASN、Peer；不从物理连接推导")
 				}
 				if domain == "port" {
 					d.Requirements = append(d.Requirements, "配置准备时选择已发现的稳定端口，不把型号预期端口冒充实际端口")
@@ -261,6 +261,7 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 	if e != nil {
 		return result, e
 	}
+	captureAddressTargets(&implementation, preps)
 	networkContext := buildNetworkContext(assets, previous, preps, workspace)
 	implementation.NetworkContext = &networkContext
 	if in.UseAi {
@@ -322,6 +323,16 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 	if e != nil {
 		return e
 	}
+	addressScope := map[uuid.UUID][]f.FabricInterfaceAddressTarget{}
+	for _, v := range preps {
+		if v.Addressing != nil {
+			addressScope[v.AssetId] = *v.Addressing
+		}
+	}
+	if e = validateAddressConflicts(addressScope); e != nil {
+		return e
+	}
+	captureAddressTargets(impl, preps)
 	networkContext := buildNetworkContext(assets, previous, preps, w)
 	impl.NetworkContext = &networkContext
 	byID := map[uuid.UUID]cm.CmdbAsset{}
@@ -499,7 +510,7 @@ func (s *Service) getConfigProfileRevision(w http.ResponseWriter, r *http.Reques
 func englishPlanningRequirement(v string) string {
 	words := map[string]string{
 		"尚无适用的已发布配置方案；可先保存规划，补齐该域方案后再准备配置":          "No compatible published profile. Save the plan and add a profile for this domain before preparing changes.",
-		"路由实施前需要正式 IP 规划/接口绑定及明确 ASN、Peer；不从物理连接推导": "Before routing, provide a committed IP plan/interface bindings and explicit ASN/peers; physical cables do not determine these values.",
+		"路由实施前录入接口地址、Loopback及明确 ASN、Peer；不从物理连接推导": "Before routing, provide a committed IP plan/interface bindings and explicit ASN/peers; physical cables do not determine these values.",
 		"配置准备时选择已发现的稳定端口，不把型号预期端口冒充实际端口":            "Choose discovered stable ports during preparation. Expected model templates are not actual ports.",
 		"配置准备时核对实际 NOS、设备能力和当前/目标差异；生成方案不下发命令":      "Check actual NOS, capabilities and current/target differences during preparation. Generation executes no device commands.",
 	}

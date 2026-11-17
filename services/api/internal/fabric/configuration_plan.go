@@ -153,6 +153,21 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 	input := f.FabricConfigPreview{WorkspaceRevision: int(w.Revision), PlanRevision: int(plan.Revision), ProfileId: anchor.ProfileId, ProfileRevision: anchor.Revision, Targets: []f.FabricConfigTargetInput{}}
 	for _, asset := range impl.TargetAssetIds {
 		config := configs[asset]
+		if impl.AddressTargets != nil {
+			for _, a := range *impl.AddressTargets {
+				if a.AssetId == asset {
+					values := []f.FabricInterfaceAddressTarget{}
+					for _, v := range a.Addressing {
+						if domains["baseline"] && v.Purpose == "management" || domains["routing"] && v.Purpose == "loopback" || domains["port"] && v.Purpose == "interface" {
+							values = append(values, v)
+						}
+					}
+					if len(values) > 0 {
+						config.Addressing = &values
+					}
+				}
+			}
+		}
 		input.Targets = append(input.Targets, f.FabricConfigTargetInput{AssetId: asset, Port: 22, Configuration: &config})
 	}
 	_, err = s.buildConfigurationPreviewOptions(r, input, id, true, false, compilation)
@@ -237,6 +252,16 @@ func assignmentDeviceConfiguration(a f.FabricPlanAssignment, p f.FabricConfigPro
 // 单个模块参数错误只省略该模块，不丢掉同一设备已完整的初始化/端口/QoS配置。
 func compileDeviceModules(config f.FabricNetworkConfiguration, names map[uuid.UUID]string, target *f.FabricConfigTarget) (valid f.FabricNetworkConfiguration, commands [][]string) {
 	commands = [][]string{}
+	if config.Addressing != nil {
+		lines, e := addressCommands(*config.Addressing)
+		if e == nil {
+			valid.Addressing = config.Addressing
+			commands = append(commands, lines...)
+		} else {
+			issues := []f.FabricConfigurationIssue{{Domain: "routing", Code: "INVALID_ADDRESS_TARGET", Message: e.Error()}}
+			target.ModuleIssues = &issues
+		}
+	}
 	modules := []struct {
 		domain string
 		config f.FabricNetworkConfiguration

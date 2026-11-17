@@ -586,7 +586,7 @@ func (s *Service) applyCollectedDevice(ctx context.Context, p iam.Principal, tas
 		message = &v
 	}
 	evidence := "keel://flows/executions/" + ex.KeelExecutionId.String() + "/devices/" + device.AssetId.String()
-	_, err = s.IAM.Pool.Exec(ctx, `UPDATE fabric.task_target SET status='collected',message=$3,observed_at=$4,evidence_ref=$5,fact_count=$6,onboarding_record_id=$7 WHERE task_id=$1 AND asset_id=$2`, task.TaskId, device.AssetId, message, device.ObservedAt, evidence, result.FactCount, record)
+	_, err = s.IAM.Pool.Exec(ctx, `UPDATE fabric.task_target SET status='collected',message=$3,observed_at=$4,evidence_ref=$5,fact_count=$6,onboarding_record_id=$7,engineering_result=$8 WHERE task_id=$1 AND asset_id=$2`, task.TaskId, device.AssetId, message, device.ObservedAt, evidence, result.FactCount, record, jsonBytes(device))
 	return err
 }
 func (s *Service) recordOnboarding(ctx context.Context, p iam.Principal, task f.FabricTask, execution, asset uuid.UUID) (uuid.UUID, error) {

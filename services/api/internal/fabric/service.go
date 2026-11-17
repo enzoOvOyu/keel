@@ -42,17 +42,18 @@ type Service struct {
 	Worker *jobs.Worker
 	Files  ScriptFiles
 
-	Jobs      Jobs
-	Store     func(context.Context) (storage.ObjectStore, error)
-	Scanner   ingestion.FileScanner
-	IAM       *iam.Service
-	Projects  *project.Service
-	CMDB      Facts
-	Releases  ports.PublishedReleaseReader
-	Receipts  ports.ConsumerReceipts
-	Gateway   aigateway.Gateway
-	Knowledge *knowledge.Service
-	Execution func(context.Context, iam.Principal, uuid.UUID) (fl.KeelExecution, error)
+	Jobs             Jobs
+	Store            func(context.Context) (storage.ObjectStore, error)
+	Scanner          ingestion.FileScanner
+	IAM              *iam.Service
+	Projects         *project.Service
+	CMDB             Facts
+	Releases         ports.PublishedReleaseReader
+	Receipts         ports.ConsumerReceipts
+	Gateway          aigateway.Gateway
+	Knowledge        *knowledge.Service
+	Execution        func(context.Context, iam.Principal, uuid.UUID) (fl.KeelExecution, error)
+	ExecutionOutputs func(context.Context, iam.Principal, []uuid.UUID) (map[uuid.UUID]map[string]interface{}, error)
 }
 
 func (s *Service) Register(m *http.ServeMux) {

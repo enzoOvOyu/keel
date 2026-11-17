@@ -1310,6 +1310,7 @@ function CommandEditor({
   }, [modules, module]);
   const moduleNames: Record<CommandModule, [string, string]> = {
     baseline: ["初始化与管理", "Initialization & management"],
+    addressing: ["IP / 地址规划", "IP / addressing"],
     port: ["接口与端口", "Interfaces & ports"],
     layer2: ["二层与冗余", "Layer 2 & redundancy"],
     routing: ["三层与路由", "Layer 3 & routing"],

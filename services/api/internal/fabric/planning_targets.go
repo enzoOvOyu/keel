@@ -111,6 +111,8 @@ func stagePlanningParameters(impl *f.FabricImplementationPlan) {
 // 当前NVUE适配器由mode调用ASIC预设；厂商示例的动态ECN/Buffer数值
 // 不是逐设备显式配置，不能放入待下发目标冒充已编译的命令。
 func planningConfigurationProposal(value f.FabricNetworkConfiguration) f.FabricNetworkConfiguration {
+	// 现场IP来自用户/已确认资料，不接受模型从厂商示例补造地址。
+	value.Addressing = nil
 	if value.Roce != nil {
 		value.Roce = &f.FabricRoCEConfig{Mode: value.Roce.Mode}
 	}
