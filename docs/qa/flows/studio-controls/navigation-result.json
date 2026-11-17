@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "Selecting a control from script mode switches to canvas",
+    "Selected control and canvas restored on reload",
+    "Single advanced YAML opens current task",
+    "Flow-level errors/finally selector available"
+  ],
+  "writes": false
+}

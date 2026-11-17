@@ -68,6 +68,54 @@ test("Independent scripts stay unconnected, advanced control tasks retain the or
     diagnostics: [],
   };
   assert.equal(scriptCanvasGraph(graph, ["a", "b"]).graph.edges.length, 0);
-  graph.nodes.push(node("condition", "if", "io.kestra.plugin.core.flow.If"));
+  graph.nodes.push(node("pause", "pause", "io.kestra.plugin.core.flow.Pause"));
   assert.equal(scriptCanvasGraph(graph, ["a", "b"]).graph, graph);
+});
+
+test("Verified If and Loop controls retain native branch labels and provenance without drawing cross-branch relationships", () => {
+  const graph: Graph = {
+    source_hash: "test",
+    flow_revision: null,
+    complete: true,
+    diagnostics: [],
+    clusters: [],
+    nodes: [
+      node("loop", "loop", "io.kestra.plugin.core.flow.Loop"),
+      node("routing"),
+      node("condition", "condition", "io.kestra.plugin.core.flow.If"),
+      node("yes", "yes"),
+      node("no", "no", "io.kestra.plugin.core.log.Log"),
+      node("end"),
+    ],
+    edges: [
+      edge("1", "loop", "routing"),
+      edge("2", "routing", "condition"),
+      { ...edge("3", "condition", "yes"), label: "then" },
+      { ...edge("4", "condition", "no"), label: "else" },
+      edge("5", "yes", "end"),
+      edge("6", "no", "end"),
+    ],
+  };
+  const view = scriptCanvasGraph(graph, ["yes"]);
+  assert.deepEqual(
+    view.graph.nodes.map((n) => n.task_id),
+    ["loop", "condition", "yes", "no"],
+  );
+  assert.equal(view.graph.edges.length, 3);
+  assert.deepEqual(view.edgeMembers.get(view.graph.edges[0].edge_id), [
+    "1",
+    "2",
+  ]);
+  assert.deepEqual(
+    view.graph.edges
+      .filter((e) => e.source_id === "condition")
+      .map((e) => e.label)
+      .sort(),
+    ["else", "then"],
+  );
+  assert.ok(
+    !view.graph.edges.some(
+      (e) => e.source_id === "yes" && e.target_id === "no",
+    ),
+  );
 });

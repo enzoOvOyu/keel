@@ -1,0 +1,40 @@
+{
+  "namespace": "keel.pe17c492b7bfb4448a5f92c1d9d4a1ecc",
+  "results": [
+    {
+      "type": "Sequential",
+      "valid": true,
+      "diagnostics": []
+    },
+    {
+      "type": "Parallel",
+      "valid": true,
+      "diagnostics": []
+    },
+    {
+      "type": "If",
+      "valid": true,
+      "diagnostics": []
+    },
+    {
+      "type": "Loop",
+      "valid": true,
+      "diagnostics": []
+    },
+    {
+      "type": "LoopUntil",
+      "valid": true,
+      "diagnostics": []
+    },
+    {
+      "type": "Dag",
+      "valid": true,
+      "diagnostics": []
+    },
+    {
+      "type": "Subflow",
+      "valid": true,
+      "diagnostics": []
+    }
+  ]
+}

@@ -1,5 +1,156 @@
 import i18n from "i18next";
 const en = {
+  advancedFlowSource: "Edit flow in advanced YAML mode",
+  triggerInputs: "Inputs for automatic runs",
+  triggerInputsHint:
+    "JSON mapping of declared input names to values or expressions. Omitted values use flow defaults; required inputs without defaults must be provided.",
+  taskPurpose_LoopUntil:
+    "Runs its child tasks repeatedly until the condition becomes true. Configure limits as needed.",
+  taskPurpose_Dag:
+    "Runs child tasks according to explicit dependencies. Connections apply only within this group.",
+  addTo: "Add to: {{target}}",
+  settingsHint:
+    "Flow-wide parameters and automatic triggers. Changes take effect after saving a revision.",
+  incompleteCanvas:
+    "Kestra cannot build the graph yet. Complete required fields and add tasks inside empty control blocks, then validate.",
+  taskIdHint:
+    "Stable task reference used by dependencies and output expressions. Apply by leaving the field; references are updated together.",
+  addTask: "Add task",
+  addTaskHint:
+    "Scripts and controls use installed Kestra plugins. Configure, validate and save.",
+  scripts: "Scripts",
+  control: "Flow control",
+  utilities: "Utilities",
+  shell: "Shell / Bash",
+  python: "Python",
+  Sequential: "Sequence",
+  Parallel: "Parallel",
+  If: "If / else",
+  Loop: "For each",
+  LoopUntil: "Repeat until",
+  Subflow: "Subflow",
+  Dag: "Dependencies",
+  Log: "Log",
+  branch_tasks: "Tasks",
+  branch_then: "Then",
+  branch_else: "Else",
+  branch_errors: "On error",
+  branch_finally: "Finally",
+  branchHint:
+    "Add tasks to a branch. Structure determines containment and order; connections edit dependencies only inside the same DAG.",
+  advancedSettings: "Advanced execution settings",
+  runtimeSummary: "Execution environment",
+  runtimeInherited: "Using plugin defaults",
+  runtimeHelp:
+    "New scripts use the anchor container. Override only for different tool dependencies; custom images must be available.",
+  removeField: "Remove {{field}} configuration",
+  pluginHelp: "Plugin help",
+  advancedSource: "Edit task in advanced YAML mode",
+  parameters: "Parameters and files",
+  envBindings: "Environment variable bindings",
+  envName: "Variable name",
+  envValue: "Value or expression",
+  addEnv: "Add environment variable",
+  applyEnv: "Apply environment variables",
+  invalidEnv:
+    "Use unique environment variable names with letters, digits and underscores; values must be text.",
+  referenceInput: "Reference flow input",
+  loopItem: "Current loop item",
+  parameterGuide:
+    'Define flow inputs and supply values when running. Bind environment variables here; read $NAME in Shell or os.environ["NAME"] in Python. Prior outputs use {{ outputs.task_id.field }} with fields declared by that plugin.',
+  flowSettings: "Flow settings",
+  flowInputs: "Flow inputs",
+  flowInputHint:
+    "Define per-run parameters referenced via inputs; they are not automatically script environment variables.",
+  addInput: "Add input",
+  applyInputs: "Apply inputs",
+  inputId: "Parameter name",
+  inputType: "Type",
+  inputRequired: "Required",
+  inputDefault: "Default value",
+  inputDescription: "Description",
+  inputItemType: "Array item type",
+  inputInvalid:
+    "Parameter names must be unique identifiers; defaults must match their types.",
+  deleteRow: "Remove",
+  flowTriggers: "Triggers",
+  triggerHint:
+    "Without triggers, launch manually or via API. Schedules belong to the whole flow; enabled schedules run automatically after saving.",
+  addSchedule: "Add schedule",
+  triggerId: "Trigger ID",
+  cron: "Cron expression",
+  timezone: "Time zone",
+  enabled: "Enabled",
+  disabled: "Disabled",
+  applyTrigger: "Apply trigger",
+  cronHint:
+    "Five fields by default: minute hour day month weekday, e.g. 0 2 * * *. Uses the specified time zone and runs automatically when saved and enabled.",
+  advancedTrigger:
+    "Existing trigger is preserved. Edit it in advanced YAML mode.",
+  triggerInvalid:
+    "Trigger IDs must be unique; cron and time zone are required.",
+  noInputs: "No flow inputs defined.",
+  manualOnly: "No automatic triggers configured.",
+  conditionLabel: "Condition expression",
+  valuesLabel: "Values to iterate",
+  concurrencyLimitLabel: "Concurrent iterations",
+  concurrentLabel: "Concurrent tasks",
+  flowIdLabel: "Child flow ID",
+  namespaceLabel: "Child namespace",
+  revisionLabel: "Child revision",
+  waitLabel: "Wait for child flow",
+  breakWhenLabel: "Break condition",
+  checkFrequencyLabel: "Loop limits and interval",
+  failOnMaxReachedLabel: "Fail at loop limit",
+  inputsLabel: "Child input mapping",
+  envLabel: "Environment variables",
+  inputFilesLabel: "Input files",
+  outputFilesLabel: "Output file patterns",
+  messageLabel: "Log message",
+  timeoutLabel: "Task timeout",
+  retryLabel: "Retry",
+  disabledLabel: "Disable task",
+  descriptionLabel: "Description",
+  help_condition:
+    "Kestra evaluates this expression. If selects the true branch; Repeat until stops when true.",
+  help_values:
+    "Use a JSON list or an expression such as {{ inputs.targets }}. Read {{ item.value }} inside the loop.",
+  help_concurrencyLimit:
+    "1 runs serially; 0 is unlimited; larger values cap concurrent iterations. Unset uses the plugin default.",
+  help_concurrent:
+    "Limits concurrent child tasks; 0 is unlimited. Does not change dependencies.",
+  help_flowId:
+    "Saved child flow ID, not a task ID. Check it with namespace and revision.",
+  help_namespace:
+    "Kestra namespace containing an existing child flow you are authorized to call.",
+  help_revision:
+    "Pins the child flow revision. Unset follows the plugin current-revision behavior.",
+  help_wait: "Waits for the child flow to finish; disabled only starts it.",
+  help_env:
+    "Passes key/value variables to the script process; values may reference inputs, previous outputs or the current loop item.",
+  help_inputFiles:
+    "Places text or accessible file references in the task working directory, keyed by relative filename.",
+  help_outputFiles:
+    "Collects matching files into Kestra storage after the task for results or later tasks.",
+  help_subflowInputs:
+    "Keys match inputs declared by the child flow; values are literals or expressions.",
+  help_breakWhen:
+    "Evaluated after each iteration; true stops remaining iterations.",
+  help_checkFrequency:
+    "Controls iteration and duration limits and check interval, using the installed plugin schema.",
+  help_failOnMaxReached:
+    "Whether reaching iteration or duration limits before the condition succeeds fails the task.",
+  help_timeout:
+    "Stops the task after this duration; unset uses engine defaults.",
+  help_retry: "Retry policy after failure; external operations may run again.",
+  help_disabled: "Skips this task while retaining its definition.",
+  help_description: "Documentation for maintainers; not a script input.",
+  help_containerImage:
+    "Provides interpreters and tools. New tasks already use the default anchor image.",
+  help_taskRunner:
+    "Determines where scripts run. The default creates a Docker anchor container via Kestra.",
+  help_message:
+    "Writes to execution logs and supports input and prior-output expressions.",
   addScript: "Add script",
   addScriptHint:
     "Creates a script task in the current dependency group or sequence. Configure its code and environment after creation.",
@@ -261,6 +412,143 @@ const en = {
   retry: "Retry",
 };
 const zh: typeof en = {
+  advancedFlowSource: "在 YAML 高级模式编辑流程",
+  triggerInputs: "自动触发的输入值",
+  triggerInputsHint:
+    "以 JSON 对象映射流程参数名和值或表达式。省略时使用流程输入默认值；必填且无默认值的参数需提供。",
+  taskPurpose_LoopUntil:
+    "重复执行内部任务，条件为真时停止；按需要配置循环次数或时间上限。",
+  taskPurpose_Dag: "按明确依赖执行内部任务，只能在本组任务间连接或移除依赖。",
+  addTo: "添加到：{{target}}",
+  settingsHint: "配置整个流程的输入参数和自动触发方式，保存新版本后生效。",
+  incompleteCanvas:
+    "当前草稿尚无法生成 Kestra 画布。请补齐必填字段、向空控制分支添加任务，然后校验。",
+  taskIdHint:
+    "任务的稳定引用，用于依赖和输出表达式。离开输入框后应用，相关引用一并更新。",
+  addTask: "新增任务",
+  addTaskHint:
+    "选择脚本或流程控制任务，配置后校验并保存。入口仅开放当前已安装插件。",
+  scripts: "脚本",
+  control: "流程控制",
+  utilities: "辅助任务",
+  shell: "Shell / Bash",
+  python: "Python",
+  Sequential: "顺序执行",
+  Parallel: "并行执行",
+  If: "条件分支",
+  Loop: "遍历循环",
+  LoopUntil: "条件循环",
+  Subflow: "子流程",
+  Dag: "依赖编排",
+  Log: "日志",
+  branch_tasks: "内部任务",
+  branch_then: "条件成立",
+  branch_else: "条件不成立",
+  branch_errors: "失败处理",
+  branch_finally: "结束处理",
+  branchHint:
+    "从任务配置中向分支添加任务；包含和顺序由流程结构决定，同一 DAG 内可连线修改依赖。",
+  advancedSettings: "高级执行设置",
+  runtimeSummary: "执行环境",
+  runtimeInherited: "使用插件默认环境",
+  runtimeHelp:
+    "新脚本已配置锚点容器，无需手填。仅在需要其他工具依赖时调整；自定义镜像需确认可用。",
+  removeField: "移除 {{field}} 配置",
+  pluginHelp: "查看插件帮助",
+  advancedSource: "在 YAML 高级模式编辑当前任务",
+  parameters: "参数与文件",
+  envBindings: "环境变量绑定",
+  envName: "环境变量名",
+  envValue: "值或表达式",
+  addEnv: "添加环境变量",
+  applyEnv: "应用环境变量",
+  invalidEnv:
+    "环境变量名需符合字母、数字、下划线格式，不能重复；值必须为文本。",
+  referenceInput: "引用流程输入",
+  loopItem: "当前循环项",
+  parameterGuide:
+    '在流程输入中定义参数，执行时填写；在此绑定环境变量，Shell 用 $NAME，Python 用 os.environ["NAME"] 读取。前序输出可用 {{ outputs.task_id.field }}，字段以插件实际输出为准。',
+  flowSettings: "流程设置",
+  flowInputs: "流程输入",
+  flowInputHint:
+    "定义每次执行时提供的参数，任务通过 inputs 引用；不会自动成为脚本环境变量。",
+  addInput: "添加输入参数",
+  applyInputs: "应用输入定义",
+  inputId: "参数名",
+  inputType: "类型",
+  inputRequired: "必填",
+  inputDefault: "默认值",
+  inputDescription: "参数说明",
+  inputItemType: "列表元素类型",
+  inputInvalid:
+    "参数名需唯一且符合字母、数字、下划线格式；默认值必须符合类型。",
+  deleteRow: "删除",
+  flowTriggers: "触发方式",
+  triggerHint:
+    "无触发器时仅手动或由 API 发起。定时触发器属于整个流程，保存启用后由 Kestra 自动调度。",
+  addSchedule: "添加定时触发器",
+  triggerId: "触发器标识",
+  cron: "Cron 表达式",
+  timezone: "时区",
+  enabled: "启用",
+  disabled: "停用",
+  applyTrigger: "应用触发器配置",
+  cronHint:
+    "默认五段：分 时 日 月 周，例如 0 2 * * *。按指定时区运行，保存启用后自动执行。",
+  advancedTrigger: "此配置保留原值，请在 YAML 高级模式编辑。",
+  triggerInvalid: "触发器标识不能重复，Cron 表达式和时区不能为空。",
+  noInputs: "尚未定义流程输入。",
+  manualOnly: "当前没有自动触发器。",
+  conditionLabel: "条件表达式",
+  valuesLabel: "遍历数据",
+  concurrencyLimitLabel: "循环并发数",
+  concurrentLabel: "最大并发任务数",
+  flowIdLabel: "子流程 ID",
+  namespaceLabel: "子流程命名空间",
+  revisionLabel: "子流程固定版本",
+  waitLabel: "等待子流程结束",
+  breakWhenLabel: "提前结束条件",
+  checkFrequencyLabel: "循环限制与检查间隔",
+  failOnMaxReachedLabel: "达到循环上限时报错",
+  inputsLabel: "子流程输入映射",
+  envLabel: "环境变量",
+  inputFilesLabel: "输入文件",
+  outputFilesLabel: "输出文件匹配规则",
+  messageLabel: "日志内容",
+  timeoutLabel: "任务超时",
+  retryLabel: "失败重试",
+  disabledLabel: "停用任务",
+  descriptionLabel: "任务说明",
+  help_condition:
+    "Kestra 计算此表达式；If 为真时进入成立分支，条件循环为真时停止。",
+  help_values:
+    "填写 JSON 列表或返回列表的表达式，如 {{ inputs.targets }}；循环体通过 {{ item.value }} 读取当前项。",
+  help_concurrencyLimit:
+    "1 表示逐项执行，0 不限并发，大于 1 限制同时运行的循环数。不填使用插件默认。",
+  help_concurrent: "限制同时执行的子任务数，0 不设上限，不改变任务间依赖。",
+  help_flowId:
+    "要调用的已保存流程 ID，不是任务 ID。需与命名空间、版本一起确认。",
+  help_namespace: "子流程所在 Kestra 命名空间，使用有权调用的现有流程。",
+  help_revision: "指定子流程固定版本；不填会按插件默认使用当前版本。",
+  help_wait: "启用时等待子流程完成后继续；关闭时只启动子流程。",
+  help_env: "给脚本进程传入键值，可引用流程输入、前序输出或当前循环项。",
+  help_inputFiles: "把文本或可访问文件引用放到任务工作目录，键为相对文件名。",
+  help_outputFiles:
+    "任务结束后按 glob 收集文件到 Kestra 存储，供结果查看或后续任务引用。",
+  help_subflowInputs: "键为子流程声明的输入参数名，值为常量或表达式。",
+  help_breakWhen: "每轮结束后判断，为真时停止后续循环项。",
+  help_checkFrequency:
+    "控制条件循环最大次数、持续时间和检查间隔，结构以当前插件 Schema 为准。",
+  help_failOnMaxReached:
+    "达到次数或时间上限但未满足结束条件时，是否将任务标记为失败。",
+  help_timeout: "超过此持续时间停止任务，不填沿用引擎默认。",
+  help_retry: "失败后的重试策略，可能重复产生外部操作，按任务语义配置。",
+  help_disabled: "停用后跳过任务，保留定义。",
+  help_description: "供维护人员理解任务用途，不作为脚本参数。",
+  help_containerImage: "提供脚本解释器和工具依赖，新任务已配置默认锚点镜像。",
+  help_taskRunner:
+    "决定在哪里运行脚本，当前默认由 Kestra 创建 Docker 锚点容器。",
+  help_message: "写入执行日志，可使用输入或前序输出表达式。",
   addScript: "新增脚本",
   addScriptHint:
     "在当前依赖组或顺序流程中创建脚本任务，随后编辑代码和执行环境。",

@@ -1,0 +1,37 @@
+{
+  "project": "e17c492b-7bfb-4448-a5f9-2c1d9d4a1ecc",
+  "flow": "qa_studio_controls_1794903289975",
+  "steps": [
+    "Installed script and control task choices available",
+    "Typed flow inputs and disabled schedule configured",
+    "Loop contains an If branch with a Python script",
+    "Flow input and loop item bound as script environment variables",
+    "Optional field can be removed and added again",
+    "Real Kestra validation and save preserve control flow and bindings",
+    "Reload restores nested tasks and parameter bindings",
+    "Real local execution: runtime input reaches Python, Loop selects both If branches"
+  ],
+  "pageErrors": [],
+  "apiErrors": [],
+  "executionStarted": true,
+  "execution": {
+    "executionId": "21tmPW0qNaakDGEytMCBE1",
+    "state": "SUCCESS",
+    "children": [
+      {
+        "id": "39jmyGl1xTb6FdjthIJRaq",
+        "state": "SUCCESS",
+        "item": "two"
+      },
+      {
+        "id": "2dOyc18POqQXEWkKusybu",
+        "state": "SUCCESS",
+        "item": "one"
+      }
+    ],
+    "verifiedMessages": [
+      "QA_FALSE_BRANCH two",
+      "KEEL_CONTROLS_QA QA_BROWSER_PARAMETER one"
+    ]
+  }
+}

@@ -1,3 +1,12 @@
+## Flows Studio：恢复流程控制、明确配置及完整传参 — 2026-11-17
+
+- 用户已纠正上一轮“只能新增脚本”的错误收窄，本节取代先前 Flows 独立整改的产品边界。本阶段仅在 `/tmp/keel-flows-controls`、`fix/flows-studio-controls` 实施，不合并当前主工作区，不覆盖并行 Codex 工作。依据当前 Flows 任务书§5.1–5.4及全局 Design System/Component Stack。
+- 新增任务恢复 Shell/Python、顺序/并行、If、Loop、LoopUntil、Dag、Subflow及Log，按当前插件Schema可用性启用；分支/循环/容器、流程级失败/结束处理有真实添加入口。当前Kestra使用Loop而不是不存在的ForEach；控制任务图折叠内部路由、保留原生边成员及then/else，纵向布局避免全部缩成不可读。非脚本选择返回画布，Inspector选择重置滚动，唯一高级YAML定位当前任务。
+- 字段由实际Schema控制，常用项说明用途/引用/默认；镜像/Runner自动沿原锚点默认，摘要显示，高级才编辑。弃用字段不供新增，已有值保留；可选字段可移除真实YAML键及再次添加。移除重复任务YAML区域、插件帮助按需Markdown；没有高级项不显示空入口。
+- 固定流程设置入口：类型化输入定义、运行时填写→脚本环境变量绑定（含Loop item.value）；Schedule与输入分区，默认停用、Cron/时区/启停/移除/触发输入映射。未知输入/触发器扩展保留到高级模式。改任务ID按明确引用更新DAG及Pebble outputs，不修改无关脚本文本。
+- 无API/OpenAPI/后端/Schema/迁移/生成类型/依赖变更，按用户要求明确记录；沿现有source/graph/plugin/validate/save/launch接口。独立预览容器keel-v2-dev-flows-controls-preview，端口5186，复用现有后端权限；5174及既有服务未重启。
+- 验证：17项Node测试、TS/受影响ESLint/Vite通过（原有构建提示保留）；七种控制结构实际Kestra校验均成功；真实1440/1920浏览器新增Loop→If→Python/Log、类型输入/绑定/删除可选字段/保存/刷新通过，补充1280及英文/高级环境展开检查。实际运行仅QA本地打印/日志：父执行与两个Loop子执行SUCCESS，运行参数与两个分支消息实际核对，未SSH/设备/AI/CMDB写入，Schedule未启用。证据docs/qa/flows/studio-controls/，最新截图final-*；预览启动文档infra/dev/flows-controls-preview/。原脚本DAG连线/删除/保存/刷新回归及控制选择/URL刷新/当前任务YAML定位也已通过；临时QA验证session已清理，主Web/预览/API健康200。
+
 ## Fabric Configuration：统一单页布局整改 — 2026-11-17
 
 - 用户明确移除“规划与实际差异”入口，纠正三步条+顶部双页签叠加及进入配置后整页变形的问题。本轮只调整前端，不改配置生成后端、API、数据或其他模块。

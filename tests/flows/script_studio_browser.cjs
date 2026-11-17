@@ -48,11 +48,11 @@ fs.mkdirSync(out, { recursive: true });
   }
   try {
     await p.goto(`${base}/projects/${s.project}/flows/studio/new`);
-    await p.getByRole("button", { name: "新增脚本", exact: true }).waitFor();
+    await p.getByRole("button", { name: "新增任务", exact: true }).waitFor();
     step("New Studio loaded");
     const id = "qa_script_canvas_" + Date.now();
     await p.getByLabel("流程 ID", { exact: true }).fill(id);
-    await p.getByRole("button", { name: "新增脚本", exact: true }).click();
+    await p.getByRole("button", { name: "新增任务", exact: true }).click();
     await p
       .getByRole("dialog")
       .getByRole("button", { name: /Python/ })
