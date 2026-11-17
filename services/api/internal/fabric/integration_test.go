@@ -319,6 +319,11 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			}
 		}
 	}
+	selectedConnections := call("GET", strings.Replace(endpoint, "section=devices", "section=connections", 1)+"&asset_id="+ids[0].(string), nil, 200, "")["items"].([]any)
+	if len(selectedConnections) != 1 || selectedConnections[0].(map[string]any)["connection_id"] != connection || selectedConnections[0].(map[string]any)["asset_a_name"] == nil || selectedConnections[0].(map[string]any)["endpoint_a_name"] == nil {
+		t.Fatal("single-device connection incidence or fixed names omitted", selectedConnections)
+	}
+
 	call("POST", "/fabric/assistant", map[string]any{"mode": "planning", "prompt": "Review network design", "asset_ids": []any{ids[0]}, "execution_id": nil}, 200, "")
 	if !gateway.called || gateway.request.Task != "fabric.planning" || gateway.request.ImportID != uuid.Nil {
 		t.Fatal("AI used wrong routing or fake import")
@@ -617,6 +622,15 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		old := call("GET", "/fabric/configuration/profiles/"+profileID+"?revision=1", nil, 200, "")
 		if old["revision"] != float64(1) {
 			t.Fatal("exact profile read followed latest")
+		}
+
+		generation["expected_plan_revision"] = confirmed["revision"]
+		generation["use_ai"] = false
+		generation["choices"] = []any{}
+		regenerated := call("POST", "/fabric/plan/generate", generation, 200, "")
+		regeneratedImpl := regenerated["plan"].(map[string]any)["implementation"].(map[string]any)
+		if regeneratedImpl["assignments"].([]any)[0].(map[string]any)["profile_revision"] != float64(1) || regeneratedImpl["network_context"] == nil {
+			t.Fatal("regeneration replaced confirmed settings with latest or lost context", regeneratedImpl)
 		}
 		candidate["plan"].(map[string]any)["implementation"].(map[string]any)["assignments"].([]any)[0].(map[string]any)["profile_id"] = uuid.NewString()
 		candidate["plan"].(map[string]any)["expected_revision"] = confirmed["revision"]

@@ -1,3 +1,5 @@
+import { PlanResult } from "./PlanResult";
+import { planDomainNames } from "./planPresentation";
 import { useFabricBackgroundTask } from "./background";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -15,71 +17,13 @@ import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Link, useSearchParams } from "@/routing";
 import { Button } from "@keel/ui/components/button";
-import { Badge } from "@keel/ui/components/badge";
 import { Checkbox } from "@keel/ui/components/checkbox";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@keel/ui/components/select";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { fabricDestination } from "./navigation";
 type S = components["schemas"];
 type Domain = S["FabricGeneratePlan"]["domains"][number];
 type W = (z: string, e: string) => string;
-export const planDomainNames: Record<Domain, [string, string]> = {
-  baseline: ["基础初始化", "Baseline"],
-  port: ["端口策略", "Port policy"],
-  routing: ["Underlay / 路由", "Underlay / routing"],
-  roce: ["RoCE / 无损策略", "RoCE / lossless"],
-};
-export function profileSummary(p: S["FabricConfigProfile"], w: W) {
-  const c = p.target;
-  if (p.domain === "baseline") {
-    const b = c.baseline;
-    return (
-      [
-        b?.timezone,
-        b?.dns_servers?.length ? `DNS ${b.dns_servers.join(", ")}` : "",
-        b?.ntp_servers?.length ? `NTP ${b.ntp_servers.join(", ")}` : "",
-      ]
-        .filter(Boolean)
-        .join(" · ") ||
-      w(
-        "设备基础配置；准备时展开具体目标",
-        "Device baseline; targets expanded during preparation",
-      )
-    );
-  }
-  if (p.domain === "port") {
-    const d = p.port_defaults;
-    return (
-      [d?.speed, d?.mtu ? `MTU ${d.mtu}` : "", d?.fec ? `FEC ${d.fec}` : ""]
-        .filter(Boolean)
-        .join(" · ") ||
-      w("按登记端口应用策略", "Apply policy to registered ports")
-    );
-  }
-  if (p.domain === "routing") {
-    const r = c.routing;
-    return r
-      ? `VRF ${r.vrf} · ASN ${r.local_asn} · ${r.peers.length} ${w("个邻居", "peers")}`
-      : w(
-          "核对 ASN、接口地址和邻居参数",
-          "Review ASN, interface addresses and peers",
-        );
-  }
-  const r = c.roce;
-  return r
-    ? `${r.mode} · PFC ${(r.pfc_priorities || []).join(", ")} · ECN ${r.ecn_enabled ? w("启用", "on") : w("关闭", "off")}`
-    : w(
-        "核对 ASIC / NOS 与无损参数",
-        "Review ASIC / NOS and lossless settings",
-      );
-}
 function assignments(
   decisions: S["FabricPlanDecision"][],
 ): S["FabricPlanAssignment"][] {
@@ -398,243 +342,60 @@ export function NetworkPlan({
           )}
         </div>
       )}
-      {candidate && result && (
-        <section className="space-y-4">
-          <header className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">
-                {w(
-                  "规划候选 · 待确认",
-                  "Plan candidate · awaiting confirmation",
-                )}
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {result.summary}
-              </p>
-            </div>
-            <Badge variant="outline">
-              {result.assignments.length} / {candidate.decisions.length}{" "}
-              {w("组已匹配", "groups matched")}
-            </Badge>
-          </header>
-          {result.ai_status === "unavailable" && (
-            <p
-              role="status"
-              className="rounded-lg border border-warning/30 bg-warning/5 p-3 text-sm"
-            >
-              {result.ai_message ||
-                w(
-                  "AI 暂不可用，仍可手动选择并保存。",
-                  "AI unavailable; manual selection and saving remain available.",
-                )}
-            </p>
-          )}
-          <div className="grid gap-4 xl:grid-cols-2">
-            {candidate.decisions.map((d) => {
-              const p = d.options.find(
-                (p) =>
-                  p.profile_id === d.selected_profile_id &&
-                  p.revision === d.selected_profile_revision,
-              );
-              const advice = result.advice.find(
-                (a) => a.decision_key === d.decision_key,
-              );
-              return (
-                <article
-                  key={d.decision_key}
-                  className="space-y-4 rounded-xl border bg-card p-5"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold">
-                        {w(...planDomainNames[d.domain])}
-                      </h3>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {d.model_name || w("型号未关联", "Model not bound")} ·{" "}
-                        {d.role || w("角色待核查", "Role to review")} ·{" "}
-                        {d.asset_ids.length} {w("台", "devices")}
-                      </p>
-                    </div>
-                    <Badge
-                      variant={
-                        d.selection_source === "unresolved"
-                          ? "outline"
-                          : "secondary"
-                      }
-                    >
-                      {d.selection_source === "ai"
-                        ? w("AI 建议", "AI recommendation")
-                        : d.selection_source === "unique"
-                          ? w("唯一适用方案", "Unique matching profile")
-                          : d.selection_source === "user"
-                            ? w("已选择", "Selected")
-                            : w("待完善", "Needs input")}
-                    </Badge>
-                  </div>
-                  <Select
-                    disabled={!can || !d.options.length}
-                    value={p ? `${p.profile_id}:${p.revision}` : "none"}
-                    onValueChange={(v) => choose(d.decision_key, v)}
-                  >
-                    <SelectTrigger
-                      aria-label={`${w(...planDomainNames[d.domain])} ${d.model_name || ""} ${d.role || ""}`}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">
-                        {d.options.length
-                          ? w("暂不指定方案", "Leave unassigned")
-                          : w(
-                              "暂无适用的已发布配置方案",
-                              "No compatible published profile",
-                            )}
-                      </SelectItem>
-                      {d.options.map((p) => (
-                        <SelectItem
-                          key={p.profile_id}
-                          value={`${p.profile_id}:${p.revision}`}
-                        >
-                          {p.name} · r{p.revision}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {p && <p className="text-sm">{profileSummary(p, w)}</p>}
-                  {advice && (
-                    <div className="flex gap-2 rounded-lg bg-primary/5 p-3 text-sm">
-                      <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
-                      <p>{advice.recommendation}</p>
-                    </div>
-                  )}
-                  <details className="border-t pt-3">
-                    <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-                      {w(
-                        "实施前需要确认的内容",
-                        "Review before implementation",
-                      )}
-                    </summary>
-                    <ul className="mt-3 list-disc space-y-2 pl-4 text-xs text-muted-foreground">
-                      {d.requirements.map((text, i) => (
-                        <li key={i}>{text}</li>
-                      ))}
-                    </ul>
-                  </details>
-                </article>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4">
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              {w(
-                "确认后仅保存 Fabric 方案版本；未匹配的配置域保留为待完善项，不会执行设备配置。",
-                "Confirmation saves a Fabric plan revision only. Unassigned domains remain pending; no device configuration is executed.",
-              )}
-            </p>
-            <Button
-              disabled={save.isPending || !can}
-              onClick={() => save.mutate()}
-            >
-              {save.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Check className="size-4" />
-              )}
-              {w("确认保存规划", "Confirm and save plan")}
-            </Button>
-          </div>
-          <ErrorNotice error={save.error} />
-        </section>
-      )}
-      {!candidate && saved && (
-        <section className="space-y-4 rounded-xl border bg-card p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold">
-                {w("已确认的网络规划", "Confirmed network plan")} · r
-                {plan?.revision}
-              </h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {saved.summary}
-              </p>
-            </div>
-            <Check className="size-5 text-success" />
-          </div>
-          {saved.cmdb_revision_id !== workspace.cmdb_revision_id && (
-            <p className="text-sm text-warning">
-              {w(
-                "输入版本已改变；旧方案保留，请为当前范围重新生成。",
-                "Input changed. The original plan is preserved; regenerate for the current scope.",
-              )}
-            </p>
-          )}
-          {selected.length > 0 &&
-            JSON.stringify([...selected].sort()) !==
-              JSON.stringify([...saved.target_asset_ids].sort()) && (
-              <p className="rounded-lg border p-3 text-sm text-muted-foreground">
-                {w(
-                  "当前选择与此已保存方案的范围不同。重新生成并确认后才会替换；下面入口仍对应已保存方案中的设备。",
-                  "The current selection differs from this saved plan. Regenerate and confirm to replace it; the actions below still use the saved device scopes.",
-                )}
-              </p>
+      {!candidate &&
+        saved &&
+        JSON.stringify([...scope].sort()) !==
+          JSON.stringify([...saved.target_asset_ids].sort()) && (
+          <p
+            role="status"
+            className="rounded-lg border px-4 py-3 text-sm text-muted-foreground"
+          >
+            {w(
+              "当前选择与已确认方案的设备范围不同。下方保留上次已确认方案，重新生成并确认后才会替换。",
+              "The selection differs from the confirmed scope. The previous plan remains below until you regenerate and confirm.",
             )}
-          {saved.assignments.map((a) => (
-            <div
-              key={a.decision_key}
-              className="flex flex-wrap items-center justify-between gap-3 border-t py-3"
-            >
-              <div>
-                <p className="text-sm font-medium">
-                  {w(...planDomainNames[a.domain])} · {a.profile_name}{" "}
-                  <span className="text-xs text-muted-foreground">
-                    r{a.profile_revision}
-                  </span>
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {a.asset_ids.length}{" "}
-                  {w(
-                    "台设备 · 精确方案版本",
-                    "devices · pinned profile revision",
-                  )}
-                </p>
-              </div>
-              {saved.cmdb_revision_id !== workspace.cmdb_revision_id ? (
-                <Button variant="outline" size="sm" disabled>
-                  {w("进入配置准备", "Prepare configuration")}
-                  <ArrowRight className="size-4" />
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" asChild>
-                  <Link
-                    to={configurationLink(
-                      a.profile_id,
-                      a.profile_revision,
-                      a.decision_key,
-                    )}
-                  >
-                    {w("进入配置准备", "Prepare configuration")}
-                    <ArrowRight className="size-4" />
-                  </Link>
-                </Button>
-              )}
-            </div>
-          ))}
-          {!saved.assignments.length && (
-            <p className="rounded-lg bg-muted/30 p-4 text-sm">
+          </p>
+        )}
+      {(candidate || saved) && (
+        <PlanResult
+          key={`${candidate ? "candidate" : "confirmed"}:${plan?.revision || 0}`}
+          workspace={workspace}
+          candidate={candidate}
+          plan={plan}
+          queryKey={queryKey}
+          w={w}
+          can={!!can}
+          choose={choose}
+          configurationLink={configurationLink}
+        />
+      )}
+      {candidate && result && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
+          <div>
+            <p className="text-sm font-semibold">
+              {w("确认本次实施方案", "Confirm this implementation plan")}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
               {w(
-                "规划范围和配置域已保存；尚无适用配置方案，请先在配置与核查中补充方案。",
-                "Scope and domains saved. Add a compatible profile in Configuration before preparing changes.",
+                "保存目标设置与设备范围，随后核查实际差异；此步不下发设备。",
+                "Save the selected targets and scope, then review actual differences. No device commands are sent.",
               )}
             </p>
-          )}
-          <Button variant="ghost" asChild>
-            <Link to={configurationLink()}>
-              {w("配置与核查", "Configuration")}
-              <ArrowRight className="size-4" />
-            </Link>
+          </div>
+          <Button
+            disabled={save.isPending || !can}
+            onClick={() => save.mutate()}
+          >
+            {save.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Check className="size-4" />
+            )}
+            {w("确认实施方案", "Confirm implementation plan")}
           </Button>
-        </section>
+        </div>
       )}
+      <ErrorNotice error={save.error} />
     </div>
   );
 }

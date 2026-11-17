@@ -14980,6 +14980,7 @@ type FabricImplementationPlan struct {
 	Assignments    []FabricPlanAssignment            `json:"assignments"`
 	CmdbRevisionId openapi_types.UUID                `json:"cmdb_revision_id"`
 	Domains        []FabricImplementationPlanDomains `json:"domains"`
+	NetworkContext *FabricPlanNetworkContext         `json:"network_context,omitempty"`
 	References     []FabricKnowledgeReference        `json:"references"`
 	Summary        string                            `json:"summary"`
 	TargetAssetIds []openapi_types.UUID              `json:"target_asset_ids"`
@@ -15139,6 +15140,28 @@ type FabricPlanDiff struct {
 	Changes      []FabricPlanChange `json:"changes"`
 	FromRevision int64              `json:"from_revision"`
 	ToRevision   int64              `json:"to_revision"`
+}
+
+// FabricPlanNetworkContext defines model for FabricPlanNetworkContext.
+type FabricPlanNetworkContext struct {
+	Groups                 []FabricPlanNetworkGroup `json:"groups"`
+	UnclassifiedPlaneCount int                      `json:"unclassified_plane_count"`
+	UnclassifiedRoleCount  int                      `json:"unclassified_role_count"`
+}
+
+// FabricPlanNetworkGroup defines model for FabricPlanNetworkGroup.
+type FabricPlanNetworkGroup struct {
+	AssetIds []openapi_types.UUID `json:"asset_ids"`
+
+	// ConnectionEndpointCount Connection endpoint incidences across group members, not unique cable count.
+	ConnectionEndpointCount int      `json:"connection_endpoint_count"`
+	GroupRef                string   `json:"group_ref"`
+	ModelName               *string  `json:"model_name,omitempty"`
+	PlaneName               *string  `json:"plane_name,omitempty"`
+	PlanePurpose            *string  `json:"plane_purpose,omitempty"`
+	RegisteredPorts         int      `json:"registered_ports"`
+	Roles                   []string `json:"roles"`
+	Technology              *string  `json:"technology,omitempty"`
 }
 
 // FabricPlanWrite defines model for FabricPlanWrite.

@@ -159,7 +159,9 @@ func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, pro
 				return out, iam.Denied
 			}
 		}
-		ids = selection
+		if section != "connections" {
+			ids = selection
+		}
 	}
 	access, e := s.scope(r, "cmdb.assets.read")
 	if e != nil {
@@ -202,17 +204,31 @@ func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, pro
 		member = x.section
 		join = x.join
 		body = x.body
-		endpointInScope := func(column string) string {
-			return `EXISTS(SELECT 1 FROM cmdb.revision_member endpoint LEFT JOIN cmdb.network_port_period ep ON ep.tenant_id=endpoint.tenant_id AND ep.period_id=endpoint.ports_ref LEFT JOIN cmdb.network_interface_period ei ON ei.tenant_id=endpoint.tenant_id AND ei.period_id=endpoint.interfaces_ref WHERE endpoint.revision_id=rm.revision_id AND endpoint.section IN('ports','interfaces') AND endpoint.object_id=` + column + ` AND coalesce(ep.owner_asset_id,ei.owner_asset_id)=ANY($3))`
+		// Names are enriched only after paging, from the same immutable Revision.
+		body += `||jsonb_build_object('owner_asset_a_id',p.owner_asset_a_id,'owner_asset_b_id',p.owner_asset_b_id,
+   'asset_a_name',(SELECT v.display_name FROM cmdb.revision_member a JOIN cmdb.asset_version v ON v.tenant_id=a.tenant_id AND v.ci_id=a.assets_ref AND v.revision=a.version_number WHERE a.revision_id=rm.revision_id AND a.section='assets' AND a.object_id=p.owner_asset_a_id),
+   'asset_b_name',(SELECT v.display_name FROM cmdb.revision_member a JOIN cmdb.asset_version v ON v.tenant_id=a.tenant_id AND v.ci_id=a.assets_ref AND v.revision=a.version_number WHERE a.revision_id=rm.revision_id AND a.section='assets' AND a.object_id=p.owner_asset_b_id),
+   'endpoint_a_name',(SELECT coalesce(ep.name,ei.name) FROM cmdb.revision_member e LEFT JOIN cmdb.network_port_period ep ON ep.period_id=e.ports_ref AND ep.tenant_id=e.tenant_id LEFT JOIN cmdb.network_interface_period ei ON ei.period_id=e.interfaces_ref AND ei.tenant_id=e.tenant_id WHERE e.revision_id=rm.revision_id AND e.section IN('ports','interfaces') AND e.object_id=c.endpoint_a_id ORDER BY e.section DESC LIMIT 1),
+   'endpoint_b_name',(SELECT coalesce(ep.name,ei.name) FROM cmdb.revision_member e LEFT JOIN cmdb.network_port_period ep ON ep.period_id=e.ports_ref AND ep.tenant_id=e.tenant_id LEFT JOIN cmdb.network_interface_period ei ON ei.period_id=e.interfaces_ref AND ei.tenant_id=e.tenant_id WHERE e.revision_id=rm.revision_id AND e.section IN('ports','interfaces') AND e.object_id=c.endpoint_b_id ORDER BY e.section DESC LIMIT 1))`
+
+		endpointInScope := func(column, parameter string) string {
+			return `EXISTS(SELECT 1 FROM cmdb.revision_member endpoint LEFT JOIN cmdb.network_port_period ep ON ep.tenant_id=endpoint.tenant_id AND ep.period_id=endpoint.ports_ref LEFT JOIN cmdb.network_interface_period ei ON ei.tenant_id=endpoint.tenant_id AND ei.period_id=endpoint.interfaces_ref WHERE endpoint.revision_id=rm.revision_id AND endpoint.section IN('ports','interfaces') AND endpoint.object_id=` + column + ` AND coalesce(ep.owner_asset_id,ei.owner_asset_id)=ANY(` + parameter + `))`
 		}
-		predicate = endpointInScope("c.endpoint_a_id") + " AND " + endpointInScope("c.endpoint_b_id")
+		predicate = endpointInScope("c.endpoint_a_id", "$3") + " AND " + endpointInScope("c.endpoint_b_id", "$3")
+		if len(selection) > 0 || restrict {
+			predicate += " AND (" + endpointInScope("c.endpoint_a_id", "$8") + " OR " + endpointInScope("c.endpoint_b_id", "$8") + ")"
+		}
 	default:
 		// These are explicit missing owner projections, not a successful empty result or live fallback.
 		return out, failure(422, "FABRIC_SECTION_UNAVAILABLE", "This fixed-revision section is not implemented: "+section)
 	}
 	predicate += ` AND ($7::text IS NOT NULL)`
 	query := `WITH eligible AS MATERIALIZED(SELECT rm.* FROM cmdb.revision_member rm ` + join + ` WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section=$4 AND ` + predicate + `), page AS(SELECT * FROM eligible WHERE version_ref>$5 ORDER BY version_ref LIMIT $6), enriched AS (SELECT rm.version_ref,` + body + ` AS body FROM page rm ` + join + `) SELECT totals.total,enriched.version_ref,enriched.body FROM (SELECT count(*) AS total FROM eligible) totals LEFT JOIN enriched ON true ORDER BY enriched.version_ref`
-	rows, err := s.IAM.Pool.Query(ctx, query, p.TenantID, revision, ids, member, after.ID, limit+1, search)
+	args := []any{p.TenantID, revision, ids, member, after.ID, limit + 1, search}
+	if section == "connections" && (len(selection) > 0 || restrict) {
+		args = append(args, selection)
+	}
+	rows, err := s.IAM.Pool.Query(ctx, query, args...)
 	if err != nil {
 		return out, err
 	}

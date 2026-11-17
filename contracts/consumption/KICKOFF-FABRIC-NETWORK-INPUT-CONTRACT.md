@@ -171,3 +171,8 @@ CMDB 返回事实和固定版本，Fabric 负责 Intent/能力/审批与执行�
 用户授权启动 Fabric 后，原 `fabric` 场景的设备范围准备、固定快照验证、正式 `network_input` 发布/读取/回执，以及原 `fabric-input` 的 devices / model_revisions / interfaces / ports / connections 五个分区已实现。范围按发布时已捕获设备集合固定；没有IP依赖的Release无需补全全项目地址。未发布、跨项目/部署、版本/成员不匹配和跨范围游标不读latest替代。
 
 本次不等于上表全部缺口完成：IP Plan正式提交/固定读取、其余声明分区、真实采集/自动事实物化、项目实施进度及Topology实际周期仍未交付。未实现分区返回明确422；不返回假空数据、不阻断现有设备输入/手动编制。Fabric0.1.0具体已实现操作、AI边界、Repository Map、测试入口及缺项沿 `../FABRIC-API-BASELINE.md`，不另造字段/消费模型。
+
+
+### Fabric planning result incidence consumption — 2026-11-17
+
+Existing fixed-revision `fabric-input` supports device-local inspection: ports/interfaces narrow by owner CI; connections narrow by incident asset at either endpoint. Both endpoint assets must still be in the authorized immutable Release. Optional canonical endpoint/device names are resolved from that same snapshot after pagination, not current names. This corrects singleton filtering; it does not create another connection model or broaden Release authorization. Fabric planning consumes these records and its own target configuration separately: a Cable is physical evidence, never a generated BGP/IP/health claim. Fabric0.9.0 read-only network context counts group-device port records and connection endpoint incidences; multi-plane membership groups may overlap and must not be summed as unique devices or cables.

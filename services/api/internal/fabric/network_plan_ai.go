@@ -14,7 +14,7 @@ import (
 	"keel/services/api/internal/platform/aigateway"
 )
 
-func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.FabricWorkspace, assets []cm.CmdbAsset, decisions *[]f.FabricPlanDecision, implementation *f.FabricImplementationPlan, language string) {
+func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.FabricWorkspace, assets []cm.CmdbAsset, decisions *[]f.FabricPlanDecision, implementation *f.FabricImplementationPlan, language string, preps []f.FabricDevicePreparation) {
 	unavailable := func(message string) { implementation.AiStatus = "unavailable"; implementation.AiMessage = &message }
 	if s.Gateway == nil {
 		unavailable("AI 暂不可用，可继续选择现有配置方案并保存规划")
@@ -61,15 +61,8 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 		}
 	}
 	coverage := map[uuid.UUID]f.FabricDevicePreparation{}
-	for start := 0; start < len(assets); start += 200 {
-		page, e := s.devicePreparation(r.Context(), actor, w, assets[start:min(start+200, len(assets))])
-		if e != nil {
-			unavailable("工程覆盖信息暂不可读取，保留确定性候选")
-			return
-		}
-		for _, v := range page {
-			coverage[v.AssetId] = v
-		}
+	for _, v := range preps {
+		coverage[v.AssetId] = v
 	}
 	keys := []string{}
 	profileSet := map[string]bool{}

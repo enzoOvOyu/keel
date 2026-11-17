@@ -49,3 +49,34 @@ func TestNetworkPlanGroupsAndApplicability(t *testing.T) {
 		t.Fatal("Cumulus strategy applied to server")
 	}
 }
+
+func TestNetworkContextExplicitMemberships(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	plane := uuid.New()
+	w := f.FabricWorkspace{WorkspaceId: uuid.New()}
+	assets := []cm.CmdbAsset{{CiId: a, AssetType: "switch", DisplayName: "leaf-maybe-oob"}, {CiId: b, AssetType: "switch", DisplayName: "spine-by-name"}}
+	plan := f.FabricPlan{Planes: []f.FabricPlane{{PlaneId: plane, Name: "Explicit plane", Purpose: "out_of_band_management", Technology: "ethernet"}}, Devices: []f.FabricDeviceIntent{{AssetId: a, PlaneId: plane, Role: "leaf"}}}
+	context := buildNetworkContext(assets, plan, []f.FabricDevicePreparation{{AssetId: a, PortCount: 4, ConnectionCount: 2}, {AssetId: b, PortCount: 1, ConnectionCount: 2}}, w)
+	if context.UnclassifiedPlaneCount != 1 || context.UnclassifiedRoleCount != 1 || len(context.Groups) != 2 {
+		t.Fatal("names were used to invent grouping", context)
+	}
+	for _, g := range context.Groups {
+		if g.AssetIds[0] == a && (g.PlaneName == nil || *g.PlaneName != "Explicit plane" || g.RegisteredPorts != 4 || g.ConnectionEndpointCount != 2) {
+			t.Fatal("explicit membership/count changed", g)
+		}
+	}
+}
+
+func TestNetworkContextKeepsMultiplePlanes(t *testing.T) {
+	id, compute, management := uuid.New(), uuid.New(), uuid.New()
+	plan := f.FabricPlan{Planes: []f.FabricPlane{{PlaneId: compute, Name: "Compute", Purpose: "compute", Technology: "ethernet"}, {PlaneId: management, Name: "Management", Purpose: "out_of_band_management", Technology: "ethernet"}}, Devices: []f.FabricDeviceIntent{{AssetId: id, PlaneId: compute, Role: "leaf"}, {AssetId: id, PlaneId: management, Role: "management"}}}
+	context := buildNetworkContext([]cm.CmdbAsset{{CiId: id}}, plan, []f.FabricDevicePreparation{{AssetId: id, PortCount: 8}}, f.FabricWorkspace{WorkspaceId: uuid.New()})
+	if len(context.Groups) != 2 || context.UnclassifiedPlaneCount != 0 {
+		t.Fatal("multi-plane membership was collapsed", context)
+	}
+	for _, g := range context.Groups {
+		if len(g.AssetIds) != 1 || g.AssetIds[0] != id || len(g.Roles) != 1 {
+			t.Fatal("plane role/membership lost", g)
+		}
+	}
+}

@@ -1,5 +1,5 @@
 import { useFabricBackgroundTask } from "./background";
-import { planDomainNames } from "./NetworkPlan";
+import { planDomainNames } from "./planPresentation";
 import { usePreparationParameters } from "./Preparation";
 import { useId, useState } from "react";
 import {

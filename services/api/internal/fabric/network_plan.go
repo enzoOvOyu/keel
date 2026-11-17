@@ -48,8 +48,24 @@ func profileApplies(profile f.FabricConfigProfile, a cm.CmdbAsset, plan f.Fabric
 	}
 	return true
 }
-func (s *Service) publishedPlanningProfiles(ctx context.Context, p iam.Principal) ([]f.FabricConfigProfile, error) {
-	rows, e := s.IAM.Pool.Query(ctx, `SELECT `+configProfileJSON+` FROM(SELECT DISTINCT ON(p.profile_id)p.* FROM fabric.config_profile_revision p JOIN fabric.config_profile_publication pub USING(profile_id,revision) WHERE p.tenant_id=$1 AND p.project_id=$2 ORDER BY p.profile_id,p.revision DESC)p ORDER BY p.profile_id`, p.TenantID, p.ProjectID)
+func (s *Service) publishedPlanningProfiles(ctx context.Context, p iam.Principal, previous f.FabricPlan) ([]f.FabricConfigProfile, error) {
+	ids := []uuid.UUID{}
+	revisions := []int64{}
+	seen := map[string]bool{}
+	if previous.Implementation != nil {
+		for _, a := range previous.Implementation.Assignments {
+			key := a.ProfileId.String() + ":" + strconv.Itoa(a.ProfileRevision)
+			if !seen[key] {
+				seen[key] = true
+				ids = append(ids, a.ProfileId)
+				revisions = append(revisions, int64(a.ProfileRevision))
+			}
+		}
+	}
+	rows, e := s.IAM.Pool.Query(ctx, `SELECT `+configProfileJSON+` FROM(
+ (SELECT DISTINCT ON(p.profile_id)p.* FROM fabric.config_profile_revision p JOIN fabric.config_profile_publication pub USING(profile_id,revision) WHERE p.tenant_id=$1 AND p.project_id=$2 ORDER BY p.profile_id,p.revision DESC)
+ UNION SELECT p.* FROM fabric.config_profile_revision p JOIN fabric.config_profile_publication pub USING(profile_id,revision) JOIN unnest($3::uuid[],$4::bigint[]) pinned(id,revision) ON pinned.id=p.profile_id AND pinned.revision=p.revision WHERE p.tenant_id=$1 AND p.project_id=$2
+ )p ORDER BY p.profile_id,p.revision DESC`, p.TenantID, p.ProjectID, ids, revisions)
 	if e != nil {
 		return nil, e
 	}
@@ -101,6 +117,23 @@ func buildPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, domains []
 				groups[key] = d
 			}
 			d.AssetIds = append(d.AssetIds, a.CiId)
+		}
+	}
+	// Keep a previously confirmed, still-compatible exact target. Regeneration
+	// must not replace it with the latest profile or require a redundant choice.
+	if previous.Implementation != nil {
+		for _, a := range previous.Implementation.Assignments {
+			if d := groups[a.DecisionKey]; d != nil {
+				for _, p := range d.Options {
+					if p.ProfileId == a.ProfileId && p.Revision == a.ProfileRevision {
+						id, rev := p.ProfileId, p.Revision
+						d.SelectedProfileId = &id
+						d.SelectedProfileRevision = &rev
+						d.SelectionSource = "user"
+						break
+					}
+				}
+			}
 		}
 	}
 	for _, choice := range choices {
@@ -201,7 +234,7 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 	if len(assets) != len(in.TargetAssetIds) {
 		return result, taskError("PLAN_NETWORK_SCOPE_REQUIRED", "规划目标必须是当前输入中的网络设备，不能混入服务器或范围外设备")
 	}
-	profiles, e := s.publishedPlanningProfiles(r.Context(), actor)
+	profiles, e := s.publishedPlanningProfiles(r.Context(), actor, previous)
 	if e != nil {
 		return result, e
 	}
@@ -223,8 +256,14 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 	for _, d := range in.Domains {
 		implementation.Domains = append(implementation.Domains, f.FabricImplementationPlanDomains(d))
 	}
+	preps, e := s.planPreparation(r, actor, workspace, assets)
+	if e != nil {
+		return result, e
+	}
+	context := buildNetworkContext(assets, previous, preps, workspace)
+	implementation.NetworkContext = &context
 	if in.UseAi {
-		s.networkPlanAdvice(r, actor, workspace, assets, &decisions, &implementation, string(in.Language))
+		s.networkPlanAdvice(r, actor, workspace, assets, &decisions, &implementation, string(in.Language), preps)
 	}
 	implementation.Assignments = planAssignments(decisions)
 	candidate := f.FabricPlanCandidate{DeviceCount: len(assets), Decisions: decisions, Plan: f.FabricPlanWrite{ExpectedRevision: previous.Revision, WorkspaceRevision: workspace.Revision, Planes: previous.Planes, Devices: previous.Devices, Groups: previous.Groups, PortIntents: previous.PortIntents, Implementation: &implementation, ChangeNote: "确认网络实施规划"}}
@@ -245,6 +284,12 @@ func (s *Service) validateImplementationPlan(r *http.Request, w f.FabricWorkspac
 	if len(assets) != len(impl.TargetAssetIds) {
 		return iam.Denied
 	}
+	preps, e := s.planPreparation(r, *iam.Current(r), w, assets)
+	if e != nil {
+		return e
+	}
+	context := buildNetworkContext(assets, previous, preps, w)
+	impl.NetworkContext = &context
 	byID := map[uuid.UUID]cm.CmdbAsset{}
 	for _, a := range assets {
 		if _, duplicate := byID[a.CiId]; duplicate {
@@ -323,4 +368,86 @@ func englishPlanningRequirement(v string) string {
 		return text
 	}
 	return v
+}
+
+// Explicit source memberships and saved intent determine groups. Physical wiring
+// never invents a network plane, role or logical adjacency.
+func buildNetworkContext(assets []cm.CmdbAsset, plan f.FabricPlan, preps []f.FabricDevicePreparation, w f.FabricWorkspace) f.FabricPlanNetworkContext {
+	out := f.FabricPlanNetworkContext{Groups: []f.FabricPlanNetworkGroup{}}
+	coverage := map[uuid.UUID]f.FabricDevicePreparation{}
+	for _, p := range preps {
+		coverage[p.AssetId] = p
+	}
+	groups := map[string]*f.FabricPlanNetworkGroup{}
+	for _, a := range assets {
+		type membership struct {
+			plane, purpose, technology *string
+			roles                      []string
+		}
+		memberships := map[string]*membership{}
+		for _, device := range plan.Devices {
+			if device.AssetId == a.CiId {
+				for _, plane := range plan.Planes {
+					if plane.PlaneId == device.PlaneId {
+						key := plane.PlaneId.String()
+						m := memberships[key]
+						if m == nil {
+							m = &membership{plane: textPointer(plane.Name), purpose: textPointer(string(plane.Purpose)), technology: textPointer(string(plane.Technology)), roles: []string{}}
+							memberships[key] = m
+						}
+						if device.Role != "" && !slices.Contains(m.roles, device.Role) {
+							m.roles = append(m.roles, device.Role)
+						}
+					}
+				}
+			}
+		}
+		v := coverage[a.CiId]
+		if len(memberships) == 0 {
+			memberships["source"] = &membership{plane: v.InheritedPlane, roles: planningRoles(a, plan)}
+		}
+		hasRole, hasPlane := false, false
+		for _, m := range memberships {
+			sort.Strings(m.roles)
+			hasRole = hasRole || len(m.roles) > 0
+			hasPlane = hasPlane || nonempty(m.plane)
+			key := uuid.NewSHA1(w.WorkspaceId, jsonBytes([]any{m.plane, m.purpose, m.technology, a.ModelRevisionId, m.roles})).String()
+			group := groups[key]
+			if group == nil {
+				group = &f.FabricPlanNetworkGroup{GroupRef: key, PlaneName: m.plane, PlanePurpose: m.purpose, Technology: m.technology, ModelName: a.ModelName, Roles: m.roles, AssetIds: []uuid.UUID{}}
+				groups[key] = group
+			}
+			group.AssetIds = append(group.AssetIds, a.CiId)
+			group.RegisteredPorts += v.PortCount
+			group.ConnectionEndpointCount += v.ConnectionCount
+		}
+		if !hasRole {
+			out.UnclassifiedRoleCount++
+		}
+		if !hasPlane {
+			out.UnclassifiedPlaneCount++
+		}
+	}
+	keys := []string{}
+	for k := range groups {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		sort.Slice(groups[k].AssetIds, func(i, j int) bool { return groups[k].AssetIds[i].String() < groups[k].AssetIds[j].String() })
+		out.Groups = append(out.Groups, *groups[k])
+	}
+	return out
+}
+
+func (s *Service) planPreparation(r *http.Request, p iam.Principal, w f.FabricWorkspace, assets []cm.CmdbAsset) ([]f.FabricDevicePreparation, error) {
+	out := []f.FabricDevicePreparation{}
+	for start := 0; start < len(assets); start += 200 {
+		page, e := s.devicePreparation(r.Context(), p, w, assets[start:min(start+200, len(assets))])
+		if e != nil {
+			return nil, e
+		}
+		out = append(out, page...)
+	}
+	return out, nil
 }

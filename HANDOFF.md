@@ -1,3 +1,13 @@
+## Fabric 网络规划结果整改：工程结构、设备目标、差异决策与实施衔接 — 2026-11-17
+
+- Fabric **0.9.0**；本节取代0.7/0.8的Profile清单式结果展示。网络规划结果按“已有网络组织→设备与目标→需要决定→下一步实施”呈现，设备名/型号/位置/角色与真实DNS/NTP/MTU/FEC/路由/PFC/ECN等参数为主体；Profile名称、Adapter及版本收进次级详情。没有将匹配成功说成实际配置通过。
+- 新可选 `implementation.network_context`来自固定CMDB输入及Fabric明确Intent，保存网络分组、角色、型号、稳定成员和设备端口/连接端点计数。未知不猜，明确多平面关系保留，端点计数不是独立线缆总量、重叠分组不求和当总量。生成的覆盖查询与AI共享；保存时服务端重算，不信任前端汇总。
+- 复用已有生成API/持久后台任务和确认Plan接口；已确认的兼容精确配置版本在重新生成时保留，不被latest替换。配置预览/审批/执行逻辑不重建。无新迁移、CMDB冻结模型/Topology无改动。
+- 设备按40个明确CI分页读取原devices；单设备端口/连接按选择走原固定Release/Revision的CMDB fabric-input分页。已修连接asset_id筛选错误要求双端同设备造成漏连接的问题；双端仍必须属于授权Release。端接设备名/端口名在页后从快照版本富化，不取live名称。
+- 具体决策只列未定义目标、多个备选、实际端口未选、组内固定Hostname/Router ID需逐设备确认及适用IP规划缺项。端口默认策略不伪装已应用；没有将无采集当符合。下一步按准确组/固定配置版本进入原差异预览，确认规划不下发命令。
+- 实际验收：独立PostgreSQL迁移至70并通过原Fabric完整HTTP集成及新增单设备连接/快照名称/重生成保留旧配置版本；明确/未知/多平面分组定向测试通过。Go/TS实际生成及漂移、Go构建、前端TS/ESLint/Vite、契约lint/layout通过。真实1440/1920浏览器8台设备→3个明确网络/角色组→设备目标/单设备端口及2条连接→保存r3→固定组配置准备通过，0页面错误，无设备下发/CMDB写入。QA项目沿既有明确fixture，不以样例替代通用领域实现；截图及回执见本节目录。
+- 依据原Fabric任务书§3/§4.4/§8及全局Design System/Component Stack；原契约唯一入口contracts/FABRIC-API-BASELINE.md末节、OpenAPI0.9.0。实现 `PlanResult.tsx`、`PlanDeviceDetails.tsx`、`planPresentation.ts`及原network_plan.go。验收证据 `docs/qa/fabric-plan-results/`；原IPAM正式发布/投影缺项与真机/生产SLO边界保留，未用模板或AI补造事实。用户原未提交文件保留，不push。
+
 ## Fabric 持久核查任务与统一任务记录 — 2026-11-17
 
 - Fabric **0.8.0**；现有CMDB/Topology/Flows契约不变。新增真实项目子路由 `/fabric/tasks`，Sidebar第六入口“任务记录”，按类型筛选/游标分页/详情恢复，统一现有发现、ZTP、配置变更/执行/回采、历史规划导入和新增核查任务。原业务按钮和原执行/日志入口保留，不复制Flows原始日志。

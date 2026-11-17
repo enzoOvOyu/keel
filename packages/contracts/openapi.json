@@ -38261,6 +38261,91 @@
           }
         }
       },
+      "FabricPlanNetworkGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group_ref",
+          "asset_ids",
+          "roles",
+          "registered_ports",
+          "connection_endpoint_count"
+        ],
+        "properties": {
+          "group_ref": {
+            "type": "string"
+          },
+          "plane_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "plane_purpose": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "technology": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "registered_ports": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "connection_endpoint_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Connection endpoint incidences across group members, not unique cable count."
+          }
+        }
+      },
+      "FabricPlanNetworkContext": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "groups",
+          "unclassified_role_count",
+          "unclassified_plane_count"
+        ],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPlanNetworkGroup"
+            }
+          },
+          "unclassified_role_count": {
+            "type": "integer"
+          },
+          "unclassified_plane_count": {
+            "type": "integer"
+          }
+        }
+      },
       "FabricPlanAssignment": {
         "type": "object",
         "additionalProperties": false,
@@ -38371,6 +38456,9 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "network_context": {
+            "$ref": "#/components/schemas/FabricPlanNetworkContext"
+          },
           "cmdb_revision_id": {
             "type": "string",
             "format": "uuid"

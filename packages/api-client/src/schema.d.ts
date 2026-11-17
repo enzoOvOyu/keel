@@ -6501,6 +6501,23 @@ export interface components {
             workspace_revision?: number;
             message?: string;
         };
+        FabricPlanNetworkGroup: {
+            group_ref: string;
+            plane_name?: string | null;
+            plane_purpose?: string | null;
+            technology?: string | null;
+            model_name?: string | null;
+            roles: string[];
+            asset_ids: string[];
+            registered_ports: number;
+            /** @description Connection endpoint incidences across group members, not unique cable count. */
+            connection_endpoint_count: number;
+        };
+        FabricPlanNetworkContext: {
+            groups: components["schemas"]["FabricPlanNetworkGroup"][];
+            unclassified_role_count: number;
+            unclassified_plane_count: number;
+        };
         FabricPlanAssignment: {
             decision_key: string;
             /** Format: uuid */
@@ -6527,6 +6544,7 @@ export interface components {
             content_hash: string;
         };
         FabricImplementationPlan: {
+            network_context?: components["schemas"]["FabricPlanNetworkContext"];
             /** Format: uuid */
             cmdb_revision_id: string;
             target_asset_ids: string[];

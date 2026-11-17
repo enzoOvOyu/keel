@@ -292,6 +292,7 @@ func (s *Service) writePlan(r *http.Request, in f.FabricPlanWrite) (out f.Fabric
 	}
 	validationPlan := previous
 	validationPlan.Devices = in.Devices
+	validationPlan.Planes = in.Planes
 	if e := s.validateImplementationPlan(r, workspace, validationPlan, in.Implementation); e != nil {
 		return out, e
 	}

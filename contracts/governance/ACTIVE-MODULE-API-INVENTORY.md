@@ -432,3 +432,11 @@ Fabric0.5.0/CMDB1.7.0/Topology1.7.0/Flows2.3.0: original OpenAPI adds typed immu
 - `GET /fabric/background-tasks/{task_id}` / `fabricGetBackgroundTask`: exact authorized request/state/typed result, restores across navigation/reload.
 - `GET /fabric/task-records` / `fabricListTaskRecords`: scoped multi-source Fabric history with type/input-revision filtering and bound cursor pagination. Sidebar `/fabric/tasks` plus originating workspaces are actual consumers. Native detail/log APIs remain the original authority.
 - Goose70 only Fabric-owned calculation persistence/queue-kind integration. Contracts/limits: `../FABRIC-API-BASELINE.md` final persistent-task section; CMDB/Topology/Flows wire versions unchanged.
+
+
+## Fabric0.9.0 engineering-plan results — 2026-11-17
+
+- Existing generate/background-task/confirm operations add optional typed `FabricImplementationPlan.network_context`: explicit plane/role/model groups and complete CI membership/coverage, recomputed from the owner on save. No new endpoint or migration.
+- Planning result consumers display per-device concrete target parameters, fixed-input port/incident-connection inspection, actionable alternatives and precise configuration handoff. Compatible confirmed configuration revisions are retained on regeneration; Profile metadata is secondary.
+- Existing CMDB `fabric-input` singleton connection filter now means incident at either end, with both endpoint members still authorized by the immutable Release. Canonical optional device/port names come from fixed snapshot members after paging. No CMDB core/Topology wire changes.
+- Authority and verification: `../FABRIC-API-BASELINE.md` final engineering-plan result section; `../../docs/qa/fabric-plan-results/`.
