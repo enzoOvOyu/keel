@@ -450,3 +450,6 @@ The original Flows OpenAPI adds GET `/flows/workbench/execution-environments` an
 ### Flows 2.5.0 — execution scope and time (2026-11-17)
 
 Existing execution list/detail summaries gain optional dispatch metadata from exact, project-scoped persisted submissions; Auto Jobs fields require its existing read permission. The Execution Center now consumes submitted asset scope, initiator and submission/engine timestamps, real per-device results and local-trial exit codes; the graph is secondary. Existing started_after/before filtering is exposed and its Kestra2.0.7 interval mapping corrected. No new endpoint, migration, executor or CMDB fact model. Source and field semantics: original `openapi/flows.yaml`, `../FLOWS-API-BASELINE.md` §8; Go/TS generated consumers and acceptance: `docs/qa/flows/execution-center/`. Merged into the current 5174/8082 environment after explicit user authorization, preserving Fabric0.14.0; main-runtime acceptance is archived in `docs/qa/flows/execution-center/current-environment/`.
+
+### Flows 2.6.0 执行日志与生命周期增量（2026-11-17）
+正式来源 `contracts/openapi/flows.yaml`：新增 execution logs/follow SSE；原日志及下载增加一致的任务/尝试/关键字/最低级别筛选，原执行详情增加真实 histories。Go/TypeScript沿原工具链生成。项目授权、凭据边界、实时窗口及原生resume修复见 `contracts/FLOWS-API-BASELINE.md` §9；无数据库迁移。

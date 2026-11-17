@@ -14,16 +14,13 @@ import {
   TableCell,
 } from "@keel/ui/components/table";
 import { Link, projectFromURL } from "@/routing";
-import { DateValue } from "../admin/common";
 import { FlowErrorNotice } from "./Notice";
 import {
   businessTargetResult,
   isLocalTrial,
-  executionDuration,
   uniqueTargetResult,
 } from "./executionPresentation";
 import type { ExecutionSummary } from "./ExecutionHistory";
-import { isActiveState } from "./ExecutionState";
 type FileItem = components["schemas"]["WorkbenchFileInfo"];
 type TargetResult = {
   target_id: string;
@@ -33,20 +30,20 @@ type TargetResult = {
   stdout_file?: string;
   stderr_file?: string;
 };
-export function ExecutionScope({
+export function ExecutionResults({
   summary,
   canReadJobs,
   files,
   targets,
   resultsError,
-  onInputs,
+  onLogs,
 }: {
   summary: ExecutionSummary;
   canReadJobs: boolean;
   files: FileItem[];
   targets: TargetResult[];
   resultsError: unknown;
-  onInputs: () => void;
+  onLogs: () => void;
 }) {
   const { t } = useTranslation(),
     project = projectFromURL()!,
@@ -101,54 +98,15 @@ export function ExecutionScope({
   const ids = [...new Set(job.data?.request.target_assets || [])],
     visible = ids.slice(page * 10, page * 10 + 10);
   return (
-    <section className="space-y-5 p-5" aria-label={t("ec.scopeAndTime")}>
-      <dl className="grid gap-x-6 gap-y-4 border-b pb-5 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          [t("ec.submitted"), <DateValue value={d?.submitted_at} />],
-          [
-            t("ec.initiator"),
-            <span title={d?.initiated_by}>
-              {d?.initiator_name || d?.initiated_by || "—"}
-            </span>,
-          ],
-          [t("ec.engineStarted"), <DateValue value={summary.started_at} />],
-          [t("ec.ended"), <DateValue value={summary.ended_at} />],
-          [
-            t("wb.duration"),
-            executionDuration(
-              summary.started_at,
-              summary.ended_at ||
-                (isActiveState(summary.native_state)
-                  ? summary.observed_at
-                  : null),
-            ),
-          ],
-          [
-            t("ec.source"),
-            isLocalTrial(summary)
-              ? t("ec.localTrial")
-              : t("ec.origin." + summary.origin, {
-                  defaultValue: summary.origin,
-                }),
-          ],
-          [t("ec.job"), d?.job_name || d?.task_key || summary.flow_id],
-          [t("ec.module"), d?.module || "—"],
-        ].map(([name, value], i) => (
-          <div key={i} className="min-w-0">
-            <dt className="mb-1 text-xs text-muted-foreground">{name}</dt>
-            <dd className="break-words text-sm">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-xs text-muted-foreground">{t("ec.timeMeaning")}</p>
+    <section className="space-y-5 p-5" aria-label={t("lc.results")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">
-          {t("ec.dispatchScope")}
+          {t("lc.results")}
           {d?.scope_kind === "assets" &&
             ` · ${t("ec.assetCount", { count: d.target_count ?? 0 })}`}
         </h2>
-        <Button size="sm" variant="ghost" onClick={onInputs}>
-          {t("ec.inspectInputs")}
+        <Button size="sm" variant="ghost" onClick={onLogs}>
+          {t("lc.openLogs")}
         </Button>
       </div>
       <FlowErrorNotice error={job.error || trial.error || resultsError} />
@@ -156,7 +114,7 @@ export function ExecutionScope({
         <div className="space-y-2 rounded-md border bg-muted/10 p-4">
           <p className="text-sm font-medium">{t("ec.localOnly")}</p>
           <p className="text-xs text-muted-foreground">
-            {t("ec.localBoundary")}
+            {t("lc.localResultHint")}
           </p>
           {trial.data && (
             <p role="status" className="font-mono text-sm">
@@ -170,15 +128,14 @@ export function ExecutionScope({
             <Skeleton className="h-24" />
           ) : ids.length ? (
             <>
-              <p className="text-xs text-muted-foreground">
-                {t("ec.scopeEvidence")}
-              </p>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("ec.assetRef")}</TableHead>
                     <TableHead>{t("ec.deviceResult")}</TableHead>
-                    <TableHead>{t("ec.scriptExit")}</TableHead>
+                    {targets.some((r) => r.exit_code !== undefined) && (
+                      <TableHead>{t("ec.scriptExit")}</TableHead>
+                    )}
                     <TableHead>{t("ec.errorSummary")}</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -218,9 +175,11 @@ export function ExecutionScope({
                             result?.status ||
                             t("ec.notReported")}
                         </TableCell>
-                        <TableCell className="font-mono">
-                          {result?.exit_code ?? "—"}
-                        </TableCell>
+                        {targets.some((r) => r.exit_code !== undefined) && (
+                          <TableCell className="font-mono">
+                            {result?.exit_code ?? "—"}
+                          </TableCell>
+                        )}
                         <TableCell className="max-w-72 whitespace-normal text-xs">
                           {(typeof reported?.error === "string"
                             ? reported.error
@@ -269,10 +228,7 @@ export function ExecutionScope({
         </>
       ) : (
         <div className="space-y-2 rounded-md border p-4">
-          <p className="text-sm">{t("ec.scopeUnrecorded")}</p>
-          <p className="text-xs text-muted-foreground">
-            {t("ec.scopeBoundary")}
-          </p>
+          <p className="text-sm">{t("lc.noDeviceResults")}</p>
         </div>
       )}
     </section>

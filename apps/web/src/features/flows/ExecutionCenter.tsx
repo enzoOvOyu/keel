@@ -1,6 +1,9 @@
 import "./executionI18n";
 import { ExecutionHistory } from "./ExecutionHistory";
-import { ExecutionScope } from "./ExecutionScope";
+import { ExecutionResults } from "./ExecutionResults";
+import { ExecutionLogs } from "./ExecutionLogs";
+import { ExecutionLifecycle } from "./ExecutionLifecycle";
+import "./lifecycleI18n";
 import { NativeState, isActiveState } from "./ExecutionState";
 import { FlowErrorNotice as ErrorNotice } from "./Notice";
 import { useEffect, useRef, useState } from "react";
@@ -33,7 +36,7 @@ import {
   useNavigate,
   useSearchParams,
 } from "@/routing";
-import { Download, FileCode2, RefreshCw, Sparkles } from "lucide-react";
+import { Download, FileCode2 } from "lucide-react";
 import { Collection, DateValue } from "../admin/common";
 import { WBHeader, type WorkbenchProps } from "./Workbench";
 import { FlowCanvas } from "./FlowCanvas";
@@ -55,19 +58,24 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
   const [params, setParams] = useSearchParams();
   const selected = params.get("task_run_id") || undefined;
   const taskId = params.get("task_id") || undefined;
-  const view = params.get("view") || "overview";
-  const setView = (value: string) =>
+  const tab =
+    params.get("tab") ||
+    (params.get("view") === "timeline"
+      ? "lifecycle"
+      : params.get("view") === "graph"
+        ? "graph"
+        : "logs");
+  const setTab = (value: string) =>
     setParams(
       (p) => {
-        p.set("view", value);
+        p.set("tab", value);
+        p.delete("view");
         return p;
       },
       { replace: true },
     );
-  const [tab, setTab] = useState(params.get("tab") || "logs");
   const [cursor, setCursor] = useState<string>();
   const [taskCursor, setTaskCursor] = useState<string>();
-  const [level, setLevel] = useState<string>();
   const [action, setAction] = useState<string>();
   const actionKey = useRef(crypto.randomUUID());
   const autoSelected = useRef(false);
@@ -133,34 +141,8 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
           },
         }),
       ),
-    enabled: !!query.data && view === "graph",
+    enabled: !!query.data && tab === "graph",
     refetchOnWindowFocus: false,
-  });
-  const logs = useQuery({
-    queryKey: [
-      "flows-wb",
-      project,
-      "logs",
-      id,
-      selected,
-      level,
-      cursor,
-      nativeState,
-    ],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/flows/workbench/executions/{execution_id}/logs", {
-          signal,
-          params: {
-            header: { "X-Project-ID": project },
-            path: { execution_id: id },
-            query: { task_run_id: selected, level, cursor, limit: 50 },
-          },
-        }),
-      ),
-    enabled: !!query.data && tab === "logs",
-    refetchInterval: active ? 3000 : false,
-    refetchIntervalInBackground: false,
   });
   const outputs = useQuery({
     queryKey: [
@@ -222,7 +204,7 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
       ),
     enabled:
       !!query.data &&
-      (view === "overview" || tab === "files" || tab === "targets"),
+      (tab === "results" || tab === "files" || tab === "targets"),
   });
   const resultFile = files.data?.items.find((f) => f.name === "result.json");
   const targets = useQuery({
@@ -251,7 +233,7 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
         }[];
       };
     },
-    enabled: (view === "overview" || tab === "targets") && !!resultFile,
+    enabled: (tab === "results" || tab === "targets") && !!resultFile,
   });
   const control = useMutation({
     mutationFn: async (name: string) =>
@@ -314,7 +296,6 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
     (v) => v.task_run_id === selected,
   );
   const choose = (run: { task_run_id: string; task_id: string }) => {
-    setTab("logs");
     setParams(
       (p) => {
         p.set("task_run_id", run.task_run_id);
@@ -345,7 +326,12 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
   return (
     <>
       <WBHeader
-        title={summary?.flow_id || t("wb.execution")}
+        title={
+          summary?.dispatch?.job_name ||
+          summary?.dispatch?.task_key ||
+          summary?.flow_id ||
+          t("wb.execution")
+        }
         back={
           query.data?.parent_execution_id
             ? "/flows/runs/" + query.data.parent_execution_id
@@ -376,7 +362,7 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
                       setAction(c.name);
                     }}
                   >
-                    {t("wb." + c.name)}
+                    {t("lc.action." + c.name)}
                   </Button>
                 ))}
           </>
@@ -385,313 +371,122 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
       <ErrorNotice
         error={query.error || tasks.error || graph.error || control.error}
       />
-      <p className="mb-4 break-all font-mono text-xs text-muted-foreground">
-        {id}
-      </p>
-      <ChildExecutions parent={id} state={nativeState} enabled={!!query.data} />
-      <div className="flex min-h-[600px] overflow-hidden rounded-xl border bg-surface">
-        {view !== "overview" && (
-          <aside className="flex w-56 shrink-0 flex-col border-r bg-muted/10">
-            <div className="flex h-12 items-center justify-between border-b px-3 text-xs font-semibold">
-              <span>
-                {t("wb.taskRuns")} · {query.data?.task_run_count ?? "—"}
-              </span>
-              {taskId && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setParams((p) => {
-                      p.delete("task_id");
-                      p.delete("task_run_id");
-                      return p;
-                    });
-                    setTaskCursor(undefined);
-                  }}
-                >
-                  {t("wb.allTasks")}
-                </Button>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+        <span className="font-mono">
+          {id} · r{summary?.flow_revision}
+        </span>
+        <span>{summary?.dispatch?.initiator_name}</span>
+      </div>
+      <div className="overflow-hidden rounded-xl border bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
+          <Tabs
+            value={tab}
+            onValueChange={(value) => {
+              setCursor(undefined);
+              setTab(value);
+            }}
+          >
+            <TabsList className="bg-transparent">
+              <TabsTrigger value="logs">{t("wb.logs")}</TabsTrigger>
+              <TabsTrigger value="lifecycle">{t("lc.lifecycle")}</TabsTrigger>
+              <TabsTrigger value="results">{t("lc.results")}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Select
+            value={
+              ["inputs", "outputs", "files", "source", "graph"].includes(tab)
+                ? tab
+                : "more"
+            }
+            onValueChange={setTab}
+          >
+            <SelectTrigger className="h-8 w-36" aria-label={t("lc.inspect")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="more" disabled>
+                {t("lc.inspect")}
+              </SelectItem>
+              {["inputs", "outputs", "files", "source", "graph"].map(
+                (value) => (
+                  <SelectItem key={value} value={value}>
+                    {value === "graph"
+                      ? t("ec.advancedGraph")
+                      : t("wb." + value)}
+                  </SelectItem>
+                ),
               )}
-            </div>
-            <div className="flex-1 overflow-y-auto p-2">
-              {tasks.data?.items.map((run) => (
-                <button
-                  key={run.task_run_id}
-                  className={
-                    "mb-1 w-full rounded-lg border p-3 text-left transition-colors " +
-                    (selected === run.task_run_id
-                      ? "border-primary/30 bg-primary/5"
-                      : "border-transparent hover:bg-muted")
-                  }
-                  onClick={() => choose(run)}
-                >
-                  <span className="block truncate text-sm font-medium">
-                    {run.task_id}
-                  </span>
-                  <span className="mt-2 flex items-center justify-between gap-2">
-                    <NativeState value={run.native_state} />
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {run.value ?? run.iteration ?? ""}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="flex justify-end gap-1 border-t p-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={!taskCursor}
-                onClick={() => setTaskCursor(undefined)}
-              >
-                {t("p1.first")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={!tasks.data?.has_more}
-                onClick={() =>
-                  setTaskCursor(tasks.data?.next_cursor || undefined)
-                }
-              >
-                {t("wb.next")}
-              </Button>
-            </div>
-          </aside>
-        )}
-        <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-12 items-center justify-between border-b px-3">
-            <Tabs value={view} onValueChange={setView}>
-              <TabsList className="h-8">
-                <TabsTrigger value="overview">
-                  {t("ec.scopeAndTime")}
-                </TabsTrigger>
-                <TabsTrigger value="timeline">
-                  {t("ec.taskTimeline")}
-                </TabsTrigger>
-                <TabsTrigger value="graph">{t("ec.advancedGraph")}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            {selected && can("flows.manage") && (
-              <Button size="sm" variant="ghost" asChild>
-                <Link
-                  to={
-                    "/flows/studio/" +
-                    encodeURIComponent(summary?.flow_id || "") +
-                    "?fix_execution_id=" +
-                    id +
-                    "&task_run_id=" +
-                    selected
-                  }
-                >
-                  <Sparkles className="size-4 text-primary" />
-                  {t("wb.fix")}
-                </Link>
-              </Button>
-            )}
+            </SelectContent>
+          </Select>
+        </div>
+        {query.isPending ? (
+          <div className="p-6">{t("lc.loading")}</div>
+        ) : tab === "logs" ? (
+          <ExecutionLogs
+            project={project}
+            executionId={id}
+            state={nativeState}
+            tasks={tasks.data}
+            tasksError={tasks.error}
+            selected={selected}
+            selectedTaskId={taskId}
+            onSelect={(task, run) => {
+              setParams(
+                (p) => {
+                  p.delete("attempt");
+                  if (task) p.set("task_id", task);
+                  else p.delete("task_id");
+                  if (run) p.set("task_run_id", run);
+                  else p.delete("task_run_id");
+                  return p;
+                },
+                { replace: true },
+              );
+              setTaskCursor(undefined);
+            }}
+            onNextTasks={(cursor) => setTaskCursor(cursor)}
+          />
+        ) : tab === "lifecycle" ? (
+          <ExecutionLifecycle
+            histories={query.data?.histories || []}
+            tasks={tasks.data}
+            error={tasks.error}
+            onTask={choose}
+            onNext={setTaskCursor}
+          />
+        ) : tab === "results" && summary ? (
+          <>
+            <ExecutionResults
+              summary={summary}
+              canReadJobs={can("autojobs.execution.read")}
+              files={files.data?.items || []}
+              targets={targets.data?.targets || []}
+              resultsError={targets.error || files.error}
+              onLogs={() => setTab("logs")}
+            />
+            <ChildExecutions parent={id} state={nativeState} enabled={true} />
+          </>
+        ) : tab === "graph" ? (
+          <div className="h-[60vh]">
+            <FlowCanvas
+              graph={graph.data}
+              selected={selectedTask?.task_id}
+              selectedTaskRun={selected}
+              onSelect={(task, run) => {
+                setParams((p) => {
+                  p.set("task_id", task);
+                  if (run) p.set("task_run_id", run);
+                  p.set("tab", "logs");
+                  return p;
+                });
+                setTaskCursor(undefined);
+              }}
+            />
           </div>
-          <div className="min-h-44 flex-1 [&_.react-flow]:min-h-[380px]">
-            {view === "overview" && summary ? (
-              <ExecutionScope
-                summary={summary}
-                canReadJobs={can("autojobs.execution.read")}
-                files={files.data?.items || []}
-                targets={targets.data?.targets || []}
-                resultsError={targets.error || files.error}
-                onInputs={() => {
-                  setTab("inputs");
-                  setParams(
-                    (p) => {
-                      p.set("tab", "inputs");
-                      return p;
-                    },
-                    { replace: true },
-                  );
-                }}
-              />
-            ) : view === "graph" ? (
-              <FlowCanvas
-                graph={graph.data}
-                selected={selectedTask?.task_id}
-                selectedTaskRun={selected}
-                onSelect={(task, run) => {
-                  setParams((p) => {
-                    p.set("task_id", task);
-                    if (run) p.set("task_run_id", run);
-                    else p.delete("task_run_id");
-                    return p;
-                  });
-                  setTaskCursor(undefined);
-                }}
-              />
-            ) : (
-              <div className="max-h-[420px] overflow-y-auto p-5">
-                {(selectedTask ? [selectedTask] : tasks.data?.items || []).map(
-                  (run) => (
-                    <div
-                      className="mb-4 rounded-lg border p-3"
-                      key={run.task_run_id}
-                    >
-                      <div className="flex items-center justify-between">
-                        <button
-                          className="text-sm font-medium hover:text-primary"
-                          onClick={() => choose(run)}
-                        >
-                          {run.task_id}
-                        </button>
-                        <NativeState value={run.native_state} />
-                      </div>
-                      <ol className="mt-3 flex flex-wrap gap-3">
-                        {run.histories.map((h, i) => (
-                          <li
-                            key={i}
-                            className="border-l-2 border-primary/30 pl-3 text-xs"
-                          >
-                            <span>{h.state}</span>
-                            <div className="mt-1 text-muted-foreground">
-                              <DateValue value={h.at} />
-                            </div>
-                          </li>
-                        ))}
-                      </ol>
-                      <div className="mt-2 text-xs text-muted-foreground">
-                        {t("wb.attempts")}: {run.attempts.length}
-                      </div>
-                    </div>
-                  ),
-                )}
-              </div>
-            )}
-          </div>
-          <div className="flex h-[330px] shrink-0 flex-col border-t">
-            <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b px-3">
-              <Tabs
-                value={tab}
-                onValueChange={(v) => {
-                  setTab(v);
-                  setCursor(undefined);
-                  setParams(
-                    (p) => {
-                      p.set("tab", v);
-                      return p;
-                    },
-                    { replace: true },
-                  );
-                }}
-              >
-                <TabsList className="h-8 bg-transparent">
-                  {[
-                    "logs",
-                    "inputs",
-                    "outputs",
-                    "files",
-                    "targets",
-                    "source",
-                  ].map((v) => (
-                    <TabsTrigger className="text-xs" key={v} value={v}>
-                      {t("wb." + v)}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="size-7"
-                aria-label={t("wb.refresh")}
-                onClick={() => {
-                  void query.refetch();
-                  if (tab === "logs") void logs.refetch();
-                  if (tab === "outputs") void outputs.refetch();
-                  if (tab === "files") void files.refetch();
-                }}
-              >
-                <RefreshCw className="size-3.5" />
-              </Button>
-            </div>
-            {selected && (
-              <div className="flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground">
-                <span>
-                  {t("ec.selectedTask")}: {taskId || selected}
-                </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setParams((p) => {
-                      p.delete("task_id");
-                      p.delete("task_run_id");
-                      return p;
-                    });
-                    setTaskCursor(undefined);
-                    setCursor(undefined);
-                  }}
-                >
-                  {t("wb.allTasks")}
-                </Button>
-              </div>
-            )}
+        ) : (
+          <div className="flex min-h-[55vh] flex-col">
             <div className="min-h-0 flex-1 overflow-auto">
-              {tab === "logs" ? (
-                <>
-                  <ErrorNotice error={logs.error} />
-                  <div className="sticky top-0 flex justify-end gap-2 border-b bg-surface px-3 py-2">
-                    <Select
-                      value={level || "all"}
-                      onValueChange={(v) => {
-                        setLevel(v === "all" ? undefined : v);
-                        setCursor(undefined);
-                      }}
-                    >
-                      <SelectTrigger
-                        className="h-7 w-32 text-xs"
-                        aria-label={t("wb.logs")}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("wb.logs")}</SelectItem>
-                        {["TRACE", "DEBUG", "INFO", "WARN", "ERROR"].map(
-                          (v) => (
-                            <SelectItem key={v} value={v}>
-                              {v}
-                            </SelectItem>
-                          ),
-                        )}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  {logs.data?.items.length ? (
-                    logs.data.items.map((log, i) => (
-                      <div
-                        className="flex items-start gap-3 border-b border-border/40 px-4 py-2 font-mono text-xs"
-                        key={i}
-                      >
-                        <time className="shrink-0 text-muted-foreground">
-                          {new Date(log.timestamp).toLocaleTimeString()}
-                        </time>
-                        <span
-                          className={
-                            "w-10 shrink-0 " +
-                            (log.level === "ERROR"
-                              ? "text-destructive"
-                              : "text-muted-foreground")
-                          }
-                        >
-                          {log.level}
-                        </span>
-                        <pre className="whitespace-pre-wrap break-all leading-5">
-                          {log.message}
-                        </pre>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="p-5 text-sm text-muted-foreground">
-                      {t("wb.noLogs")}
-                    </p>
-                  )}
-                </>
-              ) : tab === "inputs" ? (
+              {tab === "inputs" ? (
                 <pre className="p-4 font-mono text-xs leading-6">
                   {JSON.stringify(query.data?.inputs || {}, null, 2)}
                 </pre>
@@ -752,71 +547,10 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
                     </p>
                   )}
                 </>
-              ) : (
-                <>
-                  <ErrorNotice error={targets.error || files.error} />
-                  {targets.data?.targets?.length ? (
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b">
-                        <tr>
-                          {[
-                            t("wb.targets"),
-                            t("wb.status"),
-                            "Exit Code",
-                            t("wb.logs"),
-                          ].map((v) => (
-                            <th className="px-4 py-2 font-medium" key={v}>
-                              {v}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {targets.data.targets.map((target, i) => (
-                          <tr key={i} className="border-b">
-                            <td className="px-4 py-2 font-mono">
-                              {target.target_id}
-                            </td>
-                            <td className="px-4 py-2">{target.status}</td>
-                            <td className="px-4 py-2 font-mono">
-                              {target.exit_code ?? "—"}
-                            </td>
-                            <td className="px-4 py-2">
-                              {target.error_summary || ""}
-                              {[target.stdout_file, target.stderr_file]
-                                .filter(Boolean)
-                                .map((name) => {
-                                  const file = files.data?.items.find(
-                                    (f) => f.name === name,
-                                  );
-                                  return file ? (
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      key={name}
-                                      onClick={() =>
-                                        void download(file.file_ref, file.name)
-                                      }
-                                    >
-                                      {name}
-                                    </Button>
-                                  ) : null;
-                                })}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <p className="p-5 text-sm text-muted-foreground">
-                      {t("wb.resultUnknown")}
-                    </p>
-                  )}
-                </>
-              )}
+              ) : null}
             </div>
-            {(tab === "logs" || tab === "outputs" || tab === "files") && (
-              <div className="flex justify-end gap-2 border-t px-3 py-2">
+            {(tab === "outputs" || tab === "files") && (
+              <div className="flex justify-end gap-2 border-t p-2">
                 <Button
                   size="sm"
                   variant="ghost"
@@ -829,22 +563,12 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
                   size="sm"
                   variant="ghost"
                   disabled={
-                    !(
-                      tab === "logs"
-                        ? logs.data
-                        : tab === "outputs"
-                          ? outputs.data
-                          : files.data
-                    )?.has_more
+                    !(tab === "outputs" ? outputs.data : files.data)?.has_more
                   }
                   onClick={() =>
                     setCursor(
-                      (tab === "logs"
-                        ? logs.data
-                        : tab === "outputs"
-                          ? outputs.data
-                          : files.data
-                      )?.next_cursor || undefined,
+                      (tab === "outputs" ? outputs.data : files.data)
+                        ?.next_cursor || undefined,
                     )
                   }
                 >
@@ -853,7 +577,7 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
               </div>
             )}
           </div>
-        </main>
+        )}
       </div>
       <Dialog
         open={!!action}
@@ -865,8 +589,9 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
           <DialogHeader>
             <DialogTitle>{t("wb.actionTitle")}</DialogTitle>
             <DialogDescription>
-              {t("wb." + action)} · {summary?.flow_id} · r
-              {summary?.flow_revision}
+              {t("lc.actionMeaning." + action)}
+              <br />
+              {summary?.flow_id} · r{summary?.flow_revision}
             </DialogDescription>
           </DialogHeader>
           <ErrorNotice error={control.error} />
@@ -886,7 +611,7 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
               disabled={control.isPending}
               onClick={() => control.mutate(action!)}
             >
-              {t("wb." + action)}
+              {t("lc.action." + action)}
             </Button>
           </DialogFooter>
         </DialogContent>

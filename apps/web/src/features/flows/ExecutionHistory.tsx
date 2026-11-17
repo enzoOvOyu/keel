@@ -17,11 +17,7 @@ import { RefreshCw } from "lucide-react";
 import { Collection, DateValue, Field } from "../admin/common";
 import { WBHeader } from "./Workbench";
 import { NativeState, isActiveState } from "./ExecutionState";
-import {
-  isLocalTrial,
-  executionDuration,
-  localDateInput,
-} from "./executionPresentation";
+import { isLocalTrial, localDateInput } from "./executionPresentation";
 export type ExecutionSummary =
   components["schemas"]["WorkbenchExecutionSummary"];
 export function executionTitle(row: ExecutionSummary, trial: string) {
@@ -79,11 +75,8 @@ export function ExecutionHistory() {
           {t("wb.refresh")}
         </Button>
       </WBHeader>
-      <p className="mb-5 text-sm text-muted-foreground">
-        {t("ec.listPurpose")}
-      </p>
       <form
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border bg-surface p-4"
+        className="mb-4 flex flex-wrap items-center gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (from && to && new Date(from) > new Date(to)) {
@@ -114,20 +107,28 @@ export function ExecutionHistory() {
             />
           </Field>
         </div>
-        <Field label={t("ec.startAfter")}>
-          <Input
-            type="datetime-local"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-          />
-        </Field>
-        <Field label={t("ec.startBefore")}>
-          <Input
-            type="datetime-local"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-          />
-        </Field>
+        <details className="relative">
+          <summary className="cursor-pointer rounded-md border bg-surface px-3 py-2 text-sm">
+            {t("lc.dateRange")}
+          </summary>
+          <div className="absolute right-0 z-20 mt-2 flex gap-3 rounded-lg border bg-surface p-4 shadow-md">
+            {" "}
+            <Field label={t("ec.startAfter")}>
+              <Input
+                type="datetime-local"
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </Field>
+            <Field label={t("ec.startBefore")}>
+              <Input
+                type="datetime-local"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </Field>
+          </div>
+        </details>
         <Field label={t("wb.state")}>
           <Select
             value={state || "all"}
@@ -186,9 +187,34 @@ export function ExecutionHistory() {
           </p>
         )}
       </form>
-      <div className="mb-3 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-        <span>{t("ec.timeMeaning")}</span>
-        <span>
+      <div
+        className="mb-3 flex flex-wrap items-center gap-2"
+        aria-label={t("lc.stateFilters")}
+      >
+        {[
+          ["", t("ec.allStates")],
+          ["RUNNING", t("lc.state.RUNNING")],
+          ["FAILED", t("lc.state.FAILED")],
+          ["PAUSED", t("lc.state.PAUSED")],
+          ["QUEUED", t("lc.state.QUEUED")],
+        ].map(([value, label]) => (
+          <Button
+            key={value}
+            size="sm"
+            variant={(state || "") === value ? "secondary" : "ghost"}
+            onClick={() =>
+              setParams((p) => {
+                if (value) p.set("state", value);
+                else p.delete("state");
+                p.delete("cursor");
+                return p;
+              })
+            }
+          >
+            {label}
+          </Button>
+        ))}
+        <span className="ml-auto text-xs text-muted-foreground">
           {t("ec.pageRecords", { count: query.data?.items.length || 0 })}
         </span>
       </div>
@@ -200,27 +226,35 @@ export function ExecutionHistory() {
             header: t("ec.taskAndSource"),
             cell: ({ row }) => (
               <Link
-                className="block max-w-72 space-y-1 py-1 hover:text-primary"
+                title={row.original.execution_id}
+                className="block max-w-80 space-y-1 hover:text-primary"
                 to={"/flows/runs/" + row.original.execution_id}
               >
                 <span className="block font-medium">
                   {executionTitle(row.original, t("ec.localTrial"))}
                 </span>
-                <span className="block text-xs text-muted-foreground">
-                  {isLocalTrial(row.original)
-                    ? t("ec.localTrial")
-                    : t("ec.origin." + row.original.origin, {
-                        defaultValue: row.original.origin,
-                      })}{" "}
-                  · r{row.original.flow_revision}
-                </span>
                 <span
+                  className="block truncate text-xs text-muted-foreground"
                   title={row.original.execution_id}
-                  className="block truncate font-mono text-xs text-muted-foreground"
                 >
-                  {row.original.execution_id}
+                  {row.original.flow_id} · r{row.original.flow_revision}
                 </span>
               </Link>
+            ),
+          },
+          {
+            id: "module",
+            header: t("ec.module"),
+            cell: ({ row }) => (
+              <span className="text-sm">
+                {row.original.dispatch?.module
+                  ? t("lc.module." + row.original.dispatch.module)
+                  : isLocalTrial(row.original)
+                    ? t("ec.localTrial")
+                    : row.original.origin === "auto_job"
+                      ? "—"
+                      : "Flows"}
+              </span>
             ),
           },
           {
@@ -243,7 +277,21 @@ export function ExecutionHistory() {
             accessorKey: "native_state",
             header: t("ec.engineState"),
             cell: ({ row }) => (
-              <NativeState value={row.original.native_state} />
+              <button
+                type="button"
+                aria-label={t("lc.filterState", {
+                  state: row.original.native_state,
+                })}
+                onClick={() =>
+                  setParams((p) => {
+                    p.set("state", row.original.native_state);
+                    p.delete("cursor");
+                    return p;
+                  })
+                }
+              >
+                <NativeState value={row.original.native_state} />
+              </button>
             ),
           },
           {
@@ -258,35 +306,14 @@ export function ExecutionHistory() {
             ),
           },
           {
-            id: "submitted",
-            header: t("ec.submitted"),
+            id: "time",
+            header: t("lc.launchedAt"),
             cell: ({ row }) => (
-              <DateValue value={row.original.dispatch?.submitted_at} />
-            ),
-          },
-          {
-            accessorKey: "started_at",
-            header: t("ec.engineStarted"),
-            cell: ({ row }) => <DateValue value={row.original.started_at} />,
-          },
-          {
-            accessorKey: "ended_at",
-            header: t("ec.ended"),
-            cell: ({ row }) => <DateValue value={row.original.ended_at} />,
-          },
-          {
-            id: "duration",
-            header: t("wb.duration"),
-            cell: ({ row }) => (
-              <span className="font-mono text-xs tabular-nums">
-                {executionDuration(
-                  row.original.started_at,
-                  row.original.ended_at ||
-                    (isActiveState(row.original.native_state)
-                      ? row.original.observed_at
-                      : null),
-                )}
-              </span>
+              <DateValue
+                value={
+                  row.original.dispatch?.submitted_at || row.original.started_at
+                }
+              />
             ),
           },
         ]}

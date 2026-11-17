@@ -1,6 +1,6 @@
 # Flows / Auto Jobs — 已交付 API 接入基线
 
-当前脚本容器试运行增量：2026-11-17，正式 HTTP 契约 **2.5.0**，Kestra OSS **2.0.7**。原2026-11-14/2.2.0/`29048a0`是历史接入锚点；新增能力和边界见§7，字段仍以原OpenAPI为唯一正文。
+当前脚本容器试运行增量：2026-11-17，正式 HTTP 契约 **2.6.0**，Kestra OSS **2.0.7**。原2026-11-14/2.2.0/`29048a0`是历史接入锚点；新增能力和边界见§7，字段仍以原OpenAPI为唯一正文。
 
 ## 1. 权威与生成产物
 
@@ -187,3 +187,12 @@ Cookie: <existing-authenticated-session>
 ### 2.5.0 当前环境合入（2026-11-17）
 
 用户明确授权从独立分支合入主环境5174/8082。保持当前Fabric0.14.0及其他模块正式契约，按合并后的原OpenAPI重新生成聚合Go/TS；本次无新增接口或迁移超出§8。此前worktree-only表述仅描述开发阶段，当前运行验收见`docs/qa/flows/execution-center/current-environment/`。
+
+## 9. 执行生命周期与原生日志交互（2026-11-17，2.6.0）
+
+- 原 Execution Detail 增加可选 `histories`，来自 Kestra Execution.state.histories，不按任务状态推测生命周期。
+- 原日志分页与下载统一支持 `task_run_id / attempt / q / level / min_level`；level 为精确匹配，min_level 为最低级别，两者互斥。attempt 使用原生零基编号。LOOP 日志显式传递执行 kind，避免默认 NORMAL 丢失循环日志。
+- 新增 `GET /flows/workbench/executions/{execution_id}/logs/follow`，沿现有项目及 flows.read 授权，以 text/event-stream 返回正规 WorkbenchLogEntry；不暴露原生租户、Namespace 或凭据。前端切换筛选、项目、执行或退出页面时取消上游连接；断线明确提示手动重连，不重复自动触发执行。
+- 实时显示保留最近1000行，历史按200行分页；完整筛选日志使用原下载接口。没有新增日志数据库、事件平台或工作流引擎。
+- 原 actions 接口不变：resume 修正为 Kestra2.0.7要求的 multipart 空表单；明确原生4xx回执为 failed，网络不确定仍为 unknown，不盲目重复。同版本 restart 不传原生可选 revision，仍沿原 Execution 固定版本原地重启，避开本地2.0.7显式 revision 创建新执行却返回旧 ID 的行为。
+- 页面默认完整日志区；执行过程展示真实状态变化及任务尝试；执行结果只展示实际输出。删除“范围与时间”页面，列表只保留一个发起时间、所属模块及关键执行信息。旧§8布局说明由本节及本轮用户指令取代。

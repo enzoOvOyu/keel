@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Flows & Auto Jobs",
-    "version": "2.5.0",
+    "version": "2.6.0",
     "description": "Keel 脚本优先工作台与保留的工程任务 API / Script-first Keel workbench and existing Auto Jobs",
     "license": {
       "name": "Proprietary",
@@ -3333,6 +3333,30 @@
               "type": "string",
               "format": "date-time"
             }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_level",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"]
+            }
+          },
+          {
+            "name": "attempt",
+            "in": "query",
+            "description": "Zero-based native attempt number. / 原生从0起的尝试编号。",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         ],
         "responses": {
@@ -3393,6 +3417,44 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "task_run_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_level",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"]
+            }
+          },
+          {
+            "name": "attempt",
+            "in": "query",
+            "description": "Zero-based native attempt number. / 原生从0起的尝试编号。",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         ],
@@ -4203,6 +4265,96 @@
             "$ref": "#/components/responses/WorkbenchError"
           },
           "422": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "503": {
+            "$ref": "#/components/responses/WorkbenchError"
+          }
+        }
+      }
+    },
+    "/flows/workbench/executions/{execution_id}/logs/follow": {
+      "get": {
+        "operationId": "followWorkbenchLogs",
+        "tags": ["FlowsWorkbench"],
+        "summary": "跟随原生日志 / Follow native execution logs",
+        "x-permission": "flows.read",
+        "description": "Project-authorized native SSE, normalized to WorkbenchLogEntry; no replay cursor, event bus or log copy. Client disconnect cancels upstream. / 授权后的原生日志流；断开即取消上游，不另建日志库或事件系统。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkbenchProject"
+          },
+          {
+            "name": "execution_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_run_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_level",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"]
+            }
+          },
+          {
+            "name": "attempt",
+            "in": "query",
+            "description": "Zero-based native attempt number. / 原生从0起的尝试编号。",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE data events contain one WorkbenchLogEntry; error event means interruption. / data事件逐条返回日志，error事件表示连接中断。",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "x-sse-data-schema": {
+              "$ref": "#/components/schemas/WorkbenchLogEntry"
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "401": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "403": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "404": {
             "$ref": "#/components/responses/WorkbenchError"
           },
           "503": {
@@ -5877,6 +6029,13 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "histories": {
+            "type": "array",
+            "description": "Actual native execution state transitions, never inferred from task states. / 引擎实际状态历史，不由任务状态推导。",
+            "items": {
+              "$ref": "#/components/schemas/WorkbenchStateTransition"
+            }
+          },
           "summary": {
             "$ref": "#/components/schemas/WorkbenchExecutionSummary"
           },

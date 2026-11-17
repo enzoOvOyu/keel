@@ -450,6 +450,87 @@ func (e ListFlowBindingsParamsDomain) Valid() bool {
 	}
 }
 
+// Defines values for ListWorkbenchLogsParamsMinLevel.
+const (
+	ListWorkbenchLogsParamsMinLevelDEBUG ListWorkbenchLogsParamsMinLevel = "DEBUG"
+	ListWorkbenchLogsParamsMinLevelERROR ListWorkbenchLogsParamsMinLevel = "ERROR"
+	ListWorkbenchLogsParamsMinLevelINFO  ListWorkbenchLogsParamsMinLevel = "INFO"
+	ListWorkbenchLogsParamsMinLevelTRACE ListWorkbenchLogsParamsMinLevel = "TRACE"
+	ListWorkbenchLogsParamsMinLevelWARN  ListWorkbenchLogsParamsMinLevel = "WARN"
+)
+
+// Valid indicates whether the value is a known member of the ListWorkbenchLogsParamsMinLevel enum.
+func (e ListWorkbenchLogsParamsMinLevel) Valid() bool {
+	switch e {
+	case ListWorkbenchLogsParamsMinLevelDEBUG:
+		return true
+	case ListWorkbenchLogsParamsMinLevelERROR:
+		return true
+	case ListWorkbenchLogsParamsMinLevelINFO:
+		return true
+	case ListWorkbenchLogsParamsMinLevelTRACE:
+		return true
+	case ListWorkbenchLogsParamsMinLevelWARN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DownloadWorkbenchLogsParamsMinLevel.
+const (
+	DownloadWorkbenchLogsParamsMinLevelDEBUG DownloadWorkbenchLogsParamsMinLevel = "DEBUG"
+	DownloadWorkbenchLogsParamsMinLevelERROR DownloadWorkbenchLogsParamsMinLevel = "ERROR"
+	DownloadWorkbenchLogsParamsMinLevelINFO  DownloadWorkbenchLogsParamsMinLevel = "INFO"
+	DownloadWorkbenchLogsParamsMinLevelTRACE DownloadWorkbenchLogsParamsMinLevel = "TRACE"
+	DownloadWorkbenchLogsParamsMinLevelWARN  DownloadWorkbenchLogsParamsMinLevel = "WARN"
+)
+
+// Valid indicates whether the value is a known member of the DownloadWorkbenchLogsParamsMinLevel enum.
+func (e DownloadWorkbenchLogsParamsMinLevel) Valid() bool {
+	switch e {
+	case DownloadWorkbenchLogsParamsMinLevelDEBUG:
+		return true
+	case DownloadWorkbenchLogsParamsMinLevelERROR:
+		return true
+	case DownloadWorkbenchLogsParamsMinLevelINFO:
+		return true
+	case DownloadWorkbenchLogsParamsMinLevelTRACE:
+		return true
+	case DownloadWorkbenchLogsParamsMinLevelWARN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FollowWorkbenchLogsParamsMinLevel.
+const (
+	FollowWorkbenchLogsParamsMinLevelDEBUG FollowWorkbenchLogsParamsMinLevel = "DEBUG"
+	FollowWorkbenchLogsParamsMinLevelERROR FollowWorkbenchLogsParamsMinLevel = "ERROR"
+	FollowWorkbenchLogsParamsMinLevelINFO  FollowWorkbenchLogsParamsMinLevel = "INFO"
+	FollowWorkbenchLogsParamsMinLevelTRACE FollowWorkbenchLogsParamsMinLevel = "TRACE"
+	FollowWorkbenchLogsParamsMinLevelWARN  FollowWorkbenchLogsParamsMinLevel = "WARN"
+)
+
+// Valid indicates whether the value is a known member of the FollowWorkbenchLogsParamsMinLevel enum.
+func (e FollowWorkbenchLogsParamsMinLevel) Valid() bool {
+	switch e {
+	case FollowWorkbenchLogsParamsMinLevelDEBUG:
+		return true
+	case FollowWorkbenchLogsParamsMinLevelERROR:
+		return true
+	case FollowWorkbenchLogsParamsMinLevelINFO:
+		return true
+	case FollowWorkbenchLogsParamsMinLevelTRACE:
+		return true
+	case FollowWorkbenchLogsParamsMinLevelWARN:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListWorkbenchFlowsParamsSort.
 const (
 	FlowId    ListWorkbenchFlowsParamsSort = "flow_id"
@@ -813,12 +894,15 @@ type WorkbenchExecutionActionAction string
 
 // WorkbenchExecutionDetail defines model for WorkbenchExecutionDetail.
 type WorkbenchExecutionDetail struct {
-	FlowSource          *WorkbenchSourceDocument  `json:"flow_source,omitempty"`
-	Inputs              map[string]interface{}    `json:"inputs"`
-	OriginalExecutionId *string                   `json:"original_execution_id,omitempty"`
-	ParentExecutionId   *string                   `json:"parent_execution_id,omitempty"`
-	Summary             WorkbenchExecutionSummary `json:"summary"`
-	TaskRunCount        int                       `json:"task_run_count"`
+	FlowSource *WorkbenchSourceDocument `json:"flow_source,omitempty"`
+
+	// Histories Actual native execution state transitions, never inferred from task states. / 引擎实际状态历史，不由任务状态推导。
+	Histories           *[]WorkbenchStateTransition `json:"histories,omitempty"`
+	Inputs              map[string]interface{}      `json:"inputs"`
+	OriginalExecutionId *string                     `json:"original_execution_id,omitempty"`
+	ParentExecutionId   *string                     `json:"parent_execution_id,omitempty"`
+	Summary             WorkbenchExecutionSummary   `json:"summary"`
+	TaskRunCount        int                         `json:"task_run_count"`
 }
 
 // WorkbenchExecutionEnvironment defines model for WorkbenchExecutionEnvironment.
@@ -1428,18 +1512,51 @@ type GetWorkbenchExecutionGraphParams struct {
 
 // ListWorkbenchLogsParams defines parameters for ListWorkbenchLogs.
 type ListWorkbenchLogsParams struct {
-	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
-	TaskRunId  *string          `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
-	Level      *string          `form:"level,omitempty" json:"level,omitempty"`
-	After      *time.Time       `form:"after,omitempty" json:"after,omitempty"`
+	Cursor    *WorkbenchCursor                 `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit     *WorkbenchLimit                  `form:"limit,omitempty" json:"limit,omitempty"`
+	TaskRunId *string                          `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	Level     *string                          `form:"level,omitempty" json:"level,omitempty"`
+	After     *time.Time                       `form:"after,omitempty" json:"after,omitempty"`
+	Q         *string                          `form:"q,omitempty" json:"q,omitempty"`
+	MinLevel  *ListWorkbenchLogsParamsMinLevel `form:"min_level,omitempty" json:"min_level,omitempty"`
+
+	// Attempt Zero-based native attempt number. / 原生从0起的尝试编号。
+	Attempt    *int             `form:"attempt,omitempty" json:"attempt,omitempty"`
 	XProjectID WorkbenchProject `json:"X-Project-ID"`
 }
 
+// ListWorkbenchLogsParamsMinLevel defines parameters for ListWorkbenchLogs.
+type ListWorkbenchLogsParamsMinLevel string
+
 // DownloadWorkbenchLogsParams defines parameters for DownloadWorkbenchLogs.
 type DownloadWorkbenchLogsParams struct {
+	TaskRunId *string                              `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	Level     *string                              `form:"level,omitempty" json:"level,omitempty"`
+	Q         *string                              `form:"q,omitempty" json:"q,omitempty"`
+	MinLevel  *DownloadWorkbenchLogsParamsMinLevel `form:"min_level,omitempty" json:"min_level,omitempty"`
+
+	// Attempt Zero-based native attempt number. / 原生从0起的尝试编号。
+	Attempt    *int             `form:"attempt,omitempty" json:"attempt,omitempty"`
 	XProjectID WorkbenchProject `json:"X-Project-ID"`
 }
+
+// DownloadWorkbenchLogsParamsMinLevel defines parameters for DownloadWorkbenchLogs.
+type DownloadWorkbenchLogsParamsMinLevel string
+
+// FollowWorkbenchLogsParams defines parameters for FollowWorkbenchLogs.
+type FollowWorkbenchLogsParams struct {
+	TaskRunId *string                            `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	Level     *string                            `form:"level,omitempty" json:"level,omitempty"`
+	Q         *string                            `form:"q,omitempty" json:"q,omitempty"`
+	MinLevel  *FollowWorkbenchLogsParamsMinLevel `form:"min_level,omitempty" json:"min_level,omitempty"`
+
+	// Attempt Zero-based native attempt number. / 原生从0起的尝试编号。
+	Attempt    *int             `form:"attempt,omitempty" json:"attempt,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// FollowWorkbenchLogsParamsMinLevel defines parameters for FollowWorkbenchLogs.
+type FollowWorkbenchLogsParamsMinLevel string
 
 // ListWorkbenchOutputsParams defines parameters for ListWorkbenchOutputs.
 type ListWorkbenchOutputsParams struct {
@@ -1988,6 +2105,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /flows/workbench/executions/{execution_id}/logs/download (the `DownloadWorkbenchLogs` operationId).
 	DownloadWorkbenchLogs(ctx context.Context, executionId string, params *DownloadWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FollowWorkbenchLogs 跟随原生日志 / Follow native execution logs
+	//
+	// Project-authorized native SSE, normalized to WorkbenchLogEntry; no replay cursor, event bus or log copy. Client disconnect cancels upstream. / 授权后的原生日志流；断开即取消上游，不另建日志库或事件系统。
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/logs/follow (the `FollowWorkbenchLogs` operationId).
+	FollowWorkbenchLogs(ctx context.Context, executionId string, params *FollowWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListWorkbenchOutputs 输出节点 / Output entries
 	//
@@ -2762,6 +2886,23 @@ func (c *Client) ListWorkbenchLogs(ctx context.Context, executionId string, para
 // Corresponds with GET /flows/workbench/executions/{execution_id}/logs/download (the `DownloadWorkbenchLogs` operationId).
 func (c *Client) DownloadWorkbenchLogs(ctx context.Context, executionId string, params *DownloadWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDownloadWorkbenchLogsRequest(c.Server, executionId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FollowWorkbenchLogs 跟随原生日志 / Follow native execution logs
+//
+// Project-authorized native SSE, normalized to WorkbenchLogEntry; no replay cursor, event bus or log copy. Client disconnect cancels upstream. / 授权后的原生日志流；断开即取消上游，不另建日志库或事件系统。
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/logs/follow (the `FollowWorkbenchLogs` operationId).
+func (c *Client) FollowWorkbenchLogs(ctx context.Context, executionId string, params *FollowWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFollowWorkbenchLogsRequest(c.Server, executionId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -4974,6 +5115,42 @@ func NewListWorkbenchLogsRequest(server string, executionId string, params *List
 
 		}
 
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.MinLevel != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "min_level", *params.MinLevel, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Attempt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "attempt", *params.Attempt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -5025,6 +5202,203 @@ func NewDownloadWorkbenchLogsRequest(server string, executionId string, params *
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.TaskRunId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "task_run_id", *params.TaskRunId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Level != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "level", *params.Level, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.MinLevel != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "min_level", *params.MinLevel, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Attempt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "attempt", *params.Attempt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewFollowWorkbenchLogsRequest constructs an http.Request for the FollowWorkbenchLogs method
+func NewFollowWorkbenchLogsRequest(server string, executionId string, params *FollowWorkbenchLogsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "execution_id", executionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/workbench/executions/%s/logs/follow", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.TaskRunId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "task_run_id", *params.TaskRunId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Level != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "level", *params.Level, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.MinLevel != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "min_level", *params.MinLevel, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Attempt != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "attempt", *params.Attempt, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -7203,6 +7577,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /flows/workbench/executions/{execution_id}/logs/download (the `DownloadWorkbenchLogs` operationId).
 	DownloadWorkbenchLogsWithResponse(ctx context.Context, executionId string, params *DownloadWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*DownloadWorkbenchLogsResponse, error)
+
+	// FollowWorkbenchLogsWithResponse 跟随原生日志 / Follow native execution logs
+	//
+	// Project-authorized native SSE, normalized to WorkbenchLogEntry; no replay cursor, event bus or log copy. Client disconnect cancels upstream. / 授权后的原生日志流；断开即取消上游，不另建日志库或事件系统。
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/workbench/executions/{execution_id}/logs/follow (the `FollowWorkbenchLogs` operationId).
+	FollowWorkbenchLogsWithResponse(ctx context.Context, executionId string, params *FollowWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*FollowWorkbenchLogsResponse, error)
 
 	// ListWorkbenchOutputsWithResponse 输出节点 / Output entries
 	//
@@ -9790,6 +10173,75 @@ func (r DownloadWorkbenchLogsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DownloadWorkbenchLogsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FollowWorkbenchLogsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FollowWorkbenchLogsResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FollowWorkbenchLogsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FollowWorkbenchLogsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FollowWorkbenchLogsResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FollowWorkbenchLogsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FollowWorkbenchLogsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FollowWorkbenchLogsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FollowWorkbenchLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FollowWorkbenchLogsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12543,6 +12995,21 @@ func (c *ClientWithResponses) DownloadWorkbenchLogsWithResponse(ctx context.Cont
 	return ParseDownloadWorkbenchLogsResponse(rsp)
 }
 
+// FollowWorkbenchLogsWithResponse 跟随原生日志 / Follow native execution logs
+//
+// Project-authorized native SSE, normalized to WorkbenchLogEntry; no replay cursor, event bus or log copy. Client disconnect cancels upstream. / 授权后的原生日志流；断开即取消上游，不另建日志库或事件系统。
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/workbench/executions/{execution_id}/logs/follow (the `FollowWorkbenchLogs` operationId).
+func (c *ClientWithResponses) FollowWorkbenchLogsWithResponse(ctx context.Context, executionId string, params *FollowWorkbenchLogsParams, reqEditors ...RequestEditorFn) (*FollowWorkbenchLogsResponse, error) {
+	rsp, err := c.FollowWorkbenchLogs(ctx, executionId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFollowWorkbenchLogsResponse(rsp)
+}
+
 // ListWorkbenchOutputsWithResponse 输出节点 / Output entries
 //
 // Returns a wrapper object for the known response body format(s).
@@ -14928,6 +15395,60 @@ func ParseDownloadWorkbenchLogsResponse(rsp *http.Response) (*DownloadWorkbenchL
 			return nil, err
 		}
 		response.JSON504 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFollowWorkbenchLogsResponse parses an HTTP response from a FollowWorkbenchLogsWithResponse call
+func ParseFollowWorkbenchLogsResponse(rsp *http.Response) (*FollowWorkbenchLogsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FollowWorkbenchLogsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
 
 	}
 

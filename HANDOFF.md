@@ -1,3 +1,11 @@
+## Flows 执行生命周期与 Kestra 日志整改（独立 Worktree）— 2026-11-17
+
+- 用户否决旧“范围与时间”页面与四时间列；本记录取代下方旧执行中心布局结论。主任务是生命周期及本地Kestra日志交互。分支 `fix/flows-execution-usability`、目录 `/tmp/keel-flows-execution-usability`，不合并主环境，不触碰并行修改。
+- 实际检查本地Kestra OSS2.0.7日志页面与同版源码。默认全宽日志；任务/尝试分组、时间顺序、错误/警告跳转、搜索、最低/精确级别、任务/尝试筛选、折叠、复制/下载、实时跟随；执行过程使用真实Execution/TaskRun.histories；画布移到更多检查。列表只有一个发起时间，保留模块、目标范围、发起人和状态。
+- Flows HTTP2.6.0：原详情增加histories，原日志及下载增加一致筛选，新增项目授权logs/follow SSE；原OpenAPI、contracts/FLOWS-API-BASELINE.md §9及API清单记录并生成Go/TS。修复LOOP日志遗漏、LEVEL不支持EQUALS、resume必须multipart，以及同原版本restart显式revision导致原生返回旧ID；无迁移/新日志库/事件平台。
+- 安全QA真实执行覆盖暂停/继续/重放/终止/失败重试/原版本重启；53个真实响应按Schema校验。真实浏览器验证日志分组/时间顺序/搜索/过滤下载/错误跳转，分时输出经SSE无需刷新，页面终止、状态历史及1440/1920/1280截图；21项Node回归及相关Go、生成漂移检查通过。详细验收、限制和截图见docs/qa/flows/execution-lifecycle/。
+- 独立预览http://localhost:5192、API127.0.0.1:8089；唯一代理别名与容器，禁用bootstrap/后台消费者。主5174/8082及Kestra/PG/MinIO未重启。未执行硬件命令，不声称Fabric/Provision业务完成；不同版本restart未验收。
+
 ## Flows 执行中心合入当前环境 — 2026-11-17
 
 - 合并f1867af已在master及当前5174/8082生效。合并后Go/TS生成无漂移、Go构建、TS/Vite、定向ESLint及21项Node测试通过；当前真实API2.5.0的8个响应按Schema校验，开始时间区间/非法时间/cursor隔离与提交元数据实测通过。当前浏览器1440/1920/1280、中英文、真实资产范围/结果、URL刷新及local试运行退出码通过，0页面/API错误；原chunk/Library和契约告警保留。仅GET业务历史，无新Execution/SSH/CMDB写入，临时验证session已清理。

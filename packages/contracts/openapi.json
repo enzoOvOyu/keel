@@ -33212,6 +33212,162 @@
         ]
       }
     },
+    "/flows/workbench/executions/{execution_id}/logs/follow": {
+      "get": {
+        "operationId": "followWorkbenchLogs",
+        "tags": [
+          "FlowsWorkbench"
+        ],
+        "summary": "跟随原生日志 / Follow native execution logs",
+        "x-permission": "flows.read",
+        "description": "Project-authorized native SSE, normalized to WorkbenchLogEntry; no replay cursor, event bus or log copy. Client disconnect cancels upstream. / 授权后的原生日志流；断开即取消上游，不另建日志库或事件系统。",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/WorkbenchProject"
+          },
+          {
+            "name": "execution_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_run_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_level",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TRACE",
+                "DEBUG",
+                "INFO",
+                "WARN",
+                "ERROR"
+              ]
+            }
+          },
+          {
+            "name": "attempt",
+            "in": "query",
+            "description": "Zero-based native attempt number. / 原生从0起的尝试编号。",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SSE data events contain one WorkbenchLogEntry; error event means interruption. / data事件逐条返回日志，error事件表示连接中断。",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "x-sse-data-schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "timestamp": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "level": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "task_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "task_run_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "attempt": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "thread": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "timestamp",
+                "level",
+                "message"
+              ]
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "401": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "403": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "404": {
+            "$ref": "#/components/responses/WorkbenchError"
+          },
+          "503": {
+            "$ref": "#/components/responses/WorkbenchError"
+          }
+        }
+      }
+    },
     "/flows/workbench/executions/{execution_id}/logs": {
       "get": {
         "operationId": "listWorkbenchLogs",
@@ -33263,6 +33419,36 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_level",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TRACE",
+                "DEBUG",
+                "INFO",
+                "WARN",
+                "ERROR"
+              ]
+            }
+          },
+          {
+            "name": "attempt",
+            "in": "query",
+            "description": "Zero-based native attempt number. / 原生从0起的尝试编号。",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         ],
@@ -33328,6 +33514,50 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "task_run_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_level",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TRACE",
+                "DEBUG",
+                "INFO",
+                "WARN",
+                "ERROR"
+              ]
+            }
+          },
+          {
+            "name": "attempt",
+            "in": "query",
+            "description": "Zero-based native attempt number. / 原生从0起的尝试编号。",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         ],
@@ -72439,10 +72669,34 @@
         ],
         "description": "See original integration contract §12 for action preconditions, idempotency and scope. / 详见原集成契约 §12。 inputs retain native types; declared FILE inputs use input_files; credentials use server-owned references. Namespace and reserved labels are server-owned."
       },
+      "WorkbenchStateTransition": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "state",
+          "at"
+        ]
+      },
       "WorkbenchExecutionDetail": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "histories": {
+            "type": "array",
+            "description": "Actual native execution state transitions, never inferred from task states. / 引擎实际状态历史，不由任务状态推导。",
+            "items": {
+              "$ref": "#/components/schemas/WorkbenchStateTransition"
+            }
+          },
           "summary": {
             "$ref": "#/components/schemas/WorkbenchExecutionSummary"
           },
@@ -72519,23 +72773,6 @@
         "required": [
           "attempt",
           "native_state"
-        ]
-      },
-      "WorkbenchStateTransition": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "state": {
-            "type": "string"
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "state",
-          "at"
         ]
       },
       "WorkbenchTaskRun": {

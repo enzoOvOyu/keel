@@ -9871,6 +9871,87 @@ func (e ListFlowBindingsParamsDomain) Valid() bool {
 	}
 }
 
+// Defines values for ListWorkbenchLogsParamsMinLevel.
+const (
+	ListWorkbenchLogsParamsMinLevelDEBUG ListWorkbenchLogsParamsMinLevel = "DEBUG"
+	ListWorkbenchLogsParamsMinLevelERROR ListWorkbenchLogsParamsMinLevel = "ERROR"
+	ListWorkbenchLogsParamsMinLevelINFO  ListWorkbenchLogsParamsMinLevel = "INFO"
+	ListWorkbenchLogsParamsMinLevelTRACE ListWorkbenchLogsParamsMinLevel = "TRACE"
+	ListWorkbenchLogsParamsMinLevelWARN  ListWorkbenchLogsParamsMinLevel = "WARN"
+)
+
+// Valid indicates whether the value is a known member of the ListWorkbenchLogsParamsMinLevel enum.
+func (e ListWorkbenchLogsParamsMinLevel) Valid() bool {
+	switch e {
+	case ListWorkbenchLogsParamsMinLevelDEBUG:
+		return true
+	case ListWorkbenchLogsParamsMinLevelERROR:
+		return true
+	case ListWorkbenchLogsParamsMinLevelINFO:
+		return true
+	case ListWorkbenchLogsParamsMinLevelTRACE:
+		return true
+	case ListWorkbenchLogsParamsMinLevelWARN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DownloadWorkbenchLogsParamsMinLevel.
+const (
+	DownloadWorkbenchLogsParamsMinLevelDEBUG DownloadWorkbenchLogsParamsMinLevel = "DEBUG"
+	DownloadWorkbenchLogsParamsMinLevelERROR DownloadWorkbenchLogsParamsMinLevel = "ERROR"
+	DownloadWorkbenchLogsParamsMinLevelINFO  DownloadWorkbenchLogsParamsMinLevel = "INFO"
+	DownloadWorkbenchLogsParamsMinLevelTRACE DownloadWorkbenchLogsParamsMinLevel = "TRACE"
+	DownloadWorkbenchLogsParamsMinLevelWARN  DownloadWorkbenchLogsParamsMinLevel = "WARN"
+)
+
+// Valid indicates whether the value is a known member of the DownloadWorkbenchLogsParamsMinLevel enum.
+func (e DownloadWorkbenchLogsParamsMinLevel) Valid() bool {
+	switch e {
+	case DownloadWorkbenchLogsParamsMinLevelDEBUG:
+		return true
+	case DownloadWorkbenchLogsParamsMinLevelERROR:
+		return true
+	case DownloadWorkbenchLogsParamsMinLevelINFO:
+		return true
+	case DownloadWorkbenchLogsParamsMinLevelTRACE:
+		return true
+	case DownloadWorkbenchLogsParamsMinLevelWARN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FollowWorkbenchLogsParamsMinLevel.
+const (
+	FollowWorkbenchLogsParamsMinLevelDEBUG FollowWorkbenchLogsParamsMinLevel = "DEBUG"
+	FollowWorkbenchLogsParamsMinLevelERROR FollowWorkbenchLogsParamsMinLevel = "ERROR"
+	FollowWorkbenchLogsParamsMinLevelINFO  FollowWorkbenchLogsParamsMinLevel = "INFO"
+	FollowWorkbenchLogsParamsMinLevelTRACE FollowWorkbenchLogsParamsMinLevel = "TRACE"
+	FollowWorkbenchLogsParamsMinLevelWARN  FollowWorkbenchLogsParamsMinLevel = "WARN"
+)
+
+// Valid indicates whether the value is a known member of the FollowWorkbenchLogsParamsMinLevel enum.
+func (e FollowWorkbenchLogsParamsMinLevel) Valid() bool {
+	switch e {
+	case FollowWorkbenchLogsParamsMinLevelDEBUG:
+		return true
+	case FollowWorkbenchLogsParamsMinLevelERROR:
+		return true
+	case FollowWorkbenchLogsParamsMinLevelINFO:
+		return true
+	case FollowWorkbenchLogsParamsMinLevelTRACE:
+		return true
+	case FollowWorkbenchLogsParamsMinLevelWARN:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListWorkbenchFlowsParamsSort.
 const (
 	ListWorkbenchFlowsParamsSortFlowId    ListWorkbenchFlowsParamsSort = "flow_id"
@@ -19359,12 +19440,15 @@ type WorkbenchExecutionActionAction string
 
 // WorkbenchExecutionDetail defines model for WorkbenchExecutionDetail.
 type WorkbenchExecutionDetail struct {
-	FlowSource          *WorkbenchSourceDocument  `json:"flow_source,omitempty"`
-	Inputs              map[string]interface{}    `json:"inputs"`
-	OriginalExecutionId *string                   `json:"original_execution_id,omitempty"`
-	ParentExecutionId   *string                   `json:"parent_execution_id,omitempty"`
-	Summary             WorkbenchExecutionSummary `json:"summary"`
-	TaskRunCount        int                       `json:"task_run_count"`
+	FlowSource *WorkbenchSourceDocument `json:"flow_source,omitempty"`
+
+	// Histories Actual native execution state transitions, never inferred from task states. / 引擎实际状态历史，不由任务状态推导。
+	Histories           *[]WorkbenchStateTransition `json:"histories,omitempty"`
+	Inputs              map[string]interface{}      `json:"inputs"`
+	OriginalExecutionId *string                     `json:"original_execution_id,omitempty"`
+	ParentExecutionId   *string                     `json:"parent_execution_id,omitempty"`
+	Summary             WorkbenchExecutionSummary   `json:"summary"`
+	TaskRunCount        int                         `json:"task_run_count"`
 }
 
 // WorkbenchExecutionEnvironment defines model for WorkbenchExecutionEnvironment.
@@ -21827,18 +21911,51 @@ type GetWorkbenchExecutionGraphParams struct {
 
 // ListWorkbenchLogsParams defines parameters for ListWorkbenchLogs.
 type ListWorkbenchLogsParams struct {
-	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
-	TaskRunId  *string          `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
-	Level      *string          `form:"level,omitempty" json:"level,omitempty"`
-	After      *time.Time       `form:"after,omitempty" json:"after,omitempty"`
+	Cursor    *WorkbenchCursor                 `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit     *WorkbenchLimit                  `form:"limit,omitempty" json:"limit,omitempty"`
+	TaskRunId *string                          `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	Level     *string                          `form:"level,omitempty" json:"level,omitempty"`
+	After     *time.Time                       `form:"after,omitempty" json:"after,omitempty"`
+	Q         *string                          `form:"q,omitempty" json:"q,omitempty"`
+	MinLevel  *ListWorkbenchLogsParamsMinLevel `form:"min_level,omitempty" json:"min_level,omitempty"`
+
+	// Attempt Zero-based native attempt number. / 原生从0起的尝试编号。
+	Attempt    *int             `form:"attempt,omitempty" json:"attempt,omitempty"`
 	XProjectID WorkbenchProject `json:"X-Project-ID"`
 }
 
+// ListWorkbenchLogsParamsMinLevel defines parameters for ListWorkbenchLogs.
+type ListWorkbenchLogsParamsMinLevel string
+
 // DownloadWorkbenchLogsParams defines parameters for DownloadWorkbenchLogs.
 type DownloadWorkbenchLogsParams struct {
+	TaskRunId *string                              `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	Level     *string                              `form:"level,omitempty" json:"level,omitempty"`
+	Q         *string                              `form:"q,omitempty" json:"q,omitempty"`
+	MinLevel  *DownloadWorkbenchLogsParamsMinLevel `form:"min_level,omitempty" json:"min_level,omitempty"`
+
+	// Attempt Zero-based native attempt number. / 原生从0起的尝试编号。
+	Attempt    *int             `form:"attempt,omitempty" json:"attempt,omitempty"`
 	XProjectID WorkbenchProject `json:"X-Project-ID"`
 }
+
+// DownloadWorkbenchLogsParamsMinLevel defines parameters for DownloadWorkbenchLogs.
+type DownloadWorkbenchLogsParamsMinLevel string
+
+// FollowWorkbenchLogsParams defines parameters for FollowWorkbenchLogs.
+type FollowWorkbenchLogsParams struct {
+	TaskRunId *string                            `form:"task_run_id,omitempty" json:"task_run_id,omitempty"`
+	Level     *string                            `form:"level,omitempty" json:"level,omitempty"`
+	Q         *string                            `form:"q,omitempty" json:"q,omitempty"`
+	MinLevel  *FollowWorkbenchLogsParamsMinLevel `form:"min_level,omitempty" json:"min_level,omitempty"`
+
+	// Attempt Zero-based native attempt number. / 原生从0起的尝试编号。
+	Attempt    *int             `form:"attempt,omitempty" json:"attempt,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// FollowWorkbenchLogsParamsMinLevel defines parameters for FollowWorkbenchLogs.
+type FollowWorkbenchLogsParamsMinLevel string
 
 // ListWorkbenchOutputsParams defines parameters for ListWorkbenchOutputs.
 type ListWorkbenchOutputsParams struct {
@@ -26843,6 +26960,9 @@ type ServerInterface interface {
 	// DownloadWorkbenchLogs 下载日志 / Download logs
 	// (GET /flows/workbench/executions/{execution_id}/logs/download)
 	DownloadWorkbenchLogs(w http.ResponseWriter, r *http.Request, executionId string, params DownloadWorkbenchLogsParams)
+	// FollowWorkbenchLogs 跟随原生日志 / Follow native execution logs
+	// (GET /flows/workbench/executions/{execution_id}/logs/follow)
+	FollowWorkbenchLogs(w http.ResponseWriter, r *http.Request, executionId string, params FollowWorkbenchLogsParams)
 	// ListWorkbenchOutputs 输出节点 / Output entries
 	// (GET /flows/workbench/executions/{execution_id}/outputs)
 	ListWorkbenchOutputs(w http.ResponseWriter, r *http.Request, executionId string, params ListWorkbenchOutputsParams)
@@ -44312,6 +44432,45 @@ func (siw *ServerInterfaceWrapper) ListWorkbenchLogs(w http.ResponseWriter, r *h
 		return
 	}
 
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "min_level" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "min_level", r.URL.Query(), &params.MinLevel, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "min_level"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "min_level", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "attempt" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "attempt", r.URL.Query(), &params.Attempt, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "attempt"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "attempt", Err: err})
+		}
+		return
+	}
+
 	headers := r.Header
 
 	// ------------- Required header parameter "X-Project-ID" -------------
@@ -44366,6 +44525,71 @@ func (siw *ServerInterfaceWrapper) DownloadWorkbenchLogs(w http.ResponseWriter, 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params DownloadWorkbenchLogsParams
 
+	// ------------- Optional query parameter "task_run_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "task_run_id", r.URL.Query(), &params.TaskRunId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "task_run_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task_run_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "level" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "level", r.URL.Query(), &params.Level, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "level"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "level", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "min_level" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "min_level", r.URL.Query(), &params.MinLevel, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "min_level"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "min_level", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "attempt" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "attempt", r.URL.Query(), &params.Attempt, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "attempt"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "attempt", Err: err})
+		}
+		return
+	}
+
 	headers := r.Header
 
 	// ------------- Required header parameter "X-Project-ID" -------------
@@ -44393,6 +44617,125 @@ func (siw *ServerInterfaceWrapper) DownloadWorkbenchLogs(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DownloadWorkbenchLogs(w, r, executionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FollowWorkbenchLogs operation middleware
+func (siw *ServerInterfaceWrapper) FollowWorkbenchLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "execution_id" -------------
+	var executionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "execution_id", r.PathValue("execution_id"), &executionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "execution_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FollowWorkbenchLogsParams
+
+	// ------------- Optional query parameter "task_run_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "task_run_id", r.URL.Query(), &params.TaskRunId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "task_run_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "task_run_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "level" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "level", r.URL.Query(), &params.Level, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "level"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "level", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "min_level" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "min_level", r.URL.Query(), &params.MinLevel, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "min_level"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "min_level", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "attempt" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "attempt", r.URL.Query(), &params.Attempt, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "attempt"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "attempt", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FollowWorkbenchLogs(w, r, executionId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -56950,6 +57293,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/graph", wrapper.GetWorkbenchExecutionGraph)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/logs", wrapper.ListWorkbenchLogs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/logs/download", wrapper.DownloadWorkbenchLogs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/logs/follow", wrapper.FollowWorkbenchLogs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/outputs", wrapper.ListWorkbenchOutputs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/source", wrapper.GetWorkbenchExecutionSource)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/executions/{execution_id}/task-runs", wrapper.ListWorkbenchTaskRuns)

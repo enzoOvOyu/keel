@@ -644,6 +644,8 @@ paths:
     $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1task-runs
   /flows/workbench/executions/{execution_id}/actions:
     $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1actions
+  /flows/workbench/executions/{execution_id}/logs/follow:
+    $ref: './flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1logs~1follow'
   /flows/workbench/executions/{execution_id}/logs:
     $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1logs
   /flows/workbench/executions/{execution_id}/logs/download:
