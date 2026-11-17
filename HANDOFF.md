@@ -1,3 +1,10 @@
+## Fabric Sidebar 子路由整改 — 2026-11-17
+
+- 按用户确认改为五个Sidebar子入口：`/projects/:projectId/fabric/devices|ztp|plan|configuration|architecture`。默认devices，删除内容区四个主Tab，沿既有AppShell/Sidebar Collapsible与折叠菜单、Lucide图标和中英标签；编辑权限、业务功能/API保持。共用Fabric父工作区保留设备勾选与未保存Plan草稿，子路由切换不重建项目会话。
+- 旧`/fabric?tab=...`以replace迁移，保留任务/changeset/批次与Deployment参数；“将所选设备加入平面”等内部入口转向真实子路由。Architecture为复用入口，带固定规划Revision、项目/部署和站内return_to进入原Topology；原正式交付的实际快照入口保留，不修改图形/事实/契约。
+- 依据原Fabric任务书§4.1/4.3–4.6、全局Design System§5/§6及Component Stack路由/共享组件；本轮只改前端路由/菜单，未改后端、API/schema或迁移，未生成契约、未执行设备任务或AI。ESLint/TS/Vite通过（原Flows构建提示保留）。真实1440/1920浏览器验证五个菜单、默认/旧链接、详情参数、刷新、选中与草稿保留、Topology固定版本/返回、折叠菜单、中英；无页面/API错误和业务写请求。
+- 截图/回执：`docs/qa/fabric-sidebar/`。5174已生效；临时验证session已清理，原用户未提交改动保留。
+
 ## Fabric 首族配置、实际版本交付与 Docker 闭环 — 2026-11-16
 
 实现提交：`e9e8ef1`；ZTP前序：`96204d5`。原任务书末尾已增加实际交付/条件验收映射，旧阶段“下一步”不覆盖当前记录。

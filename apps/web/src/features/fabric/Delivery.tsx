@@ -130,7 +130,7 @@ export function Delivery({
       <ErrorNotice error={changes.error || deliveries.error || finish.error} />
       {!selected.length && (
         <Button variant="ghost" size="sm" asChild>
-          <Link to="/fabric?tab=devices">
+          <Link to="/fabric/devices">
             {w("先选择本次实施设备", "Select implementation devices")}
           </Link>
         </Button>

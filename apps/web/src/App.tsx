@@ -248,9 +248,16 @@ export function App() {
             }
           />
           <Route
-            path="/projects/:workspaceProjectId/fabric/*"
+            path="/projects/:workspaceProjectId/fabric"
             element={<FabricWorkspace />}
-          />
+          >
+            <Route index element={<></>} />
+            <Route path="devices" element={<></>} />
+            <Route path="ztp" element={<></>} />
+            <Route path="plan" element={<></>} />
+            <Route path="configuration" element={<></>} />
+            <Route path="architecture" element={<></>} />
+          </Route>
           <Route
             path="/projects/:workspaceProjectId/flows/*"
             element={<FlowsWorkspace />}

@@ -1,5 +1,7 @@
 import i18n from "@/i18n";
 const zh = {
+  ztp: "ZTP / 接入",
+  architecture: "网络架构",
   publishedInputOnly:
     "请从已发布的网络输入中选择；新版本由具备发布权限的项目成员发布。",
   modelBound: "已关联配置",
@@ -95,6 +97,8 @@ const zh = {
   unknown: "未知",
 };
 const en: Record<keyof typeof zh, string> = {
+  ztp: "ZTP / Onboarding",
+  architecture: "Network architecture",
   publishedInputOnly:
     "Choose a published network input. New versions are published by a project member with release permission.",
   modelBound: "Configuration bound",

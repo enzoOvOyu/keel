@@ -5,7 +5,12 @@ import { PlanTools } from "./PlanTools";
 import { ImplementationTasks } from "./Implementation";
 import { DeliveryBadge } from "../cmdb/DeliveryProgress";
 import "./i18n";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import {
+  fabricSection,
+  fabricDestination,
+  type FabricSection,
+} from "./navigation";
 import {
   useQuery,
   useMutation,
@@ -29,7 +34,14 @@ import {
 } from "lucide-react";
 import { api, unwrap, APIError, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
-import { Link, projectFromURL, useSearchParams } from "@/routing";
+import {
+  Link,
+  projectFromURL,
+  useSearchParams,
+  useLocation,
+  useNavigate,
+  Navigate,
+} from "@/routing";
 import { useSession } from "../auth/session";
 import { useEngineering } from "../project/context";
 import { ErrorNotice, CopyValue, DateValue } from "../admin/common";
@@ -39,12 +51,7 @@ import { Textarea } from "@keel/ui/components/textarea";
 import { Badge } from "@keel/ui/components/badge";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Skeleton } from "@keel/ui/components/skeleton";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@keel/ui/components/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@keel/ui/components/tabs";
 import {
   Table,
   TableHeader,
@@ -144,7 +151,15 @@ function ProjectWorkspace() {
   const can = useFabricCan();
   const { session } = useSession();
   const project = projectFromURL()!;
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const section = fabricSection(location.pathname, params);
+  useEffect(() => {
+    const destination = fabricDestination(section, params);
+    if (location.pathname + location.search !== destination)
+      navigate(destination, { replace: true });
+  }, [section, params, location.pathname, location.search, navigate]);
   const deployment = params.get("deployment_id") || undefined;
   const [inputOpen, setInputOpen] = useState(false);
   const [aiOpen, setAIOpen] = useState(false);
@@ -170,6 +185,22 @@ function ProjectWorkspace() {
     error instanceof APIError && error.code === "FABRIC_INPUT_NOT_ACCEPTED";
   if (error && !notAccepted)
     return <ErrorNotice error={error} retry={() => workspace.refetch()} />;
+  if (
+    section === "architecture" &&
+    location.pathname === "/fabric/architecture" &&
+    workspace.data
+  ) {
+    const query = new URLSearchParams();
+    query.set("revision", workspace.data.cmdb_revision_id);
+    if (deployment) query.set("deployment_id", deployment);
+    query.set(
+      "return_to",
+      `/projects/${project}${fabricDestination("devices", params)}`,
+    );
+    return (
+      <Navigate to={`/projects/${project}/topology/fabric?${query}`} replace />
+    );
+  }
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -179,7 +210,7 @@ function ProjectWorkspace() {
             Fabric
           </div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {t("fabricUI.title")}
+            {t("fabricUI." + section)}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("fabricUI.subtitle")}
@@ -217,11 +248,11 @@ function ProjectWorkspace() {
         <Workbench
           key={`${project}:${workspace.data.revision}`}
           workspace={workspace.data}
+          section={section}
           selected={selected}
           select={setSelected}
           queryKey={key}
           params={params}
-          setParams={setParams}
         />
       ) : (
         <div className="flex min-h-80 flex-col items-center justify-center rounded-xl border bg-card px-8 text-center">
@@ -530,21 +561,22 @@ function InputAcceptance({
   );
 }
 function Workbench({
+  section,
   workspace,
   selected,
   select,
   queryKey,
   params,
-  setParams,
 }: {
+  section: FabricSection;
   workspace: Workspace;
   selected: string[];
   select: (ids: string[]) => void;
   queryKey: unknown[];
   params: URLSearchParams;
-  setParams: ReturnType<typeof useSearchParams>[1];
 }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const cursor = cursors[cursors.length - 1];
   const [draft, setDraft] = useState<Plan | null>(null);
@@ -678,7 +710,7 @@ function Workbench({
             </span>
           )}
           <Link
-            to={`/topology/fabric?cmdb_revision_id=${workspace.cmdb_revision_id}&kickoff_release_id=${workspace.kickoff_release_id}`}
+            to={fabricDestination("architecture", params)}
             className="inline-flex items-center gap-1 text-primary hover:underline"
           >
             {t("fabricUI.viewTopology")}
@@ -686,36 +718,8 @@ function Workbench({
           </Link>
         </div>
       </div>
-      <Tabs
-        value={
-          ["plan", "ztp", "configuration"].includes(params.get("tab") || "")
-            ? params.get("tab")!
-            : "devices"
-        }
-        onValueChange={(tab) =>
-          setParams(
-            (p) => {
-              p.set("tab", tab);
-              return p;
-            },
-            { replace: true },
-          )
-        }
-      >
-        <TabsList>
-          <TabsTrigger value="devices">{t("fabricUI.devices")}</TabsTrigger>
-          <TabsTrigger value="plan">
-            {t("fabricUI.plan")}
-            {draft && (
-              <span className="ml-2 size-1.5 rounded-full bg-primary" />
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="ztp">ZTP / Onboarding</TabsTrigger>
-          <TabsTrigger value="configuration">
-            {t("fabricUI.configuration")}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="configuration" className="mt-4 space-y-4">
+      {section === "configuration" && (
+        <div className="mt-4 space-y-4">
           <Delivery
             workspace={workspace}
             planRevision={plan.data?.revision || 0}
@@ -730,16 +734,20 @@ function Workbench({
             devices={namedDevices}
             queryKey={queryKey}
           />
-        </TabsContent>
-        <TabsContent value="ztp" className="mt-4">
+        </div>
+      )}
+      {section === "ztp" && (
+        <div className="mt-4">
           <ZTP
             workspace={workspace}
             selected={selected}
             devices={namedDevices}
             queryKey={queryKey}
           />
-        </TabsContent>
-        <TabsContent value="devices" className="mt-4 space-y-3">
+        </div>
+      )}
+      {section === "devices" && (
+        <div className="mt-4 space-y-3">
           <ImplementationTasks
             planRevision={plan.data?.revision || 0}
             workspace={workspace}
@@ -762,15 +770,7 @@ function Workbench({
             {can("fabric.blueprint.write") && selected.length > 0 && (
               <Button
                 variant="outline"
-                onClick={() =>
-                  setParams(
-                    (p) => {
-                      p.set("tab", "plan");
-                      return p;
-                    },
-                    { replace: true },
-                  )
-                }
+                onClick={() => navigate(fabricDestination("plan", params))}
               >
                 <Plus className="size-4" />
                 {t("fabricUI.assign")}
@@ -932,8 +932,10 @@ function Workbench({
           <p className="text-xs text-muted-foreground">
             {t("fabricUI.pendingExecution")}
           </p>
-        </TabsContent>
-        <TabsContent value="plan" className="mt-4 space-y-5">
+        </div>
+      )}
+      {section === "plan" && (
+        <div className="mt-4 space-y-5">
           {displayed && (
             <PlanTools
               workspace={workspace}
@@ -1229,8 +1231,8 @@ function Workbench({
               {save.error && <ErrorNotice error={save.error} />}
             </>
           )}
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { FabricNavigation } from "../fabric/Navigation";
 import { FlowsNavigation } from "../flows/Navigation";
 import { TopologyNavigation } from "../topology/Navigation";
 import { CMDBNavigation } from "../cmdb/Navigation";
@@ -138,6 +139,8 @@ function Navigation() {
                   <CMDBNavigation key={path} />
                 ) : key === "flows" ? (
                   <FlowsNavigation key={path} />
+                ) : key === "fabric" ? (
+                  <FabricNavigation key={path} />
                 ) : key === "topology" ? (
                   <TopologyNavigation key={path} />
                 ) : (
