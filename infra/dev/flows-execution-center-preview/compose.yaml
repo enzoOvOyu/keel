@@ -1,0 +1,54 @@
+name: keel-v2-dev-flows-execution-center-preview
+services:
+  flows-execution-center-api:
+    image: keel-v2-dev-backend:development
+    container_name: keel-v2-dev-flows-execution-center-backend
+    command: [/usr/local/bin/keel-api]
+    env_file: ["${KEEL_FLOWS_PREVIEW_ENV:-/tmp/keel-flows-execution-center-backend.env}"]
+    cpus: 1.0
+    mem_limit: 1024m
+    ports: ['127.0.0.1:8088:8080']
+    volumes:
+      - ${KEEL_FLOWS_PREVIEW_BINARY:-/tmp/keel-flows-execution-center-server}:/usr/local/bin/keel-api:ro
+      - ../../../services/api/internal/flows/execution-environments.json:/run/keel/execution-environments.json:ro
+    labels:
+      com.keel.project: keel
+      com.keel.product: keel-v2
+      com.keel.environment: development
+      com.keel.purpose: flows-execution-center-preview
+    networks:
+      dev:
+        aliases: [flows-execution-center-api]
+  flows-execution-center-web:
+    image: keel-v2-dev-frontend:development
+    container_name: keel-v2-dev-flows-execution-center-preview
+    working_dir: /workspace
+    command: [node, node_modules/vite/bin/vite.js, preview, apps/web, --configLoader, runner, --config, infra/dev/flows-execution-center-preview/vite.config.mts, --host, 0.0.0.0, --port, '5173', --strictPort]
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.0
+    labels:
+      com.keel.project: keel
+      com.keel.product: keel-v2
+      com.keel.environment: development
+      com.keel.managed-by: docker-compose
+      com.keel.purpose: flows-execution-center-preview
+    environment:
+      API_PROXY_TARGET: http://flows-execution-center-api:8080
+    ports: ['0.0.0.0:5190:5173']
+    volumes:
+      - ../../..:/workspace
+      - node-modules:/workspace/node_modules:ro
+      - web-node-modules:/workspace/apps/web/node_modules:ro
+    networks: [dev]
+volumes:
+  node-modules:
+    external: true
+    name: keel-v2-dev-node-modules
+  web-node-modules:
+    external: true
+    name: keel-v2-dev-web-node-modules
+networks:
+  dev:
+    external: true
+    name: keel-v2-dev-net

@@ -14040,7 +14040,23 @@ export interface components {
             source: string;
             attribution: string;
         };
+        /** @description Persisted Keel submission metadata, not a device acknowledgement. Omitted when no matching receipt exists or Auto Jobs read permission is absent. / 持久提交记录，不代表设备收到命令；无精确关联或无业务执行读取权限时省略。 */
+        WorkbenchDispatchMetadata: {
+            /** Format: date-time */
+            submitted_at: string;
+            /** Format: uuid */
+            initiated_by: string;
+            initiator_name: string | null;
+            /** @enum {string} */
+            scope_kind: "assets" | "flow_inputs" | "local_container";
+            target_count: number | null;
+            task_key?: string | null;
+            job_name?: string | null;
+            /** @enum {string|null} */
+            module?: "fabric" | "provision" | null;
+        };
         WorkbenchExecutionSummary: {
+            dispatch?: components["schemas"]["WorkbenchDispatchMetadata"];
             execution_id: string;
             parent_execution_id?: string | null;
             parent_task_run_id?: string | null;

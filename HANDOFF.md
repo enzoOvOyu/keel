@@ -1,3 +1,13 @@
+## Flows 执行中心：下发范围与时间优先（独立 Worktree）— 2026-11-17
+
+- 验收已完成：21项Node测试、相关Go测试与真实DB投影权限/项目/Revision隔离、OpenAPI/Go/TS生成漂移、TS/Vite构建及定向ESLint通过。原生开始时间上下界与分页/非法时间/cursor隔离实测，7个真实响应按Schema校验；浏览器1440/1920/1280、中英文、URL刷新、真实4资产范围/返回名称与状态、local trial退出码、默认无graph请求均通过，0页面/API错误。未运行任何新Execution或设备命令；原大分包/Library及契约风格警告保留。
+- 用户明确要求关注任务下发范围与时间、不关注画布，并授权在worktree整改。分支feat/flows-execution-center，目录/tmp/keel-flows-execution-center；基于已提交f8e6965，不复制主工作区并行Fabric0.14/设计改动，不合并或重启主环境。
+- 列表增加真实目标数量、发起人、提交/引擎开始/结束时间、耗时，时间区间与流程/状态筛选保存在URL。详情默认“范围与时间”，按原始提交的稳定资产引用展示范围和实际返回结果/名称，任务时间线与执行图是次级查看。日志、输入、输出、文件、精确历史Source、原生操作和父子执行保留；默认不查graph。未知范围/结果不猜，不把引擎成功当设备成功。
+- Flows正式分支API2.5.0：原执行摘要增加可选dispatch（原持久提交元数据），分页后一次批量精确匹配项目/引擎ID/Flow/Revision，业务字段额外校验autojobs.execution.read；Context补该已有权限。详情复用原Auto Jobs读取原请求目标，无新端点/迁移/CMDB私表访问/执行引擎。原contracts/FLOWS-API-BASELINE.md §8、OpenAPI及API清单记录，Go/TS按原工具链生成。
+- 修复真实时间过滤缺陷：Kestra2.0.7会把两个startDate操作数重写成同一边界；现在原生startDate下界/endDate上界+dateFilter=START_DATE，公共语义仍为开始时间范围，分页前过滤。已实测开始命中且结束晚于上界的原记录仍返回。校验非法/倒置时间和cursor筛选隔离。提交时间是Keel回执，不是设备收到命令的时间；执行锚点/预约时间/逐设备接收或起止时间缺少正式事实时不补造。
+- 本地试运行标识不下发设备，实际退出码独立展示；原生Replay无新回执时也保留local-only标签语义。业务结果仅消费原Schema验证通过的明确版本输出并按asset_id匹配，脚本结果按唯一target_id匹配；设备输出名称不是CMDB事实。没有成功率/设备进度假聚合或自动业务状态更改。
+- 独立预览http://localhost:5190，API127.0.0.1:8088；服务名/代理地址唯一，避免并行Fabric已发现的共享backend别名问题。开发预览禁用bootstrap/后台消费者，不迁移数据库，不覆盖共享作业定义。测试只读取现有授权历史，不运行设备命令或新Execution。验收映射、原回执及截图见docs/qa/flows/execution-center/。
+
 ## Flows 容器试运行合入当前环境 — 2026-11-17
 
 - 合并提交54d6010已在master生效。当前5174/8082真实API读取Flows2.4.0、Kestra2.0.7与两项可用镜像；Ubuntu Shell/Python、NVUE候选diff/无效命令、同键幂等/异载荷409/CSRF验收通过，87个真实响应按OpenAPI校验。当前页面1440/1920/1280及中英文实测通过，0页面/API错误；截图及回执已归档current-environment。主API/前端就绪200；仅重启Keel后端，其他基础服务未重启；临时验证session已清理。

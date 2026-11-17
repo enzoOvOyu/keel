@@ -1,10 +1,13 @@
+import "./executionI18n";
+import { ExecutionHistory } from "./ExecutionHistory";
+import { ExecutionScope } from "./ExecutionScope";
+import { NativeState, isActiveState } from "./ExecutionState";
 import { FlowErrorNotice as ErrorNotice } from "./Notice";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
-import { Input } from "@keel/ui/components/input";
 import {
   Select,
   SelectContent,
@@ -30,241 +33,19 @@ import {
   useNavigate,
   useSearchParams,
 } from "@/routing";
-import {
-  Activity,
-  Clock,
-  Download,
-  FileCode2,
-  RefreshCw,
-  Sparkles,
-  CircleCheck,
-  CircleAlert,
-} from "lucide-react";
+import { Download, FileCode2, RefreshCw, Sparkles } from "lucide-react";
 import { Collection, DateValue } from "../admin/common";
 import { WBHeader, type WorkbenchProps } from "./Workbench";
 import { FlowCanvas } from "./FlowCanvas";
 import { CodeEditor } from "./CodeEditor";
-export const isActiveState = (value: string) =>
-  ["CREATED", "QUEUED", "RUNNING", "RETRYING", "RESTARTED", "KILLING"].includes(
-    value,
-  );
-export function NativeState({ value }: { value: string }) {
-  const { t } = useTranslation();
-  const labels: Record<string, string> = {
-    SUCCESS: "success",
-    FAILED: "failed",
-    RUNNING: "running",
-    CREATED: "queued",
-    QUEUED: "queued",
-    RETRYING: "running",
-    PAUSED: "paused",
-    KILLED: "cancelled",
-    WARNING: "warning",
-  };
-  return (
-    <Badge
-      variant="outline"
-      className={
-        "gap-1.5 " +
-        (value === "SUCCESS"
-          ? "text-success border-success/20 bg-success-subtle"
-          : value === "FAILED"
-            ? "text-destructive border-destructive/20"
-            : value === "WARNING"
-              ? "text-warning"
-              : "text-muted-foreground")
-      }
-    >
-      {value === "SUCCESS" ? (
-        <CircleCheck className="size-3" />
-      ) : value === "FAILED" ? (
-        <CircleAlert className="size-3" />
-      ) : (
-        <Activity className="size-3" />
-      )}
-      {labels[value] && <span>{t("flows." + labels[value])}</span>}
-      <span className="font-mono text-xs">{value}</span>
-    </Badge>
-  );
-}
 export function ExecutionCenter(props: WorkbenchProps) {
   const { pathname } = useLocation();
   const project = projectFromURL();
   const id = pathname.match(/^\/flows\/runs\/([^/]+)$/)?.[1];
-  return id ? <RunDetail key={project + id} id={id} {...props} /> : <RunList />;
-}
-function RunList() {
-  const { t } = useTranslation();
-  const project = projectFromURL()!;
-  const [params, setParams] = useSearchParams();
-  const cursor = params.get("cursor") || undefined;
-  const state = params.get("state") || undefined;
-  const flow = params.get("flow") || undefined;
-  const [search, setSearch] = useState(flow || "");
-  const query = useQuery({
-    queryKey: ["flows-wb", project, "runs", state, flow, cursor],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/flows/workbench/executions", {
-          signal,
-          params: {
-            header: { "X-Project-ID": project },
-            query: { flow_id: flow, native_state: state, cursor, limit: 40 },
-          },
-        }),
-      ),
-    refetchInterval: (q) =>
-      q.state.data?.items.some((r) => isActiveState(r.native_state))
-        ? 5000
-        : false,
-    refetchIntervalInBackground: false,
-  });
-  return (
-    <>
-      <WBHeader title={t("wb.center")}>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          <RefreshCw className="size-4" />
-          {t("wb.refresh")}
-        </Button>
-      </WBHeader>
-      <form
-        className="mb-4 flex flex-wrap gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setParams((p) => {
-            p.set("flow", search);
-            p.delete("cursor");
-            return p;
-          });
-        }}
-      >
-        <Input
-          value={search}
-          className="max-w-xs"
-          placeholder={t("wb.flowName")}
-          aria-label={t("wb.flowName")}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <Button variant="outline">{t("p1.searchAction")}</Button>
-        <Select
-          value={state || "all"}
-          onValueChange={(value) =>
-            setParams((p) => {
-              if (value === "all") p.delete("state");
-              else p.set("state", value);
-              p.delete("cursor");
-              return p;
-            })
-          }
-        >
-          <SelectTrigger className="w-44" aria-label={t("wb.state")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">
-              {t("wb.state")} · {t("flows.all")}
-            </SelectItem>
-            {[
-              "RUNNING",
-              "SUCCESS",
-              "FAILED",
-              "PAUSED",
-              "KILLED",
-              "WARNING",
-            ].map((v) => (
-              <SelectItem key={v} value={v}>
-                {v}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </form>
-      <Collection
-        query={query}
-        columns={[
-          {
-            accessorKey: "flow_id",
-            header: t("wb.execution"),
-            cell: ({ row }) => (
-              <Link
-                to={"/flows/runs/" + row.original.execution_id}
-                className="block py-1 hover:text-primary"
-              >
-                <span className="font-medium">{row.original.flow_id}</span>
-                <span className="mt-1 block font-mono text-xs text-muted-foreground">
-                  {row.original.execution_id}
-                </span>
-              </Link>
-            ),
-          },
-          {
-            accessorKey: "native_state",
-            header: t("wb.state"),
-            cell: ({ row }) => (
-              <NativeState value={row.original.native_state} />
-            ),
-          },
-          {
-            accessorKey: "flow_revision",
-            header: t("wb.revision"),
-            cell: ({ row }) => (
-              <span className="font-mono text-xs">
-                r{row.original.flow_revision}
-              </span>
-            ),
-          },
-          {
-            accessorKey: "started_at",
-            header: t("wb.started"),
-            cell: ({ row }) => <DateValue value={row.original.started_at} />,
-          },
-          {
-            accessorKey: "duration_ms",
-            header: t("wb.duration"),
-            cell: ({ row }) => (
-              <span className="font-mono text-xs">
-                {row.original.duration_ms === null
-                  ? "—"
-                  : (row.original.duration_ms / 1000).toFixed(2) + "s"}
-              </span>
-            ),
-          },
-        ]}
-      />
-      <div className="mt-4 flex justify-end gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={!cursor}
-          onClick={() =>
-            setParams((p) => {
-              p.delete("cursor");
-              return p;
-            })
-          }
-        >
-          {t("p1.first")}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={!query.data?.has_more}
-          onClick={() =>
-            setParams((p) => {
-              p.set("cursor", query.data!.next_cursor!);
-              return p;
-            })
-          }
-        >
-          {t("wb.next")}
-        </Button>
-      </div>
-    </>
+  return id ? (
+    <RunDetail key={project + id} id={id} {...props} />
+  ) : (
+    <ExecutionHistory />
   );
 }
 function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
@@ -274,13 +55,22 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
   const [params, setParams] = useSearchParams();
   const selected = params.get("task_run_id") || undefined;
   const taskId = params.get("task_id") || undefined;
-  const [view, setView] = useState("graph");
+  const view = params.get("view") || "overview";
+  const setView = (value: string) =>
+    setParams(
+      (p) => {
+        p.set("view", value);
+        return p;
+      },
+      { replace: true },
+    );
   const [tab, setTab] = useState(params.get("tab") || "logs");
   const [cursor, setCursor] = useState<string>();
   const [taskCursor, setTaskCursor] = useState<string>();
   const [level, setLevel] = useState<string>();
   const [action, setAction] = useState<string>();
   const actionKey = useRef(crypto.randomUUID());
+  const autoSelected = useRef(false);
   const query = useQuery({
     queryKey: ["flows-wb", project, "execution", id],
     queryFn: async ({ signal }) =>
@@ -407,7 +197,7 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
           },
         }),
       ),
-    enabled: !!query.data && (tab === "source" || tab === "inputs"),
+    enabled: !!query.data && tab === "source",
   });
   const files = useQuery({
     queryKey: [
@@ -430,7 +220,9 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
           },
         }),
       ),
-    enabled: !!query.data && (tab === "files" || tab === "targets"),
+    enabled:
+      !!query.data &&
+      (view === "overview" || tab === "files" || tab === "targets"),
   });
   const resultFile = files.data?.items.find((f) => f.name === "result.json");
   const targets = useQuery({
@@ -459,7 +251,7 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
         }[];
       };
     },
-    enabled: tab === "targets" && !!resultFile,
+    enabled: (view === "overview" || tab === "targets") && !!resultFile,
   });
   const control = useMutation({
     mutationFn: async (name: string) =>
@@ -500,10 +292,12 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
   });
   useEffect(() => {
     if (
+      !autoSelected.current &&
       !selected &&
       query.data?.task_run_count === 1 &&
       tasks.data?.items.length === 1
     ) {
+      autoSelected.current = true;
       const run = tasks.data.items[0];
       setParams(
         (p) => {
@@ -520,10 +314,12 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
     (v) => v.task_run_id === selected,
   );
   const choose = (run: { task_run_id: string; task_id: string }) => {
+    setTab("logs");
     setParams(
       (p) => {
         p.set("task_run_id", run.task_run_id);
         p.set("task_id", run.task_id);
+        p.set("tab", "logs");
         return p;
       },
       { replace: true },
@@ -589,106 +385,91 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
       <ErrorNotice
         error={query.error || tasks.error || graph.error || control.error}
       />
-      <div className="mb-4 flex flex-wrap items-center gap-5 text-xs text-muted-foreground">
-        <span className="font-mono">{id}</span>
-        <span className="flex items-center gap-1.5">
-          <Clock className="size-3.5" />
-          <DateValue value={summary?.started_at} />
-        </span>
-        {summary?.duration_ms !== null &&
-          summary?.duration_ms !== undefined && (
-            <span>{(summary.duration_ms / 1000).toFixed(2)}s</span>
-          )}
-      </div>
-      <ChildExecutions
-        parent={id}
-        state={nativeState}
-        enabled={
-          !!graph.data?.nodes.some((node) => {
-            const type = (
-              node.native_attributes as { task?: { type?: string } }
-            )?.task?.type;
-            return (
-              type === "io.kestra.plugin.core.flow.Loop" ||
-              type === "io.kestra.plugin.core.flow.Subflow"
-            );
-          })
-        }
-      />
-      <div className="flex h-[calc(100dvh-275px)] min-h-[650px] overflow-hidden rounded-xl border bg-surface">
-        <aside className="flex w-64 shrink-0 flex-col border-r bg-muted/10">
-          <div className="flex h-12 items-center justify-between border-b px-3 text-xs font-semibold">
-            <span>
-              {t("wb.taskRuns")} · {query.data?.task_run_count ?? "—"}
-            </span>
-            {taskId && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setParams((p) => {
-                    p.delete("task_id");
-                    p.delete("task_run_id");
-                    return p;
-                  });
-                  setTaskCursor(undefined);
-                }}
-              >
-                {t("wb.allTasks")}
-              </Button>
-            )}
-          </div>
-          <div className="flex-1 overflow-y-auto p-2">
-            {tasks.data?.items.map((run) => (
-              <button
-                key={run.task_run_id}
-                className={
-                  "mb-1 w-full rounded-lg border p-3 text-left transition-colors " +
-                  (selected === run.task_run_id
-                    ? "border-primary/30 bg-primary/5"
-                    : "border-transparent hover:bg-muted")
-                }
-                onClick={() => choose(run)}
-              >
-                <span className="block truncate text-sm font-medium">
-                  {run.task_id}
-                </span>
-                <span className="mt-2 flex items-center justify-between gap-2">
-                  <NativeState value={run.native_state} />
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {run.value ?? run.iteration ?? ""}
+      <p className="mb-4 break-all font-mono text-xs text-muted-foreground">
+        {id}
+      </p>
+      <ChildExecutions parent={id} state={nativeState} enabled={!!query.data} />
+      <div className="flex min-h-[600px] overflow-hidden rounded-xl border bg-surface">
+        {view !== "overview" && (
+          <aside className="flex w-56 shrink-0 flex-col border-r bg-muted/10">
+            <div className="flex h-12 items-center justify-between border-b px-3 text-xs font-semibold">
+              <span>
+                {t("wb.taskRuns")} · {query.data?.task_run_count ?? "—"}
+              </span>
+              {taskId && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setParams((p) => {
+                      p.delete("task_id");
+                      p.delete("task_run_id");
+                      return p;
+                    });
+                    setTaskCursor(undefined);
+                  }}
+                >
+                  {t("wb.allTasks")}
+                </Button>
+              )}
+            </div>
+            <div className="flex-1 overflow-y-auto p-2">
+              {tasks.data?.items.map((run) => (
+                <button
+                  key={run.task_run_id}
+                  className={
+                    "mb-1 w-full rounded-lg border p-3 text-left transition-colors " +
+                    (selected === run.task_run_id
+                      ? "border-primary/30 bg-primary/5"
+                      : "border-transparent hover:bg-muted")
+                  }
+                  onClick={() => choose(run)}
+                >
+                  <span className="block truncate text-sm font-medium">
+                    {run.task_id}
                   </span>
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="flex justify-end gap-1 border-t p-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!taskCursor}
-              onClick={() => setTaskCursor(undefined)}
-            >
-              {t("p1.first")}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!tasks.data?.has_more}
-              onClick={() =>
-                setTaskCursor(tasks.data?.next_cursor || undefined)
-              }
-            >
-              {t("wb.next")}
-            </Button>
-          </div>
-        </aside>
+                  <span className="mt-2 flex items-center justify-between gap-2">
+                    <NativeState value={run.native_state} />
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {run.value ?? run.iteration ?? ""}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-end gap-1 border-t p-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!taskCursor}
+                onClick={() => setTaskCursor(undefined)}
+              >
+                {t("p1.first")}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!tasks.data?.has_more}
+                onClick={() =>
+                  setTaskCursor(tasks.data?.next_cursor || undefined)
+                }
+              >
+                {t("wb.next")}
+              </Button>
+            </div>
+          </aside>
+        )}
         <main className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-12 items-center justify-between border-b px-3">
             <Tabs value={view} onValueChange={setView}>
               <TabsList className="h-8">
-                <TabsTrigger value="graph">{t("wb.canvas")}</TabsTrigger>
-                <TabsTrigger value="timeline">{t("wb.timeline")}</TabsTrigger>
+                <TabsTrigger value="overview">
+                  {t("ec.scopeAndTime")}
+                </TabsTrigger>
+                <TabsTrigger value="timeline">
+                  {t("ec.taskTimeline")}
+                </TabsTrigger>
+                <TabsTrigger value="graph">{t("ec.advancedGraph")}</TabsTrigger>
               </TabsList>
             </Tabs>
             {selected && can("flows.manage") && (
@@ -709,8 +490,26 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
               </Button>
             )}
           </div>
-          <div className="min-h-44 flex-1">
-            {view === "graph" ? (
+          <div className="min-h-44 flex-1 [&_.react-flow]:min-h-[380px]">
+            {view === "overview" && summary ? (
+              <ExecutionScope
+                summary={summary}
+                canReadJobs={can("autojobs.execution.read")}
+                files={files.data?.items || []}
+                targets={targets.data?.targets || []}
+                resultsError={targets.error || files.error}
+                onInputs={() => {
+                  setTab("inputs");
+                  setParams(
+                    (p) => {
+                      p.set("tab", "inputs");
+                      return p;
+                    },
+                    { replace: true },
+                  );
+                }}
+              />
+            ) : view === "graph" ? (
               <FlowCanvas
                 graph={graph.data}
                 selected={selectedTask?.task_id}
@@ -726,7 +525,7 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
                 }}
               />
             ) : (
-              <div className="h-full overflow-y-auto p-5">
+              <div className="max-h-[420px] overflow-y-auto p-5">
                 {(selectedTask ? [selectedTask] : tasks.data?.items || []).map(
                   (run) => (
                     <div
@@ -810,6 +609,28 @@ function RunDetail({ id, can }: WorkbenchProps & { id: string }) {
                 <RefreshCw className="size-3.5" />
               </Button>
             </div>
+            {selected && (
+              <div className="flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground">
+                <span>
+                  {t("ec.selectedTask")}: {taskId || selected}
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setParams((p) => {
+                      p.delete("task_id");
+                      p.delete("task_run_id");
+                      return p;
+                    });
+                    setTaskCursor(undefined);
+                    setCursor(undefined);
+                  }}
+                >
+                  {t("wb.allTasks")}
+                </Button>
+              </div>
+            )}
             <div className="min-h-0 flex-1 overflow-auto">
               {tab === "logs" ? (
                 <>
@@ -1102,9 +923,13 @@ function ChildExecutions({
     refetchInterval: state && isActiveState(state) ? 3000 : false,
     refetchIntervalInBackground: false,
   });
-  if (!enabled) return null;
+  if (
+    !enabled ||
+    (!query.isPending && !query.error && query.data?.items.length === 0)
+  )
+    return null;
   return (
-    <details open className="mb-4 rounded-xl border bg-surface">
+    <details className="mb-4 rounded-xl border bg-surface">
       <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
         {t("wb.children")}
       </summary>

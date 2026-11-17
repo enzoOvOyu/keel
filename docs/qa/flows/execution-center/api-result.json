@@ -1,0 +1,302 @@
+{
+  "api_version": "2.5.0",
+  "first_page": [
+    {
+      "capabilities": [
+        {
+          "available": false,
+          "name": "kill"
+        },
+        {
+          "available": false,
+          "name": "pause"
+        },
+        {
+          "available": false,
+          "name": "resume"
+        },
+        {
+          "available": false,
+          "name": "restart"
+        },
+        {
+          "available": true,
+          "name": "replay"
+        }
+      ],
+      "dispatch": {
+        "initiated_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
+        "initiator_name": "admin",
+        "job_name": "Reviewed NVUE commands and actual readback",
+        "module": "fabric",
+        "scope_kind": "assets",
+        "submitted_at": "2026-11-17T06:54:16.714887Z",
+        "target_count": 1,
+        "task_key": "fabric.switch_commands.v1"
+      },
+      "duration_ms": 2860,
+      "ended_at": "2026-11-17T06:54:20.071665Z",
+      "etag": "a70e6dc01908fde78fb5f462b6470edee2b45dc123428d8dd9c8454becfbd0a1",
+      "execution_id": "5kXL4XCS3e9XXlI9FeOYCs",
+      "flow_id": "fabric_switch_commands_v1",
+      "flow_revision": 1,
+      "keel_execution_id": "2defa771-43d2-4d6d-bb60-c78d10bb7a2f",
+      "labels": [
+        {
+          "key": "keel_execution_id",
+          "value": "2defa771-43d2-4d6d-bb60-c78d10bb7a2f"
+        },
+        {
+          "key": "system.from",
+          "value": "api"
+        },
+        {
+          "key": "system.correlationId",
+          "value": "5kXL4XCS3e9XXlI9FeOYCs"
+        }
+      ],
+      "namespace": "keel.p6273789a1f9248db9b4510402741c46a",
+      "native_state": "SUCCESS",
+      "observed_at": "2026-11-17T11:02:45.086885523Z",
+      "origin": "auto_job",
+      "started_at": "2026-11-17T06:54:17.210695Z"
+    },
+    {
+      "capabilities": [
+        {
+          "available": false,
+          "name": "kill"
+        },
+        {
+          "available": false,
+          "name": "pause"
+        },
+        {
+          "available": false,
+          "name": "resume"
+        },
+        {
+          "available": false,
+          "name": "restart"
+        },
+        {
+          "available": true,
+          "name": "replay"
+        }
+      ],
+      "dispatch": {
+        "initiated_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
+        "initiator_name": "admin",
+        "job_name": "Network device discovery (Cumulus Linux)",
+        "module": "fabric",
+        "scope_kind": "assets",
+        "submitted_at": "2026-11-16T17:03:59.403015Z",
+        "target_count": 4,
+        "task_key": "fabric.switch_collect.v1"
+      },
+      "duration_ms": 1289,
+      "ended_at": "2026-11-16T17:04:00.711406Z",
+      "etag": "eb179effe2cbfb347f009a22d3d23e9b7cbda68331c20173a2534a772e396855",
+      "execution_id": "1YfCXKaQPSIxrZodTey8YZ",
+      "flow_id": "f9_collect_a747fb71",
+      "flow_revision": 1,
+      "keel_execution_id": "0e195c12-69a7-4206-a25d-2c6e7bfaa711",
+      "labels": [
+        {
+          "key": "keel_execution_id",
+          "value": "0e195c12-69a7-4206-a25d-2c6e7bfaa711"
+        },
+        {
+          "key": "system.from",
+          "value": "api"
+        },
+        {
+          "key": "system.correlationId",
+          "value": "1YfCXKaQPSIxrZodTey8YZ"
+        }
+      ],
+      "namespace": "keel.p6273789a1f9248db9b4510402741c46a",
+      "native_state": "SUCCESS",
+      "observed_at": "2026-11-17T11:02:45.086914671Z",
+      "origin": "auto_job",
+      "started_at": "2026-11-16T17:03:59.421907Z"
+    }
+  ],
+  "second_page": [
+    {
+      "capabilities": [
+        {
+          "available": false,
+          "name": "kill"
+        },
+        {
+          "available": false,
+          "name": "pause"
+        },
+        {
+          "available": false,
+          "name": "resume"
+        },
+        {
+          "available": false,
+          "name": "restart"
+        },
+        {
+          "available": true,
+          "name": "replay"
+        }
+      ],
+      "dispatch": {
+        "initiated_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
+        "initiator_name": "admin",
+        "job_name": "Network device discovery (Cumulus Linux)",
+        "module": "fabric",
+        "scope_kind": "assets",
+        "submitted_at": "2026-11-16T17:03:58.601024Z",
+        "target_count": 4,
+        "task_key": "fabric.switch_collect.v1"
+      },
+      "duration_ms": 1279,
+      "ended_at": "2026-11-16T17:04:00.269122Z",
+      "etag": "0d9111771da4b7a4273c51456c16f2e57514f166cf329cfb9038ab1f409437f0",
+      "execution_id": "5AYJbL0DMhRAPwuIGJb4pm",
+      "flow_id": "f9_collect_a747fb71",
+      "flow_revision": 1,
+      "keel_execution_id": "ff3b38ce-d958-4f57-a6fb-07a1cb86bda6",
+      "labels": [
+        {
+          "key": "keel_execution_id",
+          "value": "ff3b38ce-d958-4f57-a6fb-07a1cb86bda6"
+        },
+        {
+          "key": "system.from",
+          "value": "api"
+        },
+        {
+          "key": "system.correlationId",
+          "value": "5AYJbL0DMhRAPwuIGJb4pm"
+        }
+      ],
+      "namespace": "keel.p6273789a1f9248db9b4510402741c46a",
+      "native_state": "SUCCESS",
+      "observed_at": "2026-11-17T11:02:45.111036935Z",
+      "origin": "auto_job",
+      "started_at": "2026-11-16T17:03:58.989524Z"
+    },
+    {
+      "capabilities": [
+        {
+          "available": false,
+          "name": "kill"
+        },
+        {
+          "available": false,
+          "name": "pause"
+        },
+        {
+          "available": false,
+          "name": "resume"
+        },
+        {
+          "available": false,
+          "name": "restart"
+        },
+        {
+          "available": true,
+          "name": "replay"
+        }
+      ],
+      "dispatch": {
+        "initiated_by": "d257dca1-f978-4e17-9fa0-ade4ba0ed9f1",
+        "initiator_name": "admin",
+        "job_name": "Network configuration and readback (Cumulus NVUE5.16)",
+        "module": "fabric",
+        "scope_kind": "assets",
+        "submitted_at": "2026-11-16T17:01:31.610591Z",
+        "target_count": 5,
+        "task_key": "fabric.switch_configure.v1"
+      },
+      "duration_ms": 61341,
+      "ended_at": "2026-11-16T17:02:33.509008Z",
+      "etag": "ebf4fb1a9299e51460029b522db8e9f9936075d9049892f1001da349f68ceaa0",
+      "execution_id": "1HKQC2p69tLUUkpDjY2KIT",
+      "flow_id": "f9_configure_a747fb71",
+      "flow_revision": 2,
+      "keel_execution_id": "ef970640-7f52-4a2c-9778-153b216be139",
+      "labels": [
+        {
+          "key": "keel_execution_id",
+          "value": "ef970640-7f52-4a2c-9778-153b216be139"
+        },
+        {
+          "key": "system.from",
+          "value": "api"
+        },
+        {
+          "key": "system.correlationId",
+          "value": "1HKQC2p69tLUUkpDjY2KIT"
+        }
+      ],
+      "namespace": "keel.p6273789a1f9248db9b4510402741c46a",
+      "native_state": "SUCCESS",
+      "observed_at": "2026-11-17T11:02:45.111087167Z",
+      "origin": "auto_job",
+      "started_at": "2026-11-16T17:01:32.167083Z"
+    }
+  ],
+  "validated_responses": 7,
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/flows/workbench/context",
+      "status": 200,
+      "elapsed_ms": 49.32,
+      "bytes": 397
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions",
+      "status": 200,
+      "elapsed_ms": 26.59,
+      "bytes": 2428
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions",
+      "status": 200,
+      "elapsed_ms": 23.52,
+      "bytes": 2437
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions/1YfCXKaQPSIxrZodTey8YZ",
+      "status": 200,
+      "elapsed_ms": 27.56,
+      "bytes": 2386
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions",
+      "status": 400,
+      "elapsed_ms": 16.05,
+      "bytes": 131
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions",
+      "status": 400,
+      "elapsed_ms": 14.19,
+      "bytes": 131
+    },
+    {
+      "method": "GET",
+      "path": "/flows/workbench/executions",
+      "status": 400,
+      "elapsed_ms": 15.48,
+      "bytes": 131
+    }
+  ],
+  "pagination_verified": true,
+  "invalid_times_rejected": true,
+  "cursor_filter_isolation": true
+}

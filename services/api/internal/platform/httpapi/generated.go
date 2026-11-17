@@ -8758,6 +8758,48 @@ func (e WorkbenchDiagnosticSeverity) Valid() bool {
 	}
 }
 
+// Defines values for WorkbenchDispatchMetadataModule.
+const (
+	WorkbenchDispatchMetadataModuleFabric      WorkbenchDispatchMetadataModule = "fabric"
+	WorkbenchDispatchMetadataModuleLessThannil WorkbenchDispatchMetadataModule = "<nil>"
+	WorkbenchDispatchMetadataModuleProvision   WorkbenchDispatchMetadataModule = "provision"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchDispatchMetadataModule enum.
+func (e WorkbenchDispatchMetadataModule) Valid() bool {
+	switch e {
+	case WorkbenchDispatchMetadataModuleFabric:
+		return true
+	case WorkbenchDispatchMetadataModuleLessThannil:
+		return true
+	case WorkbenchDispatchMetadataModuleProvision:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkbenchDispatchMetadataScopeKind.
+const (
+	WorkbenchDispatchMetadataScopeKindAssets         WorkbenchDispatchMetadataScopeKind = "assets"
+	WorkbenchDispatchMetadataScopeKindFlowInputs     WorkbenchDispatchMetadataScopeKind = "flow_inputs"
+	WorkbenchDispatchMetadataScopeKindLocalContainer WorkbenchDispatchMetadataScopeKind = "local_container"
+)
+
+// Valid indicates whether the value is a known member of the WorkbenchDispatchMetadataScopeKind enum.
+func (e WorkbenchDispatchMetadataScopeKind) Valid() bool {
+	switch e {
+	case WorkbenchDispatchMetadataScopeKindAssets:
+		return true
+	case WorkbenchDispatchMetadataScopeKindFlowInputs:
+		return true
+	case WorkbenchDispatchMetadataScopeKindLocalContainer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkbenchExecutionActionAction.
 const (
 	Kill    WorkbenchExecutionActionAction = "kill"
@@ -19180,6 +19222,24 @@ type WorkbenchDiagnostic struct {
 // WorkbenchDiagnosticSeverity defines model for WorkbenchDiagnostic.Severity.
 type WorkbenchDiagnosticSeverity string
 
+// WorkbenchDispatchMetadata Persisted Keel submission metadata, not a device acknowledgement. Omitted when no matching receipt exists or Auto Jobs read permission is absent. / 持久提交记录，不代表设备收到命令；无精确关联或无业务执行读取权限时省略。
+type WorkbenchDispatchMetadata struct {
+	InitiatedBy   openapi_types.UUID                 `json:"initiated_by"`
+	InitiatorName *string                            `json:"initiator_name"`
+	JobName       *string                            `json:"job_name,omitempty"`
+	Module        *WorkbenchDispatchMetadataModule   `json:"module,omitempty"`
+	ScopeKind     WorkbenchDispatchMetadataScopeKind `json:"scope_kind"`
+	SubmittedAt   time.Time                          `json:"submitted_at"`
+	TargetCount   *int                               `json:"target_count"`
+	TaskKey       *string                            `json:"task_key,omitempty"`
+}
+
+// WorkbenchDispatchMetadataModule defines model for WorkbenchDispatchMetadata.Module.
+type WorkbenchDispatchMetadataModule string
+
+// WorkbenchDispatchMetadataScopeKind defines model for WorkbenchDispatchMetadata.ScopeKind.
+type WorkbenchDispatchMetadataScopeKind string
+
 // WorkbenchExecutionAction Current execution controls consumed by Keel Execution Center. replay/restart require an explicit flow_revision; task_run_id scopes replay when supplied. Parameterized resume and advanced controls remain draft until their UI is implemented. / 当前执行中心实际使用的控制；高级操作保留在候选契约。
 type WorkbenchExecutionAction struct {
 	Action       WorkbenchExecutionActionAction `json:"action"`
@@ -19241,7 +19301,10 @@ type WorkbenchExecutionPage struct {
 
 // WorkbenchExecutionSummary defines model for WorkbenchExecutionSummary.
 type WorkbenchExecutionSummary struct {
-	Capabilities      []WorkbenchActionCapability     `json:"capabilities"`
+	Capabilities []WorkbenchActionCapability `json:"capabilities"`
+
+	// Dispatch Persisted Keel submission metadata, not a device acknowledgement. Omitted when no matching receipt exists or Auto Jobs read permission is absent. / 持久提交记录，不代表设备收到命令；无精确关联或无业务执行读取权限时省略。
+	Dispatch          *WorkbenchDispatchMetadata      `json:"dispatch,omitempty"`
 	DurationMs        *float32                        `json:"duration_ms"`
 	EndedAt           *time.Time                      `json:"ended_at"`
 	Etag              string                          `json:"etag"`

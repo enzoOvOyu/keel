@@ -67,6 +67,9 @@ func (s *Service) wbExecutions(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
+	if e = validateExecutionTimes(r); e != nil {
+		return e
+	}
 	offset, limit, key, e := wbWindow(r, p)
 	if e != nil {
 		return e
@@ -89,10 +92,15 @@ func (s *Service) wbExecutions(w http.ResponseWriter, r *http.Request) error {
 			q.Set("filters["+out+"][EQUALS]", v)
 		}
 	}
-	for in, op := range map[string]string{"started_after": "GREATER_THAN_OR_EQUAL_TO", "started_before": "LESS_THAN_OR_EQUAL_TO"} {
-		if v := r.URL.Query().Get(in); v != "" {
-			q.Set("filters[startDate]["+op+"]", v)
-		}
+	// Kestra 2.0.7 rewrites both START_DATE operands to the same lower
+	// bound. Use its native startDate/endDate interval with START_DATE as
+	// the explicit search column, so the upper bound still means started_before.
+	q.Set("dateFilter", "START_DATE")
+	if value := r.URL.Query().Get("started_after"); value != "" {
+		q.Set("filters[startDate][GREATER_THAN_OR_EQUAL_TO]", value)
+	}
+	if value := r.URL.Query().Get("started_before"); value != "" {
+		q.Set("filters[endDate][LESS_THAN_OR_EQUAL_TO]", value)
 	}
 	v, e := s.wbGet(r.Context(), "/api/v1/main/executions/search?"+q.Encode())
 	if e != nil {
@@ -105,10 +113,13 @@ func (s *Service) wbExecutions(w http.ResponseWriter, r *http.Request) error {
 			items = append(items, wbExecutionSummary(item))
 		}
 	}
+	if e = s.wbDispatchMetadata(r, p, items); e != nil {
+		return e
+	}
 	return wbTyped[f.WorkbenchExecutionPage](w, 200, wbPage(items, wbInt(v["total"]), offset, limit, key))
 }
 func (s *Service) wbExecution(w http.ResponseWriter, r *http.Request) error {
-	_, v, e := s.wbScopedExecution(r)
+	p, v, e := s.wbScopedExecution(r)
 	if e != nil {
 		return e
 	}
@@ -128,7 +139,11 @@ func (s *Service) wbExecution(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 	}
-	return wbTyped[f.WorkbenchExecutionDetail](w, 200, wbObject{"summary": wbExecutionSummary(v), "inputs": inputs, "parent_execution_id": v["parentId"], "original_execution_id": v["originalId"], "task_run_count": len(wbArray(v["taskRunList"]))})
+	summary := wbExecutionSummary(v)
+	if e = s.wbDispatchMetadata(r, p, []any{summary}); e != nil {
+		return e
+	}
+	return wbTyped[f.WorkbenchExecutionDetail](w, 200, wbObject{"summary": summary, "inputs": inputs, "parent_execution_id": v["parentId"], "original_execution_id": v["originalId"], "task_run_count": len(wbArray(v["taskRunList"]))})
 }
 func (s *Service) wbExecutionSource(w http.ResponseWriter, r *http.Request) error {
 	p, v, e := s.wbScopedExecution(r)
