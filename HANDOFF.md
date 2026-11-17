@@ -1,3 +1,11 @@
+## Fabric 生成命令→检查页空白与旧 AI 上下文修复 — 2026-11-17
+
+- 用户实际任务40d66e7e-a530-4992-a7cb-5a89b2efed4f已成功生成3组/8设备，但检查页不自动选择ChangeSet；旧规划r3只包含baseline.timezone=UTC且设备已一致，旧代码清空commands，造成点击生成后像没有结果。修复为进入检查/结果页自动选第一个有效工件，已有选中保持；不假造新配置、不修改用户项目规划。
+- unchanged目标保留完整待审阅目标命令，同时明确无需重复下发；旧工件按其保存的configuration/port_names恢复只读展示，不读取latest、不改原命令修订或事实。批量保存只选ready，避免把展示命令变成无意义重复执行。编辑页展示精简的真实确认目标及规划入口。
+- AI命令建议升级fabric-command-assist.v2：读取工件绑定的历史Plan/Input Snapshot、该CI角色/端口/明确目标和真实型号规格，旧Profile不再独占上下文。空脚本现在允许表示无必要变更，显示模型摘要并禁用空内容填入，避免为了非空输出重复时区命令；不让AI补造现场配置，不扩大配置域或写CMDB。
+- 验证仅定向：新增legacy unchanged命令展示单测、Go构建、受影响TypeScript/ESLint；对用户现有任务做真实GET，3组返回成功，首组2/2设备各有1条目标命令，状态仍为unchanged。没有新建规划、启动设备/AI任务或做浏览器全量回归；临时只读验证session已清理。真实模型新上下文输出尚未验证，不宣称完整工程配置已生成。
+- API字段/Schema/迁移/CMDB和其他模块均不变，Fabric仍0.12.0。重要：上轮补齐的是规划参数与AI候选能力，不等于现有项目r3已经补齐了初始化/端口/Routing/RoCE目标；本节纠正之前含糊的完成表述。
+
 ## Fabric 网络规划：AI 参数候选与确认实施目标 — 2026-11-17
 
 - 用户在Configuration收敛后要求补齐规划，并纠正“只硬写模板和表单”的方向。当前 **Fabric HTTP0.12.0**、规划Skill **fabric-network-plan.v2**。权威契约仍为contracts/openapi/fabric.yaml和contracts/FABRIC-API-BASELINE.md末节；不改CMDB/Topology冻结事实/API，不开发其他模块。

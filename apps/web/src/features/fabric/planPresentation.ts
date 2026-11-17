@@ -26,7 +26,10 @@ export function roleName(value: string | undefined | null, w: W) {
     .map((v) => (map[v] ? w(...map[v]) : v))
     .join(" / ");
 }
-export function configurationFields(p: S["FabricConfigProfile"], w: W) {
+export function configurationFields(
+  p: Pick<S["FabricConfigProfile"], "target" | "port_defaults">,
+  w: W,
+) {
   const out: { label: string; value: string }[] = [];
   const add = (label: string, v: unknown) => {
     if (v === undefined || v === null) return;

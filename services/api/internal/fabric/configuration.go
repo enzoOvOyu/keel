@@ -38,6 +38,11 @@ func (s *Service) readChangeSet(ctx context.Context, p iam.Principal, id uuid.UU
 	}
 	if e == nil {
 		e = json.Unmarshal(raw, &out)
+		if e == nil {
+			for i := range out.Targets {
+				restoreUnchangedTargetCommands(&out.Targets[i])
+			}
+		}
 	}
 	return
 }
@@ -268,7 +273,6 @@ func (s *Service) buildConfigurationPreviewTargets(r *http.Request, in f.FabricC
 					reason("missing_information", "The selected profile has no concrete device settings")
 				} else if configurationMatches(current.Configuration, config) {
 					target.Status = "unchanged"
-					target.Commands = [][]string{}
 				}
 			}
 		}

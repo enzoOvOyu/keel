@@ -306,3 +306,22 @@ func mergeNetworkConfiguration(base, override f.FabricNetworkConfiguration) f.Fa
 	_ = json.Unmarshal(jsonBytes(left), &out)
 	return out
 }
+
+// 早期工件把“无需变更”实现成清空建议命令。只按工件固定目标恢复展示，
+// 不改已保存/已提交命令、不读取latest，也不增加任何执行目标。
+func restoreUnchangedTargetCommands(target *f.FabricConfigTarget) {
+	if target.Status != "unchanged" || len(target.Commands) > 0 {
+		return
+	}
+	names := map[uuid.UUID]string{}
+	if target.PortNames != nil {
+		for id, name := range *target.PortNames {
+			if parsed, err := uuid.Parse(id); err == nil {
+				names[parsed] = name
+			}
+		}
+	}
+	if commands, err := configurationCommands(target.Configuration, names); err == nil {
+		target.Commands = commands
+	}
+}

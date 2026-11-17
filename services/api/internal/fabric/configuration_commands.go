@@ -126,7 +126,7 @@ func (s *Service) saveCommandReview(w http.ResponseWriter, r *http.Request) erro
 				return iam.Invalid
 			}
 		}
-		rows, err := s.IAM.Pool.Query(r.Context(), `SELECT t.asset_id,t.commands FROM fabric.configuration_target t WHERE t.changeset_id=$1 AND t.eligible AND jsonb_array_length(t.commands)>0 AND ($2::uuid[] IS NULL OR t.asset_id=ANY($2)) AND NOT EXISTS(SELECT 1 FROM fabric.configuration_command_target saved JOIN fabric.configuration_changeset c ON c.changeset_id=saved.changeset_id AND c.command_revision=saved.revision WHERE saved.changeset_id=t.changeset_id AND saved.asset_id=t.asset_id) ORDER BY t.asset_id`, id, subset)
+		rows, err := s.IAM.Pool.Query(r.Context(), `SELECT t.asset_id,t.commands FROM fabric.configuration_target t WHERE t.changeset_id=$1 AND t.eligible AND t.status='ready' AND jsonb_array_length(t.commands)>0 AND ($2::uuid[] IS NULL OR t.asset_id=ANY($2)) AND NOT EXISTS(SELECT 1 FROM fabric.configuration_command_target saved JOIN fabric.configuration_changeset c ON c.changeset_id=saved.changeset_id AND c.command_revision=saved.revision WHERE saved.changeset_id=t.changeset_id AND saved.asset_id=t.asset_id) ORDER BY t.asset_id`, id, subset)
 		if err != nil {
 			return err
 		}
@@ -342,6 +342,7 @@ func (s *Service) listConfigurationTargets(w http.ResponseWriter, r *http.Reques
 			out.HasMore = true
 			break
 		}
+		restoreUnchangedTargetCommands(&v)
 		out.Items = append(out.Items, v)
 	}
 	if e = rows.Err(); e != nil {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -79,6 +79,12 @@ export function ConfigurationStart({
     retry: false,
   });
   const result = task.data?.configuration_result;
+  const firstChange =
+    result?.groups.find((group) => group.changeset_id)?.changeset_id ||
+    task.data?.changeset_id;
+  useEffect(() => {
+    if (view !== "generate" && !activeId && firstChange) onOpen(firstChange);
+  }, [view, activeId, firstChange, onOpen]);
   const running = ["queued", "running"].includes(task.data?.state || "");
   const generate = useMutation({
     mutationFn: () =>

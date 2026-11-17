@@ -8,7 +8,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
-import { useSearchParams, projectFromURL } from "@/routing";
+import { Link, useSearchParams, projectFromURL } from "@/routing";
 import { useEngineering } from "../project/context";
 import { useSession } from "../auth/session";
 import { ErrorNotice } from "../admin/common";
@@ -59,7 +59,11 @@ import {
   Plus,
 } from "lucide-react";
 import { ProfileForm, PrepareChange, TargetResult } from "./Configuration";
-import { planDomainNames, type W } from "./planPresentation";
+import {
+  configurationFields,
+  planDomainNames,
+  type W,
+} from "./planPresentation";
 import { useFabricBackgroundTask } from "./background";
 import { Delivery } from "./Delivery";
 import { ConfigurationStart } from "./ConfigurationStart";
@@ -614,6 +618,7 @@ function ChangeWorkbench({
               variant="outline"
               disabled={
                 !review.data ||
+                !targets.data?.counts.ready ||
                 saveGenerated.isPending ||
                 Object.keys(drafts).length > 0 ||
                 transition.isPending
@@ -626,10 +631,7 @@ function ChangeWorkbench({
                 <Save className="size-4" />
               )}
               {batchIds.length
-                ? w(
-                    "保存所选配置",
-                    "Save selected configurations",
-                  )
+                ? w("保存所选配置", "Save selected configurations")
                 : w("保存全组配置", "Save group configurations")}
             </Button>
           )}
@@ -1100,6 +1102,14 @@ function CommandEditor({
   const script =
     draft ?? (saved.data?.targets.length ? persisted : suggestedScript(target));
   const dirty = script !== persisted;
+  const targetFields = configurationFields(
+    { target: { ...target.configuration, ports: undefined } },
+    w,
+  );
+  const targetSummary = targetFields
+    .slice(0, 5)
+    .map((field) => `${field.label}: ${field.value}`)
+    .join(" · ");
   const setDraft = (value?: string) =>
     onDraft(
       target.asset_id,
@@ -1203,6 +1213,42 @@ function CommandEditor({
           · {batchIds.length}
         </label>
       )}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/20 px-3 py-2 text-xs">
+        <span>
+          <span className="mr-2 font-medium">
+            {w("本次确认目标", "Confirmed targets")}
+          </span>
+          {targetSummary || w("未定义通用参数", "No shared parameters")}
+          {!!target.configuration.ports?.length && (
+            <span>
+              {" "}
+              · {target.configuration.ports.length}
+              {w(" 个接口", " interfaces")}
+            </span>
+          )}
+          {targetFields.length > 5 && (
+            <span>
+              {" "}
+              · +{targetFields.length - 5}
+              {w(" 项", " settings")}
+            </span>
+          )}
+        </span>
+        <Link
+          to="/fabric/plan"
+          className="shrink-0 text-primary hover:underline"
+        >
+          {w("调整规划目标", "Edit planning targets")}
+        </Link>
+      </div>
+      {target.status === "unchanged" && (
+        <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm">
+          {w(
+            "当前配置已符合本次确认目标。下方保留完整目标命令，无需重复下发。",
+            "Current configuration matches the confirmed targets. The complete target commands are shown below; no reapplication is needed.",
+          )}
+        </p>
+      )}
       {target.message && (
         <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm">
           {target.message}
@@ -1290,6 +1336,7 @@ function CommandEditor({
                 <Button
                   size="sm"
                   variant="outline"
+                  disabled={!ai.task.command_suggestion.script.trim()}
                   onClick={() => setDraft(ai.task!.command_suggestion!.script)}
                 >
                   {w("填入编辑器", "Use in editor")}
