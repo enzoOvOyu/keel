@@ -1289,9 +1289,17 @@ export function PlanningInputs({
                         : "")
                     }
                     computePlatform={
-                      edit.kind === "group"
+                      edit.kind === "group" &&
+                      ["server", "rack_scale_system"].includes(
+                        value.device_groups[edit.index].asset_type,
+                      )
                         ? value.device_groups[edit.index].platform
                         : undefined
+                    }
+                    outOfBand={
+                      edit.kind === "group" &&
+                      value.device_groups[edit.index].asset_type === "switch" &&
+                      value.device_groups[edit.index].purpose === "oob"
                     }
                     modelType={
                       edit.kind === "rack"

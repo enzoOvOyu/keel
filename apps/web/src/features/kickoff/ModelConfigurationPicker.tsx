@@ -22,6 +22,7 @@ import { useEngineering } from "../project/context";
 export function ModelConfigurationPicker({
   modelType,
   computePlatform,
+  outOfBand = false,
   initialSearch = "",
   value,
   onChange,
@@ -30,6 +31,7 @@ export function ModelConfigurationPicker({
 }: {
   modelType: string;
   computePlatform?: components["schemas"]["CmdbInfrastructureProfile"]["compute_platform"];
+  outOfBand?: boolean;
   compact?: boolean;
   onSelect?: (
     revision: string,
@@ -47,6 +49,13 @@ export function ModelConfigurationPicker({
   const [search, setSearch] = useState(initialSearch);
   const [query, setQuery] = useState(initialSearch);
   const [model, setModel] = useState("");
+  const keyword =
+    outOfBand &&
+    /^(oob|带外)(管理)?(设备|交换机)?$|^outofband(management)?(switch(es)?)?$/i.test(
+      query.replace(/[\s-]+/g, ""),
+    )
+      ? ""
+      : query;
   const key = [
     "kickoff",
     "catalog-picker",
@@ -54,14 +63,14 @@ export function ModelConfigurationPicker({
     context.data?.project_id,
   ];
   const models = useInfiniteQuery({
-    queryKey: [...key, modelType, computePlatform, query],
+    queryKey: [...key, modelType, computePlatform, keyword],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
       unwrap(
         await api.GET("/cmdb/models", {
           params: {
             query: {
-              q: query || undefined,
+              q: keyword || undefined,
               compute_platform: computePlatform,
               model_type: modelType as components["schemas"]["CmdbModelType"],
               limit: 50,
@@ -124,10 +133,11 @@ export function ModelConfigurationPicker({
       <div className="flex gap-2">
         <Input
           aria-label={w("搜索型号", "Search models")}
-          placeholder={w(
-            "输入型号名称，例如 SN5610",
-            "Model name, e.g. SN5610",
-          )}
+          placeholder={
+            outOfBand
+              ? w("搜索交换机型号，例如 SN2201", "Switch model, e.g. SN2201")
+              : w("输入型号名称，例如 SN5610", "Model name, e.g. SN5610")
+          }
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => {
@@ -151,6 +161,14 @@ export function ModelConfigurationPicker({
           {w("搜索", "Search")}
         </Button>
       </div>
+      {outOfBand && query && !keyword && (
+        <p className="text-xs text-muted-foreground">
+          {w(
+            "带外管理是项目用途，以下为交换机目录。",
+            "Out-of-band management is a project role. Showing the switch catalog.",
+          )}
+        </p>
+      )}
       <ErrorNotice error={models.error || revisions.error || variants.error} />
       <Label>{w("型号", "Model")}</Label>
       <Select
