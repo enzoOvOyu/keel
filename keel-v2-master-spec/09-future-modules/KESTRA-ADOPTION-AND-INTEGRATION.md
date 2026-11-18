@@ -2,6 +2,10 @@
 
 **Decision:** Adopt Kestra as the execution/workflow foundation. Keel does not build its own generic Auto Jobs engine.
 
+## 当前工程任务增量（2026-11-18）
+
+用户已授权直接提供脚本与节点的执行路径，工程任务页面对应此路径；历史Job目录/绑定规则仅适用于原Auto Jobs，不作为新路径前置。正式契约唯一正文为仓库根`contracts/openapi/flows.yaml` 2.8.0及`contracts/FLOWS-API-BASELINE.md` §11；不在本设计文件复制字段。实现与验收见`docs/qa/flows/script-batches/`，Fabric/Provision业务页面接线仍由各模块拥有。
+
 ## 1. Responsibility split
 
 Kestra provides:

@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -21,32 +22,26 @@ func (s *Service) wbBatch(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	offset, limit, key, err := wbWindow(r, p)
+	data, err := s.readBatch(r, p, execution)
 	if err != nil {
 		return err
 	}
+	return wbTyped[f.WorkbenchBatchPage](w, 200, data)
+}
+func (s *Service) readBatch(r *http.Request, p uuid.UUID, execution wbObject) (wbObject, error) {
+	offset, limit, key, err := wbWindow(r, p)
+	if err != nil {
+		return nil, err
+	}
 	id := wbString(execution["id"])
-	children := []any{}
-	for page := 1; ; page++ {
-		q := url.Values{"page": {strconv.Itoa(page)}, "size": {"200"}, "sort": {"id:asc"}, "filters[namespace][EQUALS]": {namespace(p)}, "filters[parentId][EQUALS]": {id}, "filters[kind][IN]": {"LOOP"}}
-		data, e := s.wbGet(r.Context(), "/api/v1/main/executions/search?"+q.Encode())
-		if e != nil {
-			return e
-		}
-		rows := wbArray(data["results"])
-		for _, raw := range rows {
-			child := wbMap(raw)
-			if child["namespace"] == namespace(p) && child["parentId"] == id {
-				children = append(children, child)
-			}
-		}
-		if page*200 >= wbInt(data["total"]) || len(rows) == 0 {
-			break
-		}
+	children, err := s.wbLoopChildren(r, p, id)
+	if err != nil {
+		return nil, err
 	}
 	// Light Loop state dates inherit the batch creation date. Read native TaskRun
 	// histories with bounded concurrency, reusing the existing 3-second snapshot
 	// cache, so queued devices do not acquire invented script start times.
+	managed := strings.HasPrefix(wbString(execution["flowId"]), "keel_script_batch_")
 	full := make([]any, len(children))
 	group, ctx := errgroup.WithContext(r.Context())
 	group.SetLimit(4)
@@ -54,6 +49,25 @@ func (s *Service) wbBatch(w http.ResponseWriter, r *http.Request) error {
 		i, child := i, wbMap(raw)
 		group.Go(func() error {
 			value, err := s.wbExecutionSnapshot(r.WithContext(ctx), p, wbString(child["id"]))
+			if err == nil && managed {
+				for _, rawTask := range wbArray(value["taskRunList"]) {
+					task := wbMap(rawTask)
+					if task["taskId"] != "run_script" {
+						continue
+					}
+					if _, done := batchStatus(wbString(wbMap(task["state"])["current"])); !done {
+						continue
+					}
+					output, e := s.wbGet(ctx, "/api/v1/main/outputs/tasks/"+wbPath(wbString(child["id"]))+"/"+wbPath(wbString(task["id"])))
+					if e != nil {
+						return e
+					}
+					result := wbMap(wbMap(output["vars"])["keel_script_result"])
+					if result["schema_version"] == "keel.script-result.v1" {
+						value["_script_result"] = result
+					}
+				}
+			}
 			if err == nil {
 				full[i] = value
 			}
@@ -61,12 +75,12 @@ func (s *Service) wbBatch(w http.ResponseWriter, r *http.Request) error {
 		})
 	}
 	if err := group.Wait(); err != nil {
-		return err
+		return nil, err
 	}
 	children = full
 	summary := wbExecutionSummary(execution)
 	if err = s.wbDispatchMetadata(r, p, []any{summary}); err != nil {
-		return err
+		return nil, err
 	}
 	targets := []any{}
 	results := wbObject{}
@@ -75,11 +89,11 @@ func (s *Service) wbBatch(w http.ResponseWriter, r *http.Request) error {
 	if business := summary["keel_execution_id"]; business != nil && wbMap(summary["dispatch"])["scope_kind"] == "assets" {
 		businessID, e := uuid.Parse(wbString(business))
 		if e != nil {
-			return e
+			return nil, e
 		}
 		saved, e := s.execution(r.Context(), p, businessID)
 		if e != nil {
-			return e
+			return nil, e
 		}
 		if saved.KestraExecutionId != nil && *saved.KestraExecutionId == id && saved.FlowId == wbString(execution["flowId"]) && saved.FlowRevision == wbInt(execution["flowRevision"]) {
 			for _, asset := range saved.Request.TargetAssets {
@@ -97,11 +111,11 @@ func (s *Service) wbBatch(w http.ResponseWriter, r *http.Request) error {
 			}
 			values, e := s.wbGet(r.Context(), "/api/v1/main/outputs/executions/"+wbPath(id))
 			if e != nil {
-				return e
+				return nil, e
 			}
 			definition, e := s.definition(r.Context(), saved.TaskKey)
 			if e != nil {
-				return e
+				return nil, e
 			}
 			if validate(definition.OutputSchema, values) == nil {
 				for _, raw := range wbArray(values["targets"]) {
@@ -133,7 +147,7 @@ func (s *Service) wbBatch(w http.ResponseWriter, r *http.Request) error {
 			}
 			output, e := s.wbGet(r.Context(), "/api/v1/main/outputs/tasks/"+wbPath(id)+"/"+wbPath(wbString(row["task_run_id"])))
 			if e != nil {
-				return e
+				return nil, e
 			}
 			if code, ok := wbMap(output["vars"])["keel_trial_exit_code"].(float64); ok {
 				row["result"] = wbObject{"exit_code": code}
@@ -154,7 +168,28 @@ func (s *Service) wbBatch(w http.ResponseWriter, r *http.Request) error {
 	}
 	data := wbPage(wbSlice(rows, offset, limit), len(rows), offset, limit, key)
 	data["counts"], data["unit"], data["execution_id"], data["observed_at"] = counts, unit, id, time.Now().UTC()
-	return wbTyped[f.WorkbenchBatchPage](w, 200, data)
+	return data, nil
+}
+func (s *Service) wbLoopChildren(r *http.Request, p uuid.UUID, id string) ([]any, error) {
+	children := []any{}
+	for page := 1; ; page++ {
+		q := url.Values{"page": {strconv.Itoa(page)}, "size": {"200"}, "sort": {"id:asc"}, "filters[namespace][EQUALS]": {namespace(p)}, "filters[parentId][EQUALS]": {id}, "filters[kind][IN]": {"LOOP"}}
+		data, e := s.wbGet(r.Context(), "/api/v1/main/executions/search?"+q.Encode())
+		if e != nil {
+			return nil, e
+		}
+		rows := wbArray(data["results"])
+		for _, raw := range rows {
+			child := wbMap(raw)
+			if child["namespace"] == namespace(p) && child["parentId"] == id {
+				children = append(children, child)
+			}
+		}
+		if page*200 >= wbInt(data["total"]) || len(rows) == 0 {
+			break
+		}
+	}
+	return children, nil
 }
 func batchTarget(value any) (string, string) {
 	if text, ok := value.(string); ok {
@@ -238,6 +273,19 @@ func batchRows(execution wbObject, children, targets []any, results wbObject) ([
 		state := wbMap(child["state"])
 		v["execution_id"], v["native_state"], v["started_at"], v["ended_at"] = child["id"], state["current"], state["startDate"], state["endDate"]
 		v["status"], v["completed"] = batchStatus(wbString(state["current"]))
+		if result := wbMap(child["_script_result"]); result["target_id"] == key {
+			if code, ok := result["exit_code"].(float64); ok {
+				v["exit_code"] = int(code)
+				v["result"] = result
+				v["error"] = result["error"]
+				v["completed"] = true
+				if code == 0 {
+					v["status"] = "success"
+				} else {
+					v["status"] = "failed"
+				}
+			}
+		}
 		var started, ended string
 		for _, rawTask := range wbArray(child["taskRunList"]) {
 			taskState := wbMap(wbMap(rawTask)["state"])

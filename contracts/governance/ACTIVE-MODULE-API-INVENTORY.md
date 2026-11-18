@@ -479,3 +479,8 @@ Existing execution list/detail summaries gain optional dispatch metadata from ex
 - POST `/fabric/ztp/batches/{batch_id}/kea-publication`: real Kea per-MAC reservation and Cumulus239/ONIE114 publication; fabric.deploy, fixed batch/project scope, no Flows Execution.
 - Existing batch creation gains optional built-in profile/boot stage/static management address; response captures typed environment and actual address. Existing explicit Flows profiles/manual manifests remain compatible.
 - Callback actual IP/diagnostic tail feeds existing scoped Fabric defaults and CMDB identity/NOS owner commands; no CMDB/IPAM/Topology contract change. Runtime and limits: contracts/FABRIC-API-BASELINE.md final native-ZTP increment.
+
+
+### Flows2.8.0 直接脚本批次与工程任务 — 2026-11-18
+
+原OpenAPI新增POST/GET `/flows/script-batches`、GET `/flows/script-batches/options`及GET `/flows/script-batches/{batch_id}`。Fabric/Provision通过同一生成请求与owning应用方法直接提供脚本/节点，不要求注册Job或Flow绑定；HTTP来源固定flows。工程任务页面真实消费新建/历史/进度，既有逐节点日志/输出/文件复用。迁移00078仅提交元数据，当前只应用独立预览数据库；旧Auto Jobs保留。公共类型、授权/幂等/不确定响应核对、固定脚本和部署引用边界见`../FLOWS-API-BASELINE.md` §11；实际证据docs/qa/flows/script-batches/。本轮未合入主环境，不声称Fabric/Provision业务页面已接线或生产SLO完成。
