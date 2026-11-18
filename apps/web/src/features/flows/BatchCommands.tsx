@@ -135,9 +135,9 @@ function CommandWorkspace({
           {t("flows.commands")}
         </h1>
       </div>
-      <div className="grid overflow-hidden rounded-xl border bg-card lg:min-h-[34rem] lg:grid-cols-[minmax(19rem,24rem)_minmax(0,1fr)]">
+      <div className="grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[minmax(19rem,24rem)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col border-b lg:border-r lg:border-b-0">
-          <section className="flex-1 space-y-4 p-5">
+          <section className="space-y-4 p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2.5 text-sm font-semibold">
                 <Server className="size-4 text-muted-foreground" />
@@ -476,7 +476,7 @@ function CommandResults({
       <div className="p-5" aria-live="polite">
         <ErrorNotice error={result.error} retry={() => void result.refetch()} />
         {!batchId ? (
-          <p className="grid min-h-52 content-center px-4 text-center text-sm text-sidebar-muted lg:min-h-[25rem]">
+          <p className="px-4 py-6 text-center text-sm text-sidebar-muted">
             {w(
               "命令执行后，输出将按设备显示在这里。",
               "Run a command to see output for each device.",
