@@ -1,6 +1,6 @@
 import { useDeferredValue, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Loader2, Search, Terminal } from "lucide-react";
+import { ArrowUpRight, Loader2, Search, Server, Terminal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
@@ -127,16 +127,21 @@ function CommandWorkspace({
   });
   const rows = targets.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <main className="mx-auto max-w-[1600px] space-y-5">
-      <div className="flex items-center gap-3 border-b pb-4">
-        <Terminal className="size-5 text-primary" />
-        <h1 className="text-xl font-semibold">{t("flows.commands")}</h1>
+    <main className="mx-auto max-w-[1680px] space-y-7 py-2">
+      <div className="flex items-center gap-4">
+        <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+          <Terminal className="size-5" />
+        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {t("flows.commands")}
+        </h1>
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(19rem,1fr)_minmax(0,1.7fr)]">
-        <div className="min-w-0 space-y-4">
-          <section className="space-y-3 rounded-xl border bg-card p-4">
+      <div className="grid overflow-hidden rounded-xl border bg-card lg:min-h-[34rem] lg:grid-cols-[minmax(19rem,24rem)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col border-b lg:border-r lg:border-b-0">
+          <section className="flex-1 space-y-4 p-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">
+              <h2 className="flex items-center gap-2.5 text-sm font-semibold">
+                <Server className="size-4 text-muted-foreground" />
                 {w("已交付设备", "Delivered devices")}
               </h2>
               <Badge variant="secondary">
@@ -164,13 +169,13 @@ function CommandWorkspace({
             {targets.isPending ? (
               <Skeleton className="h-24" />
             ) : rows.length ? (
-              <div className="max-h-80 divide-y overflow-y-auto rounded-lg border">
+              <div className="max-h-80 divide-y overflow-y-auto rounded-md">
                 {rows.map((device) => {
                   const selected = selection.has(device.asset_id);
                   return (
                     <label
                       key={device.asset_id}
-                      className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-muted/50 has-[[data-state=checked]]:bg-primary/5"
+                      className="flex cursor-pointer items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/50 has-[[data-state=checked]]:bg-primary/5"
                     >
                       <Checkbox
                         checked={selected}
@@ -223,14 +228,14 @@ function CommandWorkspace({
               </Button>
             )}
           </section>
-          <section className="space-y-3 rounded-xl border bg-card p-4">
+          <section className="space-y-3 border-t bg-muted/20 p-5">
             <Label htmlFor="batch-command">{w("命令", "Command")}</Label>
             <Textarea
               id="batch-command"
               value={command}
               onChange={(event) => setCommand(event.target.value)}
               placeholder="date"
-              className="min-h-28 font-mono"
+              className="min-h-32 border-border/75 bg-card font-mono text-sm leading-6"
               maxLength={262144}
               spellCheck={false}
               disabled={!canLaunch || launch.isPending}
@@ -367,31 +372,55 @@ function CommandResults({
   const summary = result.data?.summary;
   const progress = result.data?.progress;
   return (
-    <section className="min-w-0 rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-        <h2 className="text-sm font-semibold">
-          {w("执行回显", "Command output")}
-        </h2>
-        {progress && (
-          <span className="text-xs tabular-nums text-muted-foreground">
-            {w(
-              `${progress.counts.completed}/${progress.counts.total} 已结束`,
-              `${progress.counts.completed}/${progress.counts.total} finished`,
-            )}
-          </span>
-        )}
+    <section className="min-w-0 bg-sidebar text-sidebar-foreground">
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-sidebar-border px-5 py-3">
+        <div className="flex items-center gap-3">
+          <Terminal className="size-4 text-sidebar-muted" />
+          <h2 className="text-sm font-semibold text-sidebar-accent-foreground">
+            {w("执行回显", "Command output")}
+          </h2>
+        </div>
         {batchId && (
-          <Button asChild size="sm" variant="ghost">
+          <Button
+            asChild
+            size="sm"
+            variant="ghost"
+            className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          >
             <Link to={`/flows/jobs/${batchId}`}>
               {w("工程任务", "Engineering task")} <ArrowUpRight />
             </Link>
           </Button>
         )}
       </div>
-      <div className="p-4" aria-live="polite">
+      {progress && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-sidebar-border px-5 py-3 text-xs tabular-nums">
+          <span className="font-medium">
+            {w(
+              `${progress.counts.completed}/${progress.counts.total} 已结束`,
+              `${progress.counts.completed}/${progress.counts.total} finished`,
+            )}
+          </span>
+          <span className="text-sidebar-muted">
+            {w(
+              `成功 ${progress.counts.success}`,
+              `${progress.counts.success} succeeded`,
+            )}
+          </span>
+          {progress.counts.failed > 0 && (
+            <Badge variant="destructive">
+              {w(
+                `失败 ${progress.counts.failed}`,
+                `${progress.counts.failed} failed`,
+              )}
+            </Badge>
+          )}
+        </div>
+      )}
+      <div className="p-5" aria-live="polite">
         <ErrorNotice error={result.error} retry={() => void result.refetch()} />
         {!batchId ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
+          <p className="grid min-h-52 content-center px-4 text-center text-sm text-sidebar-muted lg:min-h-[25rem]">
             {w(
               "命令执行后，输出将按设备显示在这里。",
               "Run a command to see output for each device.",
@@ -412,14 +441,14 @@ function CommandResults({
             {!progress?.items.length &&
               !result.error &&
               summary?.dispatch_state !== "failed" && (
-                <p className="py-8 text-center text-sm text-muted-foreground">
+                <p className="py-8 text-center text-sm text-sidebar-muted">
                   {w(
                     "正在等待 Kestra 返回节点状态。",
                     "Waiting for Kestra to report device status.",
                   )}
                 </p>
               )}
-            <div className="space-y-3">
+            <div className="divide-y divide-sidebar-border">
               {progress?.items.map((node) => {
                 const stdout = node.result?.stdout_preview;
                 const stderr = node.result?.stderr_preview;
@@ -430,14 +459,14 @@ function CommandResults({
                 return (
                   <article
                     key={node.target_id}
-                    className="overflow-hidden rounded-lg border"
+                    className="px-1 py-3 first:pt-0"
                   >
-                    <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
                       <h3 className="mr-auto min-w-0 break-all text-sm font-medium">
                         {node.label}
                       </h3>
                       {node.exit_code != null && (
-                        <code className="text-xs text-muted-foreground">
+                        <code className="text-xs text-sidebar-muted">
                           exit {node.exit_code}
                         </code>
                       )}
@@ -450,18 +479,18 @@ function CommandResults({
                       </Badge>
                     </div>
                     {output.length > 0 && (
-                      <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-all border-t bg-muted/40 p-3 font-mono text-xs">
+                      <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-words rounded-md bg-sidebar-accent px-3 py-2.5 font-mono text-xs leading-5">
                         {output.join("\n")}
                       </pre>
                     )}
                     {node.completed && !output.length && (
-                      <p className="px-3 pb-2 text-xs text-muted-foreground">
+                      <p className="text-xs text-sidebar-muted">
                         {w("无文本回显", "No text output")}
                       </p>
                     )}
                     {(node.result?.stdout_truncated === true ||
                       node.result?.stderr_truncated === true) && (
-                      <p className="px-3 pb-2 pt-1 text-xs text-muted-foreground">
+                      <p className="pt-1.5 text-xs text-sidebar-muted">
                         {w(
                           "完整输出见工程任务。",
                           "Full output is available in the engineering task.",
@@ -475,7 +504,8 @@ function CommandResults({
             {(cursor || progress?.next_cursor) && (
               <div className="mt-4 flex justify-end gap-2">
                 <Button
-                  variant="outline"
+                  variant="ghost"
+                  className="border border-sidebar-border hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   size="sm"
                   disabled={!cursor}
                   onClick={() =>
@@ -485,7 +515,8 @@ function CommandResults({
                   {w("上一页", "Previous")}
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="ghost"
+                  className="border border-sidebar-border hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   size="sm"
                   disabled={!progress?.next_cursor}
                   onClick={() => {
