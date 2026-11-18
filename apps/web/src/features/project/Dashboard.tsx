@@ -14,9 +14,8 @@ import {
   Network,
   Server,
   Activity,
-  Folder,
   Plus,
-  Search,
+  Settings,
   RefreshCw,
   CircleAlert,
 } from "lucide-react";
@@ -27,7 +26,6 @@ import { ErrorNotice } from "../admin/common";
 import { useSession } from "../auth/session";
 import { ProjectForm, ProjectSettings } from "./Projects";
 import { useCan } from "../auth/session";
-import { Input } from "@keel/ui/components/input";
 import {
   Sheet,
   SheetContent,
@@ -87,217 +85,72 @@ export function ProjectLanding() {
   );
 }
 
-function ProjectDrawer({ selected }: { selected?: Project }) {
+function NewProject() {
   const w = useWords();
   const can = useCan();
-  const { session } = useSession();
-  const [params, setParams] = useSearchParams();
-  const [open, setOpen] = useState(params.has("project_settings"));
-  const [creating, setCreating] = useState(false);
-  const [settings, setSettings] = useState(params.has("project_settings"));
-  const [q, setQ] = useState("");
-  const [cursor, setCursor] = useState<string>();
-  const [history, setHistory] = useState<(string | undefined)[]>([]);
-  const projects = useQuery({
-    queryKey: ["project", "drawer", session?.user.user_id, q, cursor],
-    enabled: open && !creating && !settings,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/projects", {
-          signal,
-          params: { query: { q, limit: 8, sort: "updated_desc", cursor } },
-        }),
-      ),
-    staleTime: 30000,
-  });
+  const [open, setOpen] = useState(false);
+  if (!can("project.create")) return null;
+
   return (
-    <>
-      <Sheet
-        open={open}
-        onOpenChange={(value) => {
-          setOpen(value);
-          if (!value) {
-            setCreating(false);
-            setSettings(false);
-            if (params.has("project_settings"))
-              setParams(
-                (p) => {
-                  const next = new URLSearchParams(p);
-                  next.delete("project_settings");
-                  return next;
-                },
-                { replace: true },
-              );
-          }
-        }}
-      >
-        <SheetTrigger asChild>
-          <Button variant="outline">
-            <Folder className="size-4" />
-            {w("项目", "Projects")}
-          </Button>
-        </SheetTrigger>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>
-              {creating
-                ? w("创建项目", "Create project")
-                : settings
-                  ? w("项目设置", "Project settings")
-                  : w("项目", "Projects")}
-            </SheetTitle>
-            <SheetDescription>
-              {settings
-                ? selected?.name
-                : creating
-                  ? w(
-                      "填写基本信息即可开始工程。",
-                      "Start with the essential project details.",
-                    )
-                  : w(
-                      "切换工程范围，或开始一个新项目。",
-                      "Switch your engineering scope or start a new project.",
-                    )}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="space-y-5 p-6 pt-2">
-            {settings && selected ? (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSettings(false)}
-                >
-                  {w("返回项目", "Back to projects")}
-                </Button>
-                <ProjectSettings project={selected} />
-              </>
-            ) : creating ? (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCreating(false)}
-                >
-                  {w("返回项目", "Back to projects")}
-                </Button>
-                <ProjectForm
-                  close={() => {
-                    setCreating(false);
-                    setOpen(false);
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                <div className="flex gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
-                    <Input
-                      className="pl-9"
-                      value={q}
-                      aria-label={w("搜索项目", "Search projects")}
-                      placeholder={w(
-                        "搜索名称、编码或客户…",
-                        "Search name, code or customer…",
-                      )}
-                      onChange={(e) => {
-                        setQ(e.target.value);
-                        setCursor(undefined);
-                        setHistory([]);
-                      }}
-                    />
-                  </div>
-                  {can("project.create") && (
-                    <Button onClick={() => setCreating(true)}>
-                      <Plus className="size-4" />
-                      {w("创建", "Create")}
-                    </Button>
-                  )}
-                </div>
-                <ErrorNotice
-                  error={projects.error}
-                  retry={() => void projects.refetch()}
-                />
-                {projects.isPending ? (
-                  <Skeleton className="h-64" />
-                ) : projects.data?.items.length ? (
-                  <div className="divide-y rounded-xl border">
-                    {projects.data.items.map((project) => (
-                      <Link
-                        key={project.project_id}
-                        to={`/projects/${project.project_id}/overview`}
-                        onClick={() => setOpen(false)}
-                        className={`group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-primary/5 ${selected?.project_id === project.project_id ? "bg-primary/5" : ""}`}
-                      >
-                        <span className="dashboard-module-icon shrink-0">
-                          <Layers3 className="size-4" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium group-hover:text-primary">
-                            {project.name}
-                          </p>
-                          <p className="mt-1 truncate text-xs text-muted-foreground">
-                            {project.customer_name || project.code} ·{" "}
-                            {project.owner_name}
-                          </p>
-                        </div>
-                        <ProjectState status={project.status} />
-                        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
-                      </Link>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="py-8 text-center text-sm text-muted-foreground">
-                    {w("没有匹配的项目", "No matching projects")}
-                  </p>
-                )}
-                {(history.length > 0 || projects.data?.has_more) && (
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={!history.length}
-                      onClick={() => {
-                        setCursor(history[history.length - 1]);
-                        setHistory((h) => h.slice(0, -1));
-                      }}
-                    >
-                      {w("上一页", "Previous")}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={!projects.data?.has_more}
-                      onClick={() => {
-                        setHistory((h) => [...h, cursor]);
-                        setCursor(projects.data?.next_cursor || undefined);
-                      }}
-                    >
-                      {w("下一页", "Next")}
-                    </Button>
-                  </div>
-                )}
-                {selected && (
-                  <div className="border-t pt-4">
-                    <Button
-                      variant="ghost"
-                      asChild
-                      className="w-full justify-between"
-                    >
-                      <button type="button" onClick={() => setSettings(true)}>
-                        {w("当前项目设置", "Current project settings")}
-                        <ArrowUpRight className="size-4" />
-                      </button>
-                    </Button>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
-    </>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button variant="outline">
+          <Plus />
+          {w("新建项目", "New project")}
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+        <SheetHeader>
+          <SheetTitle>{w("新建项目", "New project")}</SheetTitle>
+          <SheetDescription>
+            {w("填写项目名称和编码。", "Enter a project name and code.")}
+          </SheetDescription>
+        </SheetHeader>
+        <div className="p-6 pt-2">
+          <ProjectForm close={() => setOpen(false)} />
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function ProjectSettingsDrawer({ project }: { project: Project }) {
+  const w = useWords();
+  const [params, setParams] = useSearchParams();
+  const [open, setOpen] = useState(false);
+  const title = w("项目设置", "Project settings");
+
+  return (
+    <Sheet
+      open={open || params.has("project_settings")}
+      onOpenChange={(value) => {
+        setOpen(value);
+        if (!value && params.has("project_settings"))
+          setParams(
+            (previous) => {
+              const next = new URLSearchParams(previous);
+              next.delete("project_settings");
+              return next;
+            },
+            { replace: true },
+          );
+      }}
+    >
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={title} title={title}>
+          <Settings />
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+        <SheetHeader>
+          <SheetTitle>{title}</SheetTitle>
+          <SheetDescription>{project.name}</SheetDescription>
+        </SheetHeader>
+        <div className="p-6 pt-2">
+          <ProjectSettings project={project} />
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 export function EngineeringHome() {
@@ -336,7 +189,7 @@ export function EngineeringHome() {
             <Layers3 className="mx-auto mb-4 size-9 text-primary" />
             <h2>{w("准备开始第一个工程", "Ready for your first project")}</h2>
             <div className="mt-6">
-              <ProjectDrawer />
+              <NewProject />
             </div>
           </div>
         )}
@@ -629,6 +482,7 @@ function ProjectCockpit({
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span className="font-medium">{project.data.name}</span>
             <ProjectState status={project.data.status} />
+            <ProjectSettingsDrawer project={project.data} />
             {deployment && <span>{w("当前部署", "Selected deployment")}</span>}
           </div>
         </div>
@@ -652,7 +506,7 @@ function ProjectCockpit({
               }
             />
           </Button>
-          <ProjectDrawer selected={project.data} />
+          <NewProject />
         </div>
       </header>
       <ErrorNotice

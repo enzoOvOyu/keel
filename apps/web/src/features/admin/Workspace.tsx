@@ -259,16 +259,15 @@ function Topbar() {
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b bg-surface px-3 md:px-6">
         <div className="flex min-w-0 items-center gap-2 md:gap-4">
           <SidebarTrigger aria-label={t("navigation")} />
-          <div className="hidden border-l pl-4 xl:block">
-            {projectFromURL() &&
-            !/^\/projects\/[^/]+\/overview$/.test(window.location.pathname) ? (
+          {projectFromURL() ? (
+            <div className="min-w-0 md:border-l md:pl-4">
               <EngineeringSelectors />
-            ) : (
-              <span className="text-sm font-medium text-muted-foreground">
-                Keel Workspace
-              </span>
-            )}
-          </div>
+            </div>
+          ) : (
+            <span className="hidden border-l pl-4 text-sm font-medium text-muted-foreground xl:block">
+              Keel Workspace
+            </span>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Button

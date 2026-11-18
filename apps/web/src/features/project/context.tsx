@@ -63,8 +63,8 @@ export function EngineeringSelectors() {
     retry: false,
   });
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <div className="w-40">
+    <div className="flex min-w-0 items-center gap-2">
+      <div className="w-40 min-w-0 max-w-full">
         <Choice
           kind="projects"
           value={id || ""}
@@ -77,7 +77,7 @@ export function EngineeringSelectors() {
       </div>
       {id && (
         <>
-          <div className="w-40">
+          <div className="hidden w-40 xl:block">
             <Choice
               kind="deployments"
               project={id}
@@ -93,6 +93,7 @@ export function EngineeringSelectors() {
             <Button
               variant="ghost"
               size="sm"
+              className="hidden xl:inline-flex"
               onClick={() =>
                 change.mutate({ project_id: id, deployment_id: null })
               }
