@@ -194,38 +194,6 @@ export function KickoffOverview({
             )}
           </div>
         </div>
-        <ol className="grid grid-cols-2 border-t bg-muted/10 sm:grid-cols-4">
-          {[
-            [
-              w("资料接入", "Sources"),
-              w("保留文件与来源", "Preserve source evidence"),
-            ],
-            [
-              w("识别与核对", "Recognition"),
-              w("聚焦歧义与匹配", "Resolve ambiguity and matches"),
-            ],
-            [
-              w("采用与入库", "Commit"),
-              w("确认后写入 CMDB", "Confirm and write CMDB facts"),
-            ],
-            [
-              w("场景准备", "Preparation"),
-              w("按消费需求补齐", "Complete consumer-specific gaps"),
-            ],
-          ].map(([title, description], index) => (
-            <li key={title} className="p-4 sm:px-6">
-              <p className="text-sm font-medium">
-                <span className="mr-2 text-xs text-muted-foreground">
-                  0{index + 1}
-                </span>
-                {title}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {description}
-              </p>
-            </li>
-          ))}
-        </ol>
       </section>
       <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
         <section>
