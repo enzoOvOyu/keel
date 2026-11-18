@@ -236,12 +236,6 @@ Cookie: <existing-authenticated-session>
 - 调用模块需要结构化回执时传 `result_schema_version`。脚本在 stdout 单独输出一行 `KEEL_RESULT_JSON={"schema_version":"example.result.v1","data":{}}`，JSON 外壳上限 64 KiB。Flows 检查外壳、版本和唯一性，绑定原节点 ID 并通过 `progress.items[].script_output` 返回。模块负责校验自己的业务字段。执行退出码为 0 但缺少、重复或返回不匹配结果时，该节点判为失败，同时保留真实退出码。非零退出仍为执行失败。省略版本时继续按原退出码语义处理。
 - 后端模块沿可信调用 `SubmitScriptBatch` 和 `ReadScriptBatch`，HTTP 读取共享同一状态恢复和分页。业务模块保存自己的任务和 Flows `batch_id` 关系；Kestra `execution_id` 只用于执行详情。回执待确认时查询原批次。
 
-### Fabric 消费映射与接线验收
+### Fabric 消费方
 
-| Fabric 本地输入 | 工程任务 / 目标脚本 | 回执与职责 |
-|---|---|---|
-| ZTP 批次选中目标、原 CI、设备回报的管理地址和批次版本 | 授权范围来自 Fabric 后端；映射到 `targets[].asset_id/host`，入口连接引用由 Flows 提供；身份和脚本所需的非敏感参数进入逐节点 `input` | 目标执行回执按 CI 关联原批次；Kea/TFTP、设备引导回报与最终纳管确认归 Fabric。原 ZTP 批次接口当前只接收 `asset_ids`，正式接线需服务端组装并持久关联 `batch_id`。 |
-| 实施工作台确认提交的 ChangeSet、命令修订和目标集合 | 逐台映射 `commands`、`expected_configuration`、`port_names`、预期 NOS/序列号/管理 MAC；沿用确认版本和同一用户提交 | 现有 NVUE 执行器读取 Auto Jobs 载荷并产生 `fabric.configuration.output.v1`，接工程任务需适配外壳和领域校验，保留实际配置及观测时间。现有 `configuration_target.execution_id` 引用 Auto Jobs UUID，工程任务需独立关联 `batch_id`，避免混用两种 ID。 |
-| Fabric Dry Run | 继续走现有只读 Auto Jobs，对选中设备核对身份并回采，跳过写命令 | 独立读取结果。Studio 本地容器试跑仍走原 `script-trials`。通用工程任务没有承诺以客户端参数强制任意脚本只读。 |
-
-以上为参数映射及接线边界。当前发布链路仍以 Fabric 现有业务入口与持久关联为准。
+实施工作台的正式命令下发原请求保留已审阅目标与逐台命令，通用派发与回执见 [Fabric 对接记录](FABRIC-API-BASELINE.md#实施工作台命令下发)。可信调用方可通过 `ResolveScriptCredential` 把项目执行配置或既有 Secret 名解析为 Flows 执行引用。Cumulus ZTP 原生引导和 SSH 互信由 Fabric 完成。Flows HTTP 契约保持 2.9.0。

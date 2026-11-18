@@ -39854,6 +39854,10 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "ssh_verified": {
+            "type": "boolean",
+            "description": "Authenticated using the provisioned project key and the reported device host key."
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -39893,6 +39897,12 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "nos_version": {
+            "type": "string"
+          },
+          "ssh_host_key_fingerprint": {
+            "type": "string"
+          },
           "asset_id": {
             "type": "string",
             "format": "uuid"
@@ -40929,6 +40939,14 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "flows_batch_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Flows engineering tasks associated with a submitted command selection."
+          },
           "configuration_domains": {
             "type": "array",
             "items": {
@@ -75880,6 +75898,10 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "ssh_host_key": {
+            "type": "string",
+            "description": "Device SSH public host key reported by the bootstrap. Never a private key."
+          },
           "serial_number": {
             "type": "string"
           },

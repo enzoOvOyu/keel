@@ -106,7 +106,7 @@ func (s *Service) discoverZTPWorkspace(ctx context.Context, p iam.Principal, ws 
 	}
 	// Native leases remain Kea-owned; record only this project's matched device observations.
 	if len(out.Items) > 0 {
-		_, e = s.IAM.Pool.Exec(ctx, `WITH leases AS(SELECT * FROM jsonb_to_recordset($2::jsonb)x(management_mac text,address text,leased_at timestamptz)) UPDATE fabric.ztp_target t SET lease_seen_at=greatest(t.lease_seen_at,x.leased_at),actual_management_address=CASE WHEN t.status='reconciled' THEN t.actual_management_address ELSE x.address::inet END,workflow_stage=CASE WHEN t.workflow_stage='prepared' THEN 'dhcp_discovered' ELSE t.workflow_stage END FROM leases x,fabric.ztp_batch b WHERE t.batch_id=b.batch_id AND b.workspace_id=$1 AND b.dhcp_published AND t.management_mac=x.management_mac::macaddr AND x.leased_at>=b.created_at AND NOT EXISTS (
+		_, e = s.IAM.Pool.Exec(ctx, `WITH leases AS(SELECT * FROM jsonb_to_recordset($2::jsonb)x(management_mac text,address text,leased_at timestamptz)) UPDATE fabric.ztp_target t SET lease_seen_at=greatest(t.lease_seen_at,x.leased_at),actual_management_address=CASE WHEN t.status='reconciled' THEN coalesce(t.actual_management_address,x.address::inet) ELSE x.address::inet END,workflow_stage=CASE WHEN t.workflow_stage='prepared' THEN 'dhcp_discovered' ELSE t.workflow_stage END FROM leases x,fabric.ztp_batch b WHERE t.batch_id=b.batch_id AND b.workspace_id=$1 AND b.dhcp_published AND t.management_mac=x.management_mac::macaddr AND x.leased_at>=b.created_at AND NOT EXISTS (
  SELECT 1 FROM fabric.ztp_target newer JOIN fabric.ztp_batch nb USING(batch_id)
  WHERE nb.workspace_id=b.workspace_id AND nb.dhcp_published AND newer.management_mac=t.management_mac
  AND (nb.created_at,nb.batch_id)>(b.created_at,b.batch_id)) AND (t.actual_management_address IS DISTINCT FROM x.address::inet OR t.lease_seen_at IS NULL)`, ws.WorkspaceId, jsonBytes(out.Items))
@@ -201,7 +201,7 @@ func (s *Service) requestZTPManagement(w http.ResponseWriter, r *http.Request) e
 		return e
 	}
 	e = s.IAM.Transaction(r, "fabric.ztp.management.request", id.String(), func(tx pgx.Tx) error {
-		result, e := tx.Exec(r.Context(), `UPDATE fabric.ztp_target SET management_check_requested_at=now(),management_check=jsonb_build_object('state','queued','host',coalesce(host(actual_management_address),''),'port',22,'banner','','message','Waiting for management-channel check','checked_at',now()) WHERE batch_id=$1 AND asset_id=ANY($2) AND status='reconciled' AND managed_at IS NULL`, id, in.AssetIds)
+		result, e := tx.Exec(r.Context(), `UPDATE fabric.ztp_target SET management_check_requested_at=now(),management_check=jsonb_build_object('state','queued','host',coalesce(host(actual_management_address),''),'port',coalesce((management_access->>'port')::integer,22),'banner','','message','等待核查管理连接','checked_at',now()) WHERE batch_id=$1 AND asset_id=ANY($2) AND status='reconciled' AND managed_at IS NULL AND management_check_requested_at IS NULL`, id, in.AssetIds)
 		if e != nil {
 			return e
 		}
@@ -235,7 +235,7 @@ func (s *Service) confirmZTPManaged(w http.ResponseWriter, r *http.Request) erro
 		return e
 	}
 	e = s.IAM.Transaction(r, "fabric.ztp.managed.confirm", id.String(), func(tx pgx.Tx) error {
-		result, e := tx.Exec(r.Context(), `UPDATE fabric.ztp_target SET managed_at=now(),workflow_stage='managed' WHERE batch_id=$1 AND asset_id=ANY($2) AND status='reconciled' AND management_check->>'state'='ready' AND managed_at IS NULL`, id, in.AssetIds)
+		result, e := tx.Exec(r.Context(), `UPDATE fabric.ztp_target SET managed_at=now(),workflow_stage='managed' WHERE batch_id=$1 AND asset_id=ANY($2) AND status='reconciled' AND management_check->>'state'='ready' AND managed_at IS NULL AND management_access IS NULL`, id, in.AssetIds)
 		if e != nil {
 			return e
 		}
@@ -299,18 +299,24 @@ func (s *Service) reconcileZTPWorkflow(ctx context.Context) error {
 		}
 		_, _ = s.discoverZTPWorkspace(ctx, p, f.FabricWorkspace{WorkspaceId: v.workspace})
 	}
-	checks, e := s.IAM.Pool.Query(ctx, `WITH due AS(SELECT batch_id,asset_id FROM fabric.ztp_target WHERE management_check_requested_at<=now() AND managed_at IS NULL ORDER BY management_check_requested_at LIMIT 4 FOR UPDATE SKIP LOCKED) UPDATE fabric.ztp_target t SET management_check_requested_at=now()+interval '30 seconds',management_check=jsonb_set(management_check,'{state}','"checking"') FROM due WHERE t.batch_id=due.batch_id AND t.asset_id=due.asset_id RETURNING t.batch_id,t.asset_id,coalesce(host(t.actual_management_address),'')`)
+	checks, e := s.IAM.Pool.Query(ctx, `WITH due AS(SELECT batch_id,asset_id FROM fabric.ztp_target WHERE management_check_requested_at<=now() AND managed_at IS NULL ORDER BY management_check_requested_at LIMIT 4 FOR UPDATE SKIP LOCKED)
+		UPDATE fabric.ztp_target t SET management_check_requested_at=now()+interval '45 seconds',management_check=jsonb_set(management_check,'{state}','"checking"')
+		FROM due JOIN fabric.ztp_batch b USING(batch_id) WHERE t.batch_id=due.batch_id AND t.asset_id=due.asset_id
+		RETURNING t.batch_id,t.asset_id,b.project_id,coalesce(host(t.actual_management_address),''),t.management_access,coalesce(t.callback_payload->>'ssh_host_key',''),
+		coalesce((SELECT ssh_port FROM fabric.device_preparation p WHERE p.workspace_id=b.workspace_id AND p.workspace_revision<=b.workspace_revision AND p.asset_id=t.asset_id ORDER BY p.workspace_revision DESC LIMIT 1),22)`)
 	if e != nil {
 		return e
 	}
 	type check struct {
-		batch, asset uuid.UUID
-		host         string
+		batch, asset, project uuid.UUID
+		host, key             string
+		access                []byte
+		port                  int
 	}
 	targets := []check{}
 	for checks.Next() {
 		var v check
-		if e = checks.Scan(&v.batch, &v.asset, &v.host); e != nil {
+		if e = checks.Scan(&v.batch, &v.asset, &v.project, &v.host, &v.access, &v.key, &v.port); e != nil {
 			checks.Close()
 			return e
 		}
@@ -322,20 +328,34 @@ func (s *Service) reconcileZTPWorkflow(ctx context.Context) error {
 		return e
 	}
 	for _, v := range targets {
-		port := 22
-		var plannedPort *int
-		_ = s.IAM.Pool.QueryRow(ctx, `SELECT ssh_port FROM fabric.device_preparation p JOIN fabric.ztp_batch b ON b.workspace_id=p.workspace_id WHERE b.batch_id=$1 AND p.asset_id=$2 ORDER BY p.workspace_revision DESC LIMIT 1`, v.batch, v.asset).Scan(&plannedPort)
-		if plannedPort != nil {
-			port = *plannedPort
+		access := ztpAccess(v.access)
+		var result f.FabricZTPManagementCheck
+		verified := false
+		if access == nil {
+			result = checkZTPManagement(ctx, v.host, v.port)
+		} else {
+			result = f.FabricZTPManagementCheck{State: "failed", Host: v.host, Port: access.Port, CheckedAt: time.Now().UTC(), SshVerified: &verified}
+			if s.ZTPKeys == nil {
+				result.Message = "项目管理密钥不可用"
+			} else if signer, err := s.ztpSigner(ctx, v.project, false); err != nil {
+				result.Message = "读取项目管理密钥失败"
+			} else if err = verifyZTPSSH(ctx, v.host, *access, v.key, signer); err != nil {
+				result.Message = err.Error()
+			} else {
+				verified = true
+				result.State, result.Message = "ready", "SSH 互信已建立"
+			}
 		}
-		result := checkZTPManagement(ctx, v.host, port)
 		tx, e := s.IAM.Pool.Begin(ctx)
 		if e != nil {
 			return e
 		}
-		_, e = tx.Exec(ctx, `UPDATE fabric.ztp_target SET management_check=$3,management_check_requested_at=NULL WHERE batch_id=$1 AND asset_id=$2`, v.batch, v.asset, jsonBytes(result))
+		_, e = tx.Exec(ctx, `UPDATE fabric.ztp_target SET management_check=$3,management_check_requested_at=NULL,managed_at=CASE WHEN $4 THEN coalesce(managed_at,now()) ELSE managed_at END,workflow_stage=CASE WHEN $4 THEN 'managed' ELSE workflow_stage END WHERE batch_id=$1 AND asset_id=$2`, v.batch, v.asset, jsonBytes(result), verified)
 		if e == nil {
 			e = ztpEvent(ctx, tx, v.batch, v.asset, "management_checked", result.Message, result.CheckedAt.String())
+		}
+		if e == nil && verified {
+			e = ztpEvent(ctx, tx, v.batch, v.asset, "managed", "设备身份与 SSH 互信已确认", "")
 		}
 		if e == nil {
 			e = tx.Commit(ctx)
@@ -371,7 +391,7 @@ func checkZTPManagement(ctx context.Context, host string, port int) f.FabricZTPM
 		return out
 	}
 	out.State = "ready"
-	out.Message = "Management SSH transport is reachable; device identity and NOS were reported by bootstrap. Credential authentication belongs to the subsequent Flows integration."
+	out.Message = "SSH management channel is reachable"
 	return out
 }
 func tftpRoot() string {

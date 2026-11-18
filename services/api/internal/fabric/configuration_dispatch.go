@@ -1,0 +1,118 @@
+package fabric
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/google/uuid"
+	"keel/services/api/internal/fabric/deviceprogram"
+	f "keel/services/api/internal/fabricclient"
+	fl "keel/services/api/internal/flowsclient"
+	"keel/services/api/internal/iam"
+)
+
+const configurationOutputVersion = "fabric.configuration.output.v1"
+
+func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Principal, change f.FabricChangeSet, review f.FabricCommandReview, selected []uuid.UUID) ([]fl.ScriptBatchSubmit, error) {
+	if s.Engineering == nil {
+		return nil, iam.Unavailable
+	}
+	credential, err := s.Engineering.ResolveScriptCredential(ctx, p, configurationString(change.CredentialReference))
+	if err != nil {
+		return nil, err
+	}
+	program, err := deviceprogram.ReviewedCommands()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT a.asset_id,a.host,a.port,a.username,m.commands,a.configuration,a.port_names,a.expected_serial,a.expected_management_mac,p.adapter,p.nos_version_prefix
+		FROM fabric.configuration_target a
+		JOIN fabric.configuration_command_target m ON m.changeset_id=a.changeset_id AND m.asset_id=a.asset_id AND m.revision=$2
+		JOIN fabric.configuration_changeset c ON c.changeset_id=a.changeset_id
+		JOIN fabric.config_profile_revision p ON p.profile_id=c.profile_id AND p.revision=c.profile_revision
+		WHERE a.changeset_id=$1 AND a.asset_id=ANY($3) AND a.eligible AND a.host<>'' AND a.username<>'' AND jsonb_array_length(m.commands)>0 ORDER BY a.asset_id`, change.ChangesetId, review.Revision, selected)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	version := configurationOutputVersion
+	ref := "fabric:configuration:" + change.ChangesetId.String()
+	request := fl.ScriptBatchSubmit{
+		Name: "Fabric · 配置命令下发", BusinessRef: &ref, CredentialRef: credential,
+		Script: fl.ScriptBatchScript{Language: "python", Content: &program}, ResultSchemaVersion: &version,
+	}
+	for rows.Next() {
+		var node fl.ScriptBatchNode
+		var port int
+		var commands, configuration, portNames json.RawMessage
+		var serial, mac *string
+		var adapter, nos string
+		if err = rows.Scan(&node.AssetId, &node.Host, &port, &node.Username, &commands, &configuration, &portNames, &serial, &mac, &adapter, &nos); err != nil {
+			return nil, err
+		}
+		node.Port = &port
+		payload := map[string]any{
+			"asset_id": node.AssetId, "commands": commands, "expected_configuration": configuration,
+			"port_names": portNames, "adapter": adapter, "nos_version_prefix": nos,
+		}
+		if serial != nil {
+			payload["expected_serial"] = *serial
+		}
+		if mac != nil {
+			payload["expected_management_mac"] = *mac
+		}
+		node.Input = &payload
+		request.Targets = append(request.Targets, node)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(request.Targets) != len(selected) {
+		return nil, taskError("COMMAND_TARGET_NOT_READY", "所选目标仍有设备身份、适配或连接缺项，请先核查对应设备")
+	}
+	return sealEngineeringDispatches(request)
+}
+
+func (s *Service) configurationDispatches(ctx context.Context, change uuid.UUID) ([]engineeringDispatch, error) {
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT dispatch_id,actor_id,flows_batch_id,payload FROM fabric.engineering_dispatch WHERE changeset_id=$1 ORDER BY dispatch_id`, change)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []engineeringDispatch
+	for rows.Next() {
+		var d engineeringDispatch
+		if err = rows.Scan(&d.id, &d.actor, &d.flow, &d.request); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
+func configurationDispatchResults(dispatch engineeringDispatch, nodes []fl.WorkbenchBatchTarget, message string) (map[uuid.UUID]f.FabricConfiguredTarget, map[uuid.UUID]string) {
+	assets := make([]uuid.UUID, 0, len(dispatch.request.Targets))
+	for _, target := range dispatch.request.Targets {
+		assets = append(assets, target.AssetId)
+	}
+	data := []map[string]any{}
+	byAsset := map[uuid.UUID]fl.WorkbenchBatchTarget{}
+	for _, node := range nodes {
+		id, err := uuid.Parse(node.TargetId)
+		if err != nil {
+			continue
+		}
+		byAsset[id] = node
+		if node.Status == "success" && node.ScriptOutput != nil && node.ScriptOutput.SchemaVersion == configurationOutputVersion && node.ScriptOutput.Data["asset_id"] == node.TargetId {
+			data = append(data, node.ScriptOutput.Data)
+		}
+	}
+	output := map[string]any{"schema_version": configurationOutputVersion, "targets": data}
+	results, issues := decodeDeviceResults[f.FabricConfiguredTarget](&output, configurationOutputVersion, "result", assets)
+	for id := range issues {
+		if node := byAsset[id]; node.ScriptOutput == nil || node.Status != "success" {
+			issues[id] = nodeResultMessage(node, message)
+		}
+	}
+	return results, issues
+}

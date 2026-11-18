@@ -409,3 +409,18 @@ Official script references were downloaded into git-ignored `var/ztp-sources/nvi
 - POST /fabric/ztp/batches/{batch_id}/management-check persists a scoped request for the existing Fabric reconciler. The check uses the observed management IP and the configured SSH port. It reads an SSH2 banner. POST /fabric/ztp/batches/{batch_id}/confirm records the operator's confirmation after a successful check and original-CI reconciliation. SSH credentials and bulk execution remain in the future Flows integration.
 - Native DHCP/TFTP probe reads a real TFTP object. The deployment can set KEEL_ZTP_TFTP_PROBE_HOST independently of the address advertised to switches. UI and task records distinguish discovery, initialization, management checks and confirmed management.
 - Migration 77 and generated Go/TypeScript models are Fabric-only. Hardware image installation and NVUE behavior need site validation. Isolation test evidence is under docs/qa/fabric-ztp-workflow.
+
+## Fabric 0.20.0 — Cumulus ZTP 原生接入与 SSH 互信
+
+| 操作 | 数据与结果 |
+|---|---|
+| `POST /fabric/ztp/batches` 后调用原 `kea-publication` | 现有页面一次启动完成创建和发布。Kea 管理网、引导服务和装机镜像复用已保存的环境；已有关联的 MAC 自动采用。后端按原 CI 复用主机名、管理地址规划、序列号、管理账号及端口。未知 MAC 可从发现记录手动选定。发布异常时保留原批次供重试。 |
+| Cumulus 引导与回报 | 设备继续按 Kea Option 239 取引导，适用裸机安装才使用 Option 114。项目 SSH 密钥由 Fabric 自动创建并复用平台加密凭据库，只有公钥写入批次。设备侧脚本应用参数、准备管理账号与授权公钥，回报实际地址、NOS、退出码和设备 SSH 主机公钥。 |
+| 关联与确认纳管 | 原 CI 事实关联完成后，Fabric 直接用项目私钥验证设备回报的主机公钥并完成 SSH 认证，随后记录纳管。旧批次沿已有人工确认。单设备连接失败可原地重试，不重跑引导或影响其他目标。实施设备后续读取已记录的实际地址、账号和端口。 |
+| `GET /fabric/ztp/batches/{batch_id}` | 现有目标新增可选 `nos_version`、`ssh_host_key_fingerprint` 和 `management_check.ssh_verified`。默认展示设备、实际管理 IP、版本、阶段及失败原因；失败详情和时间线按设备展开。 |
+
+迁移 00080 给 Fabric ZTP 目标增加固定的管理访问信息。现有 Kea/DHCP、TFTP、原 CI、权限、设备回报与批次路由继续使用。ZTP 过程不创建 Flows 工程任务；已有固定文件引用仍可用于自定义脚本。Flows 工作台的执行配置保持其现有生命周期。
+
+### 实施工作台命令下发
+
+和 ZTP 独立。现有 `POST /fabric/configuration/changesets/{changeset_id}/launch` 使用已审阅命令修订与目标列表，逐台冻结连接信息、命令、预期配置与身份参数，经 Flows 2.9.0 工程任务执行。迁移 00079 仅保存配置工件派发关联。现有返回增加 `flows_batch_ids`。旧 Auto Jobs 执行与 Dry Run 按原接口读取。工作台真设备批次的前置身份读取仍待独立验收。

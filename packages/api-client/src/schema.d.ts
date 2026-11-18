@@ -6740,6 +6740,8 @@ export interface components {
             source_kind?: "flows" | "builtin";
         };
         FabricZTPManagementCheck: {
+            /** @description Authenticated using the provisioned project key and the reported device host key. */
+            ssh_verified?: boolean;
             /** @enum {string} */
             state: "queued" | "checking" | "ready" | "failed";
             host: string;
@@ -6750,6 +6752,8 @@ export interface components {
             checked_at: string;
         };
         FabricZTPTarget: {
+            nos_version?: string;
+            ssh_host_key_fingerprint?: string;
             /** Format: uuid */
             asset_id: string;
             management_mac: string;
@@ -6988,6 +6992,8 @@ export interface components {
             message: string | null;
         };
         FabricChangeSet: {
+            /** @description Flows engineering tasks associated with a submitted command selection. */
+            flows_batch_ids?: string[];
             /** @description Selected domains in a unified device-oriented artifact. Empty/absent denotes a legacy single-profile artifact. */
             configuration_domains?: ("baseline" | "port" | "routing" | "roce")[];
             /** @description Existing Flows Secret name; never the secret value. */
@@ -14796,6 +14802,8 @@ export interface components {
             evidence_note: string;
         };
         FabricZTPCallback: {
+            /** @description Device SSH public host key reported by the bootstrap. Never a private key. */
+            ssh_host_key?: string;
             serial_number: string;
             management_mac: string;
             nos_version: string;

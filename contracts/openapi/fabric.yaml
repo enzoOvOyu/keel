@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.18.0
+  version: 0.20.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -7063,6 +7063,9 @@ components:
       type: object
       additionalProperties: false
       properties:
+        ssh_host_key:
+          type: string
+          description: Device SSH public host key reported by the bootstrap. Never a private key.
         serial_number:
           type: string
         management_mac:
@@ -7132,6 +7135,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        nos_version:
+          type: string
+        ssh_host_key_fingerprint:
+          type: string
         asset_id:
           type: string
           format: uuid
@@ -7821,6 +7828,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        flows_batch_ids:
+          type: array
+          items: {type: string, format: uuid}
+          description: Flows engineering tasks associated with a submitted command selection.
         configuration_domains:
           type: array
           items: {type: string, enum: [baseline, port, routing, roce]}
@@ -8560,6 +8571,9 @@ components:
       type: object
       additionalProperties: false
       properties:
+        ssh_verified:
+          type: boolean
+          description: Authenticated using the provisioned project key and the reported device host key.
         state:
           type: string
           enum:
@@ -8638,7 +8652,6 @@ components:
           minItems: 1
       required:
       - asset_ids
-
     FabricZTPBootstrapParameters:
       type: object
       additionalProperties: false

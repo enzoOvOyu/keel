@@ -1,3 +1,9 @@
+## Fabric Cumulus ZTP 原生闭环（2026-11-18）
+
+- Fabric 0.20.0 已撤除 ZTP 管理核查的 Flows 派发接线。复用 Kea 与原设备回报；项目密钥自动生成、平台密文保管；设备安装授权公钥，Fabric 按设备回报的主机公钥验证 SSH 后登记纳管。结果表聚焦实际 IP、NOS、阶段和失败原因。现有契约正文见 `contracts/FABRIC-API-BASELINE.md` 末节。
+- 00079 仅属于此前实施工作台的正式 Flows 派发；00080 是 ZTP 管理结果。隔离空库迁移至 80，Fabric HTTP 集成及实际 SSH 双向身份校验通过。未在主环境安装 Cumulus 或部署新的 API。此前工作台正式下发的双设备实际执行仍待独立验收。
+- 实际浏览器 1440/1920 使用隔离 API 验证 ZTP 页多选设备、实际 IP/NOS、自动纳管和批次 URL 恢复。批次详情隐藏环境表单；证据见 `docs/qa/fabric-ztp-workflow/native-ssh-*`。
+
 ## Flows 工程任务逐节点契约与 Fabric 参数核对（2026-11-18）
 
 - Flows OpenAPI **2.9.0** 兼容扩展原工程任务，新增逐节点 JSON、可选版本化结果和共享后端读取；无新 HTTP 路由或迁移。唯一正文见 `contracts/FLOWS-API-BASELINE.md` §12。Fabric 实施工作台正式执行和 Dry Run 当前仍沿既有 Auto Jobs；ZTP 仍沿原 Kea/TFTP 及纳管。同节记录实际节点字段、回采适配和独立 batch_id 关联缺口。

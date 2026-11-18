@@ -150,10 +150,6 @@ function EnvironmentForm({
               TFTP: {result.tftp_message || w("尚未就绪", "Not ready")}
             </p>
           )}
-          <p className="mt-1 font-mono text-xs text-muted-foreground">
-            {result.control_url} · {result.version} ·{" "}
-            {new Date(result.checked_at).toLocaleString(i18n.language)}
-          </p>
         </div>
       )}
       <details open={!initial.revision} className="border-t">
@@ -221,12 +217,6 @@ function EnvironmentForm({
                 ],
                 ["nos_version", "目标系统版本", "Target NOS version", "5.16.0"],
               ])}
-              <p className="text-xs text-muted-foreground">
-                {w(
-                  "设备初始化参数从已选设备和管理地址规划生成。",
-                  "Bootstrap parameters come from selected devices and management-address planning.",
-                )}
-              </p>
               <details>
                 <summary className="cursor-pointer text-sm">
                   {w(

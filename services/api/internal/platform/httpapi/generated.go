@@ -15533,21 +15533,24 @@ type FabricChangeSet struct {
 	FlowId              string              `json:"flow_id"`
 
 	// FlowRevision Zero until an execution binding is explicitly resolved.
-	FlowRevision             int                  `json:"flow_revision"`
-	PlanRevision             int                  `json:"plan_revision"`
-	ProfileId                openapi_types.UUID   `json:"profile_id"`
-	ProfileName              string               `json:"profile_name"`
-	ProfileRevision          int                  `json:"profile_revision"`
-	ProjectId                openapi_types.UUID   `json:"project_id"`
-	ReadbackBindingRevision  *int                 `json:"readback_binding_revision,omitempty"`
-	ReadbackRound            *int                 `json:"readback_round,omitempty"`
-	Risk                     FabricChangeSetRisk  `json:"risk"`
-	State                    FabricChangeSetState `json:"state"`
-	SubmittedCommandRevision *int                 `json:"submitted_command_revision,omitempty"`
-	TargetCount              *int                 `json:"target_count,omitempty"`
-	TargetCounts             *map[string]int      `json:"target_counts,omitempty"`
-	Targets                  []FabricConfigTarget `json:"targets"`
-	WorkspaceRevision        int                  `json:"workspace_revision"`
+	FlowRevision int `json:"flow_revision"`
+
+	// FlowsBatchIds Flows engineering tasks associated with a submitted command selection.
+	FlowsBatchIds            *[]openapi_types.UUID `json:"flows_batch_ids,omitempty"`
+	PlanRevision             int                   `json:"plan_revision"`
+	ProfileId                openapi_types.UUID    `json:"profile_id"`
+	ProfileName              string                `json:"profile_name"`
+	ProfileRevision          int                   `json:"profile_revision"`
+	ProjectId                openapi_types.UUID    `json:"project_id"`
+	ReadbackBindingRevision  *int                  `json:"readback_binding_revision,omitempty"`
+	ReadbackRound            *int                  `json:"readback_round,omitempty"`
+	Risk                     FabricChangeSetRisk   `json:"risk"`
+	State                    FabricChangeSetState  `json:"state"`
+	SubmittedCommandRevision *int                  `json:"submitted_command_revision,omitempty"`
+	TargetCount              *int                  `json:"target_count,omitempty"`
+	TargetCounts             *map[string]int       `json:"target_counts,omitempty"`
+	Targets                  []FabricConfigTarget  `json:"targets"`
+	WorkspaceRevision        int                   `json:"workspace_revision"`
 }
 
 // FabricChangeSetConfigurationDomains defines model for FabricChangeSet.ConfigurationDomains.
@@ -16756,6 +16759,9 @@ type FabricZTPCallback struct {
 	NosVersion        string    `json:"nos_version"`
 	ObservedAt        time.Time `json:"observed_at"`
 	SerialNumber      string    `json:"serial_number"`
+
+	// SshHostKey Device SSH public host key reported by the bootstrap. Never a private key.
+	SshHostKey *string `json:"ssh_host_key,omitempty"`
 }
 
 // FabricZTPDeviceInput defines model for FabricZTPDeviceInput.
@@ -16815,12 +16821,15 @@ type FabricZTPLease struct {
 
 // FabricZTPManagementCheck defines model for FabricZTPManagementCheck.
 type FabricZTPManagementCheck struct {
-	Banner    string                        `json:"banner"`
-	CheckedAt time.Time                     `json:"checked_at"`
-	Host      string                        `json:"host"`
-	Message   string                        `json:"message"`
-	Port      int                           `json:"port"`
-	State     FabricZTPManagementCheckState `json:"state"`
+	Banner    string    `json:"banner"`
+	CheckedAt time.Time `json:"checked_at"`
+	Host      string    `json:"host"`
+	Message   string    `json:"message"`
+	Port      int       `json:"port"`
+
+	// SshVerified Authenticated using the provisioned project key and the reported device host key.
+	SshVerified *bool                         `json:"ssh_verified,omitempty"`
+	State       FabricZTPManagementCheckState `json:"state"`
 }
 
 // FabricZTPManagementCheckState defines model for FabricZTPManagementCheck.State.
@@ -16883,6 +16892,8 @@ type FabricZTPTarget struct {
 	ManagementCheck         *FabricZTPManagementCheck `json:"management_check,omitempty"`
 	ManagementMac           string                    `json:"management_mac"`
 	Message                 *string                   `json:"message"`
+	NosVersion              *string                   `json:"nos_version,omitempty"`
+	SshHostKeyFingerprint   *string                   `json:"ssh_host_key_fingerprint,omitempty"`
 	Status                  FabricZTPTargetStatus     `json:"status"`
 	WorkflowStage           *string                   `json:"workflow_stage,omitempty"`
 }

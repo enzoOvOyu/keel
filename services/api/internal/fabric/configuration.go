@@ -21,7 +21,7 @@ type configurationFacts interface {
 	ReadNetworkConfiguration(context.Context, iam.Principal, uuid.UUID, []uuid.UUID, string) (cmdb.NetworkConfigurationState, error)
 }
 
-const changesetJSON = `(to_jsonb(c)-ARRAY['tenant_id','deployment_id','workspace_id','ssh_private_key_secret','next_poll_at','launched_by','dry_run_actor_id','dry_run_next_poll_at'])||jsonb_build_object('credential_reference',c.ssh_private_key_secret,'profile_name',CASE WHEN cardinality(c.configuration_domains)>0 THEN '设备完整配置' ELSE (SELECT name FROM fabric.config_profile_revision p WHERE p.profile_id=c.profile_id AND p.revision=c.profile_revision) END)`
+const changesetJSON = `(to_jsonb(c)-ARRAY['tenant_id','deployment_id','workspace_id','ssh_private_key_secret','next_poll_at','launched_by','dry_run_actor_id','dry_run_next_poll_at'])||jsonb_build_object('credential_reference',c.ssh_private_key_secret,'profile_name',CASE WHEN cardinality(c.configuration_domains)>0 THEN '设备完整配置' ELSE (SELECT name FROM fabric.config_profile_revision p WHERE p.profile_id=c.profile_id AND p.revision=c.profile_revision) END,'flows_batch_ids',ARRAY(SELECT d.flows_batch_id FROM fabric.engineering_dispatch d WHERE d.changeset_id=c.changeset_id AND d.flows_batch_id IS NOT NULL ORDER BY d.dispatch_id))`
 const configurationTargetJSON = `(to_jsonb(t)-ARRAY['changeset_id','host','port','username','raw_result','expected_serial','expected_management_mac','eligible'])||jsonb_build_object('connection',jsonb_build_object('asset_id',t.asset_id,'host',t.host,'port',t.port,'username',t.username))`
 
 func (s *Service) changeSet(ctx context.Context, p iam.Principal, id uuid.UUID) (f.FabricChangeSet, error) {
@@ -483,13 +483,6 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 		}
 		selected[aid] = true
 	}
-	var count int
-	if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT count(*)FROM fabric.configuration_target t JOIN fabric.configuration_command_target m ON m.changeset_id=t.changeset_id AND m.asset_id=t.asset_id AND m.revision=$2 WHERE t.changeset_id=$1 AND t.asset_id=ANY($3) AND t.eligible AND t.host<>'' AND t.username<>'' AND jsonb_array_length(m.commands)>0`, id, review.Revision, targets).Scan(&count); e != nil {
-		return e
-	}
-	if count != len(targets) {
-		return taskError("COMMAND_TARGET_NOT_READY", "所选目标仍有设备身份、适配或连接缺项，请先核查对应设备")
-	}
 	if v.State == "submitted" || v.State == "verified" || v.State == "needs_attention" {
 		iam.JSON(w, 200, v)
 		return nil
@@ -499,15 +492,25 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 			return taskError("READBACK_IN_PROGRESS", "只读回采正在执行，请在完成后提交本次命令")
 		}
 	}
-	if e = s.pinConfigurationExecution(r, id, reviewedConfigurationTask, &review, targets); e != nil {
+	requests, e := s.configurationEngineeringRequests(r.Context(), p, v, review, targets)
+	if e != nil {
 		return e
 	}
 	e = s.IAM.Transaction(r, "fabric.configuration.launch", id.String(), func(tx pgx.Tx) error {
-		tag, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET state='submitted',launched_by=$2,approved_by=coalesce(approved_by,$2),next_poll_at=now(),submitted_command_revision=$4,submitted_asset_ids=$5 WHERE changeset_id=$1 AND (state='approved' OR(state='preview'AND risk='low'AND $3='preview'))AND command_revision=$4 AND command_digest=$6`, id, p.UserID, in.ExpectedState, review.Revision, targets, review.Digest)
-		if e == nil && tag.RowsAffected() != 1 {
+		tag, e := tx.Exec(r.Context(), `UPDATE fabric.configuration_changeset c SET state='submitted',launched_by=$2,approved_by=coalesce(approved_by,$2),next_poll_at=now(),submitted_command_revision=$4,submitted_asset_ids=$5 WHERE changeset_id=$1 AND state=$3 AND (state='approved' OR (state='preview' AND risk='low')) AND command_revision=$4 AND command_digest=$6 AND ssh_private_key_secret=$7
+		AND NOT EXISTS(SELECT 1 FROM fabric.configuration_dry_run d WHERE d.changeset_id=c.changeset_id AND d.round=c.readback_round AND d.state IN('queued','running'))`, id, p.UserID, in.ExpectedState, review.Revision, targets, review.Digest, configurationString(v.CredentialReference))
+		if e != nil {
+			return e
+		}
+		if tag.RowsAffected() != 1 {
 			return iam.Conflict
 		}
-		return e
+		for _, request := range requests {
+			if _, e = storeEngineeringDispatch(r.Context(), tx, p.UserID, id, request); e != nil {
+				return e
+			}
+		}
+		return nil
 	})
 	if e != nil {
 		return e

@@ -61,6 +61,35 @@ func scriptProfiles(project uuid.UUID) ([]scriptSSHProfile, error) {
 	}
 	return result, nil
 }
+
+// ResolveScriptCredential returns a project profile reference. Existing callers
+// can pass their stored Secret reference; secret resolution stays in Flows.
+func (s *Service) ResolveScriptCredential(ctx context.Context, actor iam.Principal, ref string) (string, error) {
+	r, _ := http.NewRequestWithContext(iam.WithPrincipal(ctx, &actor), http.MethodPost, "http://keel.internal/flows/script-batches", nil)
+	project, err := s.scope(r, "autojobs.execution.launch", true)
+	if err != nil {
+		return "", err
+	}
+	profiles, err := scriptProfiles(project)
+	if err != nil {
+		return "", err
+	}
+	match := ""
+	matches := 0
+	for _, profile := range profiles {
+		if ref != "" && profile.ID == ref {
+			return profile.ID, nil
+		}
+		if ref == "" || profile.KeySecret == ref {
+			match = profile.ID
+			matches++
+		}
+	}
+	if matches != 1 {
+		return "", trialProblem("SCRIPT_CREDENTIAL_REQUIRED", "Select an SSH execution profile authorized for this project")
+	}
+	return match, nil
+}
 func (s *Service) scriptOptions(w http.ResponseWriter, r *http.Request) error {
 	p, e := s.scope(r, "flows.read", false)
 	if e != nil {

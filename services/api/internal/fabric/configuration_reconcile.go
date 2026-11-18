@@ -133,6 +133,15 @@ func (s *Service) ValidateConfigurationArtifact(ctx context.Context, p iam.Princ
 	if !dry && v.State != "submitted" && v.State != "verified" && v.State != "needs_attention" {
 		return taskError("CONFIGURATION_NOT_APPROVED", "An approved submitted configuration artifact is required")
 	}
+	if !dry {
+		var direct bool
+		if e = s.IAM.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM fabric.engineering_dispatch WHERE changeset_id=$1)`, id).Scan(&direct); e != nil {
+			return e
+		}
+		if direct {
+			return taskError("CONFIGURATION_ARTIFACT_MISMATCH", "This configuration is already assigned to an engineering task")
+		}
+	}
 	batches, release, e := s.configurationBatches(ctx, p, id, dry)
 	if e != nil {
 		return e
@@ -180,9 +189,6 @@ func (s *Service) reconcileConfigurations(ctx context.Context) error {
 	return nil
 }
 func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, id uuid.UUID) error {
-	if s.Jobs == nil {
-		return iam.Unavailable
-	}
 	change, e := s.changeSet(ctx, p, id)
 	if e != nil {
 		return e
@@ -190,7 +196,8 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 	if change.State != "submitted" {
 		return nil
 	}
-	batches, release, e := s.configurationBatches(ctx, p, id, false)
+
+	dispatches, e := s.configurationDispatches(ctx, id)
 	if e != nil {
 		return e
 	}
@@ -199,43 +206,52 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 		targetByID[t.AssetId] = t
 	}
 	pending := false
-	for _, batch := range batches {
-		var execution fl.KeelExecution
-		if batch.Execution == nil {
-			key, in := configBatchRequest(id, batch, release, change.BindingRevision, false)
-			execution, e = s.Jobs.LaunchAutoJob(ctx, p, key, in)
-			if e != nil {
-				var fail *iam.Failure
-				if errors.As(e, &fail) && (fail.Status == 403 || fail.Status == 409 || fail.Status == 422) {
-					if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status='failed',message=$3 WHERE changeset_id=$1 AND asset_id=ANY($2::uuid[])AND execution_id IS NULL`, id, batch.Assets, fail.Message); e != nil {
-						return e
-					}
-					continue
-				}
-				return e
-			}
-			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET execution_id=$3,status='pending',message=NULL WHERE changeset_id=$1 AND asset_id=ANY($2::uuid[])AND execution_id IS NULL`, id, batch.Assets, execution.KeelExecutionId); e != nil {
-				return e
-			}
-		} else {
-			execution, e = s.Jobs.ReadExecution(ctx, p, *batch.Execution)
-			if e != nil {
-				return e
+	var receipts []configurationReceipt
+	if len(dispatches) == 0 {
+		receipts, pending, e = s.legacyConfigurationResults(ctx, p, change)
+		if e != nil {
+			return e
+		}
+	}
+	for _, dispatch := range dispatches {
+		hasPending := false
+		for _, target := range dispatch.request.Targets {
+			switch targetByID[target.AssetId].Status {
+			case "ready", "unchanged", "pending":
+				hasPending = true
 			}
 		}
-		if execution.Status != "success" && execution.Status != "warning" {
-			if execution.Status == "failed" || execution.Status == "cancelled" {
-				if e = s.failConfigurationBatch(ctx, id, batch.Assets, "Execution "+string(execution.Status)+": "+execution.NativeState); e != nil {
-					return e
-				}
-			} else {
-				pending = true
-			}
+		if !hasPending {
 			continue
 		}
-		results, issues := decodeDeviceResults[f.FabricConfiguredTarget](execution.Outputs, "fabric.configuration.output.v1", "result", batch.Assets)
+		nodes, ready, message, err := s.engineeringResults(ctx, p, &dispatch)
+		if err != nil {
+			return err
+		}
+		if !ready {
+			if dispatch.flow != nil {
+				assets := make([]uuid.UUID, 0, len(dispatch.request.Targets))
+				for _, node := range dispatch.request.Targets {
+					assets = append(assets, node.AssetId)
+				}
+				if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status='pending',message=NULL WHERE changeset_id=$1 AND asset_id=ANY($2) AND status IN('ready','unchanged')`, id, assets); e != nil {
+					return e
+				}
+			}
+			pending = true
+			continue
+		}
+		results, issues := configurationDispatchResults(dispatch, nodes, message)
+		var flowID uuid.UUID
+		if dispatch.flow != nil {
+			flowID = *dispatch.flow
+		}
+		receipts = append(receipts, configurationReceipt{flowID, "keel://flows/script-batches/" + flowID.String(), reviewedConfigurationTask, results, issues})
+	}
+	for _, receipt := range receipts {
+		results, issues := receipt.results, receipt.issues
 		for asset, message := range issues {
-			if e = s.failConfigurationBatch(ctx, id, []uuid.UUID{asset}, message); e != nil {
+			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status=CASE WHEN $3 LIKE 'IDENTITY_CONFLICT:%' THEN 'conflict' ELSE 'failed' END,message=$3 WHERE changeset_id=$1 AND asset_id=$2 AND status IN('ready','unchanged','pending')`, id, asset, message); e != nil {
 				return e
 			}
 		}
@@ -267,8 +283,8 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 				if !ok {
 					return iam.Unavailable
 				}
-				var receipt cmdb.NetworkDiscoveryResult
-				receipt, e = facts.ApplyNetworkDiscovery(ctx, p, "config:"+id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: execution.KeelExecutionId, ObservedAt: result.ObservedAt, CollectorVersion: "cumulus-nvue-5.16.v1", NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: execution.KeelExecutionId.String(), CollectorId: networkString(batch.TaskKey), CollectorVersion: networkString("cumulus-nvue-5.16.v1"), EvidenceRef: "keel://flows/executions/" + execution.KeelExecutionId.String() + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
+				var applied cmdb.NetworkDiscoveryResult
+				applied, e = facts.ApplyNetworkDiscovery(ctx, p, "config:"+id.String()+":"+result.AssetId.String(), cmdb.NetworkDiscovery{AssetID: result.AssetId, ExecutionID: receipt.id, ObservedAt: result.ObservedAt, CollectorVersion: "cumulus-nvue-5.16.v1", NOSVersion: result.NosVersion, Manufacturer: configurationString(result.Manufacturer), Serial: configurationString(result.SerialNumber), Configuration: &actual, Source: &cm.CmdbProvenanceRef{SourceSystem: "fabric", SourceRevisionId: receipt.id.String(), CollectorId: networkString(receipt.task), CollectorVersion: networkString("cumulus-nvue-5.16.v1"), EvidenceRef: receipt.evidence + "/devices/" + result.AssetId.String(), ObservedAt: result.ObservedAt}})
 				if e != nil {
 					var fail *iam.Failure
 					if errors.As(e, &fail) && (fail.Status == 403 || fail.Status == 409 || fail.Status == 422) {
@@ -279,7 +295,7 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 						_, _ = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET raw_result=$3,message=$4 WHERE changeset_id=$1 AND asset_id=$2`, id, result.AssetId, result, e.Error())
 						continue
 					}
-				} else if receipt.Historical {
+				} else if applied.Historical {
 					status = "conflict"
 					message = "A newer canonical network observation exists; prepare a fresh readback before confirming this target"
 				} else if !configurationMatches(result.Configuration, target.Configuration) {
@@ -298,6 +314,65 @@ func (s *Service) ReconcileConfiguration(ctx context.Context, p iam.Principal, i
 	}
 	return e
 }
+
+type configurationReceipt struct {
+	id             uuid.UUID
+	evidence, task string
+	results        map[uuid.UUID]f.FabricConfiguredTarget
+	issues         map[uuid.UUID]string
+}
+
+func (s *Service) legacyConfigurationResults(ctx context.Context, p iam.Principal, change f.FabricChangeSet) ([]configurationReceipt, bool, error) {
+	if s.Jobs == nil {
+		return nil, false, iam.Unavailable
+	}
+	id := change.ChangesetId
+	batches, release, e := s.configurationBatches(ctx, p, id, false)
+	if e != nil {
+		return nil, false, e
+	}
+	var resultBatches []configurationReceipt
+	pending := false
+	for _, batch := range batches {
+		var execution fl.KeelExecution
+		if batch.Execution == nil {
+			key, in := configBatchRequest(id, batch, release, change.BindingRevision, false)
+			execution, e = s.Jobs.LaunchAutoJob(ctx, p, key, in)
+			if e != nil {
+				var fail *iam.Failure
+				if errors.As(e, &fail) && (fail.Status == 403 || fail.Status == 409 || fail.Status == 422) {
+					if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status='failed',message=$3 WHERE changeset_id=$1 AND asset_id=ANY($2::uuid[])AND execution_id IS NULL`, id, batch.Assets, fail.Message); e != nil {
+						return nil, false, e
+					}
+					continue
+				}
+				return nil, false, e
+			}
+			if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET execution_id=$3,status='pending',message=NULL WHERE changeset_id=$1 AND asset_id=ANY($2::uuid[])AND execution_id IS NULL`, id, batch.Assets, execution.KeelExecutionId); e != nil {
+				return nil, false, e
+			}
+		} else {
+			execution, e = s.Jobs.ReadExecution(ctx, p, *batch.Execution)
+			if e != nil {
+				return nil, false, e
+			}
+		}
+		if execution.Status != "success" && execution.Status != "warning" {
+			if execution.Status == "failed" || execution.Status == "cancelled" {
+				if e = s.failConfigurationBatch(ctx, id, batch.Assets, "Execution "+string(execution.Status)+": "+execution.NativeState); e != nil {
+					return nil, false, e
+				}
+			} else {
+				pending = true
+			}
+			continue
+		}
+		results, issues := decodeDeviceResults[f.FabricConfiguredTarget](execution.Outputs, "fabric.configuration.output.v1", "result", batch.Assets)
+		resultBatches = append(resultBatches, configurationReceipt{execution.KeelExecutionId, "keel://flows/executions/" + execution.KeelExecutionId.String(), batch.TaskKey, results, issues})
+	}
+	return resultBatches, pending, nil
+}
+
 func (s *Service) failConfigurationBatch(ctx context.Context, id uuid.UUID, assets []uuid.UUID, message string) error {
 	_, e := s.IAM.Pool.Exec(ctx, `UPDATE fabric.configuration_target SET status='failed',message=$3 WHERE changeset_id=$1 AND asset_id=ANY($2::uuid[]) AND status<>'applied'`, id, assets, message)
 	return e
@@ -337,7 +412,7 @@ func (s *Service) retryConfigurationResults(w http.ResponseWriter, r *http.Reque
 		if result.RowsAffected() != 1 {
 			return iam.Conflict
 		}
-		_, e = tx.Exec(r.Context(), `UPDATE fabric.configuration_target SET status='pending',message=NULL WHERE changeset_id=$1 AND eligible AND execution_id IS NOT NULL AND status IN('failed','conflict')`, id)
+		_, e = tx.Exec(r.Context(), `UPDATE fabric.configuration_target SET status='pending',message=NULL WHERE changeset_id=$1 AND eligible AND (execution_id IS NOT NULL OR EXISTS(SELECT 1 FROM fabric.engineering_dispatch d WHERE d.changeset_id=$1 AND d.flows_batch_id IS NOT NULL AND d.payload->'targets' @> jsonb_build_array(jsonb_build_object('asset_id',fabric.configuration_target.asset_id)))) AND status IN('failed','conflict')`, id)
 		return e
 	})
 	if e != nil {

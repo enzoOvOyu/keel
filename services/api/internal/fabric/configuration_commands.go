@@ -387,18 +387,6 @@ func (s *Service) resolveConfigurationBinding(r *http.Request, id uuid.UUID, tas
 	}
 	return binding, nil
 }
-func (s *Service) pinConfigurationExecution(r *http.Request, id uuid.UUID, taskKey string, review *f.FabricCommandReview, targets []uuid.UUID) error {
-	binding, e := s.resolveConfigurationBinding(r, id, taskKey)
-	if e != nil {
-		return e
-	}
-	tag, e := s.IAM.Pool.Exec(r.Context(), `UPDATE fabric.configuration_changeset SET binding_revision=$2,flow_id=$3,flow_revision=$4,execution_task_key=$5 WHERE changeset_id=$1 AND command_revision=$6 AND command_digest=$7 AND state IN('preview','approved')`, id, binding.BindingRevision, binding.FlowId, binding.FlowRevision, taskKey, review.Revision, review.Digest)
-	if e == nil && tag.RowsAffected() != 1 {
-		return iam.Conflict
-	}
-	return e
-}
-
 func (s *Service) updateConfigurationConnection(w http.ResponseWriter, r *http.Request) error {
 	if _, e := s.scope(r, "fabric.configure", true); e != nil {
 		return e

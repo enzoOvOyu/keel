@@ -3,11 +3,14 @@ package fabric_test
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -19,6 +22,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/xuri/excelize/v2"
+	"golang.org/x/crypto/ssh"
 	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/fabric"
@@ -28,6 +32,8 @@ import (
 	"keel/services/api/internal/kickoff"
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/platform/aigateway"
+	"keel/services/api/internal/platform/database"
+	"keel/services/api/internal/platform/secretstore"
 	"keel/services/api/internal/project"
 )
 
@@ -137,7 +143,22 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 	if e := flowService.Bootstrap(ctx); e != nil {
 		t.Fatal(e)
 	}
-	module := &fabric.Service{Scanner: workbookScanner{}, Files: scriptFiles{}, IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Gateway: gateway}
+	engineering := &engineeringFixture{pool: pool, requests: map[uuid.UUID]fl.ScriptBatchSubmit{}}
+	liveHost := os.Getenv("KEEL_FABRIC_ENGINEERING_QA_HOST")
+	livePeer := os.Getenv("KEEL_FABRIC_ENGINEERING_QA_PEER")
+	if liveHost != "" {
+		var profiles []map[string]any
+		if err := json.Unmarshal([]byte(os.Getenv("KEEL_FLOWS_SCRIPT_SSH_PROFILES")), &profiles); err != nil || len(profiles) != 1 {
+			t.Fatal("live engineering test needs one fixture execution profile", err)
+		}
+		profiles[0]["project_ids"] = []string{p.String()}
+		profiles[0]["credential_ref"] = "QA_REFERENCE_ONLY"
+		raw, _ := json.Marshal(profiles)
+		t.Setenv("KEEL_FLOWS_SCRIPT_SSH_PROFILES", string(raw))
+		engineering.live = &flows.Service{IAM: identity, Projects: projects, ValidateTargets: facts.ValidateExecutionTargets,
+			Adapter: &flows.Adapter{BaseURL: os.Getenv("KESTRA_URL"), Username: os.Getenv("KESTRA_ADMIN_USERNAME"), Password: os.Getenv("KESTRA_ADMIN_PASSWORD")}}
+	}
+	module := &fabric.Service{Scanner: workbookScanner{}, Files: scriptFiles{}, IAM: identity, Projects: projects, CMDB: facts, Releases: ingest, Receipts: ingest, Gateway: gateway, Engineering: engineering}
 	worker := &jobs.Worker{Pool: pool, Concurrency: 1, Lease: 30 * time.Second, Handlers: map[string]jobs.Handler{"fabric": module.HandleBackgroundTask}}
 	module.Worker = worker
 	facts.FabricDelivery = module.DeliveryProgress
@@ -411,7 +432,8 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		}
 	})
 
-	checkZTP(t, mux, call, ids[1].(string), workspace)
+	checkZTP(t, mux, call, ids[1].(string), workspace, module)
+
 	t.Run("unsupported_device_does_not_block_valid_peer", func(t *testing.T) {
 		module.Jobs = &collectedJobs{pool: pool, user: user, project: p, at: time.Now().UTC()}
 		parameters := map[string]any{"ssh_private_key_secret": "fixture-reference", "targets": []any{map[string]any{"asset_id": ids[0], "host": "explicit-fixture", "port": 22, "username": "fixture"}}}
@@ -437,17 +459,29 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		module.Jobs = job
 		profile := call("POST", "/fabric/configuration/profiles", map[string]any{"name": "Fixture baseline", "domain": "baseline", "adapter": "cumulus-nvue-5.16.v1", "nos_version_prefix": "5.16", "model_revision_ids": []any{}, "roles": []any{}, "target": map[string]any{"baseline": map[string]any{"hostname": "fixture-applied"}}, "change_note": "Explicit fixture baseline", "expected_revision": 0}, 200, "")
 		call("POST", "/fabric/configuration/profiles/"+profile["profile_id"].(string)+"/publish", map[string]any{"expected_revision": 1}, 200, "")
-		change := call("POST", "/fabric/configuration/changesets", map[string]any{"profile_id": profile["profile_id"], "profile_revision": 1, "workspace_revision": workspace["revision"], "plan_revision": call("GET", "/fabric/plan", nil, 200, "")["revision"], "ssh_private_key_secret": "QA_REFERENCE_ONLY", "targets": []any{map[string]any{"asset_id": ids[1], "host": "explicit-fixture", "port": 22, "username": "fixture"}}}, 200, "")
+		host, username := "explicit-fixture", "fixture"
+		if liveHost != "" {
+			host, username = liveHost, "keeltest"
+		}
+		targets := []any{map[string]any{"asset_id": ids[1], "host": host, "port": 22, "username": username}}
+		review := []any{map[string]any{"asset_id": ids[1], "script": "nv set system hostname fixture-applied\nnv config apply --assume-yes"}}
+		if livePeer != "" {
+			targets = append(targets, map[string]any{"asset_id": ids[0], "host": livePeer, "port": 22, "username": username})
+			review = append(review, map[string]any{"asset_id": ids[0], "script": "nv set system hostname fixture-applied\nnv config apply --assume-yes\nnv show system"})
+		}
+		change := call("POST", "/fabric/configuration/changesets", map[string]any{"profile_id": profile["profile_id"], "profile_revision": 1, "workspace_revision": workspace["revision"], "plan_revision": call("GET", "/fabric/plan", nil, 200, "")["revision"], "ssh_private_key_secret": "QA_REFERENCE_ONLY", "targets": targets}, 200, "")
 		cid := change["changeset_id"].(string)
-		if change["targets"].([]any)[0].(map[string]any)["status"] != "ready" {
-			t.Fatal("Applicable configuration unexpectedly gated", change)
+		for _, raw := range change["targets"].([]any) {
+			if raw.(map[string]any)["status"] != "ready" {
+				t.Fatal("Applicable configuration unexpectedly gated", change)
+			}
 		}
 		call("POST", "/fabric/configuration/changesets/"+cid+"/approve", map[string]any{"expected_state": "preview"}, 422, "")
 		call("POST", "/fabric/configuration/changesets/"+cid+"/launch", map[string]any{"expected_state": "preview"}, 422, "")
-		saved := call("PUT", "/fabric/configuration/changesets/"+cid+"/commands", map[string]any{"expected_revision": 0, "targets": []any{map[string]any{"asset_id": ids[1], "script": "nv set system hostname fixture-applied\nnv config apply --assume-yes"}}}, 200, "")
+		saved := call("PUT", "/fabric/configuration/changesets/"+cid+"/commands", map[string]any{"expected_revision": 0, "targets": review}, 200, "")
 		call("PUT", "/fabric/configuration/changesets/"+cid+"/commands", map[string]any{"expected_revision": 0, "targets": []any{map[string]any{"asset_id": ids[1], "script": "nv show system"}}}, 409, "")
 		summary := call("GET", "/fabric/configuration/changesets/"+cid+"?include_targets=false", nil, 200, "")
-		if len(summary["targets"].([]any)) != 0 || summary["target_count"].(float64) != 1 {
+		if len(summary["targets"].([]any)) != 0 || summary["target_count"].(float64) != float64(len(targets)) {
 			t.Fatal("Summary must not materialize device payloads", summary)
 		}
 		page := call("GET", "/fabric/configuration/changesets/"+cid+"/targets?limit=1", nil, 200, "")
@@ -468,13 +502,19 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		call("POST", "/fabric/configuration/changesets/"+cid+"/launch", map[string]any{"expected_state": "approved", "command_revision": saved["revision"], "command_digest": saved["digest"]}, 200, "")
 		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &p}
 		id := uuid.MustParse(cid)
-		if e := module.ReconcileConfiguration(ctx, principal, id); e != nil {
-			t.Fatal(e)
+		var done map[string]any
+		for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(time.Second) {
+			if e := module.ReconcileConfiguration(ctx, principal, id); e != nil {
+				t.Fatal(e)
+			}
+			done = call("GET", "/fabric/configuration/changesets/"+cid, nil, 200, "")
+			if done["state"] != "submitted" {
+				break
+			}
 		}
 		if e := module.ReconcileConfiguration(ctx, principal, id); e != nil {
 			t.Fatal(e)
 		}
-		done := call("GET", "/fabric/configuration/changesets/"+cid, nil, 200, "")
 		if done["state"] != "verified" {
 			t.Fatal("Configuration did not reconcile", done)
 		}
@@ -483,8 +523,23 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			t.Fatal("Typed actual baseline missing", current, e)
 		}
 		var count int
-		if e = pool.QueryRow(ctx, `SELECT count(*) FROM flows.execution WHERE project_id=$1 AND task_key='fabric.switch_commands.v1'`, p).Scan(&count); e != nil || count != 1 {
+		if e = pool.QueryRow(ctx, `SELECT count(*) FROM flows.script_batch WHERE project_id=$1 AND business_ref=$2`, p, "fabric:configuration:"+cid).Scan(&count); e != nil || count != 1 {
 			t.Fatal("Configuration command was resubmitted", count, e)
+		}
+		linked := done["flows_batch_ids"].([]any)
+		if len(linked) != 1 {
+			t.Fatal("Expected a single engineering task", linked)
+		}
+		req := engineering.requests[uuid.MustParse(linked[0].(string))]
+		if len(req.Targets) != len(targets) {
+			t.Fatal("Engineering task dropped a reviewed node")
+		}
+		for _, node := range req.Targets {
+			commands := fmt.Sprint((*node.Input)["commands"])
+			isPeer := node.AssetId.String() == ids[0]
+			if !strings.Contains(commands, "fixture-applied") || isPeer != strings.Contains(commands, "show system") {
+				t.Fatal("Reviewed commands were assigned to the wrong node", node.AssetId)
+			}
 		}
 		progress := call("GET", "/cmdb/projects/"+p.String()+"/delivery-progress?asset_ids="+ids[1].(string), nil, 200, "")
 		if progress["network_complete"] != float64(0) {
@@ -728,9 +783,27 @@ func (scriptFiles) ReadNamespaceFile(_ context.Context, _ iam.Principal, ref str
 	rev := 1
 	return fl.WorkbenchNamespaceFile{Path: "ztp/test.sh", Revision: &rev, Sha256: &sha, FileRef: &ref}, script, nil
 }
-func checkZTP(t *testing.T, mux *http.ServeMux, call func(string, string, any, int, string) map[string]any, asset string, workspace map[string]any) {
+func checkZTP(t *testing.T, mux *http.ServeMux, call func(string, string, any, int, string) map[string]any, asset string, workspace map[string]any, module *fabric.Service) {
 	t.Helper()
 	t.Setenv("KEEL_SECRET_MASTER_KEY", "isolated-fabric-ztp-integration-key")
+	ctx := context.Background()
+	keys, err := secretstore.New(database.New(module.IAM.Pool), "v1", map[string]string{"v1": strings.Repeat("11", 32)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	module.ZTPKeys = keys
+	defer func() { module.ZTPKeys = nil }()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	port := listener.Addr().(*net.TCPAddr).Port
+	if _, err = module.IAM.Pool.Exec(ctx, `INSERT INTO fabric.device_preparation(workspace_id,workspace_revision,asset_id,ssh_username,ssh_port,updated_by)
+	  SELECT w.workspace_id,$2,$3,'cumulus',$4,p.owner_user_id FROM fabric.workspace w JOIN project.project p USING(project_id) WHERE w.workspace_id=$1
+	  ON CONFLICT(workspace_id,workspace_revision,asset_id) DO UPDATE SET ssh_username='cumulus',ssh_port=$4`, workspace["workspace_id"], workspace["revision"], asset, port); err != nil {
+		t.Fatal(err)
+	}
 	profile := call("POST", "/fabric/ztp/profiles", map[string]any{"name": "Cumulus bootstrap", "file_ref": "fixture-fixed-file", "change_note": "Explicit integration script", "expected_revision": 0}, 200, "")
 	input := map[string]any{"profile_id": profile["profile_id"], "profile_revision": 1, "workspace_revision": workspace["revision"], "bootstrap_base_url": "https://device-facing.example", "targets": []any{map[string]any{"asset_id": asset, "management_mac": "02:00:00:00:10:01", "expected_serial": "ZTP-TEST-01"}}}
 	batch := call("POST", "/fabric/ztp/batches", input, 200, "ztp-batch")
@@ -766,8 +839,55 @@ func checkZTP(t *testing.T, mux *http.ServeMux, call func(string, string, any, i
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "https://device-facing.example/api/v1/fabric/bootstrap/") {
 		t.Fatalf("fixed bootstrap: %d %s", w.Code, w.Body.String())
 	}
+	var projectID uuid.UUID
+	if err := module.IAM.Pool.QueryRow(ctx, `SELECT project_id FROM fabric.ztp_batch WHERE batch_id=$1`, id).Scan(&projectID); err != nil {
+		t.Fatal(err)
+	}
+	keyIdentity := secretstore.Identity{Purpose: "fabric_ztp_ssh", Scope: "project", Owner: projectID.String()}
+	ref, err := keys.Bootstrap(ctx, keyIdentity, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawKey, err := keys.Get(ctx, ref, keyIdentity)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer, err := ssh.ParsePrivateKey(rawKey)
+	clear(rawKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, hostKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hostSigner, err := ssh.NewSignerFromKey(hostKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sshConfig := &ssh.ServerConfig{PublicKeyCallback: func(m ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
+		if m.User() != "cumulus" || !bytes.Equal(signer.PublicKey().Marshal(), key.Marshal()) {
+			return nil, fmt.Errorf("wrong project key")
+		}
+		return nil, nil
+	}}
+	sshConfig.AddHostKey(hostSigner)
+	connected := make(chan error, 1)
+	go func() {
+		conn, err := listener.Accept()
+		if err == nil {
+			defer conn.Close()
+			_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+			c, _, _, e := ssh.NewServerConn(conn, sshConfig)
+			err = e
+			if c != nil {
+				_ = c.Close()
+			}
+		}
+		connected <- err
+	}()
 	at := time.Now().UTC().Add(-time.Second)
-	callback := map[string]any{"serial_number": "ZTP-TEST-01", "management_mac": "02:00:00:00:10:01", "nos_version": "5.16.0", "exit_code": 0, "observed_at": at}
+	callback := map[string]any{"serial_number": "ZTP-TEST-01", "management_mac": "02:00:00:00:10:01", "nos_version": "5.16.0", "exit_code": 0, "observed_at": at, "management_address": "127.0.0.1", "ssh_host_key": strings.TrimSpace(string(ssh.MarshalAuthorizedKey(hostSigner.PublicKey())))}
 	post := func(body any, want int) {
 		b, _ := json.Marshal(body)
 		r := httptest.NewRequest("POST", "http://device.test"+u.Path+"/callback", bytes.NewReader(b))
@@ -785,12 +905,100 @@ func checkZTP(t *testing.T, mux *http.ServeMux, call func(string, string, any, i
 	if state != "reconciled" {
 		t.Fatalf("ZTP facts not reconciled: %v", detail)
 	}
+	workerCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stopped := make(chan struct{})
+	go func() { defer close(stopped); module.Run(workerCtx) }()
+	select {
+	case err := <-connected:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(8 * time.Second):
+		t.Fatal("Fabric did not authenticate to the provisioned account")
+	}
+	var managedTarget map[string]any
+	for until := time.Now().Add(3 * time.Second); time.Now().Before(until); time.Sleep(100 * time.Millisecond) {
+		batch := call("GET", "/fabric/ztp/batches/"+id, nil, 200, "")
+		managedTarget = batch["targets"].([]any)[0].(map[string]any)
+		if managedTarget["managed_at"] != nil {
+			break
+		}
+	}
+	cancel()
+	<-stopped
+	check, _ := managedTarget["management_check"].(map[string]any)
+	if managedTarget["managed_at"] == nil || managedTarget["nos_version"] != "5.16.0" || managedTarget["ssh_host_key_fingerprint"] != ssh.FingerprintSHA256(hostSigner.PublicKey()) || check["ssh_verified"] != true {
+		t.Fatal("Automatic management result missing", managedTarget)
+	}
 	callback["exit_code"] = 1
 	post(callback, 409)
 	root := call("GET", "/cmdb/assets/"+asset, nil, 200, "")["data"].(map[string]any)
 	if root["fact_state"] != "planned" {
 		t.Fatal("ZTP overwrote Planning asset")
 	}
+}
+
+type engineeringFixture struct {
+	pool     *pgxpool.Pool
+	requests map[uuid.UUID]fl.ScriptBatchSubmit
+	live     *flows.Service
+}
+
+func (x *engineeringFixture) ResolveScriptCredential(ctx context.Context, p iam.Principal, ref string) (string, error) {
+	if x.live != nil {
+		return x.live.ResolveScriptCredential(ctx, p, ref)
+	}
+	return "test-profile", nil
+}
+
+func (x *engineeringFixture) SubmitScriptBatch(ctx context.Context, p iam.Principal, module, key string, request fl.ScriptBatchSubmit) (fl.ScriptBatchSummary, error) {
+	if x.live != nil {
+		receipt, err := x.live.SubmitScriptBatch(ctx, p, module, key, request)
+		if err == nil {
+			x.requests[receipt.BatchId] = request
+		}
+		return receipt, err
+	}
+	id := uuid.NewSHA1(*p.ProjectID, []byte(key))
+	_, err := x.pool.Exec(ctx, `INSERT INTO flows.workbench_command(request_id,project_id,initiated_by,idempotency_key,request_hash,flow_id,flow_revision,dispatch_state)
+	    VALUES($1,$2,$3,$4,'fixture','fixture',1,'dispatched') ON CONFLICT DO NOTHING`, id, p.ProjectID, p.UserID, key)
+	if err == nil {
+		_, err = x.pool.Exec(ctx, `INSERT INTO flows.script_batch(batch_id,project_id,name,caller_module,business_ref,language,script_sha256,target_count,metadata)
+		    VALUES($1,$2,$3,$4,$5,'python','fixture',$6,'{}') ON CONFLICT DO NOTHING`, id, p.ProjectID, request.Name, module, request.BusinessRef, len(request.Targets))
+	}
+	if err == nil {
+		x.requests[id] = request
+	}
+	return fl.ScriptBatchSummary{BatchId: id, DispatchState: "dispatched"}, err
+}
+
+func (x *engineeringFixture) ReadScriptBatch(ctx context.Context, p iam.Principal, id uuid.UUID, cursor string, limit int) (fl.ScriptBatchDetail, error) {
+	if x.live != nil {
+		return x.live.ReadScriptBatch(ctx, p, id, cursor, limit)
+	}
+	request, ok := x.requests[id]
+	if !ok {
+		return fl.ScriptBatchDetail{}, iam.Missing
+	}
+	detail := fl.ScriptBatchDetail{Summary: fl.ScriptBatchSummary{DispatchState: "dispatched"},
+		Execution: &fl.WorkbenchExecutionSummary{NativeState: "SUCCESS"}, Progress: &fl.WorkbenchBatchPage{}}
+	for _, node := range request.Targets {
+		input := *node.Input
+		data := map[string]any{"asset_id": node.AssetId.String()}
+		if *request.ResultSchemaVersion == "fabric.ztp.management.v1" {
+			data["management_mac"] = input["management_mac"]
+		} else {
+			data["status"], data["nos_version"], data["manufacturer"] = "success", "5.16.0", "NVIDIA"
+			data["observed_at"] = time.Now().UTC().Add(-time.Millisecond)
+			data["configuration"] = input["expected_configuration"]
+			if value, ok := input["expected_serial"]; ok {
+				data["serial_number"] = value
+			}
+		}
+		detail.Progress.Items = append(detail.Progress.Items, fl.WorkbenchBatchTarget{TargetId: node.AssetId.String(), Status: "success", Completed: true, ScriptOutput: &fl.ScriptBatchOutput{SchemaVersion: *request.ResultSchemaVersion, Data: data}})
+	}
+	return detail, nil
 }
 
 func (j *collectedJobs) launchConfiguration(ctx context.Context, p iam.Principal, key string, in fl.AutoJobLaunch) (fl.KeelExecution, error) {

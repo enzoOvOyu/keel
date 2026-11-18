@@ -6,7 +6,7 @@ import (
 	f "keel/services/api/internal/flowsclient"
 )
 
-//go:embed collect-input-schema.json collect-output-schema.json fabric-switch-collect.yaml fabric-switch-configure.yaml fabric-switch-commands.yaml configuration-input-schema.json configuration-output-schema.json
+//go:embed collect-input-schema.json collect-output-schema.json fabric-switch-collect.yaml fabric-switch-configure.yaml configuration-input-schema.json configuration-output-schema.json
 var fabricResources embed.FS
 
 func fabricCollectionDefinition() f.AutoJobDefinition {

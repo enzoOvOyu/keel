@@ -38,12 +38,19 @@ type Jobs interface {
 type ScriptFiles interface {
 	ReadNamespaceFile(context.Context, iam.Principal, string) (fl.WorkbenchNamespaceFile, []byte, error)
 }
+type EngineeringTasks interface {
+	ResolveScriptCredential(context.Context, iam.Principal, string) (string, error)
+	SubmitScriptBatch(context.Context, iam.Principal, string, string, fl.ScriptBatchSubmit) (fl.ScriptBatchSummary, error)
+	ReadScriptBatch(context.Context, iam.Principal, uuid.UUID, string, int) (fl.ScriptBatchDetail, error)
+}
 type Service struct {
-	Kea    *KeaAdapter
-	Worker *jobs.Worker
-	Files  ScriptFiles
+	Kea     *KeaAdapter
+	Worker  *jobs.Worker
+	Files   ScriptFiles
+	ZTPKeys ztpSSHKeys
 
 	Jobs             Jobs
+	Engineering      EngineeringTasks
 	Store            func(context.Context) (storage.ObjectStore, error)
 	Scanner          ingestion.FileScanner
 	IAM              *iam.Service

@@ -24,6 +24,7 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Label } from "@keel/ui/components/label";
 import { Badge } from "@keel/ui/components/badge";
+import { Checkbox } from "@keel/ui/components/checkbox";
 import { Textarea } from "@keel/ui/components/textarea";
 import {
   Select,
@@ -55,11 +56,22 @@ export function ZTP({
   workspace,
   selected,
   devices,
+  picker,
   queryKey,
 }: {
   workspace: S["FabricWorkspace"];
   selected: string[];
   devices: S["CmdbAsset"][];
+  picker: {
+    items: S["CmdbAsset"][];
+    query: string;
+    search: (query: string) => void;
+    select: (ids: string[]) => void;
+    previous?: () => void;
+    next?: () => void;
+    busy: boolean;
+    error: unknown;
+  };
   queryKey: unknown[];
 }) {
   const { i18n } = useTranslation();
@@ -72,6 +84,7 @@ export function ZTP({
   const [params, setParams] = useSearchParams();
   const batchId = params.get("ztp_batch");
   const [open, setOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(!selected.length);
   const [profileId, setProfileId] = useState("builtin");
   const [bootMode, setBootMode] = useState<"cumulus" | "onie">("cumulus");
   const [focusTarget, setFocusTarget] = useState<string>();
@@ -139,7 +152,9 @@ export function ZTP({
     refetchInterval: (q) =>
       q.state.data?.targets.some(
         (t) =>
-          !["failed", "identity_conflict"].includes(t.status) && !t.managed_at,
+          !["failed", "identity_conflict"].includes(t.status) &&
+          t.management_check?.state !== "failed" &&
+          !t.managed_at,
       )
         ? 4000
         : false,
@@ -264,6 +279,7 @@ export function ZTP({
         return p;
       });
       void invalidate();
+      if (!b.dhcp_published) publishKea.mutate(b.batch_id);
     },
   });
   const [publishedNote, setPublishedNote] = useState("");
@@ -278,10 +294,10 @@ export function ZTP({
     onSuccess: () => void invalidate(),
   });
   const publishKea = useMutation({
-    mutationFn: () =>
+    mutationFn: (id: string) =>
       api
         .POST("/fabric/ztp/batches/{batch_id}/kea-publication", {
-          params: { path: { batch_id: batchId! }, header: csrfHeaders() },
+          params: { path: { batch_id: id }, header: csrfHeaders() },
         })
         .then(unwrap),
     onSuccess: () => void invalidate(),
@@ -306,9 +322,7 @@ export function ZTP({
         .then(unwrap),
     onSuccess: () => void invalidate(),
   });
-  const focused =
-    detail.data?.targets.find((t) => t.asset_id === focusTarget) ||
-    detail.data?.targets[0];
+  const focused = detail.data?.targets.find((t) => t.asset_id === focusTarget);
   const label = (id: string) =>
     devices.find((d) => d.ci_id === id)?.display_name || id;
   const status = (s: string) =>
@@ -324,13 +338,38 @@ export function ZTP({
         "Identity linked; awaiting confirmation",
       ),
     })[s] || s;
+  const failed = (t: S["FabricZTPTarget"]) =>
+    t.status === "failed" ||
+    t.status === "identity_conflict" ||
+    t.management_check?.state === "failed";
+  const currentStage = (t: S["FabricZTPTarget"]) => {
+    if (t.managed_at) return w("已纳管", "Managed");
+    if (t.management_check?.state === "failed")
+      return w("互信核查失败", "SSH verification failed");
+    if (t.management_check?.state === "ready")
+      return w("待确认纳管", "Ready to confirm");
+    if (["queued", "checking"].includes(t.management_check?.state || ""))
+      return w("核查 SSH 互信", "Verifying SSH");
+    if (t.status === "failed" || t.status === "identity_conflict")
+      return status(t.status);
+    return (
+      {
+        installing: w("安装 Cumulus", "Installing Cumulus"),
+        installer_returned: w("等待系统启动", "Awaiting NOS boot"),
+        dhcp_discovered: w("已取得地址", "Address assigned"),
+        initializing: w("初始化设备", "Initializing"),
+      }[t.workflow_stage || ""] || status(t.status)
+    );
+  };
   return (
     <div className="space-y-5">
-      <KeaEnvironment queryKey={queryKey} />
-      <ZTPDiscoveries
-        queryKey={queryKey}
-        names={new Map(devices.map((d) => [d.ci_id, d.display_name]))}
-      />
+      {!batchId && <KeaEnvironment queryKey={queryKey} />}
+      {!batchId && (
+        <ZTPDiscoveries
+          queryKey={queryKey}
+          names={new Map(devices.map((d) => [d.ci_id, d.display_name]))}
+        />
+      )}
       <datalist id="ztp-discovered-macs">
         {discovery.data?.items.map((l) => (
           <option key={l.management_mac} value={l.management_mac}>
@@ -345,14 +384,8 @@ export function ZTP({
               <h2 className="text-lg font-semibold">
                 {w("设备接入", "Device onboarding")}
               </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {w(
-                  "设备启动 → DHCP 发现 → 引导与安装 → 初始化 → 确认纳管",
-                  "Boot → DHCP discovery → provisioning → initialization → managed",
-                )}
-              </p>
             </div>
-            {configure && (
+            {!batchId && configure && (
               <Button variant="outline" onClick={() => setOpen(true)}>
                 <Plus className="size-4" />
                 {w("新增脚本配置", "New script profile")}
@@ -385,45 +418,295 @@ export function ZTP({
                     </Badge>
                     <DateValue value={detail.data.created_at} />
                   </div>
-                  {detail.data.environment && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
-                      <div className="text-sm">
-                        <span className="font-medium">
-                          {detail.data.boot_mode === "onie"
-                            ? w("ONIE 镜像安装引导", "ONIE image-install boot")
-                            : w("Cumulus 原生 ZTP", "Cumulus native ZTP")}
-                        </span>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {detail.data.environment.subnet} ·{" "}
-                          {detail.data.environment.parameter_file_url
-                            ? w(
-                                "使用自备配置文件",
-                                "Uses supplied configuration",
-                              )
-                            : detail.data.profile.file_path ===
-                                "builtin/cumulus-bootstrap-v2.py"
-                              ? w(
-                                  "按设备生成初始化参数",
-                                  "Device-specific initialization parameters",
-                                )
-                              : w(
-                                  "使用批次固定脚本",
-                                  "Uses the pinned batch script",
-                                )}
-                        </p>
-                      </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-y py-3">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                      <Badge
+                        variant={
+                          detail.data.dhcp_published ? "secondary" : "outline"
+                        }
+                      >
+                        {detail.data.dhcp_published
+                          ? w("引导已发布", "Boot published")
+                          : w("待发布", "Unpublished")}
+                      </Badge>
+                      <span>
+                        {
+                          detail.data.targets.filter(
+                            (t) =>
+                              t.lease_seen_at ||
+                              t.downloads > 0 ||
+                              t.actual_management_address,
+                          ).length
+                        }{" "}
+                        {w("已发现", "discovered")}
+                      </span>
+                      <span>
+                        {
+                          detail.data.targets.filter(
+                            (t) =>
+                              !t.managed_at &&
+                              !failed(t) &&
+                              (t.lease_seen_at || t.downloads > 0),
+                          ).length
+                        }{" "}
+                        {w("处理中", "in progress")}
+                      </span>
+                      <span>
+                        {detail.data.targets.filter((t) => t.managed_at).length}{" "}
+                        / {detail.data.targets.length} {w("已纳管", "managed")}
+                      </span>
+                      <span>
+                        {detail.data.targets.filter(failed).length}{" "}
+                        {w("失败", "failed")}
+                      </span>
+                    </div>
+                    {!detail.data.dhcp_published && (
                       <Button
+                        size="sm"
                         disabled={!deploy || publishKea.isPending}
-                        onClick={() => publishKea.mutate()}
+                        onClick={() => publishKea.mutate(detail.data!.batch_id)}
                       >
                         {publishKea.isPending && (
                           <Loader2 className="size-4 animate-spin" />
                         )}
-                        {w("发布引导到 Kea", "Publish boot options to Kea")}
+                        {w("发布引导", "Publish boot")}
                       </Button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                   <ErrorNotice error={publishKea.error} />
+                  <div className="overflow-auto rounded-xl border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{w("设备", "Device")}</TableHead>
+                          <TableHead>
+                            {w("实际管理 IP", "Actual management IP")}
+                          </TableHead>
+                          <TableHead>{w("系统版本", "NOS version")}</TableHead>
+                          <TableHead>
+                            {w("接入阶段", "Onboarding stage")}
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {detail.data.targets.map((t) => (
+                          <TableRow
+                            key={t.asset_id}
+                            data-state={
+                              focusTarget === t.asset_id
+                                ? "selected"
+                                : undefined
+                            }
+                          >
+                            <TableCell>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="-ml-2 font-medium"
+                                onClick={() =>
+                                  setFocusTarget(
+                                    focusTarget === t.asset_id
+                                      ? undefined
+                                      : t.asset_id,
+                                  )
+                                }
+                                aria-expanded={focusTarget === t.asset_id}
+                              >
+                                {t.display_name || label(t.asset_id)}
+                              </Button>
+                            </TableCell>
+                            <TableCell className="font-mono text-xs">
+                              {t.actual_management_address || "—"}
+                            </TableCell>
+                            <TableCell>{t.nos_version || "—"}</TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={
+                                  failed(t) ? "destructive" : "secondary"
+                                }
+                              >
+                                {currentStage(t)}
+                              </Badge>
+                              {failed(t) && (
+                                <p className="mt-1 max-w-sm truncate text-xs text-destructive">
+                                  {
+                                    (t.management_check?.state === "failed"
+                                      ? t.management_check.message
+                                      : t.message
+                                    )?.split("\n")[0]
+                                  }
+                                </p>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  {focused && (
+                    <section className="space-y-3 rounded-xl border p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h3 className="font-medium">
+                          {focused.display_name || label(focused.asset_id)}
+                        </h3>
+                        <div className="flex gap-2">
+                          {!focused.managed_at &&
+                            focused.status === "reconciled" &&
+                            (!focused.management_check ||
+                              focused.management_check.state === "failed") && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={!deploy || managementCheck.isPending}
+                                onClick={() =>
+                                  managementCheck.mutate([focused.asset_id])
+                                }
+                              >
+                                {focused.management_check
+                                  ? w("重试连接核查", "Retry connection check")
+                                  : w("核查连接", "Check connection")}
+                              </Button>
+                            )}
+                          {!focused.managed_at &&
+                            focused.management_check?.state === "ready" &&
+                            !focused.management_check.ssh_verified && (
+                              <Button
+                                size="sm"
+                                disabled={!deploy || confirmManaged.isPending}
+                                onClick={() =>
+                                  confirmManaged.mutate([focused.asset_id])
+                                }
+                              >
+                                {w("确认纳管", "Confirm managed")}
+                              </Button>
+                            )}
+                        </div>
+                      </div>
+                      <ZTPProgress batch={detail.data} target={focused} />
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <span>
+                          MAC{" "}
+                          <span className="font-mono">
+                            {focused.management_mac}
+                          </span>
+                        </span>
+                        {focused.expected_serial && (
+                          <span>SN {focused.expected_serial}</span>
+                        )}
+                        {focused.ssh_host_key_fingerprint && (
+                          <span className="font-mono">
+                            {focused.ssh_host_key_fingerprint}
+                          </span>
+                        )}
+                      </div>
+                      {failed(focused) && (
+                        <p className="whitespace-pre-wrap break-words text-sm text-destructive">
+                          {focused.management_check?.state === "failed"
+                            ? focused.management_check.message
+                            : focused.message}
+                        </p>
+                      )}
+                      <ErrorNotice
+                        error={managementCheck.error || confirmManaged.error}
+                      />
+                    </section>
+                  )}
+                  {focused && (
+                    <details>
+                      <summary className="cursor-pointer text-sm text-muted-foreground">
+                        {w(
+                          "查看该设备处理记录",
+                          "Inspect this device's progress records",
+                        )}
+                      </summary>
+                      <section>
+                        <h3 className="mb-3 text-sm font-medium">
+                          {w("设备处理过程", "Device progress")}
+                        </h3>
+                        <div className="max-h-96 space-y-3 overflow-auto border-l pl-4">
+                          {!focusTarget && (
+                            <p className="text-xs text-muted-foreground">
+                              {w(
+                                "选择一台设备查看处理过程",
+                                "Select a device to inspect progress",
+                              )}
+                            </p>
+                          )}
+                          {detail.data.events
+                            .filter((e) => e.asset_id === focused?.asset_id)
+                            .map((e) => (
+                              <div key={e.event_id} className="text-sm">
+                                <div className="flex items-center gap-3">
+                                  <span className="font-medium">
+                                    {label(e.asset_id)}
+                                  </span>
+                                  <DateValue value={e.occurred_at} />
+                                </div>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {
+                                    {
+                                      manifest_created: w(
+                                        "DHCP 清单已生成，等待现场发布",
+                                        "Manifest generated; awaiting site publication",
+                                      ),
+                                      dhcp_published: w(
+                                        "已记录 DHCP 发布",
+                                        "DHCP publication recorded",
+                                      ),
+                                      script_downloaded: w(
+                                        "设备已下载固定版本脚本",
+                                        "Device downloaded pinned script",
+                                      ),
+                                      script_succeeded: w(
+                                        "设备脚本执行成功",
+                                        "Device script succeeded",
+                                      ),
+                                      script_failed: w(
+                                        "设备脚本执行失败",
+                                        "Device script failed",
+                                      ),
+                                      identity_conflict: w(
+                                        "设备身份冲突",
+                                        "Device identity conflict",
+                                      ),
+                                      dhcp_discovered: w(
+                                        "已取得管理地址",
+                                        "DHCP lease discovered",
+                                      ),
+                                      installing: w(
+                                        "正在安装系统",
+                                        "Installing NOS",
+                                      ),
+                                      installer_returned: w(
+                                        "安装程序已返回，等待系统启动",
+                                        "Installer returned; waiting for NOS boot",
+                                      ),
+                                      initializing: w(
+                                        "正在初始化设备",
+                                        "Initializing device",
+                                      ),
+                                      initialized: w(
+                                        "设备初始化完成",
+                                        "Device initialized",
+                                      ),
+                                      management_checked: w(
+                                        "管理通道核查已完成",
+                                        "Management channel checked",
+                                      ),
+                                      managed: w("已确认纳管", "Managed"),
+                                      facts_reconciled: w(
+                                        "身份、NOS 和管理接口已关联原设备",
+                                        "Identity, NOS and management interface reconciled",
+                                      ),
+                                    }[e.kind]
+                                  }
+                                </p>
+                              </div>
+                            ))}
+                        </div>
+                      </section>
+                    </details>
+                  )}
                   <details className="rounded-xl border">
                     <summary className="cursor-pointer p-3 text-sm">
                       {w(
@@ -502,241 +785,6 @@ export function ZTP({
                     </div>
                   )}
                   <ErrorNotice error={publish.error} />
-                  <div className="overflow-auto rounded-xl border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{w("设备", "Device")}</TableHead>
-                          <TableHead>MAC / SN</TableHead>
-                          <TableHead>
-                            {w(
-                              "管理 IP：规划 / 实际",
-                              "Management IP: planned / actual",
-                            )}
-                          </TableHead>
-                          <TableHead>{w("状态", "Status")}</TableHead>
-                          <TableHead>{w("下载次数", "Downloads")}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {detail.data.targets.map((t) => (
-                          <TableRow
-                            key={t.asset_id}
-                            className="cursor-pointer hover:bg-muted/40"
-                            onClick={() => setFocusTarget(t.asset_id)}
-                          >
-                            <TableCell>
-                              <span className="font-medium">
-                                {t.display_name || label(t.asset_id)}
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              <div className="font-mono text-xs">
-                                {t.management_mac}
-                              </div>
-                              <div className="text-xs text-muted-foreground">
-                                {t.expected_serial || "—"}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="font-mono text-xs">
-                                {t.management_address ||
-                                  w("DHCP 动态分配", "DHCP dynamic")}
-                              </div>
-                              <div className="font-mono text-xs text-muted-foreground">
-                                {t.actual_management_address || "—"}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Badge
-                                variant={
-                                  t.status === "failed" ||
-                                  t.status === "identity_conflict"
-                                    ? "destructive"
-                                    : "secondary"
-                                }
-                              >
-                                {t.managed_at
-                                  ? w("已确认纳管", "Managed")
-                                  : t.management_check?.state === "ready"
-                                    ? w("管理通道已就绪", "Management ready")
-                                    : t.workflow_stage === "installing"
-                                      ? w("系统安装中", "Installing NOS")
-                                      : t.workflow_stage === "initializing"
-                                        ? w("初始化中", "Initializing")
-                                        : t.workflow_stage === "dhcp_discovered"
-                                          ? w(
-                                              "已取得管理地址",
-                                              "DHCP discovered",
-                                            )
-                                          : t.workflow_stage ===
-                                              "installer_returned"
-                                            ? w(
-                                                "等待系统启动",
-                                                "Awaiting NOS boot",
-                                              )
-                                            : status(t.status)}
-                              </Badge>
-                              {t.message && (
-                                <p className="mt-1 max-w-md text-xs text-muted-foreground">
-                                  {t.message}
-                                </p>
-                              )}
-                            </TableCell>
-                            <TableCell>{t.downloads}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                  {focused && (
-                    <section className="space-y-3 rounded-xl border p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h3 className="font-medium">
-                          {focused.display_name || label(focused.asset_id)}
-                        </h3>
-                        <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            disabled={
-                              !deploy ||
-                              managementCheck.isPending ||
-                              focused.status !== "reconciled" ||
-                              !!focused.managed_at
-                            }
-                            onClick={() =>
-                              managementCheck.mutate([focused.asset_id])
-                            }
-                          >
-                            {w("核查管理通道", "Check management")}
-                          </Button>
-                          <Button
-                            disabled={
-                              !deploy ||
-                              confirmManaged.isPending ||
-                              focused.management_check?.state !== "ready" ||
-                              !!focused.managed_at
-                            }
-                            onClick={() =>
-                              confirmManaged.mutate([focused.asset_id])
-                            }
-                          >
-                            {w("确认纳管", "Confirm managed")}
-                          </Button>
-                        </div>
-                      </div>
-                      <ZTPProgress batch={detail.data} target={focused} />
-                      {focused.management_check && (
-                        <p className="break-words text-xs text-muted-foreground">
-                          {focused.management_check.host}:
-                          {focused.management_check.port} ·{" "}
-                          {focused.management_check.state === "ready"
-                            ? w(
-                                "SSH 服务已响应；凭据认证将在 Flows 联调中核验。",
-                                "SSH transport responds; credential authentication remains for Flows integration.",
-                              )
-                            : focused.management_check.message}
-                        </p>
-                      )}
-                      <ErrorNotice
-                        error={managementCheck.error || confirmManaged.error}
-                      />
-                    </section>
-                  )}
-                  <details>
-                    <summary className="cursor-pointer text-sm text-muted-foreground">
-                      {w(
-                        "查看该设备处理记录",
-                        "Inspect this device's progress records",
-                      )}
-                    </summary>
-                    <section>
-                      <h3 className="mb-3 text-sm font-medium">
-                        {w("设备处理过程", "Device progress")}
-                      </h3>
-                      <div className="max-h-96 space-y-3 overflow-auto border-l pl-4">
-                        {!focusTarget && (
-                          <p className="text-xs text-muted-foreground">
-                            {w(
-                              "选择一台设备查看处理过程",
-                              "Select a device to inspect progress",
-                            )}
-                          </p>
-                        )}
-                        {detail.data.events
-                          .filter((e) => e.asset_id === focused?.asset_id)
-                          .map((e) => (
-                            <div key={e.event_id} className="text-sm">
-                              <div className="flex items-center gap-3">
-                                <span className="font-medium">
-                                  {label(e.asset_id)}
-                                </span>
-                                <DateValue value={e.occurred_at} />
-                              </div>
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {
-                                  {
-                                    manifest_created: w(
-                                      "DHCP 清单已生成，等待现场发布",
-                                      "Manifest generated; awaiting site publication",
-                                    ),
-                                    dhcp_published: w(
-                                      "已记录 DHCP 发布",
-                                      "DHCP publication recorded",
-                                    ),
-                                    script_downloaded: w(
-                                      "设备已下载固定版本脚本",
-                                      "Device downloaded pinned script",
-                                    ),
-                                    script_succeeded: w(
-                                      "设备脚本执行成功",
-                                      "Device script succeeded",
-                                    ),
-                                    script_failed: w(
-                                      "设备脚本执行失败",
-                                      "Device script failed",
-                                    ),
-                                    identity_conflict: w(
-                                      "设备身份冲突",
-                                      "Device identity conflict",
-                                    ),
-                                    dhcp_discovered: w(
-                                      "已取得管理地址",
-                                      "DHCP lease discovered",
-                                    ),
-                                    installing: w(
-                                      "正在安装系统",
-                                      "Installing NOS",
-                                    ),
-                                    installer_returned: w(
-                                      "安装程序已返回，等待系统启动",
-                                      "Installer returned; waiting for NOS boot",
-                                    ),
-                                    initializing: w(
-                                      "正在初始化设备",
-                                      "Initializing device",
-                                    ),
-                                    initialized: w(
-                                      "设备初始化完成",
-                                      "Device initialized",
-                                    ),
-                                    management_checked: w(
-                                      "管理通道核查已完成",
-                                      "Management channel checked",
-                                    ),
-                                    managed: w("已确认纳管", "Managed"),
-                                    facts_reconciled: w(
-                                      "身份、NOS 和管理接口已关联原设备",
-                                      "Identity, NOS and management interface reconciled",
-                                    ),
-                                  }[e.kind]
-                                }
-                              </p>
-                            </div>
-                          ))}
-                      </div>
-                    </section>
-                  </details>
                 </>
               )}
             </>
@@ -819,14 +867,96 @@ export function ZTP({
                   </div>
                 </div>
                 <ErrorNotice error={profiles.error} />
-                {!selected.length ? (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    {w(
-                      "在实施设备中选择待接入设备；管理 MAC 可从上方 DHCP 发现结果中关联。",
-                      "Select targets in Implementation first, then enter management MACs here.",
-                    )}
-                  </p>
-                ) : (
+                <div className="mt-4 rounded-lg border">
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start"
+                    aria-expanded={pickerOpen}
+                    onClick={() => setPickerOpen(!pickerOpen)}
+                  >
+                    {w("选择设备", "Select devices")} · {selected.length}
+                  </Button>
+                  {pickerOpen && (
+                    <div className="space-y-3 border-t px-3 py-3">
+                      <Input
+                        aria-label={w(
+                          "搜索实施设备",
+                          "Search implementation devices",
+                        )}
+                        placeholder={w(
+                          "搜索设备或序列号",
+                          "Search devices or serial numbers",
+                        )}
+                        value={picker.query}
+                        onChange={(event) => picker.search(event.target.value)}
+                      />
+                      <ErrorNotice error={picker.error} />
+                      <div className="grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2">
+                        {picker.items.map((device) => (
+                          <div
+                            key={device.ci_id}
+                            className="flex min-w-0 items-center gap-2 rounded-md p-2 hover:bg-muted"
+                          >
+                            <Checkbox
+                              id={`ztp-select-${device.ci_id}`}
+                              aria-label={device.display_name}
+                              checked={selected.includes(device.ci_id)}
+                              onCheckedChange={(value) =>
+                                picker.select(
+                                  value
+                                    ? [...selected, device.ci_id]
+                                    : selected.filter(
+                                        (id) => id !== device.ci_id,
+                                      ),
+                                )
+                              }
+                            />
+                            <Label
+                              htmlFor={`ztp-select-${device.ci_id}`}
+                              className="truncate"
+                            >
+                              {device.display_name}
+                            </Label>
+                          </div>
+                        ))}
+                      </div>
+                      {picker.busy && (
+                        <Loader2
+                          aria-label={w("加载设备", "Loading devices")}
+                          className="size-4 animate-spin"
+                        />
+                      )}
+                      {!picker.busy &&
+                        !picker.error &&
+                        !picker.items.length && (
+                          <span className="text-sm text-muted-foreground">
+                            {w("没有匹配设备", "No matching devices")}
+                          </span>
+                        )}
+                      {(picker.previous || picker.next) && (
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={picker.busy || !picker.previous}
+                            onClick={picker.previous}
+                          >
+                            {w("上一页", "Previous")}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={picker.busy || !picker.next}
+                            onClick={picker.next}
+                          >
+                            {w("下一页", "Next")}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {!selected.length ? null : (
                   <div className="mt-4 max-h-80 overflow-auto">
                     <Table>
                       <TableHeader>
@@ -835,10 +965,7 @@ export function ZTP({
                             {w("所选设备", "Selected device")}
                           </TableHead>
                           <TableHead>
-                            {w("管理 MAC（必填）", "Management MAC (required)")}
-                          </TableHead>
-                          <TableHead>
-                            {w("设备信息", "Device details")}
+                            {w("管理 MAC", "Management MAC")}
                           </TableHead>
                         </TableRow>
                       </TableHeader>
@@ -847,67 +974,31 @@ export function ZTP({
                           <TableRow key={id}>
                             <TableCell>{label(id)}</TableCell>
                             <TableCell>
-                              <Input
-                                value={macs[id]?.mac ?? defaultMAC(id)}
-                                list="ztp-discovered-macs"
-                                onChange={(e) =>
-                                  setMacs((p) => ({
-                                    ...p,
-                                    [id]: {
-                                      mac: e.target.value,
-                                      serial: p[id]?.serial || "",
-                                      address: p[id]?.address,
-                                    },
-                                  }))
-                                }
-                                placeholder="00:00:00:00:00:00"
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <details>
-                                <summary className="cursor-pointer text-xs text-muted-foreground">
-                                  {w(
-                                    "地址默认复用规划；展开覆盖",
-                                    "Use planned address; expand overrides",
+                              {defaultMAC(id) ? (
+                                <span className="font-mono text-xs">
+                                  {defaultMAC(id)}
+                                </span>
+                              ) : (
+                                <Input
+                                  value={macs[id]?.mac || ""}
+                                  list="ztp-discovered-macs"
+                                  aria-label={
+                                    w("管理 MAC", "Management MAC") +
+                                    " · " +
+                                    label(id)
+                                  }
+                                  onChange={(e) =>
+                                    setMacs((p) => ({
+                                      ...p,
+                                      [id]: { mac: e.target.value, serial: "" },
+                                    }))
+                                  }
+                                  placeholder={w(
+                                    "从 DHCP 发现中选择",
+                                    "Select from DHCP discovery",
                                   )}
-                                </summary>
-                                <div className="mt-2 grid gap-2">
-                                  <Input
-                                    value={macs[id]?.address || ""}
-                                    placeholder={w(
-                                      "覆盖管理 IP",
-                                      "Override management IP",
-                                    )}
-                                    onChange={(e) =>
-                                      setMacs((p) => ({
-                                        ...p,
-                                        [id]: {
-                                          mac: p[id]?.mac || defaultMAC(id),
-                                          serial: p[id]?.serial || "",
-                                          address: e.target.value,
-                                        },
-                                      }))
-                                    }
-                                  />
-                                  <Input
-                                    value={macs[id]?.serial || ""}
-                                    placeholder={w(
-                                      "预期序列号",
-                                      "Expected serial",
-                                    )}
-                                    onChange={(e) =>
-                                      setMacs((p) => ({
-                                        ...p,
-                                        [id]: {
-                                          mac: p[id]?.mac || defaultMAC(id),
-                                          serial: e.target.value,
-                                          address: p[id]?.address,
-                                        },
-                                      }))
-                                    }
-                                  />
-                                </div>
-                              </details>
+                                />
+                              )}
                             </TableCell>
                           </TableRow>
                         ))}
@@ -932,7 +1023,7 @@ export function ZTP({
                     {create.isPending && (
                       <Loader2 className="size-4 animate-spin" />
                     )}
-                    {w("创建接入批次", "Create onboarding batch")}
+                    {w("启动 ZTP 批次", "Start ZTP batch")}
                   </Button>
                 </div>
                 <ErrorNotice error={create.error} />

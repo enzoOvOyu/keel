@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/crypto/ssh"
 	"keel/services/api/internal/cmdb"
 	cm "keel/services/api/internal/cmdbclient"
 	f "keel/services/api/internal/fabricclient"
@@ -108,15 +109,9 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 	macs := map[string]bool{}
 	for i := range in.Targets {
 		v := &in.Targets[i]
-		mac, e := normalizeManagementMAC(v.ManagementMac)
-		if e != nil {
-			return e
+		if !allowed[v.AssetId] || seen[v.AssetId] {
+			return taskError("ZTP_TARGET_SCOPE_INVALID", "Use distinct original device CIs within the fixed input")
 		}
-		if !allowed[v.AssetId] || seen[v.AssetId] || macs[mac] {
-			return taskError("ZTP_TARGET_SCOPE_INVALID", "Use distinct original device CIs and management MACs within the fixed input")
-		}
-		v.ManagementMac = mac
-		macs[mac] = true
 		seen[v.AssetId] = true
 	}
 
@@ -142,22 +137,50 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
+	byAsset := map[uuid.UUID]cm.CmdbAsset{}
+	for _, asset := range assetsForPreparation {
+		byAsset[asset.CiId] = asset
+	}
+	preparation := map[uuid.UUID]f.FabricDevicePreparation{}
+	for _, v := range preparations {
+		preparation[v.AssetId] = v
+	}
 	for i := range in.Targets {
-		if in.Targets[i].ManagementAddress != nil && *in.Targets[i].ManagementAddress != "" {
-			continue
+		target := &in.Targets[i]
+		asset := byAsset[target.AssetId]
+		if target.ManagementMac == "" && asset.SourceDetails != nil && asset.SourceDetails.Engineering != nil {
+			target.ManagementMac = (*asset.SourceDetails.Engineering)["management_mac"]
 		}
-		for _, prep := range preparations {
-			if prep.AssetId != in.Targets[i].AssetId || prep.Addressing == nil {
-				continue
-			}
-			for _, target := range *prep.Addressing {
-				if target.Purpose == "management" && len(target.Addresses) > 0 {
-					if prefix, e := netip.ParsePrefix(target.Addresses[0]); e == nil && prefix.Addr().Is4() {
-						in.Targets[i].ManagementAddress = textPointer(prefix.Addr().String())
+		mac, err := normalizeManagementMAC(target.ManagementMac)
+		if err != nil {
+			return taskError("ZTP_MANAGEMENT_MAC_REQUIRED", asset.DisplayName+"：请选择发现的管理 MAC")
+		}
+		if macs[mac] {
+			return taskError("ZTP_TARGET_SCOPE_INVALID", "Each selected device must have a different management MAC")
+		}
+		target.ManagementMac, macs[mac] = mac, true
+		if target.ExpectedSerial == nil {
+			target.ExpectedSerial = asset.PrimarySerial
+		}
+		prep := preparation[target.AssetId]
+		if configurationString(target.ManagementAddress) == "" && prep.Addressing != nil {
+			for _, address := range *prep.Addressing {
+				if address.Purpose == "management" && len(address.Addresses) > 0 {
+					if prefix, err := netip.ParsePrefix(address.Addresses[0]); err == nil && prefix.Addr().Is4() {
+						target.ManagementAddress = textPointer(prefix.Addr().String())
+						break
 					}
 				}
 			}
 		}
+	}
+	publicKey := ""
+	if s.ZTPKeys != nil {
+		signer, err := s.ztpSigner(r.Context(), *p.ProjectID, true)
+		if err != nil {
+			return fmt.Errorf("prepare Cumulus management key: %w", err)
+		}
+		publicKey = strings.TrimSpace(string(ssh.MarshalAuthorizedKey(signer.PublicKey())))
 	}
 	parameters := map[uuid.UUID]f.FabricZTPBootstrapParameters{}
 	for _, a := range assetsForPreparation {
@@ -171,10 +194,7 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 		if hostnamePattern.MatchString(hostname) {
 			commands = append(commands, []string{"nv", "set", "system", "hostname", hostname})
 		}
-		for _, prep := range preparations {
-			if prep.AssetId != a.CiId || prep.Addressing == nil {
-				continue
-			}
+		if prep := preparation[a.CiId]; prep.Addressing != nil {
 			management := []f.FabricInterfaceAddressTarget{}
 			for _, goal := range *prep.Addressing {
 				if goal.Purpose == "management" {
@@ -233,9 +253,21 @@ func (s *Service) createZTPBatch(w http.ResponseWriter, r *http.Request) error {
 				}
 				address = ip
 			}
-			rows = append(rows, []any{id, target.AssetId, target.ManagementMac, target.ExpectedSerial, nonce, iam.Digest(token), expires, address, jsonBytes(parameters[target.AssetId])})
+			var access any
+			if publicKey != "" {
+				prep := preparation[target.AssetId]
+				username, port := configurationString(prep.SshUsername), 22
+				if !ztpSSHUsername.MatchString(username) {
+					username = "cumulus"
+				}
+				if prep.SshPort != nil {
+					port = *prep.SshPort
+				}
+				access = jsonBytes(ztpSSHAccess{Username: username, Port: port, PublicKey: publicKey})
+			}
+			rows = append(rows, []any{id, target.AssetId, target.ManagementMac, target.ExpectedSerial, nonce, iam.Digest(token), expires, address, jsonBytes(parameters[target.AssetId]), access})
 		}
-		if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"fabric", "ztp_target"}, []string{"batch_id", "asset_id", "management_mac", "expected_serial", "token_nonce", "token_hash", "expires_at", "management_address", "bootstrap_parameters"}, pgx.CopyFromRows(rows)); e != nil {
+		if _, e = tx.CopyFrom(r.Context(), pgx.Identifier{"fabric", "ztp_target"}, []string{"batch_id", "asset_id", "management_mac", "expected_serial", "token_nonce", "token_hash", "expires_at", "management_address", "bootstrap_parameters", "management_access"}, pgx.CopyFromRows(rows)); e != nil {
 			return e
 		}
 		for _, v := range in.Targets {
@@ -289,7 +321,7 @@ func (s *Service) ztpBatch(ctx context.Context, p iam.Principal, id uuid.UUID) (
 	out.BootMode = &bootMode
 	out.Targets = []f.FabricZTPTarget{}
 	out.Events = []f.FabricZTPEvent{}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT asset_id,management_mac::text,expected_serial,token_nonce,expires_at,downloads,status,message,host(management_address),host(actual_management_address),workflow_stage,lease_seen_at,management_check,managed_at FROM fabric.ztp_target WHERE batch_id=$1 ORDER BY asset_id`, id)
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT asset_id,management_mac::text,expected_serial,token_nonce,expires_at,downloads,status,message,host(management_address),host(actual_management_address),workflow_stage,lease_seen_at,management_check,managed_at,nullif(callback_payload->>'nos_version',''),callback_payload->>'ssh_host_key' FROM fabric.ztp_target WHERE batch_id=$1 ORDER BY asset_id`, id)
 	if err != nil {
 		return out, err
 	}
@@ -300,8 +332,12 @@ func (s *Service) ztpBatch(ctx context.Context, p iam.Principal, id uuid.UUID) (
 		var v f.FabricZTPTarget
 		var nonce uuid.UUID
 		var check []byte
-		if err = rows.Scan(&v.AssetId, &v.ManagementMac, &v.ExpectedSerial, &nonce, &v.ExpiresAt, &v.Downloads, &v.Status, &v.Message, &v.ManagementAddress, &v.ActualManagementAddress, &v.WorkflowStage, &v.LeaseSeenAt, &check, &v.ManagedAt); err != nil {
+		var hostKey *string
+		if err = rows.Scan(&v.AssetId, &v.ManagementMac, &v.ExpectedSerial, &nonce, &v.ExpiresAt, &v.Downloads, &v.Status, &v.Message, &v.ManagementAddress, &v.ActualManagementAddress, &v.WorkflowStage, &v.LeaseSeenAt, &check, &v.ManagedAt, &v.NosVersion, &hostKey); err != nil {
 			return out, err
+		}
+		if key, e := ztpHostKey(configurationString(hostKey)); e == nil {
+			v.SshHostKeyFingerprint = textPointer(ssh.FingerprintSHA256(key))
 		}
 		token, e := ztpToken(id, v.AssetId, nonce, out.Profile.Sha256)
 		if e != nil {
@@ -424,7 +460,7 @@ func (s *Service) listZTPBatches(w http.ResponseWriter, r *http.Request) error {
 		return e
 	}
 	p := iam.Current(r)
-	rows, e := s.IAM.Pool.Query(r.Context(), `WITH page AS(SELECT * FROM fabric.ztp_batch WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid AND batch_id>$4 ORDER BY batch_id LIMIT $5)SELECT jsonb_build_object('batch_id',b.batch_id,'profile_name',p.name,'target_count',c.total,'reconciled_count',c.done,'managed_count',c.managed,'failed_count',c.failed,'dhcp_published',b.dhcp_published,'created_at',b.created_at) FROM page b JOIN fabric.ztp_profile_revision p ON p.profile_id=b.profile_id AND p.revision=b.profile_revision CROSS JOIN LATERAL(SELECT count(*)total,count(*)FILTER(WHERE status='reconciled')done,count(*)FILTER(WHERE managed_at IS NOT NULL)managed,count(*)FILTER(WHERE status IN('failed','identity_conflict'))failed FROM fabric.ztp_target WHERE batch_id=b.batch_id)c ORDER BY b.batch_id`, p.TenantID, p.ProjectID, p.DeploymentID, after, limit+1)
+	rows, e := s.IAM.Pool.Query(r.Context(), `WITH page AS(SELECT * FROM fabric.ztp_batch WHERE tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid AND batch_id>$4 ORDER BY batch_id LIMIT $5)SELECT jsonb_build_object('batch_id',b.batch_id,'profile_name',p.name,'target_count',c.total,'reconciled_count',c.done,'managed_count',c.managed,'failed_count',c.failed,'dhcp_published',b.dhcp_published,'created_at',b.created_at) FROM page b JOIN fabric.ztp_profile_revision p ON p.profile_id=b.profile_id AND p.revision=b.profile_revision CROSS JOIN LATERAL(SELECT count(*)total,count(*)FILTER(WHERE status='reconciled')done,count(*)FILTER(WHERE managed_at IS NOT NULL)managed,count(*)FILTER(WHERE status IN('failed','identity_conflict') OR management_check->>'state'='failed')failed FROM fabric.ztp_target WHERE batch_id=b.batch_id)c ORDER BY b.batch_id`, p.TenantID, p.ProjectID, p.DeploymentID, after, limit+1)
 	if e != nil {
 		return e
 	}
@@ -480,6 +516,7 @@ type bootstrapTarget struct {
 	Identity                                        json.RawMessage
 	Callback                                        json.RawMessage
 	Environment                                     json.RawMessage
+	ManagementAccess                                json.RawMessage
 	BootMode                                        string
 }
 
@@ -489,7 +526,7 @@ func (s *Service) bootstrapTarget(ctx context.Context, token string) (v bootstra
 	}
 	var profile uuid.UUID
 	var revision int
-	err = s.IAM.Pool.QueryRow(ctx, `SELECT b.batch_id,t.asset_id,b.workspace_id,b.workspace_revision,b.actor_id,b.tenant_id,b.project_id,b.deployment_id,b.profile_id,b.profile_revision,t.management_mac::text,t.expected_serial,t.expires_at,t.downloads,t.status,t.download_identity,t.callback_payload,b.bootstrap_base_url,b.environment,b.boot_mode FROM fabric.ztp_target t JOIN fabric.ztp_batch b USING(batch_id)WHERE token_hash=$1`, iam.Digest(token)).Scan(&v.Batch, &v.Asset, &v.Workspace, &v.WorkspaceRevision, &v.Actor, &v.Tenant, &v.Project, &v.Deployment, &profile, &revision, &v.MAC, &v.Serial, &v.Expires, &v.Downloads, &v.Status, &v.Identity, &v.Callback, &v.BaseURL, &v.Environment, &v.BootMode)
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT b.batch_id,t.asset_id,b.workspace_id,b.workspace_revision,b.actor_id,b.tenant_id,b.project_id,b.deployment_id,b.profile_id,b.profile_revision,t.management_mac::text,t.expected_serial,t.expires_at,t.downloads,t.status,t.download_identity,t.callback_payload,b.bootstrap_base_url,b.environment,b.boot_mode,t.management_access FROM fabric.ztp_target t JOIN fabric.ztp_batch b USING(batch_id)WHERE token_hash=$1`, iam.Digest(token)).Scan(&v.Batch, &v.Asset, &v.Workspace, &v.WorkspaceRevision, &v.Actor, &v.Tenant, &v.Project, &v.Deployment, &profile, &revision, &v.MAC, &v.Serial, &v.Expires, &v.Downloads, &v.Status, &v.Identity, &v.Callback, &v.BaseURL, &v.Environment, &v.BootMode, &v.ManagementAccess)
 	if err == pgx.ErrNoRows {
 		return v, iam.Missing
 	}
@@ -574,7 +611,7 @@ func (s *Service) downloadBootstrap(w http.ResponseWriter, r *http.Request) erro
 	if v.BootMode != "onie" {
 		resources.NosVersion = nil
 	}
-	wrapper := bootstrapProtocolWrapper(script, v.Profile.Sha256, callback, serial, mac, resources, workflow)
+	wrapper := bootstrapProtocolWrapper(script, v.Profile.Sha256, callback, serial, mac, resources, workflow, ztpAccess(v.ManagementAccess))
 	w.Header().Set("Content-Type", "text/x-python; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Source-Script-SHA256", v.Profile.Sha256)
@@ -585,9 +622,9 @@ func bootstrapWrapper(script []byte, sha, callback, serial, mac string) string {
 	return bootstrapWrapperWithResources(script, sha, callback, serial, mac, f.FabricZTPEnvironment{})
 }
 func bootstrapWrapperWithResources(script []byte, sha, callback, serial, mac string, resources f.FabricZTPEnvironment) string {
-	return bootstrapProtocolWrapper(script, sha, callback, serial, mac, resources, false)
+	return bootstrapProtocolWrapper(script, sha, callback, serial, mac, resources, false, nil)
 }
-func bootstrapProtocolWrapper(script []byte, sha, callback, serial, mac string, resources f.FabricZTPEnvironment, workflow bool) string {
+func bootstrapProtocolWrapper(script []byte, sha, callback, serial, mac string, resources f.FabricZTPEnvironment, workflow bool, access *ztpSSHAccess) string {
 	return fmt.Sprintf(`#!/usr/bin/env python3
 # CUMULUS-AUTOPROVISIONING
 import base64,datetime,hashlib,json,os,pathlib,subprocess,tempfile,time,urllib.request,shutil
@@ -601,9 +638,11 @@ def progress(stage,message=''):
   req=urllib.request.Request(%q,data=json.dumps(record).encode(),headers={'Content-Type':'application/json'},method='POST')
   with urllib.request.urlopen(req,timeout=30) as response:response.read()
  except Exception:pass
+%s
 folder=tempfile.mkdtemp(prefix='keel-ztp-')
 code=1
 message=''
+host_key=None
 try:
  expected=resources.get('nos_version','')
  if expected:
@@ -628,6 +667,8 @@ try:
   output.seek(max(0,os.path.getsize(logname)-16000))
   message=output.read().decode('utf-8',errors='replace')
  print(message,end='')
+ if code==0:
+  host_key=establish_management(resources.get('management_access'))
  progress('initialized' if code==0 else 'failed',message)
 except Exception as error:
  code=1
@@ -645,6 +686,7 @@ try:
  address=next((a['local'] for item in data for a in item.get('addr_info',[]) if a.get('scope')=='global'),None)
 except (OSError,subprocess.CalledProcessError,ValueError):pass
 record={'serial_number':%q,'management_mac':%q,'nos_version':version,'exit_code':code,'observed_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'management_address':address,'message':message}
+if host_key:record['ssh_host_key']=host_key
 request=urllib.request.Request(%q,data=json.dumps(record).encode(),headers={'Content-Type':'application/json'},method='POST')
 # Retry the acknowledgement only; never execute the bootstrap payload twice.
 for attempt in range(4):
@@ -660,7 +702,7 @@ raise SystemExit(code)
 			return *resources.NosVersion
 		}
 		return ""
-	}(), "workflow_protocol": workflow})), mac, strings.TrimSuffix(callback, "/callback")+"/progress", serial, mac, callback)
+	}(), "workflow_protocol": workflow, "management_access": access})), mac, strings.TrimSuffix(callback, "/callback")+"/progress", ztpSSHProgram, serial, mac, callback)
 }
 func (s *Service) bootstrapCallback(w http.ResponseWriter, r *http.Request) error {
 	v, e := s.bootstrapTarget(r.Context(), r.PathValue("token"))
@@ -770,7 +812,10 @@ func (s *Service) reconcileZTP(ctx context.Context, v bootstrapTarget, in f.Fabr
 		return e
 	}
 	defer tx.Rollback(ctx)
-	if _, e = tx.Exec(ctx, `UPDATE fabric.ztp_target SET status='reconciled',message=NULL,workflow_stage=CASE WHEN managed_at IS NOT NULL THEN 'managed' ELSE 'awaiting_management' END WHERE batch_id=$1 AND asset_id=$2`, v.Batch, v.Asset); e != nil {
+	if _, e = tx.Exec(ctx, `UPDATE fabric.ztp_target SET status='reconciled',message=NULL,workflow_stage=CASE WHEN managed_at IS NOT NULL THEN 'managed' ELSE 'awaiting_management' END,
+		management_check_requested_at=CASE WHEN management_access IS NOT NULL AND management_check IS NULL THEN now() ELSE management_check_requested_at END,
+		management_check=CASE WHEN management_access IS NOT NULL AND management_check IS NULL THEN jsonb_build_object('state','queued','host',coalesce(host(actual_management_address),''),'port',(management_access->>'port')::integer,'banner','','message','等待核查 SSH 互信','checked_at',now()) ELSE management_check END
+		WHERE batch_id=$1 AND asset_id=$2`, v.Batch, v.Asset); e != nil {
 		return e
 	}
 	if e = ztpEvent(ctx, tx, v.Batch, v.Asset, "facts_reconciled", "Identity and actual NOS/management interface reconciled to the original CI", ""); e != nil {

@@ -1,0 +1,42 @@
+package deviceprogram
+
+import (
+	_ "embed"
+	"fmt"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+//go:embed fabric-switch-commands.yaml
+var ReviewedCommandsBlueprint string
+
+// ReviewedCommands adapts the existing NVUE program to the direct script runner.
+// The legacy blueprint stays byte-for-byte compatible with deployed bindings.
+func ReviewedCommands() (string, error) {
+	var blueprint struct {
+		Tasks []struct {
+			Tasks []struct {
+				Commands []string
+			}
+		}
+	}
+	if err := yaml.Unmarshal([]byte(ReviewedCommandsBlueprint), &blueprint); err != nil {
+		return "", err
+	}
+	wrapper := blueprint.Tasks[0].Tasks[0].Commands[0]
+	_, body, ok := strings.Cut(wrapper, "python3 - <<'KEEL_NVUE'\n")
+	if !ok {
+		return "", fmt.Errorf("invalid NVUE blueprint script header")
+	}
+	body, _, ok = strings.Cut(body, "\nKEEL_NVUE")
+	if !ok {
+		return "", fmt.Errorf("invalid NVUE blueprint script footer")
+	}
+	lines := strings.Split(body, "\n")
+	lines[1] += ",os"
+	lines[2] = "request=json.loads(os.environ['KEEL_TARGET_INPUT'])"
+	lines[3] = "dry_run=False"
+	lines[len(lines)-1] = "if 'native_readback' in result: print(json.dumps(result.pop('native_readback'),separators=(',',':')))\nprint('KEEL_RESULT_JSON='+json.dumps({'schema_version':'fabric.configuration.output.v1','data':result},separators=(',',':')))"
+	return strings.Join(lines, "\n") + "\n", nil
+}

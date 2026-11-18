@@ -21,6 +21,7 @@ import {
 } from "@keel/ui/components/table";
 import { ErrorNotice, DateValue } from "../admin/common";
 type Lease = components["schemas"]["FabricZTPLease"];
+const emptyLeases: Lease[] = [];
 export function useZTPDiscoveries(queryKey: unknown[]) {
   return useQuery({
     queryKey: [...queryKey, "ztp-discoveries"],
@@ -79,7 +80,7 @@ export function ZTPDiscoveries({
     },
   ];
   const table = useReactTable({
-    data: query.data?.items || [],
+    data: query.data?.items ?? emptyLeases,
     columns,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),

@@ -616,6 +616,24 @@ function Workbench({
             workspace={workspace}
             selected={selected}
             devices={namedDevices}
+            picker={{
+              items: data?.items ?? [],
+              query: deviceFilters.q ?? "",
+              search: (q) => {
+                setDeviceFilters((value) => ({ ...value, q }));
+                setCursors([undefined]);
+              },
+              select: selectWithNames,
+              previous:
+                cursors.length > 1
+                  ? () => setCursors((v) => v.slice(0, -1))
+                  : undefined,
+              next: data?.next_cursor
+                ? () => setCursors((v) => [...v, data.next_cursor || undefined])
+                : undefined,
+              busy: devices.isFetching,
+              error: devices.error,
+            }}
             queryKey={queryKey}
           />
         </div>

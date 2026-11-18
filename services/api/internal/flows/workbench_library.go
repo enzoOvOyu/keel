@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/fabric/deviceprogram"
 	f "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 )
@@ -289,7 +290,7 @@ func (s *Service) wbBlueprint(w http.ResponseWriter, r *http.Request) error {
 		b, e = fabricResources.ReadFile("fabric-switch-collect.yaml")
 	}
 	if id == "keel_fabric_switch_commands_v1" {
-		b, e = fabricResources.ReadFile("fabric-switch-commands.yaml")
+		b, e = []byte(deviceprogram.ReviewedCommandsBlueprint), nil
 	}
 	if id == "keel_fabric_switch_configure_v1" {
 		b, e = fabricResources.ReadFile("fabric-switch-configure.yaml")
