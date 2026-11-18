@@ -25,3 +25,5 @@ playwright-report/
 /apps/web/public/flows-resources/
 
 /var/ztp-sources/
+
+/var/ztp-tftp/

@@ -12,6 +12,7 @@ configs = {
         'interfaces-config': {'interfaces': []},
         'control-socket': {'socket-type': 'unix', 'socket-name': '/run/kea/dhcp4.sock'},
         'lease-database': {'type': 'memfile', 'persist': True, 'name': '/var/lib/kea/leases4.csv'},
+        'hooks-libraries': [{'library': '/usr/local/lib/kea-lease-cmds.so'}],
         'valid-lifetime': 3600, 'subnet4': [],
         'option-def': [{'name': 'cumulus-provision-url', 'code': 239, 'type': 'string', 'space': 'dhcp4'}]
     }},
@@ -26,3 +27,11 @@ for name, config in configs.items():
     if not path.exists():
         path.write_text(json.dumps(config, indent=2) + '\n')
         path.chmod(0o600)
+
+# Add the free native lease command hook to existing installations, preserving site settings.
+path=root/'dhcp4.json'
+data=json.loads(path.read_text())
+hooks=data['Dhcp4'].setdefault('hooks-libraries',[])
+if not any('lease_cmds' in x.get('library','') or 'lease-cmds' in x.get('library','') for x in hooks):
+    hooks.append({'library':'/usr/local/lib/kea-lease-cmds.so'})
+    path.write_text(json.dumps(data,indent=2)+'\n')

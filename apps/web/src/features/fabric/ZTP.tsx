@@ -48,6 +48,8 @@ import {
   TableRow,
 } from "@keel/ui/components/table";
 import { KeaEnvironment } from "./KeaEnvironment";
+import { ZTPDiscoveries, useZTPDiscoveries } from "./ZTPDiscoveries";
+import { ZTPProgress } from "./ZTPProgress";
 type S = components["schemas"];
 export function ZTP({
   workspace,
@@ -78,10 +80,23 @@ export function ZTP({
   const [rev, setRev] = useState("");
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
-  const [base, setBase] = useState(() => window.location.origin);
   const [macs, setMacs] = useState<
     Record<string, { mac: string; serial: string; address?: string }>
   >({});
+  const discovery = useZTPDiscoveries(queryKey);
+  const environment = useQuery({
+    queryKey: [...queryKey, "ztp-environment"],
+    queryFn: ({ signal }) =>
+      api.GET("/fabric/ztp/environment", { signal }).then(unwrap),
+    retry: false,
+  });
+  const defaultMAC = (id: string) =>
+    discovery.data?.items.find((x) => x.asset_id === id)?.management_mac ||
+    devices.find((x) => x.ci_id === id)?.source_details?.engineering
+      ?.management_mac ||
+    "";
+  const deviceBase =
+    environment.data?.bootstrap_base_url || window.location.origin;
   const profiles = useInfiniteQuery({
     queryKey: [...queryKey, "ztp-profiles"],
     initialPageParam: undefined as string | undefined,
@@ -124,7 +139,7 @@ export function ZTP({
     refetchInterval: (q) =>
       q.state.data?.targets.some(
         (t) =>
-          !["reconciled", "failed", "identity_conflict"].includes(t.status),
+          !["failed", "identity_conflict"].includes(t.status) && !t.managed_at,
       )
         ? 4000
         : false,
@@ -231,11 +246,11 @@ export function ZTP({
             profile_revision: p?.revision,
             boot_mode: bootMode,
             workspace_revision: workspace.revision,
-            bootstrap_base_url: base,
+            bootstrap_base_url: deviceBase,
             expires_in_minutes: 120,
             targets: selected.map((id) => ({
               asset_id: id,
-              management_mac: macs[id]?.mac || "",
+              management_mac: macs[id]?.mac || defaultMAC(id),
               expected_serial: macs[id]?.serial || null,
               management_address: macs[id]?.address || null,
             })),
@@ -271,6 +286,29 @@ export function ZTP({
         .then(unwrap),
     onSuccess: () => void invalidate(),
   });
+  const managementCheck = useMutation({
+    mutationFn: (ids: string[]) =>
+      api
+        .POST("/fabric/ztp/batches/{batch_id}/management-check", {
+          params: { path: { batch_id: batchId! }, header: csrfHeaders() },
+          body: { asset_ids: ids },
+        })
+        .then(unwrap),
+    onSuccess: () => void invalidate(),
+  });
+  const confirmManaged = useMutation({
+    mutationFn: (ids: string[]) =>
+      api
+        .POST("/fabric/ztp/batches/{batch_id}/confirm", {
+          params: { path: { batch_id: batchId! }, header: csrfHeaders() },
+          body: { asset_ids: ids },
+        })
+        .then(unwrap),
+    onSuccess: () => void invalidate(),
+  });
+  const focused =
+    detail.data?.targets.find((t) => t.asset_id === focusTarget) ||
+    detail.data?.targets[0];
   const label = (id: string) =>
     devices.find((d) => d.ci_id === id)?.display_name || id;
   const status = (s: string) =>
@@ -281,23 +319,36 @@ export function ZTP({
       script_succeeded: w("执行成功 · 回写中", "Executed · reconciling"),
       failed: w("执行失败", "Failed"),
       identity_conflict: w("身份冲突", "Identity conflict"),
-      reconciled: w("已接入", "Onboarded"),
+      reconciled: w(
+        "身份已关联，待纳管确认",
+        "Identity linked; awaiting confirmation",
+      ),
     })[s] || s;
   return (
     <div className="space-y-5">
       <KeaEnvironment queryKey={queryKey} />
-      <details open={!!batchId} className="rounded-xl border bg-card p-5">
-        <summary className="cursor-pointer text-sm font-medium">
-          {w("已有脚本与接入批次", "Existing scripts & onboarding batches")}
-        </summary>
-        <div className="mt-5 space-y-5">
+      <ZTPDiscoveries
+        queryKey={queryKey}
+        names={new Map(devices.map((d) => [d.ci_id, d.display_name]))}
+      />
+      <datalist id="ztp-discovered-macs">
+        {discovery.data?.items.map((l) => (
+          <option key={l.management_mac} value={l.management_mac}>
+            {l.address} {l.hostname}
+          </option>
+        ))}
+      </datalist>
+      <section className="rounded-xl border bg-card p-5">
+        <div className="space-y-5">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold">ZTP / Onboarding</h2>
+              <h2 className="text-lg font-semibold">
+                {w("设备接入", "Device onboarding")}
+              </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {w(
-                  "固定脚本 → DHCP Option 239 → 设备执行 → 身份关联",
-                  "Pinned script → DHCP Option 239 → device execution → identity association",
+                  "设备启动 → DHCP 发现 → 引导与安装 → 初始化 → 确认纳管",
+                  "Boot → DHCP discovery → provisioning → initialization → managed",
                 )}
               </p>
             </div>
@@ -344,11 +395,21 @@ export function ZTP({
                         </span>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {detail.data.environment.subnet} ·{" "}
-                          {detail.data.environment.parameter_file_url ||
-                            w(
-                              "无参数文件：仅接入和回采",
-                              "No parameter file: onboarding only",
-                            )}
+                          {detail.data.environment.parameter_file_url
+                            ? w(
+                                "使用自备配置文件",
+                                "Uses supplied configuration",
+                              )
+                            : detail.data.profile.file_path ===
+                                "builtin/cumulus-bootstrap-v2.py"
+                              ? w(
+                                  "按设备生成初始化参数",
+                                  "Device-specific initialization parameters",
+                                )
+                              : w(
+                                  "使用批次固定脚本",
+                                  "Uses the pinned batch script",
+                                )}
                         </p>
                       </div>
                       <Button
@@ -495,7 +556,26 @@ export function ZTP({
                                     : "secondary"
                                 }
                               >
-                                {status(t.status)}
+                                {t.managed_at
+                                  ? w("已确认纳管", "Managed")
+                                  : t.management_check?.state === "ready"
+                                    ? w("管理通道已就绪", "Management ready")
+                                    : t.workflow_stage === "installing"
+                                      ? w("系统安装中", "Installing NOS")
+                                      : t.workflow_stage === "initializing"
+                                        ? w("初始化中", "Initializing")
+                                        : t.workflow_stage === "dhcp_discovered"
+                                          ? w(
+                                              "已取得管理地址",
+                                              "DHCP discovered",
+                                            )
+                                          : t.workflow_stage ===
+                                              "installer_returned"
+                                            ? w(
+                                                "等待系统启动",
+                                                "Awaiting NOS boot",
+                                              )
+                                            : status(t.status)}
                               </Badge>
                               {t.message && (
                                 <p className="mt-1 max-w-md text-xs text-muted-foreground">
@@ -509,67 +589,154 @@ export function ZTP({
                       </TableBody>
                     </Table>
                   </div>
-                  <section>
-                    <h3 className="mb-3 text-sm font-medium">
-                      {w("设备处理过程", "Device progress")}
-                    </h3>
-                    <div className="max-h-96 space-y-3 overflow-auto border-l pl-4">
-                      {!focusTarget && (
-                        <p className="text-xs text-muted-foreground">
-                          {w(
-                            "选择一台设备查看处理过程",
-                            "Select a device to inspect progress",
-                          )}
+                  {focused && (
+                    <section className="space-y-3 rounded-xl border p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h3 className="font-medium">
+                          {focused.display_name || label(focused.asset_id)}
+                        </h3>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            disabled={
+                              !deploy ||
+                              managementCheck.isPending ||
+                              focused.status !== "reconciled" ||
+                              !!focused.managed_at
+                            }
+                            onClick={() =>
+                              managementCheck.mutate([focused.asset_id])
+                            }
+                          >
+                            {w("核查管理通道", "Check management")}
+                          </Button>
+                          <Button
+                            disabled={
+                              !deploy ||
+                              confirmManaged.isPending ||
+                              focused.management_check?.state !== "ready" ||
+                              !!focused.managed_at
+                            }
+                            onClick={() =>
+                              confirmManaged.mutate([focused.asset_id])
+                            }
+                          >
+                            {w("确认纳管", "Confirm managed")}
+                          </Button>
+                        </div>
+                      </div>
+                      <ZTPProgress batch={detail.data} target={focused} />
+                      {focused.management_check && (
+                        <p className="break-words text-xs text-muted-foreground">
+                          {focused.management_check.host}:
+                          {focused.management_check.port} ·{" "}
+                          {focused.management_check.state === "ready"
+                            ? w(
+                                "SSH 服务已响应；凭据认证将在 Flows 联调中核验。",
+                                "SSH transport responds; credential authentication remains for Flows integration.",
+                              )
+                            : focused.management_check.message}
                         </p>
                       )}
-                      {detail.data.events
-                        .filter((e) => e.asset_id === focusTarget)
-                        .map((e) => (
-                          <div key={e.event_id} className="text-sm">
-                            <div className="flex items-center gap-3">
-                              <span className="font-medium">
-                                {label(e.asset_id)}
-                              </span>
-                              <DateValue value={e.occurred_at} />
-                            </div>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {
+                      <ErrorNotice
+                        error={managementCheck.error || confirmManaged.error}
+                      />
+                    </section>
+                  )}
+                  <details>
+                    <summary className="cursor-pointer text-sm text-muted-foreground">
+                      {w(
+                        "查看该设备处理记录",
+                        "Inspect this device's progress records",
+                      )}
+                    </summary>
+                    <section>
+                      <h3 className="mb-3 text-sm font-medium">
+                        {w("设备处理过程", "Device progress")}
+                      </h3>
+                      <div className="max-h-96 space-y-3 overflow-auto border-l pl-4">
+                        {!focusTarget && (
+                          <p className="text-xs text-muted-foreground">
+                            {w(
+                              "选择一台设备查看处理过程",
+                              "Select a device to inspect progress",
+                            )}
+                          </p>
+                        )}
+                        {detail.data.events
+                          .filter((e) => e.asset_id === focused?.asset_id)
+                          .map((e) => (
+                            <div key={e.event_id} className="text-sm">
+                              <div className="flex items-center gap-3">
+                                <span className="font-medium">
+                                  {label(e.asset_id)}
+                                </span>
+                                <DateValue value={e.occurred_at} />
+                              </div>
+                              <p className="mt-1 text-xs text-muted-foreground">
                                 {
-                                  manifest_created: w(
-                                    "DHCP 清单已生成，等待现场发布",
-                                    "Manifest generated; awaiting site publication",
-                                  ),
-                                  dhcp_published: w(
-                                    "已记录 DHCP 发布",
-                                    "DHCP publication recorded",
-                                  ),
-                                  script_downloaded: w(
-                                    "设备已下载固定版本脚本",
-                                    "Device downloaded pinned script",
-                                  ),
-                                  script_succeeded: w(
-                                    "设备脚本执行成功",
-                                    "Device script succeeded",
-                                  ),
-                                  script_failed: w(
-                                    "设备脚本执行失败",
-                                    "Device script failed",
-                                  ),
-                                  identity_conflict: w(
-                                    "设备身份冲突",
-                                    "Device identity conflict",
-                                  ),
-                                  facts_reconciled: w(
-                                    "身份、NOS 和管理接口已关联原设备",
-                                    "Identity, NOS and management interface reconciled",
-                                  ),
-                                }[e.kind]
-                              }
-                            </p>
-                          </div>
-                        ))}
-                    </div>
-                  </section>
+                                  {
+                                    manifest_created: w(
+                                      "DHCP 清单已生成，等待现场发布",
+                                      "Manifest generated; awaiting site publication",
+                                    ),
+                                    dhcp_published: w(
+                                      "已记录 DHCP 发布",
+                                      "DHCP publication recorded",
+                                    ),
+                                    script_downloaded: w(
+                                      "设备已下载固定版本脚本",
+                                      "Device downloaded pinned script",
+                                    ),
+                                    script_succeeded: w(
+                                      "设备脚本执行成功",
+                                      "Device script succeeded",
+                                    ),
+                                    script_failed: w(
+                                      "设备脚本执行失败",
+                                      "Device script failed",
+                                    ),
+                                    identity_conflict: w(
+                                      "设备身份冲突",
+                                      "Device identity conflict",
+                                    ),
+                                    dhcp_discovered: w(
+                                      "已取得管理地址",
+                                      "DHCP lease discovered",
+                                    ),
+                                    installing: w(
+                                      "正在安装系统",
+                                      "Installing NOS",
+                                    ),
+                                    installer_returned: w(
+                                      "安装程序已返回，等待系统启动",
+                                      "Installer returned; waiting for NOS boot",
+                                    ),
+                                    initializing: w(
+                                      "正在初始化设备",
+                                      "Initializing device",
+                                    ),
+                                    initialized: w(
+                                      "设备初始化完成",
+                                      "Device initialized",
+                                    ),
+                                    management_checked: w(
+                                      "管理通道核查已完成",
+                                      "Management channel checked",
+                                    ),
+                                    managed: w("已确认纳管", "Managed"),
+                                    facts_reconciled: w(
+                                      "身份、NOS 和管理接口已关联原设备",
+                                      "Identity, NOS and management interface reconciled",
+                                    ),
+                                  }[e.kind]
+                                }
+                              </p>
+                            </div>
+                          ))}
+                      </div>
+                    </section>
+                  </details>
                 </>
               )}
             </>
@@ -584,7 +751,7 @@ export function ZTP({
                 </h3>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
-                    <Label>{w("脚本配置", "Script profile")}</Label>
+                    <Label>{w("接入方式", "Bootstrap method")}</Label>
                     <Select
                       value={profileId || undefined}
                       onValueChange={setProfileId}
@@ -600,8 +767,8 @@ export function ZTP({
                       <SelectContent>
                         <SelectItem value="builtin">
                           {w(
-                            "Keel 原生接入（无需 Flows）",
-                            "Keel native onboarding (no Flows)",
+                            "标准接入（自动生成设备参数）",
+                            "Standard onboarding (generated parameters)",
                           )}
                         </SelectItem>
                         {profiles.data?.pages
@@ -635,7 +802,12 @@ export function ZTP({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="cumulus">Cumulus ZTP</SelectItem>
+                        <SelectItem value="cumulus">
+                          {w(
+                            "已有 Cumulus：直接初始化",
+                            "Existing Cumulus: initialize",
+                          )}
+                        </SelectItem>
                         <SelectItem value="onie">
                           {w(
                             "ONIE：安装配置的 NOS 镜像",
@@ -645,25 +817,12 @@ export function ZTP({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label>
-                      {w(
-                        "设备可访问的 Keel API 根地址",
-                        "Device-accessible Keel API base URL",
-                      )}
-                    </Label>
-                    <Input
-                      value={base}
-                      onChange={(e) => setBase(e.target.value)}
-                      placeholder="http://keel-host:8082"
-                    />
-                  </div>
                 </div>
                 <ErrorNotice error={profiles.error} />
                 {!selected.length ? (
                   <p className="mt-4 text-sm text-muted-foreground">
                     {w(
-                      "先在实施设备中勾选目标，再到这里配置管理 MAC。型号和几何不是 ZTP 前置条件。",
+                      "在实施设备中选择待接入设备；管理 MAC 可从上方 DHCP 发现结果中关联。",
                       "Select targets in Implementation first, then enter management MACs here.",
                     )}
                   </p>
@@ -679,10 +838,7 @@ export function ZTP({
                             {w("管理 MAC（必填）", "Management MAC (required)")}
                           </TableHead>
                           <TableHead>
-                            {w("管理 IP（选填）", "Management IP (optional)")}
-                          </TableHead>
-                          <TableHead>
-                            {w("预期 SN（选填）", "Expected SN (optional)")}
+                            {w("设备信息", "Device details")}
                           </TableHead>
                         </TableRow>
                       </TableHeader>
@@ -692,7 +848,8 @@ export function ZTP({
                             <TableCell>{label(id)}</TableCell>
                             <TableCell>
                               <Input
-                                value={macs[id]?.mac || ""}
+                                value={macs[id]?.mac ?? defaultMAC(id)}
+                                list="ztp-discovered-macs"
                                 onChange={(e) =>
                                   setMacs((p) => ({
                                     ...p,
@@ -707,38 +864,50 @@ export function ZTP({
                               />
                             </TableCell>
                             <TableCell>
-                              <Input
-                                value={macs[id]?.address || ""}
-                                placeholder={w(
-                                  "复用地址规划或动态分配",
-                                  "Planned IP or dynamic",
-                                )}
-                                onChange={(e) =>
-                                  setMacs((p) => ({
-                                    ...p,
-                                    [id]: {
-                                      mac: p[id]?.mac || "",
-                                      serial: p[id]?.serial || "",
-                                      address: e.target.value,
-                                    },
-                                  }))
-                                }
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <Input
-                                value={macs[id]?.serial || ""}
-                                onChange={(e) =>
-                                  setMacs((p) => ({
-                                    ...p,
-                                    [id]: {
-                                      mac: p[id]?.mac || "",
-                                      address: p[id]?.address,
-                                      serial: e.target.value,
-                                    },
-                                  }))
-                                }
-                              />
+                              <details>
+                                <summary className="cursor-pointer text-xs text-muted-foreground">
+                                  {w(
+                                    "地址默认复用规划；展开覆盖",
+                                    "Use planned address; expand overrides",
+                                  )}
+                                </summary>
+                                <div className="mt-2 grid gap-2">
+                                  <Input
+                                    value={macs[id]?.address || ""}
+                                    placeholder={w(
+                                      "覆盖管理 IP",
+                                      "Override management IP",
+                                    )}
+                                    onChange={(e) =>
+                                      setMacs((p) => ({
+                                        ...p,
+                                        [id]: {
+                                          mac: p[id]?.mac || defaultMAC(id),
+                                          serial: p[id]?.serial || "",
+                                          address: e.target.value,
+                                        },
+                                      }))
+                                    }
+                                  />
+                                  <Input
+                                    value={macs[id]?.serial || ""}
+                                    placeholder={w(
+                                      "预期序列号",
+                                      "Expected serial",
+                                    )}
+                                    onChange={(e) =>
+                                      setMacs((p) => ({
+                                        ...p,
+                                        [id]: {
+                                          mac: p[id]?.mac || defaultMAC(id),
+                                          serial: e.target.value,
+                                          address: p[id]?.address,
+                                        },
+                                      }))
+                                    }
+                                  />
+                                </div>
+                              </details>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -752,8 +921,10 @@ export function ZTP({
                       !deploy ||
                       !profileId ||
                       !selected.length ||
-                      !base ||
-                      selected.some((id) => !macs[id]?.mac) ||
+                      !deviceBase ||
+                      selected.some(
+                        (id) => !(macs[id]?.mac || defaultMAC(id)),
+                      ) ||
                       create.isPending
                     }
                     onClick={() => create.mutate()}
@@ -796,7 +967,8 @@ export function ZTP({
                             <DateValue value={b.created_at} />
                           </TableCell>
                           <TableCell>
-                            {b.reconciled_count} / {b.target_count}
+                            {b.managed_count ?? 0} / {b.target_count}{" "}
+                            {w("已纳管", "managed")}
                             {b.failed_count > 0 && (
                               <Badge className="ml-2" variant="destructive">
                                 {b.failed_count} {w("失败", "failed")}
@@ -833,7 +1005,7 @@ export function ZTP({
             </>
           )}
         </div>
-      </details>
+      </section>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="overflow-y-auto sm:max-w-xl">
           <SheetHeader>

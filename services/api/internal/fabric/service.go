@@ -64,6 +64,7 @@ func (s *Service) Register(m *http.ServeMux) {
 	s.registerBackgroundTasks(m)
 	s.registerImplementation(m)
 	s.registerZTP(m)
+	s.registerZTPWorkflow(m)
 	s.registerKea(m)
 	s.registerConfiguration(m)
 	s.IAM.Route(m, "GET /api/v1/fabric/deliveries", "", s.listDeliveries)

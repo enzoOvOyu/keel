@@ -1,0 +1,38 @@
+{
+  "project_id": "6273789a-1f92-48db-9b45-10402741c46a",
+  "batch_id": "6e76d1e2-78c4-4ef3-8ec0-60b0ee913dcd",
+  "checks": [
+    "real Kea DHCP lease",
+    "real TFTP file download",
+    "generated parameters consumed using NVUE fixture",
+    "identity reconciliation",
+    "real OpenSSH transport check",
+    "explicit managed confirmation"
+  ],
+  "synthetic_device": true,
+  "hardware_nos_install": false,
+  "target": {
+    "actual_management_address": "198.18.75.110",
+    "asset_id": "79c73977-c819-4e5a-a473-168865243f5f",
+    "display_name": "QA-F9-spine-01",
+    "downloads": 1,
+    "expected_serial": "KEEL-F9-a747fb71-01",
+    "expires_at": "2026-11-18T02:54:56.624078Z",
+    "lease_seen_at": "2026-11-18T00:54:57Z",
+    "managed_at": "2026-11-18T00:56:10.849239Z",
+    "management_address": "198.18.75.110",
+    "management_check": {
+      "banner": "SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u10",
+      "checked_at": "2026-11-18T00:56:10.245961197Z",
+      "host": "198.18.75.110",
+      "message": "Management SSH transport is reachable; device identity and NOS were reported by bootstrap. Credential authentication belongs to the subsequent Flows integration.",
+      "port": 22,
+      "state": "ready"
+    },
+    "management_mac": "02:fa:00:00:00:01",
+    "message": null,
+    "status": "reconciled",
+    "workflow_stage": "managed"
+  },
+  "onie_tftp_options_114_239_accepted_by_native_config_test": true
+}

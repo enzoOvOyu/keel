@@ -36,3 +36,11 @@ The earlier “reserved” paragraph describes0.16. Native MAC/IP/Option239 publ
 NVUE parameter URL is captured with each batch and downloaded on the device. The built-in bootstrap applies it as an NVUE patch; with no parameter file it performs onboarding only. The device callback reports actual IP/NOS separately from the reservation. Resources are reachable URL references; remote bytes are not silently declared immutable.
 
 Custom-script import/Flows dispatch remain reserved. Official vendor reference scripts and license are present under `var/ztp-sources/nvidia-cumulus-5.16/`; their source manifest is committed under docs/qa/fabric-ztp-native. Do not run the official USB example as a network bootstrap without adapting its USB-specific input path. No official example is automatically selected for a project.
+
+## ZTP discovery and managed confirmation (Fabric 0.18)
+
+Rebuild the Kea container with `docker compose -f infra/dev/kea/compose.yaml up -d --build`. The image runs Kea and read-only tftpd-hpa on UDP/69. Existing private DHCP settings receive the native Kea lease hook when `python3 infra/dev/kea/init.py` runs. The API stages generated boot files under the ignored shared `var/ztp-tftp` directory. Keep the directory on the management service host.
+
+The TFTP probe reads a sample file. The development API uses its Docker gateway to check this local service. Set `KEEL_ZTP_TFTP_PROBE_HOST` for another control-network route. The saved device-accessible Keel URL supplies the TFTP host advertised to equipment. The management network must be able to reach that host on TFTP and the configured HTTP(S) callback port.
+
+Choose existing Cumulus or ONIE in the batch. ONIE needs a vendor installer and target version. The running OS reports its version after startup and consumes the generated initialization parameters. Run the per-device management check before confirming management. Its SSH banner verifies transport reachability. Credential authentication is part of subsequent Flows integration.

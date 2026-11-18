@@ -70,3 +70,30 @@ func TestKeaNativeBootReservations(t *testing.T) {
 		t.Fatal("conflicting MAC/IP accepted")
 	}
 }
+
+func TestKeaTFTPUsesBatchDeviceAddress(t *testing.T) {
+	mode := f.FabricZTPBatchBootMode("onie")
+	transport := f.FabricZTPEnvironmentBootTransport("tftp")
+	batch := f.FabricZTPBatch{
+		BootMode: &mode,
+		Environment: &f.FabricZTPEnvironment{
+			Subnet: "192.0.2.0/24", BootTransport: &transport,
+			NosImageUrl: "https://images.example/nos.bin", BootstrapBaseUrl: "http://old.example",
+		},
+		Targets: []f.FabricZTPTarget{{
+			ManagementMac: "02:00:00:00:00:01",
+			BootstrapUrl:  "http://management.example:5174/api/v1/fabric/bootstrap/fixture",
+		}},
+	}
+	out, err := keaBatchReservations(batch, map[string]any{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := out[0].(map[string]any)["option-data"].([]any)
+	want := []string{"tftp://management.example/bootstrap_fixture.sh", "tftp://management.example/installer_fixture.sh"}
+	for i, option := range options {
+		if got := option.(map[string]any)["data"]; got != want[i] {
+			t.Fatalf("boot option %d: got %v, want %s", i, got, want[i])
+		}
+	}
+}

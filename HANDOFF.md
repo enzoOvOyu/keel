@@ -1,3 +1,10 @@
+## Fabric ZTP 设备接入闭环（2026-11-18）
+
+- Fabric HTTP 0.18.0，goose 77。环境保留手动探活，真实读取 Kea DHCPv4 与 TFTP 测试对象。新主视图展示租约发现和设备接入结果。管理网和镜像集中设置。原 Profile、手工发布入口及旧批次保留。
+- 原生引导按选中设备生成参数，Kea 按 MAC 发布后由设备通过 tftpd-hpa 获取引导。Cumulus 继续通过绑定设备身份的 HTTP(S) 原有机制取得载荷。ONIE 用 Option 114 启动安装。确认安装以启动后的目标 NOS 版本为依据。
+- 原 CI 关联成功后可后台核查实际管理 IP 的 SSH 通道。操作者单独确认纳管。脚本成功、探活和租约没有被改作纳管成功。Flows 自定义脚本导入、批量下发及凭据验证继续预留。依据 Fabric 任务书 §7、Fabric 产品工作台规范和全局 Design System。
+- 隔离 Docker 验收使用真实 Kea、TFTP、原 CI 回写和 OpenSSH。测试设备模拟 NVUE 和 systemd 行为，现场交换机 ONIE 装机及 NVUE 参数实际应用待硬件验收。证据见 docs/qa/fabric-ztp-workflow。契约细节见 contracts/FABRIC-API-BASELINE.md 末节。
+
 ## Fabric ZTP：原生发布、资源下发与回报 — 2026-11-17
 
 - 用户明确要求继续完成不依赖Flows的部分，并下载官方脚本。本节取代0.16将逐设备发布/镜像/参数全部预留的边界。当前Fabric **0.17.0**；仅自定义脚本导入和Flows批量执行继续预留，不增加其他模块前置门禁。

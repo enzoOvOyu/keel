@@ -1339,6 +1339,7 @@ type FabricZtpBatch struct {
 	CreatedAt         pgtype.Timestamptz
 	Environment       []byte
 	BootMode          string
+	NextDiscoveryAt   pgtype.Timestamptz
 }
 
 type FabricZtpEnvironment struct {
@@ -1374,21 +1375,27 @@ type FabricZtpProfileRevision struct {
 }
 
 type FabricZtpTarget struct {
-	BatchID                 uuid.UUID
-	AssetID                 uuid.UUID
-	ManagementMac           net.HardwareAddr
-	ExpectedSerial          pgtype.Text
-	TokenNonce              uuid.UUID
-	TokenHash               []byte
-	ExpiresAt               pgtype.Timestamptz
-	Downloads               int32
-	Status                  string
-	Message                 pgtype.Text
-	DownloadIdentity        []byte
-	CallbackPayload         []byte
-	NextReconcileAt         pgtype.Timestamptz
-	ManagementAddress       *netip.Addr
-	ActualManagementAddress *netip.Addr
+	BatchID                    uuid.UUID
+	AssetID                    uuid.UUID
+	ManagementMac              net.HardwareAddr
+	ExpectedSerial             pgtype.Text
+	TokenNonce                 uuid.UUID
+	TokenHash                  []byte
+	ExpiresAt                  pgtype.Timestamptz
+	Downloads                  int32
+	Status                     string
+	Message                    pgtype.Text
+	DownloadIdentity           []byte
+	CallbackPayload            []byte
+	NextReconcileAt            pgtype.Timestamptz
+	ManagementAddress          *netip.Addr
+	ActualManagementAddress    *netip.Addr
+	BootstrapParameters        []byte
+	WorkflowStage              string
+	LeaseSeenAt                pgtype.Timestamptz
+	ManagementCheck            []byte
+	ManagementCheckRequestedAt pgtype.Timestamptz
+	ManagedAt                  pgtype.Timestamptz
 }
 
 type FlowsBinding struct {

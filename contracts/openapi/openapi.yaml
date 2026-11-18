@@ -50,6 +50,16 @@ tags:
       CMDB-owned immutable fact projections consumed by Topology, Fabric
       and Provision; Kickoff releases remain Kickoff-owned.
 paths:
+  /fabric/ztp/discoveries:
+    $ref: ./fabric.yaml#/paths/~1fabric~1ztp~1discoveries
+  /fabric/ztp/batches/{batch_id}/management-check:
+    $ref: ./fabric.yaml#/paths/~1fabric~1ztp~1batches~1{batch_id}~1management-check
+  /fabric/ztp/batches/{batch_id}/confirm:
+    $ref: ./fabric.yaml#/paths/~1fabric~1ztp~1batches~1{batch_id}~1confirm
+  /fabric/bootstrap/{token}/progress:
+    $ref: ./fabric.yaml#/paths/~1fabric~1bootstrap~1{token}~1progress
+  /fabric/bootstrap/{token}/parameters:
+    $ref: ./fabric.yaml#/paths/~1fabric~1bootstrap~1{token}~1parameters
   /fabric/ztp/batches/{batch_id}/kea-publication:
     $ref: ./fabric.yaml#/paths/~1fabric~1ztp~1batches~1{batch_id}~1kea-publication
   /fabric/ztp/environment:

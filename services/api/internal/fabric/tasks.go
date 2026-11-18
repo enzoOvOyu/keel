@@ -335,6 +335,9 @@ func (s *Service) Run(ctx context.Context) {
 			if err := s.reconcileConfigurations(ctx); err != nil {
 				slog.Error("fabric_configuration_reconcile", "error", err)
 			}
+			if err := s.reconcileZTPWorkflow(ctx); err != nil {
+				slog.Error("fabric_ztp_workflow", "error", err)
+			}
 			if err := s.reconcileZTPPending(ctx); err != nil {
 				slog.Error("fabric_ztp_reconcile", "error", err)
 			}

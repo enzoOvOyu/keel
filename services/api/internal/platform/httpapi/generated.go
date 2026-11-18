@@ -5689,25 +5689,79 @@ func (e FabricZTPBatchCreateBootMode) Valid() bool {
 	}
 }
 
+// Defines values for FabricZTPBootstrapParametersFormat.
+const (
+	KeelCumulusBootstrapV1 FabricZTPBootstrapParametersFormat = "keel.cumulus.bootstrap.v1"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPBootstrapParametersFormat enum.
+func (e FabricZTPBootstrapParametersFormat) Valid() bool {
+	switch e {
+	case KeelCumulusBootstrapV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPEnvironmentBootTransport.
+const (
+	Http FabricZTPEnvironmentBootTransport = "http"
+	Tftp FabricZTPEnvironmentBootTransport = "tftp"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPEnvironmentBootTransport enum.
+func (e FabricZTPEnvironmentBootTransport) Valid() bool {
+	switch e {
+	case Http:
+		return true
+	case Tftp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricZTPEventKind.
 const (
-	FabricZTPEventKindDhcpPublished    FabricZTPEventKind = "dhcp_published"
-	FabricZTPEventKindFactsReconciled  FabricZTPEventKind = "facts_reconciled"
-	FabricZTPEventKindIdentityConflict FabricZTPEventKind = "identity_conflict"
-	FabricZTPEventKindManifestCreated  FabricZTPEventKind = "manifest_created"
-	FabricZTPEventKindScriptDownloaded FabricZTPEventKind = "script_downloaded"
-	FabricZTPEventKindScriptFailed     FabricZTPEventKind = "script_failed"
-	FabricZTPEventKindScriptSucceeded  FabricZTPEventKind = "script_succeeded"
+	FabricZTPEventKindDhcpDiscovered    FabricZTPEventKind = "dhcp_discovered"
+	FabricZTPEventKindDhcpPublished     FabricZTPEventKind = "dhcp_published"
+	FabricZTPEventKindFactsReconciled   FabricZTPEventKind = "facts_reconciled"
+	FabricZTPEventKindIdentityConflict  FabricZTPEventKind = "identity_conflict"
+	FabricZTPEventKindInitialized       FabricZTPEventKind = "initialized"
+	FabricZTPEventKindInitializing      FabricZTPEventKind = "initializing"
+	FabricZTPEventKindInstallerReturned FabricZTPEventKind = "installer_returned"
+	FabricZTPEventKindInstalling        FabricZTPEventKind = "installing"
+	FabricZTPEventKindManaged           FabricZTPEventKind = "managed"
+	FabricZTPEventKindManagementChecked FabricZTPEventKind = "management_checked"
+	FabricZTPEventKindManifestCreated   FabricZTPEventKind = "manifest_created"
+	FabricZTPEventKindScriptDownloaded  FabricZTPEventKind = "script_downloaded"
+	FabricZTPEventKindScriptFailed      FabricZTPEventKind = "script_failed"
+	FabricZTPEventKindScriptSucceeded   FabricZTPEventKind = "script_succeeded"
 )
 
 // Valid indicates whether the value is a known member of the FabricZTPEventKind enum.
 func (e FabricZTPEventKind) Valid() bool {
 	switch e {
+	case FabricZTPEventKindDhcpDiscovered:
+		return true
 	case FabricZTPEventKindDhcpPublished:
 		return true
 	case FabricZTPEventKindFactsReconciled:
 		return true
 	case FabricZTPEventKindIdentityConflict:
+		return true
+	case FabricZTPEventKindInitialized:
+		return true
+	case FabricZTPEventKindInitializing:
+		return true
+	case FabricZTPEventKindInstallerReturned:
+		return true
+	case FabricZTPEventKindInstalling:
+		return true
+	case FabricZTPEventKindManaged:
+		return true
+	case FabricZTPEventKindManagementChecked:
 		return true
 	case FabricZTPEventKindManifestCreated:
 		return true
@@ -5716,6 +5770,30 @@ func (e FabricZTPEventKind) Valid() bool {
 	case FabricZTPEventKindScriptFailed:
 		return true
 	case FabricZTPEventKindScriptSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPManagementCheckState.
+const (
+	FabricZTPManagementCheckStateChecking FabricZTPManagementCheckState = "checking"
+	FabricZTPManagementCheckStateFailed   FabricZTPManagementCheckState = "failed"
+	FabricZTPManagementCheckStateQueued   FabricZTPManagementCheckState = "queued"
+	FabricZTPManagementCheckStateReady    FabricZTPManagementCheckState = "ready"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPManagementCheckState enum.
+func (e FabricZTPManagementCheckState) Valid() bool {
+	switch e {
+	case FabricZTPManagementCheckStateChecking:
+		return true
+	case FabricZTPManagementCheckStateFailed:
+		return true
+	case FabricZTPManagementCheckStateQueued:
+		return true
+	case FabricZTPManagementCheckStateReady:
 		return true
 	default:
 		return false
@@ -5734,6 +5812,33 @@ func (e FabricZTPProfileSourceKind) Valid() bool {
 	case Builtin:
 		return true
 	case Flows:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPProgressStage.
+const (
+	FabricZTPProgressStageFailed            FabricZTPProgressStage = "failed"
+	FabricZTPProgressStageInitialized       FabricZTPProgressStage = "initialized"
+	FabricZTPProgressStageInitializing      FabricZTPProgressStage = "initializing"
+	FabricZTPProgressStageInstallerReturned FabricZTPProgressStage = "installer_returned"
+	FabricZTPProgressStageInstalling        FabricZTPProgressStage = "installing"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPProgressStage enum.
+func (e FabricZTPProgressStage) Valid() bool {
+	switch e {
+	case FabricZTPProgressStageFailed:
+		return true
+	case FabricZTPProgressStageInitialized:
+		return true
+	case FabricZTPProgressStageInitializing:
+		return true
+	case FabricZTPProgressStageInstallerReturned:
+		return true
+	case FabricZTPProgressStageInstalling:
 		return true
 	default:
 		return false
@@ -15917,14 +16022,16 @@ type FabricInterfaceAddressTargetPurpose string
 
 // FabricKeaProbe defines model for FabricKeaProbe.
 type FabricKeaProbe struct {
-	CheckedAt  time.Time `json:"checked_at"`
-	ControlUrl string    `json:"control_url"`
-	Interfaces []string  `json:"interfaces"`
-	Message    string    `json:"message"`
-	Reachable  bool      `json:"reachable"`
-	Ready      bool      `json:"ready"`
-	Subnets    []string  `json:"subnets"`
-	Version    string    `json:"version"`
+	CheckedAt   time.Time `json:"checked_at"`
+	ControlUrl  string    `json:"control_url"`
+	Interfaces  []string  `json:"interfaces"`
+	Message     string    `json:"message"`
+	Reachable   bool      `json:"reachable"`
+	Ready       bool      `json:"ready"`
+	Subnets     []string  `json:"subnets"`
+	TftpMessage *string   `json:"tftp_message,omitempty"`
+	TftpReady   *bool     `json:"tftp_ready,omitempty"`
+	Version     string    `json:"version"`
 }
 
 // FabricKnowledgeReference defines model for FabricKnowledgeReference.
@@ -16508,12 +16615,23 @@ type FabricZTPBatchPage struct {
 		CreatedAt       time.Time          `json:"created_at"`
 		DhcpPublished   bool               `json:"dhcp_published"`
 		FailedCount     int                `json:"failed_count"`
+		ManagedCount    *int               `json:"managed_count,omitempty"`
 		ProfileName     string             `json:"profile_name"`
 		ReconciledCount int                `json:"reconciled_count"`
 		TargetCount     int                `json:"target_count"`
 	} `json:"items"`
 	NextCursor *string `json:"next_cursor"`
 }
+
+// FabricZTPBootstrapParameters defines model for FabricZTPBootstrapParameters.
+type FabricZTPBootstrapParameters struct {
+	AssetId  openapi_types.UUID                 `json:"asset_id"`
+	Commands [][]string                         `json:"commands"`
+	Format   FabricZTPBootstrapParametersFormat `json:"format"`
+}
+
+// FabricZTPBootstrapParametersFormat defines model for FabricZTPBootstrapParameters.Format.
+type FabricZTPBootstrapParametersFormat string
 
 // FabricZTPCallback defines model for FabricZTPCallback.
 type FabricZTPCallback struct {
@@ -16534,19 +16652,30 @@ type FabricZTPDeviceInput struct {
 	ManagementMac     string             `json:"management_mac"`
 }
 
+// FabricZTPDiscoveries defines model for FabricZTPDiscoveries.
+type FabricZTPDiscoveries struct {
+	CheckedAt time.Time        `json:"checked_at"`
+	Items     []FabricZTPLease `json:"items"`
+}
+
 // FabricZTPEnvironment defines model for FabricZTPEnvironment.
 type FabricZTPEnvironment struct {
-	BootstrapBaseUrl string `json:"bootstrap_base_url"`
-	Interface        string `json:"interface"`
-	NosImageUrl      string `json:"nos_image_url"`
-	ParameterFileUrl string `json:"parameter_file_url"`
-	PoolEnd          string `json:"pool_end"`
-	PoolStart        string `json:"pool_start"`
-	Revision         int64  `json:"revision"`
-	Router           string `json:"router"`
-	ScriptFileRef    string `json:"script_file_ref"`
-	Subnet           string `json:"subnet"`
+	BootTransport    *FabricZTPEnvironmentBootTransport `json:"boot_transport,omitempty"`
+	BootstrapBaseUrl string                             `json:"bootstrap_base_url"`
+	Interface        string                             `json:"interface"`
+	NosImageUrl      string                             `json:"nos_image_url"`
+	NosVersion       *string                            `json:"nos_version,omitempty"`
+	ParameterFileUrl string                             `json:"parameter_file_url"`
+	PoolEnd          string                             `json:"pool_end"`
+	PoolStart        string                             `json:"pool_start"`
+	Revision         int64                              `json:"revision"`
+	Router           string                             `json:"router"`
+	ScriptFileRef    string                             `json:"script_file_ref"`
+	Subnet           string                             `json:"subnet"`
 }
+
+// FabricZTPEnvironmentBootTransport defines model for FabricZTPEnvironment.BootTransport.
+type FabricZTPEnvironmentBootTransport string
 
 // FabricZTPEvent defines model for FabricZTPEvent.
 type FabricZTPEvent struct {
@@ -16559,6 +16688,29 @@ type FabricZTPEvent struct {
 
 // FabricZTPEventKind defines model for FabricZTPEvent.Kind.
 type FabricZTPEventKind string
+
+// FabricZTPLease defines model for FabricZTPLease.
+type FabricZTPLease struct {
+	Address       string              `json:"address"`
+	AssetId       *openapi_types.UUID `json:"asset_id,omitempty"`
+	ExpiresAt     time.Time           `json:"expires_at"`
+	Hostname      string              `json:"hostname"`
+	LeasedAt      time.Time           `json:"leased_at"`
+	ManagementMac string              `json:"management_mac"`
+}
+
+// FabricZTPManagementCheck defines model for FabricZTPManagementCheck.
+type FabricZTPManagementCheck struct {
+	Banner    string                        `json:"banner"`
+	CheckedAt time.Time                     `json:"checked_at"`
+	Host      string                        `json:"host"`
+	Message   string                        `json:"message"`
+	Port      int                           `json:"port"`
+	State     FabricZTPManagementCheckState `json:"state"`
+}
+
+// FabricZTPManagementCheckState defines model for FabricZTPManagementCheck.State.
+type FabricZTPManagementCheckState string
 
 // FabricZTPProfile defines model for FabricZTPProfile.
 type FabricZTPProfile struct {
@@ -16592,23 +16744,42 @@ type FabricZTPProfileWrite struct {
 	Name             string `json:"name"`
 }
 
+// FabricZTPProgress defines model for FabricZTPProgress.
+type FabricZTPProgress struct {
+	ManagementMac string                 `json:"management_mac"`
+	Message       *string                `json:"message,omitempty"`
+	Stage         FabricZTPProgressStage `json:"stage"`
+}
+
+// FabricZTPProgressStage defines model for FabricZTPProgress.Stage.
+type FabricZTPProgressStage string
+
 // FabricZTPTarget defines model for FabricZTPTarget.
 type FabricZTPTarget struct {
-	ActualManagementAddress *string               `json:"actual_management_address,omitempty"`
-	AssetId                 openapi_types.UUID    `json:"asset_id"`
-	BootstrapUrl            string                `json:"bootstrap_url"`
-	DisplayName             *string               `json:"display_name,omitempty"`
-	Downloads               int                   `json:"downloads"`
-	ExpectedSerial          *string               `json:"expected_serial"`
-	ExpiresAt               time.Time             `json:"expires_at"`
-	ManagementAddress       *string               `json:"management_address,omitempty"`
-	ManagementMac           string                `json:"management_mac"`
-	Message                 *string               `json:"message"`
-	Status                  FabricZTPTargetStatus `json:"status"`
+	ActualManagementAddress *string                   `json:"actual_management_address,omitempty"`
+	AssetId                 openapi_types.UUID        `json:"asset_id"`
+	BootstrapUrl            string                    `json:"bootstrap_url"`
+	DisplayName             *string                   `json:"display_name,omitempty"`
+	Downloads               int                       `json:"downloads"`
+	ExpectedSerial          *string                   `json:"expected_serial"`
+	ExpiresAt               time.Time                 `json:"expires_at"`
+	LeaseSeenAt             *time.Time                `json:"lease_seen_at,omitempty"`
+	ManagedAt               *time.Time                `json:"managed_at,omitempty"`
+	ManagementAddress       *string                   `json:"management_address,omitempty"`
+	ManagementCheck         *FabricZTPManagementCheck `json:"management_check,omitempty"`
+	ManagementMac           string                    `json:"management_mac"`
+	Message                 *string                   `json:"message"`
+	Status                  FabricZTPTargetStatus     `json:"status"`
+	WorkflowStage           *string                   `json:"workflow_stage,omitempty"`
 }
 
 // FabricZTPTargetStatus defines model for FabricZTPTarget.Status.
 type FabricZTPTargetStatus string
+
+// FabricZTPTargetAction defines model for FabricZTPTargetAction.
+type FabricZTPTargetAction struct {
+	AssetIds []openapi_types.UUID `json:"asset_ids"`
+}
 
 // FlowAssistantRequest defines model for FlowAssistantRequest.
 type FlowAssistantRequest struct {
@@ -22190,6 +22361,11 @@ type FabricCreateZTPBatchParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// FabricConfirmZTPManagedParams defines parameters for FabricConfirmZTPManaged.
+type FabricConfirmZTPManagedParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // FabricRecordDHCPPublicationParams defines parameters for FabricRecordDHCPPublication.
 type FabricRecordDHCPPublicationParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
@@ -22197,6 +22373,11 @@ type FabricRecordDHCPPublicationParams struct {
 
 // FabricPublishKeaBatchParams defines parameters for FabricPublishKeaBatch.
 type FabricPublishKeaBatchParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricCheckZTPManagementParams defines parameters for FabricCheckZTPManagement.
+type FabricCheckZTPManagementParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
@@ -24022,6 +24203,9 @@ type FabricCreateBackgroundTaskJSONRequestBody = FabricBackgroundTaskRequest
 // FabricBootstrapCallbackJSONRequestBody defines body for FabricBootstrapCallback for application/json ContentType.
 type FabricBootstrapCallbackJSONRequestBody = FabricZTPCallback
 
+// FabricReportZTPProgressJSONRequestBody defines body for FabricReportZTPProgress for application/json ContentType.
+type FabricReportZTPProgressJSONRequestBody = FabricZTPProgress
+
 // FabricPreviewChangeSetJSONRequestBody defines body for FabricPreviewChangeSet for application/json ContentType.
 type FabricPreviewChangeSetJSONRequestBody = FabricConfigPreview
 
@@ -24085,8 +24269,14 @@ type FabricAcceptInputJSONRequestBody = FabricWorkspaceWrite
 // FabricCreateZTPBatchJSONRequestBody defines body for FabricCreateZTPBatch for application/json ContentType.
 type FabricCreateZTPBatchJSONRequestBody = FabricZTPBatchCreate
 
+// FabricConfirmZTPManagedJSONRequestBody defines body for FabricConfirmZTPManaged for application/json ContentType.
+type FabricConfirmZTPManagedJSONRequestBody = FabricZTPTargetAction
+
 // FabricRecordDHCPPublicationJSONRequestBody defines body for FabricRecordDHCPPublication for application/json ContentType.
 type FabricRecordDHCPPublicationJSONRequestBody = FabricDHCPPublication
+
+// FabricCheckZTPManagementJSONRequestBody defines body for FabricCheckZTPManagement for application/json ContentType.
+type FabricCheckZTPManagementJSONRequestBody = FabricZTPTargetAction
 
 // FabricSaveZTPEnvironmentJSONRequestBody defines body for FabricSaveZTPEnvironment for application/json ContentType.
 type FabricSaveZTPEnvironmentJSONRequestBody = FabricZTPEnvironment
@@ -27223,6 +27413,12 @@ type ServerInterface interface {
 	// FabricBootstrapCallback fabricBootstrapCallback
 	// (POST /fabric/bootstrap/{token}/callback)
 	FabricBootstrapCallback(w http.ResponseWriter, r *http.Request, token string)
+	// FabricDownloadZTPParameters fabricDownloadZTPParameters
+	// (GET /fabric/bootstrap/{token}/parameters)
+	FabricDownloadZTPParameters(w http.ResponseWriter, r *http.Request, token string)
+	// FabricReportZTPProgress fabricReportZTPProgress
+	// (POST /fabric/bootstrap/{token}/progress)
+	FabricReportZTPProgress(w http.ResponseWriter, r *http.Request, token string)
 	// FabricListChangeSets fabricListChangeSets
 	// (GET /fabric/configuration/changesets)
 	FabricListChangeSets(w http.ResponseWriter, r *http.Request, params FabricListChangeSetsParams)
@@ -27337,12 +27533,21 @@ type ServerInterface interface {
 	// FabricGetZTPBatch fabricGetZTPBatch
 	// (GET /fabric/ztp/batches/{batch_id})
 	FabricGetZTPBatch(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID)
+	// FabricConfirmZTPManaged fabricConfirmZTPManaged
+	// (POST /fabric/ztp/batches/{batch_id}/confirm)
+	FabricConfirmZTPManaged(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID, params FabricConfirmZTPManagedParams)
 	// FabricRecordDHCPPublication fabricRecordDHCPPublication
 	// (POST /fabric/ztp/batches/{batch_id}/dhcp-publication)
 	FabricRecordDHCPPublication(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID, params FabricRecordDHCPPublicationParams)
 	// FabricPublishKeaBatch Publish target MAC/address and ONIE or Cumulus boot options to Kea
 	// (POST /fabric/ztp/batches/{batch_id}/kea-publication)
 	FabricPublishKeaBatch(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID, params FabricPublishKeaBatchParams)
+	// FabricCheckZTPManagement fabricCheckZTPManagement
+	// (POST /fabric/ztp/batches/{batch_id}/management-check)
+	FabricCheckZTPManagement(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID, params FabricCheckZTPManagementParams)
+	// FabricDiscoverZTPDevices fabricDiscoverZTPDevices
+	// (GET /fabric/ztp/discoveries)
+	FabricDiscoverZTPDevices(w http.ResponseWriter, r *http.Request)
 	// FabricGetZTPEnvironment fabricGetZTPEnvironment
 	// (GET /fabric/ztp/environment)
 	FabricGetZTPEnvironment(w http.ResponseWriter, r *http.Request)
@@ -41592,6 +41797,58 @@ func (siw *ServerInterfaceWrapper) FabricBootstrapCallback(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// FabricDownloadZTPParameters operation middleware
+func (siw *ServerInterfaceWrapper) FabricDownloadZTPParameters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricDownloadZTPParameters(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricReportZTPProgress operation middleware
+func (siw *ServerInterfaceWrapper) FabricReportZTPProgress(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricReportZTPProgress(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // FabricListChangeSets operation middleware
 func (siw *ServerInterfaceWrapper) FabricListChangeSets(w http.ResponseWriter, r *http.Request) {
 
@@ -43442,6 +43699,60 @@ func (siw *ServerInterfaceWrapper) FabricGetZTPBatch(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// FabricConfirmZTPManaged operation middleware
+func (siw *ServerInterfaceWrapper) FabricConfirmZTPManaged(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricConfirmZTPManagedParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricConfirmZTPManaged(w, r, batchId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // FabricRecordDHCPPublication operation middleware
 func (siw *ServerInterfaceWrapper) FabricRecordDHCPPublication(w http.ResponseWriter, r *http.Request) {
 
@@ -43541,6 +43852,74 @@ func (siw *ServerInterfaceWrapper) FabricPublishKeaBatch(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.FabricPublishKeaBatch(w, r, batchId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricCheckZTPManagement operation middleware
+func (siw *ServerInterfaceWrapper) FabricCheckZTPManagement(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params FabricCheckZTPManagementParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricCheckZTPManagement(w, r, batchId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FabricDiscoverZTPDevices operation middleware
+func (siw *ServerInterfaceWrapper) FabricDiscoverZTPDevices(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FabricDiscoverZTPDevices(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -57998,6 +58377,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/background-tasks/{task_id}", wrapper.FabricGetBackgroundTask)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/bootstrap/{token}", wrapper.FabricDownloadBootstrap)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/bootstrap/{token}/callback", wrapper.FabricBootstrapCallback)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/bootstrap/{token}/parameters", wrapper.FabricDownloadZTPParameters)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/bootstrap/{token}/progress", wrapper.FabricReportZTPProgress)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets", wrapper.FabricListChangeSets)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/configuration/changesets", wrapper.FabricPreviewChangeSet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/configuration/changesets/{changeset_id}", wrapper.FabricGetChangeSet)
@@ -58036,8 +58417,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/batches", wrapper.FabricListZTPBatches)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/batches", wrapper.FabricCreateZTPBatch)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/batches/{batch_id}", wrapper.FabricGetZTPBatch)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/batches/{batch_id}/confirm", wrapper.FabricConfirmZTPManaged)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/batches/{batch_id}/dhcp-publication", wrapper.FabricRecordDHCPPublication)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/batches/{batch_id}/kea-publication", wrapper.FabricPublishKeaBatch)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/batches/{batch_id}/management-check", wrapper.FabricCheckZTPManagement)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/discoveries", wrapper.FabricDiscoverZTPDevices)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/fabric/ztp/environment", wrapper.FabricGetZTPEnvironment)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/fabric/ztp/environment", wrapper.FabricSaveZTPEnvironment)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/fabric/ztp/kea/apply", wrapper.FabricApplyKea)

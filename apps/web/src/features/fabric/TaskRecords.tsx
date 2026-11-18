@@ -47,6 +47,8 @@ export const taskNames: Record<Kind, [string, string]> = {
   plan_import: ["历史规划导入", "Legacy plan import"],
 };
 const states: Record<string, [string, string]> = {
+  managed: ["已确认纳管", "Managed"],
+  awaiting_management: ["待核查管理通道", "Awaiting management check"],
   queued: ["等待处理", "Queued"],
   running: ["正在处理", "Running"],
   succeeded: ["已完成", "Completed"],

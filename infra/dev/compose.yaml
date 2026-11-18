@@ -77,6 +77,13 @@ services:
       context: ../..
       dockerfile: infra/dev/docker/backend.Dockerfile
       labels: *keel-labels
+    command:
+      - sh
+      - -ec
+      - |
+        export KEEL_ZTP_TFTP_PROBE_HOST="$${KEEL_ZTP_TFTP_PROBE_HOST:-$$(ip -4 route show default | awk 'NR == 1 {print $$3}')}"
+        go run ./cmd/migrate
+        exec go run ./cmd/server
     extra_hosts: ["host.docker.internal:host-gateway"]
     container_name: keel-v2-dev-backend
     restart: unless-stopped
@@ -87,6 +94,7 @@ services:
       KESTRA_URL: ${KESTRA_URL:-}
       KEEL_AI_ENABLED: ${KEEL_AI_ENABLED:-false}
       KEEL_KEA_CONTROL_URL: ${KEEL_KEA_CONTROL_URL:-http://host.docker.internal:18080}
+      KEEL_ZTP_TFTP_PROBE_HOST: ${KEEL_ZTP_TFTP_PROBE_HOST:-}
       KEEL_KEA_PASSWORD_FILE: /workspace/.keys/kea/password
       KEEL_PUBLIC_URL: ${KEEL_PUBLIC_URL:-http://localhost:5174}
       KEEL_TRUSTED_EGRESS_HOSTS: ${KEEL_TRUSTED_EGRESS_HOSTS:-}

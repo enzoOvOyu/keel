@@ -8,6 +8,7 @@ services:
     restart: unless-stopped
     volumes:
       - ../../../.keys/kea:/config
+      - ../../../var/ztp-tftp:/srv/tftp:ro
       - kea-leases:/var/lib/kea
 volumes:
   kea-leases: {}

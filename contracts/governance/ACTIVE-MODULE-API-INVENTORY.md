@@ -479,3 +479,11 @@ Existing execution list/detail summaries gain optional dispatch metadata from ex
 - POST `/fabric/ztp/batches/{batch_id}/kea-publication`: real Kea per-MAC reservation and Cumulus239/ONIE114 publication; fabric.deploy, fixed batch/project scope, no Flows Execution.
 - Existing batch creation gains optional built-in profile/boot stage/static management address; response captures typed environment and actual address. Existing explicit Flows profiles/manual manifests remain compatible.
 - Callback actual IP/diagnostic tail feeds existing scoped Fabric defaults and CMDB identity/NOS owner commands; no CMDB/IPAM/Topology contract change. Runtime and limits: contracts/FABRIC-API-BASELINE.md final native-ZTP increment.
+
+
+## Fabric 0.18.0 — ZTP discovery and management confirmation
+
+- `GET /fabric/ztp/discoveries` reads project-scoped native Kea leases.
+- `POST /fabric/ztp/batches/{batch_id}/management-check` queues an actual SSH transport check. `POST /fabric/ztp/batches/{batch_id}/confirm` records the operator's confirmation.
+- The device-token endpoints `GET /fabric/bootstrap/{token}/parameters` and `POST /fabric/bootstrap/{token}/progress` serve generated device parameters and capture device progress. The existing callback still binds actual results to the original CI.
+- Existing environment, probe, batch and publication responses gain compatible fields. See `contracts/FABRIC-API-BASELINE.md`.

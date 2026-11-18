@@ -65,7 +65,7 @@ func (k *KeaAdapter) command(ctx context.Context, command string, args any) (map
 	if len(values) != 1 {
 		return nil, fmt.Errorf("Kea returned no DHCPv4 service result")
 	}
-	if values[0].Result != 0 {
+	if values[0].Result != 0 && !(values[0].Result == 3 && strings.HasPrefix(command, "lease4-get")) {
 		return nil, fmt.Errorf("Kea %s: %s", command, values[0].Text)
 	}
 	if values[0].Arguments == nil {
@@ -88,6 +88,8 @@ func (s *Service) ztpEnvironment(r *http.Request) (f.FabricZTPEnvironment, error
 	var raw []byte
 	e = s.IAM.Pool.QueryRow(r.Context(), `SELECT settings,revision FROM fabric.ztp_environment WHERE workspace_id=$1`, workspace.WorkspaceId).Scan(&raw, &out.Revision)
 	if e == pgx.ErrNoRows {
+		v := f.FabricZTPEnvironmentBootTransport("tftp")
+		out.BootTransport = &v
 		return out, nil
 	}
 	if e != nil {
@@ -96,6 +98,10 @@ func (s *Service) ztpEnvironment(r *http.Request) (f.FabricZTPEnvironment, error
 	rev := out.Revision
 	e = json.Unmarshal(raw, &out)
 	out.Revision = rev
+	if out.BootTransport == nil {
+		v := f.FabricZTPEnvironmentBootTransport("tftp")
+		out.BootTransport = &v
+	}
 	return out, e
 }
 func (s *Service) getZTPEnvironment(w http.ResponseWriter, r *http.Request) error {
@@ -148,7 +154,7 @@ func validateZTPEnvironment(v f.FabricZTPEnvironment) error {
 			continue
 		}
 		u, e := url.Parse(raw)
-		if e != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
+		if e != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https" && !(raw == v.NosImageUrl && u.Scheme == "tftp")) || u.User != nil {
 			return taskError("ZTP_RESOURCE_URL_INVALID", "Use an HTTP(S) URL accessible from the switch management network")
 		}
 	}
@@ -196,8 +202,21 @@ func (s *Service) saveZTPEnvironment(w http.ResponseWriter, r *http.Request) err
 func keaNetworkTag(v f.FabricZTPEnvironment) string {
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join([]string{v.Interface, v.Subnet, v.PoolStart, v.PoolEnd, v.Router}, "|"))))
 }
-func (s *Service) keaProbe(r *http.Request) f.FabricKeaProbe {
-	out := f.FabricKeaProbe{CheckedAt: time.Now().UTC(), Interfaces: []string{}, Subnets: []string{}}
+func (s *Service) keaProbe(r *http.Request) (out f.FabricKeaProbe) {
+	out = f.FabricKeaProbe{CheckedAt: time.Now().UTC(), Interfaces: []string{}, Subnets: []string{}}
+	defer func() {
+		if s.Kea != nil {
+			server := s.Kea.URL
+			if env, e := s.ztpEnvironment(r); e == nil && env.BootstrapBaseUrl != "" {
+				server = env.BootstrapBaseUrl
+			}
+			if endpoint, e := url.Parse(server); e == nil && endpoint.Hostname() != "" {
+				ready, message := probeTFTP(endpoint.Hostname())
+				out.TftpReady = &ready
+				out.TftpMessage = &message
+			}
+		}
+	}()
 	if s.Kea == nil {
 		out.Message = "Kea Control Agent is not configured"
 		return out

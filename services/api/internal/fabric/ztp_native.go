@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"strings"
 
 	"github.com/google/uuid"
@@ -26,9 +27,9 @@ fi
 `
 
 func (s *Service) builtinZTPProfile(ctx context.Context, p iam.Principal) (f.FabricZTPProfile, error) {
-	sum := fmt.Sprintf("%x", sha256.Sum256([]byte(builtinCumulusBootstrap)))
+	sum := fmt.Sprintf("%x", sha256.Sum256([]byte(builtinCumulusBootstrapV2)))
 	id := uuid.NewSHA1(uuid.NameSpaceURL, []byte("keel:ztp:cumulus:"+p.ProjectID.String()+":"+sum))
-	_, e := s.IAM.Pool.Exec(ctx, `INSERT INTO fabric.ztp_profile_revision(profile_id,revision,tenant_id,project_id,name,file_ref,file_path,file_revision,sha256,change_note,created_by,source_kind)VALUES($1,1,$2,$3,'Keel Cumulus 原生接入','keel://fabric/bootstrap/cumulus-v1','builtin/cumulus-bootstrap.sh',1,$4,'Built-in device-local bootstrap; no Flows execution',$5,'builtin')ON CONFLICT DO NOTHING`, id, p.TenantID, p.ProjectID, sum, p.UserID)
+	_, e := s.IAM.Pool.Exec(ctx, `INSERT INTO fabric.ztp_profile_revision(profile_id,revision,tenant_id,project_id,name,file_ref,file_path,file_revision,sha256,change_note,created_by,source_kind)VALUES($1,1,$2,$3,'Keel Cumulus 原生接入','keel://fabric/bootstrap/cumulus-v2','builtin/cumulus-bootstrap-v2.py',1,$4,'Built-in device-local bootstrap; no Flows execution',$5,'builtin')ON CONFLICT DO NOTHING`, id, p.TenantID, p.ProjectID, sum, p.UserID)
 	if e != nil {
 		return f.FabricZTPProfile{}, e
 	}
@@ -94,6 +95,15 @@ func (s *Service) publishKeaBatch(w http.ResponseWriter, r *http.Request) error 
 	reservations, e := keaBatchReservations(batch, target)
 	if e != nil {
 		return e
+	}
+	if env.BootTransport != nil && *env.BootTransport == "tftp" {
+		if e = stageTFTPBatch(batch); e != nil {
+			return e
+		}
+		endpoint, _ := url.Parse(batch.Targets[0].BootstrapUrl)
+		if ready, message := probeTFTP(endpoint.Hostname()); !ready {
+			return taskError("TFTP_UNAVAILABLE", message)
+		}
 	}
 	target["reservations"] = reservations
 	defs, _ := dhcp["option-def"].([]any)
@@ -174,12 +184,21 @@ func keaBatchReservations(batch f.FabricZTPBatch, subnet map[string]any) ([]any,
 	}
 	seen := map[string]bool{}
 	for _, v := range batch.Targets {
-		options := []any{map[string]any{"code": 239, "space": "dhcp4", "data": v.BootstrapUrl}}
+		bootstrapURL := v.BootstrapUrl
+		tftp := env.BootTransport != nil && *env.BootTransport == "tftp"
+		if tftp {
+			bootstrapURL = tftpBootURL(batch, v, false)
+		}
+		options := []any{map[string]any{"code": 239, "space": "dhcp4", "data": bootstrapURL}}
 		if batch.BootMode != nil && string(*batch.BootMode) == "onie" {
 			if env.NosImageUrl == "" {
 				return nil, taskError("ZTP_IMAGE_REQUIRED", "ONIE boot requires a NOS installer URL")
 			}
-			options = append(options, map[string]any{"code": 114, "space": "dhcp4", "data": env.NosImageUrl})
+			installerURL := env.NosImageUrl
+			if tftp {
+				installerURL = tftpBootURL(batch, v, true)
+			}
+			options = append(options, map[string]any{"code": 114, "space": "dhcp4", "data": installerURL})
 		}
 		entry := map[string]any{"hw-address": v.ManagementMac, "option-data": options, "user-context": map[string]any{"keel_batch_id": batch.BatchId.String(), "asset_id": v.AssetId.String()}}
 		if v.ManagementAddress != nil && *v.ManagementAddress != "" {

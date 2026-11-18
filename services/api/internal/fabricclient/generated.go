@@ -1851,25 +1851,79 @@ func (e FabricZTPBatchCreateBootMode) Valid() bool {
 	}
 }
 
+// Defines values for FabricZTPBootstrapParametersFormat.
+const (
+	KeelCumulusBootstrapV1 FabricZTPBootstrapParametersFormat = "keel.cumulus.bootstrap.v1"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPBootstrapParametersFormat enum.
+func (e FabricZTPBootstrapParametersFormat) Valid() bool {
+	switch e {
+	case KeelCumulusBootstrapV1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPEnvironmentBootTransport.
+const (
+	Http FabricZTPEnvironmentBootTransport = "http"
+	Tftp FabricZTPEnvironmentBootTransport = "tftp"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPEnvironmentBootTransport enum.
+func (e FabricZTPEnvironmentBootTransport) Valid() bool {
+	switch e {
+	case Http:
+		return true
+	case Tftp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FabricZTPEventKind.
 const (
-	FabricZTPEventKindDhcpPublished    FabricZTPEventKind = "dhcp_published"
-	FabricZTPEventKindFactsReconciled  FabricZTPEventKind = "facts_reconciled"
-	FabricZTPEventKindIdentityConflict FabricZTPEventKind = "identity_conflict"
-	FabricZTPEventKindManifestCreated  FabricZTPEventKind = "manifest_created"
-	FabricZTPEventKindScriptDownloaded FabricZTPEventKind = "script_downloaded"
-	FabricZTPEventKindScriptFailed     FabricZTPEventKind = "script_failed"
-	FabricZTPEventKindScriptSucceeded  FabricZTPEventKind = "script_succeeded"
+	FabricZTPEventKindDhcpDiscovered    FabricZTPEventKind = "dhcp_discovered"
+	FabricZTPEventKindDhcpPublished     FabricZTPEventKind = "dhcp_published"
+	FabricZTPEventKindFactsReconciled   FabricZTPEventKind = "facts_reconciled"
+	FabricZTPEventKindIdentityConflict  FabricZTPEventKind = "identity_conflict"
+	FabricZTPEventKindInitialized       FabricZTPEventKind = "initialized"
+	FabricZTPEventKindInitializing      FabricZTPEventKind = "initializing"
+	FabricZTPEventKindInstallerReturned FabricZTPEventKind = "installer_returned"
+	FabricZTPEventKindInstalling        FabricZTPEventKind = "installing"
+	FabricZTPEventKindManaged           FabricZTPEventKind = "managed"
+	FabricZTPEventKindManagementChecked FabricZTPEventKind = "management_checked"
+	FabricZTPEventKindManifestCreated   FabricZTPEventKind = "manifest_created"
+	FabricZTPEventKindScriptDownloaded  FabricZTPEventKind = "script_downloaded"
+	FabricZTPEventKindScriptFailed      FabricZTPEventKind = "script_failed"
+	FabricZTPEventKindScriptSucceeded   FabricZTPEventKind = "script_succeeded"
 )
 
 // Valid indicates whether the value is a known member of the FabricZTPEventKind enum.
 func (e FabricZTPEventKind) Valid() bool {
 	switch e {
+	case FabricZTPEventKindDhcpDiscovered:
+		return true
 	case FabricZTPEventKindDhcpPublished:
 		return true
 	case FabricZTPEventKindFactsReconciled:
 		return true
 	case FabricZTPEventKindIdentityConflict:
+		return true
+	case FabricZTPEventKindInitialized:
+		return true
+	case FabricZTPEventKindInitializing:
+		return true
+	case FabricZTPEventKindInstallerReturned:
+		return true
+	case FabricZTPEventKindInstalling:
+		return true
+	case FabricZTPEventKindManaged:
+		return true
+	case FabricZTPEventKindManagementChecked:
 		return true
 	case FabricZTPEventKindManifestCreated:
 		return true
@@ -1878,6 +1932,30 @@ func (e FabricZTPEventKind) Valid() bool {
 	case FabricZTPEventKindScriptFailed:
 		return true
 	case FabricZTPEventKindScriptSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPManagementCheckState.
+const (
+	FabricZTPManagementCheckStateChecking FabricZTPManagementCheckState = "checking"
+	FabricZTPManagementCheckStateFailed   FabricZTPManagementCheckState = "failed"
+	FabricZTPManagementCheckStateQueued   FabricZTPManagementCheckState = "queued"
+	FabricZTPManagementCheckStateReady    FabricZTPManagementCheckState = "ready"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPManagementCheckState enum.
+func (e FabricZTPManagementCheckState) Valid() bool {
+	switch e {
+	case FabricZTPManagementCheckStateChecking:
+		return true
+	case FabricZTPManagementCheckStateFailed:
+		return true
+	case FabricZTPManagementCheckStateQueued:
+		return true
+	case FabricZTPManagementCheckStateReady:
 		return true
 	default:
 		return false
@@ -1896,6 +1974,33 @@ func (e FabricZTPProfileSourceKind) Valid() bool {
 	case Builtin:
 		return true
 	case Flows:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FabricZTPProgressStage.
+const (
+	FabricZTPProgressStageFailed            FabricZTPProgressStage = "failed"
+	FabricZTPProgressStageInitialized       FabricZTPProgressStage = "initialized"
+	FabricZTPProgressStageInitializing      FabricZTPProgressStage = "initializing"
+	FabricZTPProgressStageInstallerReturned FabricZTPProgressStage = "installer_returned"
+	FabricZTPProgressStageInstalling        FabricZTPProgressStage = "installing"
+)
+
+// Valid indicates whether the value is a known member of the FabricZTPProgressStage enum.
+func (e FabricZTPProgressStage) Valid() bool {
+	switch e {
+	case FabricZTPProgressStageFailed:
+		return true
+	case FabricZTPProgressStageInitialized:
+		return true
+	case FabricZTPProgressStageInitializing:
+		return true
+	case FabricZTPProgressStageInstallerReturned:
+		return true
+	case FabricZTPProgressStageInstalling:
 		return true
 	default:
 		return false
@@ -2945,14 +3050,16 @@ type FabricInterfaceAddressTargetPurpose string
 
 // FabricKeaProbe defines model for FabricKeaProbe.
 type FabricKeaProbe struct {
-	CheckedAt  time.Time `json:"checked_at"`
-	ControlUrl string    `json:"control_url"`
-	Interfaces []string  `json:"interfaces"`
-	Message    string    `json:"message"`
-	Reachable  bool      `json:"reachable"`
-	Ready      bool      `json:"ready"`
-	Subnets    []string  `json:"subnets"`
-	Version    string    `json:"version"`
+	CheckedAt   time.Time `json:"checked_at"`
+	ControlUrl  string    `json:"control_url"`
+	Interfaces  []string  `json:"interfaces"`
+	Message     string    `json:"message"`
+	Reachable   bool      `json:"reachable"`
+	Ready       bool      `json:"ready"`
+	Subnets     []string  `json:"subnets"`
+	TftpMessage *string   `json:"tftp_message,omitempty"`
+	TftpReady   *bool     `json:"tftp_ready,omitempty"`
+	Version     string    `json:"version"`
 }
 
 // FabricKnowledgeReference defines model for FabricKnowledgeReference.
@@ -3536,12 +3643,23 @@ type FabricZTPBatchPage struct {
 		CreatedAt       time.Time          `json:"created_at"`
 		DhcpPublished   bool               `json:"dhcp_published"`
 		FailedCount     int                `json:"failed_count"`
+		ManagedCount    *int               `json:"managed_count,omitempty"`
 		ProfileName     string             `json:"profile_name"`
 		ReconciledCount int                `json:"reconciled_count"`
 		TargetCount     int                `json:"target_count"`
 	} `json:"items"`
 	NextCursor *string `json:"next_cursor"`
 }
+
+// FabricZTPBootstrapParameters defines model for FabricZTPBootstrapParameters.
+type FabricZTPBootstrapParameters struct {
+	AssetId  openapi_types.UUID                 `json:"asset_id"`
+	Commands [][]string                         `json:"commands"`
+	Format   FabricZTPBootstrapParametersFormat `json:"format"`
+}
+
+// FabricZTPBootstrapParametersFormat defines model for FabricZTPBootstrapParameters.Format.
+type FabricZTPBootstrapParametersFormat string
 
 // FabricZTPCallback defines model for FabricZTPCallback.
 type FabricZTPCallback struct {
@@ -3562,19 +3680,30 @@ type FabricZTPDeviceInput struct {
 	ManagementMac     string             `json:"management_mac"`
 }
 
+// FabricZTPDiscoveries defines model for FabricZTPDiscoveries.
+type FabricZTPDiscoveries struct {
+	CheckedAt time.Time        `json:"checked_at"`
+	Items     []FabricZTPLease `json:"items"`
+}
+
 // FabricZTPEnvironment defines model for FabricZTPEnvironment.
 type FabricZTPEnvironment struct {
-	BootstrapBaseUrl string `json:"bootstrap_base_url"`
-	Interface        string `json:"interface"`
-	NosImageUrl      string `json:"nos_image_url"`
-	ParameterFileUrl string `json:"parameter_file_url"`
-	PoolEnd          string `json:"pool_end"`
-	PoolStart        string `json:"pool_start"`
-	Revision         int64  `json:"revision"`
-	Router           string `json:"router"`
-	ScriptFileRef    string `json:"script_file_ref"`
-	Subnet           string `json:"subnet"`
+	BootTransport    *FabricZTPEnvironmentBootTransport `json:"boot_transport,omitempty"`
+	BootstrapBaseUrl string                             `json:"bootstrap_base_url"`
+	Interface        string                             `json:"interface"`
+	NosImageUrl      string                             `json:"nos_image_url"`
+	NosVersion       *string                            `json:"nos_version,omitempty"`
+	ParameterFileUrl string                             `json:"parameter_file_url"`
+	PoolEnd          string                             `json:"pool_end"`
+	PoolStart        string                             `json:"pool_start"`
+	Revision         int64                              `json:"revision"`
+	Router           string                             `json:"router"`
+	ScriptFileRef    string                             `json:"script_file_ref"`
+	Subnet           string                             `json:"subnet"`
 }
+
+// FabricZTPEnvironmentBootTransport defines model for FabricZTPEnvironment.BootTransport.
+type FabricZTPEnvironmentBootTransport string
 
 // FabricZTPEvent defines model for FabricZTPEvent.
 type FabricZTPEvent struct {
@@ -3587,6 +3716,29 @@ type FabricZTPEvent struct {
 
 // FabricZTPEventKind defines model for FabricZTPEvent.Kind.
 type FabricZTPEventKind string
+
+// FabricZTPLease defines model for FabricZTPLease.
+type FabricZTPLease struct {
+	Address       string              `json:"address"`
+	AssetId       *openapi_types.UUID `json:"asset_id,omitempty"`
+	ExpiresAt     time.Time           `json:"expires_at"`
+	Hostname      string              `json:"hostname"`
+	LeasedAt      time.Time           `json:"leased_at"`
+	ManagementMac string              `json:"management_mac"`
+}
+
+// FabricZTPManagementCheck defines model for FabricZTPManagementCheck.
+type FabricZTPManagementCheck struct {
+	Banner    string                        `json:"banner"`
+	CheckedAt time.Time                     `json:"checked_at"`
+	Host      string                        `json:"host"`
+	Message   string                        `json:"message"`
+	Port      int                           `json:"port"`
+	State     FabricZTPManagementCheckState `json:"state"`
+}
+
+// FabricZTPManagementCheckState defines model for FabricZTPManagementCheck.State.
+type FabricZTPManagementCheckState string
 
 // FabricZTPProfile defines model for FabricZTPProfile.
 type FabricZTPProfile struct {
@@ -3620,23 +3772,42 @@ type FabricZTPProfileWrite struct {
 	Name             string `json:"name"`
 }
 
+// FabricZTPProgress defines model for FabricZTPProgress.
+type FabricZTPProgress struct {
+	ManagementMac string                 `json:"management_mac"`
+	Message       *string                `json:"message,omitempty"`
+	Stage         FabricZTPProgressStage `json:"stage"`
+}
+
+// FabricZTPProgressStage defines model for FabricZTPProgress.Stage.
+type FabricZTPProgressStage string
+
 // FabricZTPTarget defines model for FabricZTPTarget.
 type FabricZTPTarget struct {
-	ActualManagementAddress *string               `json:"actual_management_address,omitempty"`
-	AssetId                 openapi_types.UUID    `json:"asset_id"`
-	BootstrapUrl            string                `json:"bootstrap_url"`
-	DisplayName             *string               `json:"display_name,omitempty"`
-	Downloads               int                   `json:"downloads"`
-	ExpectedSerial          *string               `json:"expected_serial"`
-	ExpiresAt               time.Time             `json:"expires_at"`
-	ManagementAddress       *string               `json:"management_address,omitempty"`
-	ManagementMac           string                `json:"management_mac"`
-	Message                 *string               `json:"message"`
-	Status                  FabricZTPTargetStatus `json:"status"`
+	ActualManagementAddress *string                   `json:"actual_management_address,omitempty"`
+	AssetId                 openapi_types.UUID        `json:"asset_id"`
+	BootstrapUrl            string                    `json:"bootstrap_url"`
+	DisplayName             *string                   `json:"display_name,omitempty"`
+	Downloads               int                       `json:"downloads"`
+	ExpectedSerial          *string                   `json:"expected_serial"`
+	ExpiresAt               time.Time                 `json:"expires_at"`
+	LeaseSeenAt             *time.Time                `json:"lease_seen_at,omitempty"`
+	ManagedAt               *time.Time                `json:"managed_at,omitempty"`
+	ManagementAddress       *string                   `json:"management_address,omitempty"`
+	ManagementCheck         *FabricZTPManagementCheck `json:"management_check,omitempty"`
+	ManagementMac           string                    `json:"management_mac"`
+	Message                 *string                   `json:"message"`
+	Status                  FabricZTPTargetStatus     `json:"status"`
+	WorkflowStage           *string                   `json:"workflow_stage,omitempty"`
 }
 
 // FabricZTPTargetStatus defines model for FabricZTPTarget.Status.
 type FabricZTPTargetStatus string
+
+// FabricZTPTargetAction defines model for FabricZTPTargetAction.
+type FabricZTPTargetAction struct {
+	AssetIds []openapi_types.UUID `json:"asset_ids"`
+}
 
 // FabricCreateBackgroundTaskParams defines parameters for FabricCreateBackgroundTask.
 type FabricCreateBackgroundTaskParams struct {
@@ -3858,6 +4029,11 @@ type FabricCreateZTPBatchParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// FabricConfirmZTPManagedParams defines parameters for FabricConfirmZTPManaged.
+type FabricConfirmZTPManagedParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
 // FabricRecordDHCPPublicationParams defines parameters for FabricRecordDHCPPublication.
 type FabricRecordDHCPPublicationParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
@@ -3865,6 +4041,11 @@ type FabricRecordDHCPPublicationParams struct {
 
 // FabricPublishKeaBatchParams defines parameters for FabricPublishKeaBatch.
 type FabricPublishKeaBatchParams struct {
+	XCSRFToken string `json:"X-CSRF-Token"`
+}
+
+// FabricCheckZTPManagementParams defines parameters for FabricCheckZTPManagement.
+type FabricCheckZTPManagementParams struct {
 	XCSRFToken string `json:"X-CSRF-Token"`
 }
 
@@ -3907,6 +4088,9 @@ type FabricCreateBackgroundTaskJSONRequestBody = FabricBackgroundTaskRequest
 
 // FabricBootstrapCallbackJSONRequestBody defines body for FabricBootstrapCallback for application/json ContentType.
 type FabricBootstrapCallbackJSONRequestBody = FabricZTPCallback
+
+// FabricReportZTPProgressJSONRequestBody defines body for FabricReportZTPProgress for application/json ContentType.
+type FabricReportZTPProgressJSONRequestBody = FabricZTPProgress
 
 // FabricPreviewChangeSetJSONRequestBody defines body for FabricPreviewChangeSet for application/json ContentType.
 type FabricPreviewChangeSetJSONRequestBody = FabricConfigPreview
@@ -3971,8 +4155,14 @@ type FabricAcceptInputJSONRequestBody = FabricWorkspaceWrite
 // FabricCreateZTPBatchJSONRequestBody defines body for FabricCreateZTPBatch for application/json ContentType.
 type FabricCreateZTPBatchJSONRequestBody = FabricZTPBatchCreate
 
+// FabricConfirmZTPManagedJSONRequestBody defines body for FabricConfirmZTPManaged for application/json ContentType.
+type FabricConfirmZTPManagedJSONRequestBody = FabricZTPTargetAction
+
 // FabricRecordDHCPPublicationJSONRequestBody defines body for FabricRecordDHCPPublication for application/json ContentType.
 type FabricRecordDHCPPublicationJSONRequestBody = FabricDHCPPublication
+
+// FabricCheckZTPManagementJSONRequestBody defines body for FabricCheckZTPManagement for application/json ContentType.
+type FabricCheckZTPManagementJSONRequestBody = FabricZTPTargetAction
 
 // FabricSaveZTPEnvironmentJSONRequestBody defines body for FabricSaveZTPEnvironment for application/json ContentType.
 type FabricSaveZTPEnvironmentJSONRequestBody = FabricZTPEnvironment
@@ -4181,6 +4371,25 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /fabric/bootstrap/{token}/callback (the `FabricBootstrapCallback` operationId).
 	FabricBootstrapCallback(ctx context.Context, token string, body FabricBootstrapCallbackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricDownloadZTPParameters fabricDownloadZTPParameters
+	//
+	// Corresponds with GET /fabric/bootstrap/{token}/parameters (the `FabricDownloadZTPParameters` operationId).
+	FabricDownloadZTPParameters(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricReportZTPProgressWithBody fabricReportZTPProgress
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /fabric/bootstrap/{token}/progress (the `FabricReportZTPProgress` operationId).
+	FabricReportZTPProgressWithBody(ctx context.Context, token string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricReportZTPProgress fabricReportZTPProgress
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /fabric/bootstrap/{token}/progress (the `FabricReportZTPProgress` operationId).
+	FabricReportZTPProgress(ctx context.Context, token string, body FabricReportZTPProgressJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FabricListChangeSets fabricListChangeSets
 	//
@@ -4549,6 +4758,20 @@ type ClientInterface interface {
 	// Corresponds with GET /fabric/ztp/batches/{batch_id} (the `FabricGetZTPBatch` operationId).
 	FabricGetZTPBatch(ctx context.Context, batchId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// FabricConfirmZTPManagedWithBody fabricConfirmZTPManaged
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /fabric/ztp/batches/{batch_id}/confirm (the `FabricConfirmZTPManaged` operationId).
+	FabricConfirmZTPManagedWithBody(ctx context.Context, batchId openapi_types.UUID, params *FabricConfirmZTPManagedParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricConfirmZTPManaged fabricConfirmZTPManaged
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /fabric/ztp/batches/{batch_id}/confirm (the `FabricConfirmZTPManaged` operationId).
+	FabricConfirmZTPManaged(ctx context.Context, batchId openapi_types.UUID, params *FabricConfirmZTPManagedParams, body FabricConfirmZTPManagedJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// FabricRecordDHCPPublicationWithBody fabricRecordDHCPPublication
 	//
 	// Takes any type of body and a specified content type.
@@ -4567,6 +4790,25 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /fabric/ztp/batches/{batch_id}/kea-publication (the `FabricPublishKeaBatch` operationId).
 	FabricPublishKeaBatch(ctx context.Context, batchId openapi_types.UUID, params *FabricPublishKeaBatchParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricCheckZTPManagementWithBody fabricCheckZTPManagement
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /fabric/ztp/batches/{batch_id}/management-check (the `FabricCheckZTPManagement` operationId).
+	FabricCheckZTPManagementWithBody(ctx context.Context, batchId openapi_types.UUID, params *FabricCheckZTPManagementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricCheckZTPManagement fabricCheckZTPManagement
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /fabric/ztp/batches/{batch_id}/management-check (the `FabricCheckZTPManagement` operationId).
+	FabricCheckZTPManagement(ctx context.Context, batchId openapi_types.UUID, params *FabricCheckZTPManagementParams, body FabricCheckZTPManagementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// FabricDiscoverZTPDevices fabricDiscoverZTPDevices
+	//
+	// Corresponds with GET /fabric/ztp/discoveries (the `FabricDiscoverZTPDevices` operationId).
+	FabricDiscoverZTPDevices(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FabricGetZTPEnvironment fabricGetZTPEnvironment
 	//
@@ -4770,6 +5012,55 @@ func (c *Client) FabricBootstrapCallbackWithBody(ctx context.Context, token stri
 // Corresponds with POST /fabric/bootstrap/{token}/callback (the `FabricBootstrapCallback` operationId).
 func (c *Client) FabricBootstrapCallback(ctx context.Context, token string, body FabricBootstrapCallbackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFabricBootstrapCallbackRequest(c.Server, token, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricDownloadZTPParameters fabricDownloadZTPParameters
+//
+// Corresponds with GET /fabric/bootstrap/{token}/parameters (the `FabricDownloadZTPParameters` operationId).
+func (c *Client) FabricDownloadZTPParameters(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricDownloadZTPParametersRequest(c.Server, token)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricReportZTPProgressWithBody fabricReportZTPProgress
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /fabric/bootstrap/{token}/progress (the `FabricReportZTPProgress` operationId).
+func (c *Client) FabricReportZTPProgressWithBody(ctx context.Context, token string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricReportZTPProgressRequestWithBody(c.Server, token, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricReportZTPProgress fabricReportZTPProgress
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /fabric/bootstrap/{token}/progress (the `FabricReportZTPProgress` operationId).
+func (c *Client) FabricReportZTPProgress(ctx context.Context, token string, body FabricReportZTPProgressJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricReportZTPProgressRequest(c.Server, token, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5717,6 +6008,40 @@ func (c *Client) FabricGetZTPBatch(ctx context.Context, batchId openapi_types.UU
 	return c.Client.Do(req)
 }
 
+// FabricConfirmZTPManagedWithBody fabricConfirmZTPManaged
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /fabric/ztp/batches/{batch_id}/confirm (the `FabricConfirmZTPManaged` operationId).
+func (c *Client) FabricConfirmZTPManagedWithBody(ctx context.Context, batchId openapi_types.UUID, params *FabricConfirmZTPManagedParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricConfirmZTPManagedRequestWithBody(c.Server, batchId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricConfirmZTPManaged fabricConfirmZTPManaged
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /fabric/ztp/batches/{batch_id}/confirm (the `FabricConfirmZTPManaged` operationId).
+func (c *Client) FabricConfirmZTPManaged(ctx context.Context, batchId openapi_types.UUID, params *FabricConfirmZTPManagedParams, body FabricConfirmZTPManagedJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricConfirmZTPManagedRequest(c.Server, batchId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // FabricRecordDHCPPublicationWithBody fabricRecordDHCPPublication
 //
 // Takes any type of body and a specified content type.
@@ -5756,6 +6081,55 @@ func (c *Client) FabricRecordDHCPPublication(ctx context.Context, batchId openap
 // Corresponds with POST /fabric/ztp/batches/{batch_id}/kea-publication (the `FabricPublishKeaBatch` operationId).
 func (c *Client) FabricPublishKeaBatch(ctx context.Context, batchId openapi_types.UUID, params *FabricPublishKeaBatchParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFabricPublishKeaBatchRequest(c.Server, batchId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricCheckZTPManagementWithBody fabricCheckZTPManagement
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /fabric/ztp/batches/{batch_id}/management-check (the `FabricCheckZTPManagement` operationId).
+func (c *Client) FabricCheckZTPManagementWithBody(ctx context.Context, batchId openapi_types.UUID, params *FabricCheckZTPManagementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricCheckZTPManagementRequestWithBody(c.Server, batchId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricCheckZTPManagement fabricCheckZTPManagement
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /fabric/ztp/batches/{batch_id}/management-check (the `FabricCheckZTPManagement` operationId).
+func (c *Client) FabricCheckZTPManagement(ctx context.Context, batchId openapi_types.UUID, params *FabricCheckZTPManagementParams, body FabricCheckZTPManagementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricCheckZTPManagementRequest(c.Server, batchId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// FabricDiscoverZTPDevices fabricDiscoverZTPDevices
+//
+// Corresponds with GET /fabric/ztp/discoveries (the `FabricDiscoverZTPDevices` operationId).
+func (c *Client) FabricDiscoverZTPDevices(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewFabricDiscoverZTPDevicesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -6182,6 +6556,87 @@ func NewFabricBootstrapCallbackRequestWithBody(server string, token string, cont
 	}
 
 	operationPath := fmt.Sprintf("/fabric/bootstrap/%s/callback", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewFabricDownloadZTPParametersRequest constructs an http.Request for the FabricDownloadZTPParameters method
+func NewFabricDownloadZTPParametersRequest(server string, token string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "token", token, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/bootstrap/%s/parameters", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewFabricReportZTPProgressRequest calls the generic FabricReportZTPProgress builder with application/json body
+func NewFabricReportZTPProgressRequest(server string, token string, body FabricReportZTPProgressJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFabricReportZTPProgressRequestWithBody(server, token, "application/json", bodyReader)
+}
+
+// NewFabricReportZTPProgressRequestWithBody constructs an http.Request for the FabricReportZTPProgress method, with any body, and a specified content type
+func NewFabricReportZTPProgressRequestWithBody(server string, token string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "token", token, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/bootstrap/%s/progress", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -8462,6 +8917,66 @@ func NewFabricGetZTPBatchRequest(server string, batchId openapi_types.UUID) (*ht
 	return req, nil
 }
 
+// NewFabricConfirmZTPManagedRequest calls the generic FabricConfirmZTPManaged builder with application/json body
+func NewFabricConfirmZTPManagedRequest(server string, batchId openapi_types.UUID, params *FabricConfirmZTPManagedParams, body FabricConfirmZTPManagedJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFabricConfirmZTPManagedRequestWithBody(server, batchId, params, "application/json", bodyReader)
+}
+
+// NewFabricConfirmZTPManagedRequestWithBody constructs an http.Request for the FabricConfirmZTPManaged method, with any body, and a specified content type
+func NewFabricConfirmZTPManagedRequestWithBody(server string, batchId openapi_types.UUID, params *FabricConfirmZTPManagedParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "batch_id", batchId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/ztp/batches/%s/confirm", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewFabricRecordDHCPPublicationRequest calls the generic FabricRecordDHCPPublication builder with application/json body
 func NewFabricRecordDHCPPublicationRequest(server string, batchId openapi_types.UUID, params *FabricRecordDHCPPublicationParams, body FabricRecordDHCPPublicationJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -8564,6 +9079,93 @@ func NewFabricPublishKeaBatchRequest(server string, batchId openapi_types.UUID, 
 
 		req.Header.Set("X-CSRF-Token", headerParam0)
 
+	}
+
+	return req, nil
+}
+
+// NewFabricCheckZTPManagementRequest calls the generic FabricCheckZTPManagement builder with application/json body
+func NewFabricCheckZTPManagementRequest(server string, batchId openapi_types.UUID, params *FabricCheckZTPManagementParams, body FabricCheckZTPManagementJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewFabricCheckZTPManagementRequestWithBody(server, batchId, params, "application/json", bodyReader)
+}
+
+// NewFabricCheckZTPManagementRequestWithBody constructs an http.Request for the FabricCheckZTPManagement method, with any body, and a specified content type
+func NewFabricCheckZTPManagementRequestWithBody(server string, batchId openapi_types.UUID, params *FabricCheckZTPManagementParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "batch_id", batchId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/ztp/batches/%s/management-check", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewFabricDiscoverZTPDevicesRequest constructs an http.Request for the FabricDiscoverZTPDevices method
+func NewFabricDiscoverZTPDevicesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/fabric/ztp/discoveries")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -9029,6 +9631,27 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /fabric/bootstrap/{token}/callback (the `FabricBootstrapCallback` operationId).
 	FabricBootstrapCallbackWithResponse(ctx context.Context, token string, body FabricBootstrapCallbackJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricBootstrapCallbackResponse, error)
 
+	// FabricDownloadZTPParametersWithResponse fabricDownloadZTPParameters
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fabric/bootstrap/{token}/parameters (the `FabricDownloadZTPParameters` operationId).
+	FabricDownloadZTPParametersWithResponse(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*FabricDownloadZTPParametersResponse, error)
+
+	// FabricReportZTPProgressWithBodyWithResponse fabricReportZTPProgress
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/bootstrap/{token}/progress (the `FabricReportZTPProgress` operationId).
+	FabricReportZTPProgressWithBodyWithResponse(ctx context.Context, token string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricReportZTPProgressResponse, error)
+
+	// FabricReportZTPProgressWithResponse fabricReportZTPProgress
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/bootstrap/{token}/progress (the `FabricReportZTPProgress` operationId).
+	FabricReportZTPProgressWithResponse(ctx context.Context, token string, body FabricReportZTPProgressJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricReportZTPProgressResponse, error)
+
 	// FabricListChangeSetsWithResponse fabricListChangeSets
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -9430,6 +10053,20 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /fabric/ztp/batches/{batch_id} (the `FabricGetZTPBatch` operationId).
 	FabricGetZTPBatchWithResponse(ctx context.Context, batchId openapi_types.UUID, reqEditors ...RequestEditorFn) (*FabricGetZTPBatchResponse, error)
 
+	// FabricConfirmZTPManagedWithBodyWithResponse fabricConfirmZTPManaged
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/ztp/batches/{batch_id}/confirm (the `FabricConfirmZTPManaged` operationId).
+	FabricConfirmZTPManagedWithBodyWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricConfirmZTPManagedParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricConfirmZTPManagedResponse, error)
+
+	// FabricConfirmZTPManagedWithResponse fabricConfirmZTPManaged
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/ztp/batches/{batch_id}/confirm (the `FabricConfirmZTPManaged` operationId).
+	FabricConfirmZTPManagedWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricConfirmZTPManagedParams, body FabricConfirmZTPManagedJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricConfirmZTPManagedResponse, error)
+
 	// FabricRecordDHCPPublicationWithBodyWithResponse fabricRecordDHCPPublication
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -9450,6 +10087,27 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /fabric/ztp/batches/{batch_id}/kea-publication (the `FabricPublishKeaBatch` operationId).
 	FabricPublishKeaBatchWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricPublishKeaBatchParams, reqEditors ...RequestEditorFn) (*FabricPublishKeaBatchResponse, error)
+
+	// FabricCheckZTPManagementWithBodyWithResponse fabricCheckZTPManagement
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/ztp/batches/{batch_id}/management-check (the `FabricCheckZTPManagement` operationId).
+	FabricCheckZTPManagementWithBodyWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricCheckZTPManagementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricCheckZTPManagementResponse, error)
+
+	// FabricCheckZTPManagementWithResponse fabricCheckZTPManagement
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /fabric/ztp/batches/{batch_id}/management-check (the `FabricCheckZTPManagement` operationId).
+	FabricCheckZTPManagementWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricCheckZTPManagementParams, body FabricCheckZTPManagementJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricCheckZTPManagementResponse, error)
+
+	// FabricDiscoverZTPDevicesWithResponse fabricDiscoverZTPDevices
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /fabric/ztp/discoveries (the `FabricDiscoverZTPDevices` operationId).
+	FabricDiscoverZTPDevicesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*FabricDiscoverZTPDevicesResponse, error)
 
 	// FabricGetZTPEnvironmentWithResponse fabricGetZTPEnvironment
 	//
@@ -10010,6 +10668,186 @@ func (r FabricBootstrapCallbackResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r FabricBootstrapCallbackResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricDownloadZTPParametersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricZTPBootstrapParameters
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricDownloadZTPParametersResponse) GetJSON200() *FabricZTPBootstrapParameters {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricDownloadZTPParametersResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricDownloadZTPParametersResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricDownloadZTPParametersResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricDownloadZTPParametersResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricDownloadZTPParametersResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricDownloadZTPParametersResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricDownloadZTPParametersResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricDownloadZTPParametersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricDownloadZTPParametersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricDownloadZTPParametersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricDownloadZTPParametersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricReportZTPProgressResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricZTPProgress
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricReportZTPProgressResponse) GetJSON200() *FabricZTPProgress {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricReportZTPProgressResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricReportZTPProgressResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricReportZTPProgressResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricReportZTPProgressResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricReportZTPProgressResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricReportZTPProgressResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricReportZTPProgressResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricReportZTPProgressResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricReportZTPProgressResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricReportZTPProgressResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricReportZTPProgressResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13913,6 +14751,96 @@ func (r FabricGetZTPBatchResponse) ContentType() string {
 	return ""
 }
 
+type FabricConfirmZTPManagedResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricZTPBatch
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricConfirmZTPManagedResponse) GetJSON200() *FabricZTPBatch {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricConfirmZTPManagedResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricConfirmZTPManagedResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricConfirmZTPManagedResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricConfirmZTPManagedResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricConfirmZTPManagedResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricConfirmZTPManagedResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricConfirmZTPManagedResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricConfirmZTPManagedResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricConfirmZTPManagedResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricConfirmZTPManagedResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricConfirmZTPManagedResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type FabricRecordDHCPPublicationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -14087,6 +15015,186 @@ func (r FabricPublishKeaBatchResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r FabricPublishKeaBatchResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricCheckZTPManagementResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricZTPBatch
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricCheckZTPManagementResponse) GetJSON200() *FabricZTPBatch {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricCheckZTPManagementResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricCheckZTPManagementResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricCheckZTPManagementResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricCheckZTPManagementResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricCheckZTPManagementResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricCheckZTPManagementResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricCheckZTPManagementResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricCheckZTPManagementResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricCheckZTPManagementResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricCheckZTPManagementResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricCheckZTPManagementResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type FabricDiscoverZTPDevicesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *FabricZTPDiscoveries
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r FabricDiscoverZTPDevicesResponse) GetJSON200() *FabricZTPDiscoveries {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r FabricDiscoverZTPDevicesResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r FabricDiscoverZTPDevicesResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r FabricDiscoverZTPDevicesResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r FabricDiscoverZTPDevicesResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r FabricDiscoverZTPDevicesResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r FabricDiscoverZTPDevicesResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r FabricDiscoverZTPDevicesResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r FabricDiscoverZTPDevicesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r FabricDiscoverZTPDevicesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r FabricDiscoverZTPDevicesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r FabricDiscoverZTPDevicesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -14835,6 +15943,45 @@ func (c *ClientWithResponses) FabricBootstrapCallbackWithResponse(ctx context.Co
 	return ParseFabricBootstrapCallbackResponse(rsp)
 }
 
+// FabricDownloadZTPParametersWithResponse fabricDownloadZTPParameters
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fabric/bootstrap/{token}/parameters (the `FabricDownloadZTPParameters` operationId).
+func (c *ClientWithResponses) FabricDownloadZTPParametersWithResponse(ctx context.Context, token string, reqEditors ...RequestEditorFn) (*FabricDownloadZTPParametersResponse, error) {
+	rsp, err := c.FabricDownloadZTPParameters(ctx, token, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricDownloadZTPParametersResponse(rsp)
+}
+
+// FabricReportZTPProgressWithBodyWithResponse fabricReportZTPProgress
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/bootstrap/{token}/progress (the `FabricReportZTPProgress` operationId).
+func (c *ClientWithResponses) FabricReportZTPProgressWithBodyWithResponse(ctx context.Context, token string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricReportZTPProgressResponse, error) {
+	rsp, err := c.FabricReportZTPProgressWithBody(ctx, token, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricReportZTPProgressResponse(rsp)
+}
+
+// FabricReportZTPProgressWithResponse fabricReportZTPProgress
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/bootstrap/{token}/progress (the `FabricReportZTPProgress` operationId).
+func (c *ClientWithResponses) FabricReportZTPProgressWithResponse(ctx context.Context, token string, body FabricReportZTPProgressJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricReportZTPProgressResponse, error) {
+	rsp, err := c.FabricReportZTPProgress(ctx, token, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricReportZTPProgressResponse(rsp)
+}
+
 // FabricListChangeSetsWithResponse fabricListChangeSets
 //
 // Returns a wrapper object for the known response body format(s).
@@ -15578,6 +16725,32 @@ func (c *ClientWithResponses) FabricGetZTPBatchWithResponse(ctx context.Context,
 	return ParseFabricGetZTPBatchResponse(rsp)
 }
 
+// FabricConfirmZTPManagedWithBodyWithResponse fabricConfirmZTPManaged
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/ztp/batches/{batch_id}/confirm (the `FabricConfirmZTPManaged` operationId).
+func (c *ClientWithResponses) FabricConfirmZTPManagedWithBodyWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricConfirmZTPManagedParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricConfirmZTPManagedResponse, error) {
+	rsp, err := c.FabricConfirmZTPManagedWithBody(ctx, batchId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricConfirmZTPManagedResponse(rsp)
+}
+
+// FabricConfirmZTPManagedWithResponse fabricConfirmZTPManaged
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/ztp/batches/{batch_id}/confirm (the `FabricConfirmZTPManaged` operationId).
+func (c *ClientWithResponses) FabricConfirmZTPManagedWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricConfirmZTPManagedParams, body FabricConfirmZTPManagedJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricConfirmZTPManagedResponse, error) {
+	rsp, err := c.FabricConfirmZTPManaged(ctx, batchId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricConfirmZTPManagedResponse(rsp)
+}
+
 // FabricRecordDHCPPublicationWithBodyWithResponse fabricRecordDHCPPublication
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -15615,6 +16788,45 @@ func (c *ClientWithResponses) FabricPublishKeaBatchWithResponse(ctx context.Cont
 		return nil, err
 	}
 	return ParseFabricPublishKeaBatchResponse(rsp)
+}
+
+// FabricCheckZTPManagementWithBodyWithResponse fabricCheckZTPManagement
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/ztp/batches/{batch_id}/management-check (the `FabricCheckZTPManagement` operationId).
+func (c *ClientWithResponses) FabricCheckZTPManagementWithBodyWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricCheckZTPManagementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*FabricCheckZTPManagementResponse, error) {
+	rsp, err := c.FabricCheckZTPManagementWithBody(ctx, batchId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricCheckZTPManagementResponse(rsp)
+}
+
+// FabricCheckZTPManagementWithResponse fabricCheckZTPManagement
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /fabric/ztp/batches/{batch_id}/management-check (the `FabricCheckZTPManagement` operationId).
+func (c *ClientWithResponses) FabricCheckZTPManagementWithResponse(ctx context.Context, batchId openapi_types.UUID, params *FabricCheckZTPManagementParams, body FabricCheckZTPManagementJSONRequestBody, reqEditors ...RequestEditorFn) (*FabricCheckZTPManagementResponse, error) {
+	rsp, err := c.FabricCheckZTPManagement(ctx, batchId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricCheckZTPManagementResponse(rsp)
+}
+
+// FabricDiscoverZTPDevicesWithResponse fabricDiscoverZTPDevices
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /fabric/ztp/discoveries (the `FabricDiscoverZTPDevices` operationId).
+func (c *ClientWithResponses) FabricDiscoverZTPDevicesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*FabricDiscoverZTPDevicesResponse, error) {
+	rsp, err := c.FabricDiscoverZTPDevices(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseFabricDiscoverZTPDevicesResponse(rsp)
 }
 
 // FabricGetZTPEnvironmentWithResponse fabricGetZTPEnvironment
@@ -16132,6 +17344,156 @@ func ParseFabricBootstrapCallbackResponse(rsp *http.Response) (*FabricBootstrapC
 			Code    *string `json:"code,omitempty"`
 			Message *string `json:"message,omitempty"`
 		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricDownloadZTPParametersResponse parses an HTTP response from a FabricDownloadZTPParametersWithResponse call
+func ParseFabricDownloadZTPParametersResponse(rsp *http.Response) (*FabricDownloadZTPParametersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricDownloadZTPParametersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricZTPBootstrapParameters
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricReportZTPProgressResponse parses an HTTP response from a FabricReportZTPProgressWithResponse call
+func ParseFabricReportZTPProgressResponse(rsp *http.Response) (*FabricReportZTPProgressResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricReportZTPProgressResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricZTPProgress
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -19192,6 +20554,81 @@ func ParseFabricGetZTPBatchResponse(rsp *http.Response) (*FabricGetZTPBatchRespo
 	return response, nil
 }
 
+// ParseFabricConfirmZTPManagedResponse parses an HTTP response from a FabricConfirmZTPManagedWithResponse call
+func ParseFabricConfirmZTPManagedResponse(rsp *http.Response) (*FabricConfirmZTPManagedResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricConfirmZTPManagedResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricZTPBatch
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseFabricRecordDHCPPublicationResponse parses an HTTP response from a FabricRecordDHCPPublicationWithResponse call
 func ParseFabricRecordDHCPPublicationResponse(rsp *http.Response) (*FabricRecordDHCPPublicationResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -19283,6 +20720,156 @@ func ParseFabricPublishKeaBatchResponse(rsp *http.Response) (*FabricPublishKeaBa
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest FabricZTPBatch
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricCheckZTPManagementResponse parses an HTTP response from a FabricCheckZTPManagementWithResponse call
+func ParseFabricCheckZTPManagementResponse(rsp *http.Response) (*FabricCheckZTPManagementResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricCheckZTPManagementResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricZTPBatch
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseFabricDiscoverZTPDevicesResponse parses an HTTP response from a FabricDiscoverZTPDevicesWithResponse call
+func ParseFabricDiscoverZTPDevicesResponse(rsp *http.Response) (*FabricDiscoverZTPDevicesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &FabricDiscoverZTPDevicesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FabricZTPDiscoveries
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
