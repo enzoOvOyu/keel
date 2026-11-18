@@ -18,10 +18,11 @@ func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		}
 		return zh
 	}
-	checks := []string{}
 	if len(in.DeviceGroups) == 0 {
 		return []string{local("先添加设备并选择型号。", "Add devices and select their models first.")}
 	}
+	checks := checkDevicePower(in, models, local)
+	networkStart := len(checks)
 	unresolved, servers, switches := 0, 0, 0
 	switchRoles := map[string]int{}
 	for _, group := range in.DeviceGroups {
@@ -98,7 +99,7 @@ func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		current := currentRoleCount(in.DeviceGroups, group)
 		checks = append(checks, fmt.Sprintf(local("%s：当前 %d 台，建议 %d 台。", "%s: %d entered, %d recommended."), role, current, current+group.Quantity))
 	}
-	if len(checks) == 0 {
+	if len(checks) == networkStart {
 		checks = append(checks, local("已核对设备数量，现有容量估算未发现数量缺口。", "The capacity estimate found no quantity shortfall."))
 	}
 	return checks

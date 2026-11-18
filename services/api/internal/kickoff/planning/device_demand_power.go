@@ -1,0 +1,118 @@
+package planning
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+	cm "keel/services/api/internal/cmdbclient"
+	c "keel/services/api/internal/kickoffclient"
+)
+
+func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, local func(string, string) string) []string {
+	policy := Policy(in)
+	var supplied, needed float64
+	racks := make([]*float32, len(in.Resources))
+	unknownRacks, unknownDevices := 0, 0
+	unknownGroups, oversizedGroups := []string{}, []string{}
+	knownDevices := 0
+	for i, rack := range in.Resources {
+		if value(rack.AvailablePowerW) > 0 {
+			racks[i] = planningPowerLimit(rack, policy)
+			supplied += float64(*racks[i])
+		} else {
+			unknownRacks++
+		}
+	}
+	for _, group := range in.DeviceGroups {
+		if group.Quantity <= 0 {
+			continue
+		}
+		power := Power(models[value(group.ModelRevisionId)], policy)
+		if power == nil {
+			unknownDevices += group.Quantity
+			name := group.ModelDescription
+			if name == "" {
+				name = group.GroupKey
+			}
+			if !slices.Contains(unknownGroups, name) {
+				unknownGroups = append(unknownGroups, name)
+			}
+			continue
+		}
+		knownDevices += group.Quantity
+		needed += float64(*power) * float64(group.Quantity)
+
+		// A site-wide surplus can still leave no single eligible cabinet for a device.
+		minimum := *power
+		if value(group.SameRack) || value(group.FixedRack) != "" {
+			minimum *= float32(group.Quantity)
+		}
+		eligible, fits := false, false
+		for i, rack := range in.Resources {
+			if value(group.FixedRack) != "" && value(group.FixedRack) != rack.ResourceKey ||
+				value(group.FixedRow) != "" && value(group.FixedRow) != value(rack.Row) {
+				continue
+			}
+			eligible = true
+			if racks[i] == nil || minimum <= *racks[i] {
+				fits = true
+				break
+			}
+		}
+		if eligible && !fits {
+			oversizedGroups = append(oversizedGroups, group.GroupKey)
+		}
+	}
+
+	checks := []string{}
+	switch {
+	case len(racks) == 0:
+		checks = append(checks, local("电力：请先添加机柜并填写单柜可用功率。", "Power: add racks and enter their available power first."))
+	case unknownRacks == 0 && knownDevices > 0 && needed > supplied:
+		checks = append(checks, fmt.Sprintf(local(
+			"电力不足：%d 个机柜扣除 %.1f%% 预留后可用 %s kW，已知设备需 %s kW，至少缺 %s kW。请调整机柜数量或可用功率。",
+			"Power shortfall: %d racks with %.1f%% reserve have %s kW; known demand is %s kW, at least %s kW short. Adjust rack count or available power."),
+			len(racks), float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed), demandKW(needed-supplied)))
+	case unknownRacks == 0 && unknownDevices == 0 && knownDevices > 0:
+		summary := local(
+			"电力总容量：%d 个机柜扣除 %.1f%% 预留后可用 %s kW，设备需 %s kW。总量充足，单柜落位仍以规划为准。",
+			"Total power: %d racks with %.1f%% reserve have %s kW; demand is %s kW. Aggregate capacity is sufficient; rack placement is checked during planning.")
+		if len(oversizedGroups) > 0 {
+			summary = local(
+				"电力总容量：%d 个机柜扣除 %.1f%% 预留后可用 %s kW，设备需 %s kW。请先解决下方单柜缺口。",
+				"Total power: %d racks with %.1f%% reserve have %s kW; demand is %s kW. Resolve the cabinet-level shortfall below.")
+		}
+		checks = append(checks, fmt.Sprintf(summary,
+			len(racks), float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed)))
+	default:
+		checks = append(checks, fmt.Sprintf(local(
+			"电力核算未齐：已知机柜扣除 %.1f%% 预留后可用 %s kW，已知设备需 %s kW。",
+			"Power check incomplete: known racks with %.1f%% reserve have %s kW; known demand is %s kW."),
+			float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed)))
+	}
+	if unknownRacks > 0 {
+		checks = append(checks, fmt.Sprintf(local("请补充 %d 个机柜的可用功率。", "Enter available power for %d racks."), unknownRacks))
+	}
+	if unknownDevices > 0 {
+		checks = append(checks, fmt.Sprintf(local("%d 台设备缺少所用口径的型号功耗（%s）。", "%d devices lack model power for the selected basis (%s)."),
+			unknownDevices, firstDemandGroups(unknownGroups, local)))
+	}
+	if len(oversizedGroups) > 0 {
+		checks = append(checks, fmt.Sprintf(local("单柜电力不足：%s。请调整落位限制或增加符合要求的机柜。", "Cabinet power is insufficient for %s. Adjust placement constraints or add suitable racks."),
+			firstDemandGroups(oversizedGroups, local)))
+	}
+	return checks
+}
+
+func demandKW(watts float64) string {
+	return strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.3f", watts/1000), "0"), ".")
+}
+
+func firstDemandGroups(groups []string, local func(string, string) string) string {
+	if len(groups) <= 3 {
+		return strings.Join(groups, "、")
+	}
+	return fmt.Sprintf(local("%s，另有 %d 项", "%s and %d more"), strings.Join(groups[:3], "、"), len(groups)-3)
+}
