@@ -1,0 +1,223 @@
+package cmdb
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/google/uuid"
+	c "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+)
+
+const provisionAssetJoin = `JOIN cmdb.asset_version v ON v.tenant_id=rm.tenant_id AND v.ci_id=rm.assets_ref AND v.revision=rm.version_number
+ LEFT JOIN cmdb.revision_member bm ON bm.tenant_id=rm.tenant_id AND bm.revision_id=rm.revision_id AND bm.section='bindings' AND bm.object_id=rm.object_id
+ LEFT JOIN cmdb.model_binding_period mb ON mb.tenant_id=bm.tenant_id AND mb.period_id=bm.bindings_ref
+ LEFT JOIN cmdb.model_revision model ON model.model_revision_id=mb.model_revision_id
+ LEFT JOIN cmdb.product_model product ON product.model_id=model.model_id`
+
+const provisionAssetJSON = `to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,'source_details',v.attributes->'reviewed_import',
+ 'device_role',v.attributes->>'device_role','model_revision_id',mb.model_revision_id,'manufacturer_id',product.manufacturer_id,'model_name',product.model_name,
+ 'primary_serial',(SELECT CASE WHEN count(DISTINCT x.normalized_value)=1 THEN min(x.raw_value) END
+ FROM cmdb.revision_member er JOIN cmdb.external_ref x ON x.tenant_id=er.tenant_id AND x.external_ref_id=er.external_refs_ref
+ WHERE er.tenant_id=rm.tenant_id AND er.revision_id=rm.revision_id AND er.section='external_refs' AND er.object_id=rm.object_id AND x.identifier_type='serial_number'))`
+
+// ProvisionTargets validates selected assets before Kickoff publishes a Release.
+func (s *Service) ProvisionTargets(ctx context.Context, actor iam.Principal, revision uuid.UUID, ids []uuid.UUID) ([]c.CmdbAsset, error) {
+	r := importContext(ctx, &actor)
+	if _, err := s.revisionAccess(r, s.IAM.Pool, revision, false); err != nil {
+		return nil, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT `+provisionAssetJSON+` FROM cmdb.revision_member rm `+provisionAssetJoin+`
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND rm.object_id=ANY($3)
+ AND v.asset_type IN ('server','management_server','storage','storage_appliance','compute_tray') ORDER BY rm.object_id`, actor.TenantID, revision, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []c.CmdbAsset{}
+	for rows.Next() {
+		var raw []byte
+		var asset c.CmdbAsset
+		if err = rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		if err = json.Unmarshal(raw, &asset); err != nil {
+			return nil, err
+		}
+		out = append(out, asset)
+	}
+	return out, rows.Err()
+}
+
+func (s *Service) provisionInput(w http.ResponseWriter, r *http.Request) error {
+	project, err := nonzeroID(r, "projectId")
+	if err != nil {
+		return err
+	}
+	params := r.URL.Query()
+	revision, revErr := uuid.Parse(params.Get("cmdb_revision_id"))
+	release, releaseErr := uuid.Parse(params.Get("kickoff_release_id"))
+	if revErr != nil || releaseErr != nil || revision == uuid.Nil || release == uuid.Nil {
+		return iam.Invalid
+	}
+	var deployment *uuid.UUID
+	if raw := params.Get("deployment_id"); raw != "" {
+		id, e := uuid.Parse(raw)
+		if e != nil || id == uuid.Nil {
+			return iam.Invalid
+		}
+		deployment = &id
+	}
+	actor := iam.Current(r)
+	if err = s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, actor, project, deployment, "cmdb.assets.read", false); err != nil {
+		return err
+	}
+	manifest, err := s.revisionAccess(r, s.IAM.Pool, revision, false)
+	if err != nil {
+		return err
+	}
+	if manifest.ProjectId != project || !sameID(manifest.DeploymentId, deployment) {
+		return iam.Missing
+	}
+	if s.ProvisionRelease == nil {
+		return iam.Unavailable
+	}
+	ids, hash, err := s.ProvisionRelease(r.Context(), *actor, manifest, release)
+	if err != nil {
+		return err
+	}
+	section := params.Get("section")
+	projection, ok := provisionProjections[section]
+	if !ok {
+		return iam.Invalid
+	}
+	access, err := s.scope(r, "cmdb.assets.read")
+	if err != nil {
+		return err
+	}
+	bindingContext, _ := json.Marshal([]any{project, deployment, release, revision, section, hash, manifest.CmdbRevision.SnapshotHash, access.TenantGrant, json.RawMessage(access.Grants), json.RawMessage(access.Pending)})
+	cursor, binding, limit, err := catalogCursor(r, "provision-input:"+string(bindingContext))
+	if err != nil {
+		return err
+	}
+
+	// Page immutable member references before evaluating nested projections.
+	query := projection.prefix + ` SELECT rm.version_ref,` + projection.body + ` FROM (
+ SELECT rm.* FROM cmdb.revision_member rm ` + projection.filterJoin + `
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section=$4 AND rm.version_ref>$5 AND (` +
+		projection.predicate + `) ORDER BY rm.version_ref LIMIT $6) rm
+ ` + projection.join + ` ORDER BY rm.version_ref`
+	rows, err := s.IAM.Pool.Query(r.Context(), query, actor.TenantID, revision, ids, projection.section, cursor.ID, limit+1)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	items := []json.RawMessage{}
+	var last uuid.UUID
+	var next *string
+	for rows.Next() {
+		var id uuid.UUID
+		var raw json.RawMessage
+		if err = rows.Scan(&id, &raw); err != nil {
+			return err
+		}
+		if len(items) == limit {
+			next = nextCatalogCursor(binding, strconv.Itoa(limit), last)
+			break
+		}
+		item := projection.value()
+		if err = json.Unmarshal(raw, item); err != nil {
+			return err
+		}
+		if raw, err = json.Marshal(item); err != nil {
+			return err
+		}
+		items = append(items, raw)
+		last = id
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	body, err := json.Marshal(map[string]any{"section": section, "project_id": project, "deployment_id": deployment,
+		"kickoff_release_id": release, "cmdb_revision": manifest.CmdbRevision, "source_snapshot_hash": manifest.CmdbRevision.SnapshotHash,
+		"schema_version": "cmdb.consumer.v1", "device_set_hash": hash, "generated_at": time.Now().UTC(),
+		"items": items, "has_more": next != nil, "next_cursor": next,
+	})
+	if err != nil {
+		return err
+	}
+	var response c.CmdbProvisionInputResponse
+	if err = json.Unmarshal(body, &response); err != nil {
+		return err
+	}
+	iam.EngineeringAudit(r, &project, deployment)
+	w.Header().Set("ETag", `"`+manifest.CmdbRevision.SnapshotHash+`"`)
+	iam.JSON(w, 200, response)
+	return nil
+}
+
+type provisionProjection struct {
+	section, prefix, filterJoin, predicate, join, body string
+	value                                              func() any
+}
+
+func provisionItem[T any]() any { return new(T) }
+
+const provisionMembers = `WITH target_ci AS (
+ SELECT unnest($3::uuid[]) id
+ UNION SELECT rm.object_id FROM cmdb.revision_member rm JOIN cmdb.hardware_component_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.components_ref
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='components' AND p.root_asset_id=ANY($3)
+ UNION SELECT rm.object_id FROM cmdb.revision_member rm JOIN cmdb.network_interface_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.interfaces_ref
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='interfaces' AND p.owner_asset_id=ANY($3)
+ UNION SELECT rm.object_id FROM cmdb.revision_member rm JOIN cmdb.network_port_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.ports_ref
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='ports' AND p.owner_asset_id=ANY($3)
+ UNION SELECT rm.object_id FROM cmdb.revision_member rm JOIN cmdb.hardware_slot p ON p.tenant_id=rm.tenant_id AND p.ci_id=rm.slots_ref
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='slots' AND p.root_asset_id=ANY($3)
+ UNION SELECT rm.object_id FROM cmdb.revision_member rm JOIN cmdb.mig_resource p ON p.tenant_id=rm.tenant_id AND p.ci_id=rm.object_id
+ JOIN cmdb.revision_member parent ON parent.tenant_id=rm.tenant_id AND parent.revision_id=rm.revision_id AND parent.section='components' AND parent.object_id=p.parent_gpu_ci_id
+ JOIN cmdb.hardware_component_period gpu ON gpu.tenant_id=parent.tenant_id AND gpu.period_id=parent.components_ref
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='mig_resources' AND gpu.root_asset_id=ANY($3))`
+
+const provisionModels = `WITH RECURSIVE target_models(id) AS (
+ SELECT mb.model_revision_id FROM cmdb.revision_member rm JOIN cmdb.model_binding_period mb ON mb.tenant_id=rm.tenant_id AND mb.period_id=rm.bindings_ref
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='bindings' AND rm.object_id=ANY($3)
+ UNION SELECT p.model_revision_id FROM cmdb.revision_member rm JOIN cmdb.hardware_component_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.components_ref
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='components' AND p.root_asset_id=ANY($3) AND p.model_revision_id IS NOT NULL),
+ edges AS (SELECT model_revision_id parent,component_model_revision_id child FROM cmdb.component_template WHERE component_model_revision_id IS NOT NULL
+ UNION ALL SELECT model_revision_id,member_model_revision_id FROM cmdb.assembly_template WHERE member_model_revision_id IS NOT NULL),
+ models(id) AS (SELECT id FROM target_models UNION SELECT e.child FROM models m JOIN edges e ON e.parent=m.id)`
+
+const provisionObsJoin = `JOIN cmdb.fact_observation o ON o.tenant_id=rm.tenant_id AND o.observation_id=rm.observations_ref`
+const provisionObsSource = provisionObsJoin + ` JOIN cmdb.observation_batch b ON b.tenant_id=o.tenant_id AND b.batch_id=o.batch_id JOIN cmdb.observation_producer producer ON producer.producer_id=b.producer_id`
+const provisionObsFilter = `rm.object_id IN (SELECT id FROM target_ci) AND o.status='accepted'`
+const provisionObsProvenance = `jsonb_strip_nulls(jsonb_build_object('source_system',producer.source_system,'source_object_id',b.source_object_id,'source_revision_id',b.source_revision_id,'collector_id',producer.collector_id,'collector_version',b.collector_version,'evidence_ref',coalesce(o.assertion->>'evidence_ref',b.evidence_ref),'observed_at',o.observed_at,'received_at',o.received_at,'authority_policy_revision',b.authority_policy_revision))`
+
+var provisionProjections = func() map[string]provisionProjection {
+	out := map[string]provisionProjection{
+		"devices":         {"assets", "", "", "rm.object_id=ANY($3)", provisionAssetJoin, provisionAssetJSON, provisionItem[c.CmdbAsset]},
+		"model_revisions": {"models", provisionModels, "", "rm.object_id IN(SELECT id FROM models)", "JOIN cmdb.model_revision m ON m.model_revision_id=rm.models_ref", `(` + revisionJSON + `)||jsonb_build_object('state',coalesce((SELECT tr.to_state FROM cmdb.model_revision_transition tr JOIN cmdb.revision snapshot ON snapshot.tenant_id=rm.tenant_id AND snapshot.revision_id=rm.revision_id WHERE tr.model_revision_id=m.model_revision_id AND tr.recorded_at<=snapshot.known_at ORDER BY tr.recorded_at DESC,tr.transition_id DESC LIMIT 1),(SELECT tr.from_state FROM cmdb.model_revision_transition tr WHERE tr.model_revision_id=m.model_revision_id ORDER BY tr.recorded_at,tr.transition_id LIMIT 1),m.state))`, provisionItem[c.CmdbModelRevision]},
+		"expected_components": {"expected_components", "", `JOIN cmdb.expected_component p ON p.tenant_id=rm.tenant_id AND p.expectation_id=rm.expected_components_ref`,
+			"p.asset_id=ANY($3)", `JOIN cmdb.expected_component p ON p.tenant_id=rm.tenant_id AND p.expectation_id=rm.expected_components_ref JOIN cmdb.component_template t ON t.model_revision_id=p.model_revision_id AND t.template_path=p.template_path`,
+			`jsonb_build_object('expectation_id',p.expectation_id,'parent_asset_ci_id',p.asset_id,'component_type',t.component_type,'model_revision_id',t.component_model_revision_id,'slot_ci_id',NULL,'quantity',p.quantity,'fact_state','expected','provenance','[]'::jsonb)`, provisionItem[c.CmdbTopologyExpectedComponent]},
+		"slots": {"slots", "", revisionEngineeringQueries["slots"].join, "p.root_asset_id=ANY($3)", revisionEngineeringQueries["slots"].join,
+			`jsonb_build_object('slot_ci_id',p.ci_id,'parent_asset_ci_id',p.root_asset_id,'slot_type',p.slot_type,'slot_name',p.slot_name,'position',NULLIF(p.position,''),'capacity',1,'supported_component_types',p.supported_component_types,'fact_state','observed','provenance',p.provenance)`, provisionItem[c.CmdbTopologySlot]},
+		"external_refs": {"external_refs", provisionMembers, "", "rm.object_id IN (SELECT id FROM target_ci)", `JOIN cmdb.external_ref p ON p.tenant_id=rm.tenant_id AND p.external_ref_id=rm.external_refs_ref`,
+			`to_jsonb(p)||jsonb_build_object('identifier_value',p.normalized_value,'recorded_to',NULL)`, provisionItem[c.CmdbExternalRef]},
+		"observed_facts": {"observations", provisionMembers, provisionObsJoin, provisionObsFilter, provisionObsSource,
+			`jsonb_build_object('fact_id',o.observation_id,'ci_id',o.ci_id,'field_path',o.field_path,'value',o.assertion->'value','value_state',o.value_state,'fact_state',o.fact_state,'provenance',` + provisionObsProvenance + `,'valid_from',o.observed_at,'valid_to',NULL,'recorded_from',o.received_at,'recorded_to',NULL)`, provisionItem[c.CmdbEngineeringFact]},
+		"observed_software_facts": {"observations", provisionMembers, provisionObsJoin, provisionObsFilter + ` AND o.field_path='software.installed' AND o.value_state='VALUE'`, provisionObsSource,
+			`jsonb_build_object('fact_id',o.observation_id,'ci_id',o.ci_id,'component_ci_id',o.assertion#>'{value,component_ci_id}','software_family',o.assertion#>'{value,software_family}','version',o.assertion#>'{value,version}','observed_at',o.observed_at,'provenance',` + provisionObsProvenance + `,'fact_state',o.fact_state)`, provisionItem[c.CmdbObservedSoftwareFact]},
+	}
+	direct := func(section, predicate string, value func() any) {
+		base := revisionEngineeringQueries[section]
+		out[section] = provisionProjection{base.section, "", base.join, predicate, base.join, base.body, value}
+	}
+	direct("components", "p.root_asset_id=ANY($3)", provisionItem[c.CmdbHardwareComponent])
+	direct("interfaces", "p.owner_asset_id=ANY($3)", provisionItem[c.CmdbInterface])
+	direct("ports", "p.owner_asset_id=ANY($3)", provisionItem[c.CmdbPort])
+	direct("realizations", `EXISTS(SELECT 1 FROM cmdb.revision_member x JOIN cmdb.expected_component e ON e.tenant_id=x.tenant_id AND e.expectation_id=x.expected_components_ref WHERE x.tenant_id=rm.tenant_id AND x.revision_id=rm.revision_id AND x.section='expected_components' AND e.expectation_id=p.expectation_id AND e.asset_id=ANY($3))`, provisionItem[c.CmdbComponentRealization])
+	return out
+}()

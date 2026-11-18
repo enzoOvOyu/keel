@@ -22,6 +22,7 @@ type Service struct {
 	FabricDelivery         FabricDeliveryReader
 	FabricTopologyDelivery FabricTopologyDeliveryReader
 	FabricRelease          func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID, *uuid.UUID) ([]uuid.UUID, string, error)
+	ProvisionRelease       func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID) ([]uuid.UUID, string, error)
 	TopologyRelease        func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID) error
 	IAM                    *iam.Service
 	Projects               *project.Service
@@ -30,6 +31,7 @@ type Service struct {
 func (s *Service) Register(m *http.ServeMux) {
 	routes := map[string]iam.Handler{
 		"GET /cmdb/projects/{projectId}/delivery-progress":                           s.projectDeliveryProgress,
+		"GET /cmdb/projects/{projectId}/provision-input":                             s.provisionInput,
 		"GET /cmdb/projects/{projectId}/fabric-input":                                s.fabricInput,
 		"GET /topology/context":                                                      s.topologyGetContext,
 		"GET /topology/global":                                                       s.topologyGlobalOverview,

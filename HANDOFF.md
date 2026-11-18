@@ -41,7 +41,7 @@
 - 交互式设备需求支持显式指定计算交换机 Leaf/Spine，沿用既有角色字段；集中核查按型号和数量展示功耗缺项。Fabric 接收输入时仅列出包含资产的工程快照。
 - 交互式规划算法 `planning-2026-11-18.3` 读取已审核 B300 及 H100/H200/B200 参考规则。B300 维持每笼口 2×400G 跨 A/B，其他三类 DGX 以官方笼口通道到 GPU 的映射展开 4 笼口的 8 条 400G。RoCE 按 Rail 对，显式双平面按 4+4 做项目适配。InfiniBand 按 32 节点 SU 分配 Leaf 和预留上联，使用已登记的 IB 端口/ASIC 能力，UFM 单列待确认。集中检查和导出保留平面、SU、Rail。OOB 接入及显式汇聚沿原规则。真实目录在「DGX 8 卡机端接验收」完成三型号×RoCE/IB 六组生成，H200 33 台验证跨 SU 扩展；早期 64 台 B300 已验收 A/B 各 512 条下联和上联。其他参考规则缺口仍按方案提示，历史固定版本保持精确读取。
 - 计算交换机选择「由规划分配角色」时，未分配数量保留在工程输入，并在设备需求核查和集中检查列出。生成方案只实例化已分配角色的交换机。已有方案重新生成后才使用新规则，已入库事实保留原版本。
-- 场景准备沿消费者固定契约计算差额。Topology 用对应 Revision，必要的缺项和投影能力缺口分开报告；Fabric 可消费固定 Network Input Release，涉及正式 IPAM 的链路按其发布依赖。Provision 尚缺生产者业务闭环。
+- 场景准备沿消费者固定契约计算差额。Topology 用对应 Revision，必要的缺项和投影能力缺口分开报告；Fabric 可消费固定 Network Input Release，涉及正式 IPAM 的链路按其发布依赖。Provision 已有固定装机输入后端，实际装机生产者待接入。
 - 场景准备 → 网络实施准备已接入计算缺项。按完成入库版本检查 Fabric 消费缺项，只呈现问题与处理入口。地址指引到 Fabric 实施设备。见 [消费契约 §14](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#14-kickoff-网络实施缺项检查)。
 - 入口见 [Kickoff 契约](contracts/design/kickoff/API-AND-EVENT-CONTRACTS.md)、[交互式任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) 和 [Fabric 输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md)。证据见 [资料 Skill](docs/qa/kickoff-skill-quality/)、[规划知识](docs/qa/kickoff-planning-knowledge/) 和 [Topology 补录](docs/qa/kickoff-topology-preparation/)。资料识别小样本通过，跨文件准确率和生产吞吐待评估。
 
@@ -73,7 +73,8 @@
 - 工程任务详情按目标显示冻结输入、运行记录、输出及日志；按需打开常驻的日志 Ask，分析范围跟随当前任务或目标。业务验收由提交模块完成。既有 Auto Jobs API 和独立 Dry Run 继续按其契约使用。
 - [Flows API 基线 §11–13](contracts/FLOWS-API-BASELINE.md) 记录通用执行及日志契约；[真实引擎验收](docs/qa/flows/stage3/)、[脚本批次](docs/qa/flows/script-batches/) 与 [日志 Ask](docs/qa/flows/engineering-inline-ask/) 存放既有证据。大型 OS/固件流式传输、生产运行隔离及负载 SLO 仍需专项验收。
 
-## Provision 实施准备
+## Provision 装机输入后端
 
-- [Provision 任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) 已按当前 OpenAPI 和源码校准。Kickoff 的 `provision_input` 发布及精确读取、CMDB `cmdbGetProvisionInputSnapshot` 路由仍待接通。CMDB 可复用批量观测和固定 Revision，Provision 正式生产者与逐项事实接受需在首条链路验证。
-- 首期以一个真实服务器/BMC/启动路径贯通装机、核验、回写及交付。网络依赖按启动方式判定，已启动设备可复用 Flows 脚本批次。Topology Installed 等待正式交付；Fleet、Validation 和持续配置管理按后续阶段接续。
+- [Provision 任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) 以当前冻结输入为准。已接通 Kickoff `provisioning` 草稿、固定版本核查、发布、历史读取、可信消费者配置解析与回执。CMDB 原 `cmdbGetProvisionInputSnapshot` 已接通 11 个分区，按发布目标、固定 Revision、授权及游标读取。既有 OpenAPI 和生成类型未改。隔离 PostgreSQL 迁移及实测 API 验证通过，覆盖缺配置、目标筛选、幂等发布、跨范围/版本/游标拒绝、历史读取和项目清理。主环境未应用迁移。
+- 迁移 `00083` 持久化场景版本和核查结果，并加入项目永久清理。装机配置以部署提供的精确项目/型号配置为来源，使用 `KEEL_PROVISION_CATALOG_FILE`，参见 [环境说明](infra/dev/README.md)。独立启动网不强制 Fabric 依赖，生产网启动要求显式适用的已发布 Network Input。
+- 此轮固定的是装机输入及可读配置。Provision 独立审批、执行、真实回采、软件观测正式接受与 Installed 交付仍需后续业务实现。真机验收留待实际环境。CMDB 只投影已正式接受的观测，候选不会显示为实装事实。

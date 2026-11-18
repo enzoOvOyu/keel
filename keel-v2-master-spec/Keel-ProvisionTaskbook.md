@@ -11,8 +11,8 @@ Provision 负责项目内的裸机装机与 GPU 节点交付。首期用一个�
 | 依赖 | 当前可复用 | 开发缺口与影响 |
 | --- | --- | --- |
 | 项目与权限 | 工程路由和授权项目上下文、共享 API Client、统一鉴权与审计。已有 `provision.read`、`provision.plan.write`、`provision.execute`、`provision.approve` 预留权限。 | Provision 页面、业务 API 和实际授权映射待实现。预留权限不能当成已可用的角色授权。 |
-| Kickoff 1.13.0 | 两种开局汇入同一 CMDB。场景键 `provisioning`、发布类型 `provision_input`、生成类型及准备场景占位已有。 | 当前 `publishScenario` 只处理 Topology/Fabric，正式 Provision Release 的发布、精确读取、状态及可信消费回执待接通。阻塞正式接收，允许并行开发实验室适配。 |
-| CMDB 1.7.0 | 资产、型号、历史 Revision、IPAM、身份调和及批量 Observation 基础已实现。装机输入的 OpenAPI 和生成类型已存在。 | `cmdbGetProvisionInputSnapshot` 在当前 CMDB 路由表中未注册。需实现已有投影并接上 Kickoff 发布校验。通用 Observation 接收可复用，Provision 仍需真实生产者绑定和相应正式事实落实路径。 |
+| Kickoff 1.13.0 | 两种开局汇入同一 CMDB。已接通 `provisioning` 场景草稿、准备审核、`provision_input` 发布、精确读取、状态及可信消费回执。 | 当前使用部署提供的安装配置目录，Provision 独立预检与执行审批尚待实现。 |
+| CMDB 1.7.0 | 资产、型号、历史 Revision、IPAM、身份调和及批量 Observation 基础已实现。装机输入原 API 已接通 11 个固定版本分区，并校验 Kickoff 发布。 | 通用 Observation 接收可复用，Provision 仍需真实生产者绑定，以及软件观测正式接受与实际交付路径。 |
 | Fabric 0.21.0 | 正式 Network Input、实施设备、地址、执行及 `GET /fabric/deliveries` 已有。Delivery 记录目标资产、规划 Release 与实际 CMDB Revision。现有 CMDB 工程进度只投影网络实施。 | 装机依据所选启动方式取对应网络证据。Fabric Delivery 的交换机目标集合不能当成装机服务器名单，也不能单独证明服务器所在启动网络已可用。 |
 | Flows 2.10.1 | 通用脚本批次支持可信模块来源、项目执行配置、逐目标输入及状态、日志、结构化输出。已有 Fabric 接入和真实引擎验收。 | Provision 业务派发与结果回收待实现。`provision.adapter_check.v1` 是诊断任务。现有 SSH 脚本批次不提供裸机启动、镜像服务或设备 Agent 注册。 |
 | Topology 1.7.0 | 规划与网络实施分别消费固定版本，跨视图用稳定 ID。 | `stage=installed` 当前返回 `STAGE_UNAVAILABLE`。需合格 Provision Delivery、精确实际 Revision 和明确的消费扩展才能启用，保留既有视图与边界。 |
@@ -28,8 +28,8 @@ Provision 负责项目内的裸机装机与 GPU 节点交付。首期用一个�
 
 | 所需信息 | 权威入口 | 使用方式 |
 | --- | --- | --- |
-| 开局装机目标、设备组、例外、目标配置 | Kickoff `GET /kickoff/scenarios/{scenarioKey}/releases`、`GET /kickoff/releases/{releaseId}`；`POST /kickoff/scenarios/{scenarioKey}/releases` 发布 | `scenarioKey=provisioning`。补齐已有操作缺口，沿现有场景发布与回执机制。保留两种开局互斥，消费层共享同一交接。 |
-| 目标资产、历史型号、预期组件、实际组件、接口及观测 | CMDB `GET /cmdb/projects/{projectId}/provision-input` | 接通原 OpenAPI 操作，按精确 Release、Revision、项目及可选 Deployment 分区游标读取。 |
+| 开局装机目标、设备组、例外、目标配置 | Kickoff `GET /kickoff/scenarios/{scenarioKey}/releases`、`GET /kickoff/releases/{releaseId}`；`POST /kickoff/scenarios/{scenarioKey}/releases` 发布 | `scenarioKey=provisioning`。沿已接通的场景发布与回执机制。保留两种开局互斥，消费层共享同一交接。 |
+| 目标资产、历史型号、预期组件、实际组件、接口及观测 | CMDB `GET /cmdb/projects/{projectId}/provision-input` | 按精确 Release、Revision、项目及可选 Deployment 分区游标读取。 |
 | 授权范围、型号版本及位置佐证 | CMDB `GET /cmdb/revisions/{revisionId}`、`GET /cmdb/models/{modelId}/revisions/{revisionId}`；必要时走既有 CMDB 固定快照视图 | 以稳定 ID 读取，型号仅提供固有能力和预期结构。装机投影没有独立落位 section，落位优先用于核对或导航。 |
 | 网络实施、地址及分配 | Fabric `GET /fabric/deliveries`、正式 Network Input；CMDB IPAM `GET /ipam/revisions/{revisionId}` | 只在本次启动依赖该网络时核对对应端点、地址域、分配和网络证据。用适用版本，保留规划、地址分配和实际接口观测的区别。 |
 | 接收实际工程事实 | CMDB `POST /cmdb/observations/bulk`；需要时用既有身份冲突、观测审核和 Revision 能力 | 复用 CMDB owning API/应用服务。返回逐项裁决，按真实入库结果追踪。 |

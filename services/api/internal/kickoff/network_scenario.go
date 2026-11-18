@@ -368,13 +368,13 @@ func (s *Service) VerifyFabricRelease(ctx context.Context, p iam.Principal, m cm
 	}
 	return ids, hash, err
 }
-func (s *Service) isNetworkRelease(ctx context.Context, p iam.Principal, id uuid.UUID) (bool, error) {
+func (s *Service) releaseScenarioKey(ctx context.Context, p iam.Principal, id uuid.UUID) (string, error) {
 	var key string
 	err := s.IAM.Pool.QueryRow(ctx, `SELECT scenario_key FROM kickoff.scenario_release WHERE release_id=$1 AND tenant_id=$2`, id, p.TenantID).Scan(&key)
 	if err == pgx.ErrNoRows {
-		return false, iam.Missing
+		return "", iam.Missing
 	}
-	return key == "fabric", err
+	return key, err
 }
 func (s *Service) networkReleaseStatus(w http.ResponseWriter, r *http.Request, id uuid.UUID) error {
 	out, err := s.networkRelease(r.Context(), *iam.Current(r), id)

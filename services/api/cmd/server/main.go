@@ -24,6 +24,7 @@ import (
 	"keel/services/api/internal/platform/storage"
 	"keel/services/api/internal/platform/telemetry"
 	"keel/services/api/internal/project"
+	"keel/services/api/internal/provision"
 	"log/slog"
 	"net/http"
 	"os"
@@ -170,6 +171,11 @@ func run() error {
 	knowledgeService := &knowledge.Service{IAM: identity, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
 	cmdbService.TopologyRelease = kickoffService.VerifyTopologyRelease
 	cmdbService.FabricRelease = kickoffService.VerifyFabricRelease
+	cmdbService.ProvisionRelease = kickoffService.VerifyProvisionRelease
+	kickoffService.ProvisionCatalog, err = provision.LoadCatalog(os.Getenv("KEEL_PROVISION_CATALOG_FILE"))
+	if err != nil {
+		logger.Warn("provision_catalog_unavailable", "error_code", "PROVISION_CATALOG_INVALID")
+	}
 	kickoffService.Knowledge = knowledgeService
 	kickoffService.SkillEnabled = os.Getenv("KEEL_AI_ENABLED") == "true"
 	gateway := &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: os.Getenv("KEEL_AI_ENABLED") == "true"}

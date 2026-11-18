@@ -1,0 +1,101 @@
+// Package provision owns installation configuration, independently of CMDB facts.
+package provision
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"os"
+	"regexp"
+	"strings"
+
+	"github.com/google/uuid"
+)
+
+// Catalog is deployment-supplied installation metadata. No credentials or image
+// bytes are stored in it. Kickoff freezes the resolved values at readiness time.
+type Catalog struct {
+	Revision              uuid.UUID  `json:"revision"`
+	CompatibilityRevision *uuid.UUID `json:"compatibility_revision"`
+	Profiles              []Profile  `json:"profiles"`
+}
+
+type Profile struct {
+	Revision       uuid.UUID                 `json:"revision"`
+	Project        uuid.UUID                 `json:"project_id"`
+	Deployment     *uuid.UUID                `json:"deployment_id"`
+	ModelRevisions []uuid.UUID               `json:"model_revision_ids"`
+	Groups         map[uuid.UUID][]uuid.UUID `json:"groups"`
+	ImageID        uuid.UUID                 `json:"image_ref"`
+	ImageDigest    string                    `json:"image_digest"`
+	ImageSource    string                    `json:"image_source"`
+	Architecture   string                    `json:"architecture"`
+	BootMethod     string                    `json:"boot_method"`
+	ProductionBoot bool                      `json:"production_network_boot"`
+	BootNetwork    string                    `json:"boot_network"`
+	TargetDisk     string                    `json:"target_disk"`
+	Baseline       map[string]string         `json:"baseline"`
+}
+
+type InstallConfig struct {
+	Ref      uuid.UUID  `json:"ref"`
+	Revision uuid.UUID  `json:"revision"`
+	Asset    uuid.UUID  `json:"asset_id"`
+	Model    uuid.UUID  `json:"model_revision_id"`
+	Group    *uuid.UUID `json:"group_id"`
+	Hostname string     `json:"hostname"`
+	Profile  Profile    `json:"profile"`
+}
+
+var digest = regexp.MustCompile(`^[a-f0-9]{64}$`)
+
+func LoadCatalog(path string) (*Catalog, error) {
+	if path == "" {
+		return nil, nil
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var catalog Catalog
+	if err := json.Unmarshal(raw, &catalog); err != nil {
+		return nil, err
+	}
+	if catalog.Revision == uuid.Nil {
+		return nil, fmt.Errorf("Provision catalog requires a revision")
+	}
+	seen := make(map[uuid.UUID]bool, len(catalog.Profiles))
+	for _, p := range catalog.Profiles {
+		if p.Revision == uuid.Nil || seen[p.Revision] || p.Project == uuid.Nil ||
+			p.ImageID == uuid.Nil || !digest.MatchString(p.ImageDigest) ||
+			strings.TrimSpace(p.ImageSource) == "" || strings.TrimSpace(p.Architecture) == "" ||
+			strings.TrimSpace(p.BootMethod) == "" || len(p.ModelRevisions) == 0 {
+			return nil, fmt.Errorf("invalid Provision profile revision %s", p.Revision)
+		}
+		seen[p.Revision] = true
+	}
+	return &catalog, nil
+}
+
+func (c *Catalog) Profile(id uuid.UUID, project uuid.UUID, deployment *uuid.UUID) (Profile, bool) {
+	if c != nil {
+		for _, p := range c.Profiles {
+			if p.Revision == id && p.Project == project &&
+				((p.Deployment == nil && deployment == nil) || (p.Deployment != nil && deployment != nil && *p.Deployment == *deployment)) {
+				return p, true
+			}
+		}
+	}
+	return Profile{}, false
+}
+
+func Freeze(asset, model uuid.UUID, group *uuid.UUID, hostname string, profile Profile) InstallConfig {
+	// Group membership is authoring input, not part of the target configuration.
+	profile.Groups = nil
+	out := InstallConfig{Ref: uuid.NewSHA1(asset, profile.Revision[:]), Asset: asset,
+		Model: model, Group: group, Hostname: hostname, Profile: profile}
+	raw, _ := json.Marshal(out)
+	sum := sha256.Sum256(raw)
+	out.Revision = uuid.NewSHA1(out.Ref, sum[:])
+	return out
+}

@@ -26,6 +26,9 @@ func (s *Service) publishScenario(w http.ResponseWriter, r *http.Request) error 
 	if r.PathValue("scenarioKey") == "fabric" {
 		return s.publishNetwork(w, r)
 	}
+	if r.PathValue("scenarioKey") == "provisioning" {
+		return s.publishProvision(w, r)
+	}
 	if r.PathValue("scenarioKey") != "topology" {
 		return &iam.Failure{Status: 422, Code: "SCENARIO_PUBLICATION_UNSUPPORTED", Message: "Only the implemented Topology planning scenario can be published"}
 	}
@@ -181,10 +184,18 @@ func (s *Service) getRelease(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if isNetwork, e := s.isNetworkRelease(r.Context(), *iam.Current(r), id); e != nil {
+	if key, e := s.releaseScenarioKey(r.Context(), *iam.Current(r), id); e != nil {
 		return e
-	} else if isNetwork {
+	} else if key == "fabric" {
 		out, e := s.networkRelease(r.Context(), *iam.Current(r), id)
+		if e != nil {
+			return e
+		}
+		iam.EngineeringAudit(r, &out.ProjectId, out.DeploymentId)
+		iam.JSON(w, 200, out)
+		return nil
+	} else if key == "provisioning" {
+		out, e := s.provisionRelease(r.Context(), *iam.Current(r), id)
 		if e != nil {
 			return e
 		}
@@ -227,10 +238,12 @@ func (s *Service) releaseStatus(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if isNetwork, e := s.isNetworkRelease(r.Context(), *iam.Current(r), id); e != nil {
+	if key, e := s.releaseScenarioKey(r.Context(), *iam.Current(r), id); e != nil {
 		return e
-	} else if isNetwork {
+	} else if key == "fabric" {
 		return s.networkReleaseStatus(w, r, id)
+	} else if key == "provisioning" {
+		return s.provisionReleaseStatus(w, r, id)
 	}
 	out, err := s.releaseAccess(r.Context(), *iam.Current(r), id)
 	if err != nil {
@@ -263,10 +276,14 @@ func (s *Service) releaseConsumers(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return err
 	}
-	if isNetwork, e := s.isNetworkRelease(r.Context(), *iam.Current(r), id); e != nil {
+	if key, e := s.releaseScenarioKey(r.Context(), *iam.Current(r), id); e != nil {
 		return e
-	} else if isNetwork {
+	} else if key == "fabric" {
 		if _, err = s.networkRelease(r.Context(), *iam.Current(r), id); err != nil {
+			return err
+		}
+	} else if key == "provisioning" {
+		if _, err = s.provisionRelease(r.Context(), *iam.Current(r), id); err != nil {
 			return err
 		}
 	} else {
@@ -304,6 +321,14 @@ func (s *Service) ReadPublished(ctx context.Context, p iam.Principal, b ports.Re
 		}
 		e = out.FromNetworkInput(release)
 		return out, e
+	}
+	if b.Consumer == "provision" {
+		release, _, err := s.ReadProvisionInstallation(ctx, p, b)
+		if err != nil {
+			return out, err
+		}
+		err = out.FromProvisionInput(release)
+		return out, err
 	}
 	release, err := s.releaseAccess(ctx, p, b.ReleaseID)
 	if err != nil {
@@ -344,20 +369,33 @@ func (s *Service) Record(ctx context.Context, p iam.Principal, key string, recei
 	if receipt.ConsumerModule == "fabric" {
 		return s.recordNetworkReceipt(ctx, p, key, receipt)
 	}
-	if key == "" || receipt.ConsumerModule != "topology" || !receipt.ConsumptionStatus.Valid() {
+	if key == "" || !receipt.ConsumptionStatus.Valid() {
 		return iam.Invalid
 	}
-	release, err := s.releaseAccess(ctx, p, receipt.ReleaseId)
-	if err != nil {
+	var scope c.KickoffScope
+	switch receipt.ConsumerModule {
+	case "topology":
+		release, err := s.releaseAccess(ctx, p, receipt.ReleaseId)
+		if err != nil {
+			return err
+		}
+		if receipt.ConsumedRevision != release.CmdbRevisionId {
+			return failure("RELEASE_BINDING_MISMATCH")
+		}
+		scope = c.KickoffScope{ProjectId: release.ProjectId, DeploymentId: release.DeploymentId}
+	case "provision":
+		release, err := s.provisionRelease(ctx, p, receipt.ReleaseId)
+		if err != nil {
+			return err
+		}
+		scope = c.KickoffScope{ProjectId: release.ProjectId, DeploymentId: release.DeploymentId}
+	default:
+		return iam.Invalid
+	}
+	if _, err := s.ReadPublished(ctx, p, ports.ReleaseBinding{Scope: scope, ReleaseID: receipt.ReleaseId, Consumer: receipt.ConsumerModule, CMDBRevisionID: receipt.ConsumedRevision}); err != nil {
 		return err
 	}
-	if receipt.ConsumedRevision != release.CmdbRevisionId {
-		return failure("RELEASE_BINDING_MISMATCH")
-	}
-	_, err = s.ReadPublished(ctx, p, ports.ReleaseBinding{Scope: c.KickoffScope{ProjectId: release.ProjectId, DeploymentId: release.DeploymentId}, ReleaseID: release.ReleaseId, Consumer: receipt.ConsumerModule, CMDBRevisionID: release.CmdbRevisionId})
-	if err != nil {
-		return err
-	}
+
 	tx, err := s.IAM.Pool.Begin(ctx)
 	if err != nil {
 		return err

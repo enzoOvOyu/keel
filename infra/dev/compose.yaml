@@ -95,6 +95,7 @@ services:
       KEEL_ENVIRONMENT: development
       KESTRA_URL: ${KESTRA_URL:-}
       KEEL_AI_ENABLED: ${KEEL_AI_ENABLED:-false}
+      KEEL_PROVISION_CATALOG_FILE: ${KEEL_PROVISION_CATALOG_FILE:-}
       KEEL_KEA_CONTROL_URL: ${KEEL_KEA_CONTROL_URL:-http://host.docker.internal:18080}
       KEEL_ZTP_TFTP_PROBE_HOST: ${KEEL_ZTP_TFTP_PROBE_HOST:-}
       KEEL_KEA_PASSWORD_FILE: /workspace/.keys/kea/password
