@@ -1,6 +1,6 @@
 # Flows / Auto Jobs — 已交付 API 接入基线
 
-当前脚本容器试运行增量：2026-11-17，正式 HTTP 契约 **2.7.0**，Kestra OSS **2.0.7**。原2026-11-14/2.2.0/`29048a0`是历史接入锚点；新增能力和边界见§7，字段仍以原OpenAPI为唯一正文。
+当前直接脚本批次增量：2026-11-18，正式 HTTP 契约 **2.8.0**，Kestra OSS **2.0.7**。原2026-11-14/2.2.0/`29048a0`是历史接入锚点；新增能力和边界见§11，字段仍以原OpenAPI为唯一正文。
 
 ## 1. 权威与生成产物
 
@@ -205,3 +205,25 @@ Cookie: <existing-authenticated-session>
 - Loop子执行继承的state.startDate不是脚本实际开始：开始时间取TaskRun真实RUNNING历史；无RUNNING记录时留空。排队/已提交显示等待执行，具体提交与运行时间在任务展开区保留。
 - Kestra2.0.7搜索仅提供轻执行，批次聚合需按200条原生分页读取全部直接Loop，再以最多4并发读取TaskRun快照，复用原3秒缓存；不把分页前20行当全批次。首期未声称万级SLO。命令文本、任务输出和文件仅按所选设备/任务读取；无新日志数据库、迁移、队列或执行引擎。
 - 前端默认日志页即批次明细，点击设备就地展开任务时间/尝试、结构化返回、stdout/stderr日志、输出文件。终态前后补读直至原生状态赶上，避免停止轮询时遗留运行中。既有日志SSE/筛选/复制下载接口不变。
+
+## 11. 直接脚本批次与工程任务（2026-11-18，2.8.0）
+
+本节按用户新授权补齐“Fabric/Provision提供脚本与节点，Flows执行并返回进度”的公共能力。§3的注册Job/Flow Binding保留给已接入的业务，不再作为直接脚本执行的前置，也不再对应工程任务首页。
+
+| 方法与路径（相对 /api/v1） | 用途 / 生成类型 |
+|---|---|
+| POST /flows/script-batches | 直接提交；ScriptBatchSubmit → HTTP202 ScriptBatchSummary |
+| GET /flows/script-batches | 当前项目批次历史、名称筛选、cursor分页；ScriptBatchPage |
+| GET /flows/script-batches/options | 当前项目获授权的部署SSH引用；ScriptBatchOptions |
+| GET /flows/script-batches/{batch_id} | 批次状态、整批完成度、分页节点结果；ScriptBatchDetail |
+
+- `X-Project-ID`来自既有项目URL/可信Principal，后端检查项目/部署及执行权限；每个asset_id通过CMDB owning ValidateExecutionTargets校验。客户端提交name、script（Shell/Python原文或已签发的固定file_ref，二选一）、targets（稳定asset_id及明确host/username/port）、credential_ref、可选parameters/arguments/concurrency/timeout_seconds/business_ref。精确字段、边界与错误以原OpenAPI为准。
+- **无需task_key、Job注册、Flow选择或Binding。** 对外HTTP来源固定flows；同进程Fabric/Provision owning服务调用`SubmitScriptBatch(ctx, actor, "fabric"|"provision", key, generatedRequest)`，来源由服务端确定。Flows统一检查`autojobs.execution.launch`、项目和CMDB目标权限；调用模块自行验证业务对象和本模块操作权限。不存在客户端可伪造的caller_module字段。
+- POST沿既有CSRF及Idempotency-Key；同键同载荷返回原batch_id，同键异载荷409。批次UUID是稳定业务入口；execution_id是独立的Kestra原生ID。请求接收不代表脚本执行完成。unknown通过精确项目namespace/managed Flow/revision/request label核对，不自动重复触发。
+- 服务端使用内容寻址的原生Loop模板，固定Flow revision1；模板变动产生新ID，不静默升级已有执行。已有同名模板被外部改动时拒绝下发。模板不进入普通流程目录，也不能从Studio修改/删除。原生Docker Runner是SSH执行锚点，脚本通过OpenSSH在目标执行；不把本地容器dry-run当成远端执行。
+- 复用现有Kestra secret注入。部署变量`KEEL_FLOWS_SCRIPT_SSH_PROFILES`仅在服务端定义credential_ref/name/project_ids、固定镜像digest、Docker network、private_key_secret和public known_hosts。浏览器只得到授权引用/名称/镜像digest。私钥仅由原生secret解析进入执行容器临时0600文件，StrictHostKeyChecking=yes；不返回私钥或Kestra凭据。无项目授权profile时真实显示不可执行，不回退共享管理员身份。
+- parameters为环境变量，arguments为独立位置参数，经shell安全引用；KEEL_TARGET_ID/KEEL_BATCH_ID系统保留。脚本原文不自动加set-e、不改写命令；Base64传输避免把脚本当Pebble模板解析。固定文件先经已有文件服务校验项目、revision、签名与SHA256，再固定字节执行；后续文件修改不影响批次。
+- 仅新增`flows.script_batch`提交元数据表（迁移00078）：与原workbench_command同事务，捕获所属模块、业务引用、脚本hash、目标数量/连接信息；不复制状态/日志数据库、不保存私钥。原生Loop并发/超时仍归Kestra；一个节点失败不阻止其他节点执行。
+- GET详情提供归一化runtime执行状态、原生状态及整批total/completed/success/failed/running/pending等计数，先于节点分页；节点包含实际时间、status、原生ID、可空exit_code和结构化结果。超时/未产出结果不伪造exit_code。完成度包含失败结束，不等于成功率；原生父Loop成功不覆盖失败设备结果。列表从真实原生状态/Loop投影完成数和失败数，最多4并发，读取失败保留历史并将runtime留空；日志/文件仍仅按所选节点读取。
+- 工程任务路由仍为`/projects/:projectId/flows/jobs[/<batch_id>]`。首页为直接新建、批次历史/来源/完成度/一次提交时间/执行状态；新建支持脚本编辑、本地导入、固定文件、项目节点选择、逐节点SSH地址、可删除环境参数及位置参数。详情复用批次日志组件；项目切换卸载旧表单/查询，深链接刷新恢复批次及选中设备。旧Auto Jobs API及既有Fabric任务继续可用。
+- 执行结束仅为脚本完成，不自动更新Fabric/Provision业务完成状态或写CMDB；两个模块业务页面的正式接线不属于本轮。当前同步聚合有真实200条原生分页/4并发，无万级或生产SLO承诺。真实SSH/API/浏览器证据见`docs/qa/flows/script-batches/`。

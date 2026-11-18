@@ -72,6 +72,8 @@ services:
     env_file:
       - path: ./kestra/.env
         required: false
+      - path: ../../.keys/flows-script-batches.env
+        required: false
     image: keel-v2-dev-backend:development
     build:
       context: ../..

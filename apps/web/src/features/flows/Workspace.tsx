@@ -1,55 +1,23 @@
 import "./i18n";
+import { ScriptTasksWorkspace } from "./ScriptTasks";
 import { useState } from "react";
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-  useInfiniteQuery,
-} from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import {
   Activity,
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
   GitBranch,
-  Loader2,
-  Play,
   RefreshCw,
-  Settings2,
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
-import {
-  Link,
-  Navigate,
-  projectFromURL,
-  useLocation,
-  useNavigate,
-} from "@/routing";
+import { Link, Navigate, projectFromURL, useLocation } from "@/routing";
 import { Button } from "@keel/ui/components/button";
-import { Input } from "@keel/ui/components/input";
 import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
-import { Checkbox } from "@keel/ui/components/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@keel/ui/components/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@keel/ui/components/dialog";
 import {
   Tabs,
   TabsList,
@@ -62,14 +30,11 @@ import {
   CopyValue,
   DateValue,
   ErrorNotice,
-  Field,
   useList,
 } from "../admin/common";
 import { KeelWorkbench } from "./Workbench";
 
-type Job = components["schemas"]["AutoJobDefinition"];
 type ExecutionSummary = components["schemas"]["KeelExecutionSummary"];
-type Binding = components["schemas"]["FlowBinding"];
 type Context = components["schemas"]["FlowsContext"];
 const terminal = (s: string) =>
   ["success", "failed", "cancelled", "warning"].includes(s);
@@ -94,6 +59,8 @@ function ExecutionStatus({ value }: { value: string }) {
 export function FlowsWorkspace() {
   const { pathname } = useLocation();
   if (pathname === "/flows") return <Navigate to="/flows/studio" replace />;
+  if (pathname === "/flows/jobs" || pathname.startsWith("/flows/jobs/"))
+    return <ScriptTasksWorkspace />;
   if (/^\/flows\/(studio|runs|library|workbench)(\/|$)/.test(pathname))
     return <KeelWorkbench />;
   return <LegacyJobsWorkspace />;
@@ -162,390 +129,9 @@ function LegacyJobsWorkspace() {
       ) : pathname.includes("/executions") ? (
         <ExecutionList />
       ) : (
-        <Jobs context={runtime.data} can={can} />
+        <Navigate to="/flows/jobs" replace />
       )}
     </div>
-  );
-}
-function Jobs({
-  context,
-  can,
-}: {
-  context?: Context;
-  can: (p: string) => boolean;
-}) {
-  const { t } = useTranslation();
-  const project = projectFromURL();
-  const [domain, setDomain] = useState<"fabric" | "provision" | undefined>();
-  const [editing, setEditing] = useState<Job>();
-  const [running, setRunning] = useState<Job>();
-  const jobs = useQuery({
-    queryKey: ["flows", project, "jobs", domain],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/auto-jobs/definitions", {
-          signal,
-          params: { query: { domain, limit: 200 } },
-        }),
-      ),
-  });
-  const bindings = useQuery({
-    queryKey: ["flows", project, "bindings"],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/flows/bindings", {
-          signal,
-          params: { query: { limit: 200 } },
-        }),
-      ),
-  });
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {t("flows.description")}
-        </p>
-        <Select
-          value={domain || "all"}
-          onValueChange={(v) =>
-            setDomain(v === "all" ? undefined : (v as typeof domain))
-          }
-        >
-          <SelectTrigger className="w-44" aria-label={t("flows.domain")}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("flows.all")}</SelectItem>
-            <SelectItem value="fabric">Fabric</SelectItem>
-            <SelectItem value="provision">Provision</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <ErrorNotice error={jobs.error || bindings.error} />
-      {jobs.isPending ? (
-        <Skeleton className="h-64" />
-      ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
-          {jobs.data?.items.map((job) => {
-            const binding = bindings.data?.items.find(
-              (b) => b.task_key === job.task_key,
-            );
-            return (
-              <section
-                key={job.task_key}
-                className="rounded-xl border bg-surface p-6 shadow-sm"
-              >
-                <div className="mb-5 flex items-start justify-between gap-3">
-                  <div>
-                    <Badge variant="outline" className="mb-3">
-                      {job.domain === "fabric" ? "Fabric" : "Provision"}
-                    </Badge>
-                    <h2 className="text-lg font-semibold">
-                      {job.display_name}
-                    </h2>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {t("flows.diagnostics")}
-                    </p>
-                  </div>
-                  <Play className="size-5 text-muted-foreground" />
-                </div>
-                <div className="mb-5 space-y-3 rounded-lg bg-muted/40 p-4 text-sm">
-                  <div className="flex justify-between gap-4">
-                    <span className="text-muted-foreground">
-                      {t("flows.binding")}
-                    </span>
-                    <span className="font-mono text-xs">
-                      {binding
-                        ? `${binding.flow_id} · r${binding.flow_revision}`
-                        : t("flows.noBinding")}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <span className="text-muted-foreground">
-                      {t("flows.schema")}
-                    </span>
-                    <span className="font-mono text-xs">
-                      {job.input_schema_version}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex justify-end gap-2">
-                  {can("flows.manage") && (
-                    <Button variant="outline" onClick={() => setEditing(job)}>
-                      <Settings2 className="size-4" />
-                      {t("flows.bind")}
-                    </Button>
-                  )}
-                  <Button
-                    disabled={!binding || !can("autojobs.execution.launch")}
-                    onClick={() => setRunning(job)}
-                  >
-                    <Play className="size-4" />
-                    {t("flows.run")}
-                  </Button>
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      )}
-      {editing && context && (
-        <BindingDialog
-          job={editing}
-          context={context}
-          binding={bindings.data?.items.find(
-            (b) => b.task_key === editing.task_key,
-          )}
-          close={() => setEditing(undefined)}
-        />
-      )}
-      {running && (
-        <LaunchDialog job={running} close={() => setRunning(undefined)} />
-      )}
-    </div>
-  );
-}
-function BindingDialog({
-  job,
-  binding,
-  context,
-  close,
-}: {
-  job: Job;
-  binding?: Binding;
-  context: Context;
-  close: () => void;
-}) {
-  const { t } = useTranslation();
-  const cache = useQueryClient();
-  const form = useForm({
-    defaultValues: {
-      flow_id: binding?.flow_id || "",
-      flow_revision: binding?.flow_revision || 1,
-    },
-  });
-  const save = useMutation({
-    mutationFn: async (v: { flow_id: string; flow_revision: number }) =>
-      unwrap(
-        await api.PUT("/flows/bindings", {
-          params: {
-            header: { "If-Match": String(binding?.binding_revision || 0) },
-          },
-          body: { task_key: job.task_key, ...v },
-        }),
-      ),
-    onSuccess: () => {
-      void cache.invalidateQueries({
-        queryKey: ["flows", context.project_id, "bindings"],
-      });
-      toast.success(t("flows.bindingsSaved"));
-      close();
-    },
-  });
-  return (
-    <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("flows.bindTitle")}</DialogTitle>
-          <DialogDescription>{t("flows.bindHelp")}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="space-y-5"
-          onSubmit={form.handleSubmit((v) => save.mutate(v))}
-        >
-          <div className="rounded-lg bg-muted p-3 font-mono text-xs break-all">
-            {context.namespace}
-          </div>
-          <Field label={t("flows.flowId")}>
-            <Input
-              autoComplete="off"
-              {...form.register("flow_id", {
-                required: true,
-                pattern: /^[A-Za-z0-9_-]+$/,
-              })}
-            />
-          </Field>
-          <Field label={t("flows.revision")}>
-            <Input
-              type="number"
-              min={1}
-              {...form.register("flow_revision", {
-                valueAsNumber: true,
-                required: true,
-                min: 1,
-              })}
-            />
-          </Field>
-          <ErrorNotice error={save.error} />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={close}>
-              {t("flows.close")}
-            </Button>
-            <Button disabled={save.isPending}>
-              {save.isPending && <Loader2 className="animate-spin" />}
-              {t("flows.save")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-function LaunchDialog({ job, close }: { job: Job; close: () => void }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [targets, setTargets] = useState<Record<string, string>>({});
-  const [search, setSearch] = useState("");
-  const [dry, setDry] = useState(true);
-  const project = projectFromURL();
-  const form = useForm<Record<string, string>>();
-  const [requestId] = useState(() => crypto.randomUUID());
-  const [key] = useState(() => crypto.randomUUID());
-  const assets = useInfiniteQuery({
-    queryKey: ["flows", project, "targets", search],
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam, signal }) =>
-      unwrap(
-        await api.GET("/cmdb/assets", {
-          signal,
-          params: {
-            query: { q: search || undefined, cursor: pageParam, limit: 20 },
-          },
-        }),
-      ),
-    getNextPageParam: (last) => last.next_cursor || undefined,
-  });
-  const run = useMutation({
-    mutationFn: async (parameters: Record<string, string>) =>
-      unwrap(
-        await api.POST("/auto-jobs/executions", {
-          params: { header: { "Idempotency-Key": key } },
-          body: {
-            request_id: requestId,
-            task_key: job.task_key,
-            input_schema_version: job.input_schema_version,
-            parameters,
-            target_assets: Object.keys(targets),
-            dry_run: dry,
-          },
-        }),
-      ),
-    onSuccess: (ex) => {
-      toast.success(t("flows.runSubmitted"));
-      close();
-      navigate(`/flows/executions/${ex.keel_execution_id}`);
-    },
-  });
-  const fields = (job.input_schema.properties || {}) as Record<
-    string,
-    { type?: string; title?: string; maxLength?: number; minLength?: number }
-  >;
-  const required = (job.input_schema.required || []) as string[];
-  return (
-    <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{t("flows.launchTitle")}</DialogTitle>
-          <DialogDescription>
-            {job.display_name} · {t("flows.diagnostics")}
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          className="space-y-5"
-          onSubmit={form.handleSubmit((v) => run.mutate(v))}
-        >
-          {Object.entries(fields).map(([name, field]) => (
-            <Field
-              key={name}
-              label={field.title || name}
-              help={required.includes(name) ? t("flows.required") : undefined}
-            >
-              <Input
-                {...form.register(name, {
-                  required: required.includes(name),
-                  maxLength: field.maxLength,
-                  minLength: field.minLength,
-                })}
-              />
-            </Field>
-          ))}
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="flow-target-search">
-              {t("flows.targets")}
-            </label>
-            <Input
-              id="flow-target-search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t("p1.search")}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("flows.targetHelp")}
-            </p>
-            <div className="max-h-40 overflow-y-auto rounded-lg border">
-              {assets.data?.pages
-                .flatMap((p) => p.items)
-                .map((asset) => (
-                  <label
-                    key={asset.asset_id}
-                    className="flex cursor-pointer items-center gap-3 border-b px-3 py-2 text-sm last:border-0 hover:bg-muted/60"
-                  >
-                    <Checkbox
-                      checked={!!targets[asset.asset_id]}
-                      onCheckedChange={(checked) =>
-                        setTargets((old) => {
-                          const next = { ...old };
-                          if (checked)
-                            next[asset.asset_id] = asset.display_name;
-                          else delete next[asset.asset_id];
-                          return next;
-                        })
-                      }
-                    />
-                    <span className="truncate">{asset.display_name}</span>
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {asset.asset_type}
-                    </span>
-                  </label>
-                ))}
-              {assets.hasNextPage && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => void assets.fetchNextPage()}
-                  disabled={assets.isFetchingNextPage}
-                >
-                  {t("flows.next")}
-                </Button>
-              )}
-            </div>
-            {Object.values(targets).length > 0 && (
-              <p className="text-xs text-muted-foreground">
-                {Object.values(targets).join(" · ")}
-              </p>
-            )}
-            <ErrorNotice error={assets.error} />
-          </div>
-          {job.capabilities.supports_dry_run && (
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={dry} onCheckedChange={(v) => setDry(!!v)} />
-              {t("flows.dryRun")}
-            </label>
-          )}
-          <ErrorNotice error={run.error} />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={close}>
-              {t("flows.close")}
-            </Button>
-            <Button disabled={run.isPending}>
-              {run.isPending ? <Loader2 className="animate-spin" /> : <Play />}
-              {t("flows.run")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }
 function ExecutionList() {

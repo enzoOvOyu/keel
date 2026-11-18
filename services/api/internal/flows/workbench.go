@@ -230,7 +230,7 @@ func (s *Service) wbContext(w http.ResponseWriter, r *http.Request) error {
 	}
 	var configured bool
 	_ = s.IAM.Pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM platform.ai_task_profile WHERE task_profile='flows.authoring' AND primary_model_id IS NOT NULL)`).Scan(&configured)
-	return wbTyped[f.WorkbenchWorkbenchContext](w, 200, wbObject{"project_id": p, "namespace": namespace(p), "runtime_version": config["version"], "api_version": "2.7.0", "permissions": perms, "capabilities": []any{wbCapability("docker_runner", true)}, "catalog_revision": fmt.Sprint(config["pluginsHash"]), "ai_configured": configured})
+	return wbTyped[f.WorkbenchWorkbenchContext](w, 200, wbObject{"project_id": p, "namespace": namespace(p), "runtime_version": config["version"], "api_version": "2.8.0", "permissions": perms, "capabilities": []any{wbCapability("docker_runner", true)}, "catalog_revision": fmt.Sprint(config["pluginsHash"]), "ai_configured": configured})
 }
 func (s *Service) wbFlows(w http.ResponseWriter, r *http.Request) error {
 	p, e := s.scope(r, "flows.read", false)
@@ -243,6 +243,7 @@ func (s *Service) wbFlows(w http.ResponseWriter, r *http.Request) error {
 	}
 	q := url.Values{"size": {strconv.Itoa(limit)}, "page": {strconv.Itoa(offset/limit + 1)}, "filters[namespace][EQUALS]": {namespace(p)}, "sort": {"id:asc"}}
 	q.Set("filters[labels][NOT_EQUALS][keel_script_trial]", "true")
+	q.Set("filters[labels][NOT_EQUALS][keel_script_batch_template]", "true")
 	if search := r.URL.Query().Get("q"); search != "" {
 		q.Set("filters[q][EQUALS]", search)
 	}
@@ -352,6 +353,9 @@ func (s *Service) wbSave(w http.ResponseWriter, r *http.Request) error {
 	if yaml.Unmarshal([]byte(in.Source), &source) != nil || source.ID == "" {
 		return iam.Invalid
 	}
+	if strings.HasPrefix(source.ID, "keel_script_batch_") {
+		return &iam.Failure{Status: 409, Code: "MANAGED_SCRIPT_TEMPLATE", Message: "Managed script templates are not edited in Flow Studio"}
+	}
 	id := r.PathValue("flow_id")
 	if id != "" && id != source.ID {
 		return iam.Invalid
@@ -416,6 +420,9 @@ func (s *Service) wbSave(w http.ResponseWriter, r *http.Request) error {
 	return wbTyped[f.WorkbenchSourceDocument](w, status, wbVersion(result))
 }
 func (s *Service) wbDelete(w http.ResponseWriter, r *http.Request) error {
+	if strings.HasPrefix(r.PathValue("flow_id"), "keel_script_batch_") {
+		return &iam.Failure{Status: 409, Code: "MANAGED_SCRIPT_TEMPLATE", Message: "Managed script templates are not deleted from Flow Studio"}
+	}
 	p, e := s.scope(r, "flows.manage", true)
 	if e != nil {
 		return e

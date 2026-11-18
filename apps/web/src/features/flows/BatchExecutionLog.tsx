@@ -26,9 +26,19 @@ type Target = components["schemas"]["WorkbenchBatchTarget"];
 export function BatchExecutionLog({
   project,
   summary,
+  progress,
+  progressCursor,
+  progressError,
+  onRefresh,
+  onPage,
 }: {
   project: string;
   summary: Summary;
+  progress?: components["schemas"]["WorkbenchBatchPage"];
+  progressCursor?: string;
+  progressError?: unknown;
+  onRefresh?: () => void;
+  onPage?: (cursor?: string) => void;
 }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
@@ -62,8 +72,14 @@ export function BatchExecutionLog({
         : false,
     refetchIntervalInBackground: false,
     retry: false,
+    enabled: progress === undefined,
   });
-  const counts = query.data?.counts;
+  const data = progress || query.data;
+  const problem = progressError || query.error;
+  const refresh = onRefresh || (() => void query.refetch());
+  const page = onPage || setCursor;
+  const currentCursor = onPage ? progressCursor : cursor;
+  const counts = data?.counts;
   const choose = (row: Target) =>
     setParams(
       (p) => {
@@ -94,7 +110,7 @@ export function BatchExecutionLog({
         <Button
           size="sm"
           variant="outline"
-          onClick={() => void query.refetch()}
+          onClick={refresh}
           disabled={query.isFetching}
         >
           <RefreshCw className="size-3.5" />
@@ -119,7 +135,7 @@ export function BatchExecutionLog({
           {t("batch.engine")}: <NativeState value={summary.native_state} />
         </span>
       </div>
-      <FlowErrorNotice error={query.error} retry={() => void query.refetch()} />
+      <FlowErrorNotice error={problem} retry={refresh} />
       {counts && (
         <>
           <div
@@ -179,17 +195,15 @@ export function BatchExecutionLog({
           </div>
         </>
       )}
-      {query.isPending ? (
+      {!progress && query.isPending ? (
         <p className="py-8 text-sm text-muted-foreground">{t("lc.loading")}</p>
-      ) : query.data?.items.length ? (
+      ) : data?.items.length ? (
         <div className="overflow-hidden rounded-md border">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>
-                  {t(
-                    "batch." + (query.data.unit === "task" ? "task" : "device"),
-                  )}
+                  {t("batch." + (data.unit === "task" ? "task" : "device"))}
                 </TableHead>
                 <TableHead>{t("batch.start")}</TableHead>
                 <TableHead>{t("batch.end")}</TableHead>
@@ -198,7 +212,7 @@ export function BatchExecutionLog({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {query.data.items.map((row) => (
+              {data.items.map((row) => (
                 <DeviceRow
                   key={row.target_id}
                   row={row}
@@ -211,27 +225,27 @@ export function BatchExecutionLog({
           </Table>
         </div>
       ) : (
-        !query.error && (
+        !problem && (
           <p className="py-8 text-sm text-muted-foreground">
             {t("batch.waiting")}
           </p>
         )
       )}
-      {(cursor || query.data?.has_more) && (
+      {(currentCursor || data?.has_more) && (
         <div className="flex justify-end gap-2">
           <Button
             size="sm"
             variant="ghost"
-            disabled={!cursor}
-            onClick={() => setCursor(undefined)}
+            disabled={!currentCursor}
+            onClick={() => page(undefined)}
           >
             {t("p1.first")}
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            disabled={!query.data?.has_more}
-            onClick={() => setCursor(query.data?.next_cursor || undefined)}
+            disabled={!data?.has_more}
+            onClick={() => page(data?.next_cursor || undefined)}
           >
             {t("wb.next")}
           </Button>
@@ -297,6 +311,7 @@ function DeviceRow({
             }
           >
             {t("batch.status." + row.status)}
+            {row.exit_code != null && ` · exit ${row.exit_code}`}
           </Badge>
         </TableCell>
       </TableRow>

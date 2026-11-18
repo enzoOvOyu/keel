@@ -180,6 +180,120 @@ func (e KeelExecutionSummaryStatus) Valid() bool {
 	}
 }
 
+// Defines values for ScriptBatchScriptLanguage.
+const (
+	ScriptBatchScriptLanguagePython ScriptBatchScriptLanguage = "python"
+	ScriptBatchScriptLanguageShell  ScriptBatchScriptLanguage = "shell"
+)
+
+// Valid indicates whether the value is a known member of the ScriptBatchScriptLanguage enum.
+func (e ScriptBatchScriptLanguage) Valid() bool {
+	switch e {
+	case ScriptBatchScriptLanguagePython:
+		return true
+	case ScriptBatchScriptLanguageShell:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScriptBatchSummaryCallerModule.
+const (
+	ScriptBatchSummaryCallerModuleFabric    ScriptBatchSummaryCallerModule = "fabric"
+	ScriptBatchSummaryCallerModuleFlows     ScriptBatchSummaryCallerModule = "flows"
+	ScriptBatchSummaryCallerModuleProvision ScriptBatchSummaryCallerModule = "provision"
+)
+
+// Valid indicates whether the value is a known member of the ScriptBatchSummaryCallerModule enum.
+func (e ScriptBatchSummaryCallerModule) Valid() bool {
+	switch e {
+	case ScriptBatchSummaryCallerModuleFabric:
+		return true
+	case ScriptBatchSummaryCallerModuleFlows:
+		return true
+	case ScriptBatchSummaryCallerModuleProvision:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScriptBatchSummaryDispatchState.
+const (
+	ScriptBatchSummaryDispatchStateAccepted   ScriptBatchSummaryDispatchState = "accepted"
+	ScriptBatchSummaryDispatchStateDispatched ScriptBatchSummaryDispatchState = "dispatched"
+	ScriptBatchSummaryDispatchStateFailed     ScriptBatchSummaryDispatchState = "failed"
+	ScriptBatchSummaryDispatchStateUnknown    ScriptBatchSummaryDispatchState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ScriptBatchSummaryDispatchState enum.
+func (e ScriptBatchSummaryDispatchState) Valid() bool {
+	switch e {
+	case ScriptBatchSummaryDispatchStateAccepted:
+		return true
+	case ScriptBatchSummaryDispatchStateDispatched:
+		return true
+	case ScriptBatchSummaryDispatchStateFailed:
+		return true
+	case ScriptBatchSummaryDispatchStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScriptBatchSummaryLanguage.
+const (
+	ScriptBatchSummaryLanguagePython ScriptBatchSummaryLanguage = "python"
+	ScriptBatchSummaryLanguageShell  ScriptBatchSummaryLanguage = "shell"
+)
+
+// Valid indicates whether the value is a known member of the ScriptBatchSummaryLanguage enum.
+func (e ScriptBatchSummaryLanguage) Valid() bool {
+	switch e {
+	case ScriptBatchSummaryLanguagePython:
+		return true
+	case ScriptBatchSummaryLanguageShell:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScriptBatchSummaryRuntimeStatus.
+const (
+	ScriptBatchSummaryRuntimeStatusCancelled ScriptBatchSummaryRuntimeStatus = "cancelled"
+	ScriptBatchSummaryRuntimeStatusFailed    ScriptBatchSummaryRuntimeStatus = "failed"
+	ScriptBatchSummaryRuntimeStatusPending   ScriptBatchSummaryRuntimeStatus = "pending"
+	ScriptBatchSummaryRuntimeStatusRunning   ScriptBatchSummaryRuntimeStatus = "running"
+	ScriptBatchSummaryRuntimeStatusSuccess   ScriptBatchSummaryRuntimeStatus = "success"
+	ScriptBatchSummaryRuntimeStatusUnknown   ScriptBatchSummaryRuntimeStatus = "unknown"
+	ScriptBatchSummaryRuntimeStatusWarning   ScriptBatchSummaryRuntimeStatus = "warning"
+)
+
+// Valid indicates whether the value is a known member of the ScriptBatchSummaryRuntimeStatus enum.
+func (e ScriptBatchSummaryRuntimeStatus) Valid() bool {
+	switch e {
+	case ScriptBatchSummaryRuntimeStatusCancelled:
+		return true
+	case ScriptBatchSummaryRuntimeStatusFailed:
+		return true
+	case ScriptBatchSummaryRuntimeStatusPending:
+		return true
+	case ScriptBatchSummaryRuntimeStatusRunning:
+		return true
+	case ScriptBatchSummaryRuntimeStatusSuccess:
+		return true
+	case ScriptBatchSummaryRuntimeStatusUnknown:
+		return true
+	case ScriptBatchSummaryRuntimeStatusWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkbenchActionReceiptDispatchState.
 const (
 	WorkbenchActionReceiptDispatchStateAccepted   WorkbenchActionReceiptDispatchState = "accepted"
@@ -859,6 +973,105 @@ type KeelExecutionSummaryBusinessStatus string
 // KeelExecutionSummaryStatus defines model for KeelExecutionSummary.Status.
 type KeelExecutionSummaryStatus string
 
+// ScriptBatchDetail defines model for ScriptBatchDetail.
+type ScriptBatchDetail struct {
+	Execution *WorkbenchExecutionSummary `json:"execution"`
+	Progress  *WorkbenchBatchPage        `json:"progress"`
+	Summary   ScriptBatchSummary         `json:"summary"`
+}
+
+// ScriptBatchNode defines model for ScriptBatchNode.
+type ScriptBatchNode struct {
+	AssetId  openapi_types.UUID `json:"asset_id"`
+	Host     string             `json:"host"`
+	Port     *int               `json:"port,omitempty"`
+	Username string             `json:"username"`
+}
+
+// ScriptBatchOptions defines model for ScriptBatchOptions.
+type ScriptBatchOptions struct {
+	Profiles []struct {
+		CredentialRef string `json:"credential_ref"`
+		ImageRef      string `json:"image_ref"`
+		Name          string `json:"name"`
+	} `json:"profiles"`
+}
+
+// ScriptBatchPage defines model for ScriptBatchPage.
+type ScriptBatchPage struct {
+	HasMore    bool                 `json:"has_more"`
+	Items      []ScriptBatchSummary `json:"items"`
+	NextCursor *string              `json:"next_cursor"`
+}
+
+// ScriptBatchScript Exactly one of content or a signed immutable Namespace file_ref. / 脚本文本和固定版本文件引用二选一。
+type ScriptBatchScript struct {
+	Content  *string                   `json:"content,omitempty"`
+	FileRef  *string                   `json:"file_ref,omitempty"`
+	Language ScriptBatchScriptLanguage `json:"language"`
+	union    json.RawMessage
+}
+
+// ScriptBatchScriptLanguage defines model for ScriptBatchScript.Language.
+type ScriptBatchScriptLanguage string
+
+// ScriptBatchScript0 defines model for ScriptBatchScript.0.
+type ScriptBatchScript0 = interface{}
+
+// ScriptBatchScript1 defines model for ScriptBatchScript.1.
+type ScriptBatchScript1 = interface{}
+
+// ScriptBatchSubmit defines model for ScriptBatchSubmit.
+type ScriptBatchSubmit struct {
+	Arguments     *[]string `json:"arguments,omitempty"`
+	BusinessRef   *string   `json:"business_ref,omitempty"`
+	Concurrency   *int      `json:"concurrency,omitempty"`
+	CredentialRef string    `json:"credential_ref"`
+	Name          string    `json:"name"`
+
+	// Parameters Non-secret environment variables supplied to the remote script. / 远端脚本环境变量，不传凭据字节。
+	Parameters *map[string]string `json:"parameters,omitempty"`
+
+	// Script Exactly one of content or a signed immutable Namespace file_ref. / 脚本文本和固定版本文件引用二选一。
+	Script         ScriptBatchScript `json:"script"`
+	Targets        []ScriptBatchNode `json:"targets"`
+	TimeoutSeconds *int              `json:"timeout_seconds,omitempty"`
+}
+
+// ScriptBatchSummary defines model for ScriptBatchSummary.
+type ScriptBatchSummary struct {
+	BatchId       openapi_types.UUID              `json:"batch_id"`
+	BusinessRef   *string                         `json:"business_ref,omitempty"`
+	CallerModule  ScriptBatchSummaryCallerModule  `json:"caller_module"`
+	DispatchState ScriptBatchSummaryDispatchState `json:"dispatch_state"`
+	ExecutionId   *string                         `json:"execution_id"`
+	Language      ScriptBatchSummaryLanguage      `json:"language"`
+	Message       *string                         `json:"message"`
+	Name          string                          `json:"name"`
+
+	// Runtime Live engine projection for history; null when dispatch is unconfirmed or the engine cannot be read. Counts cover the entire batch.
+	Runtime *struct {
+		CompletedCount int                             `json:"completed_count"`
+		FailedCount    int                             `json:"failed_count"`
+		Status         ScriptBatchSummaryRuntimeStatus `json:"status"`
+	} `json:"runtime,omitempty"`
+	ScriptSha256 string    `json:"script_sha256"`
+	SubmittedAt  time.Time `json:"submitted_at"`
+	TargetCount  int       `json:"target_count"`
+}
+
+// ScriptBatchSummaryCallerModule defines model for ScriptBatchSummary.CallerModule.
+type ScriptBatchSummaryCallerModule string
+
+// ScriptBatchSummaryDispatchState defines model for ScriptBatchSummary.DispatchState.
+type ScriptBatchSummaryDispatchState string
+
+// ScriptBatchSummaryLanguage defines model for ScriptBatchSummary.Language.
+type ScriptBatchSummaryLanguage string
+
+// ScriptBatchSummaryRuntimeStatus defines model for ScriptBatchSummary.Runtime.Status.
+type ScriptBatchSummaryRuntimeStatus string
+
 // WorkbenchActionCapability defines model for WorkbenchActionCapability.
 type WorkbenchActionCapability struct {
 	Available  bool    `json:"available"`
@@ -910,6 +1123,7 @@ type WorkbenchBatchTarget struct {
 	EndedAt     *time.Time                 `json:"ended_at"`
 	Error       *string                    `json:"error"`
 	ExecutionId *string                    `json:"execution_id"`
+	ExitCode    *int                       `json:"exit_code,omitempty"`
 	Label       string                     `json:"label"`
 	NativeState *string                    `json:"native_state"`
 	Result      *map[string]interface{}    `json:"result"`
@@ -1526,6 +1740,33 @@ type NativeFlowsPutJSONBody = interface{}
 // NativeFlowsPutMultipartBody defines parameters for NativeFlowsPut.
 type NativeFlowsPutMultipartBody = interface{}
 
+// ListScriptBatchesParams defines parameters for ListScriptBatches.
+type ListScriptBatchesParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Q          *WorkbenchQuery  `form:"q,omitempty" json:"q,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// SubmitScriptBatchParams defines parameters for SubmitScriptBatch.
+type SubmitScriptBatchParams struct {
+	XProjectID     WorkbenchProject     `json:"X-Project-ID"`
+	XCSRFToken     WorkbenchCSRF        `json:"X-CSRF-Token"`
+	IdempotencyKey WorkbenchIdempotency `json:"Idempotency-Key"`
+}
+
+// GetScriptBatchOptionsParams defines parameters for GetScriptBatchOptions.
+type GetScriptBatchOptionsParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
+// GetScriptBatchParams defines parameters for GetScriptBatch.
+type GetScriptBatchParams struct {
+	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+}
+
 // ListWorkbenchBlueprintsParams defines parameters for ListWorkbenchBlueprints.
 type ListWorkbenchBlueprintsParams struct {
 	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -1872,6 +2113,9 @@ type NativeFlowsPutJSONRequestBody = NativeFlowsPutJSONBody
 // NativeFlowsPutMultipartRequestBody defines body for NativeFlowsPut for multipart/form-data ContentType.
 type NativeFlowsPutMultipartRequestBody = NativeFlowsPutMultipartBody
 
+// SubmitScriptBatchJSONRequestBody defines body for SubmitScriptBatch for application/json ContentType.
+type SubmitScriptBatchJSONRequestBody = ScriptBatchSubmit
+
 // LaunchWorkbenchExecutionJSONRequestBody defines body for LaunchWorkbenchExecution for application/json ContentType.
 type LaunchWorkbenchExecutionJSONRequestBody = WorkbenchExecutionLaunch
 
@@ -1895,6 +2139,129 @@ type CreateWorkbenchScriptTrialJSONRequestBody = WorkbenchScriptTrialRequest
 
 // ValidateWorkbenchSourceJSONRequestBody defines body for ValidateWorkbenchSource for application/json ContentType.
 type ValidateWorkbenchSourceJSONRequestBody = WorkbenchSourceWrite
+
+// AsScriptBatchScript0 returns the union data inside the ScriptBatchScript as a ScriptBatchScript0
+func (t ScriptBatchScript) AsScriptBatchScript0() (ScriptBatchScript0, error) {
+	var body ScriptBatchScript0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromScriptBatchScript0 overwrites any union data inside the ScriptBatchScript as the provided ScriptBatchScript0
+func (t *ScriptBatchScript) FromScriptBatchScript0(v ScriptBatchScript0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeScriptBatchScript0 performs a merge with any union data inside the ScriptBatchScript, using the provided ScriptBatchScript0
+func (t *ScriptBatchScript) MergeScriptBatchScript0(v ScriptBatchScript0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsScriptBatchScript1 returns the union data inside the ScriptBatchScript as a ScriptBatchScript1
+func (t ScriptBatchScript) AsScriptBatchScript1() (ScriptBatchScript1, error) {
+	var body ScriptBatchScript1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromScriptBatchScript1 overwrites any union data inside the ScriptBatchScript as the provided ScriptBatchScript1
+func (t *ScriptBatchScript) FromScriptBatchScript1(v ScriptBatchScript1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeScriptBatchScript1 performs a merge with any union data inside the ScriptBatchScript, using the provided ScriptBatchScript1
+func (t *ScriptBatchScript) MergeScriptBatchScript1(v ScriptBatchScript1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ScriptBatchScript) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = json.Unmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if t.Content != nil {
+		object["content"], err = json.Marshal(t.Content)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'content': %w", err)
+		}
+	}
+
+	if t.FileRef != nil {
+		object["file_ref"], err = json.Marshal(t.FileRef)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'file_ref': %w", err)
+		}
+	}
+
+	object["language"], err = json.Marshal(t.Language)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'language': %w", err)
+	}
+
+	b, err = json.Marshal(object)
+	return b, err
+}
+
+func (t *ScriptBatchScript) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["content"]; found {
+		err = json.Unmarshal(raw, &t.Content)
+		if err != nil {
+			return fmt.Errorf("error reading 'content': %w", err)
+		}
+	}
+
+	if raw, found := object["file_ref"]; found {
+		err = json.Unmarshal(raw, &t.FileRef)
+		if err != nil {
+			return fmt.Errorf("error reading 'file_ref': %w", err)
+		}
+	}
+
+	if raw, found := object["language"]; found {
+		err = json.Unmarshal(raw, &t.Language)
+		if err != nil {
+			return fmt.Errorf("error reading 'language': %w", err)
+		}
+	}
+
+	return err
+}
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -2125,6 +2492,39 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
 	NativeFlowsPut(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListScriptBatches 工程任务批次 / List script batches
+	//
+	// Corresponds with GET /flows/script-batches (the `ListScriptBatches` operationId).
+	ListScriptBatches(ctx context.Context, params *ListScriptBatchesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SubmitScriptBatchWithBody 直接提交脚本与目标节点 / Submit script and targets
+	//
+	// No Job registration or Flow binding. Caller identity comes from the owning Go service context; this HTTP entry is the Flows engineering-task UI. / 不要求作业注册或流程绑定，来源模块不能由请求体冒充。
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /flows/script-batches (the `SubmitScriptBatch` operationId).
+	SubmitScriptBatchWithBody(ctx context.Context, params *SubmitScriptBatchParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SubmitScriptBatch 直接提交脚本与目标节点 / Submit script and targets
+	//
+	// No Job registration or Flow binding. Caller identity comes from the owning Go service context; this HTTP entry is the Flows engineering-task UI. / 不要求作业注册或流程绑定，来源模块不能由请求体冒充。
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /flows/script-batches (the `SubmitScriptBatch` operationId).
+	SubmitScriptBatch(ctx context.Context, params *SubmitScriptBatchParams, body SubmitScriptBatchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetScriptBatchOptions 当前项目执行锚点 / Authorized SSH execution profiles
+	//
+	// Corresponds with GET /flows/script-batches/options (the `GetScriptBatchOptions` operationId).
+	GetScriptBatchOptions(ctx context.Context, params *GetScriptBatchOptionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetScriptBatch 批次状态与节点完成度 / Script batch progress
+	//
+	// Corresponds with GET /flows/script-batches/{batch_id} (the `GetScriptBatch` operationId).
+	GetScriptBatch(ctx context.Context, batchId openapi_types.UUID, params *GetScriptBatchParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListWorkbenchBlueprints 本地模板 / Local blueprints
 	//
@@ -2763,6 +3163,89 @@ func (c *Client) NativeFlowsPutWithBody(ctx context.Context, projectId openapi_t
 // Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
 func (c *Client) NativeFlowsPut(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewNativeFlowsPutRequest(c.Server, projectId, nativePath, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListScriptBatches 工程任务批次 / List script batches
+//
+// Corresponds with GET /flows/script-batches (the `ListScriptBatches` operationId).
+func (c *Client) ListScriptBatches(ctx context.Context, params *ListScriptBatchesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListScriptBatchesRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SubmitScriptBatchWithBody 直接提交脚本与目标节点 / Submit script and targets
+//
+// No Job registration or Flow binding. Caller identity comes from the owning Go service context; this HTTP entry is the Flows engineering-task UI. / 不要求作业注册或流程绑定，来源模块不能由请求体冒充。
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /flows/script-batches (the `SubmitScriptBatch` operationId).
+func (c *Client) SubmitScriptBatchWithBody(ctx context.Context, params *SubmitScriptBatchParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSubmitScriptBatchRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SubmitScriptBatch 直接提交脚本与目标节点 / Submit script and targets
+//
+// No Job registration or Flow binding. Caller identity comes from the owning Go service context; this HTTP entry is the Flows engineering-task UI. / 不要求作业注册或流程绑定，来源模块不能由请求体冒充。
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /flows/script-batches (the `SubmitScriptBatch` operationId).
+func (c *Client) SubmitScriptBatch(ctx context.Context, params *SubmitScriptBatchParams, body SubmitScriptBatchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSubmitScriptBatchRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetScriptBatchOptions 当前项目执行锚点 / Authorized SSH execution profiles
+//
+// Corresponds with GET /flows/script-batches/options (the `GetScriptBatchOptions` operationId).
+func (c *Client) GetScriptBatchOptions(ctx context.Context, params *GetScriptBatchOptionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetScriptBatchOptionsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetScriptBatch 批次状态与节点完成度 / Script batch progress
+//
+// Corresponds with GET /flows/script-batches/{batch_id} (the `GetScriptBatch` operationId).
+func (c *Client) GetScriptBatch(ctx context.Context, batchId openapi_types.UUID, params *GetScriptBatchParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetScriptBatchRequest(c.Server, batchId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -4329,6 +4812,294 @@ func NewNativeFlowsPutRequestWithBody(server string, projectId openapi_types.UUI
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListScriptBatchesRequest constructs an http.Request for the ListScriptBatches method
+func NewListScriptBatchesRequest(server string, params *ListScriptBatchesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/script-batches")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewSubmitScriptBatchRequest calls the generic SubmitScriptBatch builder with application/json body
+func NewSubmitScriptBatchRequest(server string, params *SubmitScriptBatchParams, body SubmitScriptBatchJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSubmitScriptBatchRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewSubmitScriptBatchRequestWithBody constructs an http.Request for the SubmitScriptBatch method, with any body, and a specified content type
+func NewSubmitScriptBatchRequestWithBody(server string, params *SubmitScriptBatchParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/script-batches")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewGetScriptBatchOptionsRequest constructs an http.Request for the GetScriptBatchOptions method
+func NewGetScriptBatchOptionsRequest(server string, params *GetScriptBatchOptionsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/script-batches/options")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetScriptBatchRequest constructs an http.Request for the GetScriptBatch method
+func NewGetScriptBatchRequest(server string, batchId openapi_types.UUID, params *GetScriptBatchParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "batch_id", batchId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/flows/script-batches/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
 
 	return req, nil
 }
@@ -7686,6 +8457,45 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /flows/native/{project_id}/{native_path} (the `NativeFlowsPut` operationId).
 	NativeFlowsPutWithResponse(ctx context.Context, projectId openapi_types.UUID, nativePath string, body NativeFlowsPutJSONRequestBody, reqEditors ...RequestEditorFn) (*NativeFlowsPutResponse, error)
 
+	// ListScriptBatchesWithResponse 工程任务批次 / List script batches
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/script-batches (the `ListScriptBatches` operationId).
+	ListScriptBatchesWithResponse(ctx context.Context, params *ListScriptBatchesParams, reqEditors ...RequestEditorFn) (*ListScriptBatchesResponse, error)
+
+	// SubmitScriptBatchWithBodyWithResponse 直接提交脚本与目标节点 / Submit script and targets
+	//
+	// No Job registration or Flow binding. Caller identity comes from the owning Go service context; this HTTP entry is the Flows engineering-task UI. / 不要求作业注册或流程绑定，来源模块不能由请求体冒充。
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/script-batches (the `SubmitScriptBatch` operationId).
+	SubmitScriptBatchWithBodyWithResponse(ctx context.Context, params *SubmitScriptBatchParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SubmitScriptBatchResponse, error)
+
+	// SubmitScriptBatchWithResponse 直接提交脚本与目标节点 / Submit script and targets
+	//
+	// No Job registration or Flow binding. Caller identity comes from the owning Go service context; this HTTP entry is the Flows engineering-task UI. / 不要求作业注册或流程绑定，来源模块不能由请求体冒充。
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /flows/script-batches (the `SubmitScriptBatch` operationId).
+	SubmitScriptBatchWithResponse(ctx context.Context, params *SubmitScriptBatchParams, body SubmitScriptBatchJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitScriptBatchResponse, error)
+
+	// GetScriptBatchOptionsWithResponse 当前项目执行锚点 / Authorized SSH execution profiles
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/script-batches/options (the `GetScriptBatchOptions` operationId).
+	GetScriptBatchOptionsWithResponse(ctx context.Context, params *GetScriptBatchOptionsParams, reqEditors ...RequestEditorFn) (*GetScriptBatchOptionsResponse, error)
+
+	// GetScriptBatchWithResponse 批次状态与节点完成度 / Script batch progress
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /flows/script-batches/{batch_id} (the `GetScriptBatch` operationId).
+	GetScriptBatchWithResponse(ctx context.Context, batchId openapi_types.UUID, params *GetScriptBatchParams, reqEditors ...RequestEditorFn) (*GetScriptBatchResponse, error)
+
 	// ListWorkbenchBlueprintsWithResponse 本地模板 / Local blueprints
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -9165,6 +9975,289 @@ func (r NativeFlowsPutResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r NativeFlowsPutResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListScriptBatchesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ScriptBatchPage
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListScriptBatchesResponse) GetJSON200() *ScriptBatchPage {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListScriptBatchesResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListScriptBatchesResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListScriptBatchesResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListScriptBatchesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListScriptBatchesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListScriptBatchesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListScriptBatchesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SubmitScriptBatchResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *ScriptBatchSummary
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *WorkbenchError
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r SubmitScriptBatchResponse) GetJSON202() *ScriptBatchSummary {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SubmitScriptBatchResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SubmitScriptBatchResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SubmitScriptBatchResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SubmitScriptBatchResponse) GetJSON409() *WorkbenchError {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SubmitScriptBatchResponse) GetJSON422() *WorkbenchError {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SubmitScriptBatchResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SubmitScriptBatchResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SubmitScriptBatchResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SubmitScriptBatchResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SubmitScriptBatchResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetScriptBatchOptionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ScriptBatchOptions
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetScriptBatchOptionsResponse) GetJSON200() *ScriptBatchOptions {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetScriptBatchOptionsResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetScriptBatchOptionsResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetScriptBatchOptionsResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetScriptBatchOptionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetScriptBatchOptionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetScriptBatchOptionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetScriptBatchOptionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetScriptBatchResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ScriptBatchDetail
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WorkbenchError
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *WorkbenchError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WorkbenchError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WorkbenchError
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *WorkbenchError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetScriptBatchResponse) GetJSON200() *ScriptBatchDetail {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetScriptBatchResponse) GetJSON400() *WorkbenchError {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetScriptBatchResponse) GetJSON401() *WorkbenchError {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetScriptBatchResponse) GetJSON403() *WorkbenchError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetScriptBatchResponse) GetJSON404() *WorkbenchError {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetScriptBatchResponse) GetJSON503() *WorkbenchError {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetScriptBatchResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetScriptBatchResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetScriptBatchResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetScriptBatchResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13098,6 +14191,75 @@ func (c *ClientWithResponses) NativeFlowsPutWithResponse(ctx context.Context, pr
 	return ParseNativeFlowsPutResponse(rsp)
 }
 
+// ListScriptBatchesWithResponse 工程任务批次 / List script batches
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/script-batches (the `ListScriptBatches` operationId).
+func (c *ClientWithResponses) ListScriptBatchesWithResponse(ctx context.Context, params *ListScriptBatchesParams, reqEditors ...RequestEditorFn) (*ListScriptBatchesResponse, error) {
+	rsp, err := c.ListScriptBatches(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListScriptBatchesResponse(rsp)
+}
+
+// SubmitScriptBatchWithBodyWithResponse 直接提交脚本与目标节点 / Submit script and targets
+//
+// No Job registration or Flow binding. Caller identity comes from the owning Go service context; this HTTP entry is the Flows engineering-task UI. / 不要求作业注册或流程绑定，来源模块不能由请求体冒充。
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/script-batches (the `SubmitScriptBatch` operationId).
+func (c *ClientWithResponses) SubmitScriptBatchWithBodyWithResponse(ctx context.Context, params *SubmitScriptBatchParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SubmitScriptBatchResponse, error) {
+	rsp, err := c.SubmitScriptBatchWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSubmitScriptBatchResponse(rsp)
+}
+
+// SubmitScriptBatchWithResponse 直接提交脚本与目标节点 / Submit script and targets
+//
+// No Job registration or Flow binding. Caller identity comes from the owning Go service context; this HTTP entry is the Flows engineering-task UI. / 不要求作业注册或流程绑定，来源模块不能由请求体冒充。
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /flows/script-batches (the `SubmitScriptBatch` operationId).
+func (c *ClientWithResponses) SubmitScriptBatchWithResponse(ctx context.Context, params *SubmitScriptBatchParams, body SubmitScriptBatchJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitScriptBatchResponse, error) {
+	rsp, err := c.SubmitScriptBatch(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSubmitScriptBatchResponse(rsp)
+}
+
+// GetScriptBatchOptionsWithResponse 当前项目执行锚点 / Authorized SSH execution profiles
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/script-batches/options (the `GetScriptBatchOptions` operationId).
+func (c *ClientWithResponses) GetScriptBatchOptionsWithResponse(ctx context.Context, params *GetScriptBatchOptionsParams, reqEditors ...RequestEditorFn) (*GetScriptBatchOptionsResponse, error) {
+	rsp, err := c.GetScriptBatchOptions(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetScriptBatchOptionsResponse(rsp)
+}
+
+// GetScriptBatchWithResponse 批次状态与节点完成度 / Script batch progress
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /flows/script-batches/{batch_id} (the `GetScriptBatch` operationId).
+func (c *ClientWithResponses) GetScriptBatchWithResponse(ctx context.Context, batchId openapi_types.UUID, params *GetScriptBatchParams, reqEditors ...RequestEditorFn) (*GetScriptBatchResponse, error) {
+	rsp, err := c.GetScriptBatch(ctx, batchId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetScriptBatchResponse(rsp)
+}
+
 // ListWorkbenchBlueprintsWithResponse 本地模板 / Local blueprints
 //
 // Returns a wrapper object for the known response body format(s).
@@ -14657,6 +15819,229 @@ func ParseNativeFlowsPutResponse(rsp *http.Response) (*NativeFlowsPutResponse, e
 
 	case rsp.StatusCode == 200:
 		// Content-type (text/html) unsupported
+
+	}
+
+	return response, nil
+}
+
+// ParseListScriptBatchesResponse parses an HTTP response from a ListScriptBatchesWithResponse call
+func ParseListScriptBatchesResponse(rsp *http.Response) (*ListScriptBatchesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListScriptBatchesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ScriptBatchPage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSubmitScriptBatchResponse parses an HTTP response from a SubmitScriptBatchWithResponse call
+func ParseSubmitScriptBatchResponse(rsp *http.Response) (*SubmitScriptBatchResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SubmitScriptBatchResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest ScriptBatchSummary
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetScriptBatchOptionsResponse parses an HTTP response from a GetScriptBatchOptionsWithResponse call
+func ParseGetScriptBatchOptionsResponse(rsp *http.Response) (*GetScriptBatchOptionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetScriptBatchOptionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ScriptBatchOptions
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetScriptBatchResponse parses an HTTP response from a GetScriptBatchWithResponse call
+func ParseGetScriptBatchResponse(rsp *http.Response) (*GetScriptBatchResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetScriptBatchResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ScriptBatchDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest WorkbenchError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
 
 	}
 

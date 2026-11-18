@@ -6619,6 +6619,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/flows/script-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 工程任务批次 / List script batches */
+        get: operations["listScriptBatches"];
+        put?: never;
+        /**
+         * 直接提交脚本与目标节点 / Submit script and targets
+         * @description No Job registration or Flow binding. Caller identity comes from the owning Go service context; this HTTP entry is the Flows engineering-task UI. / 不要求作业注册或流程绑定，来源模块不能由请求体冒充。
+         */
+        post: operations["submitScriptBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/script-batches/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前项目执行锚点 / Authorized SSH execution profiles */
+        get: operations["getScriptBatchOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/script-batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 批次状态与节点完成度 / Script batch progress */
+        get: operations["getScriptBatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -14836,6 +14891,7 @@ export interface components {
             started_at: string | null;
             /** Format: date-time */
             ended_at: string | null;
+            exit_code?: number | null;
             error: string | null;
             result: {
                 [key: string]: unknown;
@@ -14861,6 +14917,79 @@ export interface components {
             items: components["schemas"]["WorkbenchBatchTarget"][];
             next_cursor: string | null;
             has_more: boolean;
+        };
+        ScriptBatchSummary: {
+            /** Format: uuid */
+            batch_id: string;
+            name: string;
+            /** @enum {string} */
+            caller_module: "flows" | "fabric" | "provision";
+            business_ref?: string | null;
+            /** @enum {string} */
+            language: "shell" | "python";
+            script_sha256: string;
+            target_count: number;
+            /** Format: date-time */
+            submitted_at: string;
+            /** @enum {string} */
+            dispatch_state: "accepted" | "dispatched" | "unknown" | "failed";
+            execution_id: string | null;
+            message: string | null;
+            /** @description Live engine projection for history; null when dispatch is unconfirmed or the engine cannot be read. Counts cover the entire batch. */
+            runtime?: {
+                /** @enum {string} */
+                status: "pending" | "running" | "success" | "failed" | "warning" | "cancelled" | "unknown";
+                completed_count: number;
+                failed_count: number;
+            } | null;
+        };
+        ScriptBatchPage: {
+            items: components["schemas"]["ScriptBatchSummary"][];
+            has_more: boolean;
+            next_cursor: string | null;
+        };
+        /** @description Exactly one of content or a signed immutable Namespace file_ref. / 脚本文本和固定版本文件引用二选一。 */
+        ScriptBatchScript: {
+            /** @enum {string} */
+            language: "shell" | "python";
+            content?: string;
+            file_ref?: string;
+        } & (unknown | unknown);
+        ScriptBatchNode: {
+            /** Format: uuid */
+            asset_id: string;
+            host: string;
+            /** @default 22 */
+            port: number;
+            username: string;
+        };
+        ScriptBatchSubmit: {
+            name: string;
+            business_ref?: string;
+            credential_ref: string;
+            script: components["schemas"]["ScriptBatchScript"];
+            targets: components["schemas"]["ScriptBatchNode"][];
+            /** @description Non-secret environment variables supplied to the remote script. / 远端脚本环境变量，不传凭据字节。 */
+            parameters?: {
+                [key: string]: string;
+            };
+            arguments?: string[];
+            /** @default 10 */
+            concurrency: number;
+            /** @default 600 */
+            timeout_seconds: number;
+        };
+        ScriptBatchOptions: {
+            profiles: {
+                credential_ref: string;
+                name: string;
+                image_ref: string;
+            }[];
+        };
+        ScriptBatchDetail: {
+            summary: components["schemas"]["ScriptBatchSummary"];
+            execution: components["schemas"]["WorkbenchExecutionSummary"] | null;
+            progress: components["schemas"]["WorkbenchBatchPage"] | null;
         };
     };
     responses: {
@@ -33725,6 +33854,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkbenchBatchPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+        };
+    };
+    listScriptBatches: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+                q?: components["parameters"]["WorkbenchQuery"];
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptBatchPage"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+        };
+    };
+    submitScriptBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+                "Idempotency-Key": components["parameters"]["WorkbenchIdempotency"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScriptBatchSubmit"];
+            };
+        };
+        responses: {
+            /** @description Accepted, inspect dispatch_state; unknown must be reconciled, never automatically resubmitted. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptBatchSummary"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            409: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+        };
+    };
+    getScriptBatchOptions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized deployment references only; never private keys. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptBatchOptions"];
+                };
+            };
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+        };
+    };
+    getScriptBatch: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["WorkbenchCursor"];
+                limit?: components["parameters"]["WorkbenchLimit"];
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read-only native execution projection, no domain completion update. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptBatchDetail"];
                 };
             };
             400: components["responses"]["WorkbenchError"];

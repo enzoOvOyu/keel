@@ -1,3 +1,13 @@
+## Flows 直接脚本批次与工程任务（合并到当前环境）— 2026-11-18
+
+- 用户授权新worktree把“Fabric/Provision直接提供脚本及节点，Flows返回状态和完成度”与工程任务页面一起整改。分支feat/flows-script-batches基于8053500，用户随后授权合并至包含Fabric 0.18.0的master，不要求Job注册/Flow选择/绑定，不改Fabric/Provision业务页面。
+- 当前Flows **2.8.0**：原OpenAPI增加POST/GET `/flows/script-batches`、GET `/flows/script-batches/options`、GET `/flows/script-batches/{batch_id}`。生成Go/TS已同步；正式语义唯一入口contracts/FLOWS-API-BASELINE.md §11及原清单。旧Auto Jobs及已接入Fabric调用保留。
+- 新共享SubmitScriptBatch应用方法供可信Fabric/Provision服务继承，HTTP来源固定flows。既有执行RBAC、项目/部署与CMDB目标授权、固定文件签名/hash、workbench_command幂等审计沿原能力；部署profile按项目授权SSH Secret/公钥/固定镜像/网络。原生Loop/Docker/OpenSSH负责并发/超时/远端执行，不新建引擎或Secret Manager。
+- 工程任务已替换旧注册目录/绑定入口：脚本编辑/导入/固定文件、目标选择及明确SSH地址、可删除环境变量和位置参数；首页显示批次来源/真实完成数/失败数/单一提交时间/执行状态，详情复用逐设备日志、真实时间/退出码/输出文件。项目URL/共享Shell继承，深链接刷新/中英文/三种尺寸通过；修复新入口日志翻译加载及对话框关闭焦点恢复。
+- 真实3台专用SSH：3/3结束、成功2失败1、退出码0/7/0，参数和stdout/stderr/文件核对；固定文件Python、同键不重发/异载荷409、伪造caller和无权项目/凭据拒绝通过。unknown回执精确核对原Execution；真实超时失败无虚构退出码。Fabric/Provision各通过相同应用方法真实执行成功。
+- 并行Fabric已在主分支使用00077，故本分支最终迁移改为00078（预览副本同步迁移记录，不改主库）；迁移00078仅提交元数据，**先应用独立数据库副本keel_flows_scripts_dev**；预览前端5196/API8091，compose入口infra/dev/flows-script-batches-preview/。预览阶段新建3个无宿主端口的SSH fixture及预览服务。主环境合并沿5174/8082，仅重载Keel后端并应用00078。敏感env/临时session在/tmp不提交，数据库dump已删除。
+- Go/服务器构建、TS/Vite、定向ESLint、原契约生成漂移/布局检查及21项Node定向回归通过；真实证据/截图/映射docs/qa/flows/script-batches/。Vite既有chunk提示保留。脚本完成不代表装机/网络验收，不写CMDB；尚未接线两个业务模块页面或验收万级/生产SLO/硬件UAT。下述独立预览验收为合并前证据。主环境后端可通过忽略提交的 .keys/flows-script-batches.env 注入本地 SSH profile。
+
 ## Fabric ZTP 设备接入闭环（2026-11-18）
 
 - Fabric HTTP 0.18.0，goose 77。环境保留手动探活，真实读取 Kea DHCPv4 与 TFTP 测试对象。新主视图展示租约发现和设备接入结果。管理网和镜像集中设置。原 Profile、手工发布入口及旧批次保留。

@@ -718,6 +718,12 @@ paths:
     $ref: ./fabric.yaml#/paths/~1fabric~1configuration~1changesets~1{changeset_id}~1dry-run
   /flows/workbench/executions/{execution_id}/batch:
     $ref: ./flows.yaml#/paths/~1flows~1workbench~1executions~1{execution_id}~1batch
+  /flows/script-batches:
+    $ref: ./flows.yaml#/paths/~1flows~1script-batches
+  /flows/script-batches/options:
+    $ref: ./flows.yaml#/paths/~1flows~1script-batches~1options
+  /flows/script-batches/{batch_id}:
+    $ref: ./flows.yaml#/paths/~1flows~1script-batches~1{batch_id}
 components:
   schemas:
     FabricCollectParameters:

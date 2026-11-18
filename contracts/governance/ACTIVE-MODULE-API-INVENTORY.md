@@ -487,3 +487,7 @@ Existing execution list/detail summaries gain optional dispatch metadata from ex
 - `POST /fabric/ztp/batches/{batch_id}/management-check` queues an actual SSH transport check. `POST /fabric/ztp/batches/{batch_id}/confirm` records the operator's confirmation.
 - The device-token endpoints `GET /fabric/bootstrap/{token}/parameters` and `POST /fabric/bootstrap/{token}/progress` serve generated device parameters and capture device progress. The existing callback still binds actual results to the original CI.
 - Existing environment, probe, batch and publication responses gain compatible fields. See `contracts/FABRIC-API-BASELINE.md`.
+
+### Flows2.8.0 直接脚本批次与工程任务 — 2026-11-18
+
+原OpenAPI新增POST/GET `/flows/script-batches`、GET `/flows/script-batches/options`及GET `/flows/script-batches/{batch_id}`。Fabric/Provision通过同一生成请求与owning应用方法直接提供脚本/节点，不要求注册Job或Flow绑定；HTTP来源固定flows。工程任务页面真实消费新建/历史/进度，既有逐节点日志/输出/文件复用。迁移00078仅提交元数据，独立预览先验收，主环境随本次合并应用；旧Auto Jobs保留。公共类型、授权/幂等/不确定响应核对、固定脚本和部署引用边界见`../FLOWS-API-BASELINE.md` §11；实际证据docs/qa/flows/script-batches/。本次按用户授权合并。Fabric/Provision业务页面接线与生产SLO仍待后续交付。

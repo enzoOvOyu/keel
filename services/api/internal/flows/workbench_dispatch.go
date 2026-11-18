@@ -57,8 +57,8 @@ WHERE e.project_id=$1 AND e.kestra_execution_id=ANY($2::text[]) AND $4
 UNION ALL
 SELECT c.kestra_execution_id,c.flow_id,c.flow_revision,jsonb_build_object(
  'submitted_at',c.created_at,'initiated_by',c.initiated_by,'initiator_name',u.display_name,
- 'scope_kind','flow_inputs','target_count',NULL)
-FROM flows.workbench_command c LEFT JOIN iam.app_user u ON u.user_id=c.initiated_by
+ 'scope_kind',CASE WHEN sb.batch_id IS NULL THEN 'flow_inputs' ELSE 'assets' END,'target_count',sb.target_count,'job_name',sb.name,'module',NULLIF(sb.caller_module,'flows'))
+FROM flows.workbench_command c LEFT JOIN iam.app_user u ON u.user_id=c.initiated_by LEFT JOIN flows.script_batch sb ON sb.batch_id=c.request_id
 WHERE c.project_id=$1 AND c.kestra_execution_id=ANY($2::text[])
  AND c.request_id::text=ANY($3::text[])`, p, ids, requests, canReadJobs, actor.DeploymentID)
 	if err != nil {

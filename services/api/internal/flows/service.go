@@ -54,6 +54,10 @@ func (s *Service) Register(m *http.ServeMux) {
 	for path, h := range routes {
 		s.IAM.Route(m, strings.Replace(path, " /", " /api/v1/", 1), "", h)
 	}
+	s.IAM.Route(m, "POST /api/v1/flows/script-batches", "", s.submitScript)
+	s.IAM.Route(m, "GET /api/v1/flows/script-batches", "", s.listScripts)
+	s.IAM.Route(m, "GET /api/v1/flows/script-batches/options", "", s.scriptOptions)
+	s.IAM.Route(m, "GET /api/v1/flows/script-batches/{batch_id}", "", s.getScript)
 	s.registerNative(m)
 	s.registerWorkbench(m)
 }

@@ -1,0 +1,42 @@
+{
+  "batch_id": "036d985e-dd80-4690-9f2b-979812acfe03",
+  "execution_id": "15OQLU5YKrVXzMyxXpfVB9",
+  "counts": {
+    "cancelled": 0,
+    "completed": 3,
+    "failed": 1,
+    "pending": 0,
+    "running": 0,
+    "success": 2,
+    "total": 3,
+    "unknown": 0,
+    "warning": 0
+  },
+  "targets": [
+    {
+      "target_id": "36a7dab1-6d60-433b-a89b-3caaa12d951e",
+      "exit_code": 0,
+      "stdout": "node=36a7dab1-6d60-433b-a89b-3caaa12d951e batch=036d985e-dd80-4690-9f2b-979812acfe03\nparam=a b; $(literal) arg=quoted value literal={{ intact }}\n"
+    },
+    {
+      "target_id": "8a627ccc-927c-415c-88cb-9adf797260b0",
+      "exit_code": 7,
+      "stdout": "node=8a627ccc-927c-415c-88cb-9adf797260b0 batch=036d985e-dd80-4690-9f2b-979812acfe03\nparam=a b; $(literal) arg=quoted value literal={{ intact }}\n"
+    },
+    {
+      "target_id": "e00c4f6b-6939-4b57-95ff-c608b3c10c43",
+      "exit_code": 0,
+      "stdout": "node=e00c4f6b-6939-4b57-95ff-c608b3c10c43 batch=036d985e-dd80-4690-9f2b-979812acfe03\nparam=a b; $(literal) arg=quoted value literal={{ intact }}\n"
+    }
+  ],
+  "fixed_python_batch_id": "3f561c4c-557a-4176-823d-cf07501c9c56",
+  "script_revision": 1,
+  "idempotent": true,
+  "conflicting_payload_rejected": true,
+  "spoofed_caller_rejected": true,
+  "project_isolation": true,
+  "unauthorized_credential_rejected": true,
+  "fixed_script_revision": true,
+  "whole_batch_counts_before_pagination": true,
+  "validated_responses": 30
+}

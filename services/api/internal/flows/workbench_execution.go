@@ -393,6 +393,9 @@ func (s *Service) wbFile(w http.ResponseWriter, r *http.Request) error {
 	return e
 }
 func (s *Service) wbReserve(r *http.Request, p uuid.UUID, key, fingerprint, flow string, revision int) (uuid.UUID, bool, error) {
+	return s.wbReserveWith(r, p, key, fingerprint, flow, revision, nil)
+}
+func (s *Service) wbReserveWith(r *http.Request, p uuid.UUID, key, fingerprint, flow string, revision int, record func(pgx.Tx, uuid.UUID) error) (uuid.UUID, bool, error) {
 	var id uuid.UUID
 	created := false
 	if key == "" || len(key) > 128 {
@@ -416,6 +419,9 @@ func (s *Service) wbReserve(r *http.Request, p uuid.UUID, key, fingerprint, flow
 		id = uuid.New()
 		_, e = tx.Exec(r.Context(), `INSERT INTO flows.workbench_command(request_id,project_id,initiated_by,idempotency_key,request_hash,flow_id,flow_revision,dispatch_state) VALUES($1,$2,$3,$4,$5,$6,$7,'accepted')`, id, p, iam.Current(r).UserID, key, fingerprint, flow, revision)
 		created = e == nil
+		if e == nil && record != nil {
+			e = record(tx, id)
+		}
 		iam.Audit(r, nil, wbObject{"request_id": id, "flow_id": flow, "flow_revision": revision})
 		return e
 	})
