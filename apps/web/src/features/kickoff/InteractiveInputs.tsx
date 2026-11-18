@@ -1138,6 +1138,41 @@ export function PlanningInputs({
                             ]}
                           />
                         )}
+                        {g.asset_type === "switch" &&
+                          displayPurpose(g.purpose) === "compute" && (
+                            <div className="mt-2">
+                              <Choice
+                                label={w(
+                                  "计算交换机角色",
+                                  "Compute switch role",
+                                )}
+                                value={
+                                  g.role === "leaf" || g.role === "compute_leaf"
+                                    ? "leaf"
+                                    : g.role === "spine" ||
+                                        g.role === "compute_spine"
+                                      ? "spine"
+                                      : "auto"
+                                }
+                                onChange={(role) =>
+                                  group(n, {
+                                    role: role === "auto" ? undefined : role,
+                                  })
+                                }
+                                options={[
+                                  [
+                                    "auto",
+                                    w(
+                                      "由规划分配角色",
+                                      "Assign role during planning",
+                                    ),
+                                  ],
+                                  ["leaf", "Leaf"],
+                                  ["spine", "Spine"],
+                                ]}
+                              />
+                            </div>
+                          )}
                       </td>
                       <td className="px-3">
                         <div className="flex">

@@ -307,6 +307,9 @@ function InputAcceptance({
       p.has_more ? p.next_cursor || undefined : undefined,
     retry: false,
   });
+  const availableSnapshots = (snapshots.data?.pages ?? [])
+    .flatMap((p) => p.items)
+    .filter((snapshot) => snapshot.asset_count > 0);
   const options =
     releases.data?.pages
       .flatMap((p) => p.items)
@@ -426,33 +429,33 @@ function InputAcceptance({
             <Skeleton className="h-32" />
           ) : (
             <div className="max-h-96 space-y-2 overflow-auto">
-              {snapshots.data?.pages
-                .flatMap((p) => p.items)
-                .map((s) => (
-                  <button
-                    type="button"
-                    key={s.cmdb_revision.revision_id}
-                    onClick={() => setRevision(s.cmdb_revision.revision_id)}
-                    className={`flex w-full items-center justify-between rounded-lg border p-3 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${revision === s.cmdb_revision.revision_id ? "border-primary bg-primary/5" : ""}`}
-                  >
-                    <span>
-                      <DateValue value={s.cmdb_revision.created_at} />
-                      <span className="mt-1 block font-mono text-xs text-muted-foreground">
-                        {s.cmdb_revision.revision_id.slice(0, 8)}
-                      </span>
+              {availableSnapshots.map((s) => (
+                <button
+                  type="button"
+                  key={s.cmdb_revision.revision_id}
+                  onClick={() => setRevision(s.cmdb_revision.revision_id)}
+                  className={`flex w-full items-center justify-between rounded-lg border p-3 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${revision === s.cmdb_revision.revision_id ? "border-primary bg-primary/5" : ""}`}
+                >
+                  <span>
+                    <DateValue value={s.cmdb_revision.created_at} />
+                    <span className="mt-1 block font-mono text-xs text-muted-foreground">
+                      {s.cmdb_revision.revision_id.slice(0, 8)}
                     </span>
-                    {revision === s.cmdb_revision.revision_id ? (
-                      <Check className="size-4 text-primary" />
-                    ) : (
-                      <Layers3 className="size-4 text-muted-foreground" />
-                    )}
-                  </button>
-                ))}
-              {snapshots.data?.pages.every((p) => p.items.length === 0) && (
-                <p className="py-6 text-sm text-muted-foreground">
-                  {t("fabricUI.noSnapshots")}
-                </p>
-              )}
+                  </span>
+                  {revision === s.cmdb_revision.revision_id ? (
+                    <Check className="size-4 text-primary" />
+                  ) : (
+                    <Layers3 className="size-4 text-muted-foreground" />
+                  )}
+                </button>
+              ))}
+              {snapshots.data &&
+                !availableSnapshots.length &&
+                !snapshots.hasNextPage && (
+                  <p className="py-6 text-sm text-muted-foreground">
+                    {t("fabricUI.noSnapshots")}
+                  </p>
+                )}
             </div>
           )}
           {snapshots.hasNextPage && (

@@ -1,6 +1,7 @@
 package planning
 
 import (
+	c "keel/services/api/internal/kickoffclient"
 	"strings"
 	"testing"
 )
@@ -39,4 +40,16 @@ func TestDeviceDemandPower(t *testing.T) {
 			t.Fatal(checks)
 		}
 	})
+}
+
+func TestPlanningKeepsPowerWarningsPerModel(t *testing.T) {
+	input := []c.KickoffPlanningIssue{
+		issue("power", "POWER_UNKNOWN", "SN5610", "Maximum power missing", 26),
+		issue("power", "POWER_UNKNOWN", "SN5610", "Maximum power missing", 10),
+		issue("power", "POWER_UNKNOWN", "SN2201", "Maximum power missing", 3),
+	}
+	got := groupIssues(input)
+	if len(got) != 2 || got[0].Subject != "SN5610" || got[0].Count != 36 || got[1].Subject != "SN2201" || got[1].Count != 3 {
+		t.Fatalf("unexpected power warnings: %+v", got)
+	}
 }

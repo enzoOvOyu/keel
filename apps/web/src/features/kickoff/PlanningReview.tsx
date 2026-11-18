@@ -488,8 +488,8 @@ export function PlanningReview({
       POWER_UNKNOWN: [
         "设备功耗资料不完整",
         "Device power is incomplete",
-        "可核对落位，但这些设备尚未计入完整电力核算；需要时到型号库补充功耗后重新生成。",
-        "Placement is available; complete power sizing needs the missing model power.",
+        `${i.message.split(" / ")[0]}。取得厂商数值后，更新型号配置并重新生成。`,
+        `${i.message.split(" / ")[1] || i.message}. Add the vendor value to the catalog revision, then regenerate.`,
       ],
       FAILURE_DOMAIN_UNEVALUATED: [
         "尚不能确认故障域冗余",
@@ -967,7 +967,10 @@ export function PlanningReview({
                     <div className="text-sm font-medium">
                       {w(msg[0], msg[1])}
                       <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        {i.subject} · {i.count} {w("项", "items")}
+                        {i.subject} · {i.count}{" "}
+                        {i.code === "POWER_UNKNOWN"
+                          ? w("台", "devices")
+                          : w("项", "items")}
                       </span>
                     </div>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -978,7 +981,11 @@ export function PlanningReview({
                         size="sm"
                         variant="link"
                         className="h-auto p-0 pt-2"
-                        onClick={() =>
+                        onClick={() => {
+                          if (i.code === "POWER_UNKNOWN") {
+                            onAdjust();
+                            return;
+                          }
                           url({
                             review_tab:
                               i.scope === "cable"
@@ -986,10 +993,12 @@ export function PlanningReview({
                                 : i.scope === "power"
                                   ? "room"
                                   : "devices",
-                          })
-                        }
+                          });
+                        }}
                       >
-                        {w("查看相关结果", "View related results")}
+                        {i.code === "POWER_UNKNOWN"
+                          ? w("返回设备需求", "Back to device demand")
+                          : w("查看相关结果", "View related results")}
                         <ArrowRight className="size-3" />
                       </Button>
                     )}

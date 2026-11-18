@@ -27,7 +27,7 @@ const zh = {
   empty: "尚未接收网络实施输入",
   emptyHint:
     "选择已入库的工程快照，系统将发布独立的网络输入版本。无需重复导入设备或端接表。",
-  noSnapshots: "项目暂无工程快照，请先完成开局入库。",
+  noSnapshots: "项目暂无包含资产的工程快照，请先完成开局入库。",
   snapshot: "工程快照",
   changeInput: "更新输入",
   fixed: "固定输入",
@@ -137,7 +137,8 @@ const en: Record<keyof typeof zh, string> = {
   empty: "No network input accepted",
   emptyHint:
     "Choose a committed engineering snapshot to publish a dedicated network input version. No repeated asset or cabling import.",
-  noSnapshots: "No engineering snapshots. Complete Kickoff commit first.",
+  noSnapshots:
+    "No engineering snapshots with assets. Complete Kickoff commit first.",
   snapshot: "Engineering snapshot",
   changeInput: "Update input",
   fixed: "Pinned input",

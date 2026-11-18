@@ -451,14 +451,28 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 				solution.Racks[len(solution.Racks)-1].PowerCoverage = coverage
 				solution.Issues = append(solution.Issues, issue("power", "FEED_BASELINE_UNKNOWN", r.input.ResourceKey, "Feed已有负载或预留未知，未声称完成供电/N-1核算 / Existing feed load/reservation unknown", 1))
 			}
-			if r.unknown > 0 {
-				solution.Issues = append(solution.Issues, issue("power", "POWER_UNKNOWN", r.input.ResourceKey, "所选功率口径缺失，负载不是零 / Unknown selected power basis", r.unknown))
-			}
 			if policy.RequireNMinusOne && len(r.feedLimits) != 2 {
 				solution.Issues = append(solution.Issues, issue("power", "REDUNDANCY_UNEVALUATED", r.input.ResourceKey, "缺少两路独立Feed，未完成N-1核算 / N-1 not evaluated", r.devices))
 			}
 		}
+		missingPower := "型号缺少最大功耗 / Model maximum power is missing"
+		if policy.PowerBasis == "typical" {
+			missingPower = "型号缺少典型功耗 / Model typical power is missing"
+		}
+		powerIssueByModel := map[string]int{}
 		for _, d := range ds {
+			if d.power == nil && d.parent == "" {
+				label := d.groupInput.ModelDescription
+				if label == "" {
+					label = d.group
+				}
+				if i, exists := powerIssueByModel[label]; exists {
+					solution.Issues[i].Count++
+				} else {
+					powerIssueByModel[label] = len(solution.Issues)
+					solution.Issues = append(solution.Issues, issue("power", "POWER_UNKNOWN", label, missingPower, 1))
+				}
+			}
 			attrs := map[string]interface{}{"display_name": d.key, "asset_type": d.kind, "device_role": outputDeviceRole(d.role), "model_name": d.groupInput.ModelDescription}
 			if group := value(d.groupInput.NetworkGroup); group != "" {
 				attrs["engineering"] = map[string]string{"network.group": group}
@@ -1935,6 +1949,9 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 	index := map[string]int{}
 	for _, i := range input {
 		key := i.Code + string(i.Scope)
+		if i.Code == "POWER_UNKNOWN" {
+			key += ":" + i.Subject
+		}
 		if n, ok := index[key]; ok {
 			out[n].Count += i.Count
 			if !strings.Contains(out[n].Subject, i.Subject) {
