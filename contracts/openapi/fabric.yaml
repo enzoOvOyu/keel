@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Fabric API
-  version: 0.20.0
+  version: 0.21.0
   description: Project-scoped immutable input and network intent; AI proposals never execute or write facts.
   license:
     name: Proprietary
@@ -7646,6 +7646,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        credential_ref:
+          type: string
+          minLength: 1
+          description: Project Flows execution profile for formal launch. Dry run uses its existing read-only connection configuration.
         command_revision:
           type: integer
           minimum: 1
@@ -7846,6 +7850,9 @@ components:
           type: string
         submitted_command_revision:
           type: integer
+        submitted_asset_ids:
+          type: array
+          items: {type: string, format: uuid}
         execution_task_key:
           type: string
         readback_round:
@@ -7943,6 +7950,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        flows_batch_id:
+          type: string
+          format: uuid
+          description: Flows engineering task carrying this device's reviewed configuration.
         module_issues:
           type: array
           items: {$ref: '#/components/schemas/FabricConfigurationIssue'}

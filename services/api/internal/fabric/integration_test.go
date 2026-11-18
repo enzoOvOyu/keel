@@ -530,6 +530,15 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		if len(linked) != 1 {
 			t.Fatal("Expected a single engineering task", linked)
 		}
+		submitted := done["submitted_asset_ids"].([]any)
+		if len(submitted) != len(targets) {
+			t.Fatal("Submitted CI scope differs from the reviewed selection", submitted)
+		}
+		for _, raw := range done["targets"].([]any) {
+			if target := raw.(map[string]any); target["flows_batch_id"] != linked[0] {
+				t.Fatal("Device result is not linked to its engineering task", target["asset_id"])
+			}
+		}
 		req := engineering.requests[uuid.MustParse(linked[0].(string))]
 		if len(req.Targets) != len(targets) {
 			t.Fatal("Engineering task dropped a reviewed node")

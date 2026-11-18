@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -22,7 +23,7 @@ type engineeringDispatch struct {
 	request   fl.ScriptBatchSubmit
 }
 
-// Seal the same Flows request used by both launchers. Choose chunks before queuing
+// Choose chunks before queuing
 // so recovery always uses the same targets, payload and idempotency key.
 func sealEngineeringDispatches(request fl.ScriptBatchSubmit) ([]fl.ScriptBatchSubmit, error) {
 	template := request
@@ -83,7 +84,12 @@ func (s *Service) engineeringResults(ctx context.Context, p iam.Principal, d *en
 			}
 			return nil, false, "", e
 		}
-		if _, e = s.IAM.Pool.Exec(ctx, `UPDATE fabric.engineering_dispatch SET flows_batch_id=$2 WHERE dispatch_id=$1 AND flows_batch_id IS NULL`, d.id, receipt.BatchId); e != nil {
+		assets := make([]uuid.UUID, 0, len(d.request.Targets))
+		for _, node := range d.request.Targets {
+			assets = append(assets, node.AssetId)
+		}
+		if _, e = s.IAM.Pool.Exec(ctx, `WITH linked AS(UPDATE fabric.engineering_dispatch SET flows_batch_id=$2 WHERE dispatch_id=$1 AND flows_batch_id IS NULL RETURNING changeset_id)
+			UPDATE fabric.configuration_target t SET flows_batch_id=$2 FROM linked WHERE linked.changeset_id=t.changeset_id AND t.asset_id=ANY($3)`, d.id, receipt.BatchId, assets); e != nil {
 			return nil, false, "", e
 		}
 		d.flow = &receipt.BatchId
@@ -102,6 +108,9 @@ func (s *Service) engineeringResults(ctx context.Context, p iam.Principal, d *en
 	case "SUCCESS", "FAILED", "WARNING", "KILLED", "CANCELLED", "SKIPPED":
 		if detail.Progress.HasMore {
 			return nil, false, "", fmt.Errorf("engineering batch %s exceeds its sealed node range", d.id)
+		}
+		if detail.Progress.Counts.Completed < len(d.request.Targets) && detail.Execution.EndedAt != nil && time.Since(*detail.Execution.EndedAt) < 5*time.Second {
+			return nil, false, "", nil
 		}
 		return detail.Progress.Items, true, "", nil
 	}

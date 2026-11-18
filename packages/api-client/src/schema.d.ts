@@ -6964,6 +6964,11 @@ export interface components {
             roce?: components["schemas"]["FabricRoCEConfig"];
         };
         FabricConfigTarget: {
+            /**
+             * Format: uuid
+             * @description Flows engineering task carrying this device's reviewed configuration.
+             */
+            flows_batch_id?: string;
             /** @description Omitted module parameters; do not block other valid device configuration. */
             module_issues?: components["schemas"]["FabricConfigurationIssue"][];
             connection?: components["schemas"]["FabricTaskTargetInput"];
@@ -7001,6 +7006,7 @@ export interface components {
             command_revision?: number;
             command_digest?: string;
             submitted_command_revision?: number;
+            submitted_asset_ids?: string[];
             execution_task_key?: string;
             readback_round?: number;
             readback_binding_revision?: number;
@@ -14821,6 +14827,8 @@ export interface components {
             reason: string;
         };
         FabricChangeSetTransition: {
+            /** @description Project Flows execution profile for formal launch. Dry run uses its existing read-only connection configuration. */
+            credential_ref?: string;
             command_revision?: number;
             command_digest?: string;
             target_asset_ids?: string[];

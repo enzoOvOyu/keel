@@ -13,11 +13,14 @@ import (
 
 const configurationOutputVersion = "fabric.configuration.output.v1"
 
-func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Principal, change f.FabricChangeSet, review f.FabricCommandReview, selected []uuid.UUID) ([]fl.ScriptBatchSubmit, error) {
+func (s *Service) configurationEngineeringRequests(ctx context.Context, p iam.Principal, change f.FabricChangeSet, review f.FabricCommandReview, selected []uuid.UUID, credentialRef *string) ([]fl.ScriptBatchSubmit, error) {
 	if s.Engineering == nil {
 		return nil, iam.Unavailable
 	}
-	credential, err := s.Engineering.ResolveScriptCredential(ctx, p, configurationString(change.CredentialReference))
+	if credentialRef == nil {
+		credentialRef = change.CredentialReference
+	}
+	credential, err := s.Engineering.ResolveScriptCredential(ctx, p, configurationString(credentialRef))
 	if err != nil {
 		return nil, err
 	}

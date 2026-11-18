@@ -2386,6 +2386,7 @@ type FabricChangeSet struct {
 	ReadbackRound            *int                  `json:"readback_round,omitempty"`
 	Risk                     FabricChangeSetRisk   `json:"risk"`
 	State                    FabricChangeSetState  `json:"state"`
+	SubmittedAssetIds        *[]openapi_types.UUID `json:"submitted_asset_ids,omitempty"`
 	SubmittedCommandRevision *int                  `json:"submitted_command_revision,omitempty"`
 	TargetCount              *int                  `json:"target_count,omitempty"`
 	TargetCounts             *map[string]int       `json:"target_counts,omitempty"`
@@ -2449,10 +2450,13 @@ type FabricChangeSetSummaryState string
 
 // FabricChangeSetTransition defines model for FabricChangeSetTransition.
 type FabricChangeSetTransition struct {
-	CommandDigest   *string                                `json:"command_digest,omitempty"`
-	CommandRevision *int                                   `json:"command_revision,omitempty"`
-	ExpectedState   FabricChangeSetTransitionExpectedState `json:"expected_state"`
-	TargetAssetIds  *[]openapi_types.UUID                  `json:"target_asset_ids,omitempty"`
+	CommandDigest   *string `json:"command_digest,omitempty"`
+	CommandRevision *int    `json:"command_revision,omitempty"`
+
+	// CredentialRef Project Flows execution profile for formal launch. Dry run uses its existing read-only connection configuration.
+	CredentialRef  *string                                `json:"credential_ref,omitempty"`
+	ExpectedState  FabricChangeSetTransitionExpectedState `json:"expected_state"`
+	TargetAssetIds *[]openapi_types.UUID                  `json:"target_asset_ids,omitempty"`
 }
 
 // FabricChangeSetTransitionExpectedState defines model for FabricChangeSetTransition.ExpectedState.
@@ -2717,7 +2721,10 @@ type FabricConfigTarget struct {
 	Diff          []FabricConfigDiff         `json:"diff"`
 	DisplayName   string                     `json:"display_name"`
 	ExecutionId   *openapi_types.UUID        `json:"execution_id"`
-	Message       *string                    `json:"message"`
+
+	// FlowsBatchId Flows engineering task carrying this device's reviewed configuration.
+	FlowsBatchId *openapi_types.UUID `json:"flows_batch_id,omitempty"`
+	Message      *string             `json:"message"`
 
 	// ModuleIssues Omitted module parameters; do not block other valid device configuration.
 	ModuleIssues *[]FabricConfigurationIssue `json:"module_issues,omitempty"`

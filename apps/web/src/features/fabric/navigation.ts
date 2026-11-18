@@ -34,6 +34,7 @@ export function fabricDestination(
       query.get("config_tab") === "execution"
         ? "/fabric/workbench/results"
         : "/fabric/workbench/commands";
+  if (path.startsWith("/fabric/workbench/")) cleanWorkbenchQuery(path, query);
   return `${path}${query.size ? `?${query}` : ""}`;
 }
 export function fabricCanonicalLocation(
@@ -56,12 +57,26 @@ export function fabricCanonicalLocation(
       "/fabric/workbench/commands",
       "/fabric/workbench/results",
     ].includes(pathname)
-  )
-    return pathname + (params.size ? `?${params}` : "");
+  ) {
+    const query = new URLSearchParams(params);
+    cleanWorkbenchQuery(pathname, query);
+    return pathname + (query.size ? `?${query}` : "");
+  }
   if (pathname.startsWith("/fabric/workbench/"))
     return fabricDestination("plan", params);
   return fabricDestination(fabricSection(pathname, params), params);
 }
+function cleanWorkbenchQuery(pathname: string, query: URLSearchParams) {
+  query.delete("tab");
+  query.delete("config_tab");
+  if (
+    pathname !== "/fabric/workbench/commands" ||
+    query.get("configuration_view") !== "generate"
+  ) {
+    query.delete("configuration_view");
+  }
+}
+
 export function fabricDeviceDestination(
   id: string,
   params: URLSearchParams,

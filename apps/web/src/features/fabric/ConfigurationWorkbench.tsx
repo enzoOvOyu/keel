@@ -88,7 +88,6 @@ export type ConfigurationProps = {
   queryKey: unknown[];
 };
 type Props = ConfigurationProps;
-const reviewedTask = "fabric.switch_commands.v1";
 const readbackTask = "fabric.switch_configure.v1";
 const targetLabels: Record<string, [string, string]> = {
   ready: ["待配置", "Needs configuration"],
@@ -630,6 +629,31 @@ function ChangeWorkbench({
         .then(unwrap),
     retry: false,
   });
+  const [launchCredential, setLaunchCredential] = useState("");
+  const launchOptions = useQuery({
+    queryKey: [...key, "launch-execution-profiles"],
+    enabled: reviewOpen && may("fabric.deploy"),
+    queryFn: ({ signal }) =>
+      api
+        .GET("/flows/script-batches/options", {
+          signal,
+          params: { header: { "X-Project-ID": props.workspace.project_id } },
+        })
+        .then(unwrap),
+    retry: false,
+  });
+  const availableProfiles = launchOptions.data?.profiles ?? [];
+  const launchProfile =
+    availableProfiles.find((p) => p.credential_ref === launchCredential) ??
+    (availableProfiles.length === 1
+      ? availableProfiles[0]
+      : availableProfiles.find(
+          (p) => p.credential_ref === summary.data?.credential_reference,
+        ));
+  const selectedForExecution = new Set(batchIds);
+  const reviewedTargets = (review.data?.target_asset_ids ?? []).filter(
+    (id) => selectedForExecution.size === 0 || selectedForExecution.has(id),
+  );
   const selected = params.get("config_asset");
   const target =
     targets.data?.items.find((t) => t.asset_id === selected) ||
@@ -644,7 +668,9 @@ function ChangeWorkbench({
         expected_state: change!.state,
         command_revision: review.data?.revision,
         command_digest: review.data?.digest,
-        target_asset_ids: review.data?.target_asset_ids,
+        target_asset_ids: action === "launch" ? reviewedTargets : undefined,
+        credential_ref:
+          action === "launch" ? launchProfile?.credential_ref : undefined,
       };
       const options = {
         params: { path: { changeset_id: id }, header: csrfHeaders() },
@@ -804,7 +830,7 @@ function ChangeWorkbench({
               size="sm"
               disabled={
                 (!may("fabric.deploy") && !may("fabric.approve")) ||
-                !review.data?.target_asset_ids.length ||
+                !reviewedTargets.length ||
                 Object.keys(drafts).length > 0 ||
                 transition.isPending ||
                 !!change?.dry_run_batches.some((b) =>
@@ -819,7 +845,7 @@ function ChangeWorkbench({
             >
               <ShieldCheck className="size-4" />
               {w("确认实施", "Confirm implementation")} ·{" "}
-              {review.data?.target_asset_ids.length || 0}
+              {reviewedTargets.length}
             </Button>
           )}
         </div>
@@ -863,7 +889,7 @@ function ChangeWorkbench({
       />
       {setup && change && (
         <div className="space-y-3">
-          <ExecutionSetup
+          <ReadbackSetup
             key={`${id}:${target?.asset_id || ""}`}
             id={id}
             target={target}
@@ -959,13 +985,16 @@ function ChangeWorkbench({
                       batchIds.includes(t.asset_id),
                     )
                   }
-                  onCheckedChange={(v) =>
-                    setBatchIds(
+                  onCheckedChange={(v) => {
+                    const page = new Set(
+                      targets.data?.items.map((t) => t.asset_id),
+                    );
+                    setBatchIds((prior) =>
                       v === true
-                        ? targets.data?.items.map((t) => t.asset_id) || []
-                        : [],
-                    )
-                  }
+                        ? [...new Set([...prior, ...page])]
+                        : prior.filter((id) => !page.has(id)),
+                    );
+                  }}
                 />
                 {w("选择本页设备", "Select devices on this page")} ·{" "}
                 {batchIds.length}
@@ -1116,17 +1145,6 @@ function ChangeWorkbench({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 text-sm">
-            {reviewOpen && change && (
-              <ExecutionSetup
-                key={`${id}:${target?.asset_id || ""}:review`}
-                id={id}
-                target={target}
-                change={change}
-                queryKey={key}
-                w={w}
-                onSaved={refresh}
-              />
-            )}
             <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/35 p-4">
               <dt className="text-muted-foreground">
                 {w("命令版本", "Command revision")}
@@ -1135,16 +1153,19 @@ function ChangeWorkbench({
               <dt className="text-muted-foreground">
                 {w("目标设备", "Targets")}
               </dt>
-              <dd>{review.data?.target_asset_ids.length}</dd>
+              <dd>{reviewedTargets.length}</dd>
               <dt className="text-muted-foreground">{w("风险", "Risk")}</dt>
-              <dd>{change?.risk}</dd>
+              <dd>
+                {change?.risk === "high" ? w("高", "High") : w("低", "Low")}
+              </dd>
             </dl>
             {reviewOpen && review.data && (
               <ReviewSnapshot
                 id={id}
                 revision={review.data.revision}
-                assets={review.data.target_asset_ids}
+                assets={reviewedTargets}
                 initialAsset={target?.asset_id}
+                devices={targets.data?.items}
                 queryKey={key}
                 w={w}
               />
@@ -1157,6 +1178,64 @@ function ChangeWorkbench({
                 )}
               </p>
             )}
+            {reviewOpen &&
+              may("fabric.deploy") &&
+              (change?.risk === "low" || change?.state === "approved") && (
+                <div className="space-y-2">
+                  <ErrorNotice error={launchOptions.error} />
+                  {launchOptions.isPending && (
+                    <p className="text-muted-foreground">
+                      {w("正在读取项目执行配置", "Loading execution profiles")}
+                    </p>
+                  )}
+                  {launchOptions.data && availableProfiles.length === 0 && (
+                    <p className="text-destructive">
+                      {w(
+                        "当前项目尚无可用的 Flows 执行配置",
+                        "No Flows execution profile is available for this project",
+                      )}
+                    </p>
+                  )}
+                  {availableProfiles.length === 1 && launchProfile && (
+                    <p>
+                      <span className="text-muted-foreground">
+                        {w("执行配置", "Execution profile")}
+                      </span>{" "}
+                      · {launchProfile.name}
+                    </p>
+                  )}
+                  {availableProfiles.length > 1 && (
+                    <>
+                      <Label htmlFor="fabric-launch-profile">
+                        {w("执行配置", "Execution profile")}
+                      </Label>
+                      <Select
+                        value={launchProfile?.credential_ref}
+                        onValueChange={setLaunchCredential}
+                      >
+                        <SelectTrigger id="fabric-launch-profile">
+                          <SelectValue
+                            placeholder={w(
+                              "选择执行配置",
+                              "Select an execution profile",
+                            )}
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableProfiles.map((p) => (
+                            <SelectItem
+                              key={p.credential_ref}
+                              value={p.credential_ref}
+                            >
+                              {p.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </>
+                  )}
+                </div>
+              )}
             <label className="flex items-start gap-3 rounded-lg border p-4">
               <Checkbox
                 checked={reviewConfirmed}
@@ -1192,7 +1271,7 @@ function ChangeWorkbench({
                 disabled={
                   !reviewConfirmed ||
                   !may("fabric.deploy") ||
-                  !change?.credential_reference?.trim() ||
+                  !launchProfile ||
                   transition.isPending
                 }
                 onClick={() => transition.mutate("launch")}
@@ -1638,6 +1717,82 @@ export function ExecutionResults({
   w: W;
   queryKey: unknown[];
 }) {
+  const [showReadback, setShowReadback] = useState(false);
+  const batchIds = change.flows_batch_ids ?? [];
+  const direct =
+    batchIds.length > 0 ||
+    (change.state === "submitted" && !target?.execution_id);
+  if (!direct)
+    return (
+      <LegacyExecutionResults
+        change={change}
+        target={target}
+        w={w}
+        queryKey={queryKey}
+      />
+    );
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border p-4 text-sm">
+        <TaskState state={change.state} />
+        <span>
+          {w("已核对", "Verified")} {change.target_counts?.applied ?? 0} /{" "}
+          {change.submitted_asset_ids?.length ?? "—"}
+        </span>
+        {target?.flows_batch_id ? (
+          <Button asChild variant="outline" size="sm" className="ml-auto">
+            <Link to={`/flows/jobs/${target.flows_batch_id}`}>
+              {w("查看执行日志", "Execution logs")}
+            </Link>
+          </Button>
+        ) : (
+          batchIds.map((batch, i) => (
+            <Button asChild key={batch} variant="outline" size="sm">
+              <Link to={`/flows/jobs/${batch}`}>
+                {w("执行批次", "Execution batch")} {i + 1}
+              </Link>
+            </Button>
+          ))
+        )}
+      </div>
+      {target && (
+        <TargetResult
+          embedded
+          target={target}
+          w={w}
+          state={(s) => (targetLabels[s] ? w(...targetLabels[s]) : s)}
+        />
+      )}
+      {change.dry_run_batches.length > 0 && (
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={showReadback}
+            onClick={() => setShowReadback(!showReadback)}
+          >
+            {w("只读回采记录", "Read-only collection history")}
+          </Button>
+          {showReadback && (
+            <LegacyExecutionResults change={change} w={w} queryKey={queryKey} />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function LegacyExecutionResults({
+  change,
+  target,
+  w,
+  queryKey,
+}: {
+  change: S["FabricChangeSet"];
+  target?: S["FabricConfigTarget"];
+  w: W;
+  queryKey: unknown[];
+}) {
   const executions = [
     ...new Set([
       ...(target?.execution_id ? [target.execution_id] : []),
@@ -1801,7 +1956,7 @@ export function ExecutionResults({
     </div>
   );
 }
-function ExecutionSetup({
+function ReadbackSetup({
   id,
   target,
   change,
@@ -1837,16 +1992,13 @@ function ExecutionSetup({
     retry: false,
   });
   const install = useMutation({
-    mutationFn: async (task: string) => {
+    mutationFn: async () => {
       const blueprint = unwrap(
         await api.GET("/flows/workbench/blueprints/{blueprint_id}", {
           params: {
             header: { "X-Project-ID": projectFromURL()! },
             path: {
-              blueprint_id:
-                task === reviewedTask
-                  ? "keel_fabric_switch_commands_v1"
-                  : "keel_fabric_switch_configure_v1",
+              blueprint_id: "keel_fabric_switch_configure_v1",
             },
           },
         }),
@@ -1868,7 +2020,9 @@ function ExecutionSetup({
       );
       if (flow.revision === null)
         throw new Error(w("Flow 尚未保存版本", "Flow has no saved revision"));
-      const current = bindings.data?.items.find((b) => b.task_key === task);
+      const current = bindings.data?.items.find(
+        (b) => b.task_key === readbackTask,
+      );
       return unwrap(
         await api.PUT("/flows/bindings", {
           params: {
@@ -1878,7 +2032,7 @@ function ExecutionSetup({
             },
           },
           body: {
-            task_key: task,
+            task_key: readbackTask,
             flow_id: flow.flow_id,
             flow_revision: flow.revision,
           },
@@ -1919,52 +2073,29 @@ function ExecutionSetup({
             {w("Flows 执行环境", "Flows execution environment")}
           </h3>
           <ErrorNotice error={bindings.error || install.error} />
-          {[reviewedTask, readbackTask].map((task) => {
+          {(() => {
             const binding = bindings.data?.items.find(
-              (b) => b.task_key === task,
+              (b) => b.task_key === readbackTask,
             );
-            return (
-              <div
-                key={task}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
+            return binding ? (
+              <p className="text-sm text-muted-foreground">
+                {w("只读回采", "Read-only collection")} · {binding.flow_id} · r
+                {binding.flow_revision}
+              </p>
+            ) : bindings.data && may("flows.manage") ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={install.isPending}
+                onClick={() => install.mutate()}
               >
-                <div>
-                  <p className="text-sm font-medium">
-                    {task === reviewedTask
-                      ? w("审阅命令执行", "Reviewed command execution")
-                      : w("只读回采", "Read-only collection")}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {binding
-                      ? `${binding.flow_id} · r${binding.flow_revision}`
-                      : w("尚未绑定执行模板", "No executor bound")}
-                  </p>
-                </div>
-                {!binding && may("flows.manage") && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={install.isPending || bindings.isPending}
-                    onClick={() => install.mutate(task)}
-                  >
-                    {install.isPending && (
-                      <Loader2 className="size-3 animate-spin" />
-                    )}
-                    {w(
-                      "安装并绑定官方模板",
-                      "Install & bind official template",
-                    )}
-                  </Button>
+                {install.isPending && (
+                  <Loader2 className="size-3 animate-spin" />
                 )}
-              </div>
-            );
-          })}
-          <p className="text-xs text-muted-foreground">
-            {w(
-              "凭据保存在现有 Flows Secret 中；此处只保存引用。",
-              "Credentials remain in the existing Flows Secret store; only the reference is saved here.",
-            )}
-          </p>
+                {w("绑定只读回采", "Bind read-only collection")}
+              </Button>
+            ) : null;
+          })()}
         </div>
         <div className="space-y-3">
           <h3 className="text-sm font-semibold">
@@ -2047,6 +2178,7 @@ function ReviewSnapshot({
   revision,
   assets,
   initialAsset,
+  devices,
   queryKey,
   w,
 }: {
@@ -2054,6 +2186,7 @@ function ReviewSnapshot({
   revision: number;
   assets: string[];
   initialAsset?: string;
+  devices?: S["FabricConfigTarget"][];
   queryKey: unknown[];
   w: W;
 }) {
@@ -2061,6 +2194,9 @@ function ReviewSnapshot({
     Math.max(0, assets.indexOf(initialAsset || "")),
   );
   const asset = assets[index];
+  const visibleName = devices?.find(
+    (device) => device.asset_id === asset,
+  )?.display_name;
   const commands = useQuery({
     queryKey: [...queryKey, "review-snapshot", revision, asset],
     enabled: !!asset,
@@ -2074,12 +2210,12 @@ function ReviewSnapshot({
   });
   const name = useQuery({
     queryKey: [...queryKey, "review-name", asset],
-    enabled: !!asset,
+    enabled: !!asset && !visibleName,
     queryFn: ({ signal }) =>
       api
-        .GET("/fabric/configuration/changesets/{changeset_id}/targets", {
+        .GET("/fabric/devices", {
           signal,
-          params: { path: { changeset_id: id }, query: { q: asset, limit: 1 } },
+          params: { query: { asset_ids: asset, limit: 1 } },
         })
         .then(unwrap),
   });
@@ -2087,7 +2223,9 @@ function ReviewSnapshot({
     <section className="overflow-hidden rounded-lg border">
       <div className="flex items-center justify-between gap-3 bg-muted/25 p-3">
         <p className="font-medium">
-          {name.data?.items[0]?.display_name || asset}
+          {visibleName ||
+            name.data?.items[0]?.display_name ||
+            w("目标设备", "Target device")}
         </p>
         <div className="flex items-center gap-2">
           <Button

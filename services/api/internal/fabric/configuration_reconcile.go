@@ -412,7 +412,7 @@ func (s *Service) retryConfigurationResults(w http.ResponseWriter, r *http.Reque
 		if result.RowsAffected() != 1 {
 			return iam.Conflict
 		}
-		_, e = tx.Exec(r.Context(), `UPDATE fabric.configuration_target SET status='pending',message=NULL WHERE changeset_id=$1 AND eligible AND (execution_id IS NOT NULL OR EXISTS(SELECT 1 FROM fabric.engineering_dispatch d WHERE d.changeset_id=$1 AND d.flows_batch_id IS NOT NULL AND d.payload->'targets' @> jsonb_build_array(jsonb_build_object('asset_id',fabric.configuration_target.asset_id)))) AND status IN('failed','conflict')`, id)
+		_, e = tx.Exec(r.Context(), `UPDATE fabric.configuration_target SET status='pending',message=NULL WHERE changeset_id=$1 AND eligible AND (execution_id IS NOT NULL OR flows_batch_id IS NOT NULL) AND status IN('failed','conflict')`, id)
 		return e
 	})
 	if e != nil {

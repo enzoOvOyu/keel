@@ -492,7 +492,7 @@ func (s *Service) launchChangeSet(w http.ResponseWriter, r *http.Request) error 
 			return taskError("READBACK_IN_PROGRESS", "只读回采正在执行，请在完成后提交本次命令")
 		}
 	}
-	requests, e := s.configurationEngineeringRequests(r.Context(), p, v, review, targets)
+	requests, e := s.configurationEngineeringRequests(r.Context(), p, v, review, targets, in.CredentialRef)
 	if e != nil {
 		return e
 	}

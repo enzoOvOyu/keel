@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "Legacy URLs preserve artifact and redirect to canonical subroutes",
+    "Selected CI narrows reviewed target scope",
+    "Formal review hides legacy binding and Secret controls",
+    "Read-only collection remains independently available"
+  ],
+  "viewports": [
+    1440,
+    1920
+  ],
+  "runtime_api_version": "2.9.0",
+  "authorized_profile_count": 1,
+  "executed_device_commands": false,
+  "page_errors": []
+}

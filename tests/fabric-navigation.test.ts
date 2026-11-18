@@ -20,7 +20,7 @@ test("legacy workbench links retain artifact, task and selected CI", () => {
   q.set("configuration_view", "results");
   assert.equal(
     fabricDestination("configuration", q),
-    "/fabric/workbench/results?" + q,
+    "/fabric/workbench/results?changeset=artifact&config_asset=ci&configuration_task=job",
   );
   assert.match(
     fabricDestination("configuration", params("config_tab=execution")),
@@ -35,6 +35,20 @@ test("canonical subroutes survive normalization without stripping device identit
       path + "?config_asset=ci",
     );
   }
+  assert.equal(
+    fabricCanonicalLocation(
+      "/fabric/workbench/results",
+      params("config_tab=execution&configuration_view=results&config_asset=ci"),
+    ),
+    "/fabric/workbench/results?config_asset=ci",
+  );
+  assert.equal(
+    fabricCanonicalLocation(
+      "/fabric/workbench/commands",
+      params("configuration_view=generate&configuration_task=job"),
+    ),
+    "/fabric/workbench/commands?configuration_view=generate&configuration_task=job",
+  );
   assert.equal(
     fabricCanonicalLocation("/fabric/devices/ci", params()),
     "/fabric/devices/ci",

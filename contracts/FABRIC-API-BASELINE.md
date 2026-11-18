@@ -424,3 +424,10 @@ Official script references were downloaded into git-ignored `var/ztp-sources/nvi
 ### 实施工作台命令下发
 
 和 ZTP 独立。现有 `POST /fabric/configuration/changesets/{changeset_id}/launch` 使用已审阅命令修订与目标列表，逐台冻结连接信息、命令、预期配置与身份参数，经 Flows 2.9.0 工程任务执行。迁移 00079 仅保存配置工件派发关联。现有返回增加 `flows_batch_ids`。旧 Auto Jobs 执行与 Dry Run 按原接口读取。工作台真设备批次的前置身份读取仍待独立验收。
+
+## Fabric 0.21.0 — 实施工作台对接准备
+
+- 项目工作台统一为 `workbench/plan`、`workbench/commands` 和 `workbench/results`。旧链接只做兼容跳转，保留 ChangeSet、批次任务和目标 CI，清除重复的结果页参数。
+- 正式确认仅针对本次实际选定且已保存的设备和命令版本。未勾选时使用全部已保存目标。正式下发从 Flows 授权配置读取可选项，单项自动采用，多项按需选择，通过原 `launch` 请求的可选 `credential_ref` 传回。绑定模板和旧 Secret 交互只保留于原只读回采设置。
+- ChangeSet 返回固定的 `submitted_asset_ids`；迁移 00081 将目标对应的 Flows `flows_batch_id` 在记录派发回执时一并保存。Fabric 原位显示业务核对结果，原生执行日志从该设备所属批次打开。Dry Run 和历史任务保留各自的记录。
+- 主开发环境 `5174/8082` 使用当前前后端，主数据库迁移至 81。Flows 工作台的运行态 API 标识与契约同步为 2.9.0。此前已配置的唯一项目执行配置可读取，正式现场设备的 Flows 凭据与主机信任仍按项目配置确认。
