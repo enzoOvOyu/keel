@@ -26,6 +26,7 @@
 - CMDB 是共享工程事实的权威源。规划、型号预期、实际观测、已核验分别保存；保留稳定 CI、有效时间、历史 Revision。Planning 可消费已确认固定版本。Fabric 关联原 CI 后显示网络实施中，适用目标核查及正式完成后显示网络实施完成。资产运维生命周期与交付进度独立，任务成功不触发工程验收。
 - 型号库按唯一 `model_type` 枚举区分设备、线缆、光模块及其他类型，支持全局与租户目录、候选审核和不可变配置版本。消费精确已发布 Model Revision，模板补缺时保留已确认实例值。资产型号和项目配置、实际组件分别记录。
 - 权威正文见 [API 治理 §14](contracts/governance/API-CONTRACT-GOVERNANCE.md)、[CMDB API](contracts/design/cmdb/API-CONTRACTS.md) 和 [数据库契约](contracts/data/cmdb/CMDB-DATABASE-IMPLEMENTATION-CONTRACT.md)。既有证据见 [CMDB 前端](docs/qa/cmdb-frontend-closure/)、[状态展示](docs/qa/cmdb-state-presentation/) 和 [型号库](docs/qa/cmdb-catalog/)。
+- 已发布型号的功耗核查与新增 Revision 见 [2026-11-18 功耗证据](docs/qa/cmdb-catalog/power-evidence-2026-11-18.md)。SN5610、SN2201 记录官方功耗条件，整机最大功耗仍待准确资料。
 
 ## Kickoff 两种开局
 
