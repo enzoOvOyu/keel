@@ -1,3 +1,9 @@
+## Flows 临时文件清理（2026-11-18）
+
+- 依据 `/tmp/keel-flows-cleanup.md` 执行报告范围内的清理。核对运行中和已停止容器的挂载、进程打开文件及内存映射后，移除已合并且干净的 `/tmp/keel-flows-script-batches-merge` worktree。保留分支 `merge/flows-script-batches-current` 与提交 `16d1940`，需要时可用 `git worktree add <磁盘路径> merge/flows-script-batches-current` 恢复源码。
+- 归档报告所列验证二进制、临时截图和构建日志共 46 个文件。核对 SHA-256 后移出 /tmp，释放 187,953,152 字节（约 179 MiB）。归档、原清单及逐文件回执位于 `/home/ubuntu/work/.keel-local-storage/flows-cleanup/20261118T013745Z/`，逐文件记录与验收结果见 `receipt.json`。
+- 清理前后运行容器 ID 和启动时间一致。主环境 5174/8082、7 个独立预览以及 5 个预览后端共 14 个入口均返回 HTTP 200。保留预览挂载、SSH 测试配置及其余未列入报告的临时文件。未修改业务代码或运行配置。
+
 ## Flows 直接脚本批次与工程任务（合并到当前环境）— 2026-11-18
 
 - 用户授权新worktree把“Fabric/Provision直接提供脚本及节点，Flows返回状态和完成度”与工程任务页面一起整改。分支feat/flows-script-batches基于8053500，用户随后授权合并至包含Fabric 0.18.0的master，不要求Job注册/Flow选择/绑定，不改Fabric/Provision业务页面。
