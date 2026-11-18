@@ -5,7 +5,6 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   ArrowUp,
-  ChevronRight,
   Loader2,
   Maximize2,
   Minimize2,
@@ -17,11 +16,6 @@ import {
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@keel/ui/components/popover";
 import { Textarea } from "@keel/ui/components/textarea";
 import { useSearchParams } from "@/routing";
 import { useSession } from "../auth/session";
@@ -42,7 +36,11 @@ export function TaskLogAsk(props: {
   project: string;
   batch: string;
   unit?: string;
-  execution: string;
+  execution?: string;
+  open: boolean;
+  wide: boolean;
+  onClose: () => void;
+  onResize: () => void;
   label: string;
 }) {
   const { session } = useSession();
@@ -65,16 +63,24 @@ function LogAskCard({
   unit,
   label,
   storageKey,
+  open,
+  wide,
+  onClose,
+  onResize,
+  execution,
 }: {
   project: string;
   batch: string;
   unit?: string;
   label: string;
   storageKey: string;
+  execution?: string;
+  open: boolean;
+  wide: boolean;
+  onClose: () => void;
+  onResize: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [wide, setWide] = useState(false);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>(() => {
     try {
@@ -103,7 +109,7 @@ function LogAskCard({
           params: { header: { "X-Project-ID": project } },
         }),
       ),
-    enabled: open,
+    enabled: open && !!execution,
     retry: false,
     staleTime: 60000,
   });
@@ -136,7 +142,13 @@ function LogAskCard({
   }
   async function ask(text = draft) {
     const question = text.trim();
-    if (!question || active.current || !runtime.data?.ai_configured) return;
+    if (
+      !question ||
+      !execution ||
+      active.current ||
+      !runtime.data?.ai_configured
+    )
+      return;
     const id = crypto.randomUUID();
     const controller = new AbortController();
     active.current = { id, controller };
@@ -184,219 +196,216 @@ function LogAskCard({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button size="sm" variant="outline">
-          <Sparkles className="size-4" />
-          {t("record.askLogs")}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        sideOffset={8}
-        aria-label={t("record.askLogs")}
-        className={`flex h-[min(36rem,var(--radix-popover-content-available-height))] max-w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-xl p-0 shadow-lg ${wide ? "w-[520px]" : "w-[400px]"}`}
-      >
-        <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="rounded-md bg-primary/10 p-1.5 text-primary">
-              <Sparkles className="size-3.5" />
-            </span>
-            <h3 className="text-sm font-semibold">{t("record.askLogs")}</h3>
-          </div>
-          <div className="flex items-center gap-0.5">
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={t("wb.aiNewChat")}
-              title={t("wb.aiNewChat")}
-              onClick={() => {
-                stop();
-                setTurns([]);
-                setDraft("");
-                input.current?.focus();
-              }}
-            >
-              <Plus className="size-3.5" />
-            </Button>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={t("wb.aiResize")}
-              title={t("wb.aiResize")}
-              aria-pressed={wide}
-              onClick={() => setWide((value) => !value)}
-            >
-              {wide ? (
-                <Minimize2 className="size-3.5" />
-              ) : (
-                <Maximize2 className="size-3.5" />
-              )}
-            </Button>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={t("close")}
-              title={t("close")}
-              onClick={() => setOpen(false)}
-            >
-              <X className="size-4" />
-            </Button>
-          </div>
-        </header>
-        <div
-          ref={thread}
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-muted/10 px-4 py-3"
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            follow.current =
-              el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-          }}
-        >
-          <FlowErrorNotice
-            error={runtime.error}
-            retry={() => void runtime.refetch()}
-          />
-          {runtime.data && !runtime.data.ai_configured && (
-            <p className="text-sm text-muted-foreground">
-              {t("wb.aiUnavailable")}
-            </p>
-          )}
-          {runtime.data?.ai_configured && !turns.length && (
-            <div className="space-y-2 pt-2">
-              {(["askPlaceholder", "askEvidencePrompt"] as const).map((key) => (
-                <Button
-                  key={key}
-                  variant="outline"
-                  className="h-auto min-h-10 w-full justify-between gap-2 px-3 py-2 text-left"
-                  onClick={() => {
-                    setDraft(t("record." + key));
-                    input.current?.focus();
-                  }}
-                >
-                  <span className="whitespace-normal">
-                    {t("record." + key)}
-                  </span>
-                  <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-                </Button>
-              ))}
-            </div>
-          )}
-          {turns.map((turn) => (
-            <article
-              key={turn.id}
-              className="space-y-2"
-              data-testid="log-ask-turn"
-            >
-              <p className="ml-6 whitespace-pre-wrap break-words rounded-xl rounded-br-sm border bg-surface px-3 py-2 text-sm leading-6">
-                {turn.question}
-              </p>
-              {turn.status === "pending" && (
-                <p
-                  role="status"
-                  className="flex items-center gap-2 py-1 text-sm text-muted-foreground"
-                >
-                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
-                  {t("record.analyzing")}
-                </p>
-              )}
-              {turn.status === "stopped" && (
-                <p className="text-sm text-muted-foreground">
-                  {t("wb.aiStopped")}
-                </p>
-              )}
-              {turn.status === "failed" && (
-                <div className="space-y-1">
-                  <p
-                    role="alert"
-                    className="break-words text-sm text-destructive"
-                  >
-                    {turn.error}
-                  </p>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => void ask(turn.question)}
-                  >
-                    {t("wb.retry")}
-                  </Button>
-                </div>
-              )}
-              {turn.reply && <LogAnswer reply={turn.reply} />}
-            </article>
-          ))}
+    <aside
+      id="engineering-log-ask"
+      aria-label={t("record.askLogs")}
+      className={
+        open
+          ? "order-2 flex h-[min(64dvh,32rem)] min-h-80 min-w-0 flex-col border-t bg-surface lg:sticky lg:top-0 lg:order-3 lg:h-[calc(100dvh-8.5rem)] lg:border-l lg:border-t-0"
+          : "hidden"
+      }
+    >
+      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="rounded-md bg-primary/10 p-1.5 text-primary">
+            <Sparkles className="size-3.5" />
+          </span>
+          <h3 className="text-sm font-semibold">{t("record.askLogs")}</h3>
         </div>
-        <form
-          className="shrink-0 space-y-2 border-t bg-surface px-3 py-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void ask();
-          }}
-        >
-          <p className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-            <span className="shrink-0">
-              {t(unit ? "record.currentTargetLogs" : "record.batchLogs")}
-            </span>
-            <span
-              className="truncate rounded-md border px-1.5 py-0.5"
-              title={label}
-            >
-              {label}
-            </span>
+        <div className="flex items-center gap-0.5">
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t("wb.aiNewChat")}
+            title={t("wb.aiNewChat")}
+            onClick={() => {
+              stop();
+              setTurns([]);
+              setDraft("");
+              input.current?.focus();
+            }}
+          >
+            <Plus className="size-3.5" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t("wb.aiResize")}
+            title={t("wb.aiResize")}
+            aria-pressed={wide}
+            onClick={onResize}
+          >
+            {wide ? (
+              <Minimize2 className="size-3.5" />
+            ) : (
+              <Maximize2 className="size-3.5" />
+            )}
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t("close")}
+            title={t("close")}
+            onClick={onClose}
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+      </header>
+      <div
+        ref={thread}
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-muted/10 px-4 py-3"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          follow.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        }}
+      >
+        {!execution && (
+          <p className="text-sm text-muted-foreground">{t("record.noRun")}</p>
+        )}
+        <FlowErrorNotice
+          error={runtime.error}
+          retry={() => void runtime.refetch()}
+        />
+        {runtime.data && !runtime.data.ai_configured && (
+          <p className="text-sm text-muted-foreground">
+            {t("wb.aiUnavailable")}
           </p>
-          <div className="overflow-hidden rounded-xl border bg-background shadow-sm focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
-            <Textarea
-              ref={input}
-              aria-label={t("record.logQuestion")}
-              placeholder={t("record.askPlaceholder")}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              maxLength={2000}
-              rows={2}
-              className="max-h-32 min-h-16 resize-none rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0"
-              onKeyDown={(e) => {
-                if (
-                  e.key === "Enter" &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing
-                ) {
-                  e.preventDefault();
-                  void ask();
-                }
-              }}
-            />
-            <div className="flex items-center justify-between gap-2 px-2 pb-2">
-              <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
-                Ask
-              </span>
-              {pending ? (
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="secondary"
-                  onClick={stop}
-                  aria-label={t("record.stopAsk")}
-                  title={t("record.stopAsk")}
-                >
-                  <Square className="size-3.5" />
-                </Button>
-              ) : (
-                <Button
-                  type="submit"
-                  size="icon-sm"
-                  aria-label={t("record.ask")}
-                  title={t("record.ask")}
-                  disabled={!draft.trim() || !runtime.data?.ai_configured}
-                >
-                  <ArrowUp className="size-4" />
-                </Button>
-              )}
-            </div>
+        )}
+        {runtime.data?.ai_configured && !turns.length && (
+          <div className="space-y-2 pt-2">
+            {(["askPlaceholder", "askEvidencePrompt"] as const).map((key) => (
+              <Button
+                key={key}
+                variant="outline"
+                className="h-auto min-h-10 w-full justify-between gap-2 px-3 py-2 text-left"
+                onClick={() => {
+                  setDraft(t("record." + key));
+                  input.current?.focus();
+                }}
+              >
+                <span className="whitespace-normal">{t("record." + key)}</span>
+              </Button>
+            ))}
           </div>
-        </form>
-      </PopoverContent>
-    </Popover>
+        )}
+        {turns.map((turn) => (
+          <article
+            key={turn.id}
+            className="space-y-2"
+            data-testid="log-ask-turn"
+          >
+            <p className="ml-6 whitespace-pre-wrap break-words rounded-xl rounded-br-sm border bg-surface px-3 py-2 text-sm leading-6">
+              {turn.question}
+            </p>
+            {turn.status === "pending" && (
+              <p
+                role="status"
+                className="flex items-center gap-2 py-1 text-sm text-muted-foreground"
+              >
+                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                {t("record.analyzing")}
+              </p>
+            )}
+            {turn.status === "stopped" && (
+              <p className="text-sm text-muted-foreground">
+                {t("wb.aiStopped")}
+              </p>
+            )}
+            {turn.status === "failed" && (
+              <div className="space-y-1">
+                <p
+                  role="alert"
+                  className="break-words text-sm text-destructive"
+                >
+                  {turn.error}
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => void ask(turn.question)}
+                >
+                  {t("wb.retry")}
+                </Button>
+              </div>
+            )}
+            {turn.reply && <LogAnswer reply={turn.reply} />}
+          </article>
+        ))}
+      </div>
+      <form
+        className="shrink-0 space-y-2 border-t bg-surface px-3 py-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void ask();
+        }}
+      >
+        <p className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+          <span className="shrink-0">
+            {t(unit ? "record.currentTargetLogs" : "record.batchLogs")}
+          </span>
+          <span
+            className="truncate rounded-md border px-1.5 py-0.5"
+            title={label}
+          >
+            {label}
+          </span>
+        </p>
+        <div className="overflow-hidden rounded-xl border bg-background shadow-sm focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
+          <Textarea
+            ref={input}
+            aria-label={t("record.logQuestion")}
+            placeholder={t("record.askPlaceholder")}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={2000}
+            rows={2}
+            className="max-h-32 min-h-16 resize-none rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0"
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                void ask();
+              }
+            }}
+          />
+          <div className="flex items-center justify-between gap-2 px-2 pb-2">
+            <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
+              Ask
+            </span>
+            {pending ? (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="secondary"
+                onClick={stop}
+                aria-label={t("record.stopAsk")}
+                title={t("record.stopAsk")}
+              >
+                <Square className="size-3.5" />
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                size="icon-sm"
+                aria-label={t("record.ask")}
+                title={t("record.ask")}
+                disabled={
+                  !execution || !draft.trim() || !runtime.data?.ai_configured
+                }
+              >
+                <ArrowUp className="size-4" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </form>
+    </aside>
   );
 }
 
@@ -423,7 +432,7 @@ function LogAnswer({ reply }: { reply: Reply }) {
         reply.evidence.length > 0 ||
         reply.next_checks.length > 0) && (
         <details className="rounded-md border px-2.5 py-2 text-xs">
-          <summary className="cursor-pointer font-medium">
+          <summary className="cursor-pointer list-none font-medium text-primary hover:underline [&::-webkit-details-marker]:hidden">
             {t("record.logEvidence")} ·{" "}
             {t("record.analyzedLines", { count: reply.log_count })}
           </summary>

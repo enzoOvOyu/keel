@@ -1,7 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, FileDown, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  FileDown,
+  Search,
+  Sparkles,
+} from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Badge } from "@keel/ui/components/badge";
@@ -74,6 +80,13 @@ export function ScriptTaskRecord({
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("unit_q") || "");
+  const [wideAsk, setWideAsk] = useState(false);
+  const [previousPages, setPreviousPages] = useState<
+    Record<string, string | undefined>
+  >({});
+  const askButton = useRef<HTMLButtonElement>(null);
+  const askOpen = canAnalyze && params.get("ask") === "1";
+  const targetCursor = params.get("nodes") || undefined;
   const progress = detail.progress;
   const selection = params.get("device");
   const tab = params.get("record") === "run" ? "run" : "input";
@@ -163,6 +176,18 @@ export function ScriptTaskRecord({
   const targetLabel = unitID
     ? exact?.label || unit.data?.input?.host || t("record.unit")
     : t("record.wholeTask");
+  function setAsk(open: boolean) {
+    setParams(
+      (p) => {
+        if (open) p.set("ask", "1");
+        else p.delete("ask");
+        return p;
+      },
+      { replace: true },
+    );
+    if (!open) askButton.current?.focus();
+  }
+
   function select(id?: string) {
     setParams(
       (p) => {
@@ -195,13 +220,26 @@ export function ScriptTaskRecord({
   }
 
   return (
-    <section className="grid items-start overflow-hidden rounded-xl border bg-surface lg:grid-cols-[minmax(15rem,22%)_minmax(0,1fr)]">
+    <section
+      className={`grid items-start overflow-clip rounded-xl border bg-surface ${
+        askOpen
+          ? wideAsk
+            ? "lg:grid-cols-[minmax(12rem,18%)_minmax(0,1fr)_minmax(20rem,37%)]"
+            : "lg:grid-cols-[minmax(12rem,18%)_minmax(0,1fr)_minmax(18rem,32%)]"
+          : "lg:grid-cols-[minmax(15rem,22%)_minmax(0,1fr)]"
+      }`}
+    >
       <aside
         aria-label={t("record.detailsSidebar")}
-        className="min-w-0 border-b lg:border-b-0"
+        className="order-1 min-w-0 border-b lg:border-b-0"
       >
         <div className="space-y-2 border-b px-3 py-2.5">
-          <h2 className="px-1 text-sm font-semibold">{t("record.targets")}</h2>
+          <h2 className="flex items-center justify-between px-1 text-sm font-semibold">
+            {t("record.targets")}
+            <span className="text-xs font-normal tabular-nums text-muted-foreground">
+              {detail.summary.target_count}
+            </span>
+          </h2>
           {progress &&
           (detail.summary.target_count > 1 ||
             reportUnit ||
@@ -251,7 +289,7 @@ export function ScriptTaskRecord({
               <nav
                 aria-label={t("record.scope")}
                 aria-busy={fetching}
-                className="max-h-40 overflow-auto border-t"
+                className="max-h-52 overflow-auto overscroll-contain border-t"
               >
                 <RecordNav
                   label={t("record.wholeTask")}
@@ -279,18 +317,33 @@ export function ScriptTaskRecord({
                     size="sm"
                     variant="ghost"
                     disabled={!params.has("nodes") || fetching}
-                    onClick={() => setDirectory("nodes")}
+                    onClick={() =>
+                      setDirectory(
+                        "nodes",
+                        targetCursor ? previousPages[targetCursor] : undefined,
+                      )
+                    }
                   >
                     <ArrowLeft className="size-3.5" />
-                    {t("p1.first")}
+                    {t(
+                      targetCursor && targetCursor in previousPages
+                        ? "record.previousTargets"
+                        : "p1.first",
+                    )}
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
                     disabled={!progress.has_more || fetching}
-                    onClick={() =>
-                      setDirectory("nodes", progress.next_cursor || undefined)
-                    }
+                    onClick={() => {
+                      const next = progress.next_cursor;
+                      if (!next) return;
+                      setPreviousPages((pages) => ({
+                        ...pages,
+                        [next]: targetCursor,
+                      }));
+                      setDirectory("nodes", next);
+                    }}
                   >
                     {t("wb.next")}
                     <ArrowRight className="size-3.5" />
@@ -369,20 +422,23 @@ export function ScriptTaskRecord({
         </Tabs>
       </aside>
       <section
-        className="min-w-0 lg:min-h-[calc(100dvh-8.5rem)] lg:border-l"
+        className="order-3 min-w-0 lg:order-2 lg:min-h-[calc(100dvh-8.5rem)] lg:border-l"
         aria-label={t("record.output")}
       >
         <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
           <h2 className="text-sm font-semibold">{t("record.outputAndLogs")}</h2>
-          {execution && canAnalyze && (
-            <TaskLogAsk
-              key={execution}
-              project={project}
-              batch={batch}
-              unit={unitID}
-              execution={execution}
-              label={targetLabel}
-            />
+          {detail.execution && canAnalyze && (
+            <Button
+              ref={askButton}
+              size="sm"
+              variant={askOpen ? "secondary" : "outline"}
+              aria-expanded={askOpen}
+              aria-controls="engineering-log-ask"
+              onClick={() => setAsk(!askOpen)}
+            >
+              <Sparkles className="size-4" />
+              {t("record.askLogs")}
+            </Button>
           )}
         </div>
         <div
@@ -437,6 +493,19 @@ export function ScriptTaskRecord({
           )}
         </div>
       </section>
+      {canAnalyze && (
+        <TaskLogAsk
+          project={project}
+          batch={batch}
+          unit={unitID}
+          execution={execution || undefined}
+          label={targetLabel}
+          open={askOpen}
+          wide={wideAsk}
+          onClose={() => setAsk(false)}
+          onResize={() => setWideAsk((value) => !value)}
+        />
+      )}
     </section>
   );
 }
@@ -499,7 +568,7 @@ function RecordInput({ shared, input }: Pick<RecordData, "shared" | "input">) {
           </p>
           {input.input && Object.keys(input.input).length > 0 && (
             <details open>
-              <summary className="cursor-pointer text-sm font-medium">
+              <summary className="cursor-pointer text-sm font-medium list-none text-primary hover:underline [&::-webkit-details-marker]:hidden">
                 {t("record.unitInput")}
               </summary>
               <OutputValue value={input.input} nested />
@@ -511,7 +580,7 @@ function RecordInput({ shared, input }: Pick<RecordData, "shared" | "input">) {
         <>
           {!!Object.keys(shared.parameters || {}).length && (
             <details>
-              <summary className="cursor-pointer text-sm font-medium">
+              <summary className="cursor-pointer text-sm font-medium list-none text-primary hover:underline [&::-webkit-details-marker]:hidden">
                 {t("record.parameters")}
               </summary>
               <OutputValue value={shared.parameters} nested />
@@ -519,7 +588,7 @@ function RecordInput({ shared, input }: Pick<RecordData, "shared" | "input">) {
           )}
           {!!shared.arguments?.length && (
             <details>
-              <summary className="cursor-pointer text-sm font-medium">
+              <summary className="cursor-pointer text-sm font-medium list-none text-primary hover:underline [&::-webkit-details-marker]:hidden">
                 {t("record.arguments")}
               </summary>
               <OutputValue value={shared.arguments} nested />
@@ -527,7 +596,7 @@ function RecordInput({ shared, input }: Pick<RecordData, "shared" | "input">) {
           )}
           {shared.script && (
             <details>
-              <summary className="cursor-pointer text-sm font-medium">
+              <summary className="cursor-pointer text-sm font-medium list-none text-primary hover:underline [&::-webkit-details-marker]:hidden">
                 {t("record.frozenScript")}
               </summary>
               <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2 text-xs">
@@ -785,7 +854,7 @@ function ExecutionRecordPane({
         <>
           {(!!files.data?.items.length || fileCursor) && (
             <details className="space-y-3 rounded-lg border p-3">
-              <summary className="cursor-pointer text-sm font-medium">
+              <summary className="cursor-pointer text-sm font-medium list-none text-primary hover:underline [&::-webkit-details-marker]:hidden">
                 {t("batch.outputFiles")}{" "}
                 <span className="text-muted-foreground">
                   {files.data?.items.length}
@@ -991,7 +1060,9 @@ function OutputValue({
       )}
       {entries.length > 0 && !nested && (
         <details className="border-t pt-2 text-xs text-muted-foreground">
-          <summary className="cursor-pointer">{t("record.rawData")}</summary>
+          <summary className="cursor-pointer list-none text-primary hover:underline [&::-webkit-details-marker]:hidden">
+            {t("record.rawData")}
+          </summary>
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3">
             {JSON.stringify(value, null, 2)}
           </pre>

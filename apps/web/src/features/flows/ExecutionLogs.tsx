@@ -597,6 +597,7 @@ export function ExecutionLogs({
                   <div className="sticky top-0 z-10 flex items-center gap-3 border-b bg-surface px-3 py-2">
                     <button
                       className="flex items-center gap-2 text-sm font-semibold"
+                      aria-expanded={!collapsed.has(group.id)}
                       onClick={() =>
                         setCollapsed((old) => {
                           const next = new Set(old);
@@ -606,11 +607,13 @@ export function ExecutionLogs({
                         })
                       }
                     >
-                      {collapsed.has(group.id) ? (
-                        <ChevronRight className="size-4" />
-                      ) : (
-                        <ChevronDown className="size-4" />
-                      )}
+                      {showRunMetadata ? (
+                        collapsed.has(group.id) ? (
+                          <ChevronRight className="size-4" />
+                        ) : (
+                          <ChevronDown className="size-4" />
+                        )
+                      ) : null}
                       {group.name}
                     </button>
                     {showRunMetadata && run && (
