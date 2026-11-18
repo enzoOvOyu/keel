@@ -86,6 +86,12 @@ with tempfile.TemporaryDirectory(prefix="keel-ssh-") as directory:
 result = {"schema_version": "keel.script-result.v1", "target_id": target["asset_id"],
           "status": "success" if code == 0 else "failed", "exit_code": code,
           "started_at": started, "ended_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+# Keep previews bounded. Complete output remains available in the execution files.
+for channel in ("stdout", "stderr"):
+    with pathlib.Path(channel + ".txt").open("rb") as output:
+        preview = output.read(4097)
+    result[channel + "_preview"] = preview[:4096].decode("utf-8", errors="replace")
+    result[channel + "_truncated"] = len(preview) > 4096
 if code:
     result["error"] = pathlib.Path("stderr.txt").read_text(errors="replace")[-1000:] or "Script exited with code " + str(code)
 elif result_version and (script_output is None or result_error is not None):

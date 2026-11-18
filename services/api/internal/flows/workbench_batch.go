@@ -221,7 +221,10 @@ func batchTarget(value any) (string, string) {
 	if id == "" {
 		id = wbString(v["host"])
 	}
-	label := wbString(v["host"])
+	label := wbString(v["display_name"])
+	if label == "" {
+		label = wbString(v["host"])
+	}
 	if label == "" {
 		label = id
 	}

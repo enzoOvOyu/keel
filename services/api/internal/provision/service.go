@@ -57,6 +57,8 @@ func (s *Service) Register(mux *http.ServeMux) {
 	s.IAM.Route(mux, "POST /api/v1/provision/baselines/{baseline_id}/reconcile", "", s.reconcileBaseline)
 	s.IAM.Route(mux, "POST /api/v1/provision/baselines/{baseline_id}/record-facts", "", s.recordBaselineFacts)
 	s.IAM.Route(mux, "GET /api/v1/provision/deliveries", "", s.listDeliveries)
+	s.IAM.Route(mux, "GET /api/v1/provision/command-targets", "", s.listCommandTargets)
+	s.IAM.Route(mux, "POST /api/v1/provision/command-batches", "", s.submitCommandBatch)
 	s.IAM.Route(mux, "POST /api/v1/provision/deliveries", "", s.publishDelivery)
 	s.IAM.Route(mux, "GET /api/v1/provision/workspace", "", s.workspace)
 	s.IAM.Route(mux, "GET /api/v1/provision/preflight", "", s.preflight)

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Provision
-  version: 0.2.0
+  version: 0.3.0
   description: 项目装机准备与不可变装机清单 / Project installation preparation and immutable manifests.
   license: {name: Proprietary, identifier: LicenseRef-Proprietary}
 servers: [{url: /api/v1}]
@@ -340,6 +340,49 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ProvisionDelivery'}
         '409': {$ref: './platform.yaml#/components/responses/Error'}
+  /provision/command-targets:
+    get:
+      operationId: provisionListCommandTargets
+      summary: 列出已交付的命令执行设备 / List delivered execution targets
+      tags: [provision]
+      x-permission-code: provision.read
+      parameters:
+        - {$ref: '#/components/parameters/ProvisionCursor'}
+        - {$ref: '#/components/parameters/ProvisionLimit'}
+        - name: q
+          in: query
+          schema: {type: string, maxLength: 200}
+      responses:
+        '200':
+          description: Published and installed project targets with recorded management addresses
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProvisionCommandTargetPage'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+  /provision/command-batches:
+    post:
+      operationId: provisionSubmitCommandBatch
+      summary: 向已交付设备执行命令 / Execute a command on delivered assets
+      tags: [provision]
+      x-permission-code: autojobs.execution.launch
+      parameters:
+        - {$ref: './cmdb-facts.yaml#/components/parameters/CSRF'}
+        - {$ref: './cmdb-facts.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProvisionCommandBatchCreate'}
+      responses:
+        '202':
+          description: Existing Kestra script batch accepted
+          content:
+            application/json:
+              schema: {$ref: './flows.yaml#/components/schemas/ScriptBatchSummary'}
+        '400': {$ref: './platform.yaml#/components/responses/Error'}
+        '403': {$ref: './platform.yaml#/components/responses/Error'}
+        '409': {$ref: './platform.yaml#/components/responses/Error'}
+
 components:
   securitySchemes:
     sessionCookie:
@@ -379,6 +422,34 @@ components:
       in: query
       schema: {type: integer, minimum: 1, maximum: 200, default: 50}
   schemas:
+    ProvisionCommandTarget:
+      type: object
+      required: [asset_id, display_name, management_address]
+      properties:
+        asset_id: {type: string, format: uuid}
+        display_name: {type: string}
+        management_address: {type: string}
+    ProvisionCommandTargetPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ProvisionCommandTarget'}
+        next_cursor: {type: [string, 'null']}
+    ProvisionCommandBatchCreate:
+      type: object
+      additionalProperties: false
+      required: [asset_ids, command, credential_ref]
+      properties:
+        asset_ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items: {type: string, format: uuid}
+        command: {type: string, minLength: 1, maxLength: 262144}
+        credential_ref: {type: string, minLength: 1, maxLength: 120}
     ProvisionProfileOption:
       type: object
       additionalProperties: false

@@ -1,5 +1,6 @@
 import "./i18n";
 import { ScriptTasksWorkspace } from "./ScriptTasks";
+import { BatchCommands } from "./BatchCommands";
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -59,6 +60,7 @@ function ExecutionStatus({ value }: { value: string }) {
 export function FlowsWorkspace() {
   const { pathname } = useLocation();
   if (pathname === "/flows") return <Navigate to="/flows/studio" replace />;
+  if (pathname === "/flows/commands") return <BatchCommands />;
   if (pathname === "/flows/jobs" || pathname.startsWith("/flows/jobs/"))
     return <ScriptTasksWorkspace />;
   if (/^\/flows\/(studio|runs|library|workbench)(\/|$)/.test(pathname))

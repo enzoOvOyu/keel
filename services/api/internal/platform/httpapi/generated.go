@@ -19625,6 +19625,26 @@ type ProvisionBootReservation struct {
 	Target ProvisionInstallTarget `json:"target"`
 }
 
+// ProvisionCommandBatchCreate defines model for ProvisionCommandBatchCreate.
+type ProvisionCommandBatchCreate struct {
+	AssetIds      []openapi_types.UUID `json:"asset_ids"`
+	Command       string               `json:"command"`
+	CredentialRef string               `json:"credential_ref"`
+}
+
+// ProvisionCommandTarget defines model for ProvisionCommandTarget.
+type ProvisionCommandTarget struct {
+	AssetId           openapi_types.UUID `json:"asset_id"`
+	DisplayName       string             `json:"display_name"`
+	ManagementAddress string             `json:"management_address"`
+}
+
+// ProvisionCommandTargetPage defines model for ProvisionCommandTargetPage.
+type ProvisionCommandTargetPage struct {
+	Items      []ProvisionCommandTarget `json:"items"`
+	NextCursor *string                  `json:"next_cursor"`
+}
+
 // ProvisionDelivery defines model for ProvisionDelivery.
 type ProvisionDelivery struct {
 	AssetIds       []openapi_types.UUID `json:"asset_ids"`
@@ -19858,7 +19878,10 @@ type ScriptBatchLogAnalysisRequestLanguage string
 // ScriptBatchNode defines model for ScriptBatchNode.
 type ScriptBatchNode struct {
 	AssetId openapi_types.UUID `json:"asset_id"`
-	Host    string             `json:"host"`
+
+	// DisplayName Human-readable label for the recorded target.
+	DisplayName *string `json:"display_name,omitempty"`
+	Host        string  `json:"host"`
 
 	// Input Non-secret node-specific JSON, exposed only to this node as KEEL_TARGET_INPUT. Maximum 32768 UTF-8 bytes when encoded as compact JSON.
 	Input    *map[string]interface{} `json:"input,omitempty"`
@@ -24427,6 +24450,20 @@ type ProvisionCreateInstallBatchParams struct {
 // ProvisionGetBootArtifactParamsArtifact defines parameters for ProvisionGetBootArtifact.
 type ProvisionGetBootArtifactParamsArtifact string
 
+// ProvisionSubmitCommandBatchParams defines parameters for ProvisionSubmitCommandBatch.
+type ProvisionSubmitCommandBatchParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ProvisionListCommandTargetsParams defines parameters for ProvisionListCommandTargets.
+type ProvisionListCommandTargetsParams struct {
+	Cursor *ProvisionCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *ProvisionLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Q      *string          `form:"q,omitempty" json:"q,omitempty"`
+}
+
 // ProvisionListDeliveriesParams defines parameters for ProvisionListDeliveries.
 type ProvisionListDeliveriesParams struct {
 	Cursor *ProvisionCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -25528,6 +25565,9 @@ type ProvisionCreateInstallBatchJSONRequestBody = ProvisionBatchCreate
 
 // ProvisionReportInstallationJSONRequestBody defines body for ProvisionReportInstallation for application/json ContentType.
 type ProvisionReportInstallationJSONRequestBody = ProvisionInstallerReport
+
+// ProvisionSubmitCommandBatchJSONRequestBody defines body for ProvisionSubmitCommandBatch for application/json ContentType.
+type ProvisionSubmitCommandBatchJSONRequestBody = ProvisionCommandBatchCreate
 
 // ProvisionPublishDeliveryJSONRequestBody defines body for ProvisionPublishDelivery for application/json ContentType.
 type ProvisionPublishDeliveryJSONRequestBody = ProvisionDeliveryCreate
@@ -29240,6 +29280,12 @@ type ServerInterface interface {
 	// ProvisionGetBootArtifact PXE 引导文件、逐机参数与镜像 / Read scoped boot resources
 	// (GET /provision/boot/{token}/{artifact})
 	ProvisionGetBootArtifact(w http.ResponseWriter, r *http.Request, token ProvisionBootToken, artifact ProvisionGetBootArtifactParamsArtifact)
+	// ProvisionSubmitCommandBatch 向已交付设备执行命令 / Execute a command on delivered assets
+	// (POST /provision/command-batches)
+	ProvisionSubmitCommandBatch(w http.ResponseWriter, r *http.Request, params ProvisionSubmitCommandBatchParams)
+	// ProvisionListCommandTargets 列出已交付的命令执行设备 / List delivered execution targets
+	// (GET /provision/command-targets)
+	ProvisionListCommandTargets(w http.ResponseWriter, r *http.Request, params ProvisionListCommandTargetsParams)
 	// ProvisionListDeliveries 查询项目正式装机交付 / List project installation deliveries
 	// (GET /provision/deliveries)
 	ProvisionListDeliveries(w http.ResponseWriter, r *http.Request, params ProvisionListDeliveriesParams)
@@ -57432,6 +57478,133 @@ func (siw *ServerInterfaceWrapper) ProvisionGetBootArtifact(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// ProvisionSubmitCommandBatch operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionSubmitCommandBatch(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionSubmitCommandBatchParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionSubmitCommandBatch(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionListCommandTargets operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionListCommandTargets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionListCommandTargetsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionListCommandTargets(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProvisionListDeliveries operation middleware
 func (siw *ServerInterfaceWrapper) ProvisionListDeliveries(w http.ResponseWriter, r *http.Request) {
 
@@ -61529,6 +61702,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/batches/{batch_id}", wrapper.ProvisionGetInstallBatch)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/boot/{token}/report", wrapper.ProvisionReportInstallation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/boot/{token}/{artifact}", wrapper.ProvisionGetBootArtifact)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/command-batches", wrapper.ProvisionSubmitCommandBatch)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/command-targets", wrapper.ProvisionListCommandTargets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/deliveries", wrapper.ProvisionListDeliveries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/deliveries", wrapper.ProvisionPublishDelivery)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/manifests", wrapper.ProvisionFreezeManifest)

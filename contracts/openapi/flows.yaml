@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Flows & Auto Jobs
-  version: 2.10.1
+  version: 2.11.0
   description: Keel 脚本优先工作台与保留的工程任务 API / Script-first Keel workbench and existing Auto Jobs
   license:
     name: Proprietary
@@ -3114,6 +3114,7 @@ components:
       required: [asset_id, host, username]
       properties:
         asset_id: {type: string, format: uuid}
+        display_name: {type: string, maxLength: 256, description: Human-readable label for the recorded target.}
         host: {type: string, minLength: 1, maxLength: 253}
         port: {type: integer, minimum: 1, maximum: 65535, default: 22}
         username: {type: string, minLength: 1, maxLength: 128}

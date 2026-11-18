@@ -760,6 +760,10 @@ paths:
     $ref: ./provision.yaml#/paths/~1provision~1baselines~1{baseline_id}~1reconcile
   /provision/baselines/{baseline_id}/record-facts:
     $ref: ./provision.yaml#/paths/~1provision~1baselines~1{baseline_id}~1record-facts
+  /provision/command-targets:
+    $ref: './provision.yaml#/paths/~1provision~1command-targets'
+  /provision/command-batches:
+    $ref: './provision.yaml#/paths/~1provision~1command-batches'
   /provision/deliveries:
     $ref: ./provision.yaml#/paths/~1provision~1deliveries
 components:

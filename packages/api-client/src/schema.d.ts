@@ -6986,6 +6986,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/provision/command-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 列出已交付的命令执行设备 / List delivered execution targets */
+        get: operations["provisionListCommandTargets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/command-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 向已交付设备执行命令 / Execute a command on delivered assets */
+        post: operations["provisionSubmitCommandBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/provision/deliveries": {
         parameters: {
             query?: never;
@@ -15330,6 +15364,8 @@ export interface components {
         ScriptBatchNode: {
             /** Format: uuid */
             asset_id: string;
+            /** @description Human-readable label for the recorded target. */
+            display_name?: string;
             host: string;
             /** @default 22 */
             port: number;
@@ -15632,6 +15668,21 @@ export interface components {
             credential_ref: string;
             username: string;
             port?: number;
+        };
+        ProvisionCommandTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            display_name: string;
+            management_address: string;
+        };
+        ProvisionCommandTargetPage: {
+            items: components["schemas"]["ProvisionCommandTarget"][];
+            next_cursor: string | null;
+        };
+        ProvisionCommandBatchCreate: {
+            asset_ids: string[];
+            command: string;
+            credential_ref: string;
         };
         ProvisionDeliveryPage: {
             items: components["schemas"]["ProvisionDelivery"][];
@@ -35223,6 +35274,62 @@ export interface operations {
                     "application/json": components["schemas"]["ProvisionBaselineRecord"];
                 };
             };
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionListCommandTargets: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["ProvisionCursor"];
+                limit?: components["parameters"]["ProvisionLimit"];
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published and installed project targets with recorded management addresses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionCommandTargetPage"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    provisionSubmitCommandBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionCommandBatchCreate"];
+            };
+        };
+        responses: {
+            /** @description Existing Kestra script batch accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptBatchSummary"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
             409: components["responses"]["Error"];
         };
     };

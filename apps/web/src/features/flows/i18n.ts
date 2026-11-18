@@ -7,6 +7,7 @@ const en = {
   title: "Flows",
   workbench: "Flow workbench",
   jobs: "Jobs",
+  commands: "Batch commands",
   executions: "Executions",
   description:
     "Author workflows in Kestra. Run engineering jobs with project context.",
@@ -92,6 +93,7 @@ const zh: typeof en = {
   title: "Flows",
   workbench: "流程工作台",
   jobs: "工程任务",
+  commands: "批量命令",
   executions: "执行记录",
   description: "使用 Kestra 编排流程，以项目工程上下文执行任务。",
   connected: "已连接",

@@ -1088,7 +1088,10 @@ type ScriptBatchLogAnalysisRequestLanguage string
 // ScriptBatchNode defines model for ScriptBatchNode.
 type ScriptBatchNode struct {
 	AssetId openapi_types.UUID `json:"asset_id"`
-	Host    string             `json:"host"`
+
+	// DisplayName Human-readable label for the recorded target.
+	DisplayName *string `json:"display_name,omitempty"`
+	Host        string  `json:"host"`
 
 	// Input Non-secret node-specific JSON, exposed only to this node as KEEL_TARGET_INPUT. Maximum 32768 UTF-8 bytes when encoded as compact JSON.
 	Input    *map[string]interface{} `json:"input,omitempty"`

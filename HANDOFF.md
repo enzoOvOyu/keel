@@ -1,6 +1,6 @@
 # Keel V2.1.8 当前开发交接
 
-基线日期 2026-11-18，含 Provision 0.2.0 后端执行交付。后续从当前实现和用户的新任务继续。历次实施过程通过 Git 查阅。
+基线日期 2026-11-18，含 Provision 0.3.0 已交付设备批量命令。后续从当前实现和用户的新任务继续。历次实施过程通过 Git 查阅。
 
 ## 环境与权威入口
 
@@ -11,7 +11,7 @@
 
 | 平台 | 身份 / AI Provider | 项目 | CMDB | Kickoff | Topology | Flows | Fabric | Provision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.1.0 | 0.2.0 | 0.3.0 | 1.7.0 | 1.11.0 | 1.8.0 | 2.10.1 | 0.21.0 | 0.2.0 |
+| 0.1.0 | 0.2.0 | 0.3.0 | 1.7.0 | 1.11.0 | 1.8.0 | 2.11.0 | 0.21.0 | 0.3.0 |
 
 ## 平台、账号与项目
 
@@ -73,12 +73,13 @@
 
 - Keel 自研 React 工作台经 Go Adapter 接入原生 Kestra。Studio 提供脚本/YAML、流程画布、固定版本文件、保存校验、运行及 AI 草稿审阅；执行中心提供原生生命周期、子执行、TaskRun、日志和结果。
 - 通用工程任务路由为 `/projects/:projectId/flows/jobs[/<batch_id>]`。Keel 手动任务和可信模块均可提供固定脚本与逐目标输入，一个批次独立跟踪各目标。Fabric 正式下发已接入，共用能力保留给 Provision；来源由服务端识别。项目执行配置负责凭据、镜像、网络和主机信任。
+- Flows「批量命令」位于 `/projects/:projectId/flows/commands`。设备随当前项目及可选部署读取，执行复用 Kestra 脚本批次，右侧逐节点展示状态、退出码和命令回显，批次可刷新恢复并进入工程任务。隔离库中用两台真实 SSH 测试容器验证 `date` 回显，另验证未发布节点被排除且直接提交被拒绝。主开发库目前暂无已发布的装机交付。 [验收截图](docs/qa/flows/batch-commands/output-1440.png)
 - 工程任务详情按目标显示冻结输入、运行记录、输出及日志；按需打开常驻的日志 Ask，分析范围跟随当前任务或目标。业务验收由提交模块完成。既有 Auto Jobs API 和独立 Dry Run 继续按其契约使用。
 - [Flows API 基线 §11–13](contracts/FLOWS-API-BASELINE.md) 记录通用执行及日志契约；[真实引擎验收](docs/qa/flows/stage3/)、[脚本批次](docs/qa/flows/script-batches/) 与 [日志 Ask](docs/qa/flows/engineering-inline-ask/) 存放既有证据。大型 OS/固件流式传输、生产运行隔离及负载 SLO 仍需专项验收。
 
 ## Provision 装机执行与正式交付
 
 - 正式路由 `/projects/:projectId/provision/{overview,preflight,pxe,os-gpu,handover}`。装机总览和装机准备页面可用；后三页沿用现场联调入口。两种 Kickoff 开局共用固定 `provision_input`，由对应 CMDB Revision 冻结清单。批准计划与执行分权。
-- [Provision 0.2.0](contracts/openapi/provision.yaml) 支持批次、逐目标引导准备、取消和失败重试，保存操作及事件。PXE/iPXE 以明确 MAC、目标磁盘、安装程序实测序列号与校验过的工件为边界；HTTP 镜像支持范围读取，可生成独立 Kea 子网预留。启动与首次启动分别记录，回报按目标和尝试幂等。环境和现场交接见 [配置说明](infra/dev/README.md#provision-pxe-与实际回采)。
+- [Provision 0.3.0](contracts/openapi/provision.yaml) 支持批次、逐目标引导准备、取消和失败重试，保存操作及事件。PXE/iPXE 以明确 MAC、目标磁盘、安装程序实测序列号与校验过的工件为边界；HTTP 镜像支持范围读取，可生成独立 Kea 子网预留。启动与首次启动分别记录，回报按目标和尝试幂等。环境和现场交接见 [配置说明](infra/dev/README.md#provision-pxe-与实际回采)。
 - OS 启动后经通用 Flows 读取实际 OS、Kernel、BIOS 和适用 GPU 软件/身份。基线不一致保留差异；审核后经 CMDB owning command 写入 observed 软件，未核验的设备和 GPU 标识按共享候选处理。显式交付根据默认实际采集与适用基线检查同一 CI 的正式事实，保存部分成功和确切 Revision。Topology 1.8.0 兼容增量见 [消费契约 §22](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)。
 - `00083–00085` 已在隔离 PostgreSQL 迁移。范围验收覆盖固定清单、镜像内容与 Range、目标盘和回报重放、独立回采结果接线、CMDB 软件与身份审核、部分交付、版本不匹配、项目隔离及项目清理。首次安装使用测试工件，回采通过可控 Flows 结果；现场 BMC、启动网、镜像适配与 GPU 软件部署尚待首个真机组合。既有 [准备阶段浏览器截图](docs/qa/provision/) 对应 0.1.0 页面。

@@ -9,6 +9,7 @@ import {
   BookOpen,
   SquareCode,
   ListTodo,
+  Terminal,
 } from "lucide-react";
 import {
   SidebarMenuItem,
@@ -36,6 +37,7 @@ export const flowsPages = [
   ["center", "/flows/runs", History],
   ["library", "/flows/library", BookOpen],
   ["jobs", "/flows/jobs", ListTodo],
+  ["commands", "/flows/commands", Terminal],
 ] as const;
 export function FlowsNavigation() {
   const { t } = useTranslation();
@@ -74,7 +76,11 @@ export function FlowsNavigation() {
                   }}
                 >
                   <Icon />
-                  {t(key === "jobs" ? "flows.jobs" : "wb." + key)}
+                  {t(
+                    key === "jobs" || key === "commands"
+                      ? "flows." + key
+                      : "wb." + key,
+                  )}
                 </Link>
               </DropdownMenuItem>
             ))}
@@ -115,7 +121,11 @@ export function FlowsNavigation() {
                   >
                     <Icon />
                     <span>
-                      {t(key === "jobs" ? "flows.jobs" : "wb." + key)}
+                      {t(
+                        key === "jobs" || key === "commands"
+                          ? "flows." + key
+                          : "wb." + key,
+                      )}
                     </span>
                   </Link>
                 </SidebarMenuSubButton>

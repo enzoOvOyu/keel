@@ -251,3 +251,9 @@ Cookie: <existing-authenticated-session>
 ### 2.10.1 日志 Ask
 
 原日志分析请求兼容增加 `question` 和可选 `previous_turns`。上文最多四轮，只用于理解追问引用。证据仍由服务端从该授权批次或目标的原始执行日志提取。前端在当前浏览器会话按账号、项目、部署、任务及目标保存对话；问答不执行设备或修改流程。
+
+## 14. 已交付设备批量命令（Flows 2.11.0 / Provision 0.3.0）
+
+- `GET /provision/command-targets` 按当前项目及请求限定的部署读取正式交付设备，返回稳定资产 ID、名称、管理地址，支持搜索与游标分页。
+- `POST /provision/command-batches` 接收最多 200 个资产 ID、Shell 内容、已授权 SSH 执行配置及幂等键。Provision 复核交付范围并从装机回报与已记录基线解析 SSH 地址、用户名和端口。请求体不接受地址或用户名。沿用 Flows 目标校验和 Kestra 批次派发。应用鉴权见对应 OpenAPI。
+- `ScriptBatchNode.display_name` 可选，用于逐节点回显。新执行结果的 `result` 提供 `stdout_preview`、`stderr_preview`，各最多读取 4096 字节，并附截断标记。外层节点状态和退出码保持 Kestra 投影语义。工程任务保留完整输出文件。
