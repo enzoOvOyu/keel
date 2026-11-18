@@ -35,8 +35,9 @@ import {
   FileText,
   Check,
   Loader2,
-  SlidersHorizontal,
+  Ellipsis,
   CircleAlert,
+  ChevronRight,
   Layers3,
   ScanLine,
   X,
@@ -46,6 +47,12 @@ import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
 import { Card } from "@keel/ui/components/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@keel/ui/components/dropdown-menu";
 import { Input } from "@keel/ui/components/input";
 import { Label } from "@keel/ui/components/label";
 import {
@@ -71,6 +78,25 @@ type Schemas = components["schemas"];
 type Import = Schemas["KickoffImport"];
 type Candidate = Schemas["KickoffCandidate"];
 type Section = Schemas["KickoffSection"];
+const sourceFieldNames: Record<string, [string, string]> = {
+  "device.name": ["设备名称", "Device name"],
+  "device.model": ["设备型号", "Device model"],
+  "device.manufacturer": ["设备厂商", "Device manufacturer"],
+  "device.role": ["设备角色", "Device role"],
+  "device.role_code": ["设备角色代码", "Device role code"],
+  "endpoint_a.device": ["A 端设备", "A-side device"],
+  "endpoint_a.port": ["A 端端口", "A-side port"],
+  "endpoint_a.module.model": ["A 端模块型号", "A-side module model"],
+  "endpoint_b.device": ["B 端设备", "B-side device"],
+  "endpoint_b.port": ["B 端端口", "B-side port"],
+  "endpoint_b.module.model": ["B 端模块型号", "B-side module model"],
+  "cable.model": ["线缆型号", "Cable model"],
+  "cable.length": ["线缆长度", "Cable length"],
+  "location.rack": ["机柜编号", "Rack number"],
+  "location.u_start": ["起始 U 位", "Start U"],
+  "material.model": ["物料型号", "Material model"],
+  "material.quantity": ["物料数量", "Material quantity"],
+};
 const headers = (key?: string) => ({
   ...csrfHeaders(),
   "Idempotency-Key": key || crypto.randomUUID(),
@@ -1105,7 +1131,7 @@ function ImportDetail({
             {w("工程数据", "Engineering data")}
           </TabsTrigger>
           <TabsTrigger value="processing">
-            {w("来源与修正", "Sources & corrections")}
+            {w("资料来源", "Source files")}
           </TabsTrigger>
         </TabsList>
         {panel !== "processing" &&
@@ -1194,98 +1220,97 @@ function ImportDetail({
             </div>
           </div>
         </TabsContent>
-        <TabsContent value="processing" className="space-y-5">
-          <div className="rounded-xl border bg-card p-5">
-            <h3 className="text-sm font-semibold">
-              {running
-                ? w("正在理解工程资料", "Understanding engineering sources")
-                : w(
-                    "来源文件与识别依据",
-                    "Source files and recognition evidence",
-                  )}
-            </h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {running
-                ? w(
-                    "后台持续处理，可离开页面。已提取内容和证据会自动保存。",
-                    "Processing continues in the background. Extracted information and evidence are saved automatically.",
-                  )
-                : w(
-                    "查看文件与区域来源。仅在识别有误时展开高级映射修正。",
-                    "Inspect file and region sources. Open advanced mapping only to correct an interpretation.",
-                  )}
-            </p>
-          </div>
-          <div className="space-y-3">
-            <h3 className="px-1 text-xs font-medium text-muted-foreground">
-              {w("项目资料", "Project sources")}
-            </h3>
-            {files.data?.items.map((file) => (
-              <div
-                key={file.source_document_id}
-                className="rounded-lg border bg-card p-4"
-              >
-                <div className="flex gap-2">
-                  <FileSpreadsheet className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <p className="break-words text-sm font-medium">
-                    {file.filename}
-                  </p>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  <State state={file.scan_state} />
-                  <State state={file.parse_state} />
-                </div>
-                {file.failure && (
-                  <p className="mt-2 break-words text-xs text-destructive">
-                    {file.failure.message}
+        <TabsContent value="processing">
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="flex items-center justify-between gap-3 border-b px-5 py-4">
+              <h3 className="text-sm font-semibold">
+                {w("本批次文件", "Files in this batch")}
+              </h3>
+              {running && (
+                <span
+                  role="status"
+                  className="flex items-center gap-2 text-xs text-muted-foreground"
+                >
+                  <Loader2 className="size-3.5 animate-spin" />
+                  {w("后台识别中", "Processing in background")}
+                </span>
+              )}
+            </div>
+            {files.isPending ? (
+              <Skeleton className="m-5 h-12" />
+            ) : (
+              <div className="divide-y">
+                {files.data?.items.length === 0 && (
+                  <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+                    {w("本批次没有来源文件", "No source files in this batch")}
                   </p>
                 )}
-                {sections.data?.items
-                  .filter(
-                    (s) => s.source_document_id === file.source_document_id,
-                  )
-                  .map((s) => (
-                    <div key={s.section_id} className="mt-3 border-t pt-3">
-                      <p className="truncate text-xs font-medium">{s.name}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {s.row_count} {w("行", "rows")} · {s.headers.length}{" "}
-                        {w("列", "columns")}
-                      </p>
-                      {can("kickoff.import.create") && (
-                        <details className="mt-2">
-                          <summary className="cursor-pointer text-xs text-muted-foreground">
+                {files.data?.items.map((file) => {
+                  const sheets = sections.data?.items.filter(
+                    (section) =>
+                      section.source_document_id === file.source_document_id,
+                  );
+                  return (
+                    <details
+                      key={file.source_document_id}
+                      className="group/file"
+                    >
+                      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-5 py-4 hover:bg-muted/30 [&::-webkit-details-marker]:hidden">
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground group-open/file:rotate-90" />
+                        <FileSpreadsheet className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="min-w-0 flex-1 break-words text-sm font-medium">
+                          {file.filename}
+                        </span>
+                        {sheets && sheets.length > 0 && (
+                          <span className="text-xs text-muted-foreground">
                             {w(
-                              "高级：修正识别",
-                              "Advanced: correct interpretation",
+                              `${sheets.length} 个区段`,
+                              `${sheets.length} sections`,
                             )}
-                          </summary>
-                          <p className="mt-2 text-xs text-muted-foreground">
-                            {w(
-                              "只在字段含义或区域范围识别错误时使用；正常结果无需重新映射。",
-                              "Use only for incorrect field meanings or region boundaries. Normal results need no remapping.",
-                            )}
+                            {sections.data?.has_more ? "+" : ""}
+                          </span>
+                        )}
+                        {file.scan_state !== "scan_passed" && (
+                          <State state={file.scan_state} />
+                        )}
+                        <State state={file.parse_state} />
+                      </summary>
+                      <div className="space-y-4 px-5 pb-5">
+                        {file.failure && (
+                          <p className="break-words text-sm text-destructive">
+                            {file.failure.message}
                           </p>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="mt-2 h-7 px-1 text-xs"
-                            disabled={
-                              running ||
-                              !["awaiting_review", "failed"].includes(
-                                data.state,
-                              )
+                        )}
+                        {sections.isPending && <Skeleton className="h-12" />}
+                        {sheets?.length === 0 && !file.failure && (
+                          <p className="text-sm text-muted-foreground">
+                            {running
+                              ? w(
+                                  "识别区段将在准备好后显示",
+                                  "Sections appear as they are recognized",
+                                )
+                              : w("暂无已识别区段", "No recognized sections")}
+                          </p>
+                        )}
+                        {sheets?.map((section) => (
+                          <SourceSection
+                            key={section.section_id}
+                            section={section}
+                            onCorrect={
+                              can("kickoff.import.create") &&
+                              !running &&
+                              ["awaiting_review", "failed"].includes(data.state)
+                                ? () => setMapping(section)
+                                : undefined
                             }
-                            onClick={() => setMapping(s)}
-                          >
-                            <SlidersHorizontal className="size-3" />
-                            {w("修正此区域映射", "Correct region mapping")}
-                          </Button>
-                        </details>
-                      )}
-                    </div>
-                  ))}
+                          />
+                        ))}
+                      </div>
+                    </details>
+                  );
+                })}
               </div>
-            ))}
+            )}
           </div>
         </TabsContent>
         <TabsContent value="records">
@@ -1466,6 +1491,157 @@ function ImportDetail({
     </section>
   );
 }
+function SourceSection({
+  section,
+  onCorrect,
+}: {
+  section: Section;
+  onCorrect?: () => void;
+}) {
+  const w = useWords();
+  const plan = section.metadata.engineering_plan;
+  const suggestion = section.mapping_suggestion;
+  const kinds: Record<
+    Schemas["KickoffEngineeringPlan"]["regions"][number]["kind"],
+    string
+  > = {
+    device: w("设备", "Devices"),
+    physical_connection: w("物理端接", "Physical connections"),
+    rack_placement: w("机柜落位", "Rack placement"),
+    component: w("硬件组件", "Hardware components"),
+    material_summary: w("物料汇总", "Material summary"),
+    engineering_evidence: w("工程参考", "Engineering reference"),
+  };
+  const warnings = [
+    ...new Set([...(plan?.warnings ?? []), ...(suggestion?.warnings ?? [])]),
+  ];
+
+  return (
+    <section className="overflow-hidden rounded-lg border">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/20 px-4 py-3">
+        <div className="min-w-0">
+          <h4 className="break-words text-sm font-medium">{section.name}</h4>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {section.row_count} {w("行", "rows")} · {section.headers.length}{" "}
+            {w("列", "columns")}
+          </p>
+        </div>
+        {onCorrect && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={w("区段操作", "Section actions")}
+              >
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onCorrect}>
+                {w("修正映射", "Correct mapping")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+      <div className="divide-y border-t">
+        {plan?.regions.map((region, index) => (
+          <details
+            key={`${region.start_row}:${region.end_row}:${index}`}
+            className="group/region"
+          >
+            <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 hover:bg-muted/30 [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="size-3.5 text-muted-foreground group-open/region:rotate-90" />
+              <Badge variant="secondary">{kinds[region.kind]}</Badge>
+              <span className="min-w-0 flex-1 break-words text-sm">
+                {region.name}
+              </span>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {w(
+                  `第 ${region.start_row}–${region.end_row} 行`,
+                  `Rows ${region.start_row}–${region.end_row}`,
+                )}
+              </span>
+            </summary>
+            <dl className="space-y-1 px-4 pb-3 text-sm">
+              {region.bindings.map((binding) => (
+                <div
+                  key={`${binding.column}:${binding.path}`}
+                  className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3"
+                >
+                  <dt className="text-muted-foreground">
+                    {w(`第 ${binding.column} 列`, `Column ${binding.column}`)}
+                  </dt>
+                  <dd className="break-words">
+                    {sourceFieldNames[binding.path]
+                      ? w(...sourceFieldNames[binding.path])
+                      : fieldLabel(binding.path, w)}
+                    {binding.unit && ` (${binding.unit})`}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        ))}
+        {!!suggestion && (
+          <details className="px-4 py-2.5">
+            <summary className="cursor-pointer text-sm font-medium">
+              {w("建议字段映射", "Suggested column mapping")}
+            </summary>
+            {suggestion.source_region && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {suggestion.source_region.sheet} ·{" "}
+                {w(
+                  `第 ${suggestion.source_region.data_start}–${suggestion.source_region.data_end} 行`,
+                  `Rows ${suggestion.source_region.data_start}–${suggestion.source_region.data_end}`,
+                )}
+              </p>
+            )}
+            <ul className="mt-2 space-y-1 text-sm">
+              {suggestion.fields.map((field) => (
+                <li
+                  key={`${field.source_column}:${field.target_field_path}`}
+                  className="break-words"
+                >
+                  {field.source_column} →{" "}
+                  {fieldLabel(field.target_field_path, w)}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {section.headers.length > 0 && (
+          <details className="px-4 py-2.5">
+            <summary className="cursor-pointer text-sm text-muted-foreground">
+              {w("原始表头", "Original headers")}
+            </summary>
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {section.headers.map((header, index) => (
+                <li key={index}>
+                  <Badge
+                    variant="outline"
+                    className="max-w-full whitespace-normal break-words"
+                  >
+                    {header || w("空表头", "Blank header")}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {warnings.length > 0 && (
+          <ul className="space-y-1 px-4 py-2.5 text-xs text-muted-foreground">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Evidence({
   candidate,
   onChange,
