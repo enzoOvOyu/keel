@@ -13,7 +13,7 @@ Go 模块化单体、PostgreSQL、S3/MinIO、React/TypeScript/Vite。已实现�
 ./scripts/dev-status.sh
 ```
 
-打开 http://localhost:5174 。管理员凭证位于 `infra/dev/.env.bootstrap`（权限 600）；首次登录必须改密。没有 SMTP 时使用 Admin 生成的限时一次性邀请链接。健康与就绪为 `http://localhost:8082/api/v1/health`、`/api/v1/readiness`，兼容容器探针 `/healthz`、`/readyz`。初次启动需要下载依赖；已有开发数据库和卷不会被删除。新机器若缺少 MinIO 镜像，会从固定上游 commit 构建，首次耗时较长。
+打开 http://localhost:8999 。管理员凭证位于 `infra/dev/.env.bootstrap`（权限 600）；首次登录必须改密。没有 SMTP 时使用 Admin 生成的限时一次性邀请链接。健康与就绪为 `http://localhost:8082/api/v1/health`、`/api/v1/readiness`，兼容容器探针 `/healthz`、`/readyz`。初次启动需要下载依赖；已有开发数据库和卷不会被删除。新机器若缺少 MinIO 镜像，会从固定上游 commit 构建，首次耗时较长。
 
 ```sh
 ./scripts/dev-logs.sh backend

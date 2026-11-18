@@ -4,7 +4,7 @@
 
 ## 环境与权威入口
 
-- 主开发环境使用 `keel-v2-dev-frontend`（5174）、`keel-v2-dev-backend`（8082）、主开发库 `keel_dev` 和 Kestra OSS 2.0.7。当前迁移至 `00081`。环境入口见 [infra/dev/README.md](infra/dev/README.md)。功能验收中的隔离库、设备容器和预览端口仅供对应验证。
+- 主开发环境使用 `keel-v2-dev-frontend`（8999）、`keel-v2-dev-backend`（8082）、主开发库 `keel_dev` 和 Kestra OSS 2.0.7。当前迁移至 `00081`。环境入口见 [infra/dev/README.md](infra/dev/README.md)。功能验收中的隔离库、设备容器和预览端口仅供对应验证。
 - 开发遵循 [AGENTS.md](AGENTS.md)、[文档权威索引](keel-v2-master-spec/00-master/DOCUMENT-INDEX-AND-AUTHORITY.md) 和 [阶段验收](keel-v2-master-spec/00-master/PHASE-EXECUTION-AND-ACCEPTANCE.md)。专业页面使用模块设计、全局 Design System 和 Component Stack。
 - 正式契约从 [contracts/README.md](contracts/README.md) 定位，HTTP 版本以各 [OpenAPI 源文件](contracts/openapi/) 的 `info.version` 为准，由 [聚合入口](contracts/openapi/openapi.yaml) 生成 Go 和 TypeScript。CMDB `cmdb.yaml` 是兼容入口，正文为 `cmdb-facts.yaml`。契约示例、候选接口与既往验收报告各自按其版本适用。
 

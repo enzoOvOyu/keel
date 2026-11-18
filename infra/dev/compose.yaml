@@ -98,7 +98,7 @@ services:
       KEEL_KEA_CONTROL_URL: ${KEEL_KEA_CONTROL_URL:-http://host.docker.internal:18080}
       KEEL_ZTP_TFTP_PROBE_HOST: ${KEEL_ZTP_TFTP_PROBE_HOST:-}
       KEEL_KEA_PASSWORD_FILE: /workspace/.keys/kea/password
-      KEEL_PUBLIC_URL: ${KEEL_PUBLIC_URL:-http://localhost:5174}
+      KEEL_PUBLIC_URL: ${KEEL_PUBLIC_URL:-http://localhost:${FRONTEND_HOST_PORT:-8999}}
       KEEL_TRUSTED_EGRESS_HOSTS: ${KEEL_TRUSTED_EGRESS_HOSTS:-}
       CLAMAV_ADDRESS: clamav:3310
       MIGRATIONS_DIR: /workspace/db/migrations
@@ -139,7 +139,7 @@ services:
     labels: *keel-labels
     environment:
       API_PROXY_TARGET: http://keel-v2-dev-backend:8080
-    ports: ["0.0.0.0:${FRONTEND_HOST_PORT:-5174}:5173"]
+    ports: ["0.0.0.0:${FRONTEND_HOST_PORT:-8999}:5173"]
     volumes:
       - ../..:/workspace
       - node-modules:/workspace/node_modules

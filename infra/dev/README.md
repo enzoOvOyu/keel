@@ -4,7 +4,7 @@
 
 | 服务 | 本机访问 | 容器内部 |
 |---|---|---|
-| Web | http://localhost:5174 | frontend:5173 |
+| Web | http://localhost:8999 | frontend:5173 |
 | API | http://localhost:8082/api/v1/health | backend:8080 |
 | PostgreSQL | 127.0.0.1:5432 | postgres:5432 |
 | MinIO | http://localhost:9000 | minio:9000 |
