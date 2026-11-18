@@ -17,7 +17,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-16.1"
+const Version = "planning-2026-11-18.1"
 
 func ptr[T any](v T) *T { return &v }
 func value[T any](p *T) (v T) {
@@ -308,6 +308,10 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	out.Metrics["validation_ms"] = float32(time.Since(validationStart).Microseconds()) / 1000
 	devices := []device{}
 	for _, g := range in.DeviceGroups {
+		if switchRolePending(g) {
+			baseIssues = append(baseIssues, issue("network", "SWITCH_ROLE_PENDING", g.GroupKey, switchRolePendingMessage(g.Quantity, "zh")+" / "+switchRolePendingMessage(g.Quantity, "en"), g.Quantity))
+			continue
+		}
 		var m cm.CmdbModelRevision
 		if g.ModelRevisionId != nil {
 			m = models[*g.ModelRevisionId]
@@ -330,8 +334,6 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 				default:
 					role = "gpu_compute"
 				}
-			case "switch":
-				role = "unassigned"
 			default:
 				role = g.AssetType
 			}

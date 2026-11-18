@@ -9,6 +9,18 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
+func switchRolePending(group c.KickoffInteractiveDeviceGroup) bool {
+	role := value(group.Role)
+	return group.AssetType == "switch" && (role == "" || role == "unassigned")
+}
+
+func switchRolePendingMessage(quantity int, language string) string {
+	if language == "en" {
+		return fmt.Sprintf("%d switches remain outside this plan without roles. In Device Demand, adjust this group's quantity or split it and assign Leaf or Spine.", quantity)
+	}
+	return fmt.Sprintf("%d 台交换机未分配角色，未纳入本次方案。请在设备需求中调整该组数量，或拆分设备组并指定 Leaf / Spine。", quantity)
+}
+
 // CheckDeviceDemand runs capacity sizing on a copy of the draft. Only the
 // engineer's selected model revisions are eligible for numerical suggestions.
 func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, language string) []string {
@@ -61,9 +73,10 @@ func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 	if unresolved > 0 || servers == 0 || switches == 0 {
 		return checks
 	}
-	if in.ComputePattern != nil && switchRoles["leaf"] == 0 {
+	autoSwitches := switchRoles[""] + switchRoles["unassigned"]
+	if in.ComputePattern != nil && autoSwitches == 0 && switchRoles["leaf"] == 0 {
 		checks = append(checks, local("计算网缺少明确的 Leaf 型号与数量。", "Select a Leaf model and quantity for the compute network."))
-	} else if in.ComputePattern != nil && switchRoles["spine"] == 0 &&
+	} else if in.ComputePattern != nil && autoSwitches == 0 && switchRoles["spine"] == 0 &&
 		(string(*in.ComputePattern) != "ethernet-dual-plane" || switchRoles["leaf"] > 2) {
 		checks = append(checks, local("当前计算网络架构需要核查 Spine，请选择型号与数量。", "Select a Spine model and quantity to check uplink capacity for this pattern."))
 	}
@@ -84,6 +97,10 @@ func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		original[group.GroupKey] = true
 	}
 	for _, group := range sized.DeviceGroups {
+		if switchRolePending(group) && in.ComputePattern != nil {
+			checks = append(checks, group.GroupKey+" · "+switchRolePendingMessage(group.Quantity, language))
+			continue
+		}
 		if original[group.GroupKey] || !strings.Contains(group.GroupKey, "recommended-") {
 			continue
 		}

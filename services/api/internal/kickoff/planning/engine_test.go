@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	c "keel/services/api/internal/kickoffclient"
+	"strings"
 	"testing"
 	"time"
 )
@@ -211,7 +212,8 @@ func TestExplicitRoleAndExpectedPortKinds(t *testing.T) {
 		ports = append(ports, cm.CmdbPortTemplate{TemplatePath: fmt.Sprint(n), Name: fmt.Sprint(n), PortKind: "ethernet", SupportedSpeedBps: []int{800000000000}})
 	}
 	models[sid] = cm.CmdbModelRevision{ModelRevisionId: sid, PortTemplates: &ports}
-	in.DeviceGroups = append(in.DeviceGroups, c.KickoffInteractiveDeviceGroup{GroupKey: "network", AssetType: "switch", Quantity: 24, ModelRevisionId: &sid})
+	in.ComputePattern = ptr(c.KickoffInteractiveInputComputePattern("roce-rail-leaf-spine"))
+	in.DeviceGroups = append(in.DeviceGroups, c.KickoffInteractiveDeviceGroup{GroupKey: "network", AssetType: "switch", Quantity: 36, ModelRevisionId: &sid})
 	out := AssignSwitches(in, c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine"}}, models)
 	counts := map[string]int{}
 	for _, g := range out.DeviceGroups {
@@ -219,6 +221,35 @@ func TestExplicitRoleAndExpectedPortKinds(t *testing.T) {
 	}
 	if counts["leaf"] != 16 || counts["spine"] != 8 {
 		t.Fatal("role and port budget", counts)
+	}
+	checks := strings.Join(CheckDeviceDemand(in, models, "en"), "\n")
+	if !strings.Contains(checks, "network · 12 switches") {
+		t.Fatalf("input check did not report the unassigned remainder: %s", checks)
+	}
+	result := Compute(out, c.KickoffEngineeringProposal{}, models, nil, nil)
+	if len(result.Solutions) == 0 {
+		t.Fatal("expected a generated plan")
+	}
+	for _, solution := range result.Solutions {
+		found := false
+		for _, issue := range solution.Issues {
+			found = found || issue.Code == "SWITCH_ROLE_PENDING" && issue.Subject == "network" && issue.Count == 12
+		}
+		if !found {
+			t.Fatalf("plan did not report the unassigned remainder: %v", solution.Issues)
+		}
+		switches := 0
+		for _, record := range result.Records[solution.SolutionKey] {
+			if record.Kind == "device" && value(record.AssetType) == "switch" {
+				switches++
+				if switchRolePending(c.KickoffInteractiveDeviceGroup{AssetType: "switch", Role: record.DeviceRole}) {
+					t.Fatal("generated a switch without a role", record.Label)
+				}
+			}
+		}
+		if switches != 24 {
+			t.Fatalf("generated %d switch records, want 24", switches)
+		}
 	}
 }
 
