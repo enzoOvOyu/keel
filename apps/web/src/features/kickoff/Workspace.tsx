@@ -11,7 +11,7 @@ import {
   TabsTrigger,
   TabsContent,
 } from "@keel/ui/components/tabs";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ReviewRows, CandidateReview } from "./Review";
 import {
   Link,
@@ -38,6 +38,7 @@ import {
   Ellipsis,
   CircleAlert,
   ChevronRight,
+  ChevronsUpDown,
   Layers3,
   ScanLine,
   X,
@@ -51,6 +52,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@keel/ui/components/dropdown-menu";
 import { Input } from "@keel/ui/components/input";
@@ -209,12 +213,15 @@ export function KickoffWorkspace() {
   const selectTask = (importId: string) => {
     if (id === importId) return;
     if (route.importId) {
-      navigate(`/kickoff/results?task=${encodeURIComponent(importId)}`);
+      const next = new URLSearchParams({ task: importId });
+      if (params.get("view") === "processing") next.set("view", "processing");
+      navigate(`/kickoff/results?${next}`);
       return;
     }
     setParams((previous) => {
       const next = new URLSearchParams(previous);
-      for (const name of ["view", "lane", "status", "group"]) next.delete(name);
+      if (next.get("view") !== "processing") next.delete("view");
+      for (const name of ["lane", "status", "group"]) next.delete(name);
       next.set("task", importId);
       return next;
     });
@@ -280,109 +287,50 @@ export function KickoffWorkspace() {
           {w("没有此项目的导入读取权限", "Import read access is required")}
         </p>
       ) : !overview && !uploading ? (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,10fr)]">
-          <Card className="min-w-0 gap-0 overflow-hidden py-0 lg:sticky lg:top-4">
-            <aside aria-label={w("识别任务", "Recognition tasks")}>
-              <div className="border-b px-2 py-3 text-xs font-semibold">
-                {w("识别任务", "Tasks")}
-              </div>
-              <div className="max-h-[calc(100vh-16rem)] overflow-y-auto p-1">
-                {imports.isLoading ? (
-                  <Skeleton className="h-24" />
-                ) : !importItems.length ? (
-                  <p className="px-2 py-5 text-xs text-muted-foreground">
-                    {w("暂无任务", "No tasks")}
-                  </p>
-                ) : (
-                  importItems.map((item) => {
-                    const selected = item.import_id === id;
-                    return (
-                      <button
-                        key={item.import_id}
-                        type="button"
-                        title={item.display_name}
-                        aria-label={item.display_name}
-                        aria-pressed={selected}
-                        onClick={() => selectTask(item.import_id)}
-                        className={`mb-1 block w-full min-w-0 rounded-md border-l-2 px-2 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring ${selected ? "border-primary bg-primary/10 text-foreground hover:bg-primary/15" : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground"}`}
-                      >
-                        <span
-                          className={`line-clamp-3 break-all text-xs leading-5 ${selected ? "font-semibold" : "font-medium"}`}
-                        >
-                          {item.display_name}
-                        </span>
-                        <time
-                          className="mt-2 block text-[11px] text-muted-foreground"
-                          dateTime={item.created_at}
-                        >
-                          {new Date(item.created_at).toLocaleDateString(
-                            undefined,
-                            { month: "2-digit", day: "2-digit" },
-                          )}
-                        </time>
-                        <span className="mt-1 flex items-center gap-1 text-[11px]">
-                          {active(item.state) && (
-                            <Loader2 className="size-3 shrink-0 animate-spin" />
-                          )}
-                          {active(item.state)
-                            ? w("处理中", "Running")
-                            : item.state === "failed"
-                              ? w("失败", "Failed")
-                              : item.state === "cancelled"
-                                ? w("已取消", "Cancelled")
-                                : item.state === "uploaded"
-                                  ? w("待开始", "Ready")
-                                  : w("查看结果", "Results")}
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-              {imports.hasNextPage && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-auto w-full whitespace-normal px-2 py-3 text-xs"
-                  disabled={imports.isFetchingNextPage}
-                  onClick={() => void imports.fetchNextPage()}
-                >
-                  {w("更多任务", "More tasks")}
-                </Button>
+        <Card
+          className="min-w-0 gap-0 p-4 lg:p-5"
+          aria-label={w("任务详情", "Task details")}
+        >
+          {id ? (
+            <ImportDetail
+              key={key.join(":") + id}
+              id={id}
+              project={project}
+              queryKey={key}
+              renderTaskMenu={(name) => (
+                <RecognitionTaskMenu
+                  id={id}
+                  name={name}
+                  items={importItems}
+                  onSelect={selectTask}
+                  onLoadMore={
+                    imports.hasNextPage
+                      ? () => void imports.fetchNextPage()
+                      : undefined
+                  }
+                  loadingMore={imports.isFetchingNextPage}
+                />
               )}
-            </aside>
-          </Card>
-          <Card
-            className="min-w-0 gap-0 p-4 lg:p-5"
-            aria-label={w("任务详情", "Task details")}
-          >
-            {id ? (
-              <ImportDetail
-                key={key.join(":") + id}
-                id={id}
-                project={project}
-                queryKey={key}
-              />
-            ) : imports.isLoading ? (
-              <Skeleton className="h-72" />
-            ) : (
-              <div className="flex min-h-72 flex-col items-center justify-center gap-3 text-center">
-                <FileSpreadsheet className="size-8 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">
-                  {w(
-                    "上传资料后，最新识别任务会自动显示在这里。",
-                    "Upload sources to see the latest recognition task here.",
-                  )}
-                </p>
-                <Button asChild variant="outline">
-                  <Link to="/kickoff/imports">
-                    {w("导入资料", "Import sources")}
-                  </Link>
-                </Button>
-              </div>
-            )}
-          </Card>
-        </div>
+            />
+          ) : imports.isLoading ? (
+            <Skeleton className="h-72" />
+          ) : (
+            <div className="flex min-h-72 flex-col items-center justify-center gap-3 text-center">
+              <FileSpreadsheet className="size-8 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">
+                {w(
+                  "上传资料后，最新识别任务会自动显示在这里。",
+                  "Upload sources to see the latest recognition task here.",
+                )}
+              </p>
+              <Button asChild variant="outline">
+                <Link to="/kickoff/imports">
+                  {w("导入资料", "Import sources")}
+                </Link>
+              </Button>
+            </div>
+          )}
+        </Card>
       ) : (
         <>
           {overview && (
@@ -702,14 +650,106 @@ function UploadPanel({
     </section>
   );
 }
+function RecognitionTaskMenu({
+  id,
+  name,
+  items,
+  onSelect,
+  onLoadMore,
+  loadingMore,
+}: {
+  id: string;
+  name?: string;
+  items: Import[];
+  onSelect: (id: string) => void;
+  onLoadMore?: () => void;
+  loadingMore: boolean;
+}) {
+  const w = useWords();
+  const title =
+    name ||
+    items.find((item) => item.import_id === id)?.display_name ||
+    w("选择识别任务", "Choose a recognition task");
+  return (
+    <h2 className="min-w-0">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            className="-ml-2 h-auto max-w-[calc(100%+0.5rem)] justify-start px-2 py-1.5 text-base font-semibold"
+            aria-label={w(
+              `切换识别任务：${title}`,
+              `Switch recognition task: ${title}`,
+            )}
+            title={title}
+          >
+            <span className="min-w-0 truncate">{title}</span>
+            <ChevronsUpDown
+              aria-hidden="true"
+              className="size-4 text-muted-foreground"
+            />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          className="w-80 max-w-[calc(100vw-2rem)]"
+        >
+          <DropdownMenuRadioGroup value={id} onValueChange={onSelect}>
+            {items.map((item) => (
+              <DropdownMenuRadioItem
+                key={item.import_id}
+                value={item.import_id}
+                textValue={item.display_name}
+                className="items-start py-2 data-[state=checked]:bg-primary/8 data-[state=checked]:text-primary"
+              >
+                <div className="min-w-0 flex-1">
+                  <span className="block break-words font-medium">
+                    {item.display_name}
+                  </span>
+                  <time
+                    className="mt-0.5 block text-xs text-muted-foreground"
+                    dateTime={item.created_at}
+                  >
+                    {new Date(item.created_at).toLocaleString()}
+                  </time>
+                </div>
+                <State state={item.state} />
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+          {onLoadMore && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={loadingMore}
+                onSelect={(event) => {
+                  event.preventDefault();
+                  onLoadMore();
+                }}
+              >
+                {loadingMore && (
+                  <Loader2 aria-hidden="true" className="animate-spin" />
+                )}
+                {w("更多任务", "More tasks")}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </h2>
+  );
+}
+
 function ImportDetail({
   id,
   project,
   queryKey,
+  renderTaskMenu,
 }: {
   id: string;
   project: string;
   queryKey: unknown[];
+  renderTaskMenu: (name?: string) => ReactNode;
 }) {
   const w = useWords();
   const navigate = useNavigate();
@@ -959,9 +999,17 @@ function ImportDetail({
       if (next) navigate(`/kickoff/results/${next}?view=processing`);
     },
   });
-  if (job.isLoading) return <Skeleton className="h-64" />;
   if (!job.data)
-    return <ErrorNotice error={job.error} retry={() => void job.refetch()} />;
+    return (
+      <section className="space-y-5">
+        {renderTaskMenu()}
+        {job.isLoading ? (
+          <Skeleton className="h-64" />
+        ) : (
+          <ErrorNotice error={job.error} retry={() => void job.refetch()} />
+        )}
+      </section>
+    );
   const data = job.data;
   const inspect = (nextLane?: ReviewLane, nextGroup?: string) =>
     setFilters(
@@ -996,13 +1044,14 @@ function ImportDetail({
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="min-w-0">
-            <h2 className="truncate font-semibold">{data.display_name}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {new Date(data.created_at).toLocaleString()}
-            </p>
-          </div>
+        <div className="min-w-0 flex-1 basis-56">
+          {renderTaskMenu(data.display_name)}
+          <time
+            className="block text-xs text-muted-foreground"
+            dateTime={data.created_at}
+          >
+            {new Date(data.created_at).toLocaleString()}
+          </time>
         </div>
         <div className="flex items-center gap-2">
           <State
@@ -1220,98 +1269,82 @@ function ImportDetail({
             </div>
           </div>
         </TabsContent>
-        <TabsContent value="processing">
-          <div className="overflow-hidden rounded-xl border bg-card">
-            <div className="flex items-center justify-between gap-3 border-b px-5 py-4">
-              <h3 className="text-sm font-semibold">
-                {w("本批次文件", "Files in this batch")}
-              </h3>
-              {running && (
-                <span
-                  role="status"
-                  className="flex items-center gap-2 text-xs text-muted-foreground"
-                >
-                  <Loader2 className="size-3.5 animate-spin" />
-                  {w("后台识别中", "Processing in background")}
-                </span>
-              )}
-            </div>
-            {files.isPending ? (
-              <Skeleton className="m-5 h-12" />
-            ) : (
-              <div className="divide-y">
-                {files.data?.items.length === 0 && (
-                  <p className="px-5 py-8 text-center text-sm text-muted-foreground">
-                    {w("本批次没有来源文件", "No source files in this batch")}
-                  </p>
-                )}
-                {files.data?.items.map((file) => {
-                  const sheets = sections.data?.items.filter(
-                    (section) =>
-                      section.source_document_id === file.source_document_id,
-                  );
-                  return (
-                    <details
-                      key={file.source_document_id}
-                      className="group/file"
+        <TabsContent value="processing" className="space-y-4">
+          {files.isPending && <Skeleton className="h-20 rounded-xl" />}
+          {files.data?.items.length === 0 && (
+            <p className="rounded-xl border px-5 py-8 text-center text-sm text-muted-foreground">
+              {w("暂无来源文件", "No source file")}
+            </p>
+          )}
+          {files.data?.items.map((file) => {
+            const sheets = sections.data?.items.filter(
+              (section) =>
+                section.source_document_id === file.source_document_id,
+            );
+            return (
+              <article
+                key={file.source_document_id}
+                className="overflow-hidden rounded-xl border bg-card"
+              >
+                <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3.5">
+                  <FileSpreadsheet
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-primary"
+                  />
+                  <h3 className="min-w-0 flex-1 break-words text-sm font-semibold">
+                    {file.filename}
+                  </h3>
+                  {running && (
+                    <span
+                      role="status"
+                      className="flex items-center gap-1.5 text-xs text-muted-foreground"
                     >
-                      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-5 py-4 hover:bg-muted/30 [&::-webkit-details-marker]:hidden">
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground group-open/file:rotate-90" />
-                        <FileSpreadsheet className="size-4 shrink-0 text-muted-foreground" />
-                        <span className="min-w-0 flex-1 break-words text-sm font-medium">
-                          {file.filename}
-                        </span>
-                        {sheets && sheets.length > 0 && (
-                          <span className="text-xs text-muted-foreground">
-                            {w(
-                              `${sheets.length} 个区段`,
-                              `${sheets.length} sections`,
-                            )}
-                            {sections.data?.has_more ? "+" : ""}
-                          </span>
-                        )}
-                        {file.scan_state !== "scan_passed" && (
-                          <State state={file.scan_state} />
-                        )}
-                        <State state={file.parse_state} />
-                      </summary>
-                      <div className="space-y-4 px-5 pb-5">
-                        {file.failure && (
-                          <p className="break-words text-sm text-destructive">
-                            {file.failure.message}
-                          </p>
-                        )}
-                        {sections.isPending && <Skeleton className="h-12" />}
-                        {sheets?.length === 0 && !file.failure && (
-                          <p className="text-sm text-muted-foreground">
-                            {running
-                              ? w(
-                                  "识别区段将在准备好后显示",
-                                  "Sections appear as they are recognized",
-                                )
-                              : w("暂无已识别区段", "No recognized sections")}
-                          </p>
-                        )}
-                        {sheets?.map((section) => (
-                          <SourceSection
-                            key={section.section_id}
-                            section={section}
-                            onCorrect={
-                              can("kickoff.import.create") &&
-                              !running &&
-                              ["awaiting_review", "failed"].includes(data.state)
-                                ? () => setMapping(section)
-                                : undefined
-                            }
-                          />
-                        ))}
-                      </div>
-                    </details>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                      <Loader2
+                        aria-hidden="true"
+                        className="size-3.5 animate-spin"
+                      />
+                      {w("后台识别中", "Processing in background")}
+                    </span>
+                  )}
+                  {file.scan_state !== "scan_passed" && (
+                    <State state={file.scan_state} />
+                  )}
+                  <State state={file.parse_state} />
+                </div>
+                <div className="space-y-3 p-4">
+                  {file.failure && (
+                    <p className="break-words text-sm text-destructive">
+                      {file.failure.message}
+                    </p>
+                  )}
+                  {sections.isPending && <Skeleton className="h-12" />}
+                  {sheets?.length === 0 && !file.failure && (
+                    <p className="text-sm text-muted-foreground">
+                      {running
+                        ? w(
+                            "识别区段将在准备好后显示",
+                            "Sections appear as they are recognized",
+                          )
+                        : w("暂无已识别区段", "No recognized sections")}
+                    </p>
+                  )}
+                  {sheets?.map((section) => (
+                    <SourceSection
+                      key={section.section_id}
+                      section={section}
+                      onCorrect={
+                        can("kickoff.import.create") &&
+                        !running &&
+                        ["awaiting_review", "failed"].includes(data.state)
+                          ? () => setMapping(section)
+                          : undefined
+                      }
+                    />
+                  ))}
+                </div>
+              </article>
+            );
+          })}
         </TabsContent>
         <TabsContent value="records">
           <div className="overflow-hidden rounded-xl border bg-card">
