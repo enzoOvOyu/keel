@@ -1,0 +1,396 @@
+package provision
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"golang.org/x/sync/singleflight"
+	"keel/services/api/internal/iam"
+	h "keel/services/api/internal/platform/httpapi"
+)
+
+const bootRoute = "/api/v1/provision/boot/"
+const bootLifetime = 24 * time.Hour
+
+type BootArtifacts struct {
+	// Source files are installed under Root by the deployment operator. Only
+	// verified content is served, from the private Cache on the same volume.
+	Root, Cache, PublicURL string
+	staging                singleflight.Group
+}
+
+func (b *BootArtifacts) base(id uuid.UUID) (string, error) {
+	if b == nil || b.Root == "" || b.Cache == "" {
+		return "", businessFailure(503, "PROVISION_BOOT_UNCONFIGURED", "Configure the site's boot artifact root and cache")
+	}
+	u, err := url.Parse(b.PublicURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil ||
+		u.Path != "" && u.Path != "/" || u.RawQuery != "" || u.Fragment != "" || strings.ContainsAny(u.Host, "$<>") {
+		return "", businessFailure(503, "PROVISION_BOOT_UNCONFIGURED", "Configure the site's HTTP boot origin")
+	}
+	return strings.TrimRight(u.String(), "/") + bootRoute + id.String(), nil
+}
+
+func (b *BootArtifacts) stage(source, want string) error {
+	if !digest.MatchString(want) || !filepath.IsLocal(source) {
+		return businessFailure(422, "BOOT_ARTIFACT_REFERENCE_INVALID", "The profile must reference a local artifact and its SHA-256 digest")
+	}
+	_, err, _ := b.staging.Do(want, func() (any, error) {
+		if stat, err := os.Stat(filepath.Join(b.Cache, want)); err == nil && stat.Mode().IsRegular() {
+			return nil, nil
+		}
+		root, err := os.OpenRoot(b.Root)
+		if err != nil {
+			return nil, businessFailure(503, "BOOT_SOURCE_UNAVAILABLE", "The boot artifact source is unavailable")
+		}
+		defer root.Close()
+		file, err := root.Open(source)
+		if err != nil {
+			return nil, businessFailure(422, "BOOT_SOURCE_MISSING", "The pinned boot artifact is missing")
+		}
+		defer file.Close()
+		stat, err := file.Stat()
+		if err != nil || !stat.Mode().IsRegular() {
+			return nil, businessFailure(422, "BOOT_SOURCE_INVALID", "The boot artifact must be a regular file")
+		}
+		if err = os.MkdirAll(b.Cache, 0700); err != nil {
+			return nil, err
+		}
+		partial, err := os.CreateTemp(b.Cache, "stage-")
+		if err != nil {
+			return nil, err
+		}
+		defer os.Remove(partial.Name())
+		hash := sha256.New()
+		if _, err = io.Copy(io.MultiWriter(partial, hash), file); err != nil {
+			partial.Close()
+			return nil, err
+		}
+		if err = partial.Close(); err != nil {
+			return nil, err
+		}
+		if hex.EncodeToString(hash.Sum(nil)) != want {
+			return nil, businessFailure(422, "BOOT_ARTIFACT_DIGEST_MISMATCH", "Boot artifact bytes do not match the frozen SHA-256 digest")
+		}
+		if err = os.Chmod(partial.Name(), 0400); err != nil {
+			return nil, err
+		}
+		return nil, os.Rename(partial.Name(), filepath.Join(b.Cache, want))
+	})
+	return err
+}
+
+func normalizeBootMAC(raw string) (string, error) {
+	mac, err := net.ParseMAC(strings.TrimSpace(raw))
+	if err != nil || len(mac) != 6 || mac[0]&1 != 0 || mac.String() == "00:00:00:00:00:00" {
+		return "", iam.Invalid
+	}
+	return mac.String(), nil
+}
+
+func eligibleArm(t targetRecord, key, hash string, now time.Time) (replay bool, err error) {
+	if t.ArmKey != nil && *t.ArmKey == key {
+		if t.ArmHash == nil || *t.ArmHash != hash {
+			return false, iam.Conflict
+		}
+		if t.Target.State == "armed" && t.Expires != nil && t.Expires.After(now) {
+			return true, nil
+		}
+		return false, businessFailure(409, "BOOT_ATTEMPT_CLOSED", "The previous boot attempt cannot be reissued")
+	}
+	switch t.Target.State {
+	case "prepared", "failed":
+		return false, nil
+	case "armed":
+		if t.Expires != nil && !t.Expires.After(now) {
+			return false, nil
+		}
+	}
+	return false, businessFailure(409, "INSTALL_TARGET_NOT_ARMABLE", "A target with a live boot attempt or a running installation cannot be armed again")
+}
+
+func (s *Service) armTarget(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.execute")
+	if err != nil {
+		return err
+	}
+	id, err := iam.ID(r, "target_id")
+	if err != nil {
+		return err
+	}
+	key, err := requestKey(r)
+	if err != nil {
+		return err
+	}
+	var in h.ProvisionArmTarget
+	if err = iam.Decode(r, &in); err != nil {
+		return err
+	}
+	mac, err := normalizeBootMAC(in.BootMac)
+	if err != nil {
+		return err
+	}
+	hash := fingerprintJSON(mac)
+	row, err := readTarget(r, s.IAM.Pool, p, id, "")
+	if err != nil {
+		return err
+	}
+	replay, err := eligibleArm(row, key, hash, time.Now())
+	if err != nil {
+		return err
+	}
+	if _, err = s.Boot.base(uuid.Nil); err != nil {
+		return err
+	}
+	if !replay {
+		if s.ValidateLiveTargets == nil {
+			return iam.Unavailable
+		}
+		if err = s.ValidateLiveTargets(r.Context(), *p, *p.ProjectID, p.DeploymentID, []uuid.UUID{row.Target.AssetId}, []string{}); err != nil {
+			return err
+		}
+		profile := row.Config.Profile
+		if profile.BootMethod != "pxe" && profile.BootMethod != "ipxe" {
+			return businessFailure(422, "BOOT_METHOD_UNSUPPORTED", "This backend stages PXE/iPXE boot artifacts")
+		}
+		if profile.TargetDisk == "" {
+			return businessFailure(422, "TARGET_DISK_REQUIRED", "The frozen profile must explicitly identify the installation disk")
+		}
+		if err = s.Boot.stage(profile.BootScript, profile.BootScriptSHA256); err != nil {
+			return err
+		}
+		if err = s.Boot.stage(profile.ImageSource, profile.ImageDigest); err != nil {
+			return err
+		}
+	}
+	err = s.IAM.Transaction(r, "provision.target.arm", id.String(), func(tx pgx.Tx) error {
+		if err := s.Projects.CheckEngineeringScope(r.Context(), tx, p, *p.ProjectID, p.DeploymentID, "provision.execute", true); err != nil {
+			return err
+		}
+		var err error
+		row, err = readTarget(r, tx, p, id, " FOR UPDATE OF t")
+		if err != nil {
+			return err
+		}
+		now := time.Now().UTC()
+		already, err := eligibleArm(row, key, hash, now)
+		if err != nil || already {
+			return err
+		}
+		bootID := uuid.New()
+		expiry := now.Add(bootLifetime)
+		_, err = tx.Exec(r.Context(), `UPDATE provision.install_target SET state='armed',attempt=attempt+1,boot_mac=$2,boot_id=$3,expires_at=$4,arm_key=$5,arm_hash=$6,updated_at=$7,message=NULL,installed_serial=NULL WHERE target_id=$1`, id, mac, bootID, expiry, key, hash, now)
+		if err != nil {
+			var pg *pgconn.PgError
+			if errors.As(err, &pg) && pg.ConstraintName == "provision_one_live_boot_mac" {
+				return businessFailure(409, "BOOT_MAC_IN_USE", "A live installation already reserves this boot MAC")
+			}
+			return err
+		}
+		row.BootID = &bootID
+		row.Expires = &expiry
+		row.Target.State = "armed"
+		row.Target.Attempt++
+		row.Target.BootMac = &mac
+		row.Target.UpdatedAt = now
+		row.Target.Message = nil
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	base, err := s.Boot.base(*row.BootID)
+	if err != nil {
+		return err
+	}
+	out := h.ProvisionBootReservation{Target: row.Target, BootUrl: base + "/boot.ipxe", ExpiresAt: *row.Expires}
+	if subnet := row.Config.Profile.KeaSubnetID; subnet > 0 {
+		reservation := map[string]any{"subnet-id": subnet, "hw-address": mac, "option-data": []map[string]string{{
+			"name": "boot-file-name", "data": out.BootUrl,
+		}}}
+		raw, _ := json.Marshal(reservation)
+		if err = json.Unmarshal(raw, &out.KeaReservation); err != nil {
+			return err
+		}
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	iam.JSON(w, 200, out)
+	return nil
+}
+
+func (s *Service) bootToken(r *http.Request, db queryRow, lock string) (targetRecord, error) {
+	id, err := uuid.Parse(r.PathValue("token"))
+	if err != nil || id == uuid.Nil {
+		return targetRecord{}, iam.Missing
+	}
+	row, err := scanTarget(db.QueryRow(r.Context(), `SELECT `+targetColumns+targetPrivate+targetJoins+` WHERE t.boot_id=$1 AND t.expires_at>now()`+lock, id))
+	return row, err
+}
+
+func (s *Service) bootArtifact(w http.ResponseWriter, r *http.Request) error {
+	row, err := s.bootToken(r, s.IAM.Pool, "")
+	if err != nil {
+		return err
+	}
+	if row.Target.State != "armed" && row.Target.State != "installing" {
+		return iam.Missing
+	}
+	base, err := s.Boot.base(*row.BootID)
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	switch r.PathValue("artifact") {
+	case "boot.ipxe":
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, err = fmt.Fprintf(w, "#!ipxe\nset keel_plan %s/plan.json\nset keel_image %s/image\nset keel_report %s/report\nchain --autofree %s/entry.ipxe\n", base, base, base, base)
+		return err
+	case "plan.json":
+		iam.JSON(w, 200, h.ProvisionBootPlan{AssetId: row.Target.AssetId, Attempt: row.Target.Attempt, BootMac: *row.Target.BootMac,
+			SerialNumber: row.ExpectedSerial, Hostname: nonempty(row.Config.Hostname), Architecture: row.Config.Profile.Architecture,
+			TargetDisk: nonempty(row.Config.Profile.TargetDisk), ImageSha256: row.Config.Profile.ImageDigest, ImageUrl: base + "/image", ReportUrl: base + "/report"})
+		return nil
+	case "entry.ipxe", "image":
+		hash := row.Config.Profile.ImageDigest
+		name := "image"
+		ct := "application/octet-stream"
+		if r.PathValue("artifact") == "entry.ipxe" {
+			hash = row.Config.Profile.BootScriptSHA256
+			name = "entry.ipxe"
+			ct = "text/plain; charset=utf-8"
+		}
+		if !digest.MatchString(hash) {
+			return iam.Missing
+		}
+		file, err := os.Open(filepath.Join(s.Boot.Cache, hash))
+		if err != nil {
+			return businessFailure(503, "BOOT_CACHE_UNAVAILABLE", "The staged artifact is temporarily unavailable")
+		}
+		defer file.Close()
+		info, err := file.Stat()
+		if err != nil {
+			return err
+		}
+		w.Header().Set("Content-Type", ct)
+		w.Header().Set("ETag", `"`+hash+`"`)
+		http.ServeContent(w, r, name, info.ModTime(), file)
+		return nil
+	default:
+		return iam.Missing
+	}
+}
+
+func (s *Service) installerReport(w http.ResponseWriter, r *http.Request) error {
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
+	var in h.ProvisionInstallerReport
+	if err := iam.Decode(r, &in); err != nil {
+		return err
+	}
+	if in.EventId == uuid.Nil || !in.Stage.Valid() || !validReportText(in.SerialNumber, 256) ||
+		!validReportText(in.OsVersion, 256) || !validReportText(in.KernelVersion, 256) || !validReportText(in.TargetDisk, 256) || !validReportText(in.Message, 1024) {
+		return iam.Invalid
+	}
+	mac, err := normalizeBootMAC(in.BootMac)
+	if err != nil {
+		return err
+	}
+	in.BootMac = mac
+	var address *string
+	if in.Stage == "installed" {
+		ip, parseErr := netip.ParseAddr(value(in.ManagementIp))
+		if parseErr != nil || !ip.IsGlobalUnicast() || ip.Zone() != "" || value(in.SerialNumber) == "" || value(in.OsVersion) == "" || value(in.KernelVersion) == "" {
+			return businessFailure(422, "FIRST_BOOT_EVIDENCE_REQUIRED", "First boot must report serial, management address, operating system and kernel")
+		}
+		normalized := ip.Unmap().String()
+		in.ManagementIp = &normalized
+		address = &normalized
+	}
+	tx, err := s.IAM.Pool.Begin(r.Context())
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(r.Context())
+	row, err := s.bootToken(r, tx, " FOR UPDATE OF t")
+	if err != nil {
+		return err
+	}
+	if row.Target.BootMac == nil || *row.Target.BootMac != mac {
+		return iam.Missing
+	}
+	if row.ExpectedSerial != nil && (in.Stage != "failed" || in.SerialNumber != nil) && !strings.EqualFold(strings.TrimSpace(*row.ExpectedSerial), strings.TrimSpace(value(in.SerialNumber))) {
+		return businessFailure(409, "INSTALL_SERIAL_MISMATCH", "Installer identity differs from the pinned CMDB device")
+	}
+	if in.Stage == "installing" && (value(in.SerialNumber) == "" || value(in.TargetDisk) != row.Config.Profile.TargetDisk) {
+		return businessFailure(422, "INSTALL_DISK_OR_IDENTITY_MISMATCH", "Before writing, report the detected serial and exact disk selected in the confirmed manifest")
+	}
+	if in.Stage == "installed" && (row.InstalledSerial == nil || !strings.EqualFold(strings.TrimSpace(*row.InstalledSerial), strings.TrimSpace(value(in.SerialNumber)))) {
+		return businessFailure(409, "INSTALL_SERIAL_MISMATCH", "First boot must use the same device identity reported by the installer")
+	}
+	ctx := r.Context()
+	raw, err := json.Marshal(in)
+	if err != nil {
+		return err
+	}
+	var identical bool
+	err = tx.QueryRow(ctx, `SELECT payload=$4::jsonb FROM provision.install_event WHERE target_id=$1 AND attempt=$2 AND event_id=$3`, row.Target.TargetId, row.Target.Attempt, in.EventId, raw).Scan(&identical)
+	if err == nil {
+		if !identical {
+			return iam.Conflict
+		}
+		iam.JSON(w, 200, row.Target)
+		return nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if (in.Stage == "installing" && row.Target.State != "armed") ||
+		(in.Stage == "installed" && row.Target.State != "installing") ||
+		(in.Stage == "failed" && row.Target.State != "armed" && row.Target.State != "installing") {
+		return businessFailure(409, "INSTALL_REPORT_OUT_OF_ORDER", "The installer report does not follow the active attempt")
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO provision.install_event(target_id,attempt,event_id,payload) VALUES($1,$2,$3,$4)`, row.Target.TargetId, row.Target.Attempt, in.EventId, raw); err != nil {
+		return err
+	}
+	err = tx.QueryRow(ctx, `UPDATE provision.install_target SET state=$2,updated_at=now(),message=$3,
+	 report_address=CASE WHEN $2='installed' THEN $4::inet ELSE report_address END,
+	 installed_serial=CASE WHEN $2 IN ('installing','installed') THEN $5 ELSE installed_serial END,
+	 installed_at=CASE WHEN $2='installed' THEN now() ELSE installed_at END
+	 WHERE target_id=$1 RETURNING updated_at`, row.Target.TargetId, in.Stage, in.Message, address, in.SerialNumber).Scan(&row.Target.UpdatedAt)
+	if err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	row.Target.State = h.ProvisionInstallTargetState(in.Stage)
+	row.Target.Message = in.Message
+	iam.JSON(w, 200, row.Target)
+	return nil
+}
+
+func validReportText(p *string, limit int) bool {
+	return p == nil || len(*p) <= limit
+}
+
+func value(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return strings.TrimSpace(*p)
+}

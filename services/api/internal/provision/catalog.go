@@ -21,21 +21,24 @@ type Catalog struct {
 }
 
 type Profile struct {
-	Name           string                    `json:"name"`
-	Revision       uuid.UUID                 `json:"revision"`
-	Project        uuid.UUID                 `json:"project_id"`
-	Deployment     *uuid.UUID                `json:"deployment_id"`
-	ModelRevisions []uuid.UUID               `json:"model_revision_ids"`
-	Groups         map[uuid.UUID][]uuid.UUID `json:"groups"`
-	ImageID        uuid.UUID                 `json:"image_ref"`
-	ImageDigest    string                    `json:"image_digest"`
-	ImageSource    string                    `json:"image_source"`
-	Architecture   string                    `json:"architecture"`
-	BootMethod     string                    `json:"boot_method"`
-	ProductionBoot bool                      `json:"production_network_boot"`
-	BootNetwork    string                    `json:"boot_network"`
-	TargetDisk     string                    `json:"target_disk"`
-	Baseline       map[string]string         `json:"baseline"`
+	Name             string                    `json:"name"`
+	Revision         uuid.UUID                 `json:"revision"`
+	Project          uuid.UUID                 `json:"project_id"`
+	Deployment       *uuid.UUID                `json:"deployment_id"`
+	ModelRevisions   []uuid.UUID               `json:"model_revision_ids"`
+	Groups           map[uuid.UUID][]uuid.UUID `json:"groups"`
+	ImageID          uuid.UUID                 `json:"image_ref"`
+	ImageDigest      string                    `json:"image_digest"`
+	BootScript       string                    `json:"boot_script,omitempty"`
+	BootScriptSHA256 string                    `json:"boot_script_sha256,omitempty"`
+	KeaSubnetID      int                       `json:"kea_subnet_id,omitempty"`
+	ImageSource      string                    `json:"image_source"`
+	Architecture     string                    `json:"architecture"`
+	BootMethod       string                    `json:"boot_method"`
+	ProductionBoot   bool                      `json:"production_network_boot"`
+	BootNetwork      string                    `json:"boot_network"`
+	TargetDisk       string                    `json:"target_disk"`
+	Baseline         map[string]string         `json:"baseline"`
 }
 
 type InstallConfig struct {

@@ -6829,6 +6829,181 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/provision/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 项目装机批次 / List installation batches */
+        get: operations["provisionListInstallBatches"];
+        put?: never;
+        /** 从确认清单创建装机批次 / Create an installation batch from a confirmed manifest */
+        post: operations["provisionCreateInstallBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 逐设备装机状态 / Read per-device installation state */
+        get: operations["provisionGetInstallBatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/targets/{target_id}/arm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 准备单台 PXE 引导 / Prepare PXE boot for one device
+         * @description 校验固定引导工件并产生限时引导地址。失败后的重试显式启动新尝试，装机中不再发放新尝试。 / Stage pinned artifacts and return a scoped boot URL. A failed attempt can be explicitly retried. Does not change BMC power state.
+         */
+        post: operations["provisionArmInstallTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/targets/{target_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 取消尚未启动的目标 / Withdraw a target before installation begins */
+        post: operations["provisionCancelInstallTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/boot/{token}/{artifact}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PXE 引导文件、逐机参数与镜像 / Read scoped boot resources */
+        get: operations["provisionGetBootArtifact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/boot/{token}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 引导环境和首次启动回报 / Record installer and first-boot events */
+        post: operations["provisionReportInstallation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/targets/{target_id}/baseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 通过 Flows 发起只读基线采集 / Start read-only baseline discovery through Flows */
+        post: operations["provisionStartBaselineCollection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/baselines/{baseline_id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 应用真实工程任务输出并比较目标基线 / Reconcile actual engineering output against the target baseline */
+        post: operations["provisionReconcileBaseline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/baselines/{baseline_id}/record-facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 审核并记录固定基线观测 / Review and commit pinned baseline observations */
+        post: operations["provisionRecordBaselineFacts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询项目正式装机交付 / List project installation deliveries */
+        get: operations["provisionListDeliveries"];
+        put?: never;
+        /** 发布经核验的装机目标 / Publish verified installation targets */
+        post: operations["provisionPublishDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9197,6 +9372,23 @@ export interface components {
             /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             count: number;
         } & (unknown & unknown & unknown & unknown & unknown);
+        ProvisionDelivery: {
+            /** Format: uuid */
+            delivery_id: string;
+            /** Format: uuid */
+            batch_id: string;
+            /** Format: uuid */
+            release_id: string;
+            /** Format: uuid */
+            planning_revision_id: string;
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            asset_ids: string[];
+            /** Format: date-time */
+            delivered_at: string;
+            /** @description Total targets in the confirmed installation manifest. */
+            planned_target_count: number;
+        };
         FabricDelivery: {
             /** Format: uuid */
             delivery_id: string;
@@ -9237,7 +9429,7 @@ export interface components {
             /** Format: uuid */
             release_id: string | null;
             /** @enum {string} */
-            delivery_state: "preparation" | "planning" | "network_implementation";
+            delivery_state: "preparation" | "planning" | "network_implementation" | "installed";
             /** @enum {string} */
             network_implementation: "unavailable" | "partial" | "available";
             /** @enum {string} */
@@ -9247,6 +9439,7 @@ export interface components {
             stage_availability?: components["schemas"]["TopologyStageAvailability"][];
             network_scopes?: components["schemas"]["TopologyNetworkScope"][];
             gaps?: components["schemas"]["TopologyRequirementGap"][];
+            provision_delivery?: components["schemas"]["ProvisionDelivery"];
             fabric_delivery?: components["schemas"]["FabricDelivery"];
         };
         /** @description Counts refer to one authorized filtered scope and declared unit: total=included+excluded for mutually exclusive classified sets. visible refers to represented members in current window, not graph glyph count. partial means presentation/window incomplete, never missing CMDB facts. Distinct Cable counts are separate from Connection counts. */
@@ -15317,6 +15510,138 @@ export interface components {
             /** Format: uuid */
             cmdb_revision_id: string;
         };
+        ProvisionBatch: {
+            /** Format: uuid */
+            batch_id: string;
+            /** Format: uuid */
+            manifest_id: string;
+            /** Format: uuid */
+            release_id: string;
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            /** Format: date-time */
+            created_at: string;
+            target_count: number;
+        };
+        ProvisionBatchPage: {
+            items: components["schemas"]["ProvisionBatch"][];
+            next_cursor: string | null;
+        };
+        ProvisionBatchCreate: {
+            /** Format: uuid */
+            manifest_id: string;
+            asset_ids: string[];
+        };
+        ProvisionObservationDisposition: {
+            item_id: string;
+            status: string;
+            message: string;
+            /** Format: uuid */
+            observation_id: string | null;
+        };
+        ProvisionBaselineRecord: {
+            /** Format: uuid */
+            baseline_id: string;
+            /** Format: uuid */
+            flow_batch_id?: string;
+            /** @enum {string} */
+            state: "pending" | "failed" | "mismatch" | "passed" | "recorded";
+            actual: {
+                [key: string]: string;
+            };
+            differences: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            collected_at: string | null;
+            /** Format: uuid */
+            observation_batch_id?: string;
+            observations?: components["schemas"]["ProvisionObservationDisposition"][];
+            observation_ids?: string[];
+            message?: string;
+        };
+        ProvisionInstallTarget: {
+            /** Format: uuid */
+            target_id: string;
+            /** Format: uuid */
+            asset_id: string;
+            display_name: string;
+            /** @enum {string} */
+            state: "prepared" | "armed" | "installing" | "installed" | "failed" | "cancelled";
+            attempt: number;
+            /** Format: date-time */
+            updated_at: string;
+            message?: string;
+            boot_mac?: string;
+            baseline?: components["schemas"]["ProvisionBaselineRecord"];
+            /** Format: uuid */
+            delivered_revision_id?: string;
+        };
+        ProvisionBatchDetail: {
+            batch: components["schemas"]["ProvisionBatch"];
+            targets: components["schemas"]["ProvisionInstallTarget"][];
+        };
+        ProvisionArmTarget: {
+            boot_mac: string;
+        };
+        ProvisionBootReservation: {
+            target: components["schemas"]["ProvisionInstallTarget"];
+            /** Format: uri */
+            boot_url: string;
+            /** Format: date-time */
+            expires_at: string;
+            kea_reservation?: {
+                "subnet-id": number;
+                "hw-address": string;
+                "option-data": {
+                    name: string;
+                    data: string;
+                }[];
+            };
+        };
+        ProvisionBootPlan: {
+            /** Format: uuid */
+            asset_id: string;
+            attempt: number;
+            boot_mac: string;
+            serial_number?: string;
+            hostname?: string;
+            architecture: string;
+            target_disk?: string;
+            image_sha256: string;
+            /** Format: uri */
+            image_url: string;
+            /** Format: uri */
+            report_url: string;
+        };
+        ProvisionInstallerReport: {
+            /** Format: uuid */
+            event_id: string;
+            /** @enum {string} */
+            stage: "installing" | "installed" | "failed";
+            boot_mac: string;
+            serial_number?: string;
+            os_version?: string;
+            kernel_version?: string;
+            /** @description Detected explicit disk selector required before an installing report. */
+            target_disk?: string;
+            management_ip?: string;
+            message?: string;
+        };
+        ProvisionBaselineStart: {
+            credential_ref: string;
+            username: string;
+            port?: number;
+        };
+        ProvisionDeliveryPage: {
+            items: components["schemas"]["ProvisionDelivery"][];
+            next_cursor: string | null;
+        };
+        ProvisionDeliveryCreate: {
+            /** Format: uuid */
+            batch_id: string;
+            target_ids: string[];
+        };
     };
     responses: {
         /** @description Forbidden */
@@ -15413,6 +15738,8 @@ export interface components {
     parameters: {
         /** @description Correlation/request ID; server generates one if omitted. */
         XRequestId: string;
+        /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+        TopologyProvisionDeliveryID: string;
         Cursor: string;
         Limit: number;
         IdempotencyKey: string;
@@ -15430,6 +15757,11 @@ export interface components {
         WorkbenchIfMatch: string;
         ProvisionReleaseID: string;
         ProvisionRevisionID: string;
+        ProvisionCursor: string;
+        ProvisionLimit: number;
+        ProvisionBatchID: string;
+        ProvisionTargetID: string;
+        ProvisionBootToken: string;
     };
     requestBodies: never;
     headers: never;
@@ -20215,6 +20547,8 @@ export interface operations {
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
+                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
             path?: never;
@@ -20276,6 +20610,8 @@ export interface operations {
                 bundle_limit?: number;
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
+                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
             path?: never;
@@ -20344,6 +20680,8 @@ export interface operations {
                 view?: "fabric" | "assets";
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
+                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
             path?: never;
@@ -20414,6 +20752,8 @@ export interface operations {
                 bundle_limit?: number;
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
+                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
             path?: never;
@@ -20481,6 +20821,8 @@ export interface operations {
                 column_limit?: number;
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
+                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
             path?: never;
@@ -20547,6 +20889,8 @@ export interface operations {
                 view?: "connections" | "ports" | "cables";
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
+                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
             path?: never;
@@ -20605,6 +20949,8 @@ export interface operations {
                 network_scope?: string;
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
+                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header?: never;
             path: {
@@ -20663,6 +21009,8 @@ export interface operations {
                 network_scope?: string;
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
+                /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
+                provision_delivery_id?: components["parameters"]["TopologyProvisionDeliveryID"];
             };
             header: {
                 "X-CSRF-Token": string;
@@ -34594,6 +34942,341 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionListInstallBatches: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["ProvisionCursor"];
+                limit?: components["parameters"]["ProvisionLimit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 装机批次目录 / Installation batches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBatchPage"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    provisionCreateInstallBatch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionBatchCreate"];
+            };
+        };
+        responses: {
+            /** @description 已保存的批次 / Persisted batch */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBatch"];
+                };
+            };
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionGetInstallBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: components["parameters"]["ProvisionBatchID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 批次、设备状态和工程任务引用 / Batch, device status and engineering task references */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBatchDetail"];
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    provisionArmInstallTarget: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                target_id: components["parameters"]["ProvisionTargetID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionArmTarget"];
+            };
+        };
+        responses: {
+            /** @description 限时引导与 DHCP 预留输入 / Expiring boot URL and DHCP reservation input */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBootReservation"];
+                };
+            };
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    provisionCancelInstallTarget: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                target_id: components["parameters"]["ProvisionTargetID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已撤销引导许可 / Boot authorization withdrawn */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionInstallTarget"];
+                };
+            };
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionGetBootArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: components["parameters"]["ProvisionBootToken"];
+                artifact: "boot.ipxe" | "plan.json" | "entry.ipxe" | "image";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 引导资源 / Boot resource */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                    "application/json": components["schemas"]["ProvisionBootPlan"];
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description 镜像范围读取 / Artifact byte range */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    provisionReportInstallation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: components["parameters"]["ProvisionBootToken"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionInstallerReport"];
+            };
+        };
+        responses: {
+            /** @description 持久的节点状态 / Persisted target state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionInstallTarget"];
+                };
+            };
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionStartBaselineCollection: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                target_id: components["parameters"]["ProvisionTargetID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionBaselineStart"];
+            };
+        };
+        responses: {
+            /** @description 工程任务引用 / Engineering task reference */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBaselineRecord"];
+                };
+            };
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionReconcileBaseline: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                baseline_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 基线状态、实际版本及差异 / Baseline state, actual versions and differences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBaselineRecord"];
+                };
+            };
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionRecordBaselineFacts: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                baseline_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 基线及 CMDB 逐项裁决 / Baseline and CMDB dispositions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionBaselineRecord"];
+                };
+            };
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionListDeliveries: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["ProvisionCursor"];
+                limit?: components["parameters"]["ProvisionLimit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 固定工程版本交付 / Deliveries pinned to engineering revisions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionDeliveryPage"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionPublishDelivery: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionDeliveryCreate"];
+            };
+        };
+        responses: {
+            /** @description 固定实际工程版本 / Pinned actual engineering revision */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionDelivery"];
+                };
+            };
             409: components["responses"]["Error"];
         };
     };

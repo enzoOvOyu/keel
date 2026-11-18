@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"keel/services/api/internal/cmdb"
+	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/fabric"
 	"keel/services/api/internal/flows"
 	"keel/services/api/internal/iam"
@@ -243,7 +244,27 @@ func run() error {
 		go fabricService.Run(ctx)
 	}
 	provisionService := &provision.Service{IAM: identity, Projects: projects, Catalog: kickoffService.ProvisionCatalog,
-		InstallInput: kickoffService.ReadProvisionInstallation, Targets: cmdbService.ProvisionTargets, Receipts: kickoffService}
+		InstallInput: kickoffService.ReadProvisionInstallation, Targets: cmdbService.ProvisionTargets, Receipts: kickoffService,
+		ValidateLiveTargets: cmdbService.ValidateExecutionTargets,
+		Boot:                &provision.BootArtifacts{Root: os.Getenv("KEEL_PROVISION_ARTIFACT_ROOT"), Cache: os.Getenv("KEEL_PROVISION_ARTIFACT_CACHE"), PublicURL: os.Getenv("KEEL_PROVISION_BOOT_URL")},
+		Flows:               flowService, CaptureRevision: cmdbService.CaptureEngineeringRevision,
+		CommitBaselineFacts: func(ctx context.Context, actor iam.Principal, in provision.BaselineFacts) (cm.CmdbObservationBulkResponse, error) {
+			gpus := make([]cmdb.ProvisionGPUFact, 0, len(in.Discovery.GPU))
+			for _, gpu := range in.Discovery.GPU {
+				gpus = append(gpus, cmdb.ProvisionGPUFact{UUID: gpu.UUID, PCIBDF: gpu.PCIBDF})
+			}
+			return cmdbService.ApplyReviewedProvisionDiscovery(ctx, actor, cmdb.ReviewedProvisionDiscovery{AssetID: in.AssetID, FlowID: in.FlowID, ReviewID: in.BaselineID,
+				ObservedAt: in.ObservedAt, Serial: in.Discovery.Serial, Manufacturer: in.Discovery.Manufacturer, BootID: in.Discovery.BootID, Software: in.Discovery.Software, GPU: gpus})
+		},
+		VerifyDeliverySnapshot: func(ctx context.Context, actor iam.Principal, revision uuid.UUID, in []provision.DeliveryEvidence) error {
+			return cmdbService.VerifyProvisionDeliverySnapshot(ctx, actor, revision, provisionDeliveryEvidence(in))
+		},
+		CheckDeliveryEvidence: func(ctx context.Context, actor iam.Principal, in []provision.DeliveryEvidence) error {
+			return cmdbService.CheckProvisionDeliveryEvidence(ctx, actor, provisionDeliveryEvidence(in))
+		},
+	}
+
+	cmdbService.ProvisionTopologyDelivery = provisionService.ReadTopologyInstallDelivery
 	identity.RegisterExtra = func(mux *http.ServeMux) {
 		provisionService.Register(mux)
 		fabricService.Register(mux)
@@ -283,4 +304,12 @@ func run() error {
 	c, close := context.WithTimeout(context.Background(), 10*time.Second)
 	defer close()
 	return server.Shutdown(c)
+}
+
+func provisionDeliveryEvidence(in []provision.DeliveryEvidence) []cmdb.ProvisionDeliveryEvidence {
+	targets := make([]cmdb.ProvisionDeliveryEvidence, len(in))
+	for i, target := range in {
+		targets[i] = cmdb.ProvisionDeliveryEvidence(target)
+	}
+	return targets
 }

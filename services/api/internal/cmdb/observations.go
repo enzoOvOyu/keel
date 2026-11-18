@@ -24,7 +24,11 @@ type observationProducer struct {
 func (s *Service) authorizeObservation(r *http.Request, tx pgx.Tx, in contract.CmdbObservationBulkCreate) (observationProducer, error) {
 	var p observationProducer
 	actor := iam.Current(r)
-	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, actor, in.ProjectId, in.DeploymentId, networkWritePermission(r), true); e != nil {
+	permission := networkWritePermission(r)
+	if r.Context().Value(provisionSoftwareReview{}) != nil {
+		permission = "provision.approve"
+	}
+	if e := s.Projects.CheckEngineeringScope(r.Context(), tx, actor, in.ProjectId, in.DeploymentId, permission, true); e != nil {
 		return p, e
 	}
 	e := tx.QueryRow(r.Context(), `SELECT producer_id,field_paths,approved_evidence_refs FROM cmdb.observation_producer WHERE tenant_id=$1 AND actor_id=$2 AND project_id=$3 AND deployment_id IS NOT DISTINCT FROM $4 AND source_system=$5 AND collector_id=$6 AND enabled FOR SHARE`, actor.TenantID, actor.UserID, in.ProjectId, in.DeploymentId, in.SourceSystem, in.CollectorId).Scan(&p.ID, &p.Fields, &p.Evidence)
@@ -258,7 +262,7 @@ func (s *Service) applyObservationBatch(r *http.Request, tx pgx.Tx, in contract.
 		}
 		if status == "candidate" {
 			var later bool
-			err = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.fact_observation o JOIN cmdb.observation_batch b USING(batch_id) WHERE b.producer_id=$1 AND o.ci_id=$2 AND o.field_path=$3 AND o.status IN('candidate','historical','accepted') AND o.observed_at>$4 AND ($3<>'topology.relationship' OR (o.assertion->'value'->>'relation_type'=$5::jsonb->>'relation_type' AND o.assertion->'value'->>'from_ci_id'=$5::jsonb->>'from_ci_id' AND o.assertion->'value'->>'to_ci_id'=$5::jsonb->>'to_ci_id')))`, producer.ID, item.CiId, item.FieldPath, item.ObservedAt, item.Value).Scan(&later)
+			err = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM cmdb.fact_observation o JOIN cmdb.observation_batch b USING(batch_id) WHERE b.producer_id=$1 AND o.ci_id=$2 AND o.field_path=$3 AND o.status IN('candidate','historical','accepted') AND o.observed_at>$4 AND ($3<>'software.installed' OR o.assertion#>>'{value,software_family}'=$5::jsonb->>'software_family') AND ($3<>'topology.relationship' OR (o.assertion->'value'->>'relation_type'=$5::jsonb->>'relation_type' AND o.assertion->'value'->>'from_ci_id'=$5::jsonb->>'from_ci_id' AND o.assertion->'value'->>'to_ci_id'=$5::jsonb->>'to_ci_id')))`, producer.ID, item.CiId, item.FieldPath, item.ObservedAt, item.Value).Scan(&later)
 			if err != nil {
 				return commandResult{}, err
 			}
@@ -273,6 +277,14 @@ func (s *Service) applyObservationBatch(r *http.Request, tx pgx.Tx, in contract.
 			status = "accepted"
 			message = "Applied by the authorized Fabric discovery domain service"
 		}
+		if status == "candidate" && r.Context().Value(provisionSoftwareReview{}) != nil &&
+			item.FieldPath == "software.installed" && item.ValueState == "VALUE" {
+			status, code, message, err = installedSoftwareDisposition(r.Context(), tx, *iam.Current(r), item)
+			if err != nil {
+				return commandResult{}, err
+			}
+		}
+
 		receipt := contract.CmdbObservationResult{ItemId: item.ItemId, ObservationId: &id, ConflictId: conflictID, Status: contract.CmdbObservationResultStatus(status), AuthorityPolicyRevision: in.AuthorityPolicyRevision, Message: message}
 		if code != "" {
 			receipt.ErrorCode = &code

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	c "keel/services/api/internal/cmdbclient"
+	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
 	api "keel/services/api/internal/platform/httpapi"
 	"net/http"
@@ -139,9 +140,7 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	if stage != "planning" && stage != "network_implementation" && stage != "installed" {
 		return out, iam.Invalid
 	}
-	if stage == "installed" {
-		return out, failure(422, "STAGE_UNAVAILABLE", "Provision has no qualified producer delivery")
-	}
+
 	out.NetworkScope = q.Get("network_scope")
 
 	id, e := uuid.Parse(q.Get("cmdb_revision_id"))
@@ -181,26 +180,39 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 	}
 	if fact == "" {
 		fact = "planned"
-		if stage == "network_implementation" {
+		if stage != "planning" {
 			fact = "observed"
 		}
 	}
 	if fact != "planned" && fact != "observed" {
 		return out, iam.Invalid
 	}
-	if fact == "observed" && stage != "network_implementation" {
+	if fact == "observed" && stage == "planning" {
 		return out, failure(422, "STAGE_UNAVAILABLE", "Observed facts require a qualified implementation or installed producer delivery")
 	}
-	if stage == "network_implementation" && fact != "observed" {
+	if stage != "planning" && fact != "observed" {
 		return out, failure(422, "FACT_LAYER_MISMATCH", "Actual lifecycle requires actual facts; planning remains a separate reference")
 	}
-	delivery, e := s.topologyFabricDelivery(r, m, stage == "network_implementation")
+	var delivery *f.FabricDelivery
+	var installed *api.ProvisionDelivery
+	if stage == "installed" {
+		if q.Get("fabric_delivery_id") != "" || q.Get("release_id") != "" {
+			return out, failure(422, "DELIVERY_REFERENCE_MISMATCH", "The installed lifecycle requires its own Provision delivery")
+		}
+		installed, e = s.topologyProvisionDelivery(r, m)
+	} else {
+		if q.Get("provision_delivery_id") != "" {
+			return out, failure(422, "DELIVERY_REFERENCE_MISMATCH", "Provision delivery belongs to the installed lifecycle")
+		}
+		delivery, e = s.topologyFabricDelivery(r, m, stage == "network_implementation")
+	}
 	if e != nil {
 		return out, e
 	}
 	if stage == "network_implementation" && (delivery == nil || delivery.CmdbRevision.RevisionId != id) {
 		return out, failure(422, "FABRIC_DELIVERY_SNAPSHOT_MISMATCH", "Delivery must match the exact actual snapshot")
 	}
+
 	root := uuid.Nil
 	if q.Get("root_id") != "" {
 		root, e = uuid.Parse(q.Get("root_id"))
@@ -253,6 +265,10 @@ func (s *Service) topologyAccess(r *http.Request) (out topologyRead, err error) 
 		out.Context.Stage = &v
 		out.Context.DeliveryState = "network_implementation"
 	}
+	if installed != nil {
+		setTopologyProvisionContext(&out, *installed)
+	}
+
 	filter := r.URL.Query()
 	for _, key := range []string{"cursor", "row_cursor", "column_cursor", "bundle_cursor"} {
 		filter.Del(key)

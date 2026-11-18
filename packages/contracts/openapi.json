@@ -7342,6 +7342,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/TopologyProvisionDeliveryID"
           }
         ],
         "responses": {
@@ -7595,6 +7598,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/TopologyProvisionDeliveryID"
           }
         ],
         "responses": {
@@ -7894,6 +7900,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/TopologyProvisionDeliveryID"
           }
         ],
         "responses": {
@@ -8205,6 +8214,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/TopologyProvisionDeliveryID"
           }
         ],
         "responses": {
@@ -8484,6 +8496,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/TopologyProvisionDeliveryID"
           }
         ],
         "responses": {
@@ -8769,6 +8784,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/TopologyProvisionDeliveryID"
           }
         ],
         "responses": {
@@ -8999,6 +9017,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/TopologyProvisionDeliveryID"
           }
         ],
         "responses": {
@@ -9205,6 +9226,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/TopologyProvisionDeliveryID"
           }
         ],
         "responses": {
@@ -40229,6 +40253,506 @@
           }
         }
       }
+    },
+    "/provision/batches": {
+      "get": {
+        "operationId": "provisionListInstallBatches",
+        "summary": "项目装机批次 / List installation batches",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionCursor"
+          },
+          {
+            "$ref": "#/components/parameters/ProvisionLimit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "装机批次目录 / Installation batches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBatchPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "provisionCreateInstallBatch",
+        "summary": "从确认清单创建装机批次 / Create an installation batch from a confirmed manifest",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionBatchCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已保存的批次 / Persisted batch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBatch"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/batches/{batch_id}": {
+      "get": {
+        "operationId": "provisionGetInstallBatch",
+        "summary": "逐设备装机状态 / Read per-device installation state",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionBatchID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "批次、设备状态和工程任务引用 / Batch, device status and engineering task references",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBatchDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/targets/{target_id}/arm": {
+      "post": {
+        "operationId": "provisionArmInstallTarget",
+        "summary": "准备单台 PXE 引导 / Prepare PXE boot for one device",
+        "description": "校验固定引导工件并产生限时引导地址。失败后的重试显式启动新尝试，装机中不再发放新尝试。 / Stage pinned artifacts and return a scoped boot URL. A failed attempt can be explicitly retried. Does not change BMC power state.",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionTargetID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionArmTarget"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "限时引导与 DHCP 预留输入 / Expiring boot URL and DHCP reservation input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBootReservation"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/targets/{target_id}/cancel": {
+      "post": {
+        "operationId": "provisionCancelInstallTarget",
+        "summary": "取消尚未启动的目标 / Withdraw a target before installation begins",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionTargetID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已撤销引导许可 / Boot authorization withdrawn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionInstallTarget"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/boot/{token}/{artifact}": {
+      "get": {
+        "operationId": "provisionGetBootArtifact",
+        "summary": "PXE 引导文件、逐机参数与镜像 / Read scoped boot resources",
+        "tags": [
+          "provision"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionBootToken"
+          },
+          {
+            "name": "artifact",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "boot.ipxe",
+                "plan.json",
+                "entry.ipxe",
+                "image"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "引导资源 / Boot resource",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBootPlan"
+                }
+              },
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "镜像范围读取 / Artifact byte range",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/boot/{token}/report": {
+      "post": {
+        "operationId": "provisionReportInstallation",
+        "summary": "引导环境和首次启动回报 / Record installer and first-boot events",
+        "tags": [
+          "provision"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionBootToken"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionInstallerReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "持久的节点状态 / Persisted target state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionInstallTarget"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/targets/{target_id}/baseline": {
+      "post": {
+        "operationId": "provisionStartBaselineCollection",
+        "summary": "通过 Flows 发起只读基线采集 / Start read-only baseline discovery through Flows",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.execute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionTargetID"
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionBaselineStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "工程任务引用 / Engineering task reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBaselineRecord"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/baselines/{baseline_id}/reconcile": {
+      "post": {
+        "operationId": "provisionReconcileBaseline",
+        "summary": "应用真实工程任务输出并比较目标基线 / Reconcile actual engineering output against the target baseline",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.execute",
+        "parameters": [
+          {
+            "name": "baseline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "基线状态、实际版本及差异 / Baseline state, actual versions and differences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBaselineRecord"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/baselines/{baseline_id}/record-facts": {
+      "post": {
+        "operationId": "provisionRecordBaselineFacts",
+        "summary": "审核并记录固定基线观测 / Review and commit pinned baseline observations",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.approve",
+        "parameters": [
+          {
+            "name": "baseline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "基线及 CMDB 逐项裁决 / Baseline and CMDB dispositions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionBaselineRecord"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/deliveries": {
+      "get": {
+        "operationId": "provisionListDeliveries",
+        "summary": "查询项目正式装机交付 / List project installation deliveries",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionCursor"
+          },
+          {
+            "$ref": "#/components/parameters/ProvisionLimit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "固定工程版本交付 / Deliveries pinned to engineering revisions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionDeliveryPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "provisionPublishDelivery",
+        "summary": "发布经核验的装机目标 / Publish verified installation targets",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.approve",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionDeliveryCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "固定实际工程版本 / Pinned actual engineering revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionDelivery"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -50044,6 +50568,57 @@
           }
         ]
       },
+      "ProvisionDelivery": {
+        "type": "object",
+        "required": [
+          "delivery_id",
+          "batch_id",
+          "release_id",
+          "planning_revision_id",
+          "cmdb_revision_id",
+          "asset_ids",
+          "delivered_at",
+          "planned_target_count"
+        ],
+        "properties": {
+          "delivery_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planning_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "delivered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "planned_target_count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Total targets in the confirmed installation manifest."
+          }
+        }
+      },
       "FabricDelivery": {
         "type": "object",
         "properties": {
@@ -50183,12 +50758,14 @@
             "enum": [
               "preparation",
               "planning",
-              "network_implementation"
+              "network_implementation",
+              "installed"
             ],
             "x-enum-varnames": [
               "TopologyContextDeliveryStatePreparation",
               "TopologyContextDeliveryStatePlanning",
-              "TopologyContextDeliveryStateNetworkImplementation"
+              "TopologyContextDeliveryStateNetworkImplementation",
+              "TopologyContextDeliveryStateInstalled"
             ]
           },
           "network_implementation": {
@@ -50247,6 +50824,9 @@
             "items": {
               "$ref": "#/components/schemas/TopologyRequirementGap"
             }
+          },
+          "provision_delivery": {
+            "$ref": "#/components/schemas/ProvisionDelivery"
           },
           "fabric_delivery": {
             "$ref": "#/components/schemas/FabricDelivery"
@@ -77988,6 +78568,492 @@
             "format": "uuid"
           }
         }
+      },
+      "ProvisionBatch": {
+        "type": "object",
+        "required": [
+          "batch_id",
+          "manifest_id",
+          "release_id",
+          "cmdb_revision_id",
+          "created_at",
+          "target_count"
+        ],
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "manifest_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "target_count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "ProvisionBatchPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionBatch"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ProvisionBatchCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "manifest_id",
+          "asset_ids"
+        ],
+        "properties": {
+          "manifest_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "ProvisionObservationDisposition": {
+        "type": "object",
+        "required": [
+          "item_id",
+          "status",
+          "message",
+          "observation_id"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "observation_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ProvisionBaselineRecord": {
+        "type": "object",
+        "required": [
+          "baseline_id",
+          "state",
+          "actual",
+          "differences",
+          "collected_at"
+        ],
+        "properties": {
+          "baseline_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "flow_batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "failed",
+              "mismatch",
+              "passed",
+              "recorded"
+            ]
+          },
+          "actual": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "differences": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "collected_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "observation_batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "observations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionObservationDisposition"
+            }
+          },
+          "observation_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ProvisionInstallTarget": {
+        "type": "object",
+        "required": [
+          "target_id",
+          "asset_id",
+          "display_name",
+          "state",
+          "attempt",
+          "updated_at"
+        ],
+        "properties": {
+          "target_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "prepared",
+              "armed",
+              "installing",
+              "installed",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
+            "type": "string"
+          },
+          "boot_mac": {
+            "type": "string"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/ProvisionBaselineRecord"
+          },
+          "delivered_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ProvisionBatchDetail": {
+        "type": "object",
+        "required": [
+          "batch",
+          "targets"
+        ],
+        "properties": {
+          "batch": {
+            "$ref": "#/components/schemas/ProvisionBatch"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionInstallTarget"
+            }
+          }
+        }
+      },
+      "ProvisionArmTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "boot_mac"
+        ],
+        "properties": {
+          "boot_mac": {
+            "type": "string"
+          }
+        }
+      },
+      "ProvisionBootReservation": {
+        "type": "object",
+        "required": [
+          "target",
+          "boot_url",
+          "expires_at"
+        ],
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/ProvisionInstallTarget"
+          },
+          "boot_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kea_reservation": {
+            "type": "object",
+            "required": [
+              "subnet-id",
+              "hw-address",
+              "option-data"
+            ],
+            "properties": {
+              "subnet-id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "hw-address": {
+                "type": "string"
+              },
+              "option-data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "data"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ProvisionBootPlan": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "attempt",
+          "boot_mac",
+          "architecture",
+          "image_sha256",
+          "image_url",
+          "report_url"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attempt": {
+            "type": "integer"
+          },
+          "boot_mac": {
+            "type": "string"
+          },
+          "serial_number": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "architecture": {
+            "type": "string"
+          },
+          "target_disk": {
+            "type": "string"
+          },
+          "image_sha256": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "report_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "ProvisionInstallerReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "stage",
+          "boot_mac"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "installing",
+              "installed",
+              "failed"
+            ]
+          },
+          "boot_mac": {
+            "type": "string"
+          },
+          "serial_number": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "os_version": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "kernel_version": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "target_disk": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "Detected explicit disk selector required before an installing report."
+          },
+          "management_ip": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        }
+      },
+      "ProvisionBaselineStart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "credential_ref",
+          "username"
+        ],
+        "properties": {
+          "credential_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "username": {
+            "type": "string",
+            "minLength": 1
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        }
+      },
+      "ProvisionDeliveryPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionDelivery"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ProvisionDeliveryCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batch_id",
+          "target_ids"
+        ],
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -78108,6 +79174,15 @@
           "type": "string"
         },
         "description": "Correlation/request ID; server generates one if omitted."
+      },
+      "TopologyProvisionDeliveryID": {
+        "name": "provision_delivery_id",
+        "in": "query",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage."
       },
       "Cursor": {
         "name": "cursor",
@@ -78241,6 +79316,49 @@
         "schema": {
           "type": "string",
           "format": "uuid"
+        }
+      },
+      "ProvisionCursor": {
+        "name": "cursor",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ProvisionLimit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      },
+      "ProvisionBatchID": {
+        "name": "batch_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "ProvisionTargetID": {
+        "name": "target_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "ProvisionBootToken": {
+        "name": "token",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
         }
       }
     }

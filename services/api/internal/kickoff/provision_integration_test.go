@@ -3,10 +3,13 @@ package kickoff
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +17,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"keel/services/api/internal/cmdb"
+	c "keel/services/api/internal/cmdbclient"
+	f "keel/services/api/internal/flowsclient"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/ports"
 	k "keel/services/api/internal/kickoffclient"
@@ -49,7 +54,8 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	token := iam.Random()
 	exec(`INSERT INTO iam.session(session_id,user_id,token_hash,csrf_token,tenant_id,expires_at) VALUES($1,$2,$3,'test',$4,now()+interval '1 hour')`, uuid.New(), user, iam.Digest(token), tenant)
 	manufacturer, model, variant, modelRev := uuid.New(), uuid.New(), uuid.New(), uuid.New()
-	exec(`INSERT INTO cmdb.manufacturer(manufacturer_id,name,normalized_name) VALUES($1,'provision fixture',$2)`, manufacturer, manufacturer.String())
+	makerName := "provision-" + manufacturer.String()
+	exec(`INSERT INTO cmdb.manufacturer(manufacturer_id,name,normalized_name) VALUES($1,$2,$2)`, manufacturer, makerName)
 	exec(`INSERT INTO cmdb.product_model(model_id,manufacturer_id,model_name,catalog_scope,model_type) VALUES($1,$2,'provision model','global','server')`, model, manufacturer)
 	exec(`INSERT INTO cmdb.model_variant(variant_id,model_id,name,entity_scope,catalog_scope) VALUES($1,$2,'fixture','server_system','global')`, variant, model)
 	exec(`INSERT INTO cmdb.model_revision(model_revision_id,model_id,variant_id,revision_label,catalog_scope) VALUES($1,$2,$3,'fixture','global')`, modelRev, model, variant)
@@ -59,11 +65,35 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	identity := &iam.Service{Pool: pool}
 	projects := &project.Service{IAM: identity}
 	facts := &cmdb.Service{IAM: identity, Projects: projects}
+	artifactRoot := t.TempDir()
+	image := []byte("fixture-image-content")
+	script := []byte("#!ipxe\necho fixture entry\n")
+	for name, body := range map[string][]byte{"fixture.iso": image, "entry.ipxe": script} {
+		if err := os.WriteFile(filepath.Join(artifactRoot, name), body, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	profile := provision.Profile{Revision: uuid.New(), Project: projectID, ModelRevisions: []uuid.UUID{modelRev}, ImageID: uuid.New(),
-		ImageDigest: strings.Repeat("a", 64), ImageSource: "fixture.iso", Architecture: "amd64", BootMethod: "pxe", BootNetwork: "lab"}
+		ImageDigest: fmt.Sprintf("%x", sha256.Sum256(image)), ImageSource: "fixture.iso", Architecture: "amd64", BootMethod: "pxe", BootNetwork: "lab", TargetDisk: "/dev/vda",
+		BootScript: "entry.ipxe", BootScriptSHA256: fmt.Sprintf("%x", sha256.Sum256(script)), KeaSubnetID: 27}
 	svc := &Service{IAM: identity, Projects: projects, CMDB: facts, ProvisionCatalog: &provision.Catalog{Revision: uuid.New(), Profiles: []provision.Profile{profile}}}
 	facts.ProvisionRelease = svc.VerifyProvisionRelease
 	installation := &provision.Service{IAM: identity, Projects: projects, Catalog: svc.ProvisionCatalog, InstallInput: svc.ReadProvisionInstallation, Targets: facts.ProvisionTargets, Receipts: svc}
+	flow := &fixtureProvisionFlow{t: t, id: uuid.New(), manufacturer: makerName}
+	installation.Boot = &provision.BootArtifacts{Root: artifactRoot, Cache: t.TempDir(), PublicURL: "http://keel.test"}
+	installation.Flows = flow
+	installation.ValidateLiveTargets = facts.ValidateExecutionTargets
+	installation.CaptureRevision = facts.CaptureEngineeringRevision
+	installation.VerifyDeliverySnapshot = func(ctx context.Context, p iam.Principal, revision uuid.UUID, in []provision.DeliveryEvidence) error {
+		return facts.VerifyProvisionDeliverySnapshot(ctx, p, revision, []cmdb.ProvisionDeliveryEvidence{cmdb.ProvisionDeliveryEvidence(in[0])})
+	}
+	installation.CommitBaselineFacts = func(ctx context.Context, p iam.Principal, in provision.BaselineFacts) (c.CmdbObservationBulkResponse, error) {
+		return facts.ApplyReviewedProvisionDiscovery(ctx, p, cmdb.ReviewedProvisionDiscovery{AssetID: in.AssetID, FlowID: in.FlowID, ReviewID: in.BaselineID, ObservedAt: in.ObservedAt, Serial: in.Discovery.Serial, Software: in.Discovery.Software, Manufacturer: in.Discovery.Manufacturer})
+	}
+	installation.CheckDeliveryEvidence = func(ctx context.Context, p iam.Principal, in []provision.DeliveryEvidence) error {
+		return facts.CheckProvisionDeliveryEvidence(ctx, p, []cmdb.ProvisionDeliveryEvidence{cmdb.ProvisionDeliveryEvidence(in[0])})
+	}
+	facts.ProvisionTopologyDelivery = installation.ReadTopologyInstallDelivery
 	identity.RegisterExtra = func(m *http.ServeMux) { svc.Register(m); facts.Register(m); installation.Register(m) }
 	mux := http.NewServeMux()
 	identity.Register(mux)
@@ -207,5 +237,113 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if status["freshness"] != "stale" {
 		t.Fatal(status)
 	}
+	batch := call("POST", "/provision/batches", map[string]any{"manifest_id": frozenID, "asset_ids": ids[:2]}, "install-batch", 201)
+	batchID := batch["batch_id"].(string)
+	list := call("GET", "/provision/batches/"+batchID+"?limit=1", nil, "", 200)
+	target := list["targets"].([]any)[0].(map[string]any)
+	targetID, assetID := target["target_id"].(string), target["asset_id"].(string)
+	flow.asset = assetID
+	targetPath := "/provision/targets/" + targetID
+	bootMAC := "02:4a:00:ab:cd:01"
+	reservation := call("POST", targetPath+"/arm", map[string]any{"boot_mac": bootMAC}, "arm-one", 200)
+	bootURL := reservation["boot_url"].(string)
+	if reservation["kea_reservation"].(map[string]any)["subnet-id"] != float64(27) {
+		t.Fatal(reservation)
+	}
+	if replay := call("POST", targetPath+"/arm", map[string]any{"boot_mac": bootMAC}, "arm-one", 200); replay["boot_url"] != bootURL {
+		t.Fatal(replay)
+	}
+	apiRoot := strings.TrimSuffix(bootURL, "/boot.ipxe")
+	r := httptest.NewRequest("GET", apiRoot+"/image", nil)
+	r.Header.Set("Range", "bytes=0-6")
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, r)
+	if w.Code != 206 || w.Body.String() != "fixture" {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	r = httptest.NewRequest("GET", apiRoot+"/boot.ipxe", nil)
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, r)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "chain --autofree "+apiRoot+"/entry.ipxe") {
+		t.Fatal(w.Code, w.Body.String())
+	}
+
+	reportPath := strings.TrimPrefix(apiRoot, "http://keel.test/api/v1") + "/report"
+	start := map[string]any{"event_id": uuid.New(), "stage": "installing", "boot_mac": bootMAC, "serial_number": "FIXTURE-SERVER", "target_disk": "/dev/wrong"}
+	call("POST", reportPath, start, "", 422)
+	start["target_disk"] = "/dev/vda"
+	call("POST", reportPath, start, "", 200)
+	call("POST", reportPath, start, "", 200)
+	call("POST", targetPath+"/cancel", nil, "", 409)
+
+	call("POST", reportPath, map[string]any{"event_id": uuid.New(), "stage": "installed", "boot_mac": bootMAC,
+		"serial_number": "FIXTURE-SERVER", "management_ip": "192.0.2.20", "os_version": "fixture OS", "kernel_version": "6.1"}, "", 200)
+
+	deliveryInput := map[string]any{"batch_id": batchID, "target_ids": []string{targetID}}
+	call("POST", "/provision/deliveries", deliveryInput, "deliver", 409)
+	job := call("POST", targetPath+"/baseline", map[string]any{"credential_ref": "fixture-credential", "username": "keel"}, "baseline", 202)
+	jobPath := "/provision/baselines/" + job["baseline_id"].(string)
+	if out := call("POST", jobPath+"/reconcile", nil, "", 200); out["state"] != "passed" {
+		t.Fatal(out)
+	}
+	factResult := call("POST", jobPath+"/record-facts", nil, "", 200)
+	if factResult["state"] != "recorded" {
+		t.Fatal(factResult)
+	}
+	call("POST", "/provision/deliveries", deliveryInput, "deliver", 409)
+	var identityObservation string
+	for _, item := range factResult["observations"].([]any) {
+		o := item.(map[string]any)
+		if o["item_id"] == "identity/serial" && o["status"] == "candidate" {
+			identityObservation = o["observation_id"].(string)
+		}
+	}
+	if identityObservation == "" {
+		t.Fatal(factResult)
+	}
+	call("POST", "/cmdb/identity/conflicts/"+identityObservation+"/decision", map[string]any{"decision": "same_ci", "target_ci_id": assetID,
+		"reason": "Reviewed independent installer and SSH device identities", "evidence_refs": []string{"keel://flows/jobs/" + flow.id.String() + "?asset_id=" + assetID}}, "", 200)
+	delivery := call("POST", "/provision/deliveries", deliveryInput, "deliver", 201)
+	actual := delivery["cmdb_revision_id"].(string)
+	deliveryID := delivery["delivery_id"].(string)
+	if actual == revision {
+		t.Fatal(delivery)
+	}
+	if replay := call("POST", "/provision/deliveries", deliveryInput, "deliver", 201); replay["delivery_id"] != deliveryID {
+		t.Fatal(replay)
+	}
+	actualQuery := "/topology/context?include_networks=false&scope_type=project&project_id=" + projectID.String() + "&stage=installed&fact_state=observed&provision_delivery_id=" + deliveryID + "&cmdb_revision_id="
+	if actualContext := call("GET", actualQuery+actual, nil, "", 200); actualContext["installed"] != "partial" || actualContext["stage"] != "installed" {
+		t.Fatal(actualContext)
+	}
+	call("GET", actualQuery+revision, nil, "", 409)
+	requestProject = other
+	call("GET", "/provision/batches/"+batchID, nil, "", 404)
+	requestProject = projectID
+
 	exec(`SELECT project.purge_project($1)`, projectID)
+}
+
+type fixtureProvisionFlow struct {
+	t            *testing.T
+	id           uuid.UUID
+	asset        string
+	manufacturer string
+}
+
+func (fxt *fixtureProvisionFlow) SubmitScriptBatch(_ context.Context, _ iam.Principal, caller string, _ string, in f.ScriptBatchSubmit) (f.ScriptBatchSummary, error) {
+	if caller != "provision" || len(in.Targets) != 1 || in.Targets[0].AssetId.String() != fxt.asset || in.Targets[0].Host != "192.0.2.20" || in.Script.Language != "python" {
+		fxt.t.Fatalf("unexpected Flows submission %+v", in)
+	}
+	return f.ScriptBatchSummary{BatchId: fxt.id, DispatchState: "dispatched"}, nil
+}
+func (fxt *fixtureProvisionFlow) ReadScriptBatch(_ context.Context, _ iam.Principal, id uuid.UUID, _ string, _ int) (f.ScriptBatchDetail, error) {
+	if id != fxt.id {
+		fxt.t.Fatal(id)
+	}
+	now := time.Now().UTC()
+	return f.ScriptBatchDetail{Progress: &f.WorkbenchBatchPage{Items: []f.WorkbenchBatchTarget{{
+		Completed: true, TargetId: fxt.asset, Status: "success", EndedAt: &now,
+		ScriptOutput: &f.ScriptBatchOutput{SchemaVersion: "provision.baseline.v1", Data: map[string]any{"serial_number": "FIXTURE-SERVER", "manufacturer": fxt.manufacturer, "software": map[string]string{"os": "fixture OS", "kernel": "6.1"}}},
+	}}}}, nil
 }

@@ -742,6 +742,26 @@ paths:
     $ref: ./provision.yaml#/paths/~1provision~1manifests
   /provision/manifests/{manifest_id}/confirm:
     $ref: ./provision.yaml#/paths/~1provision~1manifests~1{manifest_id}~1confirm
+  /provision/batches:
+    $ref: ./provision.yaml#/paths/~1provision~1batches
+  /provision/batches/{batch_id}:
+    $ref: ./provision.yaml#/paths/~1provision~1batches~1{batch_id}
+  /provision/targets/{target_id}/arm:
+    $ref: ./provision.yaml#/paths/~1provision~1targets~1{target_id}~1arm
+  /provision/targets/{target_id}/cancel:
+    $ref: ./provision.yaml#/paths/~1provision~1targets~1{target_id}~1cancel
+  /provision/boot/{token}/{artifact}:
+    $ref: ./provision.yaml#/paths/~1provision~1boot~1{token}~1{artifact}
+  /provision/boot/{token}/report:
+    $ref: ./provision.yaml#/paths/~1provision~1boot~1{token}~1report
+  /provision/targets/{target_id}/baseline:
+    $ref: ./provision.yaml#/paths/~1provision~1targets~1{target_id}~1baseline
+  /provision/baselines/{baseline_id}/reconcile:
+    $ref: ./provision.yaml#/paths/~1provision~1baselines~1{baseline_id}~1reconcile
+  /provision/baselines/{baseline_id}/record-facts:
+    $ref: ./provision.yaml#/paths/~1provision~1baselines~1{baseline_id}~1record-facts
+  /provision/deliveries:
+    $ref: ./provision.yaml#/paths/~1provision~1deliveries
 components:
   schemas:
     FabricCollectParameters:

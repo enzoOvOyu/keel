@@ -1,0 +1,355 @@
+package provision
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"keel/services/api/internal/iam"
+	h "keel/services/api/internal/platform/httpapi"
+)
+
+const batchJoins = ` FROM provision.install_batch b JOIN provision.install_manifest m USING(manifest_id)`
+const batchColumns = `b.batch_id,b.manifest_id,m.release_id,m.cmdb_revision_id,b.created_at,b.target_count`
+const scopedManifest = `m.tenant_id=$1 AND m.project_id=$2 AND m.deployment_id IS NOT DISTINCT FROM $3::uuid`
+const targetJoins = ` FROM provision.install_target t JOIN provision.install_batch b USING(batch_id)
+ JOIN provision.install_manifest m USING(manifest_id)`
+const targetColumns = `t.target_id,t.asset_id,t.display_name,t.state,t.attempt,t.updated_at,t.message,t.boot_mac`
+
+func businessFailure(status int, code, message string) error {
+	return &iam.Failure{Status: status, Code: code, Message: message}
+}
+
+func requestKey(r *http.Request) (string, error) {
+	key := r.Header.Get("Idempotency-Key")
+	if key == "" || len(key) > 200 {
+		return "", iam.Invalid
+	}
+	return key, nil
+}
+
+func fingerprintJSON(v any) string {
+	raw, _ := json.Marshal(v)
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
+}
+
+func sortedIDs(ids []uuid.UUID) bool {
+	if len(ids) == 0 || len(ids) > 200 {
+		return false
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i].String() < ids[j].String() })
+	for i, id := range ids {
+		if id == uuid.Nil || (i > 0 && ids[i-1] == id) {
+			return false
+		}
+	}
+	return true
+}
+
+func scanBatch(row pgx.Row) (out h.ProvisionBatch, err error) {
+	err = row.Scan(&out.BatchId, &out.ManifestId, &out.ReleaseId, &out.CmdbRevisionId, &out.CreatedAt, &out.TargetCount)
+	return out, visibleRowError(err)
+}
+
+func visibleRowError(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return iam.Missing
+	}
+	return err
+}
+
+func (s *Service) createBatch(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.execute")
+	if err != nil {
+		return err
+	}
+	key, err := requestKey(r)
+	if err != nil {
+		return err
+	}
+	var in h.ProvisionBatchCreate
+	if err = iam.Decode(r, &in); err != nil {
+		return err
+	}
+	if in.ManifestId == uuid.Nil || !sortedIDs(in.AssetIds) {
+		return iam.Invalid
+	}
+	manifest, err := scanManifest(s.IAM.Pool.QueryRow(r.Context(), `SELECT `+manifestColumns+` FROM provision.install_manifest WHERE `+manifestScope+` AND manifest_id=$4`,
+		p.TenantID, p.ProjectID, p.DeploymentID, in.ManifestId))
+	if err != nil {
+		return visibleRowError(err)
+	}
+	if manifest.ConfirmedAt == nil {
+		return businessFailure(409, "MANIFEST_NOT_CONFIRMED", "Confirm the installation manifest before creating a batch")
+	}
+	_, configs, err := s.input(r, p, manifest.ReleaseId, manifest.CmdbRevisionId)
+	if err != nil {
+		return err
+	}
+	byID := make(map[uuid.UUID]InstallConfig, len(configs))
+	for _, config := range configs {
+		byID[config.Asset] = config
+	}
+	for _, asset := range in.AssetIds {
+		if _, exists := byID[asset]; !exists {
+			return businessFailure(422, "TARGET_OUTSIDE_INSTALL_MANIFEST", "An installation target is not in the confirmed manifest")
+		}
+	}
+	assets, err := s.Targets(r.Context(), *p, manifest.CmdbRevisionId, in.AssetIds)
+	if err != nil {
+		return err
+	}
+	if len(assets) != len(in.AssetIds) {
+		return iam.Conflict
+	}
+	hash := fingerprintJSON(in)
+	var out h.ProvisionBatch
+	err = s.IAM.Transaction(r, "provision.batch.create", manifest.ManifestId.String(), func(tx pgx.Tx) error {
+		ctx := r.Context()
+		if err := s.Projects.CheckEngineeringScope(ctx, tx, p, *p.ProjectID, p.DeploymentID, "provision.execute", true); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "provision:batch:"+manifest.ManifestId.String()+":"+p.UserID.String()+":"+key); err != nil {
+			return err
+		}
+		var savedID uuid.UUID
+		var savedHash string
+		err := tx.QueryRow(ctx, `SELECT batch_id,request_hash FROM provision.install_batch WHERE manifest_id=$1 AND created_by=$2 AND request_key=$3`, manifest.ManifestId, p.UserID, key).Scan(&savedID, &savedHash)
+		if err == nil {
+			if savedHash != hash {
+				return iam.Conflict
+			}
+			out, err = scanBatch(tx.QueryRow(ctx, `SELECT `+batchColumns+batchJoins+` WHERE b.batch_id=$1`, savedID))
+			return err
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		id, err := uuid.NewV7()
+		if err != nil {
+			return err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO provision.install_batch(batch_id,manifest_id,request_key,request_hash,created_by,target_count) VALUES($1,$2,$3,$4,$5,$6)`,
+			id, manifest.ManifestId, key, hash, p.UserID, len(in.AssetIds)); err != nil {
+			return err
+		}
+		rows := make([][]any, 0, len(assets))
+		for _, asset := range assets {
+			config, err := json.Marshal(byID[asset.AssetId])
+			if err != nil {
+				return err
+			}
+			rows = append(rows, []any{uuid.New(), id, asset.AssetId, asset.DisplayName, asset.PrimarySerial, config})
+		}
+		if _, err = tx.CopyFrom(ctx, pgx.Identifier{"provision", "install_target"}, []string{"target_id", "batch_id", "asset_id", "display_name", "expected_serial", "config"}, pgx.CopyFromRows(rows)); err != nil {
+			var constraint *pgconn.PgError
+			if errors.As(err, &constraint) && constraint.ConstraintName == "provision_one_live_install" {
+				return businessFailure(409, "ACTIVE_INSTALL_TARGET", "A selected device already has an active installation target")
+			}
+			return err
+		}
+		out, err = scanBatch(tx.QueryRow(ctx, `SELECT `+batchColumns+batchJoins+` WHERE b.batch_id=$1`, id))
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 201, out)
+	return nil
+}
+
+func scopedPage(r *http.Request, p *iam.Principal, resource string) (uuid.UUID, int, string, error) {
+	q := r.URL.Query()
+	limit := 50
+	if raw := q.Get("limit"); raw != "" {
+		size, err := strconv.Atoi(raw)
+		if err != nil || size < 1 || size > 200 {
+			return uuid.Nil, 0, "", iam.Invalid
+		}
+		limit = size
+	}
+	key := base64.RawURLEncoding.EncodeToString(iam.Digest(fmt.Sprintf("%s:%s:%s:%v:%s:%d", p.TenantID, p.UserID, p.ProjectID, p.DeploymentID, resource, limit)))
+	// Deployment IDs are values, not pointer addresses, in a persisted cursor.
+	if p.DeploymentID != nil {
+		key = base64.RawURLEncoding.EncodeToString(iam.Digest(fmt.Sprintf("%s:%s:%s:%s:%s:%d", p.TenantID, p.UserID, p.ProjectID, p.DeploymentID.String(), resource, limit)))
+	}
+	if raw := q.Get("cursor"); raw != "" {
+		b, err := base64.RawURLEncoding.DecodeString(raw)
+		if err != nil {
+			return uuid.Nil, 0, "", iam.Invalid
+		}
+		scope, next, ok := strings.Cut(string(b), ":")
+		if !ok || scope != key {
+			return uuid.Nil, 0, "", businessFailure(409, "CURSOR_SCOPE_MISMATCH", "The cursor belongs to a different project or query")
+		}
+		id, err := uuid.Parse(next)
+		if err != nil {
+			return uuid.Nil, 0, "", iam.Invalid
+		}
+		return id, limit, key, nil
+	}
+	return uuid.Nil, limit, key, nil
+}
+
+func pageToken(scope string, id uuid.UUID) *string {
+	token := base64.RawURLEncoding.EncodeToString([]byte(scope + ":" + id.String()))
+	return &token
+}
+
+func (s *Service) listBatches(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.read")
+	if err != nil {
+		return err
+	}
+	cursor, limit, scope, err := scopedPage(r, p, "batches")
+	if err != nil {
+		return err
+	}
+	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+batchColumns+batchJoins+` WHERE `+scopedManifest+
+		` AND ($4::uuid='00000000-0000-0000-0000-000000000000' OR b.batch_id<$4) ORDER BY b.batch_id DESC LIMIT $5`, p.TenantID, p.ProjectID, p.DeploymentID, cursor, limit+1)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	out := h.ProvisionBatchPage{Items: []h.ProvisionBatch{}}
+	for rows.Next() {
+		if len(out.Items) == limit {
+			out.NextCursor = pageToken(scope, out.Items[len(out.Items)-1].BatchId)
+			break
+		}
+		item, err := scanBatch(rows)
+		if err != nil {
+			return err
+		}
+		out.Items = append(out.Items, item)
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+
+func (s *Service) getBatch(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.read")
+	if err != nil {
+		return err
+	}
+	id, err := iam.ID(r, "batch_id")
+	if err != nil {
+		return err
+	}
+	batch, err := scanBatch(s.IAM.Pool.QueryRow(r.Context(), `SELECT `+batchColumns+batchJoins+` WHERE `+scopedManifest+` AND b.batch_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, id))
+	if err != nil {
+		return err
+	}
+	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+targetColumns+`,last.result,d.cmdb_revision_id`+targetJoins+
+		` LEFT JOIN LATERAL(SELECT result FROM provision.baseline_run WHERE target_id=t.target_id ORDER BY created_at DESC,baseline_id DESC LIMIT 1) last ON true
+		 LEFT JOIN provision.delivery_member dm ON dm.target_id=t.target_id LEFT JOIN provision.delivery d USING(delivery_id)
+		 WHERE t.batch_id=$1 ORDER BY t.display_name,t.target_id`, id)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	out := h.ProvisionBatchDetail{Batch: batch, Targets: []h.ProvisionInstallTarget{}}
+	for rows.Next() {
+		var item h.ProvisionInstallTarget
+		var raw json.RawMessage
+		if err = rows.Scan(targetDest(&item, &raw, &item.DeliveredRevisionId)...); err != nil {
+			return err
+		}
+		if raw != nil {
+			item.Baseline = &h.ProvisionBaselineRecord{}
+			if err = json.Unmarshal(raw, item.Baseline); err != nil {
+				return err
+			}
+		}
+		out.Targets = append(out.Targets, item)
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+
+func targetDest(out *h.ProvisionInstallTarget, tail ...any) []any {
+	return append([]any{&out.TargetId, &out.AssetId, &out.DisplayName, &out.State, &out.Attempt, &out.UpdatedAt, &out.Message, &out.BootMac}, tail...)
+}
+
+type targetRecord struct {
+	Target                         h.ProvisionInstallTarget
+	Config                         InstallConfig
+	ExpectedSerial                 *string
+	BootID                         *uuid.UUID
+	Expires                        *time.Time
+	ArmKey, ArmHash                *string
+	ReportAddress, InstalledSerial *string
+}
+
+const targetPrivate = `,t.config,t.expected_serial,t.boot_id,t.expires_at,t.arm_key,t.arm_hash,host(t.report_address),t.installed_serial`
+
+func scanTarget(row pgx.Row) (out targetRecord, err error) {
+	var raw json.RawMessage
+	err = row.Scan(targetDest(&out.Target, &raw, &out.ExpectedSerial, &out.BootID, &out.Expires, &out.ArmKey, &out.ArmHash, &out.ReportAddress, &out.InstalledSerial)...)
+	if err == nil {
+		err = json.Unmarshal(raw, &out.Config)
+	}
+	return out, visibleRowError(err)
+}
+
+type queryRow interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func readTarget(r *http.Request, db queryRow, p *iam.Principal, id uuid.UUID, lock string) (targetRecord, error) {
+	return scanTarget(db.QueryRow(r.Context(), `SELECT `+targetColumns+targetPrivate+targetJoins+` WHERE `+scopedManifest+` AND t.target_id=$4`+lock, p.TenantID, p.ProjectID, p.DeploymentID, id))
+}
+
+func (s *Service) cancelTarget(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.execute")
+	if err != nil {
+		return err
+	}
+	id, err := iam.ID(r, "target_id")
+	if err != nil {
+		return err
+	}
+	var out h.ProvisionInstallTarget
+	err = s.IAM.Transaction(r, "provision.target.cancel", id.String(), func(tx pgx.Tx) error {
+		if err := s.Projects.CheckEngineeringScope(r.Context(), tx, p, *p.ProjectID, p.DeploymentID, "provision.execute", true); err != nil {
+			return err
+		}
+		row, err := readTarget(r, tx, p, id, " FOR UPDATE OF t")
+		if err != nil {
+			return err
+		}
+		out = row.Target
+		switch out.State {
+		case "cancelled":
+			return nil
+		case "prepared", "armed":
+			return tx.QueryRow(r.Context(), `UPDATE provision.install_target SET state='cancelled',updated_at=now(),boot_id=NULL,expires_at=NULL WHERE target_id=$1 RETURNING state,updated_at`, id).Scan(&out.State, &out.UpdatedAt)
+		default:
+			return businessFailure(409, "INSTALL_ALREADY_STARTED", "An installation already started or ended; the original evidence is retained")
+		}
+	})
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}

@@ -9,6 +9,7 @@ import (
 	"keel/services/api/internal/iam"
 	api "keel/services/api/internal/platform/httpapi"
 	"net/http"
+	"slices"
 )
 
 type FabricTopologyDeliveryReader func(context.Context, iam.Principal, c.CmdbRevisionManifest, *uuid.UUID) (*f.FabricDelivery, error)
@@ -69,4 +70,50 @@ func (s *Service) setTopologyFabricContext(r *http.Request, t *topologyRead, del
 		}
 	}
 	return nil
+}
+
+type ProvisionTopologyDeliveryReader func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID) (api.ProvisionDelivery, error)
+
+func (s *Service) topologyProvisionDelivery(r *http.Request, m c.CmdbRevisionManifest) (*api.ProvisionDelivery, error) {
+	id, err := uuid.Parse(r.URL.Query().Get("provision_delivery_id"))
+	if err != nil || id == uuid.Nil || s.ProvisionTopologyDelivery == nil {
+		return nil, failure(422, "STAGE_UNAVAILABLE", "Select a qualified Provision delivery and exact installed snapshot")
+	}
+	delivery, err := s.ProvisionTopologyDelivery(r.Context(), *iam.Current(r), m, id)
+	if err != nil {
+		return nil, err
+	}
+	return &delivery, nil
+}
+
+func setTopologyProvisionContext(t *topologyRead, delivery api.ProvisionDelivery) {
+	t.Context.ProvisionDelivery = &delivery
+	stage := api.TopologyContextStageInstalled
+	t.Context.Stage = &stage
+	t.Context.DeliveryState = "installed"
+	// Scope is the selected manifest target population, not all project assets.
+	t.Context.Installed = "available"
+	if len(delivery.AssetIds) < delivery.PlannedTargetCount {
+		t.Context.Installed = "partial"
+	}
+	if t.Context.Gaps != nil {
+		*t.Context.Gaps = slices.DeleteFunc(*t.Context.Gaps, func(gap api.TopologyRequirementGap) bool {
+			return gap.AffectedCapability == "actual_lifecycle"
+		})
+	}
+	if t.Context.StageAvailability != nil {
+		for i := range *t.Context.StageAvailability {
+			item := &(*t.Context.StageAvailability)[i]
+			switch item.Stage {
+			case "planning":
+				item.Sources = []api.TopologyStageSource{{Producer: "kickoff", CmdbRevisionId: delivery.PlanningRevisionId, SourceRevisionIds: []string{}, EvidenceRefs: []string{}}}
+			case "installed":
+				item.State = api.TopologyStageAvailabilityState(t.Context.Installed)
+				item.Reason = nil
+				item.Sources = []api.TopologyStageSource{{Producer: "provision", CmdbRevisionId: delivery.CmdbRevisionId,
+					SourceRevisionIds: []string{"provision-delivery:" + delivery.DeliveryId.String()},
+					EvidenceRefs:      []string{"keel://provision/deliveries/" + delivery.DeliveryId.String()}}}
+			}
+		}
+	}
 }

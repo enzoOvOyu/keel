@@ -1,17 +1,17 @@
 # Keel V2.1.8 当前开发交接
 
-基线日期 2026-11-18，功能提交截至 `78954f7`。后续从当前实现和用户的新任务继续。历次实施过程通过 Git 查阅。
+基线日期 2026-11-18，含 Provision 0.2.0 后端执行交付。后续从当前实现和用户的新任务继续。历次实施过程通过 Git 查阅。
 
 ## 环境与权威入口
 
-- 主开发环境使用 `keel-v2-dev-frontend`（8999）、`keel-v2-dev-backend`（8082）、主开发库 `keel_dev` 和 Kestra OSS 2.0.7。当前迁移至 `00082`。环境入口见 [infra/dev/README.md](infra/dev/README.md)。功能验收中的隔离库、设备容器和预览端口仅供对应验证。
+- 主开发环境使用 `keel-v2-dev-frontend`（8999）、`keel-v2-dev-backend`（8082）、主开发库 `keel_dev` 和 Kestra OSS 2.0.7。当前迁移至 `00085`。环境入口见 [infra/dev/README.md](infra/dev/README.md)。功能验收中的隔离库、设备容器和预览端口仅供对应验证。
 - 开发前端热更新跟随浏览器主机名及对外端口。反向代理使用不同端口时按环境说明配置 `KEEL_VITE_CLIENT_PORT` 并转发 WebSocket。
 - 开发遵循 [AGENTS.md](AGENTS.md)、[文档权威索引](keel-v2-master-spec/00-master/DOCUMENT-INDEX-AND-AUTHORITY.md) 和 [阶段验收](keel-v2-master-spec/00-master/PHASE-EXECUTION-AND-ACCEPTANCE.md)。专业页面使用模块设计、全局 Design System 和 Component Stack。
 - 正式契约从 [contracts/README.md](contracts/README.md) 定位，HTTP 版本以各 [OpenAPI 源文件](contracts/openapi/) 的 `info.version` 为准，由 [聚合入口](contracts/openapi/openapi.yaml) 生成 Go 和 TypeScript。CMDB `cmdb.yaml` 是兼容入口，正文为 `cmdb-facts.yaml`。契约示例、候选接口与既往验收报告各自按其版本适用。
 
-| 平台 | 身份 / AI Provider | 项目 | CMDB | Kickoff | Topology | Flows | Fabric |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.1.0 | 0.2.0 | 0.3.0 | 1.7.0 | 1.11.0 | 1.7.0 | 2.10.1 | 0.21.0 |
+| 平台 | 身份 / AI Provider | 项目 | CMDB | Kickoff | Topology | Flows | Fabric | Provision |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.1.0 | 0.2.0 | 0.3.0 | 1.7.0 | 1.11.0 | 1.8.0 | 2.10.1 | 0.21.0 | 0.2.0 |
 
 ## 平台、账号与项目
 
@@ -41,7 +41,7 @@
 - 交互式设备需求支持显式指定计算交换机 Leaf/Spine，沿用既有角色字段；集中核查按型号和数量展示功耗缺项。Fabric 接收输入时仅列出包含资产的工程快照。
 - 交互式规划算法 `planning-2026-11-18.3` 读取已审核 B300 及 H100/H200/B200 参考规则。B300 维持每笼口 2×400G 跨 A/B，其他三类 DGX 以官方笼口通道到 GPU 的映射展开 4 笼口的 8 条 400G。RoCE 按 Rail 对，显式双平面按 4+4 做项目适配。InfiniBand 按 32 节点 SU 分配 Leaf 和预留上联，使用已登记的 IB 端口/ASIC 能力，UFM 单列待确认。集中检查和导出保留平面、SU、Rail。OOB 接入及显式汇聚沿原规则。真实目录在「DGX 8 卡机端接验收」完成三型号×RoCE/IB 六组生成，H200 33 台验证跨 SU 扩展；早期 64 台 B300 已验收 A/B 各 512 条下联和上联。其他参考规则缺口仍按方案提示，历史固定版本保持精确读取。
 - 计算交换机选择「由规划分配角色」时，未分配数量保留在工程输入，并在设备需求核查和集中检查列出。生成方案只实例化已分配角色的交换机。已有方案重新生成后才使用新规则，已入库事实保留原版本。
-- 场景准备沿消费者固定契约计算差额。Topology 用对应 Revision，必要的缺项和投影能力缺口分开报告；Fabric 可消费固定 Network Input Release，涉及正式 IPAM 的链路按其发布依赖。Provision 已有固定装机输入后端，实际装机生产者待接入。
+- 场景准备沿消费者固定契约计算差额。Topology 用对应 Revision，必要的缺项和投影能力缺口分开报告；Fabric 可消费固定 Network Input Release，涉及正式 IPAM 的链路按其发布依赖。Provision 以固定装机输入创建批次，合格的实际回采可发布正式交付。
 - 场景准备 → 网络实施准备已接入计算缺项。按完成入库版本检查 Fabric 消费缺项，只呈现问题与处理入口。地址指引到 Fabric 实施设备。见 [消费契约 §14](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#14-kickoff-网络实施缺项检查)。
 - 入口见 [Kickoff 契约](contracts/design/kickoff/API-AND-EVENT-CONTRACTS.md)、[交互式任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) 和 [Fabric 输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md)。证据见 [资料 Skill](docs/qa/kickoff-skill-quality/)、[规划知识](docs/qa/kickoff-planning-knowledge/) 和 [Topology 补录](docs/qa/kickoff-topology-preparation/)。资料识别小样本通过，跨文件准确率和生产吞吐待评估。
 
@@ -52,7 +52,7 @@
 ## Topology 模块最终冻结交接
 
 - 五工作区的 Planning 布局与消费语义以冻结提交 `a8fe18c` 和已批准增量为基线。全局低密度位置摘要与按需关系、网络角色与语义束、物理布线矩阵/BioFabric、链路追踪、机柜画布由同一固定工程快照提供事实。按真实位置层级分组，缺失 Pod 不猜；网络按已有平面和角色展示。束线/矩阵成员可按稳定 ID 精确下钻。
-- Global/Network 走轻上下文和专用投影；成员、端口、矩阵、链路与单柜按需查询和分页。五视图共用只读工程快照切换，范围与 Revision 一并固定；切换清除旧版本的选择、成员引用与游标。Planning 可绘制未发布快照；Network Implementation 须匹配同项目 Fabric Delivery 和精确实际 Revision；Provision 的 Installed 视角等待合格交付。
+- Global/Network 走轻上下文和专用投影；成员、端口、矩阵、链路与单柜按需查询和分页。五视图共用只读工程快照切换，范围与 Revision 一并固定；切换清除旧版本的选择、成员引用与游标。Planning 可绘制未发布快照；Network Implementation 须匹配同项目 Fabric Delivery 和精确实际 Revision；Installed 的后端已接受同项目 Provision Delivery 与精确实际 Revision；现有前端周期入口仍待实机联调。
 - Room 3D 优先使用固定快照的项目空间几何，缺失时明确为示意。普通机柜保留空间、双面、正背和剖面以及端接导航；NVL72 按精确整柜配置使用专用画布，缺失内部 U 位时显示装配示意。实际观测与规划分别呈现，LLDP 不生成 Cable，无合格转发数据不推断逻辑路径。
 - 正式消费入口是 [Topology 消费契约 §12–21](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md)、[Rack 消费契约](contracts/consumption/RACK-CONSUMPTION-CONTRACT.md) 和 [字段字典](contracts/consumption/RACK-CONSUMPTION-FIELDS.csv)。前端位于 `apps/web/src/features/topology/`，后端由 CMDB 的 `topology_*.go` 查询和投影提供。
 - 缺失的位置层级投影、实测 Room/面板几何、配电端接及部分逻辑/运行证据继续记在 [交付记录 §17–20](docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md) 和 Rack 契约 §12，按具体能力显示。已有 [概览](docs/qa/topology-overviews/)、[布线与追踪](docs/qa/topology-cabling-trace/)、[快照](docs/qa/topology-snapshots/) 和 [NVL72](docs/qa/topology-nvl72/) 验收证据。万级生产并发 SLO 待实测。
@@ -73,9 +73,9 @@
 - 工程任务详情按目标显示冻结输入、运行记录、输出及日志；按需打开常驻的日志 Ask，分析范围跟随当前任务或目标。业务验收由提交模块完成。既有 Auto Jobs API 和独立 Dry Run 继续按其契约使用。
 - [Flows API 基线 §11–13](contracts/FLOWS-API-BASELINE.md) 记录通用执行及日志契约；[真实引擎验收](docs/qa/flows/stage3/)、[脚本批次](docs/qa/flows/script-batches/) 与 [日志 Ask](docs/qa/flows/engineering-inline-ask/) 存放既有证据。大型 OS/固件流式传输、生产运行隔离及负载 SLO 仍需专项验收。
 
-## Provision 装机准备工作台
+## Provision 装机执行与正式交付
 
-- 正式路由 `/projects/:projectId/provision/{overview,preflight,pxe,os-gpu,handover}`。Sidebar 五个子菜单及工程驾驶舱入口按项目权限显示。装机总览和装机准备可用。装机批次、系统与 GPU、交付为现场依赖路由，分别等待启动/安装适配、实际回采核验和正式事实写入。
-- 两种 Kickoff 开局共用装机场景。选工程快照、适用型号配置和目标，按需关联生产网络 Release，核查并发布 `provision_input`。Provision 读取精确项目/Release/CMDB Revision，分页核对已冻结目标、启动方式、目标磁盘、镜像摘要与软件基线。清单按发布冻结并保存操作者，确认计划须 `provision.approve`，不授予现场安装权限。可信消费回执绑定清单。
-- [Provision 0.1.0](contracts/openapi/provision.yaml) 新增四个工作台操作，冻结的 Kickoff、CMDB、Topology、Fabric、Flows wire 保持原版本。当前安装配置仍来自 `KEEL_PROVISION_CATALOG_FILE`，支持可选名称。无此配置的项目可查看入口及历史清单，新输入准备显示缺项。见 [配置说明](infra/dev/README.md)，责任及现场闭环见 [Provision 任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md)。
-- 开发环境 8999/8082 已应用 `00083–00084`。隔离 PostgreSQL 和真实浏览器验证覆盖开局发布、选定资产、精确版本、分页、权限、幂等冻结、独立确认、刷新恢复和项目清理，截图见 [验收目录](docs/qa/provision/)。未运行实际设备命令。
+- 正式路由 `/projects/:projectId/provision/{overview,preflight,pxe,os-gpu,handover}`。装机总览和装机准备页面可用；后三页沿用现场联调入口。两种 Kickoff 开局共用固定 `provision_input`，由对应 CMDB Revision 冻结清单。批准计划与执行分权。
+- [Provision 0.2.0](contracts/openapi/provision.yaml) 支持批次、逐目标引导准备、取消和失败重试，保存操作及事件。PXE/iPXE 以明确 MAC、目标磁盘、安装程序实测序列号与校验过的工件为边界；HTTP 镜像支持范围读取，可生成独立 Kea 子网预留。启动与首次启动分别记录，回报按目标和尝试幂等。环境和现场交接见 [配置说明](infra/dev/README.md#provision-pxe-与实际回采)。
+- OS 启动后经通用 Flows 读取实际 OS、Kernel、BIOS 和适用 GPU 软件/身份。基线不一致保留差异；审核后经 CMDB owning command 写入 observed 软件，未核验的设备和 GPU 标识按共享候选处理。显式交付根据默认实际采集与适用基线检查同一 CI 的正式事实，保存部分成功和确切 Revision。Topology 1.8.0 兼容增量见 [消费契约 §22](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)。
+- `00083–00085` 已在隔离 PostgreSQL 迁移。范围验收覆盖固定清单、镜像内容与 Range、目标盘和回报重放、独立回采结果接线、CMDB 软件与身份审核、部分交付、版本不匹配、项目隔离及项目清理。首次安装使用测试工件，回采通过可控 Flows 结果；现场 BMC、启动网、镜像适配与 GPU 软件部署尚待首个真机组合。既有 [准备阶段浏览器截图](docs/qa/provision/) 对应 0.1.0 页面。

@@ -19,13 +19,14 @@ import (
 )
 
 type Service struct {
-	FabricDelivery         FabricDeliveryReader
-	FabricTopologyDelivery FabricTopologyDeliveryReader
-	FabricRelease          func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID, *uuid.UUID) ([]uuid.UUID, string, error)
-	ProvisionRelease       func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID) ([]uuid.UUID, string, error)
-	TopologyRelease        func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID) error
-	IAM                    *iam.Service
-	Projects               *project.Service
+	FabricDelivery            FabricDeliveryReader
+	FabricTopologyDelivery    FabricTopologyDeliveryReader
+	ProvisionTopologyDelivery ProvisionTopologyDeliveryReader
+	FabricRelease             func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID, *uuid.UUID) ([]uuid.UUID, string, error)
+	ProvisionRelease          func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID) ([]uuid.UUID, string, error)
+	TopologyRelease           func(context.Context, iam.Principal, c.CmdbRevisionManifest, uuid.UUID) error
+	IAM                       *iam.Service
+	Projects                  *project.Service
 }
 
 func (s *Service) Register(m *http.ServeMux) {

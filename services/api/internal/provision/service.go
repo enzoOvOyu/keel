@@ -22,15 +22,42 @@ import (
 )
 
 type Service struct {
-	IAM          *iam.Service
-	Projects     *project.Service
-	Catalog      *Catalog
-	InstallInput func(context.Context, iam.Principal, ports.ReleaseBinding) (k.ProvisionInput, []InstallConfig, error)
-	Targets      func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
-	Receipts     ports.ConsumerReceipts
+	IAM                    *iam.Service
+	Projects               *project.Service
+	Catalog                *Catalog
+	Boot                   *BootArtifacts
+	Flows                  executionFlows
+	CommitBaselineFacts    func(context.Context, iam.Principal, BaselineFacts) (cm.CmdbObservationBulkResponse, error)
+	InstallInput           func(context.Context, iam.Principal, ports.ReleaseBinding) (k.ProvisionInput, []InstallConfig, error)
+	Targets                func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
+	Receipts               ports.ConsumerReceipts
+	ValidateLiveTargets    func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []uuid.UUID, []string) error
+	CheckDeliveryEvidence  func(context.Context, iam.Principal, []DeliveryEvidence) error
+	CaptureRevision        func(context.Context, iam.Principal, string, cm.CmdbRevisionCreate) (cm.CmdbRevisionManifest, error)
+	VerifyDeliverySnapshot func(context.Context, iam.Principal, uuid.UUID, []DeliveryEvidence) error
 }
 
 func (s *Service) Register(mux *http.ServeMux) {
+	s.IAM.Route(mux, "GET /api/v1/provision/batches", "", s.listBatches)
+	s.IAM.Route(mux, "POST /api/v1/provision/batches", "", s.createBatch)
+	s.IAM.Route(mux, "GET /api/v1/provision/batches/{batch_id}", "", s.getBatch)
+	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/arm", "", s.armTarget)
+	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/cancel", "", s.cancelTarget)
+	mux.HandleFunc("GET /api/v1/provision/boot/{token}/{artifact}", func(w http.ResponseWriter, r *http.Request) {
+		if err := s.bootArtifact(w, r); err != nil {
+			iam.RespondError(w, err)
+		}
+	})
+	mux.HandleFunc("POST /api/v1/provision/boot/{token}/report", func(w http.ResponseWriter, r *http.Request) {
+		if err := s.installerReport(w, r); err != nil {
+			iam.RespondError(w, err)
+		}
+	})
+	s.IAM.Route(mux, "POST /api/v1/provision/targets/{target_id}/baseline", "", s.startBaseline)
+	s.IAM.Route(mux, "POST /api/v1/provision/baselines/{baseline_id}/reconcile", "", s.reconcileBaseline)
+	s.IAM.Route(mux, "POST /api/v1/provision/baselines/{baseline_id}/record-facts", "", s.recordBaselineFacts)
+	s.IAM.Route(mux, "GET /api/v1/provision/deliveries", "", s.listDeliveries)
+	s.IAM.Route(mux, "POST /api/v1/provision/deliveries", "", s.publishDelivery)
 	s.IAM.Route(mux, "GET /api/v1/provision/workspace", "", s.workspace)
 	s.IAM.Route(mux, "GET /api/v1/provision/preflight", "", s.preflight)
 	s.IAM.Route(mux, "POST /api/v1/provision/manifests", "", s.freeze)
