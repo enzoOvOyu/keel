@@ -72,3 +72,8 @@
 - 通用工程任务路由为 `/projects/:projectId/flows/jobs[/<batch_id>]`。Keel 手动任务和可信模块均可提供固定脚本与逐目标输入，一个批次独立跟踪各目标。Fabric 正式下发已接入，共用能力保留给 Provision；来源由服务端识别。项目执行配置负责凭据、镜像、网络和主机信任。
 - 工程任务详情按目标显示冻结输入、运行记录、输出及日志；按需打开常驻的日志 Ask，分析范围跟随当前任务或目标。业务验收由提交模块完成。既有 Auto Jobs API 和独立 Dry Run 继续按其契约使用。
 - [Flows API 基线 §11–13](contracts/FLOWS-API-BASELINE.md) 记录通用执行及日志契约；[真实引擎验收](docs/qa/flows/stage3/)、[脚本批次](docs/qa/flows/script-batches/) 与 [日志 Ask](docs/qa/flows/engineering-inline-ask/) 存放既有证据。大型 OS/固件流式传输、生产运行隔离及负载 SLO 仍需专项验收。
+
+## Provision 实施准备
+
+- [Provision 任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) 已按当前 OpenAPI 和源码校准。Kickoff 的 `provision_input` 发布及精确读取、CMDB `cmdbGetProvisionInputSnapshot` 路由仍待接通。CMDB 可复用批量观测和固定 Revision，Provision 正式生产者与逐项事实接受需在首条链路验证。
+- 首期以一个真实服务器/BMC/启动路径贯通装机、核验、回写及交付。网络依赖按启动方式判定，已启动设备可复用 Flows 脚本批次。Topology Installed 等待正式交付；Fleet、Validation 和持续配置管理按后续阶段接续。
