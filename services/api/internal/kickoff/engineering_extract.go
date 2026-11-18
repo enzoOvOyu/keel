@@ -195,7 +195,7 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 	var groups map[string]string
 	err = s.IAM.Pool.QueryRow(ctx, `SELECT cr.chunk_id,cr.section_id,cr.source_document_id,a.object_key,a.sha256,sec.metadata->'engineering_plan',COALESCE(sec.metadata->'engineering_groups','{}'),md5((sec.metadata->'engineering_plan')::text)
  FROM kickoff.chunk_run cr JOIN kickoff.parsed_artifact a USING(chunk_id) JOIN kickoff.section sec USING(section_id)
- JOIN kickoff.engineering_checkpoint understood ON understood.import_id=cr.import_id AND understood.subject_id=sec.section_id AND understood.step='understand' AND understood.state='succeeded' AND understood.normalization_generation=$2 AND understood.skill_version=$4
+ JOIN kickoff.engineering_checkpoint understood ON understood.import_id=cr.import_id AND understood.subject_id=sec.section_id AND understood.step='understand' AND understood.state IN ('succeeded','partial') AND understood.normalization_generation=$2 AND understood.skill_version=$4
  WHERE cr.import_id=$1 AND cr.normalization_revision=$3 AND NOT EXISTS(SELECT 1 FROM kickoff.engineering_checkpoint done WHERE done.import_id=$1 AND done.normalization_generation=$2 AND done.skill_version=$4 AND done.step='extract' AND done.subject_id=cr.chunk_id AND done.result->>'plan_hash'=md5((sec.metadata->'engineering_plan')::text))
  ORDER BY cr.source_document_id,sec.name,cr.row_start LIMIT 1`, id, generation, revision, skill.Version).Scan(&chunk, &section, &source, &key, &hash, &plan, &groups, &planHash)
 	if err == pgx.ErrNoRows {

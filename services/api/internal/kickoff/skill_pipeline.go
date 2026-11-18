@@ -95,11 +95,17 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	// Previous derived metadata is not evidence for a new interpretation.
 	delete(metadata, "engineering_plan")
 	delete(metadata, "engineering_generation")
-	result, plan, runErr := s.Skill.Understand(ctx, input)
-	state, code := "succeeded", ""
-	if runErr != nil {
+	understood, err := s.understandSourceRange(ctx, j, id, generation, section, input)
+	if err != nil {
+		return err
+	}
+	result, plan, code := understood.Result, understood.Plan, understood.Failure
+	state := "succeeded"
+	if code != "" {
 		state = "unavailable"
-		code = runErr.Error()
+		if plan != nil {
+			state = "partial"
+		}
 	}
 	tx, err := s.IAM.Pool.Begin(ctx)
 	if err != nil {
@@ -121,7 +127,7 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "understand", section, state, payload); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO kickoff.skill_invocation(invocation_id,import_id,section_id,normalization_generation,task_profile,skill_version,prompt_version,knowledge_pack_revision,provider_id,model_id,state,failure_code,attempts,envelope,worker_job_id) VALUES($1,$2,$3,$4,'kickoff.document_semantics',$5,$6,$7,NULLIF($8::uuid,'00000000-0000-0000-0000-000000000000'),NULLIF($9::uuid,'00000000-0000-0000-0000-000000000000'),$10,$11,$12,$13,$14) ON CONFLICT DO NOTHING`, uuid.New(), id, section, generation, skill.Version, skill.DocumentPromptVersion, pack, result.ProviderID, result.ModelID, map[bool]string{true: "awaiting_review", false: "unavailable"}[runErr == nil], code, result.Attempts, result.Envelope, j.ID)
+	_, err = tx.Exec(ctx, `INSERT INTO kickoff.skill_invocation(invocation_id,import_id,section_id,normalization_generation,task_profile,skill_version,prompt_version,knowledge_pack_revision,provider_id,model_id,state,failure_code,attempts,envelope,worker_job_id) VALUES($1,$2,$3,$4,'kickoff.document_semantics',$5,$6,$7,NULLIF($8::uuid,'00000000-0000-0000-0000-000000000000'),NULLIF($9::uuid,'00000000-0000-0000-0000-000000000000'),$10,$11,$12,$13,$14) ON CONFLICT DO NOTHING`, uuid.New(), id, section, generation, skill.Version, skill.DocumentPromptVersion, pack, result.ProviderID, result.ModelID, map[bool]string{true: "awaiting_review", false: "unavailable"}[code == ""], code, result.Attempts, result.Envelope, j.ID)
 	if err != nil {
 		return err
 	}
@@ -196,7 +202,7 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 	newStructures := map[string]engineeringStructure{}
 	for i := range artifacts {
 		a := &artifacts[i]
-		if a.structure == nil {
+		if a.structure == nil || a.structure.Version != engineeringStructureVersion {
 			// Legacy artifacts are indexed once. No XLSX reparse or new model call.
 			parsed, readErr := s.engineeringRows(ctx, a.key, a.hash)
 			err = readErr
@@ -225,7 +231,7 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 	for _, a := range artifacts {
 		indexes = append(indexes, *a.structure)
 	}
-	chosen, omitted := chooseEngineeringSamples(indexes, 512)
+	chosen, omitted := chooseEngineeringSamples(indexes, 0)
 
 	evidence := []skill.Evidence{}
 	evidenceRows := []map[string]any{}

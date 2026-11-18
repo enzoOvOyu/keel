@@ -24,6 +24,13 @@ var ErrUnavailable = errors.New("AI_UNAVAILABLE")
 var ErrInvalidOutput = errors.New("AI_OUTPUT_INVALID")
 var ErrBudget = errors.New("AI_BUDGET_EXCEEDED")
 var ErrContext = errors.New("AI_CONTEXT_LIMIT")
+
+// ContextLimitError reports the estimated input and the selected route's available input.
+type ContextLimitError struct{ Estimated, Available int }
+
+func (e *ContextLimitError) Error() string { return ErrContext.Error() }
+func (e *ContextLimitError) Unwrap() error { return ErrContext }
+
 var ErrBusy = errors.New("AI_PROVIDER_BUSY")
 
 type Request struct {
@@ -360,12 +367,13 @@ func call(ctx context.Context, client *http.Client, m route, r Request, key []by
 
 // One configured token window governs source evidence, schema and output together.
 func requestReservation(m route, r Request) (int, error) {
-	reserve := estimateTokens(r.Prompt+string(r.Schema)+string(r.Context)) + m.Tokens + 256 // estimate only; provider usage reconciles the reservation
+	input := estimateTokens(r.Prompt + string(r.Schema) + string(r.Context))
+	reserve := input + m.Tokens + 256 // Provider usage reconciles the estimate.
 	if m.Tokens < 1 || m.Timeout < 1 {
 		return 0, ErrUnavailable
 	}
 	if reserve > m.ContextLimit {
-		return 0, ErrContext
+		return 0, &ContextLimitError{Estimated: input, Available: max(0, m.ContextLimit-m.Tokens-256)}
 	}
 	if reserve > m.Budget {
 		return 0, ErrBudget

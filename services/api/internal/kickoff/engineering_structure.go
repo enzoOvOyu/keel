@@ -19,17 +19,21 @@ type engineeringSample struct {
 	Row   int    `json:"row"`
 	Shape string `json:"shape"`
 }
+
+const engineeringStructureVersion = 2
+
 type engineeringStructure struct {
+	Version int                 `json:"version"`
 	Bounds  skill.SourceBounds  `json:"bounds"`
 	Samples []engineeringSample `json:"samples"`
 }
 
 var sourceDigits = regexp.MustCompile(`[0-9]+`)
-var sourcePartToken = regexp.MustCompile(`\b[A-Z]{1,8}[0-9][A-Z0-9-]{1,24}\b`)
 
-func engineeringRowShape(row ingestion.Row) string {
+var sourcePartToken = regexp.MustCompile(`^[A-Z]{1,8}[0-9][A-Z0-9-]{1,24}$`)
+
+func engineeringRowShape(row ingestion.Row, repeatedParts []map[string]int) string {
 	parts := []string{}
-	models := []string{}
 	for i, cell := range row.Cells {
 		v := strings.TrimSpace(cell.Raw)
 		if v == "" && cell.Formula == "" {
@@ -45,16 +49,30 @@ func engineeringRowShape(row ingestion.Row) string {
 		if kind == "text" && len([]rune(v)) <= 64 {
 			kind += ":" + sourceDigits.ReplaceAllString(strings.ToLower(v), "#")
 		}
+		if repeatedParts[i][v] > 1 {
+			kind += ":" + v
+		}
 		parts = append(parts, fmt.Sprintf("%d:%s", i+1, kind))
-		// Literal manufacturer part tokens diversify examples without guessing their semantics.
-		models = append(models, sourcePartToken.FindAllString(v, -1)...)
 	}
-	sort.Strings(models)
-	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(parts, ",")+"|"+strings.Join(models, ","))))
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(parts, ","))))
 }
 
 func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
-	out := engineeringStructure{}
+	out := engineeringStructure{Version: engineeringStructureVersion}
+	// A repeated part-like value can mark a configuration change. Single-use
+	// identifiers retain their normalized shape and original evidence value.
+	var repeatedParts []map[string]int
+	for _, row := range rows {
+		for len(repeatedParts) < len(row.Cells) {
+			repeatedParts = append(repeatedParts, map[string]int{})
+		}
+		for i, cell := range row.Cells {
+			value := strings.TrimSpace(cell.Raw)
+			if sourcePartToken.MatchString(value) {
+				repeatedParts[i][value]++
+			}
+		}
+	}
 	seen := map[string]bool{}
 	selected := map[int]bool{}
 	add := func(i int) {
@@ -62,7 +80,7 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 			return
 		}
 		selected[rows[i].Number] = true
-		out.Samples = append(out.Samples, engineeringSample{rows[i].Number, engineeringRowShape(rows[i])})
+		out.Samples = append(out.Samples, engineeringSample{rows[i].Number, engineeringRowShape(rows[i], repeatedParts)})
 	}
 	for i, row := range rows {
 		cols := []int{}
@@ -85,7 +103,7 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 		} else {
 			out.Bounds.Spans = append(out.Bounds.Spans, skill.SourceSpan{Start: row.Number, End: row.Number, Columns: cols, Width: len(row.Cells)})
 		}
-		shape := engineeringRowShape(row)
+		shape := engineeringRowShape(row, repeatedParts)
 		if !seen[shape] {
 			seen[shape] = true
 			add(i - 1)
@@ -126,7 +144,10 @@ func chooseEngineeringSamples(indexes []engineeringStructure, budget int) (map[i
 	}
 	sort.Ints(ordered)
 	chosen := map[int]bool{}
-	n := min(budget, len(ordered))
+	n := len(ordered)
+	if budget > 0 {
+		n = min(budget, n)
+	}
 	for i := 0; i < n; i++ {
 		at := i
 		if len(ordered) > n && n > 1 {

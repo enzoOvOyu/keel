@@ -71,3 +71,42 @@ func TestEngineeringCoverageKeepsSideBySideAndMissingCellsVisible(t *testing.T) 
 		t.Fatal("uncovered source row disappeared")
 	}
 }
+
+func TestEngineeringSamplesCollapseUniqueCableIdentifiers(t *testing.T) {
+	var rows []ingestion.Row
+	for i := 2; i <= 257; i++ {
+		model := "SN5610"
+		if i >= 160 {
+			model = "SN2201"
+		}
+		rows = append(rows, ingestion.Row{Number: i, Cells: []ingestion.Cell{
+			{Raw: fmt.Sprintf("B300-C%05d", i)},
+			{Raw: fmt.Sprintf("leaf%03d", i)},
+			{Raw: model},
+		}})
+	}
+	index := indexEngineeringRows(rows)
+	chosen, omitted := chooseEngineeringSamples([]engineeringStructure{index}, 0)
+	if omitted != 0 || len(chosen) > 12 || !chosen[2] || !chosen[160] || !chosen[257] {
+		t.Fatalf("unexpected samples: %v, omitted %d", chosen, omitted)
+	}
+}
+
+func TestSplitUnderstandingPreservesAbsoluteCoordinates(t *testing.T) {
+	input := skill.Input{
+		Context: map[string]any{"headers": []string{"Device", "Port"}},
+		SourceBounds: &skill.SourceBounds{Start: 20, End: 90, Columns: 2,
+			Spans: []skill.SourceSpan{{Start: 20, End: 90, Width: 2, Columns: []int{1, 2}}}},
+		Evidence: []skill.Evidence{
+			{Locator: map[string]any{"row": 22}},
+			{Locator: map[string]any{"row": 60}},
+		},
+	}
+	left, right := splitUnderstandingInput(input)
+	if left.SourceBounds.Start != 20 || left.SourceBounds.Spans[0].End != 59 ||
+		right.SourceBounds.Spans[0].Start != 60 || right.SourceBounds.End != 90 ||
+		len(left.Evidence) != 1 || len(right.Evidence) != 1 || right.Context["headers"] == nil ||
+		input.SourceBounds.Spans[0].End != 90 || input.Context["source_bounds"] != nil {
+		t.Fatalf("invalid source partition: %+v / %+v", left, right)
+	}
+}
