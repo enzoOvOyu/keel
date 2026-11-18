@@ -16,7 +16,7 @@ import {
   type RowSelectionState,
   type ColumnDef,
 } from "@tanstack/react-table";
-import { planningHeaders } from "./interactive-api";
+import { newPlanningID, planningHeaders } from "./interactive-api";
 import { useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
@@ -381,7 +381,7 @@ export function PlanningInputs({
       unwrap(
         await api.POST("/kickoff/interactive/resources/map", {
           params: { header: planningHeaders() },
-          headers: { "Idempotency-Key": crypto.randomUUID() },
+          headers: { "Idempotency-Key": newPlanningID() },
           body: {
             source_document_id: upload.data!.source_document_id,
             mappings,

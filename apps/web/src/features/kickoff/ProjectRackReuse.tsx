@@ -15,7 +15,7 @@ import {
   DialogDescription,
 } from "@keel/ui/components/dialog";
 import { Loader2, Search } from "lucide-react";
-import { planningHeaders } from "./interactive-api";
+import { newPlanningID, planningHeaders } from "./interactive-api";
 import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
 type Rack = components["schemas"]["KickoffInteractiveRackResource"];
@@ -77,7 +77,7 @@ export function ProjectRackReuse({
       unwrap(
         await api.POST("/kickoff/interactive/resources/reuse", {
           params: { header: planningHeaders() },
-          headers: { ...csrfHeaders(), "Idempotency-Key": crypto.randomUUID() },
+          headers: { ...csrfHeaders(), "Idempotency-Key": newPlanningID() },
           body: {
             rack_ids: [...selection],
             plan_registered_capacity: projectCapacity,

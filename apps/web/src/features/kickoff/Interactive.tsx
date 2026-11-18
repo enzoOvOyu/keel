@@ -1,6 +1,6 @@
 import { computeSummary } from "./compute-platform";
 import "./interactive-i18n";
-import { planningHeaders } from "./interactive-api";
+import { newPlanningID, planningHeaders } from "./interactive-api";
 import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -43,7 +43,7 @@ type S = components["schemas"];
 type Run = S["KickoffPlanningRun"];
 const headers = () => ({
   ...csrfHeaders(),
-  "Idempotency-Key": crypto.randomUUID(),
+  "Idempotency-Key": newPlanningID(),
 });
 const busy = (run?: Run) =>
   !!run &&

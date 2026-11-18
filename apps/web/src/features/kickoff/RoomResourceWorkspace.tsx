@@ -13,7 +13,7 @@ import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { RoomPowerSettings } from "./RoomPowerSettings";
 import { RoomDimensionCanvas } from "./RoomDimensionCanvas";
 import { ErrorNotice } from "../admin/common";
-import { planningHeaders } from "./interactive-api";
+import { newPlanningID, planningHeaders } from "./interactive-api";
 import { useEngineering } from "../project/context";
 type S = components["schemas"];
 type InputData = S["KickoffInteractiveInput"];
@@ -28,7 +28,7 @@ function fromResources(resources: Rack[], saved?: Spec): Spec {
   for (const r of resources)
     groups.set(r.row || "A", (groups.get(r.row || "A") || 0) + 1);
   return {
-    layout_id: crypto.randomUUID(),
+    layout_id: newPlanningID(),
     room: resources[0]?.room || "",
     site: resources[0]?.site,
     model_revision_id: resources[0]?.model_revision_id,
@@ -139,7 +139,7 @@ export function RoomResourceWorkspace({
         await api.POST("/kickoff/interactive/resources/layout", {
           signal,
           params: { header: planningHeaders() },
-          headers: { ...csrfHeaders(), "Idempotency-Key": crypto.randomUUID() },
+          headers: { ...csrfHeaders(), "Idempotency-Key": newPlanningID() },
           body: request!,
         }),
       ),
