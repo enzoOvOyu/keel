@@ -72,7 +72,12 @@ import { Language } from "../auth/Login";
 import { ErrorNotice, Status } from "./common";
 export const adminPages = [
   ["users", "/admin/users", "platform.users.read", Users],
-  ["roles", "/admin/roles", "platform.roles.read", ShieldCheck],
+  [
+    "userPermissions",
+    "/admin/user-permissions",
+    "platform.users.read",
+    ShieldCheck,
+  ],
   ["sso", "/admin/auth/providers", "platform.auth.providers.read", KeyRound],
   [
     "providers",
@@ -185,7 +190,7 @@ function Navigation() {
         {[
           [
             "organization",
-            links.filter((x) => ["tenants", "users", "roles"].includes(x[0])),
+            links.filter((x) => ["users", "userPermissions"].includes(x[0])),
           ],
           [
             "connections",
@@ -205,7 +210,11 @@ function Navigation() {
                     <SidebarMenuButton
                       asChild
                       isActive={
-                        pathname === path || pathname.startsWith(path + "/")
+                        pathname === path ||
+                        pathname.startsWith(path + "/") ||
+                        (key === "userPermissions" &&
+                          (pathname === "/admin/roles" ||
+                            pathname.startsWith("/admin/roles/")))
                       }
                       tooltip={t("p1." + key)}
                     >
@@ -494,7 +503,7 @@ export function Overview() {
                           {
                             tenants: "tenantHelp",
                             users: "usersHelp",
-                            roles: "rolesHelp",
+                            userPermissions: "userPermissionsHelp",
                           } as Record<string, string>
                         )[key] || "overviewHelp"),
                     )}

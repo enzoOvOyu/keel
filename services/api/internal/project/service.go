@@ -323,6 +323,19 @@ func (s *Service) saveMember(w http.ResponseWriter, r *http.Request) error {
 		if in.User == p.Owner {
 			return &iam.Failure{Status: 409, Code: "PROJECT_OWNER_REQUIRED", Message: "Transfer ownership in settings before changing the owner membership"}
 		}
+		if r.Method == "POST" && s.IAM.AllowedWithDB(r.Context(), tx, iam.Current(r).UserID, "platform.users.manage", nil, nil, nil) {
+			// 首次授权时由项目确定账号的内部归属。已有组织归属的账号继续走原有范围校验。
+			var userID uuid.UUID
+			err := tx.QueryRow(r.Context(), `SELECT user_id FROM iam.app_user WHERE user_id=$1 AND status IN('active','invited') FOR UPDATE`, in.User).Scan(&userID)
+			if err != nil && err != pgx.ErrNoRows {
+				return err
+			}
+			if err == nil {
+				if _, err = tx.Exec(r.Context(), `INSERT INTO iam.membership (tenant_id,user_id) SELECT $1,$2 WHERE NOT EXISTS(SELECT 1 FROM iam.membership WHERE user_id=$2)`, p.Tenant, userID); err != nil {
+					return err
+				}
+			}
+		}
 		var allowed bool
 		if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM iam.membership WHERE tenant_id=$1 AND user_id=$2) AND EXISTS(SELECT 1 FROM iam.role ro JOIN iam.role_permission rp USING(role_id) WHERE ro.role_id=$3 AND ro.scope='project' AND (ro.tenant_id IS NULL OR ro.tenant_id=$1) AND rp.permission_code='project.read')`, p.Tenant, in.User, in.Role).Scan(&allowed); e != nil {
 			return e
@@ -338,7 +351,7 @@ func (s *Service) saveMember(w http.ResponseWriter, r *http.Request) error {
 		if e != nil {
 			return e
 		}
-		if _, e = tx.Exec(r.Context(), `DELETE FROM iam.role_binding WHERE project_id=$1 AND user_id=$2`, p.ID, in.User); e != nil {
+		if _, e = tx.Exec(r.Context(), `DELETE FROM iam.role_binding WHERE project_id=$1 AND user_id=$2 AND deployment_id IS NULL`, p.ID, in.User); e != nil {
 			return e
 		}
 		_, e = tx.Exec(r.Context(), `INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id) VALUES($1,$2,$3,$4,$5)`, uuid.New(), in.User, in.Role, p.Tenant, p.ID)

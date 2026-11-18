@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -181,4 +182,23 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 	call(owner, "PATCH", path, update, 409, rev)
 	call(owner, "POST", path+"/deployments", map[string]string{"code": "after-restore", "name": "Restored project deployment"}, 200, 0)
 
+	exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id) SELECT $1,$2,role_id FROM iam.role WHERE protected AND name='Platform Admin'`, uuid.New(), owner)
+	invited := call(owner, "POST", "/admin/users/invitations", map[string]string{
+		"username": "project-new-user", "display_name": "New engineer", "email": "engineer@example.test",
+	}, 200, 0)
+	var newUser uuid.UUID
+	if e := pool.QueryRow(ctx, `SELECT user_id FROM iam.invitation WHERE invitation_id=$1`, invited["invitation_id"]).Scan(&newUser); e != nil {
+		t.Fatal(e)
+	}
+	exec(`INSERT INTO iam.app_user(user_id,username,display_name,email) VALUES($1,'another-workspace-user','Another workspace','')`, other)
+	exec(`INSERT INTO iam.membership(tenant_id,user_id) VALUES($1,$1)`, other)
+	call(owner, "POST", path+"/members", map[string]any{"user_id": other, "role_id": observer}, 400, 0)
+	newMember := call(owner, "POST", path+"/members", map[string]any{"user_id": newUser, "role_id": observer}, 200, 0)
+	_, token, _ := strings.Cut(invited["invitation_url"].(string), "#")
+	call(uuid.Nil, "POST", "/auth/invitations/accept", map[string]string{"token": token, "password": "Local-integration-password"}, 200, 0)
+	projectID := uuid.MustParse(id)
+	if !s.Allowed(ctx, newUser, "project.read", &tenant, &projectID, nil) {
+		t.Fatal("activated account cannot access its authorized project")
+	}
+	call(owner, "DELETE", path+"/members/"+newMember["member_id"].(string), nil, 200, 0)
 }

@@ -96,6 +96,7 @@ export function Choice({
       if (kind === "project-roles") {
         const d = unwrap(
           await api.GET("/projects/{project_id}/roles", {
+            headers: { "X-Project-ID": project! },
             params: { ...params, path: { project_id: project! } },
           }),
         );

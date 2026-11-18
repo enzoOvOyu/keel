@@ -100,13 +100,8 @@ import {
   Planned,
   adminPages,
 } from "./features/admin/Workspace";
-import {
-  Tenants,
-  TenantCreate,
-  TenantDetail,
-  Users,
-  UserDetail,
-} from "./features/admin/Identity";
+import { Users, UserDetail } from "./features/admin/Identity";
+import { UserPermissions } from "./features/admin/UserPermissions";
 import { Roles, RoleEditor } from "./features/admin/Roles";
 import {
   Providers,
@@ -278,29 +273,8 @@ export function App() {
           />
           <Route path="/admin" element={<Navigate to={first} replace />} />
           <Route
-            path="/admin/tenants"
-            element={
-              <Gate permission="platform.tenants.read">
-                <Tenants />
-              </Gate>
-            }
-          />
-          <Route
-            path="/admin/tenants/new"
-            element={
-              <Gate permission="platform.tenants.manage">
-                <TenantCreate />
-              </Gate>
-            }
-          />
-          <Route path="/admin/tenants/:tenantId" element={<TenantDetail />} />
-          <Route
-            path="/admin/tenants/:tenantId/roles/:roleId"
-            element={
-              <Gate permission="tenant.roles.read">
-                <RoleEditor />
-              </Gate>
-            }
+            path="/admin/tenants/*"
+            element={<Navigate to="/admin/users" replace />}
           />
           <Route
             path="/admin/users"
@@ -315,6 +289,14 @@ export function App() {
             element={
               <Gate permission="platform.users.read">
                 <UserDetail />
+              </Gate>
+            }
+          />
+          <Route
+            path="/admin/user-permissions"
+            element={
+              <Gate permission="platform.users.read">
+                <UserPermissions />
               </Gate>
             }
           />

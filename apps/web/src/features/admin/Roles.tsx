@@ -1,10 +1,5 @@
 import { useState } from "react";
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "@/routing";
+import { Link, useNavigate, useParams, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -17,12 +12,6 @@ import { Input } from "@keel/ui/components/input";
 import { Textarea } from "@keel/ui/components/textarea";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Badge } from "@keel/ui/components/badge";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@keel/ui/components/tabs";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
   Dialog,
@@ -50,170 +39,116 @@ type Binding = components["schemas"]["Binding"];
 function roleName(role: Role, t: (key: string) => string) {
   return /^UI role /i.test(role.name) ? t("p1.unclassified") : role.name;
 }
-export function Roles({ tenant }: { tenant?: string }) {
+export function Roles() {
   const { t } = useTranslation();
   const can = useCan();
   const filter = useList();
   const navigate = useNavigate();
-  const prefix = tenant ? `/admin/tenants/${tenant}/roles` : "/admin/roles";
+  const prefix = "/admin/roles";
   const query = useQuery({
-    queryKey: ["admin", "roles", tenant, filter.q, filter.cursor],
-    queryFn: async () =>
-      tenant
-        ? unwrap(
-            await api.GET("/tenants/{tenant_id}/roles", {
-              params: {
-                path: { tenant_id: tenant },
-                query: { q: filter.q, cursor: filter.cursor },
-              },
-            }),
-          )
-        : unwrap(
-            await api.GET("/admin/roles", {
-              params: { query: { q: filter.q, cursor: filter.cursor } },
-            }),
-          ),
+    queryKey: ["admin", "roles", filter.q, filter.cursor],
+    queryFn: async () => {
+      const page = unwrap(
+        await api.GET("/admin/roles", {
+          params: { query: { q: filter.q, cursor: filter.cursor } },
+        }),
+      );
+      return {
+        ...page,
+        items: page.items.filter(
+          (role) => role.scope === "platform" || role.scope === "project",
+        ),
+      };
+    },
   });
   return (
     <>
       <PageHeader
-        title={t("p1.roles")}
-        description={t("p1.rolesHelp")}
+        title={t("p1.roleDefinitions")}
+        description={t("p1.roleTemplatesHelp")}
         action={
-          can(tenant ? "tenant.roles.manage" : "platform.roles.manage") && (
-            <Button asChild>
-              <Link to={prefix + "/new"}>
-                <Plus />
-                {t("p1.create")}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link to="/admin/user-permissions">
+                {t("p1.userPermissions")}
               </Link>
             </Button>
-          )
+            {can("platform.roles.manage") && (
+              <Button asChild>
+                <Link to={prefix + "/new"}>
+                  <Plus />
+                  {t("p1.create")}
+                </Link>
+              </Button>
+            )}
+          </div>
         }
       />
-      <Tabs defaultValue="definitions">
-        <TabsList className="mb-5">
-          <TabsTrigger value="definitions">
-            {t("p1.roleDefinitions")}
-          </TabsTrigger>
-          <TabsTrigger value="permissions">{t("p1.permissions")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="definitions">
-          <Collection
-            query={query}
-            filter={filter}
-            columns={[
-              {
-                header: t("p1.roleName"),
-                cell: ({ row }) => (
-                  <Link
-                    to={prefix + "/" + row.original.role_id}
-                    className="flex items-center gap-3 font-medium hover:text-primary"
-                  >
-                    <ShieldCheck className="size-4 text-muted-foreground" />
-                    {roleName(row.original, t)}
-                  </Link>
-                ),
-              },
-              {
-                header: t("p1.description"),
-                cell: ({ row }) => (
-                  <span className="block max-w-sm truncate text-muted-foreground">
-                    {row.original.description || "—"}
-                  </span>
-                ),
-              },
-              {
-                header: t("p1.scope"),
-                cell: ({ row }) => t("p1." + row.original.scope),
-              },
-              {
-                header: t("p1.status"),
-                cell: ({ row }) => (
-                  <Badge variant="secondary">
-                    {t(row.original.protected ? "p1.builtIn" : "p1.custom")}
-                  </Badge>
-                ),
-              },
-              {
-                header: t("p1.permissionSummary"),
-                accessorKey: "permissions",
-                cell: ({ row }) => row.original.permissions.length,
-              },
-              { header: t("p1.bindings"), accessorKey: "binding_count" },
-              {
-                id: "actions",
-                cell: ({ row }) => (
-                  <RowMenu
-                    items={[
-                      {
-                        label: t("p1.details"),
-                        onSelect: () =>
-                          navigate(prefix + "/" + row.original.role_id),
-                      },
-                      {
-                        label: t("p1.clone"),
-                        disabled: !can(
-                          tenant
-                            ? "tenant.roles.manage"
-                            : "platform.roles.manage",
-                        ),
-                        onSelect: () =>
-                          navigate(
-                            prefix + "/new?clone=" + row.original.role_id,
-                          ),
-                      },
-                    ]}
-                  />
-                ),
-              },
-            ]}
-          />
-        </TabsContent>
-        <TabsContent value="permissions">
-          <PermissionCatalog tenant={tenant} />
-        </TabsContent>
-      </Tabs>
+      <Collection
+        query={query}
+        filter={filter}
+        columns={[
+          {
+            header: t("p1.roleName"),
+            cell: ({ row }) => (
+              <Link
+                to={prefix + "/" + row.original.role_id}
+                className="flex items-center gap-3 font-medium hover:text-primary"
+              >
+                <ShieldCheck className="size-4 text-muted-foreground" />
+                {roleName(row.original, t)}
+              </Link>
+            ),
+          },
+          {
+            header: t("p1.description"),
+            cell: ({ row }) => (
+              <span className="block max-w-sm truncate text-muted-foreground">
+                {row.original.description || "—"}
+              </span>
+            ),
+          },
+          {
+            header: t("p1.scope"),
+            cell: ({ row }) => t("p1." + row.original.scope),
+          },
+          {
+            header: t("p1.status"),
+            cell: ({ row }) => (
+              <Badge variant="secondary">
+                {t(row.original.protected ? "p1.builtIn" : "p1.custom")}
+              </Badge>
+            ),
+          },
+          {
+            header: t("p1.permissionSummary"),
+            accessorKey: "permissions",
+            cell: ({ row }) => row.original.permissions.length,
+          },
+          { header: t("p1.bindings"), accessorKey: "binding_count" },
+          {
+            id: "actions",
+            cell: ({ row }) => (
+              <RowMenu
+                items={[
+                  {
+                    label: t("p1.details"),
+                    onSelect: () =>
+                      navigate(prefix + "/" + row.original.role_id),
+                  },
+                  {
+                    label: t("p1.clone"),
+                    disabled: !can("platform.roles.manage"),
+                    onSelect: () =>
+                      navigate(prefix + "/new?clone=" + row.original.role_id),
+                  },
+                ]}
+              />
+            ),
+          },
+        ]}
+      />
     </>
-  );
-}
-export function PermissionCatalog({ tenant }: { tenant?: string }) {
-  const { t } = useTranslation();
-  const filter = useList();
-  const query = useQuery({
-    queryKey: ["admin", "permissions", tenant, filter.q, filter.cursor],
-    queryFn: async () =>
-      tenant
-        ? unwrap(
-            await api.GET("/tenants/{tenant_id}/permissions", {
-              params: {
-                path: { tenant_id: tenant },
-                query: { q: filter.q, cursor: filter.cursor, limit: 200 },
-              },
-            }),
-          )
-        : unwrap(
-            await api.GET("/admin/permissions", {
-              params: {
-                query: { q: filter.q, cursor: filter.cursor, limit: 200 },
-              },
-            }),
-          ),
-  });
-  return (
-    <Collection
-      query={query}
-      filter={filter}
-      columns={[
-        {
-          header: t("p1.permissionSummary"),
-          cell: ({ row }) => <PermissionLabel code={row.original.code} />,
-        },
-        {
-          header: t("p1.scope"),
-          cell: ({ row }) => t("p1." + row.original.scope),
-        },
-      ]}
-    />
   );
 }
 export function PermissionLabel({ code }: { code: string }) {
@@ -255,54 +190,38 @@ export function PermissionLabel({ code }: { code: string }) {
   );
 }
 export function RoleEditor() {
-  const { roleId, tenantId } = useParams();
+  const { roleId } = useParams();
   const [params] = useSearchParams();
   const clone = params.get("clone");
   const source = roleId === "new" ? clone : roleId;
   const query = useQuery({
-    queryKey: ["admin", "role", tenantId, source],
+    queryKey: ["admin", "role", source],
     enabled: !!source,
     queryFn: async () =>
-      tenantId
-        ? unwrap(
-            await api.GET("/tenants/{tenant_id}/roles/{role_id}", {
-              params: { path: { tenant_id: tenantId, role_id: source! } },
-            }),
-          )
-        : unwrap(
-            await api.GET("/admin/roles/{role_id}", {
-              params: { path: { role_id: source! } },
-            }),
-          ),
+      unwrap(
+        await api.GET("/admin/roles/{role_id}", {
+          params: { path: { role_id: source! } },
+        }),
+      ),
   });
   if (source && query.isPending) return <Skeleton className="h-96" />;
   if (query.isError) return <ErrorNotice error={query.error} />;
   return (
     <RoleForm
       key={source + "-" + query.data?.revision}
-      tenant={tenantId}
       current={query.data}
       create={roleId === "new"}
     />
   );
 }
-function RoleForm({
-  tenant,
-  current,
-  create,
-}: {
-  tenant?: string;
-  current?: Role;
-  create: boolean;
-}) {
+function RoleForm({ current, create }: { current?: Role; create: boolean }) {
   const { t } = useTranslation();
   const can = useCan();
   const navigate = useNavigate();
-  const prefix = tenant ? `/admin/tenants/${tenant}` : "/admin/roles";
-  const scope = current?.scope || (tenant ? "tenant" : "platform");
+  const prefix = "/admin/roles";
+  const scope = current?.scope || "platform";
   const editable =
-    can(tenant ? "tenant.roles.manage" : "platform.roles.manage") &&
-    (create || !current?.protected);
+    can("platform.roles.manage") && (create || !current?.protected);
   const form = useForm({
     defaultValues: {
       name: create ? "" : current?.name || "",
@@ -311,19 +230,13 @@ function RoleForm({
   });
   const [selected, setSelected] = useState(current?.permissions || []);
   const permissions = useQuery({
-    queryKey: ["admin", "role-permissions", tenant],
+    queryKey: ["admin", "role-permissions"],
     queryFn: async () =>
-      tenant
-        ? unwrap(
-            await api.GET("/tenants/{tenant_id}/permissions", {
-              params: { path: { tenant_id: tenant }, query: { limit: 200 } },
-            }),
-          )
-        : unwrap(
-            await api.GET("/admin/permissions", {
-              params: { query: { limit: 200 } },
-            }),
-          ),
+      unwrap(
+        await api.GET("/admin/permissions", {
+          params: { query: { limit: 200 } },
+        }),
+      ),
   });
   const groups = (permissions.data?.items || [])
     .filter((x) =>
@@ -343,23 +256,6 @@ function RoleForm({
         ...csrfHeaders(),
         "If-Match": String(current?.revision || 1),
       };
-      if (tenant)
-        return create
-          ? unwrap(
-              await api.POST("/tenants/{tenant_id}/roles", {
-                params: { path: { tenant_id: tenant }, header },
-                body,
-              }),
-            )
-          : unwrap(
-              await api.PATCH("/tenants/{tenant_id}/roles/{role_id}", {
-                params: {
-                  path: { tenant_id: tenant, role_id: current!.role_id },
-                  header,
-                },
-                body,
-              }),
-            );
       return create
         ? unwrap(await api.POST("/admin/roles", { params: { header }, body }))
         : unwrap(
@@ -391,7 +287,7 @@ function RoleForm({
               ? roleName(current, t)
               : t("p1.roles")
         }
-        description={t("p1.rolesHelp")}
+        description={t("p1.roleTemplatesHelp")}
         action={
           current?.protected && !create ? (
             <Badge variant="secondary">{t("p1.builtIn")}</Badge>
@@ -490,11 +386,9 @@ function RoleForm({
 export function MemberAccess({
   userId,
   userName,
-  tenant,
 }: {
   userId: string;
   userName: string;
-  tenant?: string;
 }) {
   const { t } = useTranslation();
   const can = useCan();
@@ -503,53 +397,35 @@ export function MemberAccess({
   const [role, setRole] = useState({ id: "", name: "" });
   const [remove, setRemove] = useState<Binding>();
   const query = useQuery({
-    queryKey: ["admin", "user-bindings", userId, tenant, filter.cursor],
-    queryFn: async () =>
-      tenant
-        ? unwrap(
-            await api.GET(
-              "/tenants/{tenant_id}/members/{user_id}/role-bindings",
-              {
-                params: {
-                  path: { tenant_id: tenant, user_id: userId },
-                  query: { cursor: filter.cursor },
-                },
-              },
-            ),
-          )
-        : unwrap(
-            await api.GET("/admin/users/{user_id}/role-bindings", {
-              params: {
-                path: { user_id: userId },
-                query: { cursor: filter.cursor },
-              },
-            }),
-          ),
+    queryKey: ["admin", "user-bindings", userId, filter.q, filter.cursor],
+    queryFn: async () => {
+      const page = unwrap(
+        await api.GET("/admin/users/{user_id}/role-bindings", {
+          params: {
+            path: { user_id: userId },
+            query: { q: filter.q, cursor: filter.cursor },
+          },
+        }),
+      );
+      return {
+        ...page,
+        items: page.items.filter((binding) => !binding.tenant_id),
+      };
+    },
   });
   const assign = useSave(
     async () => {
-      const body = {
-        user_id: userId,
-        tenant_id: tenant || null,
-        project_id: null,
-        deployment_id: null,
-      };
-      return tenant
-        ? unwrap(
-            await api.POST("/tenants/{tenant_id}/roles/{role_id}/bindings", {
-              params: {
-                path: { tenant_id: tenant, role_id: role.id },
-                header: csrfHeaders(),
-              },
-              body,
-            }),
-          )
-        : unwrap(
-            await api.POST("/admin/roles/{role_id}/bindings", {
-              params: { path: { role_id: role.id }, header: csrfHeaders() },
-              body,
-            }),
-          );
+      return unwrap(
+        await api.POST("/admin/roles/{role_id}/bindings", {
+          params: { path: { role_id: role.id }, header: csrfHeaders() },
+          body: {
+            user_id: userId,
+            tenant_id: null,
+            project_id: null,
+            deployment_id: null,
+          },
+        }),
+      );
     },
     () => {
       setGrant(false);
@@ -559,46 +435,22 @@ export function MemberAccess({
   const revoke = useSave(
     async () => {
       if (!remove) return;
-      return tenant
-        ? unwrap(
-            await api.DELETE(
-              "/tenants/{tenant_id}/roles/{role_id}/bindings/{binding_id}",
-              {
-                params: {
-                  path: {
-                    tenant_id: tenant,
-                    role_id: remove.role_id,
-                    binding_id: remove.binding_id,
-                  },
-                  header: csrfHeaders(),
-                },
-              },
-            ),
-          )
-        : unwrap(
-            await api.DELETE("/admin/roles/{role_id}/bindings/{binding_id}", {
-              params: {
-                path: {
-                  role_id: remove.role_id,
-                  binding_id: remove.binding_id,
-                },
-                header: csrfHeaders(),
-              },
-            }),
-          );
+      return unwrap(
+        await api.DELETE("/admin/roles/{role_id}/bindings/{binding_id}", {
+          params: {
+            path: { role_id: remove.role_id, binding_id: remove.binding_id },
+            header: csrfHeaders(),
+          },
+        }),
+      );
     },
     () => setRemove(undefined),
   );
   return (
     <>
       <div className="mb-5 flex items-center justify-between gap-4">
-        <div>
-          <h2>{userName}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("p1.memberAccess")} · {t(tenant ? "p1.tenant" : "p1.platform")}
-          </p>
-        </div>
-        {can(tenant ? "tenant.roles.manage" : "platform.roles.manage") && (
+        <h2 className="font-semibold">{userName}</h2>
+        {can("platform.roles.manage") && (
           <Button onClick={() => setGrant(true)}>
             <Plus />
             {t("p1.grant")}
@@ -614,17 +466,13 @@ export function MemberAccess({
             cell: ({ row }) => row.original.role_name || t("p1.unknown"),
           },
           {
-            header: t("p1.scope"),
-            cell: ({ row }) => row.original.tenant_name || t("p1.platform"),
-          },
-          {
             header: t("p1.created"),
             cell: ({ row }) => <DateValue value={row.original.created_at} />,
           },
           {
             id: "actions",
             cell: ({ row }) =>
-              can(tenant ? "tenant.roles.manage" : "platform.roles.manage") ? (
+              can("platform.roles.manage") ? (
                 <RowMenu
                   items={[
                     {
@@ -642,14 +490,11 @@ export function MemberAccess({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("p1.grant")}</DialogTitle>
-            <DialogDescription>
-              {userName} · {t(tenant ? "p1.tenant" : "p1.platform")}
-            </DialogDescription>
+            <DialogDescription>{userName}</DialogDescription>
           </DialogHeader>
           <Field label={t("p1.chooseRole")}>
             <Choice
               kind="roles"
-              tenant={tenant}
               value={role.id}
               label={role.name}
               onChange={(id, name) => setRole({ id, name })}
