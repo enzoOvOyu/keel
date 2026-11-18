@@ -15,6 +15,7 @@ import {
   ScrollText,
   Logs,
   Settings,
+  FolderCog,
   HardDrive,
   BrainCircuit,
   Folder,
@@ -86,6 +87,7 @@ export const adminPages = [
     BrainCircuit,
   ],
   ["storage", "/admin/storage", "platform.storage.read", HardDrive],
+  ["projectSettings", "/admin/projects", "platform.projects.delete", FolderCog],
   ["settings", "/admin/settings", "platform.settings.read", Settings],
   ["audit", "/admin/audit", "platform.audit.read", ScrollText],
   ["logs", "/admin/logs", "platform.logs.read", Logs],
@@ -195,7 +197,13 @@ function Navigation() {
           [
             "connections",
             links.filter((x) =>
-              ["sso", "providers", "storage", "settings"].includes(x[0]),
+              [
+                "sso",
+                "providers",
+                "storage",
+                "settings",
+                "projectSettings",
+              ].includes(x[0]),
             ),
           ],
           ["activity", links.filter((x) => ["audit", "logs"].includes(x[0]))],
@@ -218,7 +226,14 @@ function Navigation() {
                       }
                       tooltip={t("p1." + key)}
                     >
-                      <Link to={path} onClick={() => setOpenMobile(false)}>
+                      <Link
+                        to={
+                          key === "projectSettings" && projectId
+                            ? `${path}?project=${projectId}`
+                            : path
+                        }
+                        onClick={() => setOpenMobile(false)}
+                      >
                         <Icon />
                         <span>{t("p1." + key)}</span>
                       </Link>

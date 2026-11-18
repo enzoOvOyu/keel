@@ -3911,7 +3911,11 @@ export interface paths {
         get: operations["getProject"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Permanently delete project
+         * @description Permanently removes the project and its exclusively owned records and artifacts. Requires platform.projects.delete and project.archive in the target project. Shared assets, catalog and platform audit are retained.
+         */
+        delete: operations["deleteProject"];
         options?: never;
         head?: never;
         /**
@@ -25739,6 +25743,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EngineeringProject"];
                 };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    deleteProject: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+                "If-Match": string;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Project permanently deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];

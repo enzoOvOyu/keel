@@ -206,6 +206,28 @@ func run() error {
 		}
 	}
 	fabricService := &fabric.Service{Kea: &fabric.KeaAdapter{URL: keaURL, Username: "keel", Password: keaPassword}, Worker: worker, IAM: identity, Projects: projects, CMDB: cmdbService, Releases: kickoffService, Receipts: kickoffService, Gateway: gateway, Knowledge: knowledgeService, Execution: flowService.ReadExecution, ExecutionOutputs: flowService.ReadExecutionOutputs, Jobs: flowService, Engineering: flowService, Files: flowService, ZTPKeys: secrets, Store: configuration.ObjectStorage, Scanner: ingestion.ClamAV{Address: scanner}}
+	projects.PurgeResources = func(ctx context.Context, id uuid.UUID, resources project.PurgeResources) error {
+		if err := flowService.PurgeProject(ctx, id); err != nil {
+			return err
+		}
+		if err := fabricService.PurgeProjectBoot(ctx, resources); err != nil {
+			return err
+		}
+		if len(resources.Objects) == 0 {
+			return nil
+		}
+		store, err := configuration.ObjectStorage(ctx)
+		if err != nil {
+			return iam.Unavailable
+		}
+		for _, key := range resources.Objects {
+			if err := store.Delete(ctx, key); err != nil {
+				return &iam.Failure{Status: 503, Code: "PROJECT_STORAGE_CLEANUP_FAILED", Message: "Project files could not be removed from object storage"}
+			}
+		}
+		return nil
+	}
+
 	cmdbService.FabricDelivery = fabricService.DeliveryProgress
 	cmdbService.FabricTopologyDelivery = fabricService.ReadTopologyDelivery
 	flowService.ValidateRelease = fabricService.ValidateExecutionRelease

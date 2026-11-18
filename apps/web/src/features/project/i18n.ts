@@ -15,7 +15,17 @@ const words: Record<string, [string, string]> = {
   updated: ["更新时间", "Updated"],
   overview: ["交付概览", "Delivery overview"],
   deployments: ["部署", "Deployments"],
-  settings: ["项目设置", "Settings"],
+  settings: ["项目设置", "Project settings"],
+  deleteProject: ["彻底删除项目", "Permanently delete project"],
+  deleteProjectImpact: [
+    "删除项目及其专属工程数据，此操作不可恢复。",
+    "Delete the project and its project-owned engineering data. This cannot be undone.",
+  ],
+  deleteProjectConfirm: [
+    "确认彻底删除「{{name}}」及其专属工程数据？",
+    "Permanently delete “{{name}}” and its project-owned engineering data?",
+  ],
+
   draft: ["草稿", "Draft"],
   active: ["进行中", "Active"],
   on_hold: ["暂停", "On hold"],

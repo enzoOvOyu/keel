@@ -66,6 +66,9 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 		if w.Code != status {
 			t.Fatalf("%s %s got %d want %d: %s", method, path, w.Code, status, w.Body.String())
 		}
+		if w.Code == http.StatusNoContent {
+			return nil
+		}
 		var result map[string]any
 		if e := json.Unmarshal(w.Body.Bytes(), &result); e != nil {
 			t.Fatal(e)
@@ -182,6 +185,7 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 	call(owner, "PATCH", path, update, 409, rev)
 	call(owner, "POST", path+"/deployments", map[string]string{"code": "after-restore", "name": "Restored project deployment"}, 200, 0)
 
+	call(owner, "DELETE", path, nil, 403, 0)
 	exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id) SELECT $1,$2,role_id FROM iam.role WHERE protected AND name='Platform Admin'`, uuid.New(), owner)
 	invited := call(owner, "POST", "/admin/users/invitations", map[string]string{
 		"username": "project-new-user", "display_name": "New engineer", "email": "engineer@example.test",
@@ -201,4 +205,19 @@ func TestProjectLifecycleIsolationAndContext(t *testing.T) {
 		t.Fatal("activated account cannot access its authorized project")
 	}
 	call(owner, "DELETE", path+"/members/"+newMember["member_id"].(string), nil, 200, 0)
+	otherProject := call(owner, "POST", "/projects", map[string]string{"code": "keep-project", "name": "Keep project"}, 200, 0)
+	privateCI, sharedCI := uuid.New(), uuid.New()
+	exec(`INSERT INTO cmdb.ci(ci_id,tenant_id,ci_type,display_name) VALUES($1,$3,'asset','Exclusive switch'),($2,$3,'asset','Shared switch')`, privateCI, sharedCI, tenant)
+	exec(`INSERT INTO cmdb.asset(ci_id,tenant_id,asset_type,fact_state,planned_asset_key,provenance) VALUES($1::uuid,$3,'switch','planned',$1::text,'[{"source_system":"test","evidence_ref":"purge fixture"}]'),($2::uuid,$3,'switch','planned',$2::text,'[{"source_system":"test","evidence_ref":"purge fixture"}]')`, privateCI, sharedCI, tenant)
+	exec(`INSERT INTO cmdb.project_ci_assignment(assignment_id,tenant_id,ci_id,project_id,assignment_role,reason,valid_from,valid_to) VALUES($1,$4,$5,$7,'engineering','Fixture',now(),NULL),($2,$4,$6,$7,'engineering','Fixture',now()-interval '2 days',now()-interval '1 day'),($3,$4,$6,$8,'engineering','Fixture',now(),NULL)`, uuid.New(), uuid.New(), uuid.New(), tenant, privateCI, sharedCI, id, otherProject["project_id"])
+	snap := call(owner, "GET", path, nil, 200, 0)
+	call(owner, "DELETE", path, nil, 409, int64(snap["revision"].(float64))-1)
+	call(owner, "DELETE", path, nil, 204, int64(snap["revision"].(float64)))
+	call(owner, "GET", path, nil, 404, 0)
+	call(owner, "GET", "/projects/"+otherProject["project_id"].(string), nil, 200, 0)
+	var total int
+	if e := pool.QueryRow(ctx, `SELECT count(*) FROM cmdb.ci WHERE ci_id=$1 OR ci_id=$2`, privateCI, sharedCI).Scan(&total); e != nil || total != 1 {
+		t.Fatalf("exclusive CI purged, shared CI retained: count=%d err=%v", total, e)
+	}
+
 }

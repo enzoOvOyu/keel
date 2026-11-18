@@ -10,7 +10,10 @@ import (
 	"strings"
 )
 
-type Service struct{ IAM *iam.Service }
+type Service struct {
+	IAM            *iam.Service
+	PurgeResources PurgeResourceHandler
+}
 type record struct {
 	ID, Tenant, Owner uuid.UUID
 	Status            string
@@ -119,6 +122,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		return s.get(w, r, p.ID)
 	})
 	route("PATCH", "/projects/{project_id}", s.save)
+	s.IAM.Route(m, "DELETE /api/v1/projects/{project_id}", "platform.projects.delete", s.purge)
 	route("POST", "/projects/{project_id}/archive", s.archive)
 	route("GET", "/projects/{project_id}/deployments", s.deployments)
 	route("POST", "/projects/{project_id}/deployments", s.saveDeployment)

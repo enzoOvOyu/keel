@@ -15,7 +15,6 @@ import {
   Server,
   Activity,
   Plus,
-  Settings,
   RefreshCw,
   CircleAlert,
 } from "lucide-react";
@@ -24,7 +23,7 @@ import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import { ErrorNotice } from "../admin/common";
 import { useSession } from "../auth/session";
-import { ProjectForm, ProjectSettings } from "./Projects";
+import { ProjectForm } from "./Projects";
 import { useCan } from "../auth/session";
 import {
   Sheet,
@@ -114,45 +113,6 @@ function NewProject() {
   );
 }
 
-function ProjectSettingsDrawer({ project }: { project: Project }) {
-  const w = useWords();
-  const [params, setParams] = useSearchParams();
-  const [open, setOpen] = useState(false);
-  const title = w("项目设置", "Project settings");
-
-  return (
-    <Sheet
-      open={open || params.has("project_settings")}
-      onOpenChange={(value) => {
-        setOpen(value);
-        if (!value && params.has("project_settings"))
-          setParams(
-            (previous) => {
-              const next = new URLSearchParams(previous);
-              next.delete("project_settings");
-              return next;
-            },
-            { replace: true },
-          );
-      }}
-    >
-      <SheetTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={title} title={title}>
-          <Settings />
-        </Button>
-      </SheetTrigger>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-          <SheetDescription>{project.name}</SheetDescription>
-        </SheetHeader>
-        <div className="p-6 pt-2">
-          <ProjectSettings project={project} />
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
 export function EngineeringHome() {
   const w = useWords();
   const { session } = useSession();
@@ -201,6 +161,9 @@ export function EngineeringHome() {
 export function ProjectDashboard() {
   const { projectId } = useParams();
   const [params] = useSearchParams();
+  if (params.has("project_settings")) {
+    return <Navigate to={`/admin/projects?project=${projectId}`} replace />;
+  }
   return (
     <ProjectCockpit
       key={`${projectId}:${params.get("deployment_id") || ""}`}
@@ -482,7 +445,6 @@ function ProjectCockpit({
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span className="font-medium">{project.data.name}</span>
             <ProjectState status={project.data.status} />
-            <ProjectSettingsDrawer project={project.data} />
             {deployment && <span>{w("当前部署", "Selected deployment")}</span>}
           </div>
         </div>

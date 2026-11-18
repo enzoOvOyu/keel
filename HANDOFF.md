@@ -4,19 +4,20 @@
 
 ## 环境与权威入口
 
-- 主开发环境使用 `keel-v2-dev-frontend`（8999）、`keel-v2-dev-backend`（8082）、主开发库 `keel_dev` 和 Kestra OSS 2.0.7。当前迁移至 `00081`。环境入口见 [infra/dev/README.md](infra/dev/README.md)。功能验收中的隔离库、设备容器和预览端口仅供对应验证。
+- 主开发环境使用 `keel-v2-dev-frontend`（8999）、`keel-v2-dev-backend`（8082）、主开发库 `keel_dev` 和 Kestra OSS 2.0.7。当前迁移至 `00082`。环境入口见 [infra/dev/README.md](infra/dev/README.md)。功能验收中的隔离库、设备容器和预览端口仅供对应验证。
 - 开发遵循 [AGENTS.md](AGENTS.md)、[文档权威索引](keel-v2-master-spec/00-master/DOCUMENT-INDEX-AND-AUTHORITY.md) 和 [阶段验收](keel-v2-master-spec/00-master/PHASE-EXECUTION-AND-ACCEPTANCE.md)。专业页面使用模块设计、全局 Design System 和 Component Stack。
 - 正式契约从 [contracts/README.md](contracts/README.md) 定位，HTTP 版本以各 [OpenAPI 源文件](contracts/openapi/) 的 `info.version` 为准，由 [聚合入口](contracts/openapi/openapi.yaml) 生成 Go 和 TypeScript。CMDB `cmdb.yaml` 是兼容入口，正文为 `cmdb-facts.yaml`。契约示例、候选接口与既往验收报告各自按其版本适用。
 
 | 平台 | 身份 / AI Provider | 项目 | CMDB | Kickoff | Topology | Flows | Fabric |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.1.0 | 0.2.0 | 0.2.0 | 1.7.0 | 1.11.0 | 1.7.0 | 2.10.1 | 0.21.0 |
+| 0.1.0 | 0.2.0 | 0.3.0 | 1.7.0 | 1.11.0 | 1.7.0 | 2.10.1 | 0.21.0 |
 
 ## 平台、账号与项目
 
-- 登录后进入工程驾驶舱 `/`，随后进入授权项目的 `/projects/:projectId/overview`。阶段轨道以开局批次或方案、Fabric 发布与设备实施事实决定当前行动。AI 状态来自开局记录；成果区展示资产构成和精确快照，工程任务读取 Flows 脚本批次，待处理区限近期有对应入口的事项。项目切换统一使用顶栏下拉菜单，页头新建项目直接打开表单，改名和状态保存使用项目设置抽屉。装机和运维预留阶段位置。
+- 登录后进入工程驾驶舱 `/`，随后进入授权项目的 `/projects/:projectId/overview`。阶段轨道以开局批次或方案、Fabric 发布与设备实施事实决定当前行动。AI 状态来自开局记录；成果区展示资产构成和精确快照，工程任务读取 Flows 脚本批次，待处理区限近期有对应入口的事项。项目切换统一使用顶栏下拉菜单，页头新建项目直接打开表单。装机和运维预留阶段位置。
 - 工程路由统一为 `/projects/:projectId/<module>`。共享路由和客户端传递项目及可选 Deployment 范围，服务端独立校验权限。租户所有权保留在内部，切换项目沿用登录会话；后台任务使用保存时的项目范围。
 - 平台身份入口为「用户」与「用户权限」。创建用户复用一次性激活流程；平台角色和项目授权在同一权限页按用户管理，角色模板为次级操作。首次给无内部归属账号授予项目权限时，具备用户管理与该项目授权权限的管理员可由项目自动建立归属；旧租户管理前端路由已退出。
+- 项目设置在现有 Admin「连接与配置」中，路由 `/admin/projects`。项目 0.3.0 的永久删除使用明确选择的项目、平台删除权限与该项目授权，清理专属工程数据、文件和运行记录；共享资产、目录和平台审计保留。
 - AI Provider 支持 OpenAI Chat Completions 和 Responses，配置地址、模型、密钥和连接测试；由任务路由经共享 AI Gateway 调用，受适用项目策略约束。业务核查、确认和正式写入由模块服务处理。界面证据见 [工程驾驶舱](docs/qa/engineering-dashboard/) 与 [登录](docs/qa/login-brand/)。
 
 ## CMDB 与跨模块工程事实

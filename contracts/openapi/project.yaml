@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Project API
-  version: 0.2.0
+  version: 0.3.0
   description: Tenant-scoped engineering project and deployment context.
   license:
     name: Proprietary
@@ -195,6 +195,43 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ProjectUpdate"
+    delete:
+      operationId: deleteProject
+      summary: Permanently delete project
+      description: Permanently removes the project and its exclusively owned records and artifacts. Requires platform.projects.delete and project.archive in the target project. Shared assets, catalog and platform audit are retained.
+      tags:
+        - project
+      security:
+        - sessionCookie: []
+      x-permission: platform.projects.delete
+      parameters:
+        - name: project_id
+          in: path
+          required: true
+          schema: *id002
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *id001
+        - name: If-Match
+          in: header
+          required: true
+          schema: *id001
+      responses:
+        "204":
+          description: Project permanently deleted
+        "400":
+          $ref: ./platform.yaml#/components/responses/Error
+        "401":
+          $ref: ./platform.yaml#/components/responses/Error
+        "403":
+          $ref: ./platform.yaml#/components/responses/Error
+        "404":
+          $ref: ./platform.yaml#/components/responses/Error
+        "409":
+          $ref: ./platform.yaml#/components/responses/Error
+        "503":
+          $ref: ./platform.yaml#/components/responses/Error
   /projects/{project_id}/archive:
     post:
       operationId: archiveProject

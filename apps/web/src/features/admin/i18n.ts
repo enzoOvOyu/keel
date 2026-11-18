@@ -70,6 +70,7 @@ const words: Record<string, [string, string]> = {
   audit: ["审计记录", "Audit log"],
   logs: ["运行日志", "Platform logs"],
   settings: ["平台设置", "Settings"],
+  projectSettings: ["项目设置", "Project settings"],
   storage: ["对象存储", "Object storage"],
   providers: ["AI Provider", "AI providers"],
   administration: ["平台管理", "Administration"],

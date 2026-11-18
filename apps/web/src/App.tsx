@@ -87,7 +87,11 @@ const ProjectLanding = lazy(() =>
     default: m.ProjectLanding,
   })),
 );
-import { Projects, ProjectDetail } from "./features/project/Projects";
+import {
+  Projects,
+  ProjectDetail,
+  LegacyProjectDetail,
+} from "./features/project/Projects";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Navigate } from "./routing";
 import { useTranslation } from "react-i18next";
@@ -269,7 +273,15 @@ export function App() {
           />
           <Route
             path="/projects/:projectId/manage"
-            element={<ProjectDetail />}
+            element={<LegacyProjectDetail />}
+          />
+          <Route
+            path="/admin/projects"
+            element={
+              <Gate permission="platform.projects.delete">
+                <ProjectDetail />
+              </Gate>
+            }
           />
           <Route path="/admin" element={<Navigate to={first} replace />} />
           <Route

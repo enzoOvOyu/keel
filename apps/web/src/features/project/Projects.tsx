@@ -1,27 +1,145 @@
 import "./i18n";
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate, useNavigate, useParams } from "@/routing";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Link,
+  Navigate,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "@/routing";
 import { useTranslation } from "react-i18next";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
+import { PageHeader } from "@keel/ui/app-shell";
+import { Skeleton } from "@keel/ui/components/skeleton";
+import { Trash2 } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
-import { ErrorNotice, Field } from "../admin/common";
+import { Confirm, ErrorNotice, Field } from "../admin/common";
 import { useSession } from "../auth/session";
-import { useEngineering } from "./context";
+import { Choice } from "../admin/Choice";
 
 type Project = components["schemas"]["EngineeringProject"];
 export function Projects() {
   return <Navigate to="/" replace />;
 }
-export function ProjectDetail() {
+export function LegacyProjectDetail() {
   const { projectId } = useParams();
+  return <Navigate to={`/admin/projects?project=${projectId}`} replace />;
+}
+export function ProjectDetail() {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const projectId = params.get("project");
+  const selected = useQuery({
+    queryKey: ["project", "selected", projectId],
+    enabled: !!projectId,
+    queryFn: ({ signal }) =>
+      api
+        .GET("/projects/{project_id}", {
+          signal,
+          headers: { "X-Project-ID": projectId! },
+          params: { path: { project_id: projectId! } },
+        })
+        .then(unwrap),
+    retry: false,
+  });
   return (
-    <Navigate
-      to={`/projects/${projectId}/overview?project_settings=1`}
-      replace
-    />
+    <div className="max-w-4xl space-y-6">
+      <PageHeader title={t("p2.settings")} />
+      <div className="max-w-80">
+        <Choice
+          kind="projects"
+          value={projectId ?? ""}
+          label={selected.data?.name || t("p2.selectProject")}
+          onChange={(id) => setParams({ project: id })}
+        />
+      </div>
+      <ErrorNotice error={selected.error} />
+      {projectId && selected.isPending && <Skeleton className="h-40" />}
+      {selected.data && (
+        <SelectedProjectSettings
+          key={selected.data.project_id}
+          project={selected.data}
+        />
+      )}
+    </div>
+  );
+}
+function SelectedProjectSettings({ project }: { project: Project }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const cache = useQueryClient();
+  const [confirm, setConfirm] = useState(false);
+  const path = { project_id: project.project_id };
+  const headers = { "X-Project-ID": project.project_id };
+  const context = useQuery({
+    queryKey: ["admin", "project-permissions", project.project_id],
+    queryFn: ({ signal }) =>
+      api
+        .GET("/projects/{project_id}/context", {
+          signal,
+          headers,
+          params: { path },
+        })
+        .then(unwrap),
+    retry: false,
+  });
+  const remove = useMutation({
+    mutationFn: async () => {
+      const result = await api.DELETE("/projects/{project_id}", {
+        headers,
+        params: {
+          path,
+          header: { ...csrfHeaders(), "If-Match": String(project.revision) },
+        },
+      });
+      if (!result.response.ok) unwrap(result);
+    },
+    onSuccess: () => {
+      cache.removeQueries({ queryKey: ["engineering-home"] });
+      void cache.invalidateQueries({
+        queryKey: ["project"],
+        refetchType: "none",
+      });
+      navigate("/admin/projects", { replace: true });
+    },
+  });
+  const permissions = context.data?.permissions ?? [];
+  return (
+    <div className="space-y-6">
+      <ErrorNotice error={context.error} />
+      <div className="rounded-xl border bg-card p-5">
+        <ProjectSettings project={project} permissions={permissions} />
+      </div>
+      {permissions.includes("project.archive") && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-destructive/35 bg-card p-5">
+          <div>
+            <h2 className="font-semibold">{t("p2.deleteProject")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("p2.deleteProjectImpact")}
+            </p>
+          </div>
+          <Button variant="destructive" onClick={() => setConfirm(true)}>
+            <Trash2 />
+            {t("p2.deleteProject")}
+          </Button>
+        </section>
+      )}
+      <Confirm
+        open={confirm}
+        title={t("p2.deleteProject")}
+        description={t("p2.deleteProjectConfirm", { name: project.name })}
+        pending={remove.isPending}
+        error={remove.error}
+        onConfirm={() => remove.mutate()}
+        onClose={() => {
+          remove.reset();
+          setConfirm(false);
+        }}
+      />
+    </div>
   );
 }
 export function ProjectForm({ close }: { close: () => void }) {
@@ -82,15 +200,19 @@ export function ProjectForm({ close }: { close: () => void }) {
     </form>
   );
 }
-export function ProjectSettings({ project }: { project: Project }) {
+export function ProjectSettings({
+  project,
+  permissions,
+}: {
+  project: Project;
+  permissions: string[];
+}) {
   const { t, i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const { session } = useSession();
-  const context = useEngineering();
   const can = (code: string) =>
-    !!session?.permissions.includes(code) ||
-    !!context.data?.permissions.includes(code);
+    !!session?.permissions.includes(code) || permissions.includes(code);
   const cache = useQueryClient();
   const [name, setName] = useState(project.name);
   const [selectedStatus, setSelectedStatus] = useState(project.status);
@@ -105,6 +227,7 @@ export function ProjectSettings({ project }: { project: Project }) {
       status === "archived" && project.status !== "archived"
         ? unwrap(
             await api.POST("/projects/{project_id}/archive", {
+              headers: { "X-Project-ID": project.project_id },
               params: {
                 path: { project_id: project.project_id },
                 header: csrfHeaders(),
@@ -113,6 +236,7 @@ export function ProjectSettings({ project }: { project: Project }) {
           )
         : unwrap(
             await api.PATCH("/projects/{project_id}", {
+              headers: { "X-Project-ID": project.project_id },
               params: {
                 path: { project_id: project.project_id },
                 header: {
