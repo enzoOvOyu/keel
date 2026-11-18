@@ -8,16 +8,18 @@ import (
 	"fmt"
 	"math"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-18.1"
+const Version = "planning-2026-11-18.2"
 
 func ptr[T any](v T) *T { return &v }
 func value[T any](p *T) (v T) {
@@ -88,6 +90,7 @@ type rack struct {
 }
 type pair struct {
 	a, b, pa, pb, plane, technology, group string
+	planningPlane, rail                    string
 	ap, bp                                 cm.CmdbPortTemplate
 }
 
@@ -1059,8 +1062,14 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			logical := plannedInterface("interface:"+portKey, ep.d.key, e.technology, interfacePurpose(e.plane, e.technology, string(in.NetworkTechnology)), ep.p)
 			out = append(out, c.KickoffPlanningRecord{RecordKey: "31-interface:" + portKey, Kind: "interface", Label: ep.d.key + "/" + value(logical.Attributes.InterfaceName), Status: "planned", Plane: ptr(e.plane), Item: logical})
 		}
-		attrs := map[string]interface{}{"endpoint_a_device": e.a, "endpoint_a_port": e.pa, "endpoint_b_device": e.b, "endpoint_b_port": e.pb, "engineering": map[string]string{"network.technology": e.technology, "network.purpose": interfacePurpose(e.plane, e.technology, string(in.NetworkTechnology)), "network.group": e.group}}
-		record.Item = connectionItem(key, e, attrs["engineering"].(map[string]string))
+		engineering := map[string]string{"network.technology": e.technology, "network.purpose": interfacePurpose(e.plane, e.technology, string(in.NetworkTechnology)), "network.group": e.group}
+		if e.planningPlane != "" {
+			engineering["network.planning_plane"] = e.planningPlane
+		}
+		if e.rail != "" {
+			engineering["network.planning_rail"] = e.rail
+		}
+		record.Item = connectionItem(key, e, engineering)
 		minL, maxL, basis := cableRouteRange(a, b, ar, br, graph, cache, p)
 		if ar != nil && br != nil && (value(ar.input.Site) != value(br.input.Site) || value(ar.input.Room) != value(br.input.Room) || value(ar.input.Row) != value(br.input.Row)) {
 			cross++
@@ -1188,10 +1197,9 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			if option, ok := opticalByID[selected.ModelRevisionId]; ok {
 				addOpticBOM(opticRows, opticSeen, opticPhysicalKey(e.a, e.ap), option.a, e.plane, option.knownA, catalog)
 				addOpticBOM(opticRows, opticSeen, opticPhysicalKey(e.b, e.bp), option.b, e.plane, option.knownB, catalog)
-				opticalModuleRefs(attrs["engineering"].(map[string]string), option)
-				eng := attrs["engineering"].(map[string]string)
-				eng["optics.a.port_name"], _ = modeParent(e.ap)
-				eng["optics.b.port_name"], _ = modeParent(e.bp)
+				opticalModuleRefs(engineering, option)
+				engineering["optics.a.port_name"], _ = modeParent(e.ap)
+				engineering["optics.b.port_name"], _ = modeParent(e.bp)
 				record.Status = opticCompatibleStatus(option.knownA && option.knownB && option.fiberKnown)
 				record.Message = ptr("按两端设备端口与目录规格匹配；不是实际安装或现场验收 / Catalog and endpoint specification match, not installed or accepted")
 				choices := []cm.CmdbModelRevision{}
@@ -1222,9 +1230,8 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			if basis != "unknown" {
 				waste += length - maxL
 			}
-			eng := attrs["engineering"].(map[string]string)
-			selectedCableFacts(eng, selected, labelFor(selected.ModelRevisionId))
-			record.Item = connectionItem(key, e, attrs["engineering"].(map[string]string))
+			selectedCableFacts(engineering, selected, labelFor(selected.ModelRevisionId))
+			record.Item = connectionItem(key, e, engineering)
 		} else {
 			missing++
 			record.Status = "specification_required"
@@ -1616,6 +1623,12 @@ func AssignSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal
 func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) c.KickoffInteractiveInput {
 	groups := append([]c.KickoffInteractiveDeviceGroup{}, in.DeviceGroups...)
 	computeEndpoints, rails := 0, 1
+	reference := skill.ReferenceWiring(p)
+	structured := reference != nil && slices.ContainsFunc(groups, func(g c.KickoffInteractiveDeviceGroup) bool {
+		return g.AssetType == "server" && string(value(g.Platform)) == reference.Platform &&
+			g.Purpose != "management" && g.Purpose != "storage"
+	})
+	referenceDemand := map[int]int{}
 	var computeBps int64
 	endpointRate := 0
 	for _, g := range groups {
@@ -1624,8 +1637,15 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		}
 		model, _ := planningModel(g, models[*g.ModelRevisionId])
 		ports := demandSlots(g, model, "compute")
-		computeEndpoints += g.Quantity * len(ports)
 		for _, port := range ports {
+			if structured {
+				slot, mapped := referenceRail(reference, port)
+				if !mapped || string(value(g.Platform)) != reference.Platform {
+					continue
+				}
+				referenceDemand[2*slot.group+slot.plane] += g.Quantity
+			}
+			computeEndpoints += g.Quantity
 			computeBps += int64(g.Quantity) * int64(speed(port))
 			endpointRate = max(endpointRate, speed(port))
 		}
@@ -1723,9 +1743,16 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 	}
 	if patterns["ethernet-dual-plane"] && leafPorts > 0 {
 		downlinks := downlinkCapacity(rolePorts("leaf", "compute"), endpointRate)
-		if downlinks > 0 {
+		if downlinks > 0 && (!structured || len(referenceDemand) > 0) {
 			perPlane := (computeEndpoints + 1) / 2
 			need["leaf"] = max(2, 2*((perPlane+downlinks-1)/downlinks))
+			if len(referenceDemand) > 0 {
+				perCohort := 0
+				for _, demand := range referenceDemand {
+					perCohort = max(perCohort, (demand+downlinks-1)/downlinks)
+				}
+				need["leaf"] = 2 * len(reference.RailGroups) * perCohort
+			}
 			if need["leaf"] > 2 {
 				capacity := int64(0)
 				for _, port := range rolePorts("spine", "compute") {
@@ -1886,7 +1913,8 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 					bp = port
 				}
 			}
-			pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: value(groupInputs[ds[ai].group].NetworkGroup), technology: value(r.Technology), ap: ap, bp: bp})
+			engineering := value(r.Item.Attributes.Engineering)
+			pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: value(groupInputs[ds[ai].group].NetworkGroup), technology: value(r.Technology), ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], rail: engineering["network.planning_rail"]})
 		}
 		rs, _ := rebuildRacks(ds, in, models, Policy(in))
 		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, Policy(in), solution.SolutionKey, kinds)

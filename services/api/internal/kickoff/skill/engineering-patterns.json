@@ -1,5 +1,19 @@
 {
-  "version": "2026-11-16.1",
+  "version": "2026-11-18.1",
+  "wiring_profiles": [
+    {
+      "reference_id": "hgx-b300",
+      "pattern_id": "ethernet-dual-plane",
+      "platform": "b300",
+      "source": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html#compute-node-west-east-fabric-table",
+      "rail_groups": [[1, 5], [2, 6], [3, 7], [4, 8]],
+      "rail_port_paths": ["cluster/OSFP1", "cluster/OSFP2", "cluster/OSFP3", "cluster/OSFP4", "cluster/OSFP5", "cluster/OSFP6", "cluster/OSFP7", "cluster/OSFP8"],
+      "reference_sizes": [32, 64, 128],
+      "lane_rate_bps": 400000000000,
+      "oob_uplinks": 2,
+      "oob_rate_bps": 100000000000
+    }
+  ],
   "references": [
     {
       "reference_id": "hgx-h100-h200-b200",

@@ -3,6 +3,7 @@ package planning
 import (
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -45,6 +46,14 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 		}
 		if len(modes) > 0 {
 			in.DeviceGroups[i].PortModes = &modes
+		}
+	}
+	rule := skill.ReferenceWiring(ApplyNetworkIntent(in, p))
+	for i, g := range in.DeviceGroups {
+		if len(value(g.PortModes)) == 0 && g.ModelRevisionId != nil {
+			if modes := referenceServerModes(rule, g, models[*g.ModelRevisionId]); len(modes) > 0 {
+				in.DeviceGroups[i].PortModes = &modes
+			}
 		}
 	}
 	in = completeSwitchModes(in, models)

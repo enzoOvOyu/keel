@@ -31,6 +31,7 @@ export function useReviewText() {
       spine: ["Spine交换机", "Spine switch"],
       oob_switch: ["带外交换机", "OOB switch"],
       "oob-switch": ["带外交换机", "OOB switch"],
+      oob_aggregation: ["带外管理汇聚", "OOB aggregation"],
       compute: ["计算网络", "Compute"],
       oob: ["带外管理", "OOB management"],
       ethernet: ["以太网", "Ethernet"],

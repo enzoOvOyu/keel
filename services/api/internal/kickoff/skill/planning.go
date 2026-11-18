@@ -29,6 +29,55 @@ func EngineeringCatalog() c.KickoffEngineeringCatalog {
 	return out
 }
 
+// WiringProfile is the executable subset of a reviewed reference, kept internal
+// so the proposal and public catalog wire formats stay stable.
+type WiringProfile struct {
+	ReferenceID    string   `json:"reference_id"`
+	PatternID      string   `json:"pattern_id"`
+	Platform       string   `json:"platform"`
+	Source         string   `json:"source"`
+	RailGroups     [][]int  `json:"rail_groups"`
+	RailPortPaths  []string `json:"rail_port_paths"`
+	ReferenceSizes []int    `json:"reference_sizes"`
+	LaneRateBps    int      `json:"lane_rate_bps"`
+	OOBUplinks     int      `json:"oob_uplinks"`
+	OOBRateBps     int      `json:"oob_rate_bps"`
+}
+
+var wiringProfiles = func() []WiringProfile {
+	var catalog struct {
+		Profiles []WiringProfile `json:"wiring_profiles"`
+	}
+	if err := json.Unmarshal(patternData, &catalog); err != nil {
+		panic(err)
+	}
+	return catalog.Profiles
+}()
+
+func ReferenceWiring(p c.KickoffEngineeringProposal) *WiringProfile {
+	for i := range wiringProfiles {
+		rule := &wiringProfiles[i]
+		if referencesRule(p, rule) && contains(p.PatternIds, rule.PatternID) {
+			return rule
+		}
+	}
+	return nil
+}
+
+func ReferenceUplink(p c.KickoffEngineeringProposal) *WiringProfile {
+	for i := range wiringProfiles {
+		rule := &wiringProfiles[i]
+		if referencesRule(p, rule) && rule.OOBUplinks > 0 {
+			return rule
+		}
+	}
+	return nil
+}
+
+func referencesRule(p c.KickoffEngineeringProposal, rule *WiringProfile) bool {
+	return p.ReferenceId == rule.ReferenceID || (p.ReferenceIds != nil && contains(*p.ReferenceIds, rule.ReferenceID))
+}
+
 // ValidateProposal selects finite rules; it never turns prose or model numbers into wiring.
 func ValidateProposal(p c.KickoffEngineeringProposal, platforms []string) error {
 	cat := EngineeringCatalog()

@@ -348,6 +348,10 @@ export function PlanningReview({
         <div className="mt-1 text-xs text-muted-foreground">
           {name(r.technology)}
           {r.target_speed_bps ? ` · ${r.target_speed_bps / 1e9}G` : ""}
+          {r.item?.attributes.engineering?.["network.planning_plane"] &&
+            ` · ${w("平面", "Plane")} ${r.item.attributes.engineering["network.planning_plane"]}`}
+          {r.item?.attributes.engineering?.["network.planning_rail"] &&
+            ` · Rail ${r.item.attributes.engineering["network.planning_rail"]}`}
         </div>
       </>
     )),

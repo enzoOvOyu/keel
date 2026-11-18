@@ -847,7 +847,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 	headers := [][]any{
 		{"Rack", "Rack CI", "Model Revision", "Site", "Room", "Row", "Row order", "Available U", "Occupied U", "Reserved U", "Available power W", "Feeds (capacity/existing/reserved W)", "PDUs", "Path entry", "Planning X m", "Planning Y m", "Width m", "Depth m", "Facing", "Room layout ID"},
 		{"Planning key", "Group", "Asset type", "Role", "Model description", "Model Revision", "Rack", "U start", "U height", "Mounting face", "Status", "Parent asset", "Assembly member path", "Compute platform"},
-		{"Planning key", "Endpoint A device/port", "Endpoint B device/port", "Network plane", "Technology", "Length min m", "Length max m", "Length basis", "Cable Model Revision", "Procurement length m", "Status"},
+		{"Planning key", "Endpoint A device/port", "Endpoint B device/port", "Network purpose", "Technology", "Length min m", "Length max m", "Length basis", "Cable Model Revision", "Procurement length m", "Status", "Planning plane", "Rail"},
 		{"Cable SKU / requirement", "Model Revision", "Quantity", "Standard length m", "Status", "Procurement kind", "Quantity basis", "Connector A", "Connector B", "Target speed bps", "Details"},
 	}
 	writers := []*excelize.StreamWriter{}
@@ -961,7 +961,11 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		case "placement":
 			placements[v.Label] = v
 		case "connection":
-			if e = put(2, []any{v.RecordKey, deref(v.EndpointA), deref(v.EndpointB), deref(v.Plane), deref(v.Technology), excelOptional(v.LengthMinM), excelOptional(v.LengthMaxM), deref(v.LengthBasis), excelUUID(v.ModelRevisionId), excelOptional(v.LengthM), v.Status}); e != nil {
+			var engineering map[string]string
+			if v.Item != nil {
+				engineering = deref(v.Item.Attributes.Engineering)
+			}
+			if e = put(2, []any{v.RecordKey, deref(v.EndpointA), deref(v.EndpointB), deref(v.Plane), deref(v.Technology), excelOptional(v.LengthMinM), excelOptional(v.LengthMaxM), deref(v.LengthBasis), excelUUID(v.ModelRevisionId), excelOptional(v.LengthM), v.Status, engineering["network.planning_plane"], engineering["network.planning_rail"]}); e != nil {
 				return e
 			}
 		case "bom":

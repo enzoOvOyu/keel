@@ -1173,6 +1173,33 @@ export function PlanningInputs({
                               />
                             </div>
                           )}
+                        {g.asset_type === "switch" &&
+                          g.purpose === "oob" &&
+                          value.device_groups.some(
+                            (group) => group.platform === "b300",
+                          ) && (
+                            <div className="mt-2">
+                              <Choice
+                                label={w("带外交换机角色", "OOB switch role")}
+                                value={
+                                  g.role === "oob_aggregation"
+                                    ? "oob_aggregation"
+                                    : "oob_switch"
+                                }
+                                onChange={(role) => group(n, { role })}
+                                options={[
+                                  [
+                                    "oob_switch",
+                                    w("管理接入", "Management access"),
+                                  ],
+                                  [
+                                    "oob_aggregation",
+                                    w("管理汇聚", "Management aggregation"),
+                                  ],
+                                ]}
+                              />
+                            </div>
+                          )}
                       </td>
                       <td className="px-3">
                         <div className="flex">
