@@ -1,5 +1,3 @@
-import { EquipmentProfiles, useEquipmentProfiles } from "./EquipmentProfiles";
-import { BulkModelMatch } from "./BulkModelMatch";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import {
@@ -31,8 +29,6 @@ export function KickoffOverview({
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
-  const [equipmentProfiles, setEquipmentProfiles] =
-    useEquipmentProfiles(project);
   const latestId = imports[0]?.import_id;
   const detail = useQuery({
     queryKey: ["kickoff", project, "overview-import", latestId],
@@ -100,14 +96,6 @@ export function KickoffOverview({
                 "Organize devices, locations and connections with source evidence. Resolve genuine conflicts by group, then adopt, commit and prepare scenarios.",
               )}
             </p>
-            {canUpload && (
-              <div className="mt-5 max-w-xl rounded-lg border bg-muted/10 p-3">
-                <EquipmentProfiles
-                  value={equipmentProfiles}
-                  onChange={setEquipmentProfiles}
-                />
-              </div>
-            )}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {(latest || canUpload) && (
                 <Button asChild>
@@ -123,7 +111,6 @@ export function KickoffOverview({
                   </Link>
                 </Button>
               )}
-              <BulkModelMatch />
               {latest && canUpload && (
                 <Button variant="ghost" asChild>
                   <Link to="/kickoff/imports">
