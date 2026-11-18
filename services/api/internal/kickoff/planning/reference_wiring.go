@@ -12,6 +12,71 @@ import (
 
 const OOBUplinkRole = "oob_aggregation"
 
+func referenceForGroups(p c.KickoffEngineeringProposal, groups []c.KickoffInteractiveDeviceGroup) *skill.WiringProfile {
+	var selected *skill.WiringProfile
+	var groupKey string
+	for _, g := range groups {
+		if g.AssetType == "server" && g.Purpose != "storage" && g.Purpose != "management" && (selected == nil || g.GroupKey < groupKey) {
+			if rule := skill.ReferenceWiring(p, string(value(g.Platform))); rule != nil {
+				selected, groupKey = rule, g.GroupKey
+			}
+		}
+	}
+	return selected
+}
+
+func referenceSwitchPorts(rule *skill.WiringProfile, model cm.CmdbModelRevision, ports []cm.CmdbPortTemplate) []cm.CmdbPortTemplate {
+	var eligible []cm.CmdbPortTemplate
+	for _, port := range ports {
+		if speed(port) != rule.LaneRateBps {
+			continue
+		}
+		if rule.SwitchASIC != "" {
+			kind := "ethernet"
+			if rule.SUSize > 0 {
+				kind = "infiniband"
+			}
+			infra := value(model.Specification.Infrastructure)
+			knownASIC := strings.HasPrefix(strings.ToLower(value(infra.SwitchAsic)), strings.ToLower(rule.SwitchASIC))
+			if port.PortKind != kind && (port.PortKind != "physical" || !knownASIC) {
+				continue
+			}
+		}
+		eligible = append(eligible, port)
+	}
+	return eligible
+}
+
+func referenceSwitchDemand(rule *skill.WiringProfile, dual bool, nodes int, cohorts map[int]int, planeLinks [2]int, leafPorts, spinePorts []cm.CmdbPortTemplate) (leaves, spines int) {
+	ceil := func(n, d int) int { return (n + d - 1) / d }
+	if rule.SUSize > 0 {
+		units := ceil(nodes, rule.SUSize)
+		leaves = units * len(rule.RailGroups)
+		if len(spinePorts) > 0 {
+			spines = ceil(leaves*rule.SUSize, len(spinePorts))
+			if units <= len(rule.SUSpineCounts) {
+				spines = max(spines, rule.SUSpineCounts[units-1])
+			}
+		}
+		return
+	}
+	planes := 1
+	if dual {
+		planes = 2
+	}
+	if downlinks := downlinkCapacity(leafPorts, rule.LaneRateBps); downlinks > 0 {
+		perCohort := 0
+		for _, links := range cohorts {
+			perCohort = max(perCohort, ceil(links, downlinks))
+		}
+		leaves = planes * len(rule.RailGroups) * perCohort
+	}
+	if len(spinePorts) > 0 {
+		spines = planes * ceil(max(planeLinks[0], planeLinks[1]), len(spinePorts))
+	}
+	return
+}
+
 func planeLabel(plane int) string {
 	if plane == 0 {
 		return "A"
@@ -76,7 +141,7 @@ type railAssignment struct {
 
 // Rail identity comes from reviewed template paths, independent of list order,
 // unselected cages and the resulting number of channels.
-func referenceRail(rule *skill.WiringProfile, port cm.CmdbPortTemplate) (railAssignment, bool) {
+func referenceRail(rule *skill.WiringProfile, port cm.CmdbPortTemplate, dual bool) (railAssignment, bool) {
 	parent, mode, split := strings.Cut(port.TemplatePath, planningModePath)
 	if !split || speed(port) != rule.LaneRateBps || len(value(port.BreakoutModes)) != 1 || value(port.BreakoutModes)[0].ChildCount != 2 {
 		return railAssignment{}, false
@@ -89,11 +154,21 @@ func referenceRail(rule *skill.WiringProfile, port cm.CmdbPortTemplate) (railAss
 		if path != parent {
 			continue
 		}
+		channel, _ := strconv.Atoi(lane)
+		railNumber, plane := i+1, 0
+		if len(rule.PortRails) > 0 {
+			railNumber = rule.PortRails[i][channel-1]
+			if dual {
+				// Two disjoint sets of four GPU channels in an explicitly selected dual plane.
+				plane = (railNumber - 1) / 4
+			}
+		} else if dual {
+			plane = channel - 1
+		}
 		for group, rails := range rule.RailGroups {
 			for _, rail := range rails {
-				if rail == i+1 {
-					plane, _ := strconv.Atoi(lane)
-					return railAssignment{group: group, plane: plane - 1, label: strconv.Itoa(rail)}, true
+				if rail == railNumber {
+					return railAssignment{group: group, plane: plane, label: strconv.Itoa(rail)}, true
 				}
 			}
 		}
@@ -102,7 +177,7 @@ func referenceRail(rule *skill.WiringProfile, port cm.CmdbPortTemplate) (railAss
 }
 
 func referenceServerModes(rule *skill.WiringProfile, g c.KickoffInteractiveDeviceGroup, model cm.CmdbModelRevision) []c.KickoffPlanningPortMode {
-	if rule == nil || g.AssetType != "server" || string(value(g.Platform)) != rule.Platform {
+	if rule == nil || g.AssetType != "server" || !rule.Supports(string(value(g.Platform))) || g.Purpose == "management" || g.Purpose == "storage" {
 		return nil
 	}
 	var result []c.KickoffPlanningPortMode

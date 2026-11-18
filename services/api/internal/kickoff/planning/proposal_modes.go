@@ -11,9 +11,16 @@ import (
 func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffPlanningIssue) {
 	in.DeviceGroups = append([]c.KickoffInteractiveDeviceGroup{}, in.DeviceGroups...)
 	issues := []c.KickoffPlanningIssue{}
+	p = ApplyNetworkIntent(in, p)
 	groups := map[string]int{}
 	for i, g := range in.DeviceGroups {
 		groups[g.GroupKey] = i
+		if len(value(g.PortModes)) == 0 && g.ModelRevisionId != nil {
+			rule := skill.ReferenceWiring(p, string(value(g.Platform)))
+			if modes := referenceServerModes(rule, g, models[*g.ModelRevisionId]); len(modes) > 0 {
+				in.DeviceGroups[i].PortModes = &modes
+			}
+		}
 	}
 	for _, selection := range value(p.GroupPortModes) {
 		i, ok := groups[selection.GroupKey]
@@ -46,14 +53,6 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 		}
 		if len(modes) > 0 {
 			in.DeviceGroups[i].PortModes = &modes
-		}
-	}
-	rule := skill.ReferenceWiring(ApplyNetworkIntent(in, p))
-	for i, g := range in.DeviceGroups {
-		if len(value(g.PortModes)) == 0 && g.ModelRevisionId != nil {
-			if modes := referenceServerModes(rule, g, models[*g.ModelRevisionId]); len(modes) > 0 {
-				in.DeviceGroups[i].PortModes = &modes
-			}
 		}
 	}
 	in = completeSwitchModes(in, models)

@@ -3,6 +3,7 @@ package planning
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	cm "keel/services/api/internal/cmdbclient"
@@ -30,7 +31,6 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 	out, issues := []pair{}, []c.KickoffPlanningIssue{}
 	used := map[string]bool{}
 	planned := map[string]bool{}
-	reference := skill.ReferenceWiring(p)
 	oobReference := skill.ReferenceUplink(p)
 	sort.SliceStable(ds, func(i, j int) bool { return ds[i].key < ds[j].key })
 	for _, id := range p.PatternIds {
@@ -72,7 +72,8 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 		for _, group := range groupKeys {
 			leaves, spines, endpoints := []device{}, []device{}, []device{}
 			var oobAggregation []device
-			referenceNodes := 0
+			var reference *skill.WiringProfile
+			var referenceGroup string
 			ports := map[string][]cm.CmdbPortTemplate{}
 			rails := 1
 			for _, d := range ds {
@@ -111,21 +112,30 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				ports[d.key] = Slots(d.model, plane)
 				if plane == "compute" {
 					rails = max(rails, len(ports[d.key]))
-					if reference != nil && string(value(d.groupInput.Platform)) == reference.Platform {
-						referenceNodes++
+					if reference == nil || d.groupInput.GroupKey < referenceGroup {
+						if rule := skill.ReferenceWiring(p, string(value(d.groupInput.Platform))); rule != nil {
+							reference, referenceGroup = rule, d.groupInput.GroupKey
+						}
 					}
 				}
 			}
-			structured := dual && referenceNodes > 0
+			structured := reference != nil
+			planes, referenceNodes := 1, 0
+			if dual {
+				planes = 2
+			}
+			unitByDevice := map[string]int{}
 			if structured {
 				for _, switchDevice := range append(append([]device{}, leaves...), spines...) {
-					eligible := ports[switchDevice.key][:0]
-					for _, port := range ports[switchDevice.key] {
-						if speed(port) == reference.LaneRateBps {
-							eligible = append(eligible, port)
+					ports[switchDevice.key] = referenceSwitchPorts(reference, switchDevice.model, ports[switchDevice.key])
+				}
+				for _, d := range endpoints {
+					if reference.Supports(string(value(d.groupInput.Platform))) {
+						if reference.SUSize > 0 {
+							unitByDevice[d.key] = referenceNodes / reference.SUSize
 						}
+						referenceNodes++
 					}
-					ports[switchDevice.key] = eligible
 				}
 			}
 			if structured {
@@ -135,6 +145,12 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				}
 				if !refSize {
 					issues = append(issues, issue("network", "REFERENCE_SCALE_ADAPTED", group, "当前规模按参考规则和实际端口容量重算 / Project scale sized from reference rules and available ports", referenceNodes))
+				}
+				if dual && len(reference.PortRails) > 0 {
+					issues = append(issues, issue("network", "REFERENCE_DUAL_PLANE_ADAPTED", group, "每台服务器的 8 条独立计算链路按 4+4 分到两个平面 / Eight independent server links assigned 4+4 to separate planes", referenceNodes))
+				}
+				if reference.SUSize > 0 {
+					issues = append(issues, issue("network", "REFERENCE_IB_UFM_UNPLANNED", group, "已规划计算端接和 SU 上联；UFM 连接需按实际管理节点另行确认 / Compute and SU uplinks planned; UFM needs its actual management endpoints", 1))
 				}
 			} else if plane == "compute" && p.ReferenceId != "" {
 				issues = append(issues, issue("network", "REFERENCE_PORT_RULE_UNAVAILABLE", group, "当前参考未提供适用的逐端口规则；以下是按目录容量生成的项目规划 / No applicable reference wiring rules; project plan uses catalog capacity", 1))
@@ -192,15 +208,15 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 					slot := railAssignment{plane: pn % 2}
 					if structured {
 						var mapped bool
-						slot, mapped = referenceRail(reference, ap)
-						if !mapped || string(value(d.groupInput.Platform)) != reference.Platform {
+						slot, mapped = referenceRail(reference, ap, dual)
+						if !mapped || !reference.Supports(string(value(d.groupInput.Platform))) {
 							unmapped++
 							continue
 						}
 					}
 					bucket := pn % rails
 					if structured {
-						bucket = slot.group*2 + slot.plane
+						bucket = (unitByDevice[d.key]*len(reference.RailGroups)+slot.group)*planes + slot.plane
 					}
 					capacityKey := fmt.Sprintf("%d|%s|%v", bucket, ap.PortKind, ap.SupportedSpeedBps)
 					if len(routes) > 0 {
@@ -210,14 +226,20 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 					for oi := leafStart[capacityKey]; oi < len(order); oi++ {
 						li := order[oi]
 						leaf := leaves[li]
-						if rail && li%rails != pn%rails {
+						if rail && !structured && li%rails != pn%rails {
 							continue
 						}
 						if dual && li%2 != slot.plane {
 							continue
 						}
-						if structured && (li/2)%len(reference.RailGroups) != slot.group {
-							continue
+						if structured {
+							leafBucket := li
+							if reference.SUSize == 0 {
+								leafBucket %= len(reference.RailGroups) * planes
+							}
+							if leafBucket != bucket {
+								continue
+							}
 						}
 						portKey := capacityKey + "|" + leaf.key
 						for pi := portStart[portKey]; pi < len(ports[leaf.key]); pi++ {
@@ -239,8 +261,13 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 							}
 							if add(d, leaf, ap, bp) {
 								if structured {
-									out[len(out)-1].planningPlane = planeLabel(slot.plane)
+									if dual {
+										out[len(out)-1].planningPlane = planeLabel(slot.plane)
+									}
 									out[len(out)-1].rail = slot.label
+									if reference.SUSize > 0 {
+										out[len(out)-1].planningUnit = strconv.Itoa(unitByDevice[d.key] + 1)
+									}
 								}
 								leafLoad[leaf.key] += int64(commonSpeed(ap, bp))
 								found = true
@@ -268,6 +295,9 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			if rail || dual {
 				for li, leaf := range leaves {
 					needed := leafLoad[leaf.key]
+					if structured && reference.SUSize > 0 && li < ((referenceNodes+reference.SUSize-1)/reference.SUSize)*len(reference.RailGroups) {
+						needed = int64(reference.SUSize) * int64(reference.LaneRateBps)
+					}
 					if needed == 0 {
 						continue
 					}
@@ -307,7 +337,12 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 							for _, bp := range ports[spine.key] {
 								if add(leaf, spine, ap, bp) {
 									if structured {
-										out[len(out)-1].planningPlane = planeLabel(li % 2)
+										if dual {
+											out[len(out)-1].planningPlane = planeLabel(li % 2)
+										}
+										if reference.SUSize > 0 {
+											out[len(out)-1].planningUnit = strconv.Itoa(li/len(reference.RailGroups) + 1)
+										}
 										peerLinks[spine.key]++
 									}
 									needed -= int64(commonSpeed(ap, bp))

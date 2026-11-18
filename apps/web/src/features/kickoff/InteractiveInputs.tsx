@@ -1175,8 +1175,11 @@ export function PlanningInputs({
                           )}
                         {g.asset_type === "switch" &&
                           g.purpose === "oob" &&
-                          value.device_groups.some(
-                            (group) => group.platform === "b300",
+                          value.network_technology !== "infiniband" &&
+                          value.device_groups.some((group) =>
+                            ["h100", "h200", "b200", "b300"].includes(
+                              group.platform || "",
+                            ),
                           ) && (
                             <div className="mt-2">
                               <Choice

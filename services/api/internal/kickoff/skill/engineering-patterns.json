@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-18.1",
+  "version": "2026-11-18.2",
   "wiring_profiles": [
     {
       "reference_id": "hgx-b300",
@@ -12,6 +12,33 @@
       "lane_rate_bps": 400000000000,
       "oob_uplinks": 2,
       "oob_rate_bps": 100000000000
+    },
+    {
+      "reference_id": "hgx-h100-h200-b200",
+      "patterns": ["roce-rail-leaf-spine", "ethernet-dual-plane"],
+      "platforms": ["h100", "h200", "b200"],
+      "source": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory-h100-h200-b200/latest/network-logical-architecture.html",
+      "rail_groups": [[1, 5], [2, 6], [3, 7], [4, 8]],
+      "rail_port_paths": ["cluster/OSFP1", "cluster/OSFP2", "cluster/OSFP3", "cluster/OSFP4"],
+      "port_rails": [[8, 5], [7, 6], [3, 2], [4, 1]],
+      "reference_sizes": [32, 64, 128],
+      "lane_rate_bps": 400000000000,
+      "switch_asic": "NVIDIA Spectrum",
+      "oob_uplinks": 2,
+      "oob_rate_bps": 100000000000
+    },
+    {
+      "reference_ids": ["dgx-h100-superpod-ib", "dgx-h200-superpod-ib", "dgx-b200-superpod-ib"],
+      "pattern_id": "ib-rail-leaf-spine",
+      "platforms": ["h100", "h200", "b200"],
+      "rail_groups": [[1], [2], [3], [4], [5], [6], [7], [8]],
+      "rail_port_paths": ["cluster/OSFP1", "cluster/OSFP2", "cluster/OSFP3", "cluster/OSFP4"],
+      "port_rails": [[8, 5], [7, 6], [3, 2], [4, 1]],
+      "reference_sizes": [31, 63, 95, 127],
+      "su_size": 32,
+      "su_spine_counts": [4, 8, 16, 16],
+      "lane_rate_bps": 400000000000,
+      "switch_asic": "NVIDIA Quantum-2"
     }
   ],
   "references": [

@@ -33,11 +33,18 @@ func EngineeringCatalog() c.KickoffEngineeringCatalog {
 // so the proposal and public catalog wire formats stay stable.
 type WiringProfile struct {
 	ReferenceID    string   `json:"reference_id"`
+	ReferenceIDs   []string `json:"reference_ids"`
 	PatternID      string   `json:"pattern_id"`
+	Patterns       []string `json:"patterns"`
 	Platform       string   `json:"platform"`
+	Platforms      []string `json:"platforms"`
 	Source         string   `json:"source"`
 	RailGroups     [][]int  `json:"rail_groups"`
 	RailPortPaths  []string `json:"rail_port_paths"`
+	PortRails      [][]int  `json:"port_rails"`
+	SUSize         int      `json:"su_size"`
+	SUSpineCounts  []int    `json:"su_spine_counts"`
+	SwitchASIC     string   `json:"switch_asic"`
 	ReferenceSizes []int    `json:"reference_sizes"`
 	LaneRateBps    int      `json:"lane_rate_bps"`
 	OOBUplinks     int      `json:"oob_uplinks"`
@@ -54,11 +61,16 @@ var wiringProfiles = func() []WiringProfile {
 	return catalog.Profiles
 }()
 
-func ReferenceWiring(p c.KickoffEngineeringProposal) *WiringProfile {
+func ReferenceWiring(p c.KickoffEngineeringProposal, platform string) *WiringProfile {
 	for i := range wiringProfiles {
 		rule := &wiringProfiles[i]
-		if referencesRule(p, rule) && contains(p.PatternIds, rule.PatternID) {
-			return rule
+		if !rule.Supports(platform) || !referencesRule(p, rule) {
+			continue
+		}
+		for _, pattern := range p.PatternIds {
+			if pattern == rule.PatternID || contains(rule.Patterns, pattern) {
+				return rule
+			}
 		}
 	}
 	return nil
@@ -75,7 +87,21 @@ func ReferenceUplink(p c.KickoffEngineeringProposal) *WiringProfile {
 }
 
 func referencesRule(p c.KickoffEngineeringProposal, rule *WiringProfile) bool {
-	return p.ReferenceId == rule.ReferenceID || (p.ReferenceIds != nil && contains(*p.ReferenceIds, rule.ReferenceID))
+	if p.ReferenceId != "" && (p.ReferenceId == rule.ReferenceID || contains(rule.ReferenceIDs, p.ReferenceId)) {
+		return true
+	}
+	if p.ReferenceIds != nil {
+		for _, id := range *p.ReferenceIds {
+			if id == rule.ReferenceID || contains(rule.ReferenceIDs, id) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (r *WiringProfile) Supports(platform string) bool {
+	return platform != "" && (platform == r.Platform || contains(r.Platforms, platform))
 }
 
 // ValidateProposal selects finite rules; it never turns prose or model numbers into wiring.

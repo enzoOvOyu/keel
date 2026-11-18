@@ -8,18 +8,16 @@ import (
 	"fmt"
 	"math"
 	"runtime"
-	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
-	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-18.2"
+const Version = "planning-2026-11-18.3"
 
 func ptr[T any](v T) *T { return &v }
 func value[T any](p *T) (v T) {
@@ -90,7 +88,7 @@ type rack struct {
 }
 type pair struct {
 	a, b, pa, pb, plane, technology, group string
-	planningPlane, rail                    string
+	planningPlane, planningUnit, rail      string
 	ap, bp                                 cm.CmdbPortTemplate
 }
 
@@ -1069,6 +1067,9 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		if e.rail != "" {
 			engineering["network.planning_rail"] = e.rail
 		}
+		if e.planningUnit != "" {
+			engineering["network.planning_unit"] = e.planningUnit
+		}
 		record.Item = connectionItem(key, e, engineering)
 		minL, maxL, basis := cableRouteRange(a, b, ar, br, graph, cache, p)
 		if ar != nil && br != nil && (value(ar.input.Site) != value(br.input.Site) || value(ar.input.Room) != value(br.input.Room) || value(ar.input.Row) != value(br.input.Row)) {
@@ -1623,12 +1624,16 @@ func AssignSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal
 func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) c.KickoffInteractiveInput {
 	groups := append([]c.KickoffInteractiveDeviceGroup{}, in.DeviceGroups...)
 	computeEndpoints, rails := 0, 1
-	reference := skill.ReferenceWiring(p)
-	structured := reference != nil && slices.ContainsFunc(groups, func(g c.KickoffInteractiveDeviceGroup) bool {
-		return g.AssetType == "server" && string(value(g.Platform)) == reference.Platform &&
-			g.Purpose != "management" && g.Purpose != "storage"
-	})
+	reference := referenceForGroups(p, groups)
+	structured := reference != nil
+	patterns := map[string]bool{}
+	for _, id := range p.PatternIds {
+		patterns[id] = true
+	}
+	dual := patterns["ethernet-dual-plane"]
 	referenceDemand := map[int]int{}
+	referencePlaneDemand := [2]int{}
+	referenceNodes := 0
 	var computeBps int64
 	endpointRate := 0
 	for _, g := range groups {
@@ -1637,13 +1642,17 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		}
 		model, _ := planningModel(g, models[*g.ModelRevisionId])
 		ports := demandSlots(g, model, "compute")
+		if structured && reference.Supports(string(value(g.Platform))) {
+			referenceNodes += g.Quantity
+		}
 		for _, port := range ports {
 			if structured {
-				slot, mapped := referenceRail(reference, port)
-				if !mapped || string(value(g.Platform)) != reference.Platform {
+				slot, mapped := referenceRail(reference, port, dual)
+				if !mapped || !reference.Supports(string(value(g.Platform))) {
 					continue
 				}
 				referenceDemand[2*slot.group+slot.plane] += g.Quantity
+				referencePlaneDemand[slot.plane] += g.Quantity
 			}
 			computeEndpoints += g.Quantity
 			computeBps += int64(g.Quantity) * int64(speed(port))
@@ -1658,10 +1667,6 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				choices[string(v.Role)] = v.ModelRevisionId
 			}
 		}
-	}
-	patterns := map[string]bool{}
-	for _, id := range p.PatternIds {
-		patterns[id] = true
 	}
 	out := []c.KickoffInteractiveDeviceGroup{}
 	unassigned := []c.KickoffInteractiveDeviceGroup{}
@@ -1722,12 +1727,20 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			modes := compatibleSwitchModes(model, map[int]bool{endpointRate: true})
 			model, _ = planningModel(c.KickoffInteractiveDeviceGroup{PortModes: &modes}, model)
 		}
-		return switchSlots(model, plane)
+		ports := switchSlots(model, plane)
+		if structured && plane == "compute" {
+			return referenceSwitchPorts(reference, model, ports)
+		}
+		return ports
 	}
 
 	leafPorts := len(rolePorts("leaf", "compute"))
 	need := map[string]int{}
-	if computeEndpoints > 0 && leafPorts > 1 && (patterns["roce-rail-leaf-spine"] || patterns["ib-rail-leaf-spine"]) {
+	if structured {
+		if len(referenceDemand) > 0 {
+			need["leaf"], need["spine"] = referenceSwitchDemand(reference, dual, referenceNodes, referenceDemand, referencePlaneDemand, rolePorts("leaf", "compute"), rolePorts("spine", "compute"))
+		}
+	} else if computeEndpoints > 0 && leafPorts > 1 && (patterns["roce-rail-leaf-spine"] || patterns["ib-rail-leaf-spine"]) {
 		perRail := (computeEndpoints + rails - 1) / rails
 		downlinks := downlinkCapacity(rolePorts("leaf", "compute"), endpointRate)
 		if downlinks > 0 {
@@ -1741,18 +1754,11 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			need["spine"] = int((computeBps + capacity - 1) / capacity)
 		}
 	}
-	if patterns["ethernet-dual-plane"] && leafPorts > 0 {
+	if !structured && dual && leafPorts > 0 {
 		downlinks := downlinkCapacity(rolePorts("leaf", "compute"), endpointRate)
-		if downlinks > 0 && (!structured || len(referenceDemand) > 0) {
+		if downlinks > 0 {
 			perPlane := (computeEndpoints + 1) / 2
 			need["leaf"] = max(2, 2*((perPlane+downlinks-1)/downlinks))
-			if len(referenceDemand) > 0 {
-				perCohort := 0
-				for _, demand := range referenceDemand {
-					perCohort = max(perCohort, (demand+downlinks-1)/downlinks)
-				}
-				need["leaf"] = 2 * len(reference.RailGroups) * perCohort
-			}
 			if need["leaf"] > 2 {
 				capacity := int64(0)
 				for _, port := range rolePorts("spine", "compute") {
@@ -1914,7 +1920,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 				}
 			}
 			engineering := value(r.Item.Attributes.Engineering)
-			pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: value(groupInputs[ds[ai].group].NetworkGroup), technology: value(r.Technology), ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], rail: engineering["network.planning_rail"]})
+			pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: value(groupInputs[ds[ai].group].NetworkGroup), technology: value(r.Technology), ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], planningUnit: engineering["network.planning_unit"], rail: engineering["network.planning_rail"]})
 		}
 		rs, _ := rebuildRacks(ds, in, models, Policy(in))
 		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, Policy(in), solution.SolutionKey, kinds)

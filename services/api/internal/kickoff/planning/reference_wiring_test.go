@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -98,6 +99,31 @@ func TestB300ReferenceWiringUsesRailGroupsAtDifferentScales(t *testing.T) {
 				t.Fatalf("missing downlinks, uplinks or leaf cohorts: %v %v", links, railByLeaf)
 			}
 		})
+	}
+}
+
+func TestDGXEightGPURailsUseDocumentedChannels(t *testing.T) {
+	for _, platform := range []string{"h100", "h200", "b200"} {
+		proposal := c.KickoffEngineeringProposal{ReferenceId: "dgx-" + platform + "-superpod-ib", PatternIds: []string{"ib-rail-leaf-spine"}}
+		rule := skill.ReferenceWiring(proposal, platform)
+		if rule == nil || rule.SUSize != 32 {
+			t.Fatalf("%s is missing a 32-node InfiniBand rule", platform)
+		}
+		for i, expectedRail := range []string{"8", "5", "7", "6", "3", "2", "4", "1"} {
+			p := cm.CmdbPortTemplate{
+				TemplatePath: fmt.Sprintf("cluster/OSFP%d%s2x400G/%d", i/2+1, planningModePath, i%2+1),
+				PortKind:     "physical", SupportedSpeedBps: []int{400000000000},
+				BreakoutModes: &[]cm.CmdbBreakoutMode{{ChildCount: 2}},
+			}
+			slot, ok := referenceRail(rule, p, false)
+			if !ok || slot.label != expectedRail {
+				t.Fatalf("%s mapped %s to rail %q", platform, p.TemplatePath, slot.label)
+			}
+			ethernet := cm.CmdbModelRevision{Specification: cm.CmdbModelSpecification{Infrastructure: &cm.CmdbInfrastructureProfile{SwitchAsic: ptr("NVIDIA Spectrum-4")}}}
+			if len(referenceSwitchPorts(rule, ethernet, []cm.CmdbPortTemplate{p})) != 0 {
+				t.Fatal("an Ethernet cage was accepted into the InfiniBand fabric")
+			}
+		}
 	}
 }
 
