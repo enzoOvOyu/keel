@@ -11,10 +11,10 @@
 | 身份与 AI Provider | 0.2.0 | [openapi/identity.yaml](openapi/identity.yaml) |
 | 项目 | 0.2.0 | [openapi/project.yaml](openapi/project.yaml) |
 | CMDB / IPAM / 型号库 | 1.7.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
-| Kickoff | 1.11.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
-| Fabric | 0.5.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
+| Kickoff | 1.12.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
+| Fabric | 0.21.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
 | Topology | 1.7.0 | [openapi/topology.yaml](openapi/topology.yaml)，含 Room 3D 固定 Revision 空间投影与端点身份兼容修复 |
-| Flows / Auto Jobs | 2.8.0 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |
+| Flows / Auto Jobs | 2.10.1 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |
 
 HTTP 请求/响应以正式 OpenAPI 为准。Markdown 是消费语义或设计说明，不能代替可生成的 HTTP 契约。`openapi/proposals/` 是未实施候选，不能作为运行时能力。
 
@@ -26,7 +26,7 @@ HTTP 请求/响应以正式 OpenAPI 为准。Markdown 是消费语义或设计�
 | --- | --- |
 | Topology 五视图、项目范围、固定版本、聚合、成员与查询 | [TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md](consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md)；最终查询§12–17，Room空间扩展§14.2，交付状态§19／只读快照切换§20 |
 | Rack 完整消费，当前0.4.0 | [RACK-CONSUMPTION-CONTRACT.md](consumption/RACK-CONSUMPTION-CONTRACT.md)；配套[599行字段字典](consumption/RACK-CONSUMPTION-FIELDS.csv) |
-| Kickoff → Fabric 网络输入 | [KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md](consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md) |
+| Kickoff → CMDB → Fabric → Topology 网络交付消费 | [KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md §13](consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#13-当前-fabric-消费冻结2026-11-18) |
 | 跨消费者 Release 载荷 | [cmdb-consumer-release.schema.json](schemas/cmdb-consumer-release.schema.json)；消费者边界以原治理与模块契约为准 |
 | CMDB 数据库实现约束 | [CMDB-DATABASE-IMPLEMENTATION-CONTRACT.md](data/cmdb/CMDB-DATABASE-IMPLEMENTATION-CONTRACT.md)；是既有CMDB持久化约束，不是第二套模型 |
 | 原始字段/规则起始表 | [canonical-field-starter.csv](data/canonical-field-starter.csv)、[asset-rule-starter.csv](data/asset-rule-starter.csv)；starter不是当前完整API字段表 |

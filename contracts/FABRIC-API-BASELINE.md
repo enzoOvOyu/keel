@@ -1,8 +1,8 @@
 # Fabric API implementation baseline
 
-**Current delivered increment: Fabric 0.14.0 / CMDB 1.7.0 / Topology 1.7.0 / Flows 2.3.0.** Read the final 0.14.0 device-compilation section below first. Earlier dated slices are historical; they do not override this increment. Kickoff remains 1.11.0.
+**Current delivered HTTP baseline: Fabric 0.21.0 / CMDB 1.7.0 / Kickoff 1.12.0 / Flows 2.10.1 / Topology 1.7.0.** Cross-module consumption is frozen in [Kickoff–Fabric Network Input §13](consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#13-当前-fabric-消费冻结2026-11-18). The individual increments below record implementation and acceptance history.
 
-Date: 2026-11-16. HTTP authority: `openapi/fabric.yaml` **0.1.0**, aggregated by `openapi/openapi.yaml`. This is the first delivered input/intent/advice slice, not completion of F0–F9 or hardware UAT. Existing CMDB1.5.0 / Kickoff1.11.0 / Topology1.6.1 / Flows2.2.0 wire schemas remain unchanged.
+Initial historical increment (2026-11-16). HTTP authority: `openapi/fabric.yaml` **0.1.0**, aggregated by `openapi/openapi.yaml`. This is the first delivered input/intent/advice slice, not completion of F0–F9 or hardware UAT. Existing CMDB1.5.0 / Kickoff1.11.0 / Topology1.6.1 / Flows2.2.0 wire schemas remain unchanged.
 
 ## Implemented operations and real consumers
 

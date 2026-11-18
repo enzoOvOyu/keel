@@ -176,3 +176,46 @@ CMDB 返回事实和固定版本，Fabric 负责 Intent/能力/审批与执行�
 ### Fabric planning result incidence consumption — 2026-11-17
 
 Existing fixed-revision `fabric-input` supports device-local inspection: ports/interfaces narrow by owner CI; connections narrow by incident asset at either endpoint. Both endpoint assets must still be in the authorized immutable Release. Optional canonical endpoint/device names are resolved from that same snapshot after pagination, not current names. This corrects singleton filtering; it does not create another connection model or broaden Release authorization. Fabric planning consumes these records and its own target configuration separately: a Cable is physical evidence, never a generated BGP/IP/health claim. Fabric0.9.0 read-only network context counts group-device port records and connection endpoint incidences; multi-plane membership groups may overlap and must not be summed as unique devices or cables.
+
+## 13. 当前 Fabric 消费冻结（2026-11-18）
+
+**FROZEN**。实现基线 `6cd3744`。HTTP 版本为 Kickoff **1.12.0**、CMDB **1.7.0**、Fabric **0.21.0**、Flows **2.10.1**、Topology **1.7.0**。请求、响应、枚举和权限以 [正式 OpenAPI](../openapi/openapi.yaml) 与 [Network Input Release Schema](../schemas/cmdb-consumer-release.schema.json) 为准。本节冻结当前跨模块消费及能力边界。§1–12 中的早期设计、待实施状态与本节不同时，以本节和运行时为准。
+
+### 13.1 项目、来源和交接版本
+
+- **作用域与身份。** 按授权项目和可选部署交接，部署省略表示项目级范围。租户归属由服务端校验。原 `asset_id` 与 `ci_id` 指向同一稳定 CI。名称、型号、序列号和 MAC 可用于呈现或核查，不作为跨版本合并键。设备集合由发布时选定的固定快照成员决定，`device_set_hash` 表示完整集合，`snapshot_hash`／`source_snapshot_hash` 表示完整 CMDB 快照。
+- **交接链。** Kickoff `GET /kickoff/scenarios/fabric` 获取当前场景，`POST /kickoff/scenarios/fabric/validate` 按精确 `cmdb_revision_id` 和场景修订检查成员，`POST /kickoff/scenarios/fabric/releases` 用该修订、`readiness_id` 和同一 CMDB Revision 发布 `network_input`。Fabric `PUT /fabric/workspace` 接收 `kickoff_release_id`、精确 `cmdb_revision_id`、对应的可空 `ip_plan_revision_id` 及 `expected_revision`。接收产生固定输入与消费回执，可按原 Release 重试接收；发布成功但接收失败时复用已发布版本。
+- **版本分离。** 授权、Release 未发布、Revision/部署/成员不匹配为显式错误。新的数据版本需要新的核查、Release 和授权接收。旧快照、历史任务及交付仍可按其原版本读取。来源更新提示可能过期或待重新接收，不能替换历史事实或回退到 latest。
+- **成员与目标。** 发布集合可包含用作端接对端的服务器等已登记 CI，机柜和线缆不作为成员设备；Fabric 实施设备列表从集合中取网络设备（`switch`、`router`、`network_device`、`firewall`、`load_balancer`）。工作台还以明确的目标子集、角色、平面等进一步收窄。实施列表数量与 Release 成员数量分别统计。
+
+### 13.2 CMDB 投影和消费字段
+
+使用 `GET /cmdb/projects/{projectId}/fabric-input`。每次读一个 `section`，必传 `kickoff_release_id`、`cmdb_revision_id`。相关页共用 `project_id`、`deployment_id`、`cmdb_revision`、`source_snapshot_hash`、`device_set_hash`、`ip_plan_revision_id` 及 `schema_version=cmdb.consumer.v1`。分页使用 `items`、`total`（响应提供时）、`has_more` 和 `next_cursor`。游标绑定授权、项目/部署、固定版本、分区、选择与窗口，切换上下文重新分页。每页按稳定成员引用返回，未经授权的端点不能由关系反查绕过。
+
+| 已实现分区 | 现有类型与核心映射 | 用途和边界 |
+| --- | --- | --- |
+| `devices` | `CmdbAsset` 的 `asset_id`／`ci_id`、`asset_type`、`display_name`、`device_role`、`model_revision_id`、`primary_serial`、`fact_state`；按原类型读取可用位置、来源及已登记的项目工程属性 | 设备登记与角色覆盖。空角色、型号或 SN 保留未知；不靠名称推断角色、平面或真实设备身份 |
+| `model_revisions` | `CmdbModelRevision` 的 `model_revision_id`、保存的规格、端口/接口模板和证据 | 只读绑定版本；模板是预期能力，不能覆盖项目确认值或证明实际端口、速率、Breakout、功耗 |
+| `interfaces` | `interface_id`、`owner_asset_id`、`interface_kind`、`network_purpose`，及可用的 `port_id`、`mac_address`、`fact_state`、`provenance` | 按稳定接口身份匹配，MAC 可未知；无明确用途或绑定时按缺项处理 |
+| `ports` | `port_id`、`owner_asset_id`、`port_kind`、`name`、`supported_speed_bps`，以及可空的 `configured_speed_bps`、`oper_speed_bps`、`fact_state`、`provenance` | 区分能力、配置和观测值。读取指定设备时只返回该设备所属记录 |
+| `connections` | `connection_id`、`endpoint_a_id`、`endpoint_b_id`、`connection_kind`、可空 `cable_id`，带 `fact_state`、`verification_state`、时态及证据；同快照名称和 owner CI 为展示辅助 | 两端必须属于授权的固定 Release 集合。设备内查询取与该设备任意一端相连的记录，保留跨设备对端。物理连接不推导逻辑连通、VLAN/VRF、BGP、运行速率或健康 |
+
+仍未在该端点实现的 `termination_points`、`address_domains`、`prefixes`、`ip_assignments`、`source_backed_network_facts` 和 `observed_facts` 返回 `422 FABRIC_SECTION_UNAVAILABLE`。不能用这些声明分区给 Kickoff 加前置条件，也不把不支持当成记录数为零。
+
+### 13.3 准备检查与现场录入
+
+- 当前 `validate` 确认授权固定快照和有效登记成员；其 `ready` 只表示可发输入。没有成员返回 `NO_REGISTERED_DEVICES`，非法选择返回 `NETWORK_DEVICE_NOT_IN_REVISION`。空快照在 Fabric 选择器中排除。缺 Leaf/Spine 角色、型号能力、端口映射等按具体目标显示补录项。Kickoff 的「网络实施准备」前端目前尚未接入，不能把已发布能力当成该页面已经交付。
+- 管理地址、Loopback、接口地址、前缀、VRF、网关等 Fabric 配置目标沿实施设备表单及准备 Excel 处理，沿 `/fabric/devices/preparation` 同一校验。明确来源值可复用，凭证及真实接入结果由 Fabric/Flows 按范围管理。静态接入按实际目标要求提供管理地址；DHCP/ZTP 按原环境及现场观测获得管理 IP；角色未齐、IP 未填、模型资料不足只影响需要这些数据的操作。AI 建议、最大功耗、未来观测和全项目 IP 填齐均不构成通用交接门槛。
+- 正式 IPAM 仍由 CMDB 所有。执行契约保留显式 IP 依赖接口语义，但当前 Kickoff `network_input` 发布只支持无 IP Plan 依赖，`payload.ip_plan_revision_id` 留空，Fabric 取对应空值。设备准备中的地址是配置意图，设备回采地址是观测；两者都不能当成正式 IPAM 分配或自行发布地址版本。BGP/ASN、RoCE、配置审批、执行凭据和适配能力由 Fabric 在具体操作核查。
+
+### 13.4 执行回写、实施进度和下一消费者
+
+- Fabric 正式命令批次冻结工作区输入、已确认计划/命令修订、逐目标原 CI 与执行参数，经现有 Flows 工程任务提交。任务标识与稳定目标连接执行、日志及回采。执行器成功仅代表执行结果；按设备核验身份和规范输出，再经 CMDB 所有的 Observation 命令写入受权字段。局部失败保留其他成功设备。原生 Cumulus ZTP 独立运行，接入完成的设备也沿同一稳定 CI 规则回写。
+- **项目与设备状态分别读。** 项目驾驶舱在输入发布后可显示「网络实施」工作阶段，发布和接收回执分别记录输入可用与交接情况。设备发现或 ZTP 纳管成功且匹配原 CI 后，该设备才投影为 `network_implementing`。适用实施结果核验并正式登记所选目标交付后，才投影为 `network_complete`。CMDB 清单、Asset 360 和驾驶舱读同一 Fabric 进度；不得批量更改 CMDB 资产生命周期、规划事实层或其他未执行设备。
+- 可信来源按 [API 治理 §14](../governance/API-CONTRACT-GOVERNANCE.md#14-交付阶段状态与消费基线2026-11-16已批准) 和 [Fabric 基线的配置回写](../FABRIC-API-BASELINE.md#ownership-and-output-rules) 保留事实层、时间和证据。Observed 与 Planned 版本独立，LLDP 不生成线缆，已接收或已开始实施不等于工程验收。
+- Topology 只按 [Topology 消费 §21](TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#21-fabric-qualified-network-implementation-consumption-2026-11-16) 使用同项目 `fabric_delivery_id + cmdb_revision_id` 的精确实际快照。部分目标交付如实保留覆盖范围。Planning 仍使用原快照；没有交付时不显示实际周期为可用。
+
+### 13.5 冻结验收锚点
+
+- 真实「64 台 B300 · 四排机柜验收」验证了规划入库、固定规划 Revision、Topology 五工作区，以及 Fabric 核查 → 发布 → 接收。39 台交换机可在实施设备页读取，其中 12 台角色未分配是该次规划记录的真实缺项。此验收止于 Fabric 接收，真实硬件实施另按下列证据边界。
+- 配置/实际回写、局部失败、交付和执行回执沿 [Fabric API 基线](../FABRIC-API-BASELINE.md) 及其 Docker/Kestra 验收记录。冻结不扩展厂商范围、正式 IPAM 发布、Kickoff 前端场景准备或现场验收。后续变更在上述原有契约按兼容性演进。

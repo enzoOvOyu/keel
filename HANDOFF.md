@@ -52,6 +52,7 @@
 
 ## Fabric 首族配置、实际版本交付与 Docker 闭环
 
+- 当前 Fabric 消费已冻结在 [网络输入契约 §13](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#13-当前-fabric-消费冻结2026-11-18)。后续 Kickoff 网络实施准备沿固定版本做缺项检查和交接，设备进度由 Fabric 的实际接入与正式交付驱动。
 - Sidebar 提供实施设备、ZTP、实施工作台和任务记录；独立「网络架构」快捷入口已移除。设备页继承已发布规划，支持缺项核查、设备详情的规划/实际并列、地址录入及 Excel 导入导出。设备工程建议读取当前项目与版本，经专用 Skill 给出有界缺项建议；配置以确认工件和审阅命令为准。
 - 工作台路由为 `workbench/plan`、`workbench/commands`、`workbench/results`，均在项目 Fabric 下。规划结果形成逐设备配置目标；命令按交换机冻结与审阅。正式下发复用 Flows 执行配置，将同批不同设备的命令作为独立目标输入；只读 Dry Run 保留原独立链路。
 - Results 按 CI 回采并打开对应 Flows 批次的该设备日志。设备错误带结构化结果和退出码，局部失败保留成功设备的回采。Fabric 根据实际回采比较并写入 CMDB；显式完成适用目标后捕获固定实际 Revision 并产生交付，供 Topology 消费。
