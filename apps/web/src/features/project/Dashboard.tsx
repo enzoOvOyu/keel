@@ -2,7 +2,7 @@ import "./i18n";
 import "../cmdb/i18n";
 import "./dashboard.css";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams, useSearchParams } from "@/routing";
 import { api, unwrap } from "@keel/api-client/index";
@@ -14,21 +14,16 @@ import {
   Network,
   Server,
   Activity,
-  Database,
-  Workflow,
-  Clock3,
   Folder,
   Plus,
   Search,
   RefreshCw,
-  CircleCheck,
-  Cable,
-  Box,
+  CircleAlert,
 } from "lucide-react";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
-import { ErrorNotice, DateValue } from "../admin/common";
+import { ErrorNotice } from "../admin/common";
 import { useSession } from "../auth/session";
 import { ProjectForm, ProjectSettings } from "./Projects";
 import { useCan } from "../auth/session";
@@ -42,6 +37,13 @@ import {
   SheetDescription,
 } from "@keel/ui/components/sheet";
 import type { components } from "@keel/api-client/schema";
+import { useCockpit } from "./cockpit-data";
+import {
+  ActionRow,
+  EngineeringActivity,
+  EngineeringBatches,
+  EngineeringOutputs,
+} from "./CockpitPanels";
 
 type Project = components["schemas"]["EngineeringProject"];
 const stages = [
@@ -354,6 +356,119 @@ export function ProjectDashboard() {
     />
   );
 }
+type Snapshot = ReturnType<typeof useCockpit>;
+type Words = ReturnType<typeof useWords>;
+type NextAction = { label: string; href: string; detail: string };
+
+const topologyPreparationPath = (planId?: string) =>
+  planId
+    ? `/kickoff/interactive?plan=${planId}&step=scenarios`
+    : "/kickoff/scenarios/topology";
+
+function kickoffNext(data: Snapshot, w: Words): NextAction {
+  const { plan, mode, planning, planImport, imports } = data;
+  if (mode.error)
+    return {
+      label: w("打开工程开局", "Open kickoff"),
+      href: "/kickoff",
+      detail: w("开局状态暂不可用", "Kickoff status unavailable"),
+    };
+  if (mode.data?.mode === "interactive_engineering") {
+    if (!plan)
+      return {
+        label: w("打开工程输入", "Open engineering inputs"),
+        href: "/kickoff/interactive",
+        detail: plansState(data, w),
+      };
+    const href = `/kickoff/interactive?plan=${plan.plan_id}`;
+    if (
+      planImport.data?.state === "completed" &&
+      planImport.data.counts.committed > 0
+    )
+      return {
+        label: w("准备消费场景", "Prepare scenarios"),
+        href: topologyPreparationPath(plan.plan_id),
+        detail: w("规划已写入 CMDB", "Plan committed to CMDB"),
+      };
+    if (plan.proposal)
+      return {
+        label: w("查看规划", "Review the plan"),
+        href,
+        detail: plan.input.display_name,
+      };
+    return {
+      label: plan.latest_generation_id
+        ? w("查看规划生成", "Open plan generation")
+        : w("继续工程输入", "Continue engineering inputs"),
+      href,
+      detail: plan.input.display_name,
+    };
+  }
+
+  const latest = imports.data?.items[0];
+  if (!latest)
+    return {
+      label:
+        mode.data?.mode === "source_import"
+          ? w("打开资料导入", "Open source import")
+          : w("选择开局方式", "Choose kickoff mode"),
+      href:
+        mode.data?.mode === "source_import" ? "/kickoff/imports" : "/kickoff",
+      detail: imports.error
+        ? w("识别状态暂不可用", "Recognition status unavailable")
+        : w("工程输入尚待确认", "Engineering inputs awaiting confirmation"),
+    };
+  const href = `/kickoff/results/${latest.import_id}`;
+  switch (latest.state) {
+    case "failed":
+    case "quarantined":
+      return {
+        label: w("查看资料处理异常", "Review source issue"),
+        href: href + "?view=processing",
+        detail: latest.display_name,
+      };
+    case "awaiting_review":
+      return {
+        label: w("核对识别结果", "Review recognized data"),
+        href,
+        detail: latest.display_name,
+      };
+    case "partially_committed":
+      return {
+        label: w("检查入库结果", "Review commit results"),
+        href,
+        detail: latest.display_name,
+      };
+    case "completed":
+      return {
+        label: w("准备消费场景", "Prepare scenarios"),
+        href: topologyPreparationPath(),
+        detail: planning.data?.cmdb_revision_id
+          ? w("规划快照已可查看", "Planning snapshot available")
+          : latest.display_name,
+      };
+    case "uploaded":
+    case "cancelled":
+      return {
+        label: w("继续处理资料", "Continue processing sources"),
+        href: href + "?view=processing",
+        detail: latest.display_name,
+      };
+    default:
+      return {
+        label: w("查看处理进度", "View processing progress"),
+        href,
+        detail: latest.display_name,
+      };
+  }
+}
+
+function plansState(data: Snapshot, w: Words) {
+  return data.plans.error
+    ? w("规划状态暂不可用", "Plan status unavailable")
+    : w("尚无工程规划", "No engineering plan yet");
+}
+
 function ProjectCockpit({
   projectId,
   deployment,
@@ -362,222 +477,159 @@ function ProjectCockpit({
   deployment?: string;
 }) {
   const w = useWords();
-  const { t } = useTranslation();
-  const { session } = useSession();
-  const headers = { "X-Project-ID": projectId };
-  const scope = [
-    "engineering-cockpit",
-    session?.user.user_id,
-    projectId,
-    deployment,
-  ];
-  const project = useQuery({
-    queryKey: [...scope, "project"],
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/projects/{project_id}", {
-          signal,
-          params: { path: { project_id: projectId } },
-        }),
-      ),
-    retry: false,
-  });
-  const overview = useQuery({
-    queryKey: [...scope, "delivery"],
-    enabled: !!project.data,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/projects/{project_id}/delivery-overview", {
-          signal,
-          params: {
-            path: { project_id: projectId },
-            query: { deployment_id: deployment },
-          },
-        }),
-      ),
-    staleTime: 30000,
-    retry: false,
-  });
-  const permissions = overview.data?.context.permissions;
-  const can = (permission: string) => !!permissions?.includes(permission);
-  const inventory = useQuery({
-    queryKey: [...scope, "inventory"],
-    enabled: can("cmdb.assets.read"),
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/cmdb/overview", {
-          signal,
-          headers,
-          params: {
-            query: { project_id: projectId, deployment_id: deployment },
-          },
-        }),
-      ),
-    staleTime: 30000,
-    retry: false,
-  });
-  const networkProgress = useQuery({
-    queryKey: [...scope, "network-progress"],
-    enabled: can("cmdb.assets.read"),
-    queryFn: ({ signal }) =>
-      api
-        .GET("/cmdb/projects/{projectId}/delivery-progress", {
-          signal,
-          headers,
-          params: { path: { projectId }, query: { deployment_id: deployment } },
-        })
-        .then(unwrap),
-    staleTime: 10000,
-    refetchInterval: 10000,
-    retry: false,
-  });
-  const imports = useQuery({
-    queryKey: [...scope, "imports"],
-    enabled: can("kickoff.import.read"),
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/kickoff/imports", {
-          signal,
-          headers,
-          params: {
-            query: {
-              project_id: projectId,
-              deployment_id: deployment,
-              limit: 1,
-            },
-          },
-        }),
-      ),
-    staleTime: 30000,
-    retry: false,
-  });
-  const mode = useQuery({
-    queryKey: [...scope, "mode"],
-    enabled: can("kickoff.import.read"),
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/kickoff/mode", { signal, params: { header: headers } }),
-      ),
-    staleTime: 30000,
-    retry: false,
-  });
-  const planning = useQuery({
-    queryKey: [...scope, "interactive-plan"],
-    enabled:
-      can("kickoff.import.read") &&
-      mode.data?.mode === "interactive_engineering",
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/kickoff/interactive/plans", {
-          signal,
-          headers: deployment ? { "X-Deployment-ID": deployment } : undefined,
-          params: { header: headers, query: { limit: 1 } },
-        }),
-      ),
-    staleTime: 30000,
-    retry: false,
-  });
-  const executions = useQuery({
-    queryKey: [...scope, "executions"],
-    enabled: can("flows.read"),
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/auto-jobs/executions", {
-          signal,
-          headers,
-          params: { query: { limit: 3 } },
-        }),
-      ),
-    staleTime: 30000,
-    retry: false,
-  });
-  const number = (n: number) => n.toLocaleString();
-  const latest = imports.data?.items[0];
-  const plan = planning.data?.items[0];
-  const p = project.data;
-  const to = (path: string) =>
-    `/projects/${projectId}${path}${deployment ? `${path.includes("?") ? "&" : "?"}deployment_id=${deployment}` : ""}`;
-  const moduleStatus = (key: string) =>
-    overview.data?.modules.find((m) => m.source_module === key)?.status;
-  const statusLabel = (key: string) => {
-    const state = moduleStatus(key);
-    return state && state !== "UNKNOWN"
-      ? t("p2.source." + state, { defaultValue: state })
-      : w("进度待接入", "Progress not connected");
-  };
-  const activityNames: Record<string, [string, string]> = {
-    "cmdb.revision.capture": ["保存工程事实版本", "Engineering facts captured"],
-    "kickoff.review_task_run": [
-      "执行候选处理任务",
-      "Candidate processing task",
-    ],
-    "kickoff.review_task_create": [
-      "创建候选处理任务",
-      "Candidate task created",
-    ],
-    "kickoff.planning_select": [
-      "确认工程规划方案",
-      "Engineering proposal selected",
-    ],
-    "kickoff.planning_generate": ["生成工程规划", "Engineering plan generated"],
-    "kickoff.import.create": ["导入工程资料", "Engineering sources imported"],
-    "kickoff.commit": ["提交工程事实入库", "Engineering facts committed"],
-  };
-  const activity = (overview.data?.recent_activity.slice(0, 6) || []).reduce<
-    Array<{ event: components["schemas"]["DeliveryActivity"]; count: number }>
-  >((groups, event) => {
-    const previous = groups[groups.length - 1];
-    if (
-      previous &&
-      previous.event.action === event.action &&
-      previous.event.actor_name === event.actor_name
-    )
-      previous.count += 1;
-    else groups.push({ event, count: 1 });
-    return groups;
-  }, []);
-  const refresh = () => {
-    for (const q of [
-      project,
-      overview,
-      inventory,
-      imports,
-      mode,
-      planning,
-      executions,
-    ])
-      if (q.data || q.error) void q.refetch();
-  };
+  const data = useCockpit(projectId, deployment);
+  const cache = useQueryClient();
+  const fetching = useIsFetching({ queryKey: data.scope }) > 0;
+  const { project, overview, network, fabricInput, deliveries, batches, can } =
+    data;
+
   if (project.isPending)
     return (
       <div className="space-y-5">
         <Skeleton className="h-12 w-64" />
-        <Skeleton className="h-64 rounded-xl" />
-        <Skeleton className="h-80 rounded-xl" />
+        <Skeleton className="h-72 rounded-xl" />
+        <Skeleton className="h-52 rounded-xl" />
       </div>
     );
-  if (!p)
+  if (!project.data)
     return (
       <ErrorNotice error={project.error} retry={() => void project.refetch()} />
     );
+
+  const pinned = data.topologyContext.data;
+  const delivery = pinned?.fabric_delivery ?? deliveries.data?.items[0];
+  const progress = network.data;
+  const plannedRevision = pinned?.cmdb_revision.revision_id;
+  const networkRelease = fabricInput.data?.items.some(
+    (r) => r.release_type === "network_input",
+  );
+  const started = !!(
+    progress?.network_implementing || progress?.network_complete
+  );
+  const readyForFabric = !!(delivery || started || networkRelease);
+  const waitingForMode = can("kickoff.import.read") && data.mode.isPending;
+  const nextKickoff =
+    can("kickoff.import.read") && !waitingForMode
+      ? kickoffNext(data, w)
+      : undefined;
+  const actualTopology =
+    delivery && can("topology.read") && can("cmdb.assets.read")
+      ? `/topology/global?${new URLSearchParams({
+          stage: "network_implementation",
+          revision: delivery.cmdb_revision.revision_id,
+          fabric_delivery_id: delivery.delivery_id,
+        })}`
+      : undefined;
+  const planningTopology = plannedRevision
+    ? `/topology/global?${new URLSearchParams({ stage: "planning", revision: plannedRevision })}`
+    : undefined;
+  const networkBatch = batches.data?.items.find(
+    (task) => task.caller_module === "fabric",
+  );
+  const networkAction: NextAction | undefined = can("fabric.read")
+    ? {
+        label: delivery
+          ? w("查看网络交付", "View network delivery")
+          : networkBatch
+            ? w("查看配置与回采", "Review configuration results")
+            : started
+              ? w("继续网络实施", "Continue implementation")
+              : w("核查实施设备", "Review planned devices"),
+        href: delivery
+          ? actualTopology || "/fabric/workbench/results"
+          : networkBatch
+            ? "/fabric/workbench/results"
+            : started
+              ? "/fabric/workbench/plan"
+              : "/fabric/devices",
+        detail: delivery
+          ? w(
+              `本次交付覆盖 ${delivery.asset_ids.length.toLocaleString()} 台设备`,
+              `${delivery.asset_ids.length.toLocaleString()} devices in this delivery`,
+            )
+          : progress?.network_implementing
+            ? w(
+                `${progress.network_implementing.toLocaleString()} 台设备实施中`,
+                `${progress.network_implementing.toLocaleString()} devices in implementation`,
+              )
+            : networkRelease
+              ? w("已发布网络实施输入", "Network input release available")
+              : w("核对规划设备与地址", "Review planned devices and addresses"),
+      }
+    : undefined;
+  const current = readyForFabric && can("fabric.read") ? "fabric" : "kickoff";
+  const next = current === "fabric" ? networkAction : nextKickoff;
+  const latestImport = data.plan
+    ? data.planImport.data
+    : data.imports.data?.items[0];
+  const aiLabel = data.plan?.proposal?.knowledge_evidence_refs?.length
+    ? w("规划已引用工程知识", "Plan grounded in engineering knowledge")
+    : latestImport?.ai_state
+      ? {
+          available: w("AI 识别可用", "AI recognition available"),
+          partial: w("部分识别使用 AI", "AI used for part of recognition"),
+          unavailable: w("AI 识别不可用", "AI recognition unavailable"),
+          disabled: w("规则识别", "Rule-based recognition"),
+        }[latestImport.ai_state]
+      : undefined;
+  const attention = latestImport?.review_summary?.attention ?? 0;
+  const pending =
+    latestImport && attention > 0 && latestImport.state !== "completed"
+      ? {
+          label: w(
+            `${attention.toLocaleString()} 条记录待判断`,
+            `${attention.toLocaleString()} records need a decision`,
+          ),
+          href: `/kickoff/results/${latestImport.import_id}?view=records&lane=attention`,
+        }
+      : undefined;
+  const failedImport =
+    latestImport && ["failed", "quarantined"].includes(latestImport.state)
+      ? {
+          label: w("资料处理异常", "Source processing issue"),
+          href: `/kickoff/results/${latestImport.import_id}?view=processing`,
+        }
+      : undefined;
+  const failedBatches =
+    batches.data?.items.filter(
+      (task) =>
+        task.dispatch_state === "failed" ||
+        task.runtime?.status === "failed" ||
+        (task.runtime?.failed_count ?? 0) > 0,
+    ) ?? [];
+  const stageStates = {
+    kickoff: plannedRevision
+      ? w("规划快照可查看", "Planning snapshot available")
+      : latestImport?.counts.committed
+        ? w("已有规划事实入库", "Planning facts committed")
+        : data.plan?.proposal
+          ? w("方案已生成", "Proposal generated")
+          : nextKickoff?.detail ||
+            w("等待开局信息", "Awaiting kickoff details"),
+    fabric: delivery
+      ? w("已登记网络交付", "Network delivery recorded")
+      : started
+        ? w("设备已进入网络实施", "Network implementation started")
+        : networkRelease
+          ? w("实施输入已发布", "Implementation inputs published")
+          : fabricInput.error || network.error
+            ? w("实施状态暂不可用", "Implementation status unavailable")
+            : w("等待实施输入", "Awaiting implementation inputs"),
+    provision: w("待接入", "Awaiting integration"),
+    operations: w("待接入", "Awaiting integration"),
+  };
+
   return (
     <div className="engineering-dashboard space-y-6">
       <header className="dashboard-enter flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="mb-2 text-xs font-medium tracking-widest text-primary">
-            KEEL / ENGINEERING
-          </p>
-          <h1 className="text-[28px] font-semibold tracking-tight">
+          <h1 className="text-3xl font-semibold tracking-tight">
             {w("工程驾驶舱", "Engineering cockpit")}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>{p.name}</span>
-            <ProjectState status={p.status} />
-            {deployment && (
-              <span className="text-xs">
-                {w("当前部署范围", "Selected deployment")}
-              </span>
-            )}
+            <span className="font-medium">{project.data.name}</span>
+            <ProjectState status={project.data.status} />
+            {deployment && <span>{w("当前部署", "Selected deployment")}</span>}
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -585,13 +637,22 @@ function ProjectCockpit({
             variant="ghost"
             size="icon"
             aria-label={w("刷新驾驶舱", "Refresh cockpit")}
-            onClick={refresh}
+            title={w("刷新驾驶舱", "Refresh cockpit")}
+            disabled={fetching}
+            onClick={() =>
+              void cache.refetchQueries({
+                queryKey: data.scope,
+                type: "active",
+              })
+            }
           >
             <RefreshCw
-              className={`size-4 ${overview.isFetching ? "animate-spin" : ""}`}
+              className={
+                fetching ? "dashboard-refresh animate-spin" : undefined
+              }
             />
           </Button>
-          <ProjectDrawer selected={p} />
+          <ProjectDrawer selected={project.data} />
         </div>
       </header>
       <ErrorNotice
@@ -599,561 +660,154 @@ function ProjectCockpit({
         retry={() => void overview.refetch()}
       />
       <section
-        className="dashboard-stage-board dashboard-enter"
+        className="dashboard-command dashboard-enter"
         aria-label={w("工程阶段", "Engineering stages")}
       >
-        {stages.map(({ key, zh, en, Icon }, i) => {
-          const first = i === 0;
-          return (
-            <div
-              key={key}
-              className={`dashboard-stage ${first ? "dashboard-stage-current" : ""}`}
-            >
-              <div className="mb-5 flex items-center justify-between">
-                <span className="dashboard-stage-icon">
-                  <Icon className="size-5" />
-                </span>
-                <span className="font-mono text-xs opacity-40">0{i + 1}</span>
-              </div>
-              <h2 className="text-base font-semibold">{w(zh, en)}</h2>
-              <div className="mt-2 min-h-10 text-xs leading-5 opacity-70">
-                {first
-                  ? mode.data?.mode === "source_import"
-                    ? w("智能资料开局", "Intelligent source import")
-                    : mode.data?.mode === "interactive_engineering"
-                      ? w("交互式工程开局", "Interactive engineering")
-                      : w("选择开局方式", "Choose how to begin")
-                  : i === 1
-                    ? w(
-                        "接口 · 网络配置 · 现场实施",
-                        "Interfaces · configuration · implementation",
-                      )
-                    : i === 2
-                      ? w(
-                          "硬件 · 系统 · 实际发现",
-                          "Hardware · systems · discovery",
-                        )
-                      : w(
-                          "运行反馈 · 持续富化",
-                          "Operational feedback · enrichment",
-                        )}
-              </div>
-              {first ? (
-                <Button
-                  asChild
-                  size="sm"
-                  className="mt-4 w-full border border-white/15 bg-white/10 text-sidebar-foreground hover:bg-white/20"
-                >
-                  <Link to={to("/kickoff")}>
-                    {w("进入开局", "Open kickoff")}
-                    <ArrowRight className="ml-auto size-3.5" />
-                  </Link>
-                </Button>
-              ) : (
-                <div className="mt-4 flex h-8 items-center gap-2 text-xs text-muted-foreground">
-                  <Clock3 className="size-3.5" />
-                  {w("尚未开放", "Coming later")}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </section>
-      <div className="dashboard-enter grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">
-              {w("工程工作台", "Engineering workspace")}
+        <div className="dashboard-command-main">
+          <div className="min-w-0">
+            <p className="dashboard-command-label">
+              {w("当前工程行动", "Current engineering action")}
+            </p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+              {next?.label ||
+                (overview.isPending || waitingForMode
+                  ? w("正在读取工程状态", "Loading engineering status")
+                  : w("工程交付进度", "Engineering delivery progress"))}
             </h2>
-            <span className="text-xs text-muted-foreground">
-              {deployment
-                ? w("当前部署", "Selected deployment")
-                : w("项目范围", "Project scope")}
-            </span>
-          </div>
-          <div className="dashboard-foundation">
-            <div className="flex items-center gap-3">
-              <span className="dashboard-module-icon">
-                <Database className="size-5" />
-              </span>
-              <div>
-                <h3 className="font-semibold">
-                  {w("工程事实底座", "Engineering inventory")}
-                </h3>
-                <p className="mt-1 text-xs text-muted-foreground">CMDB</p>
-              </div>
-              <Button asChild variant="ghost" size="sm" className="ml-auto">
-                <Link to={to("/cmdb/overview")}>
-                  {w("查看资产", "Open inventory")}
-                  <ArrowUpRight className="size-4" />
-                </Link>
-              </Button>
-            </div>
-            <ErrorNotice
-              error={inventory.error}
-              retry={() => void inventory.refetch()}
-            />
-            <div className="mt-6 grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-4">
-              {[
-                [
-                  w("登记资产", "Registered assets"),
-                  inventory.data?.total_assets,
-                ],
-                [
-                  w("设备与设施", "Equipment & facilities"),
-                  inventory.data?.equipment_assets,
-                ],
-                [w("线缆", "Cables"), inventory.data?.cable_assets],
-                [
-                  w("资产类型", "Asset types"),
-                  inventory.data?.type_counts.length,
-                ],
-              ].map(([label, count]) => (
-                <div key={String(label)}>
-                  <p className="text-xs text-muted-foreground">{label}</p>
-                  {inventory.isFetching && !inventory.data ? (
-                    <Skeleton className="mt-2 h-8 w-16" />
-                  ) : (
-                    <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">
-                      {typeof count === "number" ? number(count) : "—"}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-            {inventory.data && (
-              <div
-                className="mt-6 flex h-1.5 overflow-hidden rounded-full bg-muted"
-                aria-hidden="true"
-              >
-                {inventory.data.type_counts.map((item, i) => (
-                  <div
-                    key={item.asset_type}
-                    style={{
-                      width: `${inventory.data!.total_assets ? (item.count / inventory.data!.total_assets) * 100 : 0}%`,
-                      background: `var(--chart-${(i % 6) + 1})`,
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-            {inventory.data && (
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-                {inventory.data.type_counts.map((item, i) => (
-                  <Link
-                    key={item.asset_type}
-                    to={to(
-                      `/cmdb/assets?asset_type=${encodeURIComponent(item.asset_type)}`,
-                    )}
-                    className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-primary"
-                  >
-                    <span
-                      className="size-1.5 rounded-full"
-                      style={{ background: `var(--chart-${(i % 6) + 1})` }}
-                    />
-                    {t("cm." + item.asset_type, {
-                      defaultValue:
-                        item.asset_type === "cable"
-                          ? w("线缆", "Cable")
-                          : item.asset_type,
-                    })}
-                    <span className="font-medium tabular-nums text-foreground">
-                      {number(item.count)}
-                    </span>
-                  </Link>
-                ))}
+            {(next?.detail || aiLabel) && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                {next?.detail && (
+                  <span className="break-words dashboard-command-muted">
+                    {next.detail}
+                  </span>
+                )}
+                {aiLabel && (
+                  <span className="dashboard-ai">
+                    <Sparkles className="size-3.5" />
+                    {aiLabel}
+                  </span>
+                )}
               </div>
             )}
           </div>
-          <div className="grid items-start gap-4 xl:grid-cols-2">
-            <section className="dashboard-module">
-              <div className="mb-5 flex items-center gap-3">
-                <span className="dashboard-module-icon">
-                  <Sparkles className="size-5" />
-                </span>
-                <h3 className="font-semibold">
-                  {w("智能开局", "AI engineering kickoff")}
-                </h3>
-                <ArrowUpRight className="ml-auto size-4 text-muted-foreground" />
-              </div>
-              <ErrorNotice
-                error={imports.error || mode.error || planning.error}
-              />
-              {plan ? (
-                <>
-                  <div className="mb-3 flex items-center gap-2">
-                    {plan.input.equipment_profiles.map((profile) => (
-                      <Badge
-                        key={profile}
-                        variant="secondary"
-                        className="uppercase"
-                      >
-                        {profile}
-                      </Badge>
-                    ))}
-                    <span className="text-xs text-muted-foreground">
-                      {plan.proposal
-                        ? w("方案已生成", "Proposal generated")
-                        : w("规划草稿", "Planning draft")}
-                    </span>
-                  </div>
-                  <p className="truncate text-sm font-medium">
-                    {plan.input.display_name}
-                  </p>
-                  <div className="mt-5 grid grid-cols-3 gap-3">
-                    {[
-                      [
-                        w("需求设备", "Requested devices"),
-                        plan.input.device_groups.reduce(
-                          (n, g) => n + g.quantity,
-                          0,
-                        ),
-                      ],
-                      [
-                        w("设备组", "Device groups"),
-                        plan.input.device_groups.length,
-                      ],
-                      [
-                        w("机柜资源", "Rack resources"),
-                        plan.input.resources.length,
-                      ],
-                    ].map(([label, n]) => (
-                      <div key={String(label)}>
-                        <p className="text-2xl font-semibold tabular-nums">
-                          {number(Number(n))}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {label}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
-                    className="mt-5 w-full"
-                  >
-                    <Link to={to(`/kickoff/interactive?plan=${plan.plan_id}`)}>
-                      {w("继续工程规划", "Continue engineering plan")}
-                      <ArrowRight className="ml-auto size-4" />
-                    </Link>
-                  </Button>
-                </>
-              ) : latest ? (
-                <>
-                  <p className="truncate text-sm font-medium">
-                    {latest.display_name}
-                  </p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {(
-                      {
-                        uploaded: w("待开始", "Ready to start"),
-                        scanning: w("扫描中", "Scanning"),
-                        inspecting: w("结构识别中", "Inspecting"),
-                        extracting: w("识别中", "Extracting"),
-                        normalizing: w("标准化中", "Normalizing"),
-                        awaiting_review: w(
-                          "识别完成 · 待入库",
-                          "Recognized · not committed",
-                        ),
-                        committing: w("入库中", "Committing"),
-                        partially_committed: w(
-                          "部分入库",
-                          "Partially committed",
-                        ),
-                        completed: w("任务完成", "Task completed"),
-                        failed: w("处理失败", "Failed"),
-                        cancelled: w("已取消", "Cancelled"),
-                        quarantined: w("已隔离", "Quarantined"),
-                      } as Record<string, string>
-                    )[latest.state] || w("处理中", "Processing")}
-                  </p>
-                  <div className="mt-5 grid grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-2xl font-semibold tabular-nums">
-                        {number(latest.counts.processed)}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {w("已处理记录", "Processed records")}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-2xl font-semibold tabular-nums">
-                        {latest.review_summary?.attention === undefined
-                          ? "—"
-                          : number(latest.review_summary.attention)}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {w("需要判断", "Needs a decision")}
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
-                    className="mt-5 w-full"
-                  >
-                    <Link to={to(`/kickoff/results/${latest.import_id}`)}>
-                      {w("继续处理", "Continue review")}
-                      <ArrowRight className="ml-auto size-4" />
-                    </Link>
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm text-muted-foreground">
-                    {mode.data?.mode === "interactive_engineering"
-                      ? w(
-                          "从工程方案生成规划与端接。",
-                          "Build plans and connections from engineering inputs.",
-                        )
-                      : w(
-                          "识别资料，处理真正需要判断的内容。",
-                          "Recognize source data. Review the decisions that matter.",
-                        )}
-                  </p>
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
-                    className="mt-7 w-full"
-                  >
-                    <Link to={to("/kickoff")}>
-                      {w("打开开局工作台", "Open kickoff")}
-                      <ArrowRight className="ml-auto size-4" />
-                    </Link>
-                  </Button>
-                </>
-              )}
-            </section>
-            <section className="dashboard-module">
-              <div className="mb-5 flex items-center gap-3">
-                <span className="dashboard-module-icon">
-                  <Network className="size-5" />
-                </span>
-                <h3 className="font-semibold">Topology</h3>
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {moduleStatus("topology") &&
-                  moduleStatus("topology") !== "UNKNOWN"
-                    ? statusLabel("topology")
-                    : w("五个工程视图", "Five engineering views")}
-                </span>
-              </div>
-              <div className="dashboard-view-index grid-cols-2">
-                {[
-                  { zh: "全局拓扑", en: "Global", to: "global", Icon: Box },
-                  {
-                    zh: "网络架构",
-                    en: "Network",
-                    to: "fabric",
-                    Icon: Network,
-                  },
-                  { zh: "物理布线", en: "Cabling", to: "cabling", Icon: Cable },
-                  { zh: "链路追踪", en: "Trace", to: "trace", Icon: Activity },
-                  { zh: "机柜视图", en: "Racks", to: "racks", Icon: Server },
-                ].map((v) => (
-                  <Link
-                    key={v.to}
-                    to={to(`/topology/${v.to}`)}
-                    className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-primary/5 hover:text-primary"
-                  >
-                    <v.Icon className="size-4 text-muted-foreground group-hover:text-primary" />
-                    <span>{w(v.zh, v.en)}</span>
-                    <ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          </div>
-          <section className="dashboard-module">
-            <div className="mb-5 flex items-center justify-between">
-              <h3 className="font-semibold">Fabric</h3>
-              <Button asChild size="sm" variant="ghost">
-                <Link to={to("/fabric")}>
-                  {w("设备实施", "Device implementation")}
-                  <ArrowUpRight className="size-4" />
-                </Link>
-              </Button>
-            </div>
-            <ErrorNotice error={networkProgress.error} />
-            {networkProgress.data ? (
-              <div className="grid grid-cols-3 gap-5">
-                {[
-                  [w("规划中", "Planning"), networkProgress.data.planning],
-                  [
-                    w("网络实施中", "Implementing"),
-                    networkProgress.data.network_implementing,
-                  ],
-                  [
-                    w("网络实施完成", "Implemented"),
-                    networkProgress.data.network_complete,
-                  ],
-                ].map(([label, count]) => (
-                  <div key={String(label)}>
-                    <p className="text-2xl font-semibold tabular-nums">
-                      {count}
-                    </p>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {label}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {w("暂无可用实施进度", "Implementation progress unavailable")}
-              </p>
-            )}
-          </section>
-          <section className="dashboard-module">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="dashboard-module-icon">
-                  <Workflow className="size-5" />
-                </span>
-                <div>
-                  <h3 className="font-semibold">
-                    {w("自动化执行", "Automation")}
-                  </h3>
-                  <p className="mt-1 text-xs text-muted-foreground">Flows</p>
-                </div>
-              </div>
-              <Button asChild size="sm" variant="ghost">
-                <Link to={to("/flows/executions")}>
-                  {w("执行记录", "Executions")}
-                  <ArrowUpRight className="size-4" />
-                </Link>
-              </Button>
-            </div>
-            <ErrorNotice
-              error={executions.error}
-              retry={() => void executions.refetch()}
-            />
-            {executions.data?.items.length ? (
-              <div className="divide-y">
-                {executions.data.items.map((e) => (
-                  <Link
-                    key={e.keel_execution_id}
-                    to={to(`/flows/executions/${e.keel_execution_id}`)}
-                    className="flex items-center gap-3 py-3 text-sm hover:text-primary"
-                  >
-                    <Workflow className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate font-medium">
-                      {e.task_key}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {
-                        (
-                          {
-                            queued: w("排队中", "Queued"),
-                            running: w("执行中", "Running"),
-                            paused: w("已暂停", "Paused"),
-                            success: w("执行成功", "Succeeded"),
-                            failed: w("执行失败", "Failed"),
-                            cancelled: w("已取消", "Cancelled"),
-                            warning: w("有提醒", "Warning"),
-                            unknown: w("状态未知", "Unknown"),
-                          } as Record<string, string>
-                        )[e.status]
-                      }
-                    </span>
-                    <ArrowUpRight className="size-3.5" />
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-muted/35 px-4 py-5">
-                <p className="text-sm text-muted-foreground">
-                  {can("flows.read")
-                    ? executions.isPending
-                      ? w("读取执行记录…", "Loading executions…")
-                      : w("暂无执行记录", "No executions yet")
-                    : w(
-                        "当前权限未开放执行记录",
-                        "Execution access is unavailable",
-                      )}
-                </p>
-                <Button asChild size="sm" variant="outline">
-                  <Link to={to("/flows")}>
-                    {w("进入 Flows", "Open Flows")}
-                    <ArrowRight className="size-3.5" />
-                  </Link>
-                </Button>
-              </div>
-            )}
-          </section>
+          {next && (
+            <Button variant="secondary" asChild className="dashboard-primary">
+              <Link to={next.href}>
+                {w("打开工作区", "Open workspace")}
+                <ArrowRight />
+              </Link>
+            </Button>
+          )}
         </div>
-        <aside className="space-y-5">
-          <section className="dashboard-module">
-            <div className="mb-5 flex items-center gap-2">
-              <CircleCheck className="size-4 text-primary" />
-              <h2>{w("待处理", "Needs attention")}</h2>
-            </div>
-            {overview.data?.blockers.length ? (
-              overview.data.blockers.map((b) => (
-                <div key={b.code} className="border-b py-3 last:border-0">
-                  <p className="text-sm">{b.reason}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {b.source_module}
-                  </p>
-                </div>
-              ))
-            ) : (
-              <div className="py-3">
-                <p className="text-sm text-muted-foreground">
-                  {overview.isPending
-                    ? w("读取待处理事项…", "Loading attention items…")
-                    : overview.error
-                      ? w("待处理事项暂不可用", "Attention items unavailable")
-                      : w("暂无已登记的阻塞事项", "No recorded blockers")}
-                </p>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  {w(
-                    "各工作区保留自己的核对与确认。",
-                    "Review and confirmation remain in each workspace.",
-                  )}
-                </p>
-              </div>
-            )}
-          </section>
-          <section className="dashboard-module">
-            <div className="mb-5 flex items-center justify-between">
-              <h2>{w("工程动态", "Engineering activity")}</h2>
-              <Clock3 className="size-4 text-muted-foreground" />
-            </div>
-            {overview.data?.recent_activity.length ? (
-              <ol className="dashboard-timeline">
-                {activity.map(({ event: a, count }) => (
-                  <li key={a.event_id}>
-                    <p className="text-sm leading-5">
-                      {activityNames[a.action]
-                        ? w(...activityNames[a.action])
-                        : t("p2.activityLabels." + a.action, {
-                            defaultValue: a.action,
-                          })}
-                    </p>
-                    {count > 1 && (
-                      <span className="mt-1 inline-block rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                        {w("近期", "Recent")} × {count}
-                      </span>
-                    )}
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {a.actor_name}
-                    </p>
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      <DateValue value={a.occurred_at} />
-                    </div>
+        <ol className="dashboard-rail">
+          {stages.map(({ key, zh, en, Icon }) => {
+            const action =
+              key === "kickoff"
+                ? nextKickoff
+                : key === "fabric"
+                  ? networkAction
+                  : undefined;
+            const future = key === "provision" || key === "operations";
+            const active = !!next && key === current;
+            const body = (
+              <>
+                <span className="dashboard-rail-node">
+                  <Icon className="size-[17px]" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">
+                    {w(zh, en)}
+                  </span>
+                  <span className="dashboard-command-muted mt-1 block text-xs break-words">
+                    {stageStates[key]}
+                  </span>
+                </span>
+                {action && (
+                  <ArrowUpRight className="ml-auto size-3.5 shrink-0" />
+                )}
+              </>
+            );
+            return (
+              <li key={key} data-active={active} data-future={future}>
+                {action && !active ? (
+                  <Link className="dashboard-rail-step" to={action.href}>
+                    {body}
+                  </Link>
+                ) : (
+                  <div
+                    className="dashboard-rail-step"
+                    aria-current={active ? "step" : undefined}
+                  >
+                    {body}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+      <div className="dashboard-content dashboard-enter">
+        <div className="min-w-0 space-y-5">
+          <EngineeringOutputs
+            data={data}
+            planningTopology={planningTopology}
+            actualTopology={actualTopology}
+            delivery={delivery}
+            w={w}
+          />
+          {can("autojobs.execution.read") && (
+            <EngineeringBatches query={batches} w={w} />
+          )}
+        </div>
+        <aside className="min-w-0 space-y-5">
+          <section className="dashboard-panel">
+            <h2 className="dashboard-panel-title">
+              <CircleAlert />
+              {w("待处理", "Needs attention")}
+            </h2>
+            {failedImport || pending || failedBatches.length > 0 ? (
+              <ul className="mt-3 divide-y">
+                {[failedImport, pending]
+                  .flatMap((item) => (item ? [item] : []))
+                  .map((item) => (
+                    <li key={item.href}>
+                      <ActionRow href={item.href} label={item.label} />
+                    </li>
+                  ))}
+                {failedBatches.map((task) => (
+                  <li key={task.batch_id}>
+                    <ActionRow
+                      href={`/flows/jobs/${task.batch_id}`}
+                      label={task.name}
+                      detail={
+                        task.runtime?.failed_count
+                          ? w(
+                              `${task.runtime.failed_count} 个目标执行失败`,
+                              `${task.runtime.failed_count} failed targets`,
+                            )
+                          : w("任务出现异常", "Task needs review")
+                      }
+                    />
                   </li>
                 ))}
-              </ol>
+              </ul>
             ) : (
-              <p className="py-4 text-sm text-muted-foreground">
-                {w("暂无工程动态", "No activity yet")}
+              <p className="mt-3 text-sm text-muted-foreground">
+                {data.imports.error || data.planImport.error || batches.error
+                  ? w(
+                      "部分待处理信息暂不可用",
+                      "Some attention items are unavailable",
+                    )
+                  : fetching && !latestImport && !batches.data
+                    ? w("正在读取工程记录", "Loading engineering records")
+                    : w(
+                        "近期记录暂无待处理事项",
+                        "No actions in recent records",
+                      )}
               </p>
             )}
           </section>
+          <EngineeringActivity overview={overview} w={w} />
         </aside>
       </div>
     </div>
