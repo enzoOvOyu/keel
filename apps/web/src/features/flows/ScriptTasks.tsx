@@ -37,6 +37,7 @@ import { DateValue, Field } from "../admin/common";
 import { FlowErrorNotice } from "./Notice";
 import { WBHeader } from "./Workbench";
 import { BatchExecutionLog } from "./BatchExecutionLog";
+import { isActiveState } from "./ExecutionState";
 import { CodeEditor } from "./CodeEditor";
 import { FileRevisionPicker, type SelectedFile } from "./Library";
 import "./scriptTasksI18n";
@@ -824,6 +825,7 @@ function ScriptBatchDetail({ project, id }: { project: string; id: string }) {
       if (!d) return false;
       return d.summary.dispatch_state === "unknown" ||
         d.summary.dispatch_state === "accepted" ||
+        isActiveState(d.execution?.native_state ?? "") ||
         !!(
           d.progress &&
           d.progress.counts.running + d.progress.counts.pending > 0

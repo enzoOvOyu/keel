@@ -7,6 +7,7 @@
 - 真实3台专用SSH：3/3结束、成功2失败1、退出码0/7/0，参数和stdout/stderr/文件核对；固定文件Python、同键不重发/异载荷409、伪造caller和无权项目/凭据拒绝通过。unknown回执精确核对原Execution；真实超时失败无虚构退出码。Fabric/Provision各通过相同应用方法真实执行成功。
 - 并行Fabric已在主分支使用00077，故本分支最终迁移改为00078（预览副本同步迁移记录，不改主库）；迁移00078仅提交元数据，**先应用独立数据库副本keel_flows_scripts_dev**；预览前端5196/API8091，compose入口infra/dev/flows-script-batches-preview/。预览阶段新建3个无宿主端口的SSH fixture及预览服务。主环境合并沿5174/8082，仅重载Keel后端并应用00078。敏感env/临时session在/tmp不提交，数据库dump已删除。
 - Go/服务器构建、TS/Vite、定向ESLint、原契约生成漂移/布局检查及21项Node定向回归通过；真实证据/截图/映射docs/qa/flows/script-batches/。Vite既有chunk提示保留。脚本完成不代表装机/网络验收，不写CMDB；尚未接线两个业务模块页面或验收万级/生产SLO/硬件UAT。下述独立预览验收为合并前证据。主环境后端可通过忽略提交的 .keys/flows-script-batches.env 注入本地 SSH profile。
+- 合并提交16d1940，主库迁移至78。经5174原代理实际提交专用SSH测试节点，批次1/1成功、退出码0、stdout与同键回执通过，9个JSON响应按聚合契约校验。详情轮询同时跟踪引擎终态。用户要求本次不做截图验证。仅重载Keel后端，其他运行容器ID保持。
 
 ## Fabric ZTP 设备接入闭环（2026-11-18）
 
