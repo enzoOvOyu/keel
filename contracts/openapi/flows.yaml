@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Flows & Auto Jobs
-  version: 2.8.0
+  version: 2.9.0
   description: Keel 脚本优先工作台与保留的工程任务 API / Script-first Keel workbench and existing Auto Jobs
   license:
     name: Proprietary
@@ -3021,6 +3021,10 @@ components:
           type: array
           maxItems: 100
           items: {type: string}
+        result_schema_version:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$'
+          description: Require one structured result from each successful node, labeled with this consumer-owned schema version. Omit for exit-code-only execution.
         concurrency: {type: integer, minimum: 1, maximum: 50, default: 10}
         timeout_seconds: {type: integer, minimum: 10, maximum: 86400, default: 600}
     ScriptBatchScript:
@@ -3046,6 +3050,20 @@ components:
         host: {type: string, minLength: 1, maxLength: 253}
         port: {type: integer, minimum: 1, maximum: 65535, default: 22}
         username: {type: string, minLength: 1, maxLength: 128}
+        input:
+          type: object
+          additionalProperties: true
+          description: Non-secret node-specific JSON, exposed only to this node as KEEL_TARGET_INPUT. Maximum 32768 UTF-8 bytes when encoded as compact JSON.
+    ScriptBatchOutput:
+      type: object
+      additionalProperties: false
+      required: [schema_version, data]
+      properties:
+        schema_version: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$'}
+        data:
+          type: object
+          additionalProperties: true
+          description: Consumer-owned node result, at most 65536 UTF-8 bytes including the envelope. Flows validates the envelope and requested version. The caller validates domain fields.
     ScriptBatchSummary:
       type: object
       additionalProperties: false
@@ -4247,6 +4265,8 @@ components:
         exit_code: {type: [integer, 'null']}
         error: {type: [string, 'null']}
         result: {type: [object, 'null'], additionalProperties: true}
+        script_output:
+          $ref: '#/components/schemas/ScriptBatchOutput'
     WorkbenchStateTransition:
       type: object
       additionalProperties: false

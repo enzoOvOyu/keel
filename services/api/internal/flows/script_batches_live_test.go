@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"reflect"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -58,5 +60,40 @@ func TestScriptBatchOwningModulesLive(t *testing.T) {
 			t.Fatal("non-idempotent owning module", e)
 		}
 		t.Logf("%s batch=%s execution=%s", module, receipt.BatchId, *receipt.ExecutionId)
+		if request.ResultSchemaVersion == nil {
+			continue
+		}
+		deadline := time.Now().Add(60 * time.Second)
+		for {
+			detail, err := service.ReadScriptBatch(ctx, actor, receipt.BatchId, "", 200)
+			if err != nil {
+				t.Fatal(module, err)
+			}
+			if detail.Progress != nil && detail.Progress.Counts.Completed == len(request.Targets) {
+				want := map[string]*map[string]interface{}{}
+				for _, target := range request.Targets {
+					want[target.AssetId.String()] = target.Input
+				}
+				for _, node := range detail.Progress.Items {
+					if node.Status != "success" || node.ScriptOutput == nil || node.ScriptOutput.SchemaVersion != *request.ResultSchemaVersion {
+						t.Fatalf("%s: missing successful structured result for %s (status %s)", module, node.TargetId, node.Status)
+					}
+					input := want[node.TargetId]
+					if input == nil || !reflect.DeepEqual(*input, node.ScriptOutput.Data) {
+						t.Fatalf("%s: result does not match input for %s", module, node.TargetId)
+					}
+					delete(want, node.TargetId)
+				}
+				if len(want) > 0 {
+					t.Fatal(module, "some target results were missing")
+				}
+				t.Logf("%s returned %d isolated, versioned node outputs", module, len(detail.Progress.Items))
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal(module, "batch did not finish")
+			}
+			time.Sleep(2 * time.Second)
+		}
 	}
 }

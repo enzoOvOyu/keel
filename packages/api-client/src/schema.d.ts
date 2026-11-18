@@ -14878,6 +14878,13 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
         };
+        ScriptBatchOutput: {
+            schema_version: string;
+            /** @description Consumer-owned node result, at most 65536 UTF-8 bytes including the envelope. Flows validates the envelope and requested version. The caller validates domain fields. */
+            data: {
+                [key: string]: unknown;
+            };
+        };
         WorkbenchBatchTarget: {
             target_id: string;
             label: string;
@@ -14896,6 +14903,7 @@ export interface components {
             result: {
                 [key: string]: unknown;
             } | null;
+            script_output?: components["schemas"]["ScriptBatchOutput"];
         };
         WorkbenchBatchPage: {
             execution_id: string;
@@ -14962,6 +14970,10 @@ export interface components {
             /** @default 22 */
             port: number;
             username: string;
+            /** @description Non-secret node-specific JSON, exposed only to this node as KEEL_TARGET_INPUT. Maximum 32768 UTF-8 bytes when encoded as compact JSON. */
+            input?: {
+                [key: string]: unknown;
+            };
         };
         ScriptBatchSubmit: {
             name: string;
@@ -14974,6 +14986,8 @@ export interface components {
                 [key: string]: string;
             };
             arguments?: string[];
+            /** @description Require one structured result from each successful node, labeled with this consumer-owned schema version. Omit for exit-code-only execution. */
+            result_schema_version?: string;
             /** @default 10 */
             concurrency: number;
             /** @default 600 */

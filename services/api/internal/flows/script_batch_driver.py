@@ -14,6 +14,24 @@ batch = json.loads(base64.b64decode(os.environ.pop("KEEL_BATCH_B64")))
 target = json.loads(base64.b64decode(os.environ.pop("KEEL_TARGET_B64")))
 private_key = os.environ.pop("SSH_PRIVATE_KEY")
 started = datetime.datetime.now(datetime.timezone.utc).isoformat()
+result_version = batch.get("result_schema_version")
+result_prefix = b"KEEL_RESULT_JSON="
+script_output = None
+result_error = None
+
+
+def decode_output(line):
+    payload = line.rstrip(b"\r\n")[len(result_prefix):]
+    if len(payload) > 65536:
+        raise ValueError("result exceeds 65536 bytes")
+    value = json.loads(payload)
+    if (not isinstance(value, dict) or set(value) != {"schema_version", "data"}
+            or value["schema_version"] != result_version or not isinstance(value["data"], dict)):
+        raise ValueError("result must contain the requested schema_version and a data object")
+    json.dumps(value, allow_nan=False)
+    return value
+
+
 with tempfile.TemporaryDirectory(prefix="keel-ssh-") as directory:
     key = pathlib.Path(directory, "key")
     hosts = pathlib.Path(directory, "known_hosts")
@@ -24,6 +42,8 @@ with tempfile.TemporaryDirectory(prefix="keel-ssh-") as directory:
     parameters = dict(batch["parameters"])
     parameters["KEEL_TARGET_ID"] = target["asset_id"]
     parameters["KEEL_BATCH_ID"] = batch["batch_id"]
+    if "input" in target:
+        parameters["KEEL_TARGET_INPUT"] = json.dumps(target["input"], ensure_ascii=False, separators=(",", ":"))
     interpreter = ["bash", "-s", "--"] if batch["language"] == "shell" else ["python3", "-u", "-"]
     remote = shlex.join(["env"] + [k + "=" + v for k, v in parameters.items()] + interpreter + batch["arguments"])
     command = ["ssh", "-T", "-i", str(key), "-p", str(target["port"]),
@@ -32,14 +52,26 @@ with tempfile.TemporaryDirectory(prefix="keel-ssh-") as directory:
                "-o", "GlobalKnownHostsFile=/dev/null", "-o", "ConnectTimeout=10",
                target["username"] + "@" + target["host"], remote]
     process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    def capture(source, filename, destination):
+    def capture(source, filename, destination, parse_result=False):
+        global script_output, result_error
         with open(filename, "wb") as output:
             for chunk in iter(source.readline, b""):
+                if parse_result and chunk.startswith(result_prefix):
+                    if script_output is not None or result_error is not None:
+                        result_error = "multiple structured result lines"
+                    else:
+                        try:
+                            script_output = decode_output(chunk)
+                        except (ValueError, RecursionError):
+                            result_error = "invalid structured result or schema version"
+                    continue
                 output.write(chunk)
                 output.flush()
-                destination.write(chunk.decode("utf-8", errors="replace"))
+                line = chunk.decode("utf-8", errors="replace")
+                # Only the runner can emit Kestra output control messages.
+                destination.write("[remote] " + line if line.lstrip().startswith("::") else line)
                 destination.flush()
-    threads = [threading.Thread(target=capture, args=(process.stdout, "stdout.txt", sys.stdout)),
+    threads = [threading.Thread(target=capture, args=(process.stdout, "stdout.txt", sys.stdout, bool(result_version))),
                threading.Thread(target=capture, args=(process.stderr, "stderr.txt", sys.stderr))]
     for thread in threads:
         thread.start()
@@ -56,6 +88,13 @@ result = {"schema_version": "keel.script-result.v1", "target_id": target["asset_
           "started_at": started, "ended_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
 if code:
     result["error"] = pathlib.Path("stderr.txt").read_text(errors="replace")[-1000:] or "Script exited with code " + str(code)
+elif result_version and (script_output is None or result_error is not None):
+    result["status"] = "failed"
+    result["error"] = result_error or "Script did not emit a structured result"
+if script_output is not None and result_error is None:
+    result["script_output"] = script_output
 pathlib.Path("result.json").write_text(json.dumps(result))
 print("\n::" + json.dumps({"outputs": {"keel_script_result": result}}) + "::", flush=True)
+if not code and result["status"] == "failed":
+    sys.exit(1)
 sys.exit(code if code >= 0 else 128 - code)

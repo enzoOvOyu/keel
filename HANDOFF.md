@@ -1,3 +1,8 @@
+## Flows 工程任务逐节点契约与 Fabric 参数核对（2026-11-18）
+
+- Flows OpenAPI **2.9.0** 兼容扩展原工程任务，新增逐节点 JSON、可选版本化结果和共享后端读取；无新 HTTP 路由或迁移。唯一正文见 `contracts/FLOWS-API-BASELINE.md` §12。Fabric 实施工作台正式执行和 Dry Run 当前仍沿既有 Auto Jobs；ZTP 仍沿原 Kea/TFTP 及纳管。同节记录实际节点字段、回采适配和独立 batch_id 关联缺口。
+- 独立数据库与专用执行节点：真实 Kestra 分别按 Fabric 和 Provision 来源各提交一个工程任务，每批两个不同节点对象，四份返回按稳定节点 ID 与各自输入完全一致；幂等复用同一执行。测试脚本只返回参数，未执行交换机配置或写 CMDB。生产 Fabric 入口接线、实际 NVUE 回采和 ZTP 批次业务验收未在本轮变更。无部署或服务重启。
+
 ## Flows 临时文件清理（2026-11-18）
 
 - 依据 `/tmp/keel-flows-cleanup.md` 执行报告范围内的清理。核对运行中和已停止容器的挂载、进程打开文件及内存映射后，移除已合并且干净的 `/tmp/keel-flows-script-batches-merge` worktree。保留分支 `merge/flows-script-batches-current` 与提交 `16d1940`，需要时可用 `git worktree add <磁盘路径> merge/flows-script-batches-current` 恢复源码。

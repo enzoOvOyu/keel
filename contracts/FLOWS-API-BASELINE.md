@@ -227,3 +227,21 @@ Cookie: <existing-authenticated-session>
 - GET详情提供归一化runtime执行状态、原生状态及整批total/completed/success/failed/running/pending等计数，先于节点分页；节点包含实际时间、status、原生ID、可空exit_code和结构化结果。超时/未产出结果不伪造exit_code。完成度包含失败结束，不等于成功率；原生父Loop成功不覆盖失败设备结果。列表从真实原生状态/Loop投影完成数和失败数，最多4并发，读取失败保留历史并将runtime留空；日志/文件仍仅按所选节点读取。
 - 工程任务路由仍为`/projects/:projectId/flows/jobs[/<batch_id>]`。首页为直接新建、批次历史/来源/完成度/一次提交时间/执行状态；新建支持脚本编辑、本地导入、固定文件、项目节点选择、逐节点SSH地址、可删除环境参数及位置参数。详情复用批次日志组件；项目切换卸载旧表单/查询，深链接刷新恢复批次及选中设备。旧Auto Jobs API及既有Fabric任务继续可用。
 - 执行结束仅为脚本完成，不自动更新Fabric/Provision业务完成状态或写CMDB；两个模块业务页面的正式接线不属于本轮。当前同步聚合有真实200条原生分页/4并发，无万级或生产SLO承诺。真实SSH/API/浏览器证据见`docs/qa/flows/script-batches/`。
+
+## 12. 工程任务逐节点输入与结构化结果（2.9.0）
+
+原脚本批次操作兼容扩展，继续使用生成的 Go/TypeScript 类型、原项目授权、固定脚本和幂等键。一个提交仍产生一个工程任务，节点并发由 Flows 管理。
+
+- `targets[].input` 是可选、非敏感的节点专属 JSON 对象，紧凑 JSON 上限 32 KiB。脚本通过 `KEEL_TARGET_INPUT` 读取本节点对象，通过原 `KEEL_TARGET_ID` 读取稳定节点身份。整批仍可共享 `parameters` 和 `arguments`。完整请求上限 1 MiB，超过时调用方按确定范围拆批并保留各批次关联。
+- 调用模块需要结构化回执时传 `result_schema_version`。脚本在 stdout 单独输出一行 `KEEL_RESULT_JSON={"schema_version":"example.result.v1","data":{}}`，JSON 外壳上限 64 KiB。Flows 检查外壳、版本和唯一性，绑定原节点 ID 并通过 `progress.items[].script_output` 返回。模块负责校验自己的业务字段。执行退出码为 0 但缺少、重复或返回不匹配结果时，该节点判为失败，同时保留真实退出码。非零退出仍为执行失败。省略版本时继续按原退出码语义处理。
+- 后端模块沿可信调用 `SubmitScriptBatch` 和 `ReadScriptBatch`，HTTP 读取共享同一状态恢复和分页。业务模块保存自己的任务和 Flows `batch_id` 关系；Kestra `execution_id` 只用于执行详情。回执待确认时查询原批次。
+
+### Fabric 消费映射与接线验收
+
+| Fabric 本地输入 | 工程任务 / 目标脚本 | 回执与职责 |
+|---|---|---|
+| ZTP 批次选中目标、原 CI、设备回报的管理地址和批次版本 | 授权范围来自 Fabric 后端；映射到 `targets[].asset_id/host`，入口连接引用由 Flows 提供；身份和脚本所需的非敏感参数进入逐节点 `input` | 目标执行回执按 CI 关联原批次；Kea/TFTP、设备引导回报与最终纳管确认归 Fabric。原 ZTP 批次接口当前只接收 `asset_ids`，正式接线需服务端组装并持久关联 `batch_id`。 |
+| 实施工作台确认提交的 ChangeSet、命令修订和目标集合 | 逐台映射 `commands`、`expected_configuration`、`port_names`、预期 NOS/序列号/管理 MAC；沿用确认版本和同一用户提交 | 现有 NVUE 执行器读取 Auto Jobs 载荷并产生 `fabric.configuration.output.v1`，接工程任务需适配外壳和领域校验，保留实际配置及观测时间。现有 `configuration_target.execution_id` 引用 Auto Jobs UUID，工程任务需独立关联 `batch_id`，避免混用两种 ID。 |
+| Fabric Dry Run | 继续走现有只读 Auto Jobs，对选中设备核对身份并回采，跳过写命令 | 独立读取结果。Studio 本地容器试跑仍走原 `script-trials`。通用工程任务没有承诺以客户端参数强制任意脚本只读。 |
+
+以上为参数映射及接线边界。当前发布链路仍以 Fabric 现有业务入口与持久关联为准。

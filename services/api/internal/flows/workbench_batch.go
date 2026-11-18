@@ -2,6 +2,7 @@ package flows
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/url"
 	"sort"
@@ -276,10 +277,15 @@ func batchRows(execution wbObject, children, targets []any, results wbObject) ([
 		if result := wbMap(child["_script_result"]); result["target_id"] == key {
 			if code, ok := result["exit_code"].(float64); ok {
 				v["exit_code"] = int(code)
+				if output := wbMap(result["script_output"]); len(output) > 0 {
+					v["script_output"] = output
+					result = maps.Clone(result)
+					delete(result, "script_output")
+				}
 				v["result"] = result
 				v["error"] = result["error"]
 				v["completed"] = true
-				if code == 0 {
+				if code == 0 && result["status"] != "failed" {
 					v["status"] = "success"
 				} else {
 					v["status"] = "failed"

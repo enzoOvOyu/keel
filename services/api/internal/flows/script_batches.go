@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,6 +25,8 @@ import (
 
 //go:embed script_batch_driver.py
 var scriptBatchDriver string
+
+var scriptResultVersion = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$`)
 
 type scriptSSHProfile struct {
 	ID         string   `json:"credential_ref"`
@@ -113,6 +116,9 @@ func (s *Service) SubmitScriptBatch(ctx context.Context, actor iam.Principal, ca
 		return s.readScriptSummary(ctx, p, actor.DeploymentID, id)
 	}
 	raw, _ := json.Marshal(in)
+	if len(raw) > 1<<20 {
+		return out, trialProblem("SCRIPT_BATCH_INPUT_TOO_LARGE", "Script batch input must be at most 1 MiB; split larger batches")
+	}
 	var request wbObject
 	_ = json.Unmarshal(raw, &request)
 	content, targets, ids, e := s.scriptInput(r, request)
@@ -152,7 +158,12 @@ func (s *Service) SubmitScriptBatch(ctx context.Context, actor iam.Principal, ca
 	}
 	language := wbString(wbMap(request["script"])["language"])
 	source, flow := scriptBatchTemplate(namespace(p), profile, concurrency, timeout)
-	metadata := wbObject{"targets": targets, "credential_ref": profile.ID, "concurrency": concurrency, "timeout_seconds": timeout}
+	targetMetadata := make([]wbObject, 0, len(targets))
+	for _, raw := range targets {
+		node := wbMap(raw)
+		targetMetadata = append(targetMetadata, wbObject{"asset_id": node["asset_id"], "host": node["host"], "port": node["port"], "username": node["username"]})
+	}
+	metadata := wbObject{"targets": targetMetadata, "credential_ref": profile.ID, "concurrency": concurrency, "timeout_seconds": timeout}
 	metadataBytes, _ := json.Marshal(metadata)
 	id, created, e := s.wbReserveWith(r, p, key, fingerprint, flow, 1, func(tx pgx.Tx, id uuid.UUID) error {
 		_, e := tx.Exec(ctx, `INSERT INTO flows.script_batch(batch_id,project_id,deployment_id,name,caller_module,business_ref,language,script_sha256,target_count,metadata)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, id, p, actor.DeploymentID, request["name"], caller, request["business_ref"], language, fmt.Sprintf("%x", sha256Bytes(content)), len(targets), metadataBytes)
@@ -193,6 +204,9 @@ func (s *Service) SubmitScriptBatch(ctx context.Context, actor iam.Principal, ca
 			}
 			arguments := wbArray(request["arguments"])
 			batch := wbObject{"batch_id": id.String(), "script_base64": base64.StdEncoding.EncodeToString(content), "language": language, "parameters": parameters, "arguments": arguments, "private_key_secret": profile.KeySecret, "known_hosts": profile.KnownHosts}
+			if version, ok := request["result_schema_version"]; ok {
+				batch["result_schema_version"] = version
+			}
 			batchJSON, _ := json.Marshal(batch)
 			targetJSON, _ := json.Marshal(targets)
 			_, e = s.IAM.Pool.Exec(dispatchCtx, `UPDATE flows.workbench_command SET dispatch_state='unknown' WHERE request_id=$1`, id)
@@ -246,6 +260,9 @@ func (s *Service) scriptInput(r *http.Request, request wbObject) ([]byte, []any,
 	if business := wbString(request["business_ref"]); len(business) > 256 {
 		return nil, nil, nil, iam.Invalid
 	}
+	if version, supplied := request["result_schema_version"]; supplied && !scriptResultVersion.MatchString(wbString(version)) {
+		return nil, nil, nil, trialProblem("SCRIPT_RESULT_VERSION_INVALID", "Supply a valid result schema version")
+	}
 	for key, value := range wbMap(request["parameters"]) {
 		if !trialEnvName.MatchString(key) || strings.HasPrefix(key, "KEEL_") {
 			return nil, nil, nil, trialProblem("SCRIPT_PARAMETER_INVALID", "Environment variable names must be valid and cannot use KEEL_ reserved names")
@@ -283,6 +300,15 @@ func (s *Service) scriptInput(r *http.Request, request wbObject) ([]byte, []any,
 			return nil, nil, nil, iam.Invalid
 		}
 		target["port"] = port
+		if input, supplied := target["input"]; supplied {
+			if _, ok := input.(map[string]any); !ok {
+				return nil, nil, nil, iam.Invalid
+			}
+			bytes, err := json.Marshal(input)
+			if err != nil || len(bytes) > 32768 {
+				return nil, nil, nil, trialProblem("SCRIPT_TARGET_INPUT_INVALID", "Each node input must be at most 32768 bytes of JSON")
+			}
+		}
 	}
 	return content, targets, ids, nil
 }
@@ -375,29 +401,63 @@ func (s *Service) listScripts(w http.ResponseWriter, r *http.Request) error {
 	return wbTyped[f.ScriptBatchPage](w, 200, wbPage(items, total, offset, limit, key))
 }
 func (s *Service) getScript(w http.ResponseWriter, r *http.Request) error {
-	p, e := s.scope(r, "autojobs.execution.read", false)
-	if e != nil {
-		return e
-	}
 	id, e := iam.ID(r, "batch_id")
 	if e != nil {
 		return e
 	}
-	summary, e := s.readScriptSummary(r.Context(), p, iam.Current(r).DeploymentID, id)
+	out, e := s.readScriptBatch(r, id)
 	if e != nil {
 		return e
+	}
+	return wbTyped[f.ScriptBatchDetail](w, 200, out)
+}
+
+// ReadScriptBatch gives owning services the same scoped result and recovery as HTTP.
+func (s *Service) ReadScriptBatch(ctx context.Context, actor iam.Principal, id uuid.UUID, cursor string, limit int) (f.ScriptBatchDetail, error) {
+	var out f.ScriptBatchDetail
+	query := url.Values{}
+	if cursor != "" {
+		query.Set("cursor", cursor)
+	}
+	if limit != 0 {
+		query.Set("limit", strconv.Itoa(limit))
+	}
+	r, _ := http.NewRequestWithContext(iam.WithPrincipal(ctx, &actor), http.MethodGet, "http://keel.internal/api/v1/flows/script-batches/"+id.String()+"?"+query.Encode(), nil)
+	data, err := s.readScriptBatch(r, id)
+	if err != nil {
+		return out, err
+	}
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return out, err
+	}
+	err = json.Unmarshal(raw, &out)
+	return out, err
+}
+
+func (s *Service) readScriptBatch(r *http.Request, id uuid.UUID) (wbObject, error) {
+	p, e := s.scope(r, "autojobs.execution.read", false)
+	if e != nil {
+		return nil, e
+	}
+	if _, _, _, e = wbWindow(r, p); e != nil {
+		return nil, e
+	}
+	summary, e := s.readScriptSummary(r.Context(), p, iam.Current(r).DeploymentID, id)
+	if e != nil {
+		return nil, e
 	}
 	if string(summary.DispatchState) == "unknown" {
 		var flow string
 		var revision int
 		e = s.IAM.Pool.QueryRow(r.Context(), `SELECT flow_id,flow_revision FROM flows.workbench_command WHERE request_id=$1 AND project_id=$2`, id, p).Scan(&flow, &revision)
 		if e != nil {
-			return e
+			return nil, e
 		}
 		q := url.Values{"size": {"2"}, "filters[namespace][EQUALS]": {namespace(p)}, "filters[flowId][EQUALS]": {flow}, "filters[labels][EQUALS][keel_request_id]": {id.String()}}
 		found, e := s.wbGet(r.Context(), "/api/v1/main/executions/search?"+q.Encode())
 		if e != nil {
-			return e
+			return nil, e
 		}
 		values := wbArray(found["results"])
 		if len(values) == 1 {
@@ -405,11 +465,11 @@ func (s *Service) getScript(w http.ResponseWriter, r *http.Request) error {
 			if v["namespace"] == namespace(p) && wbString(v["flowId"]) == flow && wbInt(v["flowRevision"]) == revision {
 				_, e = s.IAM.Pool.Exec(r.Context(), `UPDATE flows.workbench_command SET dispatch_state='dispatched',kestra_execution_id=$2,error=NULL WHERE request_id=$1 AND project_id=$3`, id, wbString(v["id"]), p)
 				if e != nil {
-					return e
+					return nil, e
 				}
 				summary, e = s.readScriptSummary(r.Context(), p, iam.Current(r).DeploymentID, id)
 				if e != nil {
-					return e
+					return nil, e
 				}
 			}
 		}
@@ -418,11 +478,11 @@ func (s *Service) getScript(w http.ResponseWriter, r *http.Request) error {
 	if summary.ExecutionId != nil {
 		native, e := s.wbExecutionSnapshot(r, p, *summary.ExecutionId)
 		if e != nil {
-			return e
+			return nil, e
 		}
 		projection, e := s.readBatch(r, p, native)
 		if e != nil {
-			return e
+			return nil, e
 		}
 		summaryBytes, _ := json.Marshal(summary)
 		var summaryObject wbObject
@@ -433,7 +493,7 @@ func (s *Service) getScript(w http.ResponseWriter, r *http.Request) error {
 		data["execution"] = wbExecutionSummary(native)
 		data["progress"] = projection
 	}
-	return wbTyped[f.ScriptBatchDetail](w, 200, data)
+	return data, nil
 }
 
 // Parent Loop success does not override a failed target; completion is independent of success.

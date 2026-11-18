@@ -982,10 +982,13 @@ type ScriptBatchDetail struct {
 
 // ScriptBatchNode defines model for ScriptBatchNode.
 type ScriptBatchNode struct {
-	AssetId  openapi_types.UUID `json:"asset_id"`
-	Host     string             `json:"host"`
-	Port     *int               `json:"port,omitempty"`
-	Username string             `json:"username"`
+	AssetId openapi_types.UUID `json:"asset_id"`
+	Host    string             `json:"host"`
+
+	// Input Non-secret node-specific JSON, exposed only to this node as KEEL_TARGET_INPUT. Maximum 32768 UTF-8 bytes when encoded as compact JSON.
+	Input    *map[string]interface{} `json:"input,omitempty"`
+	Port     *int                    `json:"port,omitempty"`
+	Username string                  `json:"username"`
 }
 
 // ScriptBatchOptions defines model for ScriptBatchOptions.
@@ -995,6 +998,13 @@ type ScriptBatchOptions struct {
 		ImageRef      string `json:"image_ref"`
 		Name          string `json:"name"`
 	} `json:"profiles"`
+}
+
+// ScriptBatchOutput defines model for ScriptBatchOutput.
+type ScriptBatchOutput struct {
+	// Data Consumer-owned node result, at most 65536 UTF-8 bytes including the envelope. Flows validates the envelope and requested version. The caller validates domain fields.
+	Data          map[string]interface{} `json:"data"`
+	SchemaVersion string                 `json:"schema_version"`
 }
 
 // ScriptBatchPage defines model for ScriptBatchPage.
@@ -1031,6 +1041,9 @@ type ScriptBatchSubmit struct {
 
 	// Parameters Non-secret environment variables supplied to the remote script. / 远端脚本环境变量，不传凭据字节。
 	Parameters *map[string]string `json:"parameters,omitempty"`
+
+	// ResultSchemaVersion Require one structured result from each successful node, labeled with this consumer-owned schema version. Omit for exit-code-only execution.
+	ResultSchemaVersion *string `json:"result_schema_version,omitempty"`
 
 	// Script Exactly one of content or a signed immutable Namespace file_ref. / 脚本文本和固定版本文件引用二选一。
 	Script         ScriptBatchScript `json:"script"`
@@ -1119,18 +1132,19 @@ type WorkbenchBatchPageUnit string
 
 // WorkbenchBatchTarget defines model for WorkbenchBatchTarget.
 type WorkbenchBatchTarget struct {
-	Completed   bool                       `json:"completed"`
-	EndedAt     *time.Time                 `json:"ended_at"`
-	Error       *string                    `json:"error"`
-	ExecutionId *string                    `json:"execution_id"`
-	ExitCode    *int                       `json:"exit_code,omitempty"`
-	Label       string                     `json:"label"`
-	NativeState *string                    `json:"native_state"`
-	Result      *map[string]interface{}    `json:"result"`
-	StartedAt   *time.Time                 `json:"started_at"`
-	Status      WorkbenchBatchTargetStatus `json:"status"`
-	TargetId    string                     `json:"target_id"`
-	TaskRunId   *string                    `json:"task_run_id"`
+	Completed    bool                       `json:"completed"`
+	EndedAt      *time.Time                 `json:"ended_at"`
+	Error        *string                    `json:"error"`
+	ExecutionId  *string                    `json:"execution_id"`
+	ExitCode     *int                       `json:"exit_code,omitempty"`
+	Label        string                     `json:"label"`
+	NativeState  *string                    `json:"native_state"`
+	Result       *map[string]interface{}    `json:"result"`
+	ScriptOutput *ScriptBatchOutput         `json:"script_output,omitempty"`
+	StartedAt    *time.Time                 `json:"started_at"`
+	Status       WorkbenchBatchTargetStatus `json:"status"`
+	TargetId     string                     `json:"target_id"`
+	TaskRunId    *string                    `json:"task_run_id"`
 }
 
 // WorkbenchBatchTargetStatus defines model for WorkbenchBatchTarget.Status.

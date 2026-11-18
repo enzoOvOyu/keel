@@ -18,7 +18,7 @@ func TestDirectScriptInputDoesNotRequireJobOrFlow(t *testing.T) {
 	}
 }
 func TestDirectScriptRejectsAmbiguousOrUnsafeInputs(t *testing.T) {
-	for _, kind := range []string{"dual-source", "host-command", "invalid-user", "zero-port", "duplicate", "reserved-env"} {
+	for _, kind := range []string{"dual-source", "host-command", "invalid-user", "zero-port", "duplicate", "reserved-env", "invalid-node-input", "large-node-input", "invalid-result-version"} {
 		t.Run(kind, func(t *testing.T) {
 			id := uuid.NewString()
 			body := wbObject{"name": "test", "script": wbObject{"language": "shell", "content": "echo ok"}, "targets": []any{wbObject{"asset_id": id, "host": "node-01", "username": "operator"}}}
@@ -36,6 +36,12 @@ func TestDirectScriptRejectsAmbiguousOrUnsafeInputs(t *testing.T) {
 				body["targets"] = append(wbArray(body["targets"]), target)
 			case "reserved-env":
 				body["parameters"] = wbObject{"KEEL_TARGET_ID": "fake"}
+			case "invalid-node-input":
+				target["input"] = []string{"not an object"}
+			case "large-node-input":
+				target["input"] = wbObject{"value": strings.Repeat("x", 32768)}
+			case "invalid-result-version":
+				body["result_schema_version"] = "invalid version"
 			}
 			if _, _, _, e := (&Service{}).scriptInput(httptest.NewRequest("POST", "/", nil), body); e == nil {
 				t.Fatal("accepted", kind)

@@ -33,6 +33,19 @@ func TestBatchDoesNotInventSuccessfulMissingResults(t *testing.T) {
 		t.Fatal(row)
 	}
 }
+
+func TestScriptBatchKeepsExitCodeWhenRequiredResultFails(t *testing.T) {
+	child := wbObject{
+		"id": "child", "loopRun": wbObject{"value": `{"asset_id":"a"}`},
+		"state":          wbObject{"current": "FAILED"},
+		"_script_result": wbObject{"target_id": "a", "status": "failed", "exit_code": float64(0), "error": "Script did not emit a structured result"},
+	}
+	rows, _ := batchRows(wbObject{}, []any{child}, []any{wbObject{"asset_id": "a"}}, wbObject{})
+	row := wbMap(rows[0])
+	if row["status"] != "failed" || row["completed"] != true || row["exit_code"] != 0 || row["script_output"] != nil {
+		t.Fatal(row)
+	}
+}
 func TestBatchRepeatedDeviceIterationsRemainVisible(t *testing.T) {
 	children := []any{wbObject{"id": "one", "loopRun": wbObject{"value": "host"}, "state": wbObject{"current": "FAILED"}}, wbObject{"id": "two", "loopRun": wbObject{"value": "host"}, "state": wbObject{"current": "RUNNING"}}}
 	rows, unit := batchRows(wbObject{}, children, nil, wbObject{})
