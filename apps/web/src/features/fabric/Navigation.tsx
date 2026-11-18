@@ -7,7 +7,6 @@ import {
   ServerCog,
   RadioTower,
   PanelsTopLeft,
-  Network,
   ListChecks,
 } from "lucide-react";
 import {
@@ -40,7 +39,6 @@ const pages = [
   ["devices", ServerCog],
   ["ztp", RadioTower],
   ["plan", PanelsTopLeft],
-  ["architecture", Network],
   ["tasks", ListChecks],
 ] as const;
 export function FabricNavigation() {
