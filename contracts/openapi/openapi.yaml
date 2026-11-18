@@ -728,6 +728,9 @@ paths:
     $ref: ./flows.yaml#/paths/~1flows~1script-batches~1{batch_id}~1record
   /flows/script-batches/{batch_id}/log-analysis:
     $ref: ./flows.yaml#/paths/~1flows~1script-batches~1{batch_id}~1log-analysis
+  /kickoff/interactive/device-demand/check:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1device-demand~1check
+
 components:
   schemas:
     FabricCollectParameters:

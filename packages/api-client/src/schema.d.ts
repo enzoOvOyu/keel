@@ -6712,6 +6712,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/interactive/device-demand/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 核查设备需求 / Check device demand
+         * @description Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+         */
+        post: operations["kickoffCheckDeviceDemand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -15118,6 +15138,10 @@ export interface components {
                 message: string;
                 unit?: string;
             }[];
+        };
+        KickoffDeviceDemandCheck: {
+            checks: string[];
+            advice?: string;
         };
     };
     responses: {
@@ -34210,6 +34234,36 @@ export interface operations {
             404: components["responses"]["WorkbenchError"];
             422: components["responses"]["WorkbenchError"];
             503: components["responses"]["WorkbenchError"];
+        };
+    };
+    kickoffCheckDeviceDemand: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Accept-Language"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffInteractiveInput"];
+            };
+        };
+        responses: {
+            /** @description Capacity findings and optional AI advice */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffDeviceDemandCheck"];
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
 }

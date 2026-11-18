@@ -17359,6 +17359,12 @@ type KickoffCounts struct {
 	Updated     int  `json:"updated"`
 }
 
+// KickoffDeviceDemandCheck defines model for KickoffDeviceDemandCheck.
+type KickoffDeviceDemandCheck struct {
+	Advice *string  `json:"advice,omitempty"`
+	Checks []string `json:"checks"`
+}
+
 // KickoffEngineeringCatalog defines model for KickoffEngineeringCatalog.
 type KickoffEngineeringCatalog struct {
 	// ModelCapabilities Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here.
@@ -23499,6 +23505,13 @@ type KickoffStartImportParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffCheckDeviceDemandParams defines parameters for KickoffCheckDeviceDemand.
+type KickoffCheckDeviceDemandParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	AcceptLanguage *string            `json:"Accept-Language,omitempty"`
+}
+
 // KickoffEngineeringPatternsParams defines parameters for KickoffEngineeringPatterns.
 type KickoffEngineeringPatternsParams struct {
 	// ModelRevisionId Exact authorized model revisions needed by the input capability selector; no catalog-wide scan.
@@ -24851,6 +24864,9 @@ type KickoffCreateReviewTaskJSONRequestBody = KickoffReviewTaskCreate
 
 // KickoffStartImportJSONRequestBody defines body for KickoffStartImport for application/json ContentType.
 type KickoffStartImportJSONRequestBody = KickoffRevisionCommand
+
+// KickoffCheckDeviceDemandJSONRequestBody defines body for KickoffCheckDeviceDemand for application/json ContentType.
+type KickoffCheckDeviceDemandJSONRequestBody = KickoffInteractiveInput
 
 // KickoffCreateInteractivePlanJSONRequestBody defines body for KickoffCreateInteractivePlan for application/json ContentType.
 type KickoffCreateInteractivePlanJSONRequestBody = KickoffInteractiveInput
@@ -28416,6 +28432,9 @@ type ServerInterface interface {
 	// KickoffStartImport kickoffStartImport / 命令
 	// (POST /kickoff/imports/{importId}/start)
 	KickoffStartImport(w http.ResponseWriter, r *http.Request, importId openapi_types.UUID, params KickoffStartImportParams)
+	// KickoffCheckDeviceDemand 核查设备需求 / Check device demand
+	// (POST /kickoff/interactive/device-demand/check)
+	KickoffCheckDeviceDemand(w http.ResponseWriter, r *http.Request, params KickoffCheckDeviceDemandParams)
 	// KickoffEngineeringPatterns 查询工程参考与有限模式 / Read engineering references and patterns
 	// (GET /kickoff/interactive/patterns)
 	KickoffEngineeringPatterns(w http.ResponseWriter, r *http.Request, params KickoffEngineeringPatternsParams)
@@ -51838,6 +51857,93 @@ func (siw *ServerInterfaceWrapper) KickoffStartImport(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffCheckDeviceDemand operation middleware
+func (siw *ServerInterfaceWrapper) KickoffCheckDeviceDemand(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffCheckDeviceDemandParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Optional header parameter "Accept-Language" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Accept-Language")]; found {
+		var AcceptLanguage string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Accept-Language", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Accept-Language", valueList[0], &AcceptLanguage, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Accept-Language", Err: err})
+			return
+		}
+
+		params.AcceptLanguage = &AcceptLanguage
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCheckDeviceDemand(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffEngineeringPatterns operation middleware
 func (siw *ServerInterfaceWrapper) KickoffEngineeringPatterns(w http.ResponseWriter, r *http.Request) {
 
@@ -59673,6 +59779,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/review-tasks", wrapper.KickoffCreateReviewTask)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/imports/{importId}/sections", wrapper.KickoffListSections)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/imports/{importId}/start", wrapper.KickoffStartImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/device-demand/check", wrapper.KickoffCheckDeviceDemand)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/patterns", wrapper.KickoffEngineeringPatterns)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/plans", wrapper.KickoffListInteractivePlans)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans", wrapper.KickoffCreateInteractivePlan)

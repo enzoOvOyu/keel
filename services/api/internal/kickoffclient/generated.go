@@ -3097,6 +3097,12 @@ type KickoffCounts struct {
 	Updated     int  `json:"updated"`
 }
 
+// KickoffDeviceDemandCheck defines model for KickoffDeviceDemandCheck.
+type KickoffDeviceDemandCheck struct {
+	Advice *string  `json:"advice,omitempty"`
+	Checks []string `json:"checks"`
+}
+
 // KickoffEngineeringCatalog defines model for KickoffEngineeringCatalog.
 type KickoffEngineeringCatalog struct {
 	// ModelCapabilities Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here.
@@ -5159,6 +5165,13 @@ type KickoffStartImportParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffCheckDeviceDemandParams defines parameters for KickoffCheckDeviceDemand.
+type KickoffCheckDeviceDemandParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	AcceptLanguage *string            `json:"Accept-Language,omitempty"`
+}
+
 // KickoffEngineeringPatternsParams defines parameters for KickoffEngineeringPatterns.
 type KickoffEngineeringPatternsParams struct {
 	// ModelRevisionId Exact authorized model revisions needed by the input capability selector; no catalog-wide scan.
@@ -5524,6 +5537,9 @@ type KickoffCreateReviewTaskJSONRequestBody = KickoffReviewTaskCreate
 
 // KickoffStartImportJSONRequestBody defines body for KickoffStartImport for application/json ContentType.
 type KickoffStartImportJSONRequestBody = KickoffRevisionCommand
+
+// KickoffCheckDeviceDemandJSONRequestBody defines body for KickoffCheckDeviceDemand for application/json ContentType.
+type KickoffCheckDeviceDemandJSONRequestBody = KickoffInteractiveInput
 
 // KickoffCreateInteractivePlanJSONRequestBody defines body for KickoffCreateInteractivePlan for application/json ContentType.
 type KickoffCreateInteractivePlanJSONRequestBody = KickoffInteractiveInput
@@ -6470,6 +6486,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/imports/{importId}/start (the `KickoffStartImport` operationId).
 	KickoffStartImport(ctx context.Context, importId openapi_types.UUID, params *KickoffStartImportParams, body KickoffStartImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffCheckDeviceDemandWithBody 核查设备需求 / Check device demand
+	//
+	// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
+	KickoffCheckDeviceDemandWithBody(ctx context.Context, params *KickoffCheckDeviceDemandParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffCheckDeviceDemand 核查设备需求 / Check device demand
+	//
+	// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
+	KickoffCheckDeviceDemand(ctx context.Context, params *KickoffCheckDeviceDemandParams, body KickoffCheckDeviceDemandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffEngineeringPatterns 查询工程参考与有限模式 / Read engineering references and patterns
 	//
@@ -7865,6 +7899,44 @@ func (c *Client) KickoffStartImportWithBody(ctx context.Context, importId openap
 // Corresponds with POST /kickoff/imports/{importId}/start (the `KickoffStartImport` operationId).
 func (c *Client) KickoffStartImport(ctx context.Context, importId openapi_types.UUID, params *KickoffStartImportParams, body KickoffStartImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffStartImportRequest(c.Server, importId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffCheckDeviceDemandWithBody 核查设备需求 / Check device demand
+//
+// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
+func (c *Client) KickoffCheckDeviceDemandWithBody(ctx context.Context, params *KickoffCheckDeviceDemandParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffCheckDeviceDemandRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffCheckDeviceDemand 核查设备需求 / Check device demand
+//
+// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
+func (c *Client) KickoffCheckDeviceDemand(ctx context.Context, params *KickoffCheckDeviceDemandParams, body KickoffCheckDeviceDemandJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffCheckDeviceDemandRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -11183,6 +11255,79 @@ func NewKickoffStartImportRequestWithBody(server string, importId openapi_types.
 		}
 
 		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffCheckDeviceDemandRequest calls the generic KickoffCheckDeviceDemand builder with application/json body
+func NewKickoffCheckDeviceDemandRequest(server string, params *KickoffCheckDeviceDemandParams, body KickoffCheckDeviceDemandJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffCheckDeviceDemandRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffCheckDeviceDemandRequestWithBody constructs an http.Request for the KickoffCheckDeviceDemand method, with any body, and a specified content type
+func NewKickoffCheckDeviceDemandRequestWithBody(server string, params *KickoffCheckDeviceDemandParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/device-demand/check")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		if params.AcceptLanguage != nil {
+			var headerParam2 string
+
+			headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Accept-Language", *params.AcceptLanguage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Accept-Language", headerParam2)
+		}
 
 	}
 
@@ -14962,6 +15107,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /kickoff/imports/{importId}/start (the `KickoffStartImport` operationId).
 	KickoffStartImportWithResponse(ctx context.Context, importId openapi_types.UUID, params *KickoffStartImportParams, body KickoffStartImportJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffStartImportResponse, error)
 
+	// KickoffCheckDeviceDemandWithBodyWithResponse 核查设备需求 / Check device demand
+	//
+	// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
+	KickoffCheckDeviceDemandWithBodyWithResponse(ctx context.Context, params *KickoffCheckDeviceDemandParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffCheckDeviceDemandResponse, error)
+
+	// KickoffCheckDeviceDemandWithResponse 核查设备需求 / Check device demand
+	//
+	// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
+	KickoffCheckDeviceDemandWithResponse(ctx context.Context, params *KickoffCheckDeviceDemandParams, body KickoffCheckDeviceDemandJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCheckDeviceDemandResponse, error)
+
 	// KickoffEngineeringPatternsWithResponse 查询工程参考与有限模式 / Read engineering references and patterns
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -18522,6 +18685,61 @@ func (r KickoffStartImportResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r KickoffStartImportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffCheckDeviceDemandResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffDeviceDemandCheck
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffCheckDeviceDemandResponse) GetJSON200() *KickoffDeviceDemandCheck {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffCheckDeviceDemandResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffCheckDeviceDemandResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffCheckDeviceDemandResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffCheckDeviceDemandResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffCheckDeviceDemandResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffCheckDeviceDemandResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23152,6 +23370,36 @@ func (c *ClientWithResponses) KickoffStartImportWithResponse(ctx context.Context
 	return ParseKickoffStartImportResponse(rsp)
 }
 
+// KickoffCheckDeviceDemandWithBodyWithResponse 核查设备需求 / Check device demand
+//
+// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
+func (c *ClientWithResponses) KickoffCheckDeviceDemandWithBodyWithResponse(ctx context.Context, params *KickoffCheckDeviceDemandParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffCheckDeviceDemandResponse, error) {
+	rsp, err := c.KickoffCheckDeviceDemandWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffCheckDeviceDemandResponse(rsp)
+}
+
+// KickoffCheckDeviceDemandWithResponse 核查设备需求 / Check device demand
+//
+// Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/device-demand/check (the `KickoffCheckDeviceDemand` operationId).
+func (c *ClientWithResponses) KickoffCheckDeviceDemandWithResponse(ctx context.Context, params *KickoffCheckDeviceDemandParams, body KickoffCheckDeviceDemandJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCheckDeviceDemandResponse, error) {
+	rsp, err := c.KickoffCheckDeviceDemand(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffCheckDeviceDemandResponse(rsp)
+}
+
 // KickoffEngineeringPatternsWithResponse 查询工程参考与有限模式 / Read engineering references and patterns
 //
 // Returns a wrapper object for the known response body format(s).
@@ -26585,6 +26833,46 @@ func ParseKickoffStartImportResponse(rsp *http.Response) (*KickoffStartImportRes
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffCheckDeviceDemandResponse parses an HTTP response from a KickoffCheckDeviceDemandWithResponse call
+func ParseKickoffCheckDeviceDemandResponse(rsp *http.Response) (*KickoffCheckDeviceDemandResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffCheckDeviceDemandResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffDeviceDemandCheck
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -6457,6 +6457,76 @@
         "x-implementation-status": "implemented",
         "x-permission-code": "kickoff.import.read"
       }
+    },
+    "/kickoff/interactive/device-demand/check": {
+      "post": {
+        "operationId": "kickoffCheckDeviceDemand",
+        "summary": "核查设备需求 / Check device demand",
+        "description": "Check draft device quantities against selected catalog revisions and network requirements. Returns advice without saving inputs or changing planning.",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-permission": "kickoff.import.create",
+        "x-permission-code": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffInteractiveInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Capacity findings and optional AI advice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffDeviceDemandCheck"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10590,6 +10660,22 @@
           "mode_name": {
             "type": "string",
             "minLength": 1
+          }
+        }
+      },
+      "KickoffDeviceDemandCheck": {
+        "type": "object",
+        "required": ["checks"],
+        "properties": {
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "advice": {
+            "type": "string",
+            "maxLength": 180
           }
         }
       },

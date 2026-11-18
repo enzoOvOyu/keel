@@ -50,6 +50,7 @@ import {
   Settings2,
   FileSpreadsheet,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
@@ -149,6 +150,21 @@ export function PlanningInputs({
   const { t, i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
+  const demandCheck = useMutation({
+    mutationFn: async (input: PlanningInput) =>
+      unwrap(
+        await api.POST("/kickoff/interactive/device-demand/check", {
+          params: {
+            header: {
+              ...planningHeaders(),
+              "Accept-Language": i18n.language,
+            },
+          },
+          body: input,
+        }),
+      ),
+  });
+  const currentDemandCheck = demandCheck.variables === value;
   const purposes: [string, string][] = [
     ["compute", w("GPU计算", "GPU compute")],
     ["storage", w("存储服务", "Storage service")],
@@ -783,6 +799,23 @@ export function PlanningInputs({
             </h2>
             <div className="flex gap-2">
               <Button
+                variant="outline"
+                size="sm"
+                onClick={() => demandCheck.mutate(value)}
+                disabled={
+                  disabled ||
+                  !value.device_groups.length ||
+                  demandCheck.isPending
+                }
+              >
+                {demandCheck.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Sparkles className="size-4" />
+                )}
+                {w("AI 核查", "AI check")}
+              </Button>
+              <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => {
@@ -1147,6 +1180,27 @@ export function PlanningInputs({
               </tbody>
             </table>
           </div>
+          {currentDemandCheck && (
+            <div className="border-t px-5 py-3 text-sm" aria-live="polite">
+              {demandCheck.isPending &&
+                w("正在核查设备需求…", "Checking device demand…")}
+              {demandCheck.isError && <ErrorNotice error={demandCheck.error} />}
+              {demandCheck.data && (
+                <>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {demandCheck.data.checks.map((check, index) => (
+                      <li key={index}>{check}</li>
+                    ))}
+                  </ul>
+                  {demandCheck.data.advice && (
+                    <p className="mt-2 text-muted-foreground">
+                      {demandCheck.data.advice}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </section>
         <NetworkPlanningInputs
           value={value}
