@@ -7,7 +7,6 @@ import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Input } from "@keel/ui/components/input";
-import { Label } from "@keel/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -16,7 +15,7 @@ import {
   SelectValue,
 } from "@keel/ui/components/select";
 import { Skeleton } from "@keel/ui/components/skeleton";
-import { Textarea } from "@keel/ui/components/textarea";
+import { CodeEditor } from "./CodeEditor";
 import { Link, useSearchParams } from "@/routing";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
@@ -169,41 +168,75 @@ function CommandWorkspace({
             {targets.isPending ? (
               <Skeleton className="h-24" />
             ) : rows.length ? (
-              <div className="max-h-80 divide-y overflow-y-auto rounded-md">
-                {rows.map((device) => {
-                  const selected = selection.has(device.asset_id);
-                  return (
-                    <label
-                      key={device.asset_id}
-                      className="flex cursor-pointer items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/50 has-[[data-state=checked]]:bg-primary/5"
-                    >
-                      <Checkbox
-                        checked={selected}
-                        disabled={
-                          !canLaunch ||
-                          launch.isPending ||
-                          (!selected && selection.size === 200)
-                        }
-                        onCheckedChange={(checked) =>
-                          setSelection((previous) => {
-                            const next = new Set(previous);
-                            if (checked) next.add(device.asset_id);
-                            else next.delete(device.asset_id);
-                            return next;
-                          })
-                        }
-                      />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium">
-                          {device.display_name}
-                        </span>
-                        <span className="block truncate font-mono text-xs text-muted-foreground">
-                          {device.management_address}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
+              <div className="max-h-80 overflow-auto rounded-md border">
+                <table className="w-full min-w-[19rem] table-fixed text-left">
+                  <colgroup>
+                    <col className="w-9" />
+                    <col />
+                    <col className="w-32" />
+                  </colgroup>
+                  <thead className="sticky top-0 z-10 bg-muted text-xs text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="sr-only">
+                        {w("选择", "Select")}
+                      </th>
+                      <th scope="col" className="px-2 py-2 font-medium">
+                        {w("设备", "Device")}
+                      </th>
+                      <th scope="col" className="px-2 py-2 font-medium">
+                        {w("管理地址", "Management address")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {rows.map((device) => {
+                      const selected = selection.has(device.asset_id);
+                      const checkboxId = `command-target-${device.asset_id}`;
+                      return (
+                        <tr
+                          key={device.asset_id}
+                          data-selected={selected}
+                          className="transition-colors hover:bg-muted/50 data-[selected=true]:bg-primary/5"
+                        >
+                          <td className="pl-2.5">
+                            <Checkbox
+                              id={checkboxId}
+                              checked={selected}
+                              disabled={
+                                !canLaunch ||
+                                launch.isPending ||
+                                (!selected && selection.size === 200)
+                              }
+                              onCheckedChange={(checked) =>
+                                setSelection((previous) => {
+                                  const next = new Set(previous);
+                                  if (checked) next.add(device.asset_id);
+                                  else next.delete(device.asset_id);
+                                  return next;
+                                })
+                              }
+                            />
+                          </td>
+                          <td className="px-2 py-2">
+                            <label
+                              htmlFor={checkboxId}
+                              title={device.display_name}
+                              className="block cursor-pointer truncate text-sm font-medium"
+                            >
+                              {device.display_name}
+                            </label>
+                          </td>
+                          <td
+                            title={device.management_address}
+                            className="truncate px-2 py-2 font-mono text-xs text-muted-foreground"
+                          >
+                            {device.management_address}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             ) : (
               !targets.error && (
@@ -229,17 +262,39 @@ function CommandWorkspace({
             )}
           </section>
           <section className="space-y-3 border-t bg-muted/20 p-5">
-            <Label htmlFor="batch-command">{w("命令", "Command")}</Label>
-            <Textarea
-              id="batch-command"
-              value={command}
-              onChange={(event) => setCommand(event.target.value)}
-              placeholder="date"
-              className="min-h-32 border-border/75 bg-card font-mono text-sm leading-6"
-              maxLength={262144}
-              spellCheck={false}
-              disabled={!canLaunch || launch.isPending}
-            />
+            <div className="overflow-hidden rounded-lg border border-sidebar-border bg-sidebar text-sidebar-foreground focus-within:ring-2 focus-within:ring-ring">
+              <div className="flex items-center justify-between border-b border-sidebar-border px-3 py-2.5">
+                <h2 className="flex items-center gap-2 text-xs font-semibold text-sidebar-accent-foreground">
+                  <Terminal className="size-3.5" />
+                  {w("命令画布", "Command editor")}
+                </h2>
+                <span className="font-mono text-xs text-sidebar-muted">
+                  Bash
+                </span>
+              </div>
+              <div className="h-40">
+                <CodeEditor
+                  language="shell"
+                  theme="vs-dark"
+                  value={command}
+                  onChange={(value) => setCommand(value ?? "")}
+                  options={{
+                    ariaLabel: w("命令", "Command"),
+                    readOnly: !canLaunch || launch.isPending,
+                    lineNumbers: "on",
+                    lineDecorationsWidth: 8,
+                    lineNumbersMinChars: 2,
+                    folding: false,
+                    glyphMargin: false,
+                    overviewRulerLanes: 0,
+                    renderLineHighlight: "line",
+                    wordWrap: "on",
+                    quickSuggestions: false,
+                    padding: { top: 10, bottom: 10 },
+                  }}
+                />
+              </div>
+            </div>
             <ErrorNotice error={profiles.error || launch.error} />
             {availableProfiles.length > 1 && (
               <Select
@@ -292,6 +347,7 @@ function CommandWorkspace({
                 !canLaunch ||
                 !selection.size ||
                 !command.trim() ||
+                command.length > 262144 ||
                 !credential ||
                 launch.isPending
               }
