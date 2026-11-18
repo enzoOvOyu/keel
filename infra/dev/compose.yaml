@@ -139,6 +139,7 @@ services:
     labels: *keel-labels
     environment:
       API_PROXY_TARGET: http://keel-v2-dev-backend:8080
+      KEEL_VITE_CLIENT_PORT: ${KEEL_VITE_CLIENT_PORT:-${FRONTEND_HOST_PORT:-8999}}
     ports: ["0.0.0.0:${FRONTEND_HOST_PORT:-8999}:5173"]
     volumes:
       - ../..:/workspace
