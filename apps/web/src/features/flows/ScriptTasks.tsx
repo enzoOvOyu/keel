@@ -1,7 +1,18 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Plus, Play, Trash2, Upload } from "lucide-react";
+import {
+  ArrowUpRight,
+  GitBranch,
+  Network,
+  Plus,
+  Play,
+  RefreshCw,
+  Search,
+  Server,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -9,6 +20,7 @@ import { Input } from "@keel/ui/components/input";
 import { Textarea } from "@keel/ui/components/textarea";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Badge } from "@keel/ui/components/badge";
+import { Skeleton } from "@keel/ui/components/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -31,19 +43,60 @@ import {
   TableBody,
   TableCell,
 } from "@keel/ui/components/table";
-import { Link, useLocation, useNavigate, projectFromURL } from "@/routing";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+  projectFromURL,
+} from "@/routing";
 import { useEngineering } from "../project/context";
 import { DateValue, Field } from "../admin/common";
 import { FlowErrorNotice } from "./Notice";
 import { WBHeader } from "./Workbench";
 import { BatchExecutionLog } from "./BatchExecutionLog";
-import { isActiveState } from "./ExecutionState";
+import { isActiveState, NativeState } from "./ExecutionState";
 import { CodeEditor } from "./CodeEditor";
 import { FileRevisionPicker, type SelectedFile } from "./Library";
 import "./scriptTasksI18n";
 import "./lifecycleI18n";
 type Submit = components["schemas"]["ScriptBatchSubmit"];
 type Asset = components["schemas"]["CmdbAsset"];
+type Summary = components["schemas"]["ScriptBatchSummary"];
+const sourceIcons = { flows: GitBranch, fabric: Network, provision: Server };
+
+function TaskSource({ source }: { source: Summary["caller_module"] }) {
+  const { t } = useTranslation();
+  const Icon = sourceIcons[source];
+  return (
+    <Badge variant="secondary" className="gap-1.5 whitespace-nowrap">
+      <Icon className="size-3.5" aria-hidden />
+      {t("scripts.origin." + source)}
+    </Badge>
+  );
+}
+
+function TaskStatus({ summary }: { summary: Summary }) {
+  const { t } = useTranslation();
+  const status = summary.runtime?.status;
+  const tone =
+    summary.dispatch_state === "failed" || status === "failed"
+      ? "border-destructive/20 text-destructive"
+      : status === "success"
+        ? "border-success/20 text-success"
+        : status === "warning"
+          ? "border-warning/20 text-warning"
+          : status === "running"
+            ? "border-primary/20 text-primary"
+            : "text-muted-foreground";
+  return (
+    <Badge variant="outline" className={tone}>
+      {summary.dispatch_state === "dispatched"
+        ? t("batch.status." + (status || "unknown"))
+        : t("scripts.dispatchState." + summary.dispatch_state)}
+    </Badge>
+  );
+}
 export function ScriptTasksWorkspace() {
   const { t } = useTranslation(),
     engineering = useEngineering(),
@@ -106,24 +159,27 @@ function ScriptBatchList({
           {t("scripts.new")}
         </Button>
       </WBHeader>
-      <p className="text-sm text-muted-foreground">
-        {t("scripts.description")}
-      </p>
       <form
-        className="flex gap-2"
+        className="flex items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           setQ(search);
           setCursor(undefined);
         }}
       >
-        <Input
-          className="max-w-sm"
-          aria-label={t("scripts.search")}
-          placeholder={t("scripts.search")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <div className="relative min-w-0 w-full max-w-sm">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            className="pl-9"
+            aria-label={t("scripts.search")}
+            placeholder={t("scripts.search")}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
         <Button variant="outline">{t("p1.searchAction")}</Button>
       </form>
       <FlowErrorNotice
@@ -131,80 +187,62 @@ function ScriptBatchList({
         retry={() => void batches.refetch()}
       />
       {batches.isPending ? (
-        <p className="py-12 text-sm text-muted-foreground">{t("lc.loading")}</p>
+        <Skeleton className="h-40 rounded-xl" aria-label={t("lc.loading")} />
       ) : batches.data?.items.length ? (
-        <div className="rounded-lg border bg-surface">
+        <div className="overflow-hidden rounded-xl border bg-surface">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t("scripts.name")}</TableHead>
+                <TableHead className="w-2/5">{t("scripts.taskName")}</TableHead>
                 <TableHead>{t("scripts.caller")}</TableHead>
-                <TableHead>{t("scripts.completion")}</TableHead>
-                <TableHead>{t("scripts.nodeCount")}</TableHead>
-                <TableHead>{t("scripts.submitted")}</TableHead>
                 <TableHead>{t("scripts.runtimeState")}</TableHead>
-                <TableHead />
+                <TableHead>{t("scripts.completion")}</TableHead>
+                <TableHead>{t("scripts.submitted")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {batches.data.items.map((row) => (
                 <TableRow key={row.batch_id}>
-                  <TableCell>
+                  <TableCell className="py-3">
                     <Link
-                      className="font-medium text-primary hover:underline"
+                      className="group/link inline-flex items-center gap-2 rounded-sm font-medium text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       to={"/flows/jobs/" + row.batch_id}
                     >
                       {row.name}
+                      <ArrowUpRight
+                        className="size-3.5 shrink-0 text-muted-foreground group-hover/link:text-primary"
+                        aria-hidden
+                      />
                     </Link>
-                    {row.business_ref && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {row.business_ref}
-                      </p>
-                    )}
                   </TableCell>
                   <TableCell>
-                    {t("scripts.origin." + row.caller_module)}
+                    <TaskSource source={row.caller_module} />
                   </TableCell>
                   <TableCell>
-                    {row.runtime
-                      ? `${row.runtime.completed_count}/${row.target_count}`
-                      : "—"}
-                    {!!row.runtime?.failed_count && (
-                      <span className="ml-2 text-xs text-destructive">
-                        {t("scripts.failedCount", {
-                          count: row.runtime.failed_count,
-                        })}
+                    <TaskStatus summary={row} />
+                  </TableCell>
+                  <TableCell className="tabular-nums">
+                    {row.runtime ? (
+                      <div className="flex items-center gap-2">
+                        <span>
+                          {row.runtime.completed_count}/{row.target_count}
+                        </span>
+                        {row.runtime.failed_count > 0 && (
+                          <span className="text-xs text-destructive">
+                            {t("scripts.failedCount", {
+                              count: row.runtime.failed_count,
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        {t("scripts.targetTotal", { count: row.target_count })}
                       </span>
                     )}
                   </TableCell>
-                  <TableCell>{row.target_count}</TableCell>
-                  <TableCell>
+                  <TableCell className="text-muted-foreground">
                     <DateValue value={row.submitted_at} />
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="outline"
-                      className={
-                        row.dispatch_state === "failed" ||
-                        row.runtime?.status === "failed"
-                          ? "text-destructive"
-                          : undefined
-                      }
-                    >
-                      {row.dispatch_state !== "dispatched"
-                        ? t("scripts.dispatchState." + row.dispatch_state)
-                        : t(
-                            "batch.status." +
-                              (row.runtime?.status || "unknown"),
-                          )}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Button size="sm" variant="ghost" asChild>
-                      <Link to={"/flows/jobs/" + row.batch_id}>
-                        {t("scripts.progress")}
-                      </Link>
-                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -214,10 +252,14 @@ function ScriptBatchList({
       ) : (
         !batches.error && (
           <div className="rounded-lg border bg-surface px-6 py-14 text-center">
-            <p className="font-medium">{t("scripts.empty")}</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t("scripts.emptyHelp")}
+            <p className="font-medium">
+              {t(q ? "scripts.noMatches" : "scripts.empty")}
             </p>
+            {!q && canLaunch && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t("scripts.emptyHelp")}
+              </p>
+            )}
           </div>
         )
       )}
@@ -806,7 +848,8 @@ function ScriptBatchForm({ project }: { project: string }) {
 }
 function ScriptBatchDetail({ project, id }: { project: string; id: string }) {
   const { t } = useTranslation();
-  const [cursor, setCursor] = useState<string>();
+  const [params, setParams] = useSearchParams();
+  const cursor = params.get("nodes") || undefined;
   const query = useQuery({
     queryKey: ["script-batches", project, "detail", id, cursor],
     queryFn: async ({ signal }) =>
@@ -840,62 +883,160 @@ function ScriptBatchDetail({ project, id }: { project: string; id: string }) {
   return (
     <div className="space-y-4">
       <WBHeader
-        title={d?.summary.name || t("scripts.progress")}
+        title={d?.summary.name || t("scripts.details")}
         back="/flows/jobs"
       >
-        {d && (
-          <Badge variant="outline">
-            {t("scripts.origin." + d.summary.caller_module)}
-          </Badge>
-        )}
+        {d && <TaskStatus summary={d.summary} />}
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          <RefreshCw className="size-3.5" aria-hidden />
+          {t("wb.refresh")}
+        </Button>
       </WBHeader>
       <FlowErrorNotice error={query.error} retry={() => void query.refetch()} />
       {query.isPending ? (
-        <p>{t("lc.loading")}</p>
+        <Skeleton className="h-44 rounded-xl" aria-label={t("lc.loading")} />
       ) : (
         d && (
           <>
-            <div className="flex flex-wrap gap-5 text-xs text-muted-foreground">
-              <span>
-                {t("scripts.language")}: {d.summary.language}
-              </span>
-              <span>
-                {t("scripts.nodeCount")}: {d.summary.target_count}
-              </span>
-              <span>
-                {t("scripts.submitted")}:{" "}
-                <DateValue value={d.summary.submitted_at} />
-              </span>
-              {d.summary.business_ref && <span>{d.summary.business_ref}</span>}
-            </div>
+            <section
+              className="overflow-hidden rounded-xl border bg-surface"
+              aria-label={t("scripts.details")}
+            >
+              <dl className="grid grid-cols-2 gap-x-5 gap-y-4 px-5 py-4 text-sm lg:grid-cols-4">
+                <div className="space-y-1">
+                  <dt className="text-xs text-muted-foreground">
+                    {t("scripts.caller")}
+                  </dt>
+                  <dd>
+                    <TaskSource source={d.summary.caller_module} />
+                  </dd>
+                </div>
+                <div className="space-y-1">
+                  <dt className="text-xs text-muted-foreground">
+                    {t("scripts.nodeCount")}
+                  </dt>
+                  <dd className="font-medium tabular-nums">
+                    {d.summary.target_count}
+                  </dd>
+                </div>
+                <div className="space-y-1">
+                  <dt className="text-xs text-muted-foreground">
+                    {t("scripts.submitted")}
+                  </dt>
+                  <dd>
+                    <DateValue value={d.summary.submitted_at} />
+                  </dd>
+                </div>
+                <div className="space-y-1">
+                  <dt className="text-xs text-muted-foreground">
+                    {t("scripts.language")}
+                  </dt>
+                  <dd className="font-medium">
+                    {d.summary.language === "python" ? "Python" : "Shell"}
+                  </dd>
+                </div>
+              </dl>
+              <details className="border-t px-5 py-3 text-sm">
+                <summary className="w-fit cursor-pointer font-medium text-muted-foreground hover:text-foreground">
+                  {t("scripts.executionMetadata")}
+                </summary>
+                <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
+                  <div>
+                    <dt className="text-muted-foreground">{t("batch.id")}</dt>
+                    <dd className="break-all font-mono">
+                      {d.summary.batch_id}
+                    </dd>
+                  </div>
+                  {d.summary.business_ref && (
+                    <div>
+                      <dt className="text-muted-foreground">
+                        {t("scripts.businessRef")}
+                      </dt>
+                      <dd className="break-all font-mono">
+                        {d.summary.business_ref}
+                      </dd>
+                    </div>
+                  )}
+                  {d.execution && (
+                    <>
+                      <div>
+                        <dt className="text-muted-foreground">
+                          {t("scripts.executionId")}
+                        </dt>
+                        <dd className="break-all font-mono">
+                          {d.execution.execution_id}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">
+                          {t("batch.engine")}
+                        </dt>
+                        <dd>
+                          <NativeState value={d.execution.native_state} />
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">
+                          {t("batch.start")}
+                        </dt>
+                        <dd>
+                          <DateValue value={d.execution.started_at} />
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">
+                          {t("batch.end")}
+                        </dt>
+                        <dd>
+                          <DateValue value={d.execution.ended_at} />
+                        </dd>
+                      </div>
+                    </>
+                  )}
+                </dl>
+              </details>
+            </section>
             {d.execution && d.progress ? (
-              <div className="rounded-lg border bg-surface">
+              <div className="rounded-xl border bg-surface">
                 <BatchExecutionLog
+                  engineering
                   project={project}
                   summary={d.execution}
                   progress={d.progress}
                   progressCursor={cursor}
-                  progressError={query.error}
-                  onPage={setCursor}
-                  onRefresh={() => void query.refetch()}
+                  onPage={(next) =>
+                    setParams(
+                      (p) => {
+                        if (next) p.set("nodes", next);
+                        else p.delete("nodes");
+                        return p;
+                      },
+                      { replace: true },
+                    )
+                  }
                 />
               </div>
             ) : (
               <div className="rounded-lg border bg-surface p-6">
-                <Badge variant="outline">
-                  {t("scripts.dispatchState." + d.summary.dispatch_state)}
-                </Badge>
-                <p className="mt-3 text-sm">
-                  {d.summary.message || t("scripts.pendingDispatch")}
-                </p>
-                <Button
-                  className="mt-4"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void query.refetch()}
+                <p
+                  className={
+                    d.summary.dispatch_state === "failed"
+                      ? "text-sm text-destructive"
+                      : "text-sm text-muted-foreground"
+                  }
                 >
-                  {t("wb.refresh")}
-                </Button>
+                  {d.summary.message ||
+                    t(
+                      d.summary.dispatch_state === "failed"
+                        ? "scripts.dispatchFailed"
+                        : "scripts.pendingDispatch",
+                    )}
+                </p>
               </div>
             )}
           </>
