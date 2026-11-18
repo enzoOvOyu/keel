@@ -1,14 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import {
-  ArrowLeft,
-  ArrowRight,
-  FileDown,
-  Search,
-  Sparkles,
-} from "lucide-react";
-import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
+import { ArrowLeft, ArrowRight, FileDown, Search } from "lucide-react";
+import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
@@ -30,6 +24,7 @@ import {
 } from "@keel/ui/components/table";
 import { useSearchParams } from "@/routing";
 import { DateValue } from "../admin/common";
+import { TaskLogAsk } from "./TaskLogAsk";
 import { ExecutionLogs } from "./ExecutionLogs";
 import { NativeState } from "./ExecutionState";
 import { FlowErrorNotice } from "./Notice";
@@ -40,7 +35,6 @@ type Detail = components["schemas"]["ScriptBatchDetail"];
 type RecordData = components["schemas"]["ScriptBatchRecord"];
 type Presentation = components["schemas"]["ScriptBatchPresentation"];
 type Unit = components["schemas"]["WorkbenchBatchTarget"];
-const tabs = ["output", "input", "run"] as const;
 const logParams = [
   "task_run_id",
   "task_id",
@@ -82,8 +76,7 @@ export function ScriptTaskRecord({
   const [search, setSearch] = useState(params.get("unit_q") || "");
   const progress = detail.progress;
   const selection = params.get("device");
-  const rawTab = params.get("record");
-  const tab = tabs.find((value) => rawTab === value) || "output";
+  const tab = params.get("record") === "run" ? "run" : "input";
   const batch = detail.summary.batch_id;
   const deployment = params.get("deployment_id");
   const parent = detail.execution;
@@ -153,7 +146,7 @@ export function ScriptTaskRecord({
       parent?.native_state,
     ],
     queryFn: ({ signal }) => readRecord(project, batch, signal, reportUnit),
-    enabled: !!reportUnit && !unitID && tab === "output",
+    enabled: !!reportUnit && !unitID,
     refetchInterval: () =>
       detail.summary.runtime?.status === "running" ? 3000 : false,
     retry: false,
@@ -167,6 +160,9 @@ export function ScriptTaskRecord({
     ? exact?.native_state
     : detail.execution?.native_state;
   const counts = progress?.counts;
+  const targetLabel = unitID
+    ? exact?.label || unit.data?.input?.host || t("record.unit")
+    : t("record.wholeTask");
   function select(id?: string) {
     setParams(
       (p) => {
@@ -199,302 +195,248 @@ export function ScriptTaskRecord({
   }
 
   return (
-    <section className="overflow-hidden rounded-xl border bg-surface">
-      {counts && (
-        <div
-          className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b bg-muted/20 px-4 py-2.5 text-sm tabular-nums sm:px-5"
-          data-testid="batch-completion"
-        >
-          <strong>
-            {t("scripts.nodesCompleted", {
-              completed: counts.completed,
-              total: counts.total,
-            })}
-          </strong>
-          {(
-            [
-              "success",
-              "failed",
-              "running",
-              "pending",
-              "warning",
-              "cancelled",
-              "unknown",
-            ] as const
-          )
-            .filter((status) => counts[status] > 0)
-            .map((status) => (
-              <span
-                key={status}
-                className={
-                  status === "failed"
-                    ? "font-medium text-destructive"
-                    : "text-muted-foreground"
-                }
-              >
-                {t("batch.status." + status)} {counts[status]}
-              </span>
-            ))}
-        </div>
-      )}
-      <div
-        className={
-          progress && detail.summary.target_count > 1
-            ? "grid lg:grid-cols-[minmax(14rem,18rem)_minmax(0,1fr)]"
-            : ""
-        }
+    <section className="grid items-start overflow-hidden rounded-xl border bg-surface lg:grid-cols-[minmax(15rem,22%)_minmax(0,1fr)]">
+      <aside
+        aria-label={t("record.detailsSidebar")}
+        className="min-w-0 border-b lg:border-b-0"
       >
-        {progress && detail.summary.target_count > 1 && (
-          <aside
-            aria-label={t("record.units")}
-            className="border-b lg:border-b-0 lg:border-r"
-          >
-            <div className="space-y-2 border-b p-3">
-              <h2 className="text-sm font-semibold">{t("record.units")}</h2>
-              <form
-                className="flex gap-1"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setDirectory("unit_q", search.trim());
-                }}
-              >
-                <Input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t("record.findUnit")}
-                  aria-label={t("record.findUnit")}
-                  className="h-8 min-w-0"
-                />
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  aria-label={t("p1.searchAction")}
-                  title={t("p1.searchAction")}
+        <div className="space-y-2 border-b px-3 py-2.5">
+          <h2 className="px-1 text-sm font-semibold">{t("record.targets")}</h2>
+          {progress &&
+          (detail.summary.target_count > 1 ||
+            reportUnit ||
+            !!rootOutput.data?.items.length) ? (
+            <div className="overflow-hidden rounded-md border">
+              <div className="space-y-2 px-2 py-2">
+                <form
+                  className="flex gap-1"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setDirectory("unit_q", search.trim());
+                  }}
                 >
-                  <Search className="size-4" />
-                </Button>
-              </form>
-              {!!counts?.failed && (
-                <Button
-                  size="sm"
-                  variant={params.get("unit_status") ? "secondary" : "ghost"}
-                  aria-pressed={!!params.get("unit_status")}
-                  onClick={() =>
-                    setDirectory(
-                      "unit_status",
-                      params.get("unit_status") ? undefined : "failed",
-                    )
-                  }
-                >
-                  {t("record.failedOnly")}
-                </Button>
-              )}
-            </div>
-            <nav
-              aria-label={t("record.scope")}
-              aria-busy={fetching}
-              className="max-h-64 overflow-auto lg:max-h-[36rem]"
-            >
-              <RecordNav
-                label={t("record.wholeTask")}
-                selected={!unitID}
-                onClick={() => select()}
-              />
-              {progress.items.map((item) => (
-                <RecordNav
-                  key={item.target_id}
-                  label={item.label}
-                  status={item.status}
-                  selected={unitID === item.target_id}
-                  onClick={() => select(item.target_id)}
-                />
-              ))}
-              {!progress.items.length && (
-                <p className="px-3 py-3 text-xs text-muted-foreground">
-                  {t("record.noUnits")}
-                </p>
-              )}
-            </nav>
-            {(progress.has_more || params.has("nodes")) && (
-              <div className="flex items-center justify-between border-t p-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={!params.has("nodes") || fetching}
-                  onClick={() => setDirectory("nodes")}
-                >
-                  <ArrowLeft className="size-3.5" />
-                  {t("p1.first")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={!progress.has_more || fetching}
-                  onClick={() =>
-                    setDirectory("nodes", progress.next_cursor || undefined)
-                  }
-                >
-                  {t("wb.next")}
-                  <ArrowRight className="size-3.5" />
-                </Button>
+                  <Input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t("record.findUnit")}
+                    aria-label={t("record.findUnit")}
+                    className="h-8 min-w-0"
+                  />
+                  <Button
+                    size="icon-sm"
+                    variant="outline"
+                    aria-label={t("p1.searchAction")}
+                    title={t("p1.searchAction")}
+                  >
+                    <Search className="size-4" />
+                  </Button>
+                </form>
+                {!!(counts?.failed || params.get("unit_status")) && (
+                  <Button
+                    size="sm"
+                    variant={params.get("unit_status") ? "secondary" : "ghost"}
+                    aria-pressed={!!params.get("unit_status")}
+                    onClick={() =>
+                      setDirectory(
+                        "unit_status",
+                        params.get("unit_status") ? undefined : "failed",
+                      )
+                    }
+                  >
+                    {t("record.failedOnly")}
+                  </Button>
+                )}
               </div>
-            )}
-          </aside>
-        )}
-        <div className="min-w-0 p-4 sm:p-5">
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="break-words text-base font-semibold">
-                {unitID
-                  ? exact?.label || unit.data?.input?.host || t("record.unit")
-                  : t("record.wholeTask")}
-              </h2>
-              {exact && (
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <UnitStatus status={exact.status} />
-                  {exact.exit_code != null && (
-                    <span>
-                      {t("scripts.exitCode")} {exact.exit_code}
-                    </span>
-                  )}
-                  {exact.started_at && (
-                    <span>
-                      {t("batch.start")} <DateValue value={exact.started_at} />
-                    </span>
-                  )}
-                  {exact.ended_at && (
-                    <span>
-                      {t("batch.end")} <DateValue value={exact.ended_at} />
-                    </span>
-                  )}
+              <nav
+                aria-label={t("record.scope")}
+                aria-busy={fetching}
+                className="max-h-40 overflow-auto border-t"
+              >
+                <RecordNav
+                  label={t("record.wholeTask")}
+                  selected={!unitID}
+                  onClick={() => select()}
+                />
+                {progress.items.map((item) => (
+                  <RecordNav
+                    key={item.target_id}
+                    label={item.label}
+                    status={item.status === "success" ? undefined : item.status}
+                    selected={unitID === item.target_id}
+                    onClick={() => select(item.target_id)}
+                  />
+                ))}
+                {!progress.items.length && (
+                  <p className="px-3 py-3 text-xs text-muted-foreground">
+                    {t("record.noUnits")}
+                  </p>
+                )}
+              </nav>
+              {(progress.has_more || params.has("nodes")) && (
+                <div className="flex items-center justify-between border-t p-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={!params.has("nodes") || fetching}
+                    onClick={() => setDirectory("nodes")}
+                  >
+                    <ArrowLeft className="size-3.5" />
+                    {t("p1.first")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={!progress.has_more || fetching}
+                    onClick={() =>
+                      setDirectory("nodes", progress.next_cursor || undefined)
+                    }
+                  >
+                    {t("wb.next")}
+                    <ArrowRight className="size-3.5" />
+                  </Button>
                 </div>
               )}
             </div>
-            {detail.summary.target_count === 1 &&
-              progress?.items[0] &&
-              (reportUnit || !!rootOutput.data?.items.length) && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    select(unitID ? undefined : progress.items[0].target_id)
-                  }
-                >
-                  {unitID ? t("record.wholeTask") : progress.items[0].label}
-                </Button>
-              )}
-            {execution && canAnalyze && (
-              <LogAnalysis
-                key={execution}
-                project={project}
-                batch={batch}
-                unit={unitID}
+          ) : (
+            <p className="break-words px-1 text-sm text-muted-foreground">
+              {targetLabel}
+            </p>
+          )}
+          {exact?.exit_code != null && exact.exit_code !== 0 && (
+            <p className="px-1 text-xs font-medium text-destructive">
+              {t("scripts.exitCode")} {exact.exit_code}
+            </p>
+          )}
+        </div>
+        <Tabs
+          value={tab}
+          onValueChange={(next) =>
+            setParams(
+              (p) => {
+                p.set("record", next);
+                return p;
+              },
+              { replace: true },
+            )
+          }
+        >
+          <div className="px-3 pt-2">
+            <TabsList
+              aria-label={t("record.scope")}
+              className="grid w-full grid-cols-2"
+            >
+              <TabsTrigger value="input">{t("record.input")}</TabsTrigger>
+              <TabsTrigger value="run">{t("record.run")}</TabsTrigger>
+            </TabsList>
+          </div>
+          <TabsContent
+            value="input"
+            className="mt-0 min-w-0 p-3 lg:max-h-[calc(100dvh-15rem)] lg:overflow-auto"
+          >
+            <FlowErrorNotice
+              error={shared.error}
+              retry={() => void shared.refetch()}
+            />
+            {shared.isPending || (!!unitID && unit.isPending) ? (
+              <Skeleton className="h-24" />
+            ) : (
+              <RecordInput
+                shared={shared.data?.shared}
+                input={unit.data?.input}
               />
             )}
-          </div>
+          </TabsContent>
+          <TabsContent
+            value="run"
+            className="mt-0 min-w-0 p-3 lg:max-h-[calc(100dvh-15rem)] lg:overflow-auto"
+          >
+            {execution ? (
+              <ExecutionRecordPane
+                key={execution}
+                project={project}
+                id={execution}
+                state={nativeState || undefined}
+                view="run"
+                unit={exact}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {detail.summary.message || t("record.noRun")}
+              </p>
+            )}
+          </TabsContent>
+        </Tabs>
+      </aside>
+      <section
+        className="min-w-0 lg:min-h-[calc(100dvh-8.5rem)] lg:border-l"
+        aria-label={t("record.output")}
+      >
+        <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
+          <h2 className="text-sm font-semibold">{t("record.outputAndLogs")}</h2>
+          {execution && canAnalyze && (
+            <TaskLogAsk
+              key={execution}
+              project={project}
+              batch={batch}
+              unit={unitID}
+              execution={execution}
+              label={targetLabel}
+            />
+          )}
+        </div>
+        <div
+          className="min-w-0 space-y-3 p-3 sm:p-4"
+          data-testid="engineering-output"
+        >
           <FlowErrorNotice
             error={unit.error}
             retry={() => void unit.refetch()}
           />
           {exact?.error && (
-            <p className="mb-4 whitespace-pre-wrap break-words rounded-md border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
+            <p className="whitespace-pre-wrap break-words rounded-md border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">
               {exact.error}
             </p>
           )}
-          <Tabs
-            value={tab}
-            onValueChange={(next) =>
-              setParams(
-                (p) => {
-                  p.set("record", next);
-                  return p;
-                },
-                { replace: true },
-              )
-            }
-          >
-            <TabsList aria-label={t("record.scope")}>
-              {tabs.map((value) => (
-                <TabsTrigger key={value} value={value}>
-                  {t("record." + value)}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            <TabsContent value="output" className="mt-4 space-y-4">
-              {!unitID && reportUnit && (
-                <>
-                  <FlowErrorNotice
-                    error={report.error}
-                    retry={() => void report.refetch()}
-                  />
-                  {report.isPending && <Skeleton className="h-24" />}
-                  {reportOutput && (
-                    <OutputValue
-                      title={
-                        detail.presentation?.title ||
-                        t("record.structuredOutput")
-                      }
-                      value={reportOutput.data}
-                      presentation={detail.presentation}
-                    />
-                  )}
-                </>
-              )}
-              {unitID && unit.isPending ? (
-                <Skeleton className="h-24" />
-              ) : execution ? (
-                <ExecutionRecordPane
-                  key={execution}
-                  project={project}
-                  id={execution}
-                  state={nativeState || undefined}
-                  view="output"
-                  unit={exact}
-                  presentation={detail.presentation}
-                  fallbackLogs={!reportOutput}
-                />
-              ) : (
-                !unit.error && (
-                  <p className="text-sm text-muted-foreground">
-                    {detail.summary.message || t("record.noOutput")}
-                  </p>
-                )
-              )}
-            </TabsContent>
-            <TabsContent value="input" className="mt-4">
+          {!unitID && reportUnit && (
+            <>
               <FlowErrorNotice
-                error={shared.error}
-                retry={() => void shared.refetch()}
+                error={report.error}
+                retry={() => void report.refetch()}
               />
-              {shared.isPending || (!!unitID && unit.isPending) ? (
-                <Skeleton className="h-24" />
-              ) : (
-                <RecordInput
-                  shared={shared.data?.shared}
-                  input={unit.data?.input}
+              {report.isPending && <Skeleton className="h-24" />}
+              {reportOutput && (
+                <OutputValue
+                  title={
+                    detail.presentation?.title || t("record.structuredOutput")
+                  }
+                  value={reportOutput.data}
+                  presentation={detail.presentation}
                 />
               )}
-            </TabsContent>
-            <TabsContent value="run" className="mt-4">
-              {execution ? (
-                <ExecutionRecordPane
-                  key={execution}
-                  project={project}
-                  id={execution}
-                  state={nativeState || undefined}
-                  view="run"
-                  unit={exact}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {detail.summary.message || t("record.noRun")}
-                </p>
-              )}
-            </TabsContent>
-          </Tabs>
+            </>
+          )}
+          {unitID && unit.isPending ? (
+            <Skeleton className="h-24" />
+          ) : execution ? (
+            <ExecutionRecordPane
+              key={execution}
+              project={project}
+              id={execution}
+              state={nativeState || undefined}
+              view="output"
+              unit={exact}
+              presentation={detail.presentation}
+            />
+          ) : (
+            !unit.error && (
+              <p className="text-sm text-muted-foreground">
+                {detail.summary.message || t("record.noOutput")}
+              </p>
+            )
+          )}
         </div>
-      </div>
+      </section>
     </section>
   );
 }
@@ -556,29 +498,42 @@ function RecordInput({ shared, input }: Pick<RecordData, "shared" | "input">) {
             {input.port ? `:${input.port}` : ""}
           </p>
           {input.input && Object.keys(input.input).length > 0 && (
-            <OutputValue title={t("record.unitInput")} value={input.input} />
+            <details open>
+              <summary className="cursor-pointer text-sm font-medium">
+                {t("record.unitInput")}
+              </summary>
+              <OutputValue value={input.input} nested />
+            </details>
           )}
         </>
       )}
       {shared && (
         <>
           {!!Object.keys(shared.parameters || {}).length && (
-            <OutputValue
-              title={t("record.parameters")}
-              value={shared.parameters}
-            />
+            <details>
+              <summary className="cursor-pointer text-sm font-medium">
+                {t("record.parameters")}
+              </summary>
+              <OutputValue value={shared.parameters} nested />
+            </details>
           )}
           {!!shared.arguments?.length && (
-            <OutputValue
-              title={t("record.arguments")}
-              value={shared.arguments}
-            />
+            <details>
+              <summary className="cursor-pointer text-sm font-medium">
+                {t("record.arguments")}
+              </summary>
+              <OutputValue value={shared.arguments} nested />
+            </details>
           )}
           {shared.script && (
-            <OutputValue
-              title={t("record.frozenScript")}
-              value={shared.script}
-            />
+            <details>
+              <summary className="cursor-pointer text-sm font-medium">
+                {t("record.frozenScript")}
+              </summary>
+              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-2 text-xs">
+                {shared.script}
+              </pre>
+            </details>
           )}
         </>
       )}
@@ -593,7 +548,6 @@ function ExecutionRecordPane({
   view,
   unit,
   presentation,
-  fallbackLogs = true,
 }: {
   project: string;
   id: string;
@@ -601,7 +555,6 @@ function ExecutionRecordPane({
   view: "output" | "run";
   unit?: Unit;
   presentation?: Presentation;
-  fallbackLogs?: boolean;
 }) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
@@ -647,9 +600,6 @@ function ExecutionRecordPane({
   const visibleOutputs = (outputs.data?.items || []).filter(
     (item) => !item.file_ref,
   );
-  const noValues =
-    !hasStructured && !outputs.isPending && !visibleOutputs.length;
-  const showLogs = view === "run" || (fallbackLogs && noValues);
   const tasks = useQuery({
     queryKey: [...scope, "tasks", state, taskCursor],
     queryFn: async ({ signal }) =>
@@ -659,7 +609,6 @@ function ExecutionRecordPane({
           params: { header, path, query: { limit: 40, cursor: taskCursor } },
         }),
       ),
-    enabled: showLogs,
     retry: false,
   });
   const [preview, setPreview] = useState<{ name: string; text: string }>();
@@ -741,14 +690,108 @@ function ExecutionRecordPane({
               change={setOutputCursor}
             />
           )}
+        </>
+      )}
+      {view === "run" && (
+        <>
+          <FlowErrorNotice
+            error={tasks.error}
+            retry={() => void tasks.refetch()}
+          />
+          {unit?.started_at && (
+            <p className="text-xs text-muted-foreground">
+              {t("batch.start")} <DateValue value={unit.started_at} />
+            </p>
+          )}
+          {unit?.ended_at && (
+            <p className="text-xs text-muted-foreground">
+              {t("batch.end")} <DateValue value={unit.ended_at} />
+            </p>
+          )}
+          {tasks.isPending ? (
+            <Skeleton className="h-10" />
+          ) : (
+            !tasks.error &&
+            !tasks.data?.items.length && (
+              <p className="text-sm text-muted-foreground">
+                {t("scripts.noTaskRuns")}
+              </p>
+            )
+          )}
+        </>
+      )}
+      {view === "run" && !!tasks.data?.items.length && (
+        <section aria-label={t("record.taskRuns")}>
+          <ol className="mt-3 divide-y">
+            {tasks.data.items.map((task) => (
+              <li key={task.task_run_id} className="space-y-2 py-2 text-sm">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => selectRun(task.task_id, task.task_run_id)}
+                  >
+                    {task.task_id}
+                  </Button>
+                  {task.attempts.length > 1 && (
+                    <span className="text-xs text-muted-foreground">
+                      {t("lc.attemptCount", { count: task.attempts.length })}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {task.histories.map((event, index) => (
+                    <span
+                      className="inline-flex items-center gap-1 text-xs"
+                      key={index}
+                    >
+                      <NativeState value={event.state} />
+                      <DateValue value={event.at} />
+                    </span>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {(taskCursor || tasks.data?.has_more) && (
+            <RecordPaging
+              cursor={taskCursor}
+              next={tasks.data?.next_cursor}
+              change={setTaskCursor}
+            />
+          )}
+        </section>
+      )}
+      {view === "output" && (
+        <section className="min-w-0 overflow-hidden rounded-lg border">
+          <h3 className="border-b px-3 py-2.5 text-sm font-medium">
+            {t("record.logs")}
+          </h3>
+          <ExecutionLogs
+            compact
+            showRunMetadata={false}
+            project={project}
+            executionId={id}
+            state={state}
+            tasks={tasks.data}
+            tasksError={tasks.error}
+            selected={params.get("task_run_id") || undefined}
+            onSelect={selectRun}
+            onNextTasks={setTaskCursor}
+          />
+        </section>
+      )}
+      {view === "output" && (
+        <>
           {(!!files.data?.items.length || fileCursor) && (
-            <section
-              className="space-y-3 rounded-lg border p-3"
-              aria-label={t("batch.outputFiles")}
-            >
-              <h3 className="text-sm font-semibold">
-                {t("batch.outputFiles")}
-              </h3>
+            <details className="space-y-3 rounded-lg border p-3">
+              <summary className="cursor-pointer text-sm font-medium">
+                {t("batch.outputFiles")}{" "}
+                <span className="text-muted-foreground">
+                  {files.data?.items.length}
+                  {files.data?.has_more ? "+" : ""}
+                </span>
+              </summary>
               <div className="flex flex-wrap gap-2">
                 {files.data?.items.map((item) => (
                   <Button
@@ -788,67 +831,9 @@ function ExecutionRecordPane({
                   change={setFileCursor}
                 />
               )}
-            </section>
+            </details>
           )}
         </>
-      )}
-      {view === "run" && !!tasks.data?.items.length && (
-        <details className="rounded-lg border px-3 py-2.5">
-          <summary className="cursor-pointer text-sm font-medium">
-            {t("record.taskRuns")}
-          </summary>
-          <ol className="mt-3 divide-y">
-            {tasks.data.items.map((task) => (
-              <li key={task.task_run_id} className="space-y-2 py-2 text-sm">
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => selectRun(task.task_id, task.task_run_id)}
-                  >
-                    {task.task_id}
-                  </Button>
-                  {task.attempts.length > 1 && (
-                    <span className="text-xs text-muted-foreground">
-                      {t("lc.attemptCount", { count: task.attempts.length })}
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {task.histories.map((event, index) => (
-                    <span
-                      className="inline-flex items-center gap-1 text-xs"
-                      key={index}
-                    >
-                      <NativeState value={event.state} />
-                      <DateValue value={event.at} />
-                    </span>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
-      {showLogs && (
-        <section className="min-w-0 overflow-hidden rounded-lg border">
-          {view === "output" && (
-            <h3 className="border-b px-3 py-2.5 text-sm font-medium">
-              {t("record.logs")}
-            </h3>
-          )}
-          <ExecutionLogs
-            compact
-            project={project}
-            executionId={id}
-            state={state}
-            tasks={tasks.data}
-            tasksError={tasks.error}
-            selected={params.get("task_run_id") || undefined}
-            onSelect={selectRun}
-            onNextTasks={setTaskCursor}
-          />
-        </section>
       )}
     </div>
   );
@@ -895,7 +880,7 @@ function OutputValue({
   presentation,
   nested,
 }: {
-  title: string;
+  title?: string;
   value: unknown;
   presentation?: Presentation;
   nested?: boolean;
@@ -939,7 +924,7 @@ function OutputValue({
     <section
       className={nested ? "space-y-2" : "space-y-3 rounded-lg border p-4"}
     >
-      <h3 className="break-words text-sm font-semibold">{title}</h3>
+      {title && <h3 className="break-words text-sm font-semibold">{title}</h3>}
       {table && columns.length ? (
         <Table>
           <TableHeader>
@@ -1011,128 +996,6 @@ function OutputValue({
             {JSON.stringify(value, null, 2)}
           </pre>
         </details>
-      )}
-    </section>
-  );
-}
-
-function LogAnalysis({
-  project,
-  batch,
-  unit,
-}: {
-  project: string;
-  batch: string;
-  unit?: string;
-}) {
-  const { t, i18n } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const analysis = useMutation({
-    mutationFn: async () =>
-      unwrap(
-        await api.POST("/flows/script-batches/{batch_id}/log-analysis", {
-          params: {
-            header: { "X-Project-ID": project, ...csrfHeaders() },
-            path: { batch_id: batch },
-          },
-          body: {
-            language: i18n.resolvedLanguage?.startsWith("zh")
-              ? "zh-CN"
-              : "en-US",
-            unit_id: unit,
-          },
-        }),
-      ),
-  });
-  if (!open)
-    return (
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        <Sparkles className="size-4" />
-        {t("record.analyzeLogs")}
-      </Button>
-    );
-  return (
-    <section className="order-last w-full space-y-3 rounded-lg border bg-muted/20 p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="mr-auto text-sm font-semibold">
-          {t("record.analyzeLogs")}
-        </h3>
-        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-          {t("close")}
-        </Button>
-        {!analysis.data && (
-          <Button
-            size="sm"
-            disabled={analysis.isPending}
-            onClick={() => analysis.mutate()}
-          >
-            {t(
-              analysis.isPending ? "record.analyzing" : "record.startAnalysis",
-            )}
-          </Button>
-        )}
-      </div>
-      <FlowErrorNotice error={analysis.error} />
-      {!analysis.data && !analysis.error && (
-        <p className="text-xs text-muted-foreground">
-          {t(unit ? "record.analyzeUnit" : "record.analyzeBatch")}
-        </p>
-      )}
-      {analysis.data && (
-        <div className="space-y-2 text-sm">
-          <p className="text-xs text-muted-foreground">
-            {t("record.analyzedLines", { count: analysis.data.log_count })}
-          </p>
-          <p className="whitespace-pre-wrap break-words font-medium">
-            {analysis.data.summary}
-          </p>
-          {!!analysis.data.findings.length && (
-            <ul className="list-disc space-y-1 pl-4">
-              {analysis.data.findings.map((item, index) => (
-                <li className="break-words" key={index}>
-                  {item.message}
-                  {item.lines.length > 0 && (
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      {t("record.evidence", { lines: item.lines.join(", ") })}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {!!analysis.data.evidence.length && (
-            <details className="rounded-md border p-2.5">
-              <summary className="cursor-pointer text-xs font-medium">
-                {t("record.logEvidence")}
-              </summary>
-              <ol className="mt-2 space-y-2">
-                {analysis.data.evidence.map((line) => (
-                  <li key={line.line} className="border-t pt-2 text-xs">
-                    <div className="flex flex-wrap gap-x-2 text-muted-foreground">
-                      <span>#{line.line}</span>
-                      {line.unit && <span>{line.unit}</span>}
-                      {line.level && <span>{line.level}</span>}
-                      {line.at && <DateValue value={line.at} />}
-                    </div>
-                    <p className="break-words whitespace-pre-wrap font-mono">
-                      {line.message}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          )}
-          {!!analysis.data.next_checks.length && (
-            <div>
-              <h4 className="font-medium">{t("record.nextChecks")}</h4>
-              <ul className="list-disc space-y-1 pl-4">
-                {analysis.data.next_checks.map((check, index) => (
-                  <li key={index}>{check}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
       )}
     </section>
   );

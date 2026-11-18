@@ -19409,7 +19409,16 @@ type ScriptBatchLogAnalysis struct {
 // ScriptBatchLogAnalysisRequest defines model for ScriptBatchLogAnalysisRequest.
 type ScriptBatchLogAnalysisRequest struct {
 	Language ScriptBatchLogAnalysisRequestLanguage `json:"language"`
-	UnitId   *string                               `json:"unit_id,omitempty"`
+
+	// PreviousTurns Conversation context for follow-up questions. Evidence is retrieved separately from this task.
+	PreviousTurns *[]struct {
+		Answer   string `json:"answer"`
+		Question string `json:"question"`
+	} `json:"previous_turns,omitempty"`
+
+	// Question Optional question answered from the authorized log sample. Omit for a general analysis.
+	Question *string `json:"question,omitempty"`
+	UnitId   *string `json:"unit_id,omitempty"`
 }
 
 // ScriptBatchLogAnalysisRequestLanguage defines model for ScriptBatchLogAnalysisRequest.Language.

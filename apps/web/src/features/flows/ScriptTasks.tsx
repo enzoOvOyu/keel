@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
+  ArrowLeft,
   ArrowUpRight,
   GitBranch,
   Network,
@@ -20,6 +21,11 @@ import { Input } from "@keel/ui/components/input";
 import { Textarea } from "@keel/ui/components/textarea";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Badge } from "@keel/ui/components/badge";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@keel/ui/components/popover";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
   Dialog,
@@ -912,76 +918,72 @@ function ScriptBatchDetail({
     refetchIntervalInBackground: false,
   });
   const d = query.data;
+  const summary = d?.summary;
+  const counts = d?.progress?.counts;
   return (
-    <div className="space-y-4">
-      <WBHeader
-        title={d?.summary.name || t("scripts.details")}
-        back="/flows/jobs"
-      >
-        {d && <TaskStatus summary={d.summary} />}
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={query.isFetching}
-          onClick={() => void query.refetch()}
-        >
-          <RefreshCw className="size-3.5" aria-hidden />
-          {t("wb.refresh")}
-        </Button>
-      </WBHeader>
-      <FlowErrorNotice error={query.error} retry={() => void query.refetch()} />
-      {query.isPending ? (
-        <Skeleton className="h-44 rounded-xl" aria-label={t("lc.loading")} />
-      ) : (
-        d && (
-          <>
-            <section
-              className="overflow-hidden rounded-xl border bg-surface"
-              aria-label={t("scripts.details")}
+    <div className="space-y-3">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <Button size="icon-sm" variant="ghost" asChild>
+            <Link to="/flows/jobs" aria-label={t("wb.back")}>
+              <ArrowLeft className="size-4" />
+            </Link>
+          </Button>
+          <h1 className="min-w-0 break-words text-xl font-semibold tracking-tight">
+            {summary?.name || t("scripts.details")}
+          </h1>
+          {summary && <TaskSource source={summary.caller_module} />}
+          {summary && <TaskStatus summary={summary} />}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
+          {counts && (
+            <span
+              className="flex flex-wrap items-center gap-2 tabular-nums"
+              data-testid="batch-completion"
             >
-              <dl className="grid grid-cols-2 gap-x-5 gap-y-4 px-5 py-4 text-sm lg:grid-cols-4">
-                <div className="space-y-1">
-                  <dt className="text-xs text-muted-foreground">
-                    {t("scripts.caller")}
-                  </dt>
-                  <dd>
-                    <TaskSource source={d.summary.caller_module} />
-                  </dd>
-                </div>
-                <div className="space-y-1">
-                  <dt className="text-xs text-muted-foreground">
-                    {t("scripts.nodeCount")}
-                  </dt>
-                  <dd className="font-medium tabular-nums">
-                    {d.summary.target_count}
-                  </dd>
-                </div>
-                <div className="space-y-1">
-                  <dt className="text-xs text-muted-foreground">
-                    {t("scripts.submitted")}
-                  </dt>
-                  <dd>
-                    <DateValue value={d.summary.submitted_at} />
-                  </dd>
-                </div>
-                <div className="space-y-1">
-                  <dt className="text-xs text-muted-foreground">
-                    {t("scripts.language")}
-                  </dt>
-                  <dd className="font-medium">
-                    {d.summary.language === "python" ? "Python" : "Shell"}
-                  </dd>
-                </div>
-              </dl>
-              <details className="border-t px-5 py-3 text-sm">
-                <summary className="w-fit cursor-pointer font-medium text-muted-foreground hover:text-foreground">
-                  {t("scripts.executionMetadata")}
-                </summary>
-                <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
+              <strong className="font-medium text-foreground">
+                {t("scripts.nodesCompleted", {
+                  completed: counts.completed,
+                  total: counts.total,
+                })}
+              </strong>
+              {counts.failed > 0 && (
+                <span className="font-medium text-destructive">
+                  {t("scripts.failedCount", { count: counts.failed })}
+                </span>
+              )}
+              {counts.running > 0 && (
+                <span>
+                  {t("batch.status.running")} {counts.running}
+                </span>
+              )}
+            </span>
+          )}
+          {summary && <DateValue value={summary.submitted_at} />}
+          {d && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant="ghost">
+                  {t("record.taskInfo")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-[min(28rem,calc(100vw-2rem))]"
+              >
+                <dl className="grid gap-3 text-xs sm:grid-cols-2">
                   <div>
                     <dt className="text-muted-foreground">{t("batch.id")}</dt>
                     <dd className="break-all font-mono">
                       {d.summary.batch_id}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">
+                      {t("scripts.language")}
+                    </dt>
+                    <dd>
+                      {d.summary.language === "python" ? "Python" : "Shell"}
                     </dd>
                   </div>
                   {d.summary.business_ref && (
@@ -1031,15 +1033,32 @@ function ScriptBatchDetail({
                     </>
                   )}
                 </dl>
-              </details>
-            </section>
-            <ScriptTaskRecord
-              project={project}
-              detail={d}
-              fetching={query.isFetching}
-              canAnalyze={canAnalyze}
-            />
-          </>
+              </PopoverContent>
+            </Popover>
+          )}
+          <Button
+            size="icon-sm"
+            variant="outline"
+            aria-label={t("wb.refresh")}
+            title={t("wb.refresh")}
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            <RefreshCw className="size-3.5" aria-hidden />
+          </Button>
+        </div>
+      </header>
+      <FlowErrorNotice error={query.error} retry={() => void query.refetch()} />
+      {query.isPending ? (
+        <Skeleton className="h-44 rounded-xl" aria-label={t("lc.loading")} />
+      ) : (
+        d && (
+          <ScriptTaskRecord
+            project={project}
+            detail={d}
+            fetching={query.isFetching}
+            canAnalyze={canAnalyze}
+          />
         )
       )}
     </div>

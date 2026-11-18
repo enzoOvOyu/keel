@@ -230,7 +230,7 @@ func (s *Service) wbContext(w http.ResponseWriter, r *http.Request) error {
 	}
 	var configured bool
 	_ = s.IAM.Pool.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM platform.ai_task_profile WHERE task_profile='flows.authoring' AND primary_model_id IS NOT NULL)`).Scan(&configured)
-	return wbTyped[f.WorkbenchWorkbenchContext](w, 200, wbObject{"project_id": p, "namespace": namespace(p), "runtime_version": config["version"], "api_version": "2.10.0", "permissions": perms, "capabilities": []any{wbCapability("docker_runner", true)}, "catalog_revision": fmt.Sprint(config["pluginsHash"]), "ai_configured": configured})
+	return wbTyped[f.WorkbenchWorkbenchContext](w, 200, wbObject{"project_id": p, "namespace": namespace(p), "runtime_version": config["version"], "api_version": "2.10.1", "permissions": perms, "capabilities": []any{wbCapability("docker_runner", true)}, "catalog_revision": fmt.Sprint(config["pluginsHash"]), "ai_configured": configured})
 }
 func (s *Service) wbFlows(w http.ResponseWriter, r *http.Request) error {
 	p, e := s.scope(r, "flows.read", false)

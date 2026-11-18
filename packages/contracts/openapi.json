@@ -77117,6 +77117,35 @@
               "zh-CN",
               "en-US"
             ]
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "Optional question answered from the authorized log sample. Omit for a general analysis."
+          },
+          "previous_turns": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "Conversation context for follow-up questions. Evidence is retrieved separately from this task.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "question",
+                "answer"
+              ],
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "maxLength": 1000
+                },
+                "answer": {
+                  "type": "string",
+                  "maxLength": 1200
+                }
+              }
+            }
           }
         }
       },

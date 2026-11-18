@@ -46,6 +46,7 @@ function cleanMessage(message: string) {
 }
 export function ExecutionLogs({
   compact = false,
+  showRunMetadata = true,
   project,
   executionId,
   state,
@@ -56,6 +57,7 @@ export function ExecutionLogs({
   onNextTasks,
 }: {
   compact?: boolean;
+  showRunMetadata?: boolean;
   project: string;
   executionId: string;
   state?: string;
@@ -611,17 +613,22 @@ export function ExecutionLogs({
                       )}
                       {group.name}
                     </button>
-                    {run && <NativeState value={run.native_state} />}
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {run
-                        ? t("lc.attemptCount", { count: run.attempts.length })
-                        : ""}
-                    </span>
+                    {showRunMetadata && run && (
+                      <>
+                        <NativeState value={run.native_state} />
+                        <span className="ml-auto text-xs text-muted-foreground">
+                          {t("lc.attemptCount", { count: run.attempts.length })}
+                        </span>
+                      </>
+                    )}
                   </div>
                   {!collapsed.has(group.id) &&
                     group.lines.map(({ log, index }, position) => (
                       <div key={index}>
                         {log.attempt != null &&
+                          (showRunMetadata ||
+                            (run?.attempts.length ?? 0) > 1 ||
+                            log.attempt > 0) &&
                           (position === 0 ||
                             group.lines[position - 1].log.attempt !==
                               log.attempt) && (

@@ -15090,6 +15090,13 @@ export interface components {
             unit_id?: string;
             /** @enum {string} */
             language: "zh-CN" | "en-US";
+            /** @description Optional question answered from the authorized log sample. Omit for a general analysis. */
+            question?: string;
+            /** @description Conversation context for follow-up questions. Evidence is retrieved separately from this task. */
+            previous_turns?: {
+                question: string;
+                answer: string;
+            }[];
         };
         ScriptBatchLogAnalysis: {
             summary: string;

@@ -1,8 +1,21 @@
 import i18n from "i18next";
 
 const en = {
+  taskInfo: "Task info",
+  detailsSidebar: "Target and execution details",
+  targets: "Task targets",
+  outputAndLogs: "Output & logs",
+  askLogs: "Ask about logs",
+  logQuestion: "Question about logs",
+  askPlaceholder: "Where did this run fail?",
+  currentTargetLogs: "Current target logs",
+  batchLogs: "Batch log sample",
+  ask: "Ask",
+  stopAsk: "Stop",
+  askEvidencePrompt: "Which log lines explain the outcome?",
+
   units: "Execution units",
-  findUnit: "Search execution units",
+  findUnit: "Search targets",
   failedOnly: "Failed only",
   scope: "Execution scope",
   wholeTask: "Entire task",
@@ -38,8 +51,21 @@ const en = {
   rawData: "Raw data",
 };
 const zh: typeof en = {
+  taskInfo: "任务信息",
+  detailsSidebar: "目标与执行详情",
+  targets: "任务目标",
+  outputAndLogs: "输出与日志",
+  askLogs: "问日志",
+  logQuestion: "日志问题",
+  askPlaceholder: "这次执行在哪一步失败？",
+  currentTargetLogs: "当前目标日志",
+  batchLogs: "批次日志样本",
+  ask: "提问",
+  stopAsk: "停止",
+  askEvidencePrompt: "哪些日志解释了本次结果？",
+
   units: "执行单元",
-  findUnit: "搜索执行单元",
+  findUnit: "搜索任务目标",
   failedOnly: "只看失败",
   scope: "执行范围",
   wholeTask: "整个任务",
