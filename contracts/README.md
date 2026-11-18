@@ -14,6 +14,7 @@
 | Kickoff | 1.13.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
 | Fabric | 0.21.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
 | Topology | 1.7.0 | [openapi/topology.yaml](openapi/topology.yaml)，含 Room 3D 固定 Revision 空间投影与端点身份兼容修复 |
+| Provision | 0.1.0 | [openapi/provision.yaml](openapi/provision.yaml)；装机输入核对、清单冻结与计划确认 |
 | Flows / Auto Jobs | 2.10.1 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |
 
 HTTP 请求/响应以正式 OpenAPI 为准。Markdown 是消费语义或设计说明，不能代替可生成的 HTTP 契约。`openapi/proposals/` 是未实施候选，不能作为运行时能力。

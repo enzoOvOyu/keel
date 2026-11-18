@@ -1,0 +1,288 @@
+package provision
+
+import (
+	"context"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"net/http"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
+	k "keel/services/api/internal/kickoffclient"
+	h "keel/services/api/internal/platform/httpapi"
+	"keel/services/api/internal/project"
+)
+
+type Service struct {
+	IAM          *iam.Service
+	Projects     *project.Service
+	Catalog      *Catalog
+	InstallInput func(context.Context, iam.Principal, ports.ReleaseBinding) (k.ProvisionInput, []InstallConfig, error)
+	Targets      func(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
+	Receipts     ports.ConsumerReceipts
+}
+
+func (s *Service) Register(mux *http.ServeMux) {
+	s.IAM.Route(mux, "GET /api/v1/provision/workspace", "", s.workspace)
+	s.IAM.Route(mux, "GET /api/v1/provision/preflight", "", s.preflight)
+	s.IAM.Route(mux, "POST /api/v1/provision/manifests", "", s.freeze)
+	s.IAM.Route(mux, "POST /api/v1/provision/manifests/{manifest_id}/confirm", "", s.confirm)
+}
+
+func (s *Service) scope(r *http.Request, permission string) (*iam.Principal, error) {
+	p := iam.Current(r)
+	if p.ProjectID == nil {
+		return nil, &iam.Failure{Status: 400, Code: "PROJECT_REQUIRED", Message: "Select a project workspace"}
+	}
+	if err := s.Projects.CheckEngineeringScope(r.Context(), s.IAM.Pool, p, *p.ProjectID, p.DeploymentID, permission, r.Method != http.MethodGet); err != nil {
+		return nil, err
+	}
+	iam.EngineeringAudit(r, p.ProjectID, p.DeploymentID)
+	return p, nil
+}
+
+const manifestColumns = "manifest_id,release_id,cmdb_revision_id,target_count,frozen_at,confirmed_at"
+const manifestScope = "tenant_id=$1 AND project_id=$2 AND deployment_id IS NOT DISTINCT FROM $3::uuid"
+
+func scanManifest(row pgx.Row) (out h.ProvisionManifest, err error) {
+	err = row.Scan(&out.ManifestId, &out.ReleaseId, &out.CmdbRevisionId, &out.TargetCount, &out.FrozenAt, &out.ConfirmedAt)
+	return
+}
+
+func (s *Service) workspace(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.read")
+	if err != nil {
+		return err
+	}
+	var release *uuid.UUID
+	if raw := r.URL.Query().Get("release_id"); raw != "" {
+		id, e := uuid.Parse(raw)
+		if e != nil || id == uuid.Nil {
+			return iam.Invalid
+		}
+		release = &id
+	}
+	profiles := []h.ProvisionProfileOption{}
+	if s.Catalog != nil {
+		for _, profile := range s.Catalog.Profiles {
+			if !profile.inScope(*p.ProjectID, p.DeploymentID) {
+				continue
+			}
+			name := profile.Name
+			if name == "" {
+				name = profile.Architecture + " · " + profile.BootMethod
+			}
+			profiles = append(profiles, h.ProvisionProfileOption{RevisionId: profile.Revision, Name: name, Architecture: profile.Architecture,
+				BootMethod: profile.BootMethod, ProductionNetworkBoot: profile.ProductionBoot, ModelRevisionIds: profile.ModelRevisions})
+		}
+	}
+	out := h.ProvisionWorkspace{Profiles: profiles}
+	latest, err := scanManifest(s.IAM.Pool.QueryRow(r.Context(), `SELECT `+manifestColumns+` FROM provision.install_manifest WHERE `+manifestScope+` ORDER BY frozen_at DESC,manifest_id DESC LIMIT 1`, p.TenantID, p.ProjectID, p.DeploymentID))
+	if err == nil {
+		out.LatestManifest = &latest
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if release != nil {
+		if out.LatestManifest != nil && latest.ReleaseId == *release {
+			out.SelectedManifest = &latest
+		} else {
+			selected, err := scanManifest(s.IAM.Pool.QueryRow(r.Context(), `SELECT `+manifestColumns+` FROM provision.install_manifest WHERE `+manifestScope+` AND release_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, *release))
+			if err == nil {
+				out.SelectedManifest = &selected
+			} else if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+
+func (s *Service) input(r *http.Request, p *iam.Principal, release, revision uuid.UUID) (k.ProvisionInput, []InstallConfig, error) {
+	return s.InstallInput(r.Context(), *p, ports.ReleaseBinding{Scope: k.KickoffScope{ProjectId: *p.ProjectID, DeploymentId: p.DeploymentID}, ReleaseID: release, CMDBRevisionID: revision, Consumer: "provision"})
+}
+
+func (s *Service) preflight(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.read")
+	if err != nil {
+		return err
+	}
+	query := r.URL.Query()
+	release, releaseErr := uuid.Parse(query.Get("release_id"))
+	revision, revisionErr := uuid.Parse(query.Get("cmdb_revision_id"))
+	if releaseErr != nil || revisionErr != nil || release == uuid.Nil || revision == uuid.Nil {
+		return iam.Invalid
+	}
+	limit := 50
+	if raw := query.Get("limit"); raw != "" {
+		limit, err = strconv.Atoi(raw)
+		if err != nil || limit < 1 || limit > 200 {
+			return iam.Invalid
+		}
+	}
+	fingerprint := base64.RawURLEncoding.EncodeToString(iam.Digest(fmt.Sprintf("%s:%s:%s:%s:%d", p.TenantID, p.UserID, release, revision, limit)))
+	after := uuid.Nil
+	if raw := query.Get("cursor"); raw != "" {
+		decoded, e := base64.RawURLEncoding.DecodeString(raw)
+		if e != nil {
+			return iam.Invalid
+		}
+		scope, key, ok := strings.Cut(string(decoded), ":")
+		if !ok || scope != fingerprint {
+			return &iam.Failure{Status: 409, Code: "CURSOR_SCOPE_MISMATCH", Message: "Select the same release and revision to continue"}
+		}
+		after, err = uuid.Parse(key)
+		if err != nil {
+			return iam.Invalid
+		}
+	}
+	source, configs, err := s.input(r, p, release, revision)
+	if err != nil {
+		return err
+	}
+	start := sort.Search(len(configs), func(i int) bool { return configs[i].Asset.String() > after.String() })
+	end := min(start+limit, len(configs))
+	out := h.ProvisionPreflight{ReleaseId: release, CmdbRevisionId: revision, SourceSnapshotHash: source.SnapshotHash, TargetCount: len(configs), HardwareCheck: "not_checked", Items: []h.ProvisionPreflightTarget{}}
+	if end < len(configs) {
+		value := base64.RawURLEncoding.EncodeToString([]byte(fingerprint + ":" + configs[end-1].Asset.String()))
+		out.NextCursor = &value
+	}
+	ids := make([]uuid.UUID, 0, end-start)
+	for _, config := range configs[start:end] {
+		ids = append(ids, config.Asset)
+	}
+	assets, err := s.Targets(r.Context(), *p, revision, ids)
+	if err != nil {
+		return err
+	}
+	byID := make(map[uuid.UUID]cm.CmdbAsset, len(assets))
+	for _, asset := range assets {
+		byID[asset.AssetId] = asset
+	}
+	for _, config := range configs[start:end] {
+		asset, exists := byID[config.Asset]
+		if !exists {
+			return iam.Conflict
+		}
+		entry := h.ProvisionPreflightTarget{AssetId: config.Asset, DisplayName: asset.DisplayName, ModelName: asset.ModelName,
+			ModelRevisionId: config.Model, SerialNumber: asset.PrimarySerial, ImageDigest: config.Profile.ImageDigest, Architecture: config.Profile.Architecture,
+			BootMethod: config.Profile.BootMethod, ProductionNetworkBoot: config.Profile.ProductionBoot,
+			PendingOnSite: []h.ProvisionPreflightTargetPendingOnSite{"identity", "boot", "image", "disk"}}
+		entry.Hostname = nonempty(config.Hostname)
+		entry.BootNetwork = nonempty(config.Profile.BootNetwork)
+		entry.TargetDisk = nonempty(config.Profile.TargetDisk)
+		if len(config.Profile.Baseline) > 0 {
+			entry.Baseline = &config.Profile.Baseline
+		}
+		out.Items = append(out.Items, entry)
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}
+
+func nonempty(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
+func (s *Service) freeze(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.plan.write")
+	if err != nil {
+		return err
+	}
+	var in h.ProvisionManifestCreate
+	if err = iam.Decode(r, &in); err != nil {
+		return err
+	}
+	key := r.Header.Get("Idempotency-Key")
+	if key == "" || len(key) > 200 || in.ReleaseId == uuid.Nil || in.CmdbRevisionId == uuid.Nil {
+		return iam.Invalid
+	}
+	_, configs, err := s.input(r, p, in.ReleaseId, in.CmdbRevisionId)
+	if err != nil {
+		return err
+	}
+	var out h.ProvisionManifest
+	err = s.IAM.Transaction(r, "provision.manifest.freeze", in.ReleaseId.String(), func(tx pgx.Tx) error {
+		ctx := r.Context()
+		if err := s.Projects.CheckEngineeringScope(ctx, tx, p, *p.ProjectID, p.DeploymentID, "provision.plan.write", true); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "provision:manifest:"+p.ProjectID.String()+":"+p.UserID.String()+":"+key); err != nil {
+			return err
+		}
+		prior, err := scanManifest(tx.QueryRow(ctx, `SELECT `+manifestColumns+` FROM provision.install_manifest WHERE manifest_id=(
+			SELECT manifest_id FROM provision.manifest_request WHERE `+manifestScope+` AND actor_id=$4 AND request_key=$5)`,
+			p.TenantID, p.ProjectID, p.DeploymentID, p.UserID, key))
+		if err == nil {
+			if prior.ReleaseId != in.ReleaseId || prior.CmdbRevisionId != in.CmdbRevisionId {
+				return iam.Conflict
+			}
+			out = prior
+			return nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO provision.install_manifest(manifest_id,tenant_id,project_id,deployment_id,release_id,cmdb_revision_id,target_count,frozen_by)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(release_id) DO NOTHING`,
+			uuid.New(), p.TenantID, p.ProjectID, p.DeploymentID, in.ReleaseId, in.CmdbRevisionId, len(configs), p.UserID); err != nil {
+			return err
+		}
+		out, err = scanManifest(tx.QueryRow(ctx, `SELECT `+manifestColumns+` FROM provision.install_manifest WHERE `+manifestScope+` AND release_id=$4`, p.TenantID, p.ProjectID, p.DeploymentID, in.ReleaseId))
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO provision.manifest_request(manifest_id,tenant_id,project_id,deployment_id,actor_id,request_key) VALUES($1,$2,$3,$4,$5,$6)`, out.ManifestId, p.TenantID, p.ProjectID, p.DeploymentID, p.UserID, key)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	if err = s.Receipts.Record(r.Context(), *p, "provision:manifest:"+out.ManifestId.String(), k.ConsumerReceipt{ConsumerModule: "provision", ReleaseId: out.ReleaseId,
+		ConsumedRevision: out.CmdbRevisionId, ConsumedAt: out.FrozenAt.UTC(), ConsumptionStatus: "accepted", RejectionReasons: []string{}}); err != nil {
+		return err
+	}
+	iam.JSON(w, 201, out)
+	return nil
+}
+
+func (s *Service) confirm(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.scope(r, "provision.approve")
+	if err != nil {
+		return err
+	}
+	id, err := iam.ID(r, "manifest_id")
+	if err != nil {
+		return err
+	}
+	var out h.ProvisionManifest
+	err = s.IAM.Transaction(r, "provision.manifest.confirm", id.String(), func(tx pgx.Tx) error {
+		if err := s.Projects.CheckEngineeringScope(r.Context(), tx, p, *p.ProjectID, p.DeploymentID, "provision.approve", true); err != nil {
+			return err
+		}
+		var e error
+		out, e = scanManifest(tx.QueryRow(r.Context(), `UPDATE provision.install_manifest SET confirmed_at=coalesce(confirmed_at,$5),confirmed_by=coalesce(confirmed_by,$6) WHERE `+manifestScope+` AND manifest_id=$4 RETURNING `+manifestColumns,
+			p.TenantID, p.ProjectID, p.DeploymentID, id, time.Now().UTC(), p.UserID))
+		if errors.Is(e, pgx.ErrNoRows) {
+			return iam.Missing
+		}
+		return e
+	})
+	if err != nil {
+		return err
+	}
+	iam.JSON(w, 200, out)
+	return nil
+}

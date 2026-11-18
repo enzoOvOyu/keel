@@ -1,3 +1,4 @@
+import { ProvisionReleasePreparation } from "../provision/ReleasePreparation";
 import { Link, Navigate, useSearchParams } from "@/routing";
 import { Button } from "@keel/ui/components/button";
 import { useTranslation } from "react-i18next";
@@ -71,7 +72,7 @@ export function ScenarioPreparationWorkspace({
         "围绕装机目标准备设备组、系统镜像、固件和软件配置要求。",
         "Prepare device groups, OS images, firmware and software requirements for installation.",
       ),
-      available: false,
+      available: true,
     },
   ];
   return (
@@ -189,38 +190,7 @@ export function ScenarioPreparationWorkspace({
               }
             />
           ) : (
-            <section className="rounded-xl border bg-card p-7">
-              <div className="mb-5 flex items-center gap-3">
-                <div className="rounded-lg bg-muted p-3">
-                  <s.icon className="size-5 text-muted-foreground" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold">
-                    {w(
-                      "此场景准备尚未开放",
-                      "This preparation is not yet available",
-                    )}
-                  </h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {w(
-                      "已入库的工程规划继续保留，无需重新录入。",
-                      "Committed engineering plans remain available; no re-entry is needed.",
-                    )}
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  w("设备组", "Device groups"),
-                  w("系统镜像", "OS images"),
-                  w("固件与软件要求", "Firmware & software"),
-                ].map((label) => (
-                  <Badge key={label} variant="secondary">
-                    {label}
-                  </Badge>
-                ))}
-              </div>
-            </section>
+            <ProvisionReleasePreparation />
           )}
         </TabsContent>
       ))}

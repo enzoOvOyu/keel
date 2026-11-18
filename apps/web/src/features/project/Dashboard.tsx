@@ -373,6 +373,13 @@ function ProjectCockpit({
               : w("核对规划设备与地址", "Review planned devices and addresses"),
       }
     : undefined;
+  const provisionAction: NextAction | undefined = can("provision.read")
+    ? {
+        label: w("装机准备", "Installation preparation"),
+        href: "/provision/overview",
+        detail: w("查看装机计划", "Review installation plan"),
+      }
+    : undefined;
   const current = readyForFabric && can("fabric.read") ? "fabric" : "kickoff";
   const next = current === "fabric" ? networkAction : nextKickoff;
   const latestImport = data.plan
@@ -431,7 +438,7 @@ function ProjectCockpit({
           : fabricInput.error || network.error
             ? w("实施状态暂不可用", "Implementation status unavailable")
             : w("等待实施输入", "Awaiting implementation inputs"),
-    provision: w("待接入", "Awaiting integration"),
+    provision: provisionAction?.detail ?? w("待接入", "Awaiting integration"),
     operations: w("待接入", "Awaiting integration"),
   };
 
@@ -522,8 +529,11 @@ function ProjectCockpit({
                 ? nextKickoff
                 : key === "fabric"
                   ? networkAction
-                  : undefined;
-            const future = key === "provision" || key === "operations";
+                  : key === "provision"
+                    ? provisionAction
+                    : undefined;
+            const future =
+              key === "operations" || (key === "provision" && !provisionAction);
             const active = !!next && key === current;
             const body = (
               <>

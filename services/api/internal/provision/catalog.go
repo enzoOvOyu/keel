@@ -21,6 +21,7 @@ type Catalog struct {
 }
 
 type Profile struct {
+	Name           string                    `json:"name"`
 	Revision       uuid.UUID                 `json:"revision"`
 	Project        uuid.UUID                 `json:"project_id"`
 	Deployment     *uuid.UUID                `json:"deployment_id"`
@@ -80,13 +81,16 @@ func LoadCatalog(path string) (*Catalog, error) {
 func (c *Catalog) Profile(id uuid.UUID, project uuid.UUID, deployment *uuid.UUID) (Profile, bool) {
 	if c != nil {
 		for _, p := range c.Profiles {
-			if p.Revision == id && p.Project == project &&
-				((p.Deployment == nil && deployment == nil) || (p.Deployment != nil && deployment != nil && *p.Deployment == *deployment)) {
+			if p.Revision == id && p.inScope(project, deployment) {
 				return p, true
 			}
 		}
 	}
 	return Profile{}, false
+}
+
+func (p Profile) inScope(project uuid.UUID, deployment *uuid.UUID) bool {
+	return p.Project == project && ((p.Deployment == nil && deployment == nil) || (p.Deployment != nil && deployment != nil && *p.Deployment == *deployment))
 }
 
 func Freeze(asset, model uuid.UUID, group *uuid.UUID, hostname string, profile Profile) InstallConfig {

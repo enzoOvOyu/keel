@@ -21,4 +21,4 @@ WebSocket 热更新使用浏览器访问的主机名，端口默认跟随 `FRONT
 
 `KEEL_PROVISION_CATALOG_FILE` 可选，指向 API 容器可读的非敏感 JSON 文件。通过部署维护版本，文件读取失败仅影响新的 Provision 准备。项目使用 `project_profile_revision_id` 引用对应项目/部署的配置版本，校验成功时固定在准备记录中。既有 Release 可读取原配置，当前目录的变化不替换历史内容。
 
-目录包含 `revision`、可空 `compatibility_revision` 和 `profiles[]`。每个配置至少需 `revision`、`project_id`、确切 `model_revision_ids`、`image_ref`、`image_digest`（小写 SHA-256）、`image_source`、`architecture` 和 `boot_method`，按需填写 `deployment_id`、`production_network_boot`、`boot_network`、`target_disk`、`baseline` 以及组 ID 到资产 ID 的 `groups`。镜像源仅填写工件位置，不包含凭证。这里登记装机目标，实际镜像完整性、设备适配和启动验证由后续 Provision 执行阶段完成。
+目录包含 `revision`、可空 `compatibility_revision` 和 `profiles[]`。每个配置至少需 `revision`、`project_id`、确切 `model_revision_ids`、`image_ref`、`image_digest`（小写 SHA-256）、`image_source`、`architecture` 和 `boot_method`，按需填写 `name`、`deployment_id`、`production_network_boot`、`boot_network`、`target_disk`、`baseline` 以及组 ID 到资产 ID 的 `groups`。镜像源仅填写工件位置，不包含凭证。这里登记装机目标，实际镜像完整性、设备适配和启动验证由后续 Provision 执行阶段完成。

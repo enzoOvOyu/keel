@@ -6752,6 +6752,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/provision/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 装机工作区 / Read installation workspace */
+        get: operations["provisionGetWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 读取固定装机计划核查 / Read pinned installation planning checks
+         * @description 核查已发布计划；未实测的设备与镜像条件保留待现场核验 / Inspect the approved input; hardware and untested image conditions remain pending.
+         */
+        get: operations["provisionGetPreflight"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/manifests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 冻结装机清单 / Freeze installation manifest
+         * @description 按正式发布固定目标与配置。每个发布一个清单，不下发装机 / Pin the formal release targets and configurations. One manifest per release, without dispatch.
+         */
+        post: operations["provisionFreezeManifest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/provision/manifests/{manifest_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 确认装机计划 / Confirm installation plan
+         * @description 确认清单版本供后续实施，不授予设备操作授权 / Confirm the pinned planning scope for future implementation without authorizing device operations.
+         */
+        post: operations["provisionConfirmManifest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -15175,6 +15252,71 @@ export interface components {
             calculated_at: string;
             items: components["schemas"]["KickoffFabricGapItem"][];
         };
+        ProvisionProfileOption: {
+            /** Format: uuid */
+            revision_id: string;
+            name: string;
+            architecture: string;
+            boot_method: string;
+            production_network_boot: boolean;
+            model_revision_ids: string[];
+        };
+        ProvisionManifest: {
+            /** Format: uuid */
+            manifest_id: string;
+            /** Format: uuid */
+            release_id: string;
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            target_count: number;
+            /** Format: date-time */
+            frozen_at: string;
+            /** Format: date-time */
+            confirmed_at: string | null;
+        };
+        ProvisionWorkspace: {
+            profiles: components["schemas"]["ProvisionProfileOption"][];
+            latest_manifest: components["schemas"]["ProvisionManifest"] | null;
+            selected_manifest: components["schemas"]["ProvisionManifest"] | null;
+        };
+        ProvisionPreflightTarget: {
+            /** Format: uuid */
+            asset_id: string;
+            display_name: string;
+            model_name?: string;
+            /** Format: uuid */
+            model_revision_id: string;
+            serial_number?: string;
+            hostname?: string;
+            image_digest: string;
+            architecture: string;
+            boot_method: string;
+            production_network_boot: boolean;
+            boot_network?: string;
+            target_disk?: string;
+            baseline?: {
+                [key: string]: string;
+            };
+            pending_on_site: ("identity" | "boot" | "image" | "disk")[];
+        };
+        ProvisionPreflight: {
+            /** Format: uuid */
+            release_id: string;
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            source_snapshot_hash: string;
+            target_count: number;
+            items: components["schemas"]["ProvisionPreflightTarget"][];
+            next_cursor: string | null;
+            /** @enum {string} */
+            hardware_check: "not_checked";
+        };
+        ProvisionManifestCreate: {
+            /** Format: uuid */
+            release_id: string;
+            /** Format: uuid */
+            cmdb_revision_id: string;
+        };
     };
     responses: {
         /** @description Forbidden */
@@ -15286,6 +15428,8 @@ export interface components {
         WorkbenchIdempotency: string;
         WorkbenchIfNoneMatch: string;
         WorkbenchIfMatch: string;
+        ProvisionReleaseID: string;
+        ProvisionRevisionID: string;
     };
     requestBodies: never;
     headers: never;
@@ -34332,6 +34476,124 @@ export interface operations {
                 };
             };
             403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionGetWorkspace: {
+        parameters: {
+            query?: {
+                release_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 项目安装配置、最近清单及所选发布的清单 / Project profiles, most recent manifest and the selected release manifest */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionWorkspace"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    provisionGetPreflight: {
+        parameters: {
+            query: {
+                release_id: components["parameters"]["ProvisionReleaseID"];
+                cmdb_revision_id: components["parameters"]["ProvisionRevisionID"];
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 分页装机目标与待核验条件 / Paged targets and pending checks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionPreflight"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionFreezeManifest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProvisionManifestCreate"];
+            };
+        };
+        responses: {
+            /** @description 固定装机清单 / Frozen manifest */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionManifest"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    provisionConfirmManifest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 会话 CSRF token / Required for cookie-authenticated writes. */
+                "X-CSRF-Token": components["parameters"]["CSRF"];
+            };
+            path: {
+                manifest_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 已确认的清单 / Confirmed manifest */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvisionManifest"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
             409: components["responses"]["Error"];
         };
     };

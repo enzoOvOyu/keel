@@ -73,8 +73,9 @@
 - 工程任务详情按目标显示冻结输入、运行记录、输出及日志；按需打开常驻的日志 Ask，分析范围跟随当前任务或目标。业务验收由提交模块完成。既有 Auto Jobs API 和独立 Dry Run 继续按其契约使用。
 - [Flows API 基线 §11–13](contracts/FLOWS-API-BASELINE.md) 记录通用执行及日志契约；[真实引擎验收](docs/qa/flows/stage3/)、[脚本批次](docs/qa/flows/script-batches/) 与 [日志 Ask](docs/qa/flows/engineering-inline-ask/) 存放既有证据。大型 OS/固件流式传输、生产运行隔离及负载 SLO 仍需专项验收。
 
-## Provision 装机输入后端
+## Provision 装机准备工作台
 
-- [Provision 任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md) 以当前冻结输入为准。已接通 Kickoff `provisioning` 草稿、固定版本核查、发布、历史读取、可信消费者配置解析与回执。CMDB 原 `cmdbGetProvisionInputSnapshot` 已接通 11 个分区，按发布目标、固定 Revision、授权及游标读取。既有 OpenAPI 和生成类型未改。隔离 PostgreSQL 迁移及实测 API 验证通过，覆盖缺配置、目标筛选、幂等发布、跨范围/版本/游标拒绝、历史读取和项目清理。主环境未应用迁移。
-- 迁移 `00083` 持久化场景版本和核查结果，并加入项目永久清理。装机配置以部署提供的精确项目/型号配置为来源，使用 `KEEL_PROVISION_CATALOG_FILE`，参见 [环境说明](infra/dev/README.md)。独立启动网不强制 Fabric 依赖，生产网启动要求显式适用的已发布 Network Input。
-- 此轮固定的是装机输入及可读配置。Provision 独立审批、执行、真实回采、软件观测正式接受与 Installed 交付仍需后续业务实现。真机验收留待实际环境。CMDB 只投影已正式接受的观测，候选不会显示为实装事实。
+- 正式路由 `/projects/:projectId/provision/{overview,preflight,pxe,os-gpu,handover}`。Sidebar 五个子菜单及工程驾驶舱入口按项目权限显示。装机总览和装机准备可用。装机批次、系统与 GPU、交付为现场依赖路由，分别等待启动/安装适配、实际回采核验和正式事实写入。
+- 两种 Kickoff 开局共用装机场景。选工程快照、适用型号配置和目标，按需关联生产网络 Release，核查并发布 `provision_input`。Provision 读取精确项目/Release/CMDB Revision，分页核对已冻结目标、启动方式、目标磁盘、镜像摘要与软件基线。清单按发布冻结并保存操作者，确认计划须 `provision.approve`，不授予现场安装权限。可信消费回执绑定清单。
+- [Provision 0.1.0](contracts/openapi/provision.yaml) 新增四个工作台操作，冻结的 Kickoff、CMDB、Topology、Fabric、Flows wire 保持原版本。当前安装配置仍来自 `KEEL_PROVISION_CATALOG_FILE`，支持可选名称。无此配置的项目可查看入口及历史清单，新输入准备显示缺项。见 [配置说明](infra/dev/README.md)，责任及现场闭环见 [Provision 任务书](keel-v2-master-spec/Keel-ProvisionTaskbook.md)。
+- 开发环境 8999/8082 已应用 `00083–00084`。隔离 PostgreSQL 和真实浏览器验证覆盖开局发布、选定资产、精确版本、分页、权限、幂等冻结、独立确认、刷新恢复和项目清理，截图见 [验收目录](docs/qa/provision/)。未运行实际设备命令。

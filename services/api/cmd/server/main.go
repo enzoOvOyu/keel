@@ -242,7 +242,10 @@ func run() error {
 	if !preview {
 		go fabricService.Run(ctx)
 	}
+	provisionService := &provision.Service{IAM: identity, Projects: projects, Catalog: kickoffService.ProvisionCatalog,
+		InstallInput: kickoffService.ReadProvisionInstallation, Targets: cmdbService.ProvisionTargets, Receipts: kickoffService}
 	identity.RegisterExtra = func(mux *http.ServeMux) {
+		provisionService.Register(mux)
 		fabricService.Register(mux)
 		flowService.Register(mux)
 		configuration.Register(mux)

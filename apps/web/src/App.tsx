@@ -1,3 +1,8 @@
+const ProvisionWorkspace = lazy(() =>
+  import("./features/provision/Workspace").then((m) => ({
+    default: m.ProvisionWorkspace,
+  })),
+);
 const FabricWorkspace = lazy(() =>
   import("./features/fabric/Workspace").then((m) => ({
     default: m.FabricWorkspace,
@@ -260,6 +265,17 @@ export function App() {
             <Route path="configuration" element={<></>} />
             <Route path="architecture" element={<></>} />
             <Route path="tasks" element={<></>} />
+          </Route>
+          <Route
+            path="/projects/:workspaceProjectId/provision"
+            element={<ProvisionWorkspace />}
+          >
+            <Route index element={<></>} />
+            <Route path="overview" element={<></>} />
+            <Route path="preflight" element={<></>} />
+            <Route path="pxe" element={<></>} />
+            <Route path="os-gpu" element={<></>} />
+            <Route path="handover" element={<></>} />
           </Route>
           <Route
             path="/projects/:workspaceProjectId/flows/*"

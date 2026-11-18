@@ -10,8 +10,8 @@ Provision 负责项目内的裸机装机与 GPU 节点交付。首期用一个�
 
 | 依赖 | 当前可复用 | 开发缺口与影响 |
 | --- | --- | --- |
-| 项目与权限 | 工程路由和授权项目上下文、共享 API Client、统一鉴权与审计。已有 `provision.read`、`provision.plan.write`、`provision.execute`、`provision.approve` 预留权限。 | Provision 页面、业务 API 和实际授权映射待实现。预留权限不能当成已可用的角色授权。 |
-| Kickoff 1.13.0 | 两种开局汇入同一 CMDB。已接通 `provisioning` 场景草稿、准备审核、`provision_input` 发布、精确读取、状态及可信消费回执。 | 当前使用部署提供的安装配置目录，Provision 独立预检与执行审批尚待实现。 |
+| 项目与权限 | 工程路由和授权项目上下文、共享 API Client、统一鉴权与审计。`provision.read`、`provision.plan.write` 和 `provision.approve` 已激活，并用于工作台和计划确认。 | `provision.execute` 继续预留，等待实际设备执行接入。 |
+| Kickoff 1.13.0 | 两种开局汇入同一 CMDB。已接通 `provisioning` 场景草稿、准备审核、`provision_input` 发布、精确读取、状态及可信消费回执。 | 当前使用部署提供的安装配置目录。Provision 已支持规划核对、清单冻结和计划确认，设备能力与执行授权待现场接续。 |
 | CMDB 1.7.0 | 资产、型号、历史 Revision、IPAM、身份调和及批量 Observation 基础已实现。装机输入原 API 已接通 11 个固定版本分区，并校验 Kickoff 发布。 | 通用 Observation 接收可复用，Provision 仍需真实生产者绑定，以及软件观测正式接受与实际交付路径。 |
 | Fabric 0.21.0 | 正式 Network Input、实施设备、地址、执行及 `GET /fabric/deliveries` 已有。Delivery 记录目标资产、规划 Release 与实际 CMDB Revision。现有 CMDB 工程进度只投影网络实施。 | 装机依据所选启动方式取对应网络证据。Fabric Delivery 的交换机目标集合不能当成装机服务器名单，也不能单独证明服务器所在启动网络已可用。 |
 | Flows 2.10.1 | 通用脚本批次支持可信模块来源、项目执行配置、逐目标输入及状态、日志、结构化输出。已有 Fabric 接入和真实引擎验收。 | Provision 业务派发与结果回收待实现。`provision.adapter_check.v1` 是诊断任务。现有 SSH 脚本批次不提供裸机启动、镜像服务或设备 Agent 注册。 |
@@ -100,7 +100,7 @@ CMDB 写入使用现有生成的 `CmdbObservationBulkCreate`。认证集成身�
 
 ## 6. 项目工作台与 API 实施
 
-建议挂载到既有项目路由体系 `/projects/:projectId/provision`，使用共享 Topbar、项目切换和 Sidebar 入口。子路径为本任务的 UI 设计，并非已有路由。
+工作台挂载到 `/projects/:projectId/provision`，继承共享 Topbar、项目切换和 Sidebar。装机总览和装机准备已交付，后三条依赖现场的子路由保留。
 
 | 子路由 | 主操作与展示 |
 | --- | --- |
@@ -114,7 +114,7 @@ CMDB 写入使用现有生成的 `CmdbObservationBulkCreate`。认证集成身�
 
 页面遵循 [全局 Design System](01-platform-foundation/KEEL-GLOBAL-DESIGN-SYSTEM.md) 和 [Component Stack](01-platform-foundation/COMPONENT-STACK-AND-REUSE.md)，复用共享表格、表单与 Sheet/Drawer，持久筛选和选中对象使用项目 URL。主体展示真实工程信息、操作及结果，默认按组或异常处理，支持详情渐进展开、权限和不适用说明、加载/空/错误/部分结果、中英双语、焦点与响应式。
 
-后端使用现有 Go 模块、项目鉴权、审计、pgx/sqlc、goose 与 OpenAPI 工具链。首期 Provision-owned HTTP 只定义被总览、目标/Preflight、Manifest、批次与节点结果、交付页面实际消费的操作。日志、已存在的事实、型号、文件及执行引用复用 owning API。定义明确请求/响应、权限、作用域、分页、失败语义和变更幂等，按 [契约治理](../contracts/governance/API-CONTRACT-GOVERNANCE.md) 入 `contracts/` 并生成 Go/TS；当前任务书没有新增或冻结任何 HTTP 操作。对设备和日志的读权限与预检、执行、批准分开，传递当前项目范围，后台采用持久化范围，不依赖当前页面所选项目。所有正式操作可追溯到操作者、目标、输入版本、审批、执行及结果证据。
+后端使用现有 Go 模块、项目鉴权、审计、pgx/sqlc、goose 与 OpenAPI 工具链。首期 Provision-owned HTTP 只定义被总览、目标/Preflight、Manifest、批次与节点结果、交付页面实际消费的操作。日志、已存在的事实、型号、文件及执行引用复用 owning API。定义明确请求/响应、权限、作用域、分页、失败语义和变更幂等，按 [契约治理](../contracts/governance/API-CONTRACT-GOVERNANCE.md) 入 `contracts/` 并生成 Go/TS；已实施的装机准备接口见 [Provision OpenAPI](../contracts/openapi/provision.yaml)。对设备和日志的读权限与预检、执行、批准分开，传递当前项目范围，后台采用持久化范围，不依赖当前页面所选项目。所有正式操作可追溯到操作者、目标、输入版本、审批、执行及结果证据。
 
 ## 7. 首期交付、下游及暂缓范围
 

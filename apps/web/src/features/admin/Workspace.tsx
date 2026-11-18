@@ -1,3 +1,4 @@
+import { ProvisionNavigation } from "../provision/Navigation";
 import { FabricNavigation } from "../fabric/Navigation";
 import { FlowsNavigation } from "../flows/Navigation";
 import { TopologyNavigation } from "../topology/Navigation";
@@ -148,6 +149,8 @@ function Navigation() {
                   <FlowsNavigation key={path} />
                 ) : key === "fabric" ? (
                   <FabricNavigation key={path} />
+                ) : key === "provision" ? (
+                  <ProvisionNavigation key={path} />
                 ) : key === "topology" ? (
                   <TopologyNavigation key={path} />
                 ) : (

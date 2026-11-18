@@ -734,6 +734,14 @@ paths:
   /kickoff/scenarios/fabric/gaps:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1fabric~1gaps
 
+  /provision/workspace:
+    $ref: ./provision.yaml#/paths/~1provision~1workspace
+  /provision/preflight:
+    $ref: ./provision.yaml#/paths/~1provision~1preflight
+  /provision/manifests:
+    $ref: ./provision.yaml#/paths/~1provision~1manifests
+  /provision/manifests/{manifest_id}/confirm:
+    $ref: ./provision.yaml#/paths/~1provision~1manifests~1{manifest_id}~1confirm
 components:
   schemas:
     FabricCollectParameters:

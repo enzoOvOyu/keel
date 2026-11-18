@@ -43,7 +43,7 @@ func (s *Service) loadProvision(r *http.Request, project uuid.UUID, deployment *
 	v.Preparation = k.KickoffProvisionPreparation{ScenarioKey: "provisioning", DeviceIds: []uuid.UUID{},
 		GroupBindings: []k.KickoffProfileBinding{}, DeviceOverrides: []k.KickoffOverride{}, NetworkDependencyReleaseIds: []uuid.UUID{}}
 	statement := `SELECT s.revision,s.scenario_revision_id,s.readiness_id,s.updated_at,v.preparation,c.cmdb_revision_id,
-	 coalesce(c.result->>'state','preparing'), (SELECT r.release_id FROM kickoff.scenario_release r
+	 coalesce(c.result->>'state','in_progress'), (SELECT r.release_id FROM kickoff.scenario_release r
 	 WHERE r.scenario_key='provisioning' AND r.readiness_id=s.readiness_id)
 	 FROM kickoff.scenario_provision s JOIN kickoff.scenario_provision_version v USING(scenario_revision_id)
 	 LEFT JOIN kickoff.scenario_provision_check c ON c.readiness_id=s.readiness_id
@@ -58,7 +58,7 @@ func (s *Service) loadProvision(r *http.Request, project uuid.UUID, deployment *
 		}
 		row = tx.QueryRow(r.Context(), statement, v.ID, iam.Current(r).TenantID, project, deployment)
 	}
-	state := "preparing"
+	state := "in_progress"
 	err = row.Scan(&v.Scenario.Revision, &v.Scenario.ScenarioRevisionId, &v.Scenario.ReadinessId, &v.Scenario.UpdatedAt, &raw, &v.Scenario.CmdbRevisionId, &state, &v.Scenario.CurrentReleaseId)
 	if err == pgx.ErrNoRows {
 		return v, nil
@@ -206,7 +206,7 @@ func (s *Service) patchProvision(w http.ResponseWriter, r *http.Request, project
 		}
 		v.Scenario.Revision++
 		v.Scenario.ScenarioRevisionId = uuid.New()
-		v.Scenario.State = "preparing"
+		v.Scenario.State = "in_progress"
 		v.Scenario.ReadinessId = nil
 		v.Scenario.CmdbRevisionId = nil
 		v.Scenario.CurrentReleaseId = nil

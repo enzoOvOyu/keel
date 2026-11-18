@@ -8221,6 +8221,45 @@ func (e ProviderWriteProtocol) Valid() bool {
 	}
 }
 
+// Defines values for ProvisionPreflightHardwareCheck.
+const (
+	NotChecked ProvisionPreflightHardwareCheck = "not_checked"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionPreflightHardwareCheck enum.
+func (e ProvisionPreflightHardwareCheck) Valid() bool {
+	switch e {
+	case NotChecked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProvisionPreflightTargetPendingOnSite.
+const (
+	ProvisionPreflightTargetPendingOnSiteBoot     ProvisionPreflightTargetPendingOnSite = "boot"
+	ProvisionPreflightTargetPendingOnSiteDisk     ProvisionPreflightTargetPendingOnSite = "disk"
+	ProvisionPreflightTargetPendingOnSiteIdentity ProvisionPreflightTargetPendingOnSite = "identity"
+	ProvisionPreflightTargetPendingOnSiteImage    ProvisionPreflightTargetPendingOnSite = "image"
+)
+
+// Valid indicates whether the value is a known member of the ProvisionPreflightTargetPendingOnSite enum.
+func (e ProvisionPreflightTargetPendingOnSite) Valid() bool {
+	switch e {
+	case ProvisionPreflightTargetPendingOnSiteBoot:
+		return true
+	case ProvisionPreflightTargetPendingOnSiteDisk:
+		return true
+	case ProvisionPreflightTargetPendingOnSiteIdentity:
+		return true
+	case ProvisionPreflightTargetPendingOnSiteImage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReadinessCapabilities.
 const (
 	Available   ReadinessCapabilities = "available"
@@ -19395,6 +19434,74 @@ type ProviderWrite struct {
 // ProviderWriteProtocol defines model for ProviderWrite.Protocol.
 type ProviderWriteProtocol string
 
+// ProvisionManifest defines model for ProvisionManifest.
+type ProvisionManifest struct {
+	CmdbRevisionId openapi_types.UUID `json:"cmdb_revision_id"`
+	ConfirmedAt    *time.Time         `json:"confirmed_at"`
+	FrozenAt       time.Time          `json:"frozen_at"`
+	ManifestId     openapi_types.UUID `json:"manifest_id"`
+	ReleaseId      openapi_types.UUID `json:"release_id"`
+	TargetCount    int                `json:"target_count"`
+}
+
+// ProvisionManifestCreate defines model for ProvisionManifestCreate.
+type ProvisionManifestCreate struct {
+	CmdbRevisionId openapi_types.UUID `json:"cmdb_revision_id"`
+	ReleaseId      openapi_types.UUID `json:"release_id"`
+}
+
+// ProvisionPreflight defines model for ProvisionPreflight.
+type ProvisionPreflight struct {
+	CmdbRevisionId     openapi_types.UUID              `json:"cmdb_revision_id"`
+	HardwareCheck      ProvisionPreflightHardwareCheck `json:"hardware_check"`
+	Items              []ProvisionPreflightTarget      `json:"items"`
+	NextCursor         *string                         `json:"next_cursor"`
+	ReleaseId          openapi_types.UUID              `json:"release_id"`
+	SourceSnapshotHash string                          `json:"source_snapshot_hash"`
+	TargetCount        int                             `json:"target_count"`
+}
+
+// ProvisionPreflightHardwareCheck defines model for ProvisionPreflight.HardwareCheck.
+type ProvisionPreflightHardwareCheck string
+
+// ProvisionPreflightTarget defines model for ProvisionPreflightTarget.
+type ProvisionPreflightTarget struct {
+	Architecture          string                                  `json:"architecture"`
+	AssetId               openapi_types.UUID                      `json:"asset_id"`
+	Baseline              *map[string]string                      `json:"baseline,omitempty"`
+	BootMethod            string                                  `json:"boot_method"`
+	BootNetwork           *string                                 `json:"boot_network,omitempty"`
+	DisplayName           string                                  `json:"display_name"`
+	Hostname              *string                                 `json:"hostname,omitempty"`
+	ImageDigest           string                                  `json:"image_digest"`
+	ModelName             *string                                 `json:"model_name,omitempty"`
+	ModelRevisionId       openapi_types.UUID                      `json:"model_revision_id"`
+	PendingOnSite         []ProvisionPreflightTargetPendingOnSite `json:"pending_on_site"`
+	ProductionNetworkBoot bool                                    `json:"production_network_boot"`
+	SerialNumber          *string                                 `json:"serial_number,omitempty"`
+	TargetDisk            *string                                 `json:"target_disk,omitempty"`
+}
+
+// ProvisionPreflightTargetPendingOnSite defines model for ProvisionPreflightTarget.PendingOnSite.
+type ProvisionPreflightTargetPendingOnSite string
+
+// ProvisionProfileOption defines model for ProvisionProfileOption.
+type ProvisionProfileOption struct {
+	Architecture          string               `json:"architecture"`
+	BootMethod            string               `json:"boot_method"`
+	ModelRevisionIds      []openapi_types.UUID `json:"model_revision_ids"`
+	Name                  string               `json:"name"`
+	ProductionNetworkBoot bool                 `json:"production_network_boot"`
+	RevisionId            openapi_types.UUID   `json:"revision_id"`
+}
+
+// ProvisionWorkspace defines model for ProvisionWorkspace.
+type ProvisionWorkspace struct {
+	LatestManifest   *ProvisionManifest       `json:"latest_manifest"`
+	Profiles         []ProvisionProfileOption `json:"profiles"`
+	SelectedManifest *ProvisionManifest       `json:"selected_manifest"`
+}
+
 // Readiness defines model for Readiness.
 type Readiness struct {
 	Capabilities map[string]ReadinessCapabilities `json:"capabilities"`
@@ -21103,6 +21210,12 @@ type IfMatch = string
 
 // Limit defines model for Limit.
 type Limit = int
+
+// ProvisionReleaseID defines model for ProvisionReleaseID.
+type ProvisionReleaseID = openapi_types.UUID
+
+// ProvisionRevisionID defines model for ProvisionRevisionID.
+type ProvisionRevisionID = openapi_types.UUID
 
 // WorkbenchCSRF defines model for WorkbenchCSRF.
 type WorkbenchCSRF = string
@@ -24007,6 +24120,32 @@ type ListProjectRolesParams struct {
 	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ProvisionFreezeManifestParams defines parameters for ProvisionFreezeManifest.
+type ProvisionFreezeManifestParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken     CSRF           `json:"X-CSRF-Token"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ProvisionConfirmManifestParams defines parameters for ProvisionConfirmManifest.
+type ProvisionConfirmManifestParams struct {
+	// XCSRFToken 会话 CSRF token / Required for cookie-authenticated writes.
+	XCSRFToken CSRF `json:"X-CSRF-Token"`
+}
+
+// ProvisionGetPreflightParams defines parameters for ProvisionGetPreflight.
+type ProvisionGetPreflightParams struct {
+	ReleaseId      ProvisionReleaseID  `form:"release_id" json:"release_id"`
+	CmdbRevisionId ProvisionRevisionID `form:"cmdb_revision_id" json:"cmdb_revision_id"`
+	Limit          *int                `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor         *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ProvisionGetWorkspaceParams defines parameters for ProvisionGetWorkspace.
+type ProvisionGetWorkspaceParams struct {
+	ReleaseId *openapi_types.UUID `form:"release_id,omitempty" json:"release_id,omitempty"`
+}
+
 // PutTenantAIPolicyParams defines parameters for PutTenantAIPolicy.
 type PutTenantAIPolicyParams struct {
 	IfMatch    string `json:"If-Match"`
@@ -25019,6 +25158,9 @@ type AddProjectMemberJSONRequestBody = ProjectMemberWrite
 
 // UpdateProjectMemberJSONRequestBody defines body for UpdateProjectMember for application/json ContentType.
 type UpdateProjectMemberJSONRequestBody = ProjectMemberWrite
+
+// ProvisionFreezeManifestJSONRequestBody defines body for ProvisionFreezeManifest for application/json ContentType.
+type ProvisionFreezeManifestJSONRequestBody = ProvisionManifestCreate
 
 // PutTenantAIPolicyJSONRequestBody defines body for PutTenantAIPolicy for application/json ContentType.
 type PutTenantAIPolicyJSONRequestBody = AIPolicyWrite
@@ -28698,6 +28840,18 @@ type ServerInterface interface {
 	// ListProjectRoles listProjectRoles
 	// (GET /projects/{project_id}/roles)
 	ListProjectRoles(w http.ResponseWriter, r *http.Request, projectId openapi_types.UUID, params ListProjectRolesParams)
+	// ProvisionFreezeManifest 冻结装机清单 / Freeze installation manifest
+	// (POST /provision/manifests)
+	ProvisionFreezeManifest(w http.ResponseWriter, r *http.Request, params ProvisionFreezeManifestParams)
+	// ProvisionConfirmManifest 确认装机计划 / Confirm installation plan
+	// (POST /provision/manifests/{manifest_id}/confirm)
+	ProvisionConfirmManifest(w http.ResponseWriter, r *http.Request, manifestId openapi_types.UUID, params ProvisionConfirmManifestParams)
+	// ProvisionGetPreflight 读取固定装机计划核查 / Read pinned installation planning checks
+	// (GET /provision/preflight)
+	ProvisionGetPreflight(w http.ResponseWriter, r *http.Request, params ProvisionGetPreflightParams)
+	// ProvisionGetWorkspace 装机工作区 / Read installation workspace
+	// (GET /provision/workspace)
+	ProvisionGetWorkspace(w http.ResponseWriter, r *http.Request, params ProvisionGetWorkspaceParams)
 	// GetReadiness 就绪检查 / Readiness
 	// (GET /readiness)
 	GetReadiness(w http.ResponseWriter, r *http.Request)
@@ -56554,6 +56708,233 @@ func (siw *ServerInterfaceWrapper) ListProjectRoles(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ProvisionFreezeManifest operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionFreezeManifest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionFreezeManifestParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionFreezeManifest(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionConfirmManifest operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionConfirmManifest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "manifest_id" -------------
+	var manifestId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "manifest_id", r.PathValue("manifest_id"), &manifestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "manifest_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionConfirmManifestParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken CSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionConfirmManifest(w, r, manifestId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionGetPreflight operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionGetPreflight(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionGetPreflightParams
+
+	// ------------- Required query parameter "release_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "release_id", r.URL.Query(), &params.ReleaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "release_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "release_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "cmdb_revision_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "cmdb_revision_id", r.URL.Query(), &params.CmdbRevisionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cmdb_revision_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cmdb_revision_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionGetPreflight(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProvisionGetWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) ProvisionGetWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ProvisionGetWorkspaceParams
+
+	// ------------- Optional query parameter "release_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "release_id", r.URL.Query(), &params.ReleaseId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "release_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "release_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProvisionGetWorkspace(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetReadiness operation middleware
 func (siw *ServerInterfaceWrapper) GetReadiness(w http.ResponseWriter, r *http.Request) {
 
@@ -59991,6 +60372,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/projects/{project_id}/members/{member_id}", wrapper.RemoveProjectMember)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/projects/{project_id}/members/{member_id}", wrapper.UpdateProjectMember)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/roles", wrapper.ListProjectRoles)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/manifests", wrapper.ProvisionFreezeManifest)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/provision/manifests/{manifest_id}/confirm", wrapper.ProvisionConfirmManifest)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/preflight", wrapper.ProvisionGetPreflight)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/provision/workspace", wrapper.ProvisionGetWorkspace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/readiness", wrapper.GetReadiness)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}", wrapper.GetCurrentTenant)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/tenants/{tenant_id}/ai-policy", wrapper.GetTenantAIPolicy)

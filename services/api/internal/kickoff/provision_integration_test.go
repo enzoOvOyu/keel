@@ -63,7 +63,8 @@ func TestProvisionFrozenRelease(t *testing.T) {
 		ImageDigest: strings.Repeat("a", 64), ImageSource: "fixture.iso", Architecture: "amd64", BootMethod: "pxe", BootNetwork: "lab"}
 	svc := &Service{IAM: identity, Projects: projects, CMDB: facts, ProvisionCatalog: &provision.Catalog{Revision: uuid.New(), Profiles: []provision.Profile{profile}}}
 	facts.ProvisionRelease = svc.VerifyProvisionRelease
-	identity.RegisterExtra = func(m *http.ServeMux) { svc.Register(m); facts.Register(m) }
+	installation := &provision.Service{IAM: identity, Projects: projects, Catalog: svc.ProvisionCatalog, InstallInput: svc.ReadProvisionInstallation, Targets: facts.ProvisionTargets, Receipts: svc}
+	identity.RegisterExtra = func(m *http.ServeMux) { svc.Register(m); facts.Register(m); installation.Register(m) }
 	mux := http.NewServeMux()
 	identity.Register(mux)
 	requestProject := projectID
@@ -140,6 +141,33 @@ func TestProvisionFrozenRelease(t *testing.T) {
 	if _, err := svc.ReadPublished(ctx, actor, binding); err != nil {
 		t.Fatal(err)
 	}
+
+	preflight := "/provision/preflight?release_id=" + releaseID + "&cmdb_revision_id=" + revision
+	preview := call("GET", preflight+"&limit=1", nil, "", 200)
+	if preview["target_count"] != float64(2) || preview["hardware_check"] != "not_checked" || len(preview["items"].([]any)) != 1 || preview["next_cursor"] == nil {
+		t.Fatal(preview)
+	}
+	pageTwo := call("GET", preflight+"&limit=1&cursor="+preview["next_cursor"].(string), nil, "", 200)
+	if pageTwo["next_cursor"] != nil || len(pageTwo["items"].([]any)) != 1 || pageTwo["items"].([]any)[0].(map[string]any)["asset_id"] == preview["items"].([]any)[0].(map[string]any)["asset_id"] {
+		t.Fatal(pageTwo)
+	}
+	newManifest := map[string]any{"release_id": releaseID, "cmdb_revision_id": revision}
+	frozen := call("POST", "/provision/manifests", newManifest, "freeze-manifest", 201)
+	frozenID := frozen["manifest_id"].(string)
+	if old := call("POST", "/provision/manifests", newManifest, "freeze-manifest", 201); old["manifest_id"] != frozenID || frozen["confirmed_at"] != nil {
+		t.Fatal(old)
+	}
+	confirmation := call("POST", "/provision/manifests/"+frozenID+"/confirm", nil, "", 200)
+	if confirmation["confirmed_at"] == nil {
+		t.Fatal(confirmation)
+	}
+	manifests := call("GET", "/provision/workspace?release_id="+releaseID, nil, "", 200)
+	if manifests["selected_manifest"].(map[string]any)["manifest_id"] != frozenID {
+		t.Fatal(manifests)
+	}
+	requestProject = other
+	call("POST", "/provision/manifests/"+frozenID+"/confirm", nil, "", 404)
+	requestProject = projectID
 
 	query := "/cmdb/projects/" + projectID.String() + "/provision-input?cmdb_revision_id=" + revision + "&kickoff_release_id=" + releaseID + "&section="
 	seen := map[string]bool{}

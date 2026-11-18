@@ -40017,6 +40017,218 @@
           }
         }
       }
+    },
+    "/provision/workspace": {
+      "get": {
+        "operationId": "provisionGetWorkspace",
+        "summary": "装机工作区 / Read installation workspace",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.read",
+        "parameters": [
+          {
+            "name": "release_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "项目安装配置、最近清单及所选发布的清单 / Project profiles, most recent manifest and the selected release manifest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionWorkspace"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/preflight": {
+      "get": {
+        "operationId": "provisionGetPreflight",
+        "summary": "读取固定装机计划核查 / Read pinned installation planning checks",
+        "description": "核查已发布计划；未实测的设备与镜像条件保留待现场核验 / Inspect the approved input; hardware and untested image conditions remain pending.",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.read",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ProvisionReleaseID"
+          },
+          {
+            "$ref": "#/components/parameters/ProvisionRevisionID"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "分页装机目标与待核验条件 / Paged targets and pending checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionPreflight"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/manifests": {
+      "post": {
+        "operationId": "provisionFreezeManifest",
+        "summary": "冻结装机清单 / Freeze installation manifest",
+        "description": "按正式发布固定目标与配置。每个发布一个清单，不下发装机 / Pin the formal release targets and configurations. One manifest per release, without dispatch.",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.plan.write",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CSRF"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionManifestCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "固定装机清单 / Frozen manifest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionManifest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/provision/manifests/{manifest_id}/confirm": {
+      "post": {
+        "operationId": "provisionConfirmManifest",
+        "summary": "确认装机计划 / Confirm installation plan",
+        "description": "确认清单版本供后续实施，不授予设备操作授权 / Confirm the pinned planning scope for future implementation without authorizing device operations.",
+        "tags": [
+          "provision"
+        ],
+        "x-permission-code": "provision.approve",
+        "parameters": [
+          {
+            "name": "manifest_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/CSRF"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已确认的清单 / Confirmed manifest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionManifest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -77521,6 +77733,261 @@
             }
           }
         }
+      },
+      "ProvisionProfileOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "revision_id",
+          "name",
+          "architecture",
+          "boot_method",
+          "production_network_boot",
+          "model_revision_ids"
+        ],
+        "properties": {
+          "revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "architecture": {
+            "type": "string"
+          },
+          "boot_method": {
+            "type": "string"
+          },
+          "production_network_boot": {
+            "type": "boolean"
+          },
+          "model_revision_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "ProvisionManifest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "manifest_id",
+          "release_id",
+          "cmdb_revision_id",
+          "target_count",
+          "frozen_at",
+          "confirmed_at"
+        ],
+        "properties": {
+          "manifest_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "frozen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ProvisionWorkspace": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "profiles",
+          "latest_manifest",
+          "selected_manifest"
+        ],
+        "properties": {
+          "profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionProfileOption"
+            }
+          },
+          "latest_manifest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvisionManifest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selected_manifest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvisionManifest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ProvisionPreflightTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "display_name",
+          "model_revision_id",
+          "image_digest",
+          "architecture",
+          "boot_method",
+          "production_network_boot",
+          "pending_on_site"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "model_name": {
+            "type": "string"
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serial_number": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "image_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "architecture": {
+            "type": "string"
+          },
+          "boot_method": {
+            "type": "string"
+          },
+          "production_network_boot": {
+            "type": "boolean"
+          },
+          "boot_network": {
+            "type": "string"
+          },
+          "target_disk": {
+            "type": "string"
+          },
+          "baseline": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "pending_on_site": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "identity",
+                "boot",
+                "image",
+                "disk"
+              ]
+            }
+          }
+        }
+      },
+      "ProvisionPreflight": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "release_id",
+          "cmdb_revision_id",
+          "source_snapshot_hash",
+          "target_count",
+          "items",
+          "next_cursor",
+          "hardware_check"
+        ],
+        "properties": {
+          "release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_snapshot_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "target_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvisionPreflightTarget"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hardware_check": {
+            "type": "string",
+            "enum": [
+              "not_checked"
+            ]
+          }
+        }
+      },
+      "ProvisionManifestCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "release_id",
+          "cmdb_revision_id"
+        ],
+        "properties": {
+          "release_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -77756,6 +78223,24 @@
         "required": true,
         "schema": {
           "type": "string"
+        }
+      },
+      "ProvisionReleaseID": {
+        "name": "release_id",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "ProvisionRevisionID": {
+        "name": "cmdb_revision_id",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
         }
       }
     }
