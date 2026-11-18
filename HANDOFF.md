@@ -36,6 +36,7 @@
 - 交互式工程输入的「设备需求」卡片新增「AI 核查」。Kickoff HTTP 1.12.0 的 `POST /kickoff/interactive/device-demand/check` 读取当前草稿，复用已发布型号和规划容量规则；专用 Skill 沿用现有交互式规划 AI 路由，只补一句建议。提示留在卡片底部，核查不保存、不自动增补设备、不改变现有生成流程。设备需求同时核算所选型号功耗与扣除预留后的机柜可用容量，区分总量不足、单柜不足和数据缺项。
 - 交互式设备需求支持显式指定计算交换机 Leaf/Spine，沿用既有角色字段；集中核查按型号和数量展示功耗缺项。Fabric 接收输入时仅列出包含资产的工程快照。
 - 场景准备沿消费者固定契约计算差额。Topology 用对应 Revision，必要的缺项和投影能力缺口分开报告；Fabric 可消费固定 Network Input Release，涉及正式 IPAM 的链路按其发布依赖。Provision 尚缺生产者业务闭环。
+- 场景准备 → 网络实施准备已接入计算缺项。按完成入库版本检查 Fabric 消费缺项，只呈现问题与处理入口。地址指引到 Fabric 实施设备。见 [消费契约 §14](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#14-kickoff-网络实施缺项检查)。
 - 入口见 [Kickoff 契约](contracts/design/kickoff/API-AND-EVENT-CONTRACTS.md)、[交互式任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) 和 [Fabric 输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md)。证据见 [资料 Skill](docs/qa/kickoff-skill-quality/)、[规划知识](docs/qa/kickoff-planning-knowledge/) 和 [Topology 补录](docs/qa/kickoff-topology-preparation/)。资料识别小样本通过，跨文件准确率和生产吞吐待评估。
 
 ### 交互式开局 NVL72 独立建模整改

@@ -731,6 +731,9 @@ paths:
   /kickoff/interactive/device-demand/check:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1device-demand~1check
 
+  /kickoff/scenarios/fabric/gaps:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1fabric~1gaps
+
 components:
   schemas:
     FabricCollectParameters:

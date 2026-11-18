@@ -219,3 +219,11 @@ Existing fixed-revision `fabric-input` supports device-local inspection: ports/i
 
 - 真实「64 台 B300 · 四排机柜验收」验证了规划入库、固定规划 Revision、Topology 五工作区，以及 Fabric 核查 → 发布 → 接收。39 台交换机可在实施设备页读取，其中 12 台角色未分配是该次规划记录的真实缺项。此验收止于 Fabric 接收，真实硬件实施另按下列证据边界。
 - 配置/实际回写、局部失败、交付和执行回执沿 [Fabric API 基线](../FABRIC-API-BASELINE.md) 及其 Docker/Kestra 验收记录。冻结不扩展厂商范围、正式 IPAM 发布、Kickoff 前端场景准备或现场验收。后续变更在上述原有契约按兼容性演进。
+
+## 14. Kickoff 网络实施缺项检查
+
+Kickoff HTTP **1.13.0** 在两种既有开局路由的场景准备中接入 `POST /kickoff/scenarios/fabric/gaps`。交互式开局携带页面的 `generation_id`，服务端核对其实际完成入库的批次及项目范围；未指定时按当前开局模式取最近完成入库的批次。CMDB 使用该批次完成时间捕获固定快照，重复计算复用已捕获版本。使用既有场景准备和 CMDB 快照权限。
+
+计算按 §13 的可消费事实汇总缺项。范围包括可交接网络设备、稳定设备角色、绑定型号、接口及用途、端口、端接及双端，以及已登记的管理和适用的 Loopback 地址前缀。地址检查与 Fabric 现有来源前缀口径一致；Fabric 后续录入的意图不计入 Kickoff 规划覆盖。接口地址按后续 Fabric 路由和端口配置目标核查。
+
+页面仅展示缺项、影响、数量和处理入口。管理和 Loopback 缺项引导至 Fabric「实施设备」。检查结果引用固定 CMDB Revision，不写资产或地址、不发布或接收 Release、不推进实施状态。原消费字段、必需条件和发布路径沿 §13。

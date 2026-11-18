@@ -9,6 +9,7 @@ import {
   TabsTrigger,
   TabsContent,
 } from "@keel/ui/components/tabs";
+import { FabricPreparation } from "./FabricPreparation";
 import { TopologyPreparation } from "./TopologyPreparation";
 
 export function ScenarioPreparationWorkspace({
@@ -53,12 +54,12 @@ export function ScenarioPreparationWorkspace({
       title: w("网络实施准备", "Network preparation"),
       product: "Fabric",
       icon: Network,
-      summary: w("网络、接口与 IP 计划", "Networks, interfaces & IP plans"),
+      summary: w("计算实施缺项", "Check implementation gaps"),
       description: w(
-        "围绕网络实施准备网络规划、接口映射及 IP 信息。",
-        "Prepare network plans, interface mappings and IP information for network implementation.",
+        "计算 Fabric 实施所需的信息缺项。",
+        "Identify information gaps for Fabric implementation.",
       ),
-      available: false,
+      available: true,
     },
     {
       key: "provisioning",
@@ -133,24 +134,26 @@ export function ScenarioPreparationWorkspace({
           value={s.key}
           className="mt-0 min-w-0 space-y-5"
         >
-          <section className="rounded-xl border bg-card px-5 py-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-semibold">{s.title}</h2>
-              <div className="flex items-center gap-2">
-                {sourceImport && s.key === "topology" && (
-                  <Button variant="outline" size="sm" asChild>
-                    <Link to="/kickoff/results">
-                      {w("识别工作区", "Recognition workspace")}
-                    </Link>
-                  </Button>
-                )}
-                <Badge variant="outline">{s.product}</Badge>
+          {s.key !== "fabric" && (
+            <section className="rounded-xl border bg-card px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-semibold">{s.title}</h2>
+                <div className="flex items-center gap-2">
+                  {sourceImport && s.key === "topology" && (
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to="/kickoff/results">
+                        {w("识别工作区", "Recognition workspace")}
+                      </Link>
+                    </Button>
+                  )}
+                  <Badge variant="outline">{s.product}</Badge>
+                </div>
               </div>
-            </div>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {s.description}
-            </p>
-          </section>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {s.description}
+              </p>
+            </section>
+          )}
           {s.key === "topology" ? (
             <TopologyPreparation
               embedded
@@ -169,6 +172,20 @@ export function ScenarioPreparationWorkspace({
                         task_kind: "preparation",
                       }),
                     }
+              }
+            />
+          ) : s.key === "fabric" ? (
+            <FabricPreparation
+              generation={
+                sourceImport ? undefined : params.get("generation") || undefined
+              }
+              input={
+                sourceImport ? "/kickoff/results" : target({ step: "input" })
+              }
+              review={
+                sourceImport
+                  ? "/kickoff/results"
+                  : target({ step: "review", review_tab: "connections" })
               }
             />
           ) : (
@@ -193,18 +210,11 @@ export function ScenarioPreparationWorkspace({
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                {(s.key === "fabric"
-                  ? [
-                      w("网络规划", "Network plans"),
-                      w("接口映射", "Interface mapping"),
-                      w("IP 计划", "IP plans"),
-                    ]
-                  : [
-                      w("设备组", "Device groups"),
-                      w("系统镜像", "OS images"),
-                      w("固件与软件要求", "Firmware & software"),
-                    ]
-                ).map((label) => (
+                {[
+                  w("设备组", "Device groups"),
+                  w("系统镜像", "OS images"),
+                  w("固件与软件要求", "Firmware & software"),
+                ].map((label) => (
                   <Badge key={label} variant="secondary">
                     {label}
                   </Badge>

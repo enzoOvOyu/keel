@@ -11,7 +11,7 @@
 | 身份与 AI Provider | 0.2.0 | [openapi/identity.yaml](openapi/identity.yaml) |
 | 项目 | 0.2.0 | [openapi/project.yaml](openapi/project.yaml) |
 | CMDB / IPAM / 型号库 | 1.7.0 | [cmdb.yaml](openapi/cmdb.yaml) 为原有引用入口；[cmdb-facts.yaml](openapi/cmdb-facts.yaml) 为唯一字段/操作正文，禁止两边重复定义 |
-| Kickoff | 1.12.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
+| Kickoff | 1.13.0 | [openapi/kickoff.yaml](openapi/kickoff.yaml) |
 | Fabric | 0.21.0 | [openapi/fabric.yaml](openapi/fabric.yaml)；当前实现与限制见 [FABRIC-API-BASELINE.md](FABRIC-API-BASELINE.md) |
 | Topology | 1.7.0 | [openapi/topology.yaml](openapi/topology.yaml)，含 Room 3D 固定 Revision 空间投影与端点身份兼容修复 |
 | Flows / Auto Jobs | 2.10.1 | [openapi/flows.yaml](openapi/flows.yaml)；[已交付接入基线](FLOWS-API-BASELINE.md) |

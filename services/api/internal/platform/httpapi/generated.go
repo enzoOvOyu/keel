@@ -6349,6 +6349,48 @@ func (e KickoffEngineeringProposalSwitchModelsRole) Valid() bool {
 	}
 }
 
+// Defines values for KickoffFabricGapItemCode.
+const (
+	KickoffFabricGapItemCodeConnectionEndpoints KickoffFabricGapItemCode = "connection_endpoints"
+	KickoffFabricGapItemCodeConnections         KickoffFabricGapItemCode = "connections"
+	KickoffFabricGapItemCodeDeviceRole          KickoffFabricGapItemCode = "device_role"
+	KickoffFabricGapItemCodeInterfacePurpose    KickoffFabricGapItemCode = "interface_purpose"
+	KickoffFabricGapItemCodeInterfaces          KickoffFabricGapItemCode = "interfaces"
+	KickoffFabricGapItemCodeLoopbackAddress     KickoffFabricGapItemCode = "loopback_address"
+	KickoffFabricGapItemCodeManagementAddress   KickoffFabricGapItemCode = "management_address"
+	KickoffFabricGapItemCodeModelRevision       KickoffFabricGapItemCode = "model_revision"
+	KickoffFabricGapItemCodeNetworkDevices      KickoffFabricGapItemCode = "network_devices"
+	KickoffFabricGapItemCodePorts               KickoffFabricGapItemCode = "ports"
+)
+
+// Valid indicates whether the value is a known member of the KickoffFabricGapItemCode enum.
+func (e KickoffFabricGapItemCode) Valid() bool {
+	switch e {
+	case KickoffFabricGapItemCodeConnectionEndpoints:
+		return true
+	case KickoffFabricGapItemCodeConnections:
+		return true
+	case KickoffFabricGapItemCodeDeviceRole:
+		return true
+	case KickoffFabricGapItemCodeInterfacePurpose:
+		return true
+	case KickoffFabricGapItemCodeInterfaces:
+		return true
+	case KickoffFabricGapItemCodeLoopbackAddress:
+		return true
+	case KickoffFabricGapItemCodeManagementAddress:
+		return true
+	case KickoffFabricGapItemCodeModelRevision:
+		return true
+	case KickoffFabricGapItemCodeNetworkDevices:
+		return true
+	case KickoffFabricGapItemCodePorts:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffFabricPreparationScenarioKey.
 const (
 	KickoffFabricPreparationScenarioKeyFabric KickoffFabricPreparationScenarioKey = "fabric"
@@ -17472,6 +17514,22 @@ type KickoffEvidence struct {
 	SourceDocumentId          openapi_types.UUID `json:"source_document_id"`
 }
 
+// KickoffFabricGapItem defines model for KickoffFabricGapItem.
+type KickoffFabricGapItem struct {
+	Code  KickoffFabricGapItemCode `json:"code"`
+	Count int                      `json:"count"`
+}
+
+// KickoffFabricGapItemCode defines model for KickoffFabricGapItem.Code.
+type KickoffFabricGapItemCode string
+
+// KickoffFabricGapReport defines model for KickoffFabricGapReport.
+type KickoffFabricGapReport struct {
+	CalculatedAt   time.Time              `json:"calculated_at"`
+	CmdbRevisionId openapi_types.UUID     `json:"cmdb_revision_id"`
+	Items          []KickoffFabricGapItem `json:"items"`
+}
+
 // KickoffFabricPreparation defines model for KickoffFabricPreparation.
 type KickoffFabricPreparation struct {
 	AddressDomainIds         []openapi_types.UUID                `json:"address_domain_ids"`
@@ -23737,6 +23795,19 @@ type KickoffBulkResolveModelParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffCalculateFabricGapsJSONBody defines parameters for KickoffCalculateFabricGaps.
+type KickoffCalculateFabricGapsJSONBody struct {
+	// GenerationId Exact interactive generation when supplied by its review route.
+	GenerationId *openapi_types.UUID `json:"generation_id,omitempty"`
+}
+
+// KickoffCalculateFabricGapsParams defines parameters for KickoffCalculateFabricGaps.
+type KickoffCalculateFabricGapsParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken   string              `json:"X-CSRF-Token"`
+}
+
 // KickoffGetScenarioParams defines parameters for KickoffGetScenario.
 type KickoffGetScenarioParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -24918,6 +24989,9 @@ type KickoffBulkRejectJSONRequestBody = KickoffReviewBatch
 
 // KickoffBulkResolveModelJSONRequestBody defines body for KickoffBulkResolveModel for application/json ContentType.
 type KickoffBulkResolveModelJSONRequestBody = KickoffModelResolutionBatch
+
+// KickoffCalculateFabricGapsJSONRequestBody defines body for KickoffCalculateFabricGaps for application/json ContentType.
+type KickoffCalculateFabricGapsJSONRequestBody KickoffCalculateFabricGapsJSONBody
 
 // KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
 type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
@@ -28537,6 +28611,9 @@ type ServerInterface interface {
 	// KickoffBulkResolveModel Resolve one published model configuration for a reviewed candidate group
 	// (POST /kickoff/reviews/bulk-resolve-model)
 	KickoffBulkResolveModel(w http.ResponseWriter, r *http.Request, params KickoffBulkResolveModelParams)
+	// KickoffCalculateFabricGaps 计算网络实施缺项 / Calculate Fabric preparation gaps
+	// (POST /kickoff/scenarios/fabric/gaps)
+	KickoffCalculateFabricGaps(w http.ResponseWriter, r *http.Request, params KickoffCalculateFabricGapsParams)
 	// KickoffGetScenario kickoffGetScenario / 查询
 	// (GET /kickoff/scenarios/{scenarioKey})
 	KickoffGetScenario(w http.ResponseWriter, r *http.Request, scenarioKey KickoffScenarioKey, params KickoffGetScenarioParams)
@@ -54386,6 +54463,77 @@ func (siw *ServerInterfaceWrapper) KickoffBulkResolveModel(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffCalculateFabricGaps operation middleware
+func (siw *ServerInterfaceWrapper) KickoffCalculateFabricGaps(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffCalculateFabricGapsParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffCalculateFabricGaps(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffGetScenario operation middleware
 func (siw *ServerInterfaceWrapper) KickoffGetScenario(w http.ResponseWriter, r *http.Request) {
 
@@ -59814,6 +59962,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-confirm", wrapper.KickoffBulkConfirm)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-reject", wrapper.KickoffBulkReject)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-resolve-model", wrapper.KickoffBulkResolveModel)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenarios/fabric/gaps", wrapper.KickoffCalculateFabricGaps)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffGetScenario)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffUpdateScenario)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}/preparation", wrapper.KickoffListPreparation)

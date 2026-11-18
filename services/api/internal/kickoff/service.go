@@ -139,6 +139,7 @@ func (s *Service) Register(m *http.ServeMux) {
 		"PATCH /kickoff/scenarios/{scenarioKey}":                  s.topologyScenario,
 		"POST /kickoff/scenarios/{scenarioKey}/validate":          s.topologyScenario,
 		"GET /kickoff/scenarios/{scenarioKey}/preparation":        s.topologyScenario,
+		"POST /kickoff/scenarios/fabric/gaps":                     s.calculateFabricGaps,
 		"GET /kickoff/scenarios/{scenarioKey}/readiness":          s.topologyScenario,
 		"GET /kickoff/scenarios/{scenarioKey}/readiness/results":  s.topologyScenario,
 		"POST /kickoff/reviews/bulk-resolve-model":                s.resolveModelBatch,

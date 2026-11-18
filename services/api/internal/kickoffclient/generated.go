@@ -652,6 +652,48 @@ func (e KickoffEngineeringProposalSwitchModelsRole) Valid() bool {
 	}
 }
 
+// Defines values for KickoffFabricGapItemCode.
+const (
+	KickoffFabricGapItemCodeConnectionEndpoints KickoffFabricGapItemCode = "connection_endpoints"
+	KickoffFabricGapItemCodeConnections         KickoffFabricGapItemCode = "connections"
+	KickoffFabricGapItemCodeDeviceRole          KickoffFabricGapItemCode = "device_role"
+	KickoffFabricGapItemCodeInterfacePurpose    KickoffFabricGapItemCode = "interface_purpose"
+	KickoffFabricGapItemCodeInterfaces          KickoffFabricGapItemCode = "interfaces"
+	KickoffFabricGapItemCodeLoopbackAddress     KickoffFabricGapItemCode = "loopback_address"
+	KickoffFabricGapItemCodeManagementAddress   KickoffFabricGapItemCode = "management_address"
+	KickoffFabricGapItemCodeModelRevision       KickoffFabricGapItemCode = "model_revision"
+	KickoffFabricGapItemCodeNetworkDevices      KickoffFabricGapItemCode = "network_devices"
+	KickoffFabricGapItemCodePorts               KickoffFabricGapItemCode = "ports"
+)
+
+// Valid indicates whether the value is a known member of the KickoffFabricGapItemCode enum.
+func (e KickoffFabricGapItemCode) Valid() bool {
+	switch e {
+	case KickoffFabricGapItemCodeConnectionEndpoints:
+		return true
+	case KickoffFabricGapItemCodeConnections:
+		return true
+	case KickoffFabricGapItemCodeDeviceRole:
+		return true
+	case KickoffFabricGapItemCodeInterfacePurpose:
+		return true
+	case KickoffFabricGapItemCodeInterfaces:
+		return true
+	case KickoffFabricGapItemCodeLoopbackAddress:
+		return true
+	case KickoffFabricGapItemCodeManagementAddress:
+		return true
+	case KickoffFabricGapItemCodeModelRevision:
+		return true
+	case KickoffFabricGapItemCodeNetworkDevices:
+		return true
+	case KickoffFabricGapItemCodePorts:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffFabricPreparationScenarioKey.
 const (
 	KickoffFabricPreparationScenarioKeyFabric KickoffFabricPreparationScenarioKey = "fabric"
@@ -1692,16 +1734,16 @@ func (e KickoffReleaseStatusFreshness) Valid() bool {
 
 // Defines values for KickoffResolutionChoiceKind.
 const (
-	Asset         KickoffResolutionChoiceKind = "asset"
-	ModelRevision KickoffResolutionChoiceKind = "model_revision"
+	KickoffResolutionChoiceKindAsset         KickoffResolutionChoiceKind = "asset"
+	KickoffResolutionChoiceKindModelRevision KickoffResolutionChoiceKind = "model_revision"
 )
 
 // Valid indicates whether the value is a known member of the KickoffResolutionChoiceKind enum.
 func (e KickoffResolutionChoiceKind) Valid() bool {
 	switch e {
-	case Asset:
+	case KickoffResolutionChoiceKindAsset:
 		return true
-	case ModelRevision:
+	case KickoffResolutionChoiceKindModelRevision:
 		return true
 	default:
 		return false
@@ -3208,6 +3250,22 @@ type KickoffEvidence struct {
 	RawValue                  interface{}        `json:"raw_value"`
 	Scope                     KickoffScope       `json:"scope"`
 	SourceDocumentId          openapi_types.UUID `json:"source_document_id"`
+}
+
+// KickoffFabricGapItem defines model for KickoffFabricGapItem.
+type KickoffFabricGapItem struct {
+	Code  KickoffFabricGapItemCode `json:"code"`
+	Count int                      `json:"count"`
+}
+
+// KickoffFabricGapItemCode defines model for KickoffFabricGapItem.Code.
+type KickoffFabricGapItemCode string
+
+// KickoffFabricGapReport defines model for KickoffFabricGapReport.
+type KickoffFabricGapReport struct {
+	CalculatedAt   time.Time              `json:"calculated_at"`
+	CmdbRevisionId openapi_types.UUID     `json:"cmdb_revision_id"`
+	Items          []KickoffFabricGapItem `json:"items"`
 }
 
 // KickoffFabricPreparation defines model for KickoffFabricPreparation.
@@ -5397,6 +5455,19 @@ type KickoffBulkResolveModelParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffCalculateFabricGapsJSONBody defines parameters for KickoffCalculateFabricGaps.
+type KickoffCalculateFabricGapsJSONBody struct {
+	// GenerationId Exact interactive generation when supplied by its review route.
+	GenerationId *openapi_types.UUID `json:"generation_id,omitempty"`
+}
+
+// KickoffCalculateFabricGapsParams defines parameters for KickoffCalculateFabricGaps.
+type KickoffCalculateFabricGapsParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken   string              `json:"X-CSRF-Token"`
+}
+
 // KickoffGetScenarioParams defines parameters for KickoffGetScenario.
 type KickoffGetScenarioParams struct {
 	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
@@ -5591,6 +5662,9 @@ type KickoffBulkRejectJSONRequestBody = KickoffReviewBatch
 
 // KickoffBulkResolveModelJSONRequestBody defines body for KickoffBulkResolveModel for application/json ContentType.
 type KickoffBulkResolveModelJSONRequestBody = KickoffModelResolutionBatch
+
+// KickoffCalculateFabricGapsJSONRequestBody defines body for KickoffCalculateFabricGaps for application/json ContentType.
+type KickoffCalculateFabricGapsJSONRequestBody KickoffCalculateFabricGapsJSONBody
 
 // KickoffUpdateScenarioJSONRequestBody defines body for KickoffUpdateScenario for application/json ContentType.
 type KickoffUpdateScenarioJSONRequestBody = KickoffScenarioPatch
@@ -6904,6 +6978,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
 	KickoffBulkResolveModel(ctx context.Context, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffCalculateFabricGapsWithBody 计算网络实施缺项 / Calculate Fabric preparation gaps
+	//
+	// Compare the fixed committed engineering snapshot with the frozen Fabric input contract. Does not publish or accept a Release or change delivery progress.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
+	KickoffCalculateFabricGapsWithBody(ctx context.Context, params *KickoffCalculateFabricGapsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffCalculateFabricGaps 计算网络实施缺项 / Calculate Fabric preparation gaps
+	//
+	// Compare the fixed committed engineering snapshot with the frozen Fabric input contract. Does not publish or accept a Release or change delivery progress.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
+	KickoffCalculateFabricGaps(ctx context.Context, params *KickoffCalculateFabricGapsParams, body KickoffCalculateFabricGapsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffGetScenario kickoffGetScenario / 查询
 	//
@@ -8837,6 +8929,44 @@ func (c *Client) KickoffBulkResolveModelWithBody(ctx context.Context, params *Ki
 // Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
 func (c *Client) KickoffBulkResolveModel(ctx context.Context, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffBulkResolveModelRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffCalculateFabricGapsWithBody 计算网络实施缺项 / Calculate Fabric preparation gaps
+//
+// Compare the fixed committed engineering snapshot with the frozen Fabric input contract. Does not publish or accept a Release or change delivery progress.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
+func (c *Client) KickoffCalculateFabricGapsWithBody(ctx context.Context, params *KickoffCalculateFabricGapsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffCalculateFabricGapsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffCalculateFabricGaps 计算网络实施缺项 / Calculate Fabric preparation gaps
+//
+// Compare the fixed committed engineering snapshot with the frozen Fabric input contract. Does not publish or accept a Release or change delivery progress.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
+func (c *Client) KickoffCalculateFabricGaps(ctx context.Context, params *KickoffCalculateFabricGapsParams, body KickoffCalculateFabricGapsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffCalculateFabricGapsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -13662,6 +13792,94 @@ func NewKickoffBulkResolveModelRequestWithBody(server string, params *KickoffBul
 	return req, nil
 }
 
+// NewKickoffCalculateFabricGapsRequest calls the generic KickoffCalculateFabricGaps builder with application/json body
+func NewKickoffCalculateFabricGapsRequest(server string, params *KickoffCalculateFabricGapsParams, body KickoffCalculateFabricGapsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffCalculateFabricGapsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffCalculateFabricGapsRequestWithBody constructs an http.Request for the KickoffCalculateFabricGaps method, with any body, and a specified content type
+func NewKickoffCalculateFabricGapsRequestWithBody(server string, params *KickoffCalculateFabricGapsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/scenarios/fabric/gaps")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffGetScenarioRequest constructs an http.Request for the KickoffGetScenario method
 func NewKickoffGetScenarioRequest(server string, scenarioKey KickoffScenarioKey, params *KickoffGetScenarioParams) (*http.Request, error) {
 	var err error
@@ -15558,6 +15776,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
 	KickoffBulkResolveModelWithResponse(ctx context.Context, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffBulkResolveModelResponse, error)
+
+	// KickoffCalculateFabricGapsWithBodyWithResponse 计算网络实施缺项 / Calculate Fabric preparation gaps
+	//
+	// Compare the fixed committed engineering snapshot with the frozen Fabric input contract. Does not publish or accept a Release or change delivery progress.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
+	KickoffCalculateFabricGapsWithBodyWithResponse(ctx context.Context, params *KickoffCalculateFabricGapsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffCalculateFabricGapsResponse, error)
+
+	// KickoffCalculateFabricGapsWithResponse 计算网络实施缺项 / Calculate Fabric preparation gaps
+	//
+	// Compare the fixed committed engineering snapshot with the frozen Fabric input contract. Does not publish or accept a Release or change delivery progress.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
+	KickoffCalculateFabricGapsWithResponse(ctx context.Context, params *KickoffCalculateFabricGapsParams, body KickoffCalculateFabricGapsJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCalculateFabricGapsResponse, error)
 
 	// KickoffGetScenarioWithResponse kickoffGetScenario / 查询
 	//
@@ -21743,6 +21979,61 @@ func (r KickoffBulkResolveModelResponse) ContentType() string {
 	return ""
 }
 
+type KickoffCalculateFabricGapsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffFabricGapReport
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffCalculateFabricGapsResponse) GetJSON200() *KickoffFabricGapReport {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffCalculateFabricGapsResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffCalculateFabricGapsResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffCalculateFabricGapsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffCalculateFabricGapsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffCalculateFabricGapsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffCalculateFabricGapsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffGetScenarioResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -24132,6 +24423,36 @@ func (c *ClientWithResponses) KickoffBulkResolveModelWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseKickoffBulkResolveModelResponse(rsp)
+}
+
+// KickoffCalculateFabricGapsWithBodyWithResponse 计算网络实施缺项 / Calculate Fabric preparation gaps
+//
+// Compare the fixed committed engineering snapshot with the frozen Fabric input contract. Does not publish or accept a Release or change delivery progress.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
+func (c *ClientWithResponses) KickoffCalculateFabricGapsWithBodyWithResponse(ctx context.Context, params *KickoffCalculateFabricGapsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffCalculateFabricGapsResponse, error) {
+	rsp, err := c.KickoffCalculateFabricGapsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffCalculateFabricGapsResponse(rsp)
+}
+
+// KickoffCalculateFabricGapsWithResponse 计算网络实施缺项 / Calculate Fabric preparation gaps
+//
+// Compare the fixed committed engineering snapshot with the frozen Fabric input contract. Does not publish or accept a Release or change delivery progress.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/scenarios/fabric/gaps (the `KickoffCalculateFabricGaps` operationId).
+func (c *ClientWithResponses) KickoffCalculateFabricGapsWithResponse(ctx context.Context, params *KickoffCalculateFabricGapsParams, body KickoffCalculateFabricGapsJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffCalculateFabricGapsResponse, error) {
+	rsp, err := c.KickoffCalculateFabricGaps(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffCalculateFabricGapsResponse(rsp)
 }
 
 // KickoffGetScenarioWithResponse kickoffGetScenario / 查询
@@ -29360,6 +29681,46 @@ func ParseKickoffBulkResolveModelResponse(rsp *http.Response) (*KickoffBulkResol
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffCalculateFabricGapsResponse parses an HTTP response from a KickoffCalculateFabricGapsWithResponse call
+func ParseKickoffCalculateFabricGapsResponse(rsp *http.Response) (*KickoffCalculateFabricGapsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffCalculateFabricGapsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffFabricGapReport
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	}
 

@@ -39937,6 +39937,86 @@
           }
         }
       }
+    },
+    "/kickoff/scenarios/fabric/gaps": {
+      "post": {
+        "operationId": "kickoffCalculateFabricGaps",
+        "summary": "计算网络实施缺项 / Calculate Fabric preparation gaps",
+        "description": "Compare the fixed committed engineering snapshot with the frozen Fabric input contract. Does not publish or accept a Release or change delivery progress.",
+        "tags": [
+          "kickoff"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission-code": "kickoff.scenario.prepare",
+        "x-implementation-status": "implemented",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "generation_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Exact interactive generation when supplied by its review route."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Counts by missing input, without device rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffFabricGapReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -77387,6 +77467,58 @@
           "advice": {
             "type": "string",
             "maxLength": 180
+          }
+        }
+      },
+      "KickoffFabricGapItem": {
+        "type": "object",
+        "required": [
+          "code",
+          "count"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "network_devices",
+              "management_address",
+              "loopback_address",
+              "device_role",
+              "model_revision",
+              "ports",
+              "interfaces",
+              "interface_purpose",
+              "connections",
+              "connection_endpoints"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "KickoffFabricGapReport": {
+        "type": "object",
+        "required": [
+          "cmdb_revision_id",
+          "calculated_at",
+          "items"
+        ],
+        "properties": {
+          "cmdb_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "calculated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffFabricGapItem"
+            }
           }
         }
       }

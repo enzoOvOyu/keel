@@ -6732,6 +6732,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/scenarios/fabric/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 计算网络实施缺项 / Calculate Fabric preparation gaps
+         * @description Compare the fixed committed engineering snapshot with the frozen Fabric input contract. Does not publish or accept a Release or change delivery progress.
+         */
+        post: operations["kickoffCalculateFabricGaps"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -15142,6 +15162,18 @@ export interface components {
         KickoffDeviceDemandCheck: {
             checks: string[];
             advice?: string;
+        };
+        KickoffFabricGapItem: {
+            /** @enum {string} */
+            code: "network_devices" | "management_address" | "loopback_address" | "device_role" | "model_revision" | "ports" | "interfaces" | "interface_purpose" | "connections" | "connection_endpoints";
+            count: number;
+        };
+        KickoffFabricGapReport: {
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            /** Format: date-time */
+            calculated_at: string;
+            items: components["schemas"]["KickoffFabricGapItem"][];
         };
     };
     responses: {
@@ -34264,6 +34296,43 @@ export interface operations {
             };
             403: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    kickoffCalculateFabricGaps: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Exact interactive generation when supplied by its review route.
+                     */
+                    generation_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Counts by missing input, without device rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffFabricGapReport"];
+                };
+            };
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
         };
     };
 }
