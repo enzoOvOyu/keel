@@ -1741,7 +1741,7 @@ export function ExecutionResults({
         </span>
         {target?.flows_batch_id ? (
           <Button asChild variant="outline" size="sm" className="ml-auto">
-            <Link to={`/flows/jobs/${target.flows_batch_id}`}>
+            <Link to={`/flows/jobs/${target.flows_batch_id}?device=${target.asset_id}`}>
               {w("查看执行日志", "Execution logs")}
             </Link>
           </Button>

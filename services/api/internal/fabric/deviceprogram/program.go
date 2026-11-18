@@ -34,9 +34,14 @@ func ReviewedCommands() (string, error) {
 		return "", fmt.Errorf("invalid NVUE blueprint script footer")
 	}
 	lines := strings.Split(body, "\n")
-	lines[1] += ",os"
+	lines[1] += ",os,sys"
 	lines[2] = "request=json.loads(os.environ['KEEL_TARGET_INPUT'])"
 	lines[3] = "dry_run=False"
-	lines[len(lines)-1] = "if 'native_readback' in result: print(json.dumps(result.pop('native_readback'),separators=(',',':')))\nprint('KEEL_RESULT_JSON='+json.dumps({'schema_version':'fabric.configuration.output.v1','data':result},separators=(',',':')))"
+	lines[len(lines)-1] = `if 'native_readback' in result:
+ print(json.dumps(result.pop('native_readback'),separators=(',',':')))
+print('KEEL_RESULT_JSON='+json.dumps({'schema_version':'fabric.configuration.output.v1','data':result},separators=(',',':')))
+if result['status'] != 'success':
+ print(result['error'],file=sys.stderr)
+ sys.exit(1)`
 	return strings.Join(lines, "\n") + "\n", nil
 }

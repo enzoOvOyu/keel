@@ -106,8 +106,12 @@ func configurationDispatchResults(dispatch engineeringDispatch, nodes []fl.Workb
 			continue
 		}
 		byAsset[id] = node
-		if node.Status == "success" && node.ScriptOutput != nil && node.ScriptOutput.SchemaVersion == configurationOutputVersion && node.ScriptOutput.Data["asset_id"] == node.TargetId {
-			data = append(data, node.ScriptOutput.Data)
+		if node.ScriptOutput == nil || node.ScriptOutput.SchemaVersion != configurationOutputVersion || node.ScriptOutput.Data["asset_id"] != node.TargetId {
+			continue
+		}
+		result := node.ScriptOutput.Data
+		if node.Status == "success" || result["status"] == "failed" || result["status"] == "unsupported" {
+			data = append(data, result)
 		}
 	}
 	output := map[string]any{"schema_version": configurationOutputVersion, "targets": data}

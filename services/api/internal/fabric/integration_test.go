@@ -163,7 +163,14 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 	module.Worker = worker
 	facts.FabricDelivery = module.DeliveryProgress
 	facts.FabricTopologyDelivery = module.ReadTopologyDelivery
-	identity.RegisterExtra = func(m *http.ServeMux) { facts.Register(m); ingest.Register(m); module.Register(m) }
+	identity.RegisterExtra = func(m *http.ServeMux) {
+		facts.Register(m)
+		ingest.Register(m)
+		module.Register(m)
+		if engineering.live != nil {
+			engineering.live.Register(m)
+		}
+	}
 	mux := http.NewServeMux()
 	identity.Register(mux)
 	requestProject := p
@@ -465,7 +472,17 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		}
 		targets := []any{map[string]any{"asset_id": ids[1], "host": host, "port": 22, "username": username}}
 		review := []any{map[string]any{"asset_id": ids[1], "script": "nv set system hostname fixture-applied\nnv config apply --assume-yes"}}
+		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &p}
 		if livePeer != "" {
+			// The first switch's identity was registered by the ZTP fixture above.
+			// Register the peer's independent Docker identity on its original CI.
+			_, err := facts.ApplyNetworkDiscovery(ctx, principal, "fabric-flows-peer", cmdb.NetworkDiscovery{
+				AssetID: uuid.MustParse(ids[0].(string)), ExecutionID: uuid.New(), ObservedAt: time.Now().UTC(),
+				CollectorVersion: "fixture", Manufacturer: "NVIDIA", Serial: "KEEL-STATEFUL-02", NOSVersion: "5.16.0",
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
 			targets = append(targets, map[string]any{"asset_id": ids[0], "host": livePeer, "port": 22, "username": username})
 			review = append(review, map[string]any{"asset_id": ids[0], "script": "nv set system hostname fixture-applied\nnv config apply --assume-yes\nnv show system"})
 		}
@@ -495,12 +512,12 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		exec(`INSERT INTO project.member(member_id,project_id,user_id,invited_by)VALUES($1,$2,$3,$4)`, uuid.New(), p, approver, user)
 		exec(`INSERT INTO iam.role_binding(binding_id,user_id,role_id,tenant_id,project_id)SELECT $1,$2,role_id,$3,$4 FROM iam.role WHERE protected AND name='DL'`, uuid.New(), approver, tenant, p)
 		originalToken := token
-		token = iam.Random()
+		approvalToken := iam.Random()
+		token = approvalToken
 		exec(`INSERT INTO iam.session(session_id,user_id,token_hash,csrf_token,tenant_id,expires_at)VALUES($1,$2,$3,'test',$4,now()+interval '1 hour')`, uuid.New(), approver, iam.Digest(token), tenant)
 		call("POST", "/fabric/configuration/changesets/"+cid+"/approve", map[string]any{"expected_state": "preview", "command_revision": saved["revision"], "command_digest": saved["digest"]}, 200, "")
 		token = originalToken
 		call("POST", "/fabric/configuration/changesets/"+cid+"/launch", map[string]any{"expected_state": "approved", "command_revision": saved["revision"], "command_digest": saved["digest"]}, 200, "")
-		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &p}
 		id := uuid.MustParse(cid)
 		var done map[string]any
 		for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(time.Second) {
@@ -548,6 +565,22 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 			isPeer := node.AssetId.String() == ids[0]
 			if !strings.Contains(commands, "fixture-applied") || isPeer != strings.Contains(commands, "show system") {
 				t.Fatal("Reviewed commands were assigned to the wrong node", node.AssetId)
+			}
+			if engineering.live != nil {
+				path := "/flows/script-batches/" + linked[0].(string) + "/record?unit_id=" + node.AssetId.String()
+				record := call("GET", path, nil, 200, "")
+				input := record["input"].(map[string]any)
+				unit := record["unit"].(map[string]any)
+				output, _ := unit["script_output"].(map[string]any)
+				frozen := fmt.Sprint(input["input"].(map[string]any)["commands"])
+				if input["asset_id"] != node.AssetId.String() || frozen != commands ||
+					unit["status"] != "success" || unit["task_run_id"] == nil ||
+					output["schema_version"] != "fabric.configuration.output.v1" {
+					t.Fatal("Flows record is missing the exact device's frozen input, output or log reference", node.AssetId)
+				}
+				requestProject = other
+				call("GET", path, nil, 404, "")
+				requestProject = p
 			}
 		}
 		progress := call("GET", "/cmdb/projects/"+p.String()+"/delivery-progress?asset_ids="+ids[1].(string), nil, 200, "")
@@ -598,11 +631,58 @@ func TestNetworkInputWorkspaceAndAdvice(t *testing.T) {
 		}
 		call("PUT", "/fabric/plan", map[string]any{"workspace_revision": workspace["revision"], "expected_revision": currentPlan["revision"], "planes": currentPlan["planes"], "devices": devices, "change_note": "Target-specific intent change after completion"}, 200, "")
 		notice := call("GET", "/fabric/configuration/changesets/"+cid, nil, 200, "")
-		target := notice["targets"].([]any)[0].(map[string]any)
+		var target map[string]any
+		for _, row := range notice["targets"].([]any) {
+			item := row.(map[string]any)
+			if item["asset_id"] == ids[1] {
+				target = item
+				break
+			}
+		}
 		if target["message"] == nil || !strings.Contains(target["message"].(string), "工程输入已变化") || target["status"] != "applied" {
 			t.Fatal("Target change must notify without erasing completed history", target)
 		}
 
+		if livePeer != "" {
+			// Point only the peer at the wrong device. The original CI identity
+			// check must fail that unit while the other unit completes normally.
+			targets[1].(map[string]any)["host"] = liveHost
+			activePlan := call("GET", "/fabric/plan", nil, 200, "")
+			mixed := call("POST", "/fabric/configuration/changesets", map[string]any{"profile_id": profile["profile_id"], "profile_revision": 1, "workspace_revision": workspace["revision"], "plan_revision": activePlan["revision"], "ssh_private_key_secret": "QA_REFERENCE_ONLY", "targets": targets}, 200, "")
+			mixedID := mixed["changeset_id"].(string)
+			mixedPath := "/fabric/configuration/changesets/" + mixedID
+			mixedReview := call("PUT", mixedPath+"/commands", map[string]any{"expected_revision": 0, "targets": review}, 200, "")
+			token = approvalToken
+			call("POST", mixedPath+"/approve", map[string]any{"expected_state": "preview", "command_revision": mixedReview["revision"], "command_digest": mixedReview["digest"]}, 200, "")
+			token = originalToken
+			launch := map[string]any{"expected_state": "approved", "command_revision": mixedReview["revision"], "command_digest": mixedReview["digest"], "target_asset_ids": []any{ids[0], ids[1]}, "credential_ref": "QA_REFERENCE_ONLY"}
+			call("POST", mixedPath+"/launch", launch, 200, "")
+			call("POST", mixedPath+"/launch", launch, 200, "")
+			for deadline := time.Now().Add(40 * time.Second); time.Now().Before(deadline); time.Sleep(time.Second) {
+				if err := module.ReconcileConfiguration(ctx, principal, uuid.MustParse(mixedID)); err != nil {
+					t.Fatal(err)
+				}
+				mixed = call("GET", mixedPath, nil, 200, "")
+				if mixed["state"] != "submitted" {
+					break
+				}
+			}
+			batches := mixed["flows_batch_ids"].([]any)
+			statusByAsset := map[any]any{}
+			for _, raw := range mixed["targets"].([]any) {
+				row := raw.(map[string]any)
+				statusByAsset[row["asset_id"]] = row["status"]
+			}
+			if mixed["state"] != "needs_attention" || len(batches) != 1 ||
+				statusByAsset[ids[0]] != "conflict" || statusByAsset[ids[1]] != "applied" {
+				t.Fatal("Fabric did not preserve independent success and identity conflict", mixed)
+			}
+			record := call("GET", "/flows/script-batches/"+batches[0].(string)+"/record?unit_id="+ids[0].(string), nil, 200, "")
+			unit := record["unit"].(map[string]any)
+			if unit["status"] != "failed" || !strings.Contains(fmt.Sprint(unit["error"]), "IDENTITY_CONFLICT") {
+				t.Fatal("Flows did not surface the failed device and its actual error", unit)
+			}
+		}
 	})
 	t.Run("typed_configuration_partial_enrichment_and_temporal_children", func(t *testing.T) {
 		principal := iam.Principal{UserID: user, TenantID: &tenant, ProjectID: &p}
