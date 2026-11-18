@@ -49,26 +49,7 @@ func (s *Service) readBatch(r *http.Request, p uuid.UUID, execution wbObject) (w
 	for i, raw := range children {
 		i, child := i, wbMap(raw)
 		group.Go(func() error {
-			value, err := s.wbExecutionSnapshot(r.WithContext(ctx), p, wbString(child["id"]))
-			if err == nil && managed {
-				for _, rawTask := range wbArray(value["taskRunList"]) {
-					task := wbMap(rawTask)
-					if task["taskId"] != "run_script" {
-						continue
-					}
-					if _, done := batchStatus(wbString(wbMap(task["state"])["current"])); !done {
-						continue
-					}
-					output, e := s.wbGet(ctx, "/api/v1/main/outputs/tasks/"+wbPath(wbString(child["id"]))+"/"+wbPath(wbString(task["id"])))
-					if e != nil {
-						return e
-					}
-					result := wbMap(wbMap(output["vars"])["keel_script_result"])
-					if result["schema_version"] == "keel.script-result.v1" {
-						value["_script_result"] = result
-					}
-				}
-			}
+			value, err := s.batchChild(r.WithContext(ctx), p, wbString(child["id"]), managed)
 			if err == nil {
 				full[i] = value
 			}
@@ -158,6 +139,12 @@ func (s *Service) readBatch(r *http.Request, p uuid.UUID, execution wbObject) (w
 			}
 		}
 	}
+	counts := batchCounts(rows)
+	data := wbPage(wbSlice(rows, offset, limit), len(rows), offset, limit, key)
+	data["counts"], data["unit"], data["execution_id"], data["observed_at"] = counts, unit, id, time.Now().UTC()
+	return data, nil
+}
+func batchCounts(rows []any) wbObject {
 	counts := wbObject{"total": len(rows), "completed": 0, "success": 0, "failed": 0, "running": 0, "pending": 0, "cancelled": 0, "unknown": 0, "warning": 0}
 	for _, raw := range rows {
 		v := wbMap(raw)
@@ -167,10 +154,35 @@ func (s *Service) readBatch(r *http.Request, p uuid.UUID, execution wbObject) (w
 			counts["completed"] = wbInt(counts["completed"]) + 1
 		}
 	}
-	data := wbPage(wbSlice(rows, offset, limit), len(rows), offset, limit, key)
-	data["counts"], data["unit"], data["execution_id"], data["observed_at"] = counts, unit, id, time.Now().UTC()
-	return data, nil
+	return counts
 }
+
+func (s *Service) batchChild(r *http.Request, p uuid.UUID, id string, managed bool) (wbObject, error) {
+	value, err := s.wbExecutionSnapshot(r, p, id)
+	if err != nil || !managed {
+		return value, err
+	}
+	for _, rawTask := range wbArray(value["taskRunList"]) {
+		task := wbMap(rawTask)
+		if task["taskId"] != "run_script" {
+			continue
+		}
+		if _, done := batchStatus(wbString(wbMap(task["state"])["current"])); !done {
+			continue
+		}
+		output, err := s.wbGet(r.Context(), "/api/v1/main/outputs/tasks/"+wbPath(id)+"/"+wbPath(wbString(task["id"])))
+		if err != nil {
+			return nil, err
+		}
+		result := wbMap(wbMap(output["vars"])["keel_script_result"])
+		if result["schema_version"] == "keel.script-result.v1" {
+			value = maps.Clone(value)
+			value["_script_result"] = result
+		}
+	}
+	return value, nil
+}
+
 func (s *Service) wbLoopChildren(r *http.Request, p uuid.UUID, id string) ([]any, error) {
 	children := []any{}
 	for page := 1; ; page++ {

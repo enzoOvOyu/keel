@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Flows & Auto Jobs
-  version: 2.9.0
+  version: 2.10.0
   description: Keel 脚本优先工作台与保留的工程任务 API / Script-first Keel workbench and existing Auto Jobs
   license:
     name: Proprietary
@@ -2903,6 +2903,15 @@ paths:
         schema: {type: string, format: uuid}
       - $ref: '#/components/parameters/WorkbenchCursor'
       - $ref: '#/components/parameters/WorkbenchLimit'
+      - name: view
+        in: query
+        schema: {type: string, enum: [directory]}
+        description: Return native unit states without loading individual outputs.
+      - $ref: '#/components/parameters/WorkbenchQuery'
+      - name: unit_status
+        in: query
+        schema: {type: string, enum: [pending, running, success, failed, warning, cancelled, unknown]}
+        description: Filter the directory before pagination. Counts remain batch-wide.
       responses:
         '200':
           description: Read-only native execution projection, no domain completion update.
@@ -2913,6 +2922,63 @@ paths:
         '401': {$ref: '#/components/responses/WorkbenchError'}
         '403': {$ref: '#/components/responses/WorkbenchError'}
         '404': {$ref: '#/components/responses/WorkbenchError'}
+        '503': {$ref: '#/components/responses/WorkbenchError'}
+  /flows/script-batches/{batch_id}/record:
+    get:
+      operationId: getScriptBatchRecord
+      tags: [Flows]
+      summary: 读取本次冻结输入和单元结果 / Read frozen inputs and one unit result
+      x-permission: autojobs.execution.read
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - name: batch_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: unit_id
+        in: query
+        schema: {type: string}
+        description: When provided, return only this submitted unit's input and result. Otherwise return the shared inputs and presentation.
+      responses:
+        '200':
+          description: Read-only execution record. Inputs can be absent for undispatched historical tasks.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ScriptBatchRecord'}
+        '400': {$ref: '#/components/responses/WorkbenchError'}
+        '401': {$ref: '#/components/responses/WorkbenchError'}
+        '403': {$ref: '#/components/responses/WorkbenchError'}
+        '404': {$ref: '#/components/responses/WorkbenchError'}
+        '503': {$ref: '#/components/responses/WorkbenchError'}
+  /flows/script-batches/{batch_id}/log-analysis:
+    post:
+      operationId: analyzeScriptBatchLogs
+      tags: [Flows]
+      summary: 分析任务或指定执行单元日志 / Analyze batch or unit logs
+      x-permission: flows.manage
+      parameters:
+      - $ref: '#/components/parameters/WorkbenchProject'
+      - $ref: '#/components/parameters/WorkbenchCSRF'
+      - name: batch_id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ScriptBatchLogAnalysisRequest'}
+      responses:
+        '200':
+          description: AI analysis of a bounded sample of real scoped logs. No execution changes.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ScriptBatchLogAnalysis'}
+        '400': {$ref: '#/components/responses/WorkbenchError'}
+        '401': {$ref: '#/components/responses/WorkbenchError'}
+        '403': {$ref: '#/components/responses/WorkbenchError'}
+        '404': {$ref: '#/components/responses/WorkbenchError'}
+        '422': {$ref: '#/components/responses/WorkbenchError'}
         '503': {$ref: '#/components/responses/WorkbenchError'}
 components:
   securitySchemes:
@@ -3025,6 +3091,7 @@ components:
           type: string
           pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$'
           description: Require one structured result from each successful node, labeled with this consumer-owned schema version. Omit for exit-code-only execution.
+        presentation: {$ref: '#/components/schemas/ScriptBatchPresentation'}
         concurrency: {type: integer, minimum: 1, maximum: 50, default: 10}
         timeout_seconds: {type: integer, minimum: 10, maximum: 86400, default: 600}
     ScriptBatchScript:
@@ -3064,6 +3131,78 @@ components:
           type: object
           additionalProperties: true
           description: Consumer-owned node result, at most 65536 UTF-8 bytes including the envelope. Flows validates the envelope and requested version. The caller validates domain fields.
+    ScriptBatchPresentation:
+      type: object
+      additionalProperties: false
+      description: Optional display metadata. Keys name real top-level output fields or table columns. No execution or validation effect.
+      properties:
+        title: {type: string, maxLength: 120}
+        primary_output: {type: string, maxLength: 120}
+        task_output_unit_id:
+          type: string
+          format: uuid
+          description: Submitted unit whose real structured output is also published in the whole-task view. Useful when a task has a designated report producer. This field does not coordinate execution.
+        fields:
+          type: object
+          maxProperties: 50
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [label]
+            properties:
+              label: {type: string, minLength: 1, maxLength: 120}
+              unit: {type: string, maxLength: 24}
+    ScriptBatchRecord:
+      type: object
+      additionalProperties: false
+      properties:
+        presentation: {$ref: '#/components/schemas/ScriptBatchPresentation'}
+        shared:
+          type: object
+          additionalProperties: false
+          description: Actual submitted non-secret script, environment parameters and arguments. Credential payloads are excluded.
+          properties:
+            script: {type: string}
+            parameters: {type: object, additionalProperties: {type: string}}
+            arguments: {type: array, items: {type: string}}
+        input: {$ref: '#/components/schemas/ScriptBatchNode'}
+        unit: {$ref: '#/components/schemas/WorkbenchBatchTarget'}
+    ScriptBatchLogAnalysisRequest:
+      type: object
+      additionalProperties: false
+      required: [language]
+      properties:
+        unit_id: {type: string}
+        language: {type: string, enum: [zh-CN, en-US]}
+    ScriptBatchLogAnalysis:
+      type: object
+      additionalProperties: false
+      required: [summary, findings, next_checks, log_count, evidence]
+      properties:
+        summary: {type: string}
+        findings:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [message, lines]
+            properties:
+              message: {type: string}
+              lines: {type: array, items: {type: integer, minimum: 1}}
+        next_checks: {type: array, items: {type: string}}
+        log_count: {type: integer, minimum: 1}
+        evidence:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [line, at, level, message]
+            properties:
+              line: {type: integer, minimum: 1}
+              at: {type: [string, 'null'], format: date-time}
+              level: {type: [string, 'null']}
+              message: {type: string}
+              unit: {type: string}
     ScriptBatchSummary:
       type: object
       additionalProperties: false
@@ -3097,6 +3236,7 @@ components:
       required: [summary, execution, progress]
       properties:
         summary: {$ref: '#/components/schemas/ScriptBatchSummary'}
+        presentation: {$ref: '#/components/schemas/ScriptBatchPresentation'}
         execution:
           anyOf:
           - $ref: '#/components/schemas/WorkbenchExecutionSummary'

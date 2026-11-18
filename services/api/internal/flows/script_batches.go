@@ -190,9 +190,13 @@ func (s *Service) SubmitScriptBatch(ctx context.Context, actor iam.Principal, ca
 	targetMetadata := make([]wbObject, 0, len(targets))
 	for _, raw := range targets {
 		node := wbMap(raw)
-		targetMetadata = append(targetMetadata, wbObject{"asset_id": node["asset_id"], "host": node["host"], "port": node["port"], "username": node["username"]})
+		targetMetadata = append(targetMetadata, node)
 	}
-	metadata := wbObject{"targets": targetMetadata, "credential_ref": profile.ID, "concurrency": concurrency, "timeout_seconds": timeout}
+	metadata := wbObject{
+		"targets": targetMetadata, "credential_ref": profile.ID, "concurrency": concurrency, "timeout_seconds": timeout,
+		"presentation": request["presentation"],
+		"shared":       wbObject{"script": string(content), "parameters": wbMap(request["parameters"]), "arguments": wbArray(request["arguments"])},
+	}
 	metadataBytes, _ := json.Marshal(metadata)
 	id, created, e := s.wbReserveWith(r, p, key, fingerprint, flow, 1, func(tx pgx.Tx, id uuid.UUID) error {
 		_, e := tx.Exec(ctx, `INSERT INTO flows.script_batch(batch_id,project_id,deployment_id,name,caller_module,business_ref,language,script_sha256,target_count,metadata)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, id, p, actor.DeploymentID, request["name"], caller, request["business_ref"], language, fmt.Sprintf("%x", sha256Bytes(content)), len(targets), metadataBytes)
@@ -339,6 +343,15 @@ func (s *Service) scriptInput(r *http.Request, request wbObject) ([]byte, []any,
 			}
 		}
 	}
+	if reportID := wbString(wbMap(request["presentation"])["task_output_unit_id"]); reportID != "" {
+		id, err := uuid.Parse(reportID)
+		if err != nil || !seen[id] {
+			return nil, nil, nil, trialProblem("SCRIPT_REPORT_UNIT_INVALID", "The report producer must be one of the submitted units")
+		}
+		if wbString(request["result_schema_version"]) == "" {
+			return nil, nil, nil, trialProblem("SCRIPT_REPORT_SCHEMA_REQUIRED", "The report producer requires a structured result version")
+		}
+	}
 	return content, targets, ids, nil
 }
 func scriptBatchTemplate(ns string, profile *scriptSSHProfile, concurrency, timeout int) (string, string) {
@@ -476,6 +489,11 @@ func (s *Service) readScriptBatch(r *http.Request, id uuid.UUID) (wbObject, erro
 	if e != nil {
 		return nil, e
 	}
+	switch r.URL.Query().Get("view") {
+	case "", "directory":
+	default:
+		return nil, iam.Invalid
+	}
 	if string(summary.DispatchState) == "unknown" {
 		var flow string
 		var revision int
@@ -504,12 +522,26 @@ func (s *Service) readScriptBatch(r *http.Request, id uuid.UUID) (wbObject, erro
 		}
 	}
 	data := wbObject{"summary": summary, "execution": nil, "progress": nil}
+	if r.URL.Query().Get("view") == "directory" {
+		var raw []byte
+		if e = s.IAM.Pool.QueryRow(r.Context(), `SELECT metadata->'presentation' FROM flows.script_batch WHERE batch_id=$1 AND project_id=$2`, id, p).Scan(&raw); e != nil {
+			return nil, e
+		}
+		if len(raw) != 0 && string(raw) != "null" {
+			data["presentation"] = json.RawMessage(raw)
+		}
+	}
 	if summary.ExecutionId != nil {
 		native, e := s.wbExecutionSnapshot(r, p, *summary.ExecutionId)
 		if e != nil {
 			return nil, e
 		}
-		projection, e := s.readBatch(r, p, native)
+		var projection wbObject
+		if r.URL.Query().Get("view") == "directory" {
+			projection, e = s.scriptDirectory(r, p, native)
+		} else {
+			projection, e = s.readBatch(r, p, native)
+		}
 		if e != nil {
 			return nil, e
 		}

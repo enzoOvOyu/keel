@@ -239,3 +239,11 @@ Cookie: <existing-authenticated-session>
 ### Fabric 消费方
 
 实施工作台的正式命令下发原请求保留已审阅目标与逐台命令，通用派发与回执见 [Fabric 对接记录](FABRIC-API-BASELINE.md#实施工作台命令下发)。可信调用方可通过 `ResolveScriptCredential` 把项目执行配置或既有 Secret 名解析为 Flows 执行引用。Cumulus ZTP 原生引导和 SSH 互信由 Fabric 完成。Flows HTTP 契约保持 2.9.0。
+
+## 13. 通用工程任务运行记录（2.10.0）
+
+- 工程任务仍使用原项目路由。来源只用于标识提交方，页面按任务范围和执行单元读取「输出、输入、运行记录」。任务级结果、日志和文件使用既有 Kestra 执行输出接口，节点结构化结果使用 `ScriptBatchOutput`。没有原生任务级输出时可直接进入一个可用的执行单元。Flows 展示执行事实。
+- 原 `GET /flows/script-batches/{batch_id}` 的默认投影和可信 Go 读取保留，Fabric 回采兼容。新 `view=directory` 使用原生轻量目录状态，按查询与单元状态过滤后分页，整批计数独立。目录只保留每个稳定单元最新的实际执行，精确时间和输出按选中单元读取。
+- `GET /flows/script-batches/{batch_id}/record` 读取冻结的公共脚本、非敏感参数和位置参数。使用 `unit_id` 时返回该单元实际收到的输入及单元结果。新批次沿原提交事务保存输入快照，既有批次在可读取时从其绑定的原生执行恢复，凭据内容及适配器内部字段不进入此投影。可选 `presentation` 仅提供输出标题、主输出字段、字段名称/单位和明确的报告生成单元，原始输出及业务语义仍由提交方确定。
+- `POST /flows/script-batches/{batch_id}/log-analysis` 在已授权批次内由用户明确触发。选中单元时仅用该单元日志，整批最多取主执行和三个失败或警告单元的近期日志。经过已知凭据格式清理后交给现有 Flows AI Gateway 模型配置，保留 `flows.manage` 和执行读取权限。只返回摘要、带日志摘录的发现和建议检查，无执行动作。
+- 无需新数据库表。由 Kestra 编排的跨节点任务可使用同一类输出投影，专用跨节点编排和业务接入留给实际消费方；没有对应运行输出的历史记录保持未知。

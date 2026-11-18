@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
   ArrowUpRight,
@@ -54,7 +54,7 @@ import { useEngineering } from "../project/context";
 import { DateValue, Field } from "../admin/common";
 import { FlowErrorNotice } from "./Notice";
 import { WBHeader } from "./Workbench";
-import { BatchExecutionLog } from "./BatchExecutionLog";
+import { ScriptTaskRecord } from "./ScriptTaskRecord";
 import { isActiveState, NativeState } from "./ExecutionState";
 import { CodeEditor } from "./CodeEditor";
 import { FileRevisionPicker, type SelectedFile } from "./Library";
@@ -102,6 +102,7 @@ export function ScriptTasksWorkspace() {
     engineering = useEngineering(),
     project = projectFromURL()!,
     { pathname } = useLocation();
+  const [scope] = useSearchParams();
   const id = pathname.match(/^\/flows\/jobs\/([^/]+)$/)?.[1];
   const can = (p: string) => !!engineering.data?.permissions.includes(p);
   if (engineering.isPending) return <p>{t("lc.loading")}</p>;
@@ -109,7 +110,12 @@ export function ScriptTasksWorkspace() {
   if (!can("autojobs.execution.read"))
     return <p role="alert">{t("flows.denied")}</p>;
   return id ? (
-    <ScriptBatchDetail key={project + id} project={project} id={id} />
+    <ScriptBatchDetail
+      key={project + id + (scope.get("deployment_id") || "")}
+      project={project}
+      id={id}
+      canAnalyze={can("flows.manage")}
+    />
   ) : (
     <ScriptBatchList
       key={project}
@@ -846,12 +852,32 @@ function ScriptBatchForm({ project }: { project: string }) {
     </form>
   );
 }
-function ScriptBatchDetail({ project, id }: { project: string; id: string }) {
+function ScriptBatchDetail({
+  project,
+  id,
+  canAnalyze,
+}: {
+  project: string;
+  id: string;
+  canAnalyze: boolean;
+}) {
   const { t } = useTranslation();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const cursor = params.get("nodes") || undefined;
+  const search = params.get("unit_q") || undefined;
+  const status = params.get("unit_status") === "failed" ? "failed" : undefined;
   const query = useQuery({
-    queryKey: ["script-batches", project, "detail", id, cursor],
+    placeholderData: keepPreviousData,
+    queryKey: [
+      "script-batches",
+      project,
+      params.get("deployment_id"),
+      "detail",
+      id,
+      cursor,
+      search,
+      status,
+    ],
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET("/flows/script-batches/{batch_id}", {
@@ -859,7 +885,13 @@ function ScriptBatchDetail({ project, id }: { project: string; id: string }) {
           params: {
             header: { "X-Project-ID": project },
             path: { batch_id: id },
-            query: { limit: 20, cursor },
+            query: {
+              limit: 40,
+              cursor,
+              view: "directory",
+              q: search,
+              unit_status: status,
+            },
           },
         }),
       ),
@@ -1001,44 +1033,12 @@ function ScriptBatchDetail({ project, id }: { project: string; id: string }) {
                 </dl>
               </details>
             </section>
-            {d.execution && d.progress ? (
-              <div className="rounded-xl border bg-surface">
-                <BatchExecutionLog
-                  engineering
-                  project={project}
-                  summary={d.execution}
-                  progress={d.progress}
-                  progressCursor={cursor}
-                  onPage={(next) =>
-                    setParams(
-                      (p) => {
-                        if (next) p.set("nodes", next);
-                        else p.delete("nodes");
-                        return p;
-                      },
-                      { replace: true },
-                    )
-                  }
-                />
-              </div>
-            ) : (
-              <div className="rounded-lg border bg-surface p-6">
-                <p
-                  className={
-                    d.summary.dispatch_state === "failed"
-                      ? "text-sm text-destructive"
-                      : "text-sm text-muted-foreground"
-                  }
-                >
-                  {d.summary.message ||
-                    t(
-                      d.summary.dispatch_state === "failed"
-                        ? "scripts.dispatchFailed"
-                        : "scripts.pendingDispatch",
-                    )}
-                </p>
-              </div>
-            )}
+            <ScriptTaskRecord
+              project={project}
+              detail={d}
+              fetching={query.isFetching}
+              canAnalyze={canAnalyze}
+            />
           </>
         )
       )}

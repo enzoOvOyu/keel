@@ -8260,6 +8260,24 @@ func (e RoleWriteScope) Valid() bool {
 	}
 }
 
+// Defines values for ScriptBatchLogAnalysisRequestLanguage.
+const (
+	ScriptBatchLogAnalysisRequestLanguageEnUS ScriptBatchLogAnalysisRequestLanguage = "en-US"
+	ScriptBatchLogAnalysisRequestLanguageZhCN ScriptBatchLogAnalysisRequestLanguage = "zh-CN"
+)
+
+// Valid indicates whether the value is a known member of the ScriptBatchLogAnalysisRequestLanguage enum.
+func (e ScriptBatchLogAnalysisRequestLanguage) Valid() bool {
+	switch e {
+	case ScriptBatchLogAnalysisRequestLanguageEnUS:
+		return true
+	case ScriptBatchLogAnalysisRequestLanguageZhCN:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScriptBatchScriptLanguage.
 const (
 	ScriptBatchScriptLanguagePython ScriptBatchScriptLanguage = "python"
@@ -10306,6 +10324,54 @@ func (e ListFlowBindingsParamsDomain) Valid() bool {
 	case ListFlowBindingsParamsDomainFabric:
 		return true
 	case ListFlowBindingsParamsDomainProvision:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetScriptBatchParamsView.
+const (
+	Directory GetScriptBatchParamsView = "directory"
+)
+
+// Valid indicates whether the value is a known member of the GetScriptBatchParamsView enum.
+func (e GetScriptBatchParamsView) Valid() bool {
+	switch e {
+	case Directory:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetScriptBatchParamsUnitStatus.
+const (
+	GetScriptBatchParamsUnitStatusCancelled GetScriptBatchParamsUnitStatus = "cancelled"
+	GetScriptBatchParamsUnitStatusFailed    GetScriptBatchParamsUnitStatus = "failed"
+	GetScriptBatchParamsUnitStatusPending   GetScriptBatchParamsUnitStatus = "pending"
+	GetScriptBatchParamsUnitStatusRunning   GetScriptBatchParamsUnitStatus = "running"
+	GetScriptBatchParamsUnitStatusSuccess   GetScriptBatchParamsUnitStatus = "success"
+	GetScriptBatchParamsUnitStatusUnknown   GetScriptBatchParamsUnitStatus = "unknown"
+	GetScriptBatchParamsUnitStatusWarning   GetScriptBatchParamsUnitStatus = "warning"
+)
+
+// Valid indicates whether the value is a known member of the GetScriptBatchParamsUnitStatus enum.
+func (e GetScriptBatchParamsUnitStatus) Valid() bool {
+	switch e {
+	case GetScriptBatchParamsUnitStatusCancelled:
+		return true
+	case GetScriptBatchParamsUnitStatusFailed:
+		return true
+	case GetScriptBatchParamsUnitStatusPending:
+		return true
+	case GetScriptBatchParamsUnitStatusRunning:
+		return true
+	case GetScriptBatchParamsUnitStatusSuccess:
+		return true
+	case GetScriptBatchParamsUnitStatusUnknown:
+		return true
+	case GetScriptBatchParamsUnitStatusWarning:
 		return true
 	default:
 		return false
@@ -19315,9 +19381,39 @@ type RoleWriteScope string
 // ScriptBatchDetail defines model for ScriptBatchDetail.
 type ScriptBatchDetail struct {
 	Execution *WorkbenchExecutionSummary `json:"execution"`
-	Progress  *WorkbenchBatchPage        `json:"progress"`
-	Summary   ScriptBatchSummary         `json:"summary"`
+
+	// Presentation Optional display metadata. Keys name real top-level output fields or table columns. No execution or validation effect.
+	Presentation *ScriptBatchPresentation `json:"presentation,omitempty"`
+	Progress     *WorkbenchBatchPage      `json:"progress"`
+	Summary      ScriptBatchSummary       `json:"summary"`
 }
+
+// ScriptBatchLogAnalysis defines model for ScriptBatchLogAnalysis.
+type ScriptBatchLogAnalysis struct {
+	Evidence []struct {
+		At      *time.Time `json:"at"`
+		Level   *string    `json:"level"`
+		Line    int        `json:"line"`
+		Message string     `json:"message"`
+		Unit    *string    `json:"unit,omitempty"`
+	} `json:"evidence"`
+	Findings []struct {
+		Lines   []int  `json:"lines"`
+		Message string `json:"message"`
+	} `json:"findings"`
+	LogCount   int      `json:"log_count"`
+	NextChecks []string `json:"next_checks"`
+	Summary    string   `json:"summary"`
+}
+
+// ScriptBatchLogAnalysisRequest defines model for ScriptBatchLogAnalysisRequest.
+type ScriptBatchLogAnalysisRequest struct {
+	Language ScriptBatchLogAnalysisRequestLanguage `json:"language"`
+	UnitId   *string                               `json:"unit_id,omitempty"`
+}
+
+// ScriptBatchLogAnalysisRequestLanguage defines model for ScriptBatchLogAnalysisRequest.Language.
+type ScriptBatchLogAnalysisRequestLanguage string
 
 // ScriptBatchNode defines model for ScriptBatchNode.
 type ScriptBatchNode struct {
@@ -19353,6 +19449,35 @@ type ScriptBatchPage struct {
 	NextCursor *string              `json:"next_cursor"`
 }
 
+// ScriptBatchPresentation Optional display metadata. Keys name real top-level output fields or table columns. No execution or validation effect.
+type ScriptBatchPresentation struct {
+	Fields *map[string]struct {
+		Label string  `json:"label"`
+		Unit  *string `json:"unit,omitempty"`
+	} `json:"fields,omitempty"`
+	PrimaryOutput *string `json:"primary_output,omitempty"`
+
+	// TaskOutputUnitId Submitted unit whose real structured output is also published in the whole-task view. Useful when a task has a designated report producer. This field does not coordinate execution.
+	TaskOutputUnitId *openapi_types.UUID `json:"task_output_unit_id,omitempty"`
+	Title            *string             `json:"title,omitempty"`
+}
+
+// ScriptBatchRecord defines model for ScriptBatchRecord.
+type ScriptBatchRecord struct {
+	Input *ScriptBatchNode `json:"input,omitempty"`
+
+	// Presentation Optional display metadata. Keys name real top-level output fields or table columns. No execution or validation effect.
+	Presentation *ScriptBatchPresentation `json:"presentation,omitempty"`
+
+	// Shared Actual submitted non-secret script, environment parameters and arguments. Credential payloads are excluded.
+	Shared *struct {
+		Arguments  *[]string          `json:"arguments,omitempty"`
+		Parameters *map[string]string `json:"parameters,omitempty"`
+		Script     *string            `json:"script,omitempty"`
+	} `json:"shared,omitempty"`
+	Unit *WorkbenchBatchTarget `json:"unit,omitempty"`
+}
+
 // ScriptBatchScript Exactly one of content or a signed immutable Namespace file_ref. / 脚本文本和固定版本文件引用二选一。
 type ScriptBatchScript struct {
 	Content  *string                   `json:"content,omitempty"`
@@ -19380,6 +19505,9 @@ type ScriptBatchSubmit struct {
 
 	// Parameters Non-secret environment variables supplied to the remote script. / 远端脚本环境变量，不传凭据字节。
 	Parameters *map[string]string `json:"parameters,omitempty"`
+
+	// Presentation Optional display metadata. Keys name real top-level output fields or table columns. No execution or validation effect.
+	Presentation *ScriptBatchPresentation `json:"presentation,omitempty"`
 
 	// ResultSchemaVersion Require one structured result from each successful node, labeled with this consumer-owned schema version. Omit for exit-code-only execution.
 	ResultSchemaVersion *string `json:"result_schema_version,omitempty"`
@@ -22720,8 +22848,34 @@ type GetScriptBatchOptionsParams struct {
 
 // GetScriptBatchParams defines parameters for GetScriptBatch.
 type GetScriptBatchParams struct {
-	Cursor     *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Limit      *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor *WorkbenchCursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *WorkbenchLimit  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// View Return native unit states without loading individual outputs.
+	View *GetScriptBatchParamsView `form:"view,omitempty" json:"view,omitempty"`
+	Q    *WorkbenchQuery           `form:"q,omitempty" json:"q,omitempty"`
+
+	// UnitStatus Filter the directory before pagination. Counts remain batch-wide.
+	UnitStatus *GetScriptBatchParamsUnitStatus `form:"unit_status,omitempty" json:"unit_status,omitempty"`
+	XProjectID WorkbenchProject                `json:"X-Project-ID"`
+}
+
+// GetScriptBatchParamsView defines parameters for GetScriptBatch.
+type GetScriptBatchParamsView string
+
+// GetScriptBatchParamsUnitStatus defines parameters for GetScriptBatch.
+type GetScriptBatchParamsUnitStatus string
+
+// AnalyzeScriptBatchLogsParams defines parameters for AnalyzeScriptBatchLogs.
+type AnalyzeScriptBatchLogsParams struct {
+	XProjectID WorkbenchProject `json:"X-Project-ID"`
+	XCSRFToken WorkbenchCSRF    `json:"X-CSRF-Token"`
+}
+
+// GetScriptBatchRecordParams defines parameters for GetScriptBatchRecord.
+type GetScriptBatchRecordParams struct {
+	// UnitId When provided, return only this submitted unit's input and result. Otherwise return the shared inputs and presentation.
+	UnitId     *string          `form:"unit_id,omitempty" json:"unit_id,omitempty"`
 	XProjectID WorkbenchProject `json:"X-Project-ID"`
 }
 
@@ -24595,6 +24749,9 @@ type NativeFlowsPutMultipartRequestBody = NativeFlowsPutMultipartBody
 
 // SubmitScriptBatchJSONRequestBody defines body for SubmitScriptBatch for application/json ContentType.
 type SubmitScriptBatchJSONRequestBody = ScriptBatchSubmit
+
+// AnalyzeScriptBatchLogsJSONRequestBody defines body for AnalyzeScriptBatchLogs for application/json ContentType.
+type AnalyzeScriptBatchLogsJSONRequestBody = ScriptBatchLogAnalysisRequest
 
 // LaunchWorkbenchExecutionJSONRequestBody defines body for LaunchWorkbenchExecution for application/json ContentType.
 type LaunchWorkbenchExecutionJSONRequestBody = WorkbenchExecutionLaunch
@@ -28007,6 +28164,12 @@ type ServerInterface interface {
 	// GetScriptBatch 批次状态与节点完成度 / Script batch progress
 	// (GET /flows/script-batches/{batch_id})
 	GetScriptBatch(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID, params GetScriptBatchParams)
+	// AnalyzeScriptBatchLogs 分析任务或指定执行单元日志 / Analyze batch or unit logs
+	// (POST /flows/script-batches/{batch_id}/log-analysis)
+	AnalyzeScriptBatchLogs(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID, params AnalyzeScriptBatchLogsParams)
+	// GetScriptBatchRecord 读取本次冻结输入和单元结果 / Read frozen inputs and one unit result
+	// (GET /flows/script-batches/{batch_id}/record)
+	GetScriptBatchRecord(w http.ResponseWriter, r *http.Request, batchId openapi_types.UUID, params GetScriptBatchRecordParams)
 	// ListWorkbenchBlueprints 本地模板 / Local blueprints
 	// (GET /flows/workbench/blueprints)
 	ListWorkbenchBlueprints(w http.ResponseWriter, r *http.Request, params ListWorkbenchBlueprintsParams)
@@ -45205,6 +45368,45 @@ func (siw *ServerInterfaceWrapper) GetScriptBatch(w http.ResponseWriter, r *http
 		return
 	}
 
+	// ------------- Optional query parameter "view" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "view", r.URL.Query(), &params.View, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "view"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "view", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "unit_status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "unit_status", r.URL.Query(), &params.UnitStatus, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "unit_status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "unit_status", Err: err})
+		}
+		return
+	}
+
 	headers := r.Header
 
 	// ------------- Required header parameter "X-Project-ID" -------------
@@ -45232,6 +45434,150 @@ func (siw *ServerInterfaceWrapper) GetScriptBatch(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetScriptBatch(w, r, batchId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AnalyzeScriptBatchLogs operation middleware
+func (siw *ServerInterfaceWrapper) AnalyzeScriptBatchLogs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AnalyzeScriptBatchLogsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken WorkbenchCSRF
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AnalyzeScriptBatchLogs(w, r, batchId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetScriptBatchRecord operation middleware
+func (siw *ServerInterfaceWrapper) GetScriptBatchRecord(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "batch_id" -------------
+	var batchId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "batch_id", r.PathValue("batch_id"), &batchId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "batch_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetScriptBatchRecordParams
+
+	// ------------- Optional query parameter "unit_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "unit_id", r.URL.Query(), &params.UnitId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "unit_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "unit_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID WorkbenchProject
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScriptBatchRecord(w, r, batchId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -59153,6 +59499,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/script-batches", wrapper.SubmitScriptBatch)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/script-batches/options", wrapper.GetScriptBatchOptions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/script-batches/{batch_id}", wrapper.GetScriptBatch)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/flows/script-batches/{batch_id}/log-analysis", wrapper.AnalyzeScriptBatchLogs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/script-batches/{batch_id}/record", wrapper.GetScriptBatchRecord)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/blueprints", wrapper.ListWorkbenchBlueprints)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/blueprints/{blueprint_id}", wrapper.GetWorkbenchBlueprint)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/flows/workbench/context", wrapper.GetFlowWorkbenchContext)

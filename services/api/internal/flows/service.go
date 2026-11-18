@@ -58,6 +58,8 @@ func (s *Service) Register(m *http.ServeMux) {
 	s.IAM.Route(m, "GET /api/v1/flows/script-batches", "", s.listScripts)
 	s.IAM.Route(m, "GET /api/v1/flows/script-batches/options", "", s.scriptOptions)
 	s.IAM.Route(m, "GET /api/v1/flows/script-batches/{batch_id}", "", s.getScript)
+	s.IAM.Route(m, "GET /api/v1/flows/script-batches/{batch_id}/record", "", s.getScriptRecord)
+	s.IAM.Route(m, "POST /api/v1/flows/script-batches/{batch_id}/log-analysis", "", s.analyzeScriptLogs)
 	s.registerNative(m)
 	s.registerWorkbench(m)
 }

@@ -6674,6 +6674,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/flows/script-batches/{batch_id}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取本次冻结输入和单元结果 / Read frozen inputs and one unit result */
+        get: operations["getScriptBatchRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/flows/script-batches/{batch_id}/log-analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 分析任务或指定执行单元日志 / Analyze batch or unit logs */
+        post: operations["analyzeScriptBatchLogs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -14991,6 +15025,22 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description Optional display metadata. Keys name real top-level output fields or table columns. No execution or validation effect. */
+        ScriptBatchPresentation: {
+            title?: string;
+            primary_output?: string;
+            /**
+             * Format: uuid
+             * @description Submitted unit whose real structured output is also published in the whole-task view. Useful when a task has a designated report producer. This field does not coordinate execution.
+             */
+            task_output_unit_id?: string;
+            fields?: {
+                [key: string]: {
+                    label: string;
+                    unit?: string;
+                };
+            };
+        };
         ScriptBatchSubmit: {
             name: string;
             business_ref?: string;
@@ -15004,6 +15054,7 @@ export interface components {
             arguments?: string[];
             /** @description Require one structured result from each successful node, labeled with this consumer-owned schema version. Omit for exit-code-only execution. */
             result_schema_version?: string;
+            presentation?: components["schemas"]["ScriptBatchPresentation"];
             /** @default 10 */
             concurrency: number;
             /** @default 600 */
@@ -15018,8 +15069,44 @@ export interface components {
         };
         ScriptBatchDetail: {
             summary: components["schemas"]["ScriptBatchSummary"];
+            presentation?: components["schemas"]["ScriptBatchPresentation"];
             execution: components["schemas"]["WorkbenchExecutionSummary"] | null;
             progress: components["schemas"]["WorkbenchBatchPage"] | null;
+        };
+        ScriptBatchRecord: {
+            presentation?: components["schemas"]["ScriptBatchPresentation"];
+            /** @description Actual submitted non-secret script, environment parameters and arguments. Credential payloads are excluded. */
+            shared?: {
+                script?: string;
+                parameters?: {
+                    [key: string]: string;
+                };
+                arguments?: string[];
+            };
+            input?: components["schemas"]["ScriptBatchNode"];
+            unit?: components["schemas"]["WorkbenchBatchTarget"];
+        };
+        ScriptBatchLogAnalysisRequest: {
+            unit_id?: string;
+            /** @enum {string} */
+            language: "zh-CN" | "en-US";
+        };
+        ScriptBatchLogAnalysis: {
+            summary: string;
+            findings: {
+                message: string;
+                lines: number[];
+            }[];
+            next_checks: string[];
+            log_count: number;
+            evidence: {
+                line: number;
+                /** Format: date-time */
+                at: string | null;
+                level: string | null;
+                message: string;
+                unit?: string;
+            }[];
         };
     };
     responses: {
@@ -33986,6 +34073,11 @@ export interface operations {
             query?: {
                 cursor?: components["parameters"]["WorkbenchCursor"];
                 limit?: components["parameters"]["WorkbenchLimit"];
+                /** @description Return native unit states without loading individual outputs. */
+                view?: "directory";
+                q?: components["parameters"]["WorkbenchQuery"];
+                /** @description Filter the directory before pagination. Counts remain batch-wide. */
+                unit_status?: "pending" | "running" | "success" | "failed" | "warning" | "cancelled" | "unknown";
             };
             header: {
                 "X-Project-ID": components["parameters"]["WorkbenchProject"];
@@ -34010,6 +34102,73 @@ export interface operations {
             401: components["responses"]["WorkbenchError"];
             403: components["responses"]["WorkbenchError"];
             404: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+        };
+    };
+    getScriptBatchRecord: {
+        parameters: {
+            query?: {
+                /** @description When provided, return only this submitted unit's input and result. Otherwise return the shared inputs and presentation. */
+                unit_id?: string;
+            };
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+            };
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read-only execution record. Inputs can be absent for undispatched historical tasks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptBatchRecord"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            503: components["responses"]["WorkbenchError"];
+        };
+    };
+    analyzeScriptBatchLogs: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": components["parameters"]["WorkbenchProject"];
+                "X-CSRF-Token": components["parameters"]["WorkbenchCSRF"];
+            };
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScriptBatchLogAnalysisRequest"];
+            };
+        };
+        responses: {
+            /** @description AI analysis of a bounded sample of real scoped logs. No execution changes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptBatchLogAnalysis"];
+                };
+            };
+            400: components["responses"]["WorkbenchError"];
+            401: components["responses"]["WorkbenchError"];
+            403: components["responses"]["WorkbenchError"];
+            404: components["responses"]["WorkbenchError"];
+            422: components["responses"]["WorkbenchError"];
             503: components["responses"]["WorkbenchError"];
         };
     };
