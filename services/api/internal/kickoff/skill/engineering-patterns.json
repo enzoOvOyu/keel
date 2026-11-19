@@ -58,6 +58,7 @@
         "roce-rail-leaf-spine",
         "ethernet-dual-plane",
         "oob-fanout",
+        "host-management-fanout",
         "storage-fanout"
       ],
       "scalable_unit_kind": "server",
@@ -78,6 +79,7 @@
         "roce-rail-leaf-spine",
         "ethernet-dual-plane",
         "oob-fanout",
+        "host-management-fanout",
         "storage-fanout"
       ],
       "scalable_unit_kind": "server",
@@ -97,6 +99,7 @@
         "roce-rail-leaf-spine",
         "ethernet-dual-plane",
         "oob-fanout",
+        "host-management-fanout",
         "storage-fanout",
         "nvlink-internal"
       ],
@@ -118,6 +121,7 @@
         "ib-rail-leaf-spine",
         "ethernet-dual-plane",
         "oob-fanout",
+        "host-management-fanout",
         "storage-fanout",
         "nvlink-internal"
       ],
@@ -139,6 +143,7 @@
       "pattern_ids": [
         "ib-rail-leaf-spine",
         "oob-fanout",
+        "host-management-fanout",
         "storage-fanout"
       ],
       "scalable_unit_kind": "server",
@@ -158,6 +163,7 @@
       "pattern_ids": [
         "ib-rail-leaf-spine",
         "oob-fanout",
+        "host-management-fanout",
         "storage-fanout"
       ],
       "scalable_unit_kind": "server",
@@ -177,6 +183,7 @@
       "pattern_ids": [
         "ib-rail-leaf-spine",
         "oob-fanout",
+        "host-management-fanout",
         "storage-fanout"
       ],
       "scalable_unit_kind": "server",
@@ -227,6 +234,14 @@
         "management_endpoint_count",
         "switch_port_capacity"
       ]
+    },
+    {
+      "pattern_id": "host-management-fanout",
+      "version": "2026-11-19.1",
+      "network_plane": "management",
+      "technologies": ["ethernet"],
+      "rule": "fanout",
+      "required_capabilities": ["host_management_endpoint_count", "switch_port_capacity"]
     },
     {
       "pattern_id": "storage-fanout",

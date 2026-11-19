@@ -51,7 +51,9 @@ func planningPatterns(ids []string) ([]string, bool) {
 	return patterns, conflict
 }
 
-const ManagementSwitchRole = "management_switch"
+const ManagementSwitchRole = skill.HostManagementRole
+
+func isCopperAccess(p cm.CmdbPortTemplate) bool { return strings.EqualFold(value(p.Connector), "RJ45") }
 
 func isManagementPlane(plane string) bool { return plane == "management" || plane == "oob" }
 
@@ -73,8 +75,8 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			managementGroups[value(d.groupInput.NetworkGroup)] = true
 		}
 	}
-	if len(managementGroups) > 0 {
-		patterns = append(patterns, "host-management-fanout")
+	if len(managementGroups) > 0 && !slices.Contains(patterns, skill.HostManagementPattern) {
+		patterns = append(patterns, skill.HostManagementPattern)
 	}
 	p.PatternIds = patterns
 	if conflict {
@@ -96,7 +98,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			plane = "oob"
 		case "storage-fanout":
 			plane = "storage"
-		case "host-management-fanout":
+		case skill.HostManagementPattern:
 			plane = "management"
 		case "nvlink-internal":
 			issues = append(issues, issue("contract", "NVL72_CONTRACT_GAP", "nvlink", "已展开整柜组成；尚无厂内 NVLink 精确端接模板，内部连接不计入现场线缆 / Assembly expanded; factory NVLink pairings are not field cable demands", 1))
@@ -250,6 +252,16 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			missing := 0
 			unmapped := 0
 			leafLoad := map[string]int64{}
+			availableBandwidth := make(map[string]int64, len(leaves))
+			if (rail || dual) && len(spines) > 0 {
+				for _, leaf := range leaves {
+					for _, p := range ports[leaf.key] {
+						if !used[leaf.key+"/"+p.Name] && networkPort(p, groupTechnology) {
+							availableBandwidth[leaf.key] += int64(speed(p))
+						}
+					}
+				}
+			}
 			leafStart := map[string]int{}
 			portStart := map[string]int{}
 			order := make([]int, len(leaves))
@@ -319,7 +331,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 					if structured {
 						bucket = (unitByDevice[d.key]*len(reference.RailGroups)+slot.group)*planes + slot.plane
 					}
-					capacityKey := fmt.Sprintf("%d|%s|%v", bucket, ap.PortKind, ap.SupportedSpeedBps)
+					capacityKey := fmt.Sprintf("%d|%s|%v|%t", bucket, ap.PortKind, ap.SupportedSpeedBps, isCopperAccess(ap))
 					for oi := leafStart[capacityKey]; oi < len(order); oi++ {
 						li := order[oi]
 						leaf := leaves[li]
@@ -342,19 +354,13 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 						for pi := portStart[portKey]; pi < len(ports[leaf.key]); pi++ {
 							bp := ports[leaf.key][pi]
 							portStart[portKey] = pi
-							if used[leaf.key+"/"+bp.Name] || !compatible(ap, bp) {
+							if used[leaf.key+"/"+bp.Name] || !networkPort(bp, groupTechnology) || !compatible(ap, bp) ||
+								isManagementPlane(plane) && isCopperAccess(ap) != isCopperAccess(bp) {
 								continue
 							}
-							if (rail || dual) && len(spines) > 0 {
-								reserve := int64(0)
-								for _, up := range ports[leaf.key] {
-									if up.Name != bp.Name && !used[leaf.key+"/"+up.Name] && networkPort(up, groupTechnology) {
-										reserve += int64(speed(up))
-									}
-								}
-								if reserve < leafLoad[leaf.key]+int64(commonSpeed(ap, bp)) {
-									continue
-								}
+							if (rail || dual) && len(spines) > 0 &&
+								availableBandwidth[leaf.key]-int64(speed(bp)) < leafLoad[leaf.key]+int64(commonSpeed(ap, bp)) {
+								continue
 							}
 							if add(d, leaf, ap, bp) {
 								if structured {
@@ -367,6 +373,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 									}
 								}
 								leafLoad[leaf.key] += int64(commonSpeed(ap, bp))
+								availableBandwidth[leaf.key] -= int64(speed(bp))
 								found = true
 								break
 							}

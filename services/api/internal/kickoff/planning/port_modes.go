@@ -3,8 +3,10 @@ package planning
 import (
 	"fmt"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -104,9 +106,6 @@ func modeParent(p cm.CmdbPortTemplate) (string, string) {
 }
 func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal) c.KickoffEngineeringProposal {
 	requested := string(value(in.ComputePattern))
-	if requested == "" && in.IncludeOob == nil && in.IncludeStorage == nil {
-		return p
-	}
 	patterns := []string{}
 	for _, id := range p.PatternIds {
 		if requested != "" && (id == "roce-rail-leaf-spine" || id == "ib-rail-leaf-spine" || id == "ethernet-dual-plane") {
@@ -140,33 +139,17 @@ func ApplyNetworkIntent(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 			patterns = append(patterns, flag.id)
 		}
 	}
-	planes := map[string]bool{}
-	p.NetworkPlanes = []string{}
-	for _, id := range patterns {
-		plane := "compute"
-		switch id {
-		case "oob-fanout":
-			plane = "oob"
-		case "storage-fanout":
-			plane = "storage"
-		case "nvlink-internal":
-			plane = "nvlink"
-		}
-		if !planes[plane] {
-			p.NetworkPlanes = append(p.NetworkPlanes, plane)
-			planes[plane] = true
-		}
-	}
+	p.PatternIds = patterns
+	p = skill.SetProposalPlanes(p, skill.HasManagementSwitch(in.DeviceGroups))
 	if p.SwitchModels != nil {
 		kept := (*p.SwitchModels)[:0:0]
 		for _, model := range *p.SwitchModels {
-			if planes[string(model.NetworkPlane)] {
+			if slices.Contains(p.NetworkPlanes, string(model.NetworkPlane)) {
 				kept = append(kept, model)
 			}
 		}
 		p.SwitchModels = &kept
 	}
-	p.PatternIds = patterns
 	return p
 }
 

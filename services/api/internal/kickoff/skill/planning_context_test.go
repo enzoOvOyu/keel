@@ -45,3 +45,15 @@ func TestPlanningContextSeparatesSameConnectorWithDifferentPurposes(t *testing.T
 		t.Fatal(counts)
 	}
 }
+
+func TestProposalPlanesFollowPatternsAndHostManagementInput(t *testing.T) {
+	p := c.KickoffEngineeringProposal{ReferenceId: "hgx-b300", PatternIds: []string{"ethernet-dual-plane", "oob-fanout"}, NetworkPlanes: []string{"compute", "oob", "host_management"}}
+	p = SetProposalPlanes(p, true)
+	if err := ValidateProposal(p, []string{"b300"}); err != nil || !contains(p.NetworkPlanes, "management") || !contains(p.PatternIds, HostManagementPattern) {
+		t.Fatalf("explicit host management lost: %+v %v", p, err)
+	}
+	p = SetProposalPlanes(p, false)
+	if contains(p.PatternIds, HostManagementPattern) || contains(p.NetworkPlanes, "management") {
+		t.Fatal(p)
+	}
+}

@@ -6130,7 +6130,8 @@
     "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
     "other_source_urls": [
       "https://networking-docs.nvidia.com/sn2201hw/introduction",
-      "https://networking-docs.nvidia.com/sn2201hw/ordering-information"
+      "https://networking-docs.nvidia.com/sn2201hw/ordering-information",
+      "https://networking-docs.nvidia.com/sn2201hw/interfaces"
     ],
     "specification": {
       "u_height": 1,
@@ -6144,7 +6145,7 @@
         "switch_asic": "NVIDIA Spectrum",
         "switch_capacity_bps": 448000000000,
         "typical_power_w": 98,
-        "power_condition": "ATIS typical passive cables; disjoint AC voltage ranges100-127 or200-240, not continuous100-240"
+        "power_condition": "ATIS typical with passive cables: 98 W. DGX H100 SuperPOD reference design expected peak: 135 W. The expected peak applies to that reference deployment; the switch maximum is unconfirmed. AC input is 100–127 V or 200–240 V."
       },
       "extensions": {
         "product_kind": "switch",
@@ -6181,7 +6182,7 @@
         "slot_template_ref": null
       }
     ],
-    "limitations": "Physical 48 copper+4 uplink cages. 1G uplink requires documented SFP/QSA conditions; do not assert all 52 interfaces are simultaneously100G. Exclude separate front MGT/console from this data-port inventory. SN2201_M is distinct DC busbar variant.",
+    "limitations": "Physical 48 copper+4 uplink cages. 1G uplink requires documented SFP/QSA conditions; do not assert all 52 interfaces are simultaneously100G. Separate front MGT is included as management/eth0; RS232 console is excluded from Ethernet ports. SN2201_M is distinct DC busbar variant.",
     "port_templates": [
       {
         "template_path": "ports/1",
@@ -6874,10 +6875,21 @@
         ],
         "breakout_modes": [],
         "component_template_ref": null
+      },
+      {
+        "template_path": "management/eth0",
+        "name": "MGT / eth0 (dedicated management Ethernet)",
+        "port_kind": "physical",
+        "connector": "RJ45",
+        "supported_speed_bps": [
+          100000000,
+          1000000000
+        ],
+        "component_template_ref": null
       }
     ],
     "extension_schema_key": "nvidia-product-profile",
-    "revision_label": "official-2026-11-12-implementation-v1",
+    "revision_label": "2026-11-19 SN2201 dedicated MGT Ethernet",
     "slot_templates": [],
     "interface_templates": [],
     "entity_scope": "switch_system",
@@ -6977,12 +6989,12 @@
       },
       {
         "field_path": "specification.infrastructure.power_condition",
-        "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
-        "source_title": "NVIDIA SN2201 official exact reference facts",
-        "source_revision": "retrieved-2026-11-12; reviewed field-level reference, not a webpage checksum",
-        "captured_at": "2026-11-12T00:00:00Z",
+        "source_url": "https://docs.nvidia.com/dgx-superpod/design-guides/dgx-superpod-data-center-design-h100/latest/planning.html#power-and-heat-dissipation",
+        "source_title": "NVIDIA DGX SuperPOD H100 Data Center Design — Power and Heat Dissipation",
+        "source_revision": "SN2201 OOB Mgmt, expected peak per device",
+        "captured_at": "2026-11-18T08:51:06.818Z",
         "applicable_variant_id": "fa5832fb-5cd7-4890-8bfb-d195681302cd",
-        "review_state": "pending_review",
+        "review_state": "approved",
         "unit": null
       },
       {
@@ -8104,9 +8116,20 @@
         "applicable_variant_id": "fa5832fb-5cd7-4890-8bfb-d195681302cd",
         "review_state": "pending_review",
         "unit": null
+      },
+      {
+        "field_path": "port_templates.management/eth0",
+        "source_url": "https://networking-docs.nvidia.com/sn2201hw/interfaces",
+        "source_title": "NVIDIA SN2201 dedicated RJ45 MGT; Interfaces and Introduction model matrix",
+        "source_revision": "Interfaces manual 2026-05-26 and Introduction 2026-06-28; verified 2026-11-19; dedicated front MGT is separate from 48x1GBase-T and four QSFP28 data ports",
+        "captured_at": "2026-11-19T00:00:00Z",
+        "applicable_variant_id": "fa5832fb-5cd7-4890-8bfb-d195681302cd",
+        "review_state": "approved",
+        "unit": null
       }
     ],
-    "model_revision_id": "3427cace-975f-45e3-a808-c601b5e577b7"
+    "model_revision_id": "bf50df4e-9416-499d-b521-5f5387b20fef",
+    "based_on_revision_id": "f2fe5f35-dfcb-47eb-a7fc-66f20f83610f"
   },
   {
     "key": "qm9700",
@@ -8116,7 +8139,8 @@
     "source_url": "https://networking-docs.nvidia.com/qm97x0hw/Specifications",
     "other_source_urls": [
       "https://networking-docs.nvidia.com/qm97x0hw",
-      "https://networking-docs.nvidia.com/qm97x0hw/introduction"
+      "https://networking-docs.nvidia.com/qm97x0hw/introduction",
+      "https://networking-docs.nvidia.com/qm97x0hw/interfaces"
     ],
     "specification": {
       "u_height": 1,
@@ -8762,10 +8786,21 @@
           }
         ],
         "component_template_ref": null
+      },
+      {
+        "template_path": "management/eth0",
+        "name": "MGT (dedicated management Ethernet)",
+        "port_kind": "physical",
+        "connector": "RJ45",
+        "supported_speed_bps": [
+          100000000,
+          1000000000
+        ],
+        "component_template_ref": null
       }
     ],
     "extension_schema_key": "nvidia-product-profile",
-    "revision_label": "official-2026-11-12-implementation-v1",
+    "revision_label": "2026-11-19 QM9700 dedicated MGT Ethernet",
     "slot_templates": [],
     "interface_templates": [],
     "entity_scope": "switch_system",
@@ -9602,9 +9637,20 @@
         "applicable_variant_id": "a38ff857-0dae-4581-96e7-939cb5c883e1",
         "review_state": "pending_review",
         "unit": null
+      },
+      {
+        "field_path": "port_templates.management/eth0",
+        "source_url": "https://networking-docs.nvidia.com/qm97x0hw/interfaces",
+        "source_title": "NVIDIA QM9700 dedicated RJ45 MGT; Management section and Introduction model matrix",
+        "source_revision": "2026-02-16 manual; verified 2026-11-19 against Introduction QM9700 row (one MGT) and Interfaces Management (100MbE to 1GbE); excludes externally managed QM9790",
+        "captured_at": "2026-11-19T00:00:00Z",
+        "applicable_variant_id": "a38ff857-0dae-4581-96e7-939cb5c883e1",
+        "review_state": "approved",
+        "unit": null
       }
     ],
-    "model_revision_id": "5dec76ab-5857-41b8-8dd0-f86830e5eb64"
+    "model_revision_id": "f7ee24fb-97e3-45b2-925b-d29eae78bc59",
+    "based_on_revision_id": "5dec76ab-5857-41b8-8dd0-f86830e5eb64"
   },
   {
     "key": "q3400-ra",

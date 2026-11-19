@@ -1,0 +1,90 @@
+{
+  "captured_at": "2026-11-19",
+  "operations": "Existing catalog create revision, submit_review, publish APIs; exact original revisions remain published and unchanged. No project asset bindings or CMDB facts written.",
+  "configurations": [
+    {
+      "key": "qm9700",
+      "model_id": "7a412224-759b-48f5-8a12-9dd712e7fda1",
+      "variant_id": "a38ff857-0dae-4581-96e7-939cb5c883e1",
+      "previous_model_revision_id": "5dec76ab-5857-41b8-8dd0-f86830e5eb64",
+      "model_revision_id": "f7ee24fb-97e3-45b2-925b-d29eae78bc59",
+      "state": "published",
+      "previous_revision_unchanged": true,
+      "unchanged_fields": [
+        "specification",
+        "component_templates",
+        "slot_templates",
+        "interface_templates",
+        "assembly_templates"
+      ],
+      "all_previous_ports_preserved": true,
+      "all_previous_evidence_preserved": true,
+      "port_template_count": 33,
+      "approved_evidence_count": 84,
+      "added_port": {
+        "component_template_ref": null,
+        "connector": "RJ45",
+        "name": "MGT (dedicated management Ethernet)",
+        "port_kind": "physical",
+        "supported_speed_bps": [
+          100000000,
+          1000000000
+        ],
+        "template_path": "management/eth0"
+      },
+      "evidence": {
+        "applicable_variant_id": "a38ff857-0dae-4581-96e7-939cb5c883e1",
+        "captured_at": "2026-11-19T00:00:00Z",
+        "field_path": "port_templates.management/eth0",
+        "review_state": "approved",
+        "source_revision": "2026-02-16 manual; verified 2026-11-19 against Introduction QM9700 row (one MGT) and Interfaces Management (100MbE to 1GbE); excludes externally managed QM9790",
+        "source_title": "NVIDIA QM9700 dedicated RJ45 MGT; Management section and Introduction model matrix",
+        "source_url": "https://networking-docs.nvidia.com/qm97x0hw/interfaces",
+        "unit": null
+      },
+      "source_matrix_url": "https://networking-docs.nvidia.com/qm97x0hw/introduction"
+    },
+    {
+      "key": "sn2201",
+      "model_id": "cc5b7a47-cf62-46fd-9dc9-06332f6edb3a",
+      "variant_id": "fa5832fb-5cd7-4890-8bfb-d195681302cd",
+      "previous_model_revision_id": "f2fe5f35-dfcb-47eb-a7fc-66f20f83610f",
+      "model_revision_id": "bf50df4e-9416-499d-b521-5f5387b20fef",
+      "state": "published",
+      "previous_revision_unchanged": true,
+      "unchanged_fields": [
+        "specification",
+        "component_templates",
+        "slot_templates",
+        "interface_templates",
+        "assembly_templates"
+      ],
+      "all_previous_ports_preserved": true,
+      "all_previous_evidence_preserved": true,
+      "port_template_count": 53,
+      "approved_evidence_count": 123,
+      "added_port": {
+        "component_template_ref": null,
+        "connector": "RJ45",
+        "name": "MGT / eth0 (dedicated management Ethernet)",
+        "port_kind": "physical",
+        "supported_speed_bps": [
+          100000000,
+          1000000000
+        ],
+        "template_path": "management/eth0"
+      },
+      "evidence": {
+        "applicable_variant_id": "fa5832fb-5cd7-4890-8bfb-d195681302cd",
+        "captured_at": "2026-11-19T00:00:00Z",
+        "field_path": "port_templates.management/eth0",
+        "review_state": "approved",
+        "source_revision": "Interfaces manual 2026-05-26 and Introduction 2026-06-28; verified 2026-11-19; dedicated front MGT is separate from 48x1GBase-T and four QSFP28 data ports",
+        "source_title": "NVIDIA SN2201 dedicated RJ45 MGT; Interfaces and Introduction model matrix",
+        "source_url": "https://networking-docs.nvidia.com/sn2201hw/interfaces",
+        "unit": null
+      },
+      "source_matrix_url": "https://networking-docs.nvidia.com/sn2201hw/introduction"
+    }
+  ]
+}

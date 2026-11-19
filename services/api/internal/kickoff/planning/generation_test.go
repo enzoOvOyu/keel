@@ -452,3 +452,25 @@ func TestNetworkKeepsGPUHostBMCAndStorageEndpointsSeparate(t *testing.T) {
 		delete(want, link.plane)
 	}
 }
+
+func TestHostManagementRejectsSameRateQSFPForCopperLAN(t *testing.T) {
+	lan := cm.CmdbPortTemplate{Name: "LAN", TemplatePath: "management/host", Connector: ptr("RJ45"), PortKind: "ethernet", SupportedSpeedBps: []int{1000000000}}
+	optical := lan
+	optical.Name, optical.TemplatePath, optical.Connector = "QSFP", "ports/1", ptr("QSFP28")
+	copper := lan
+	copper.Name, copper.TemplatePath = "RJ45", "ports/2"
+	ds := []device{
+		{key: "server", kind: "server", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{lan})}},
+		{key: "near", kind: "switch", role: ManagementSwitchRole, model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{optical})}},
+		{key: "far", kind: "switch", role: ManagementSwitchRole, model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{copper})}},
+	}
+	pairs, issues := network(ds, c.KickoffEngineeringProposal{}, func(a, b device) []float32 {
+		if b.key == "near" {
+			return []float32{1}
+		}
+		return []float32{2}
+	})
+	if len(pairs) != 1 || pairs[0].b != "far" {
+		t.Fatalf("wrong copper pairing: %+v %+v", pairs, issues)
+	}
+}

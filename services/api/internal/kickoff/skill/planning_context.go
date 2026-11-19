@@ -74,7 +74,7 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		}
 		rooms[site+"/"+room+"/"+row]++
 	}
-	return map[string]any{"input": map[string]any{"display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_host_management": hasManagementSwitch(input.DeviceGroups), "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms}, "matched_model_revisions": summaries}
+	return map[string]any{"input": map[string]any{"display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_host_management": HasManagementSwitch(input.DeviceGroups), "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms}, "matched_model_revisions": summaries}
 }
 
 func valuePlanningModes(p cm.CmdbPortTemplate) []cm.CmdbBreakoutMode {
@@ -122,9 +122,9 @@ func PlanningPortPurpose(path string, isSwitch bool) string {
 	return "unassigned"
 }
 
-func hasManagementSwitch(groups []c.KickoffInteractiveDeviceGroup) bool {
+func HasManagementSwitch(groups []c.KickoffInteractiveDeviceGroup) bool {
 	for _, g := range groups {
-		if g.AssetType == "switch" && g.Role != nil && *g.Role == "management_switch" {
+		if g.AssetType == "switch" && g.Role != nil && *g.Role == HostManagementRole {
 			return true
 		}
 	}
