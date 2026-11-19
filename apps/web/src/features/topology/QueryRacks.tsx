@@ -803,17 +803,22 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                     <p className="mb-2 px-1 text-xs text-muted-foreground">
                       {t("rack.scope")}
                     </p>
-                    <div className="grid grid-cols-3 gap-1">
+                    <div
+                      role="group"
+                      aria-label={t("rack.scope")}
+                      className="grid grid-cols-1 gap-1"
+                    >
                       {rackList.map((r) => (
                         <Button
                           variant={id === r.rack_id ? "secondary" : "ghost"}
                           size="sm"
-                          className="h-7 min-w-0 px-1 text-xs"
+                          className="h-7 min-w-0 justify-start px-2 text-left text-xs"
                           key={r.rack_id}
                           title={r.name}
+                          aria-current={id === r.rack_id ? "true" : undefined}
                           onClick={() => openRack(r.rack_id)}
                         >
-                          {r.name}
+                          <span className="min-w-0 flex-1 truncate">{r.name}</span>
                         </Button>
                       ))}
                     </div>
