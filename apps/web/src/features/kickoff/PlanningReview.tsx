@@ -547,6 +547,7 @@ export function PlanningReview({
     "POWER_REFERENCE_ESTIMATE",
     "REFERENCE_SCALE_ADAPTED",
     "REFERENCE_DUAL_PLANE_ADAPTED",
+    "PLACEMENT_TEXT_APPLIED",
   ]);
   const issueTab = (i: S["KickoffPlanningIssue"]) =>
     i.scope === "cable"

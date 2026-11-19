@@ -202,7 +202,6 @@ function InteractiveProject() {
             params: { header: planningHeaders(), path: { planId: id } },
             body: {
               expected_input_version: selected?.input_version || 1,
-              confirm_commit: true,
               input: submittedInput,
             },
           }),
@@ -523,6 +522,14 @@ function InteractiveProject() {
                 !input.resources.length ||
                 input.resources.some(
                   (r) => !r.available_power_w || r.available_power_w <= 0,
+                ) ||
+                input.device_groups.some(
+                  (group) =>
+                    !!group.fixed_u_positions &&
+                    (group.fixed_u_positions.some(
+                      (u) => u < 1 || !Number.isInteger(u * 2),
+                    ) ||
+                      new Set(group.fixed_u_positions).size !== group.quantity),
                 ) ||
                 !input.device_groups.length ||
                 !input.equipment_profiles.length ||

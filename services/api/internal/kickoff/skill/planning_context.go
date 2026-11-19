@@ -61,6 +61,7 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		}(), "ports_by_capability": ports, "u_height": m.Specification.UHeight}
 	}
 	rooms := map[string]int{}
+	rackLocations := map[string]string{}
 	for _, r := range input.Resources {
 		site, room, row := "", "", ""
 		if r.Site != nil {
@@ -73,8 +74,9 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 			row = *r.Row
 		}
 		rooms[site+"/"+room+"/"+row]++
+		rackLocations[r.ResourceKey] = row
 	}
-	return map[string]any{"input": map[string]any{"display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_host_management": HasManagementSwitch(input.DeviceGroups), "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms}, "matched_model_revisions": summaries}
+	return map[string]any{"input": map[string]any{"display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_host_management": HasManagementSwitch(input.DeviceGroups), "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms, "rack_locations": rackLocations}, "matched_model_revisions": summaries}
 }
 
 func valuePlanningModes(p cm.CmdbPortTemplate) []cm.CmdbBreakoutMode {

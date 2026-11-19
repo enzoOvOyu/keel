@@ -226,6 +226,7 @@ export function PlanningInputs({
     kind: "rack" | "group" | "constraints";
     index: number;
   } | null>(null);
+  const [exactUText, setExactUText] = useState("");
   const [catalog, setCatalog] = useState(false);
   const [showRackExceptions, setShowRackExceptions] = useState(false);
   const [paste, setPaste] = useState("");
@@ -241,6 +242,10 @@ export function PlanningInputs({
   ) => {
     editorTriggerRef.current =
       trigger || (document.activeElement as HTMLElement);
+    if (kind === "constraints")
+      setExactUText(
+        value.device_groups[index]?.fixed_u_positions?.join(", ") ?? "",
+      );
     setEdit({ kind, index });
   };
   const [groupFilter, setGroupFilter] = useState("");
@@ -1067,6 +1072,7 @@ export function PlanningInputs({
                                     model_description: "",
                                     port_modes: undefined,
                                     fixed_u_start: undefined,
+                                    fixed_u_positions: undefined,
                                     same_rack: undefined,
                                     separate_racks: undefined,
                                   })
@@ -1482,80 +1488,206 @@ export function PlanningInputs({
                             <Field label={tr("fixedRack")}>
                               <Choice
                                 value={g.fixed_rack || "any"}
-                                onChange={(v) =>
+                                onChange={(v) => {
+                                  if (v === "any") setExactUText("");
+                                  const selected = value.resources.find(
+                                    (r) => r.resource_key === v,
+                                  );
                                   group(edit.index, {
-                                    fixed_rack: v === "any" ? undefined : v,
-                                  })
-                                }
+                                    fixed_rack: selected?.resource_key,
+                                    separate_racks: selected
+                                      ? undefined
+                                      : g.separate_racks,
+                                    fixed_row: selected
+                                      ? undefined
+                                      : g.fixed_row,
+                                    ...(selected
+                                      ? {}
+                                      : {
+                                          fixed_u_start: undefined,
+                                          fixed_u_positions: undefined,
+                                        }),
+                                  });
+                                }}
                                 options={[
                                   [
                                     "any",
                                     w("由规划安排", "Automatic placement"),
                                   ],
                                   ...value.resources.map(
-                                    (r) =>
-                                      [r.resource_key, r.resource_key] as [
-                                        string,
-                                        string,
-                                      ],
+                                    (r): [string, string] => [
+                                      r.resource_key,
+                                      r.resource_key,
+                                    ],
                                   ),
                                 ]}
                                 label={tr("fixedRack")}
                               />
                             </Field>
                             <Field label={tr("fixedRow")}>
-                              <Input
-                                value={g.fixed_row || ""}
-                                onChange={(e) =>
+                              <Choice
+                                label={tr("fixedRow")}
+                                value={g.fixed_row || "any"}
+                                onChange={(v) =>
                                   group(edit.index, {
-                                    fixed_row: e.target.value || undefined,
+                                    fixed_row: v === "any" ? undefined : v,
                                   })
                                 }
+                                options={[
+                                  ["any", w("任意排", "Any row")],
+                                  ...[
+                                    ...new Set(
+                                      value.resources.flatMap((r) =>
+                                        r.row &&
+                                        (!g.fixed_rack ||
+                                          r.resource_key === g.fixed_rack)
+                                          ? [r.row]
+                                          : [],
+                                      ),
+                                    ),
+                                  ].map((row): [string, string] => [row, row]),
+                                ]}
                               />
                             </Field>
-                            {g.asset_type !== "rack_scale_system" &&
-                              (g.same_rack || g.separate_racks) && (
-                                <div className="space-y-2 rounded-lg border p-3 text-sm">
-                                  <p>
-                                    {w(
-                                      "已有落位限制",
-                                      "Existing placement constraints",
-                                    )}
-                                    :{" "}
-                                    {[
+                            {g.asset_type !== "rack_scale_system" && (
+                              <>
+                                <Field label={w("机柜分配", "Rack assignment")}>
+                                  <Choice
+                                    label={w("机柜分配", "Rack assignment")}
+                                    value={
                                       g.same_rack
-                                        ? w(
-                                            "整组同柜",
-                                            "Entire group in one rack",
-                                          )
-                                        : null,
-                                      g.separate_racks
-                                        ? w(
-                                            "每台使用不同机柜",
-                                            "One device per rack",
-                                          )
-                                        : null,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(" · ")}
-                                  </p>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
+                                        ? "same"
+                                        : g.separate_racks
+                                          ? "separate"
+                                          : "auto"
+                                    }
+                                    onChange={(v) =>
                                       group(edit.index, {
-                                        same_rack: false,
-                                        separate_racks: false,
+                                        same_rack:
+                                          v === "same" ? true : undefined,
+                                        separate_racks:
+                                          v === "separate" ? true : undefined,
                                       })
                                     }
-                                  >
-                                    {w(
-                                      "移除这些限制",
-                                      "Remove these constraints",
+                                    options={[
+                                      [
+                                        "auto",
+                                        w("由规划安排", "Automatic placement"),
+                                      ],
+                                      [
+                                        "same",
+                                        w(
+                                          "整组同柜",
+                                          "One rack for this group",
+                                        ),
+                                      ],
+                                      ...(!g.fixed_rack
+                                        ? [
+                                            [
+                                              "separate",
+                                              w(
+                                                "每台使用不同机柜",
+                                                "One device per rack",
+                                              ),
+                                            ] as [string, string],
+                                          ]
+                                        : []),
+                                    ]}
+                                  />
+                                </Field>
+                                {g.fixed_rack && (
+                                  <>
+                                    <Field
+                                      label={w(
+                                        "连续起始 U 位",
+                                        "Start of contiguous U positions",
+                                      )}
+                                    >
+                                      <Input
+                                        aria-label={w(
+                                          "连续起始 U 位",
+                                          "Start of contiguous U positions",
+                                        )}
+                                        type="number"
+                                        min={1}
+                                        step={0.5}
+                                        value={g.fixed_u_start ?? ""}
+                                        disabled={!!g.fixed_u_positions?.length}
+                                        onChange={(e) =>
+                                          group(edit.index, {
+                                            fixed_u_start: e.target.value
+                                              ? Number(e.target.value)
+                                              : undefined,
+                                          })
+                                        }
+                                      />
+                                      <span className="text-xs font-normal text-muted-foreground">
+                                        {w(
+                                          "设置后按型号高度依次落位。",
+                                          "Devices are placed in order by their model height.",
+                                        )}
+                                      </span>
+                                    </Field>
+                                    {g.quantity > 1 && (
+                                      <Field
+                                        label={w(
+                                          "逐台指定 U 位",
+                                          "Exact U for each device",
+                                        )}
+                                      >
+                                        <Input
+                                          aria-label={w(
+                                            "逐台指定 U 位",
+                                            "Exact U for each device",
+                                          )}
+                                          placeholder={w(
+                                            "用逗号分隔，例如 1, 25",
+                                            "Comma-separated, e.g. 1, 25",
+                                          )}
+                                          disabled={g.fixed_u_start != null}
+                                          value={exactUText}
+                                          onChange={(e) => {
+                                            const raw = e.target.value;
+                                            setExactUText(raw);
+                                            group(edit.index, {
+                                              fixed_u_positions: raw.trim()
+                                                ? raw
+                                                    .trim()
+                                                    .split(/[,，\s]+/)
+                                                    .map((u) => Number(u) || 0)
+                                                : undefined,
+                                            });
+                                          }}
+                                        />
+                                        <span className="text-xs font-normal text-muted-foreground">
+                                          {w(
+                                            `按设备顺序填写 ${g.quantity} 个不同的 U 位。`,
+                                            `Enter ${g.quantity} distinct U positions in device order.`,
+                                          )}
+                                        </span>
+                                      </Field>
                                     )}
-                                  </Button>
-                                </div>
-                              )}
+                                  </>
+                                )}
+                                <Field label={w("安装面", "Mounting face")}>
+                                  <Choice
+                                    label={w("安装面", "Mounting face")}
+                                    value={g.mounting_face || "both"}
+                                    onChange={(v) =>
+                                      group(edit.index, {
+                                        mounting_face:
+                                          v as Group["mounting_face"],
+                                      })
+                                    }
+                                    options={[
+                                      ["both", w("占用两面", "Both")],
+                                      ["front", w("正面", "Front")],
+                                      ["rear", w("背面", "Rear")],
+                                    ]}
+                                  />
+                                </Field>
+                              </>
+                            )}
                           </>
                         );
                       })()

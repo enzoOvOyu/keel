@@ -44,6 +44,7 @@ func expandAssemblyDevices(ds []device, models map[uuid.UUID]cm.CmdbModelRevisio
 				g.ModelRevisionId = member.ModelRevisionId
 				g.ModelDescription = ""
 				g.FixedUStart = nil
+				g.FixedUPositions = nil
 				g.SameRack = nil
 				g.SeparateRacks = nil
 				role := string(member.AssetType)
@@ -91,10 +92,7 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 			if r.assemblyReserved || r.input.RackCiId != nil || len(value(r.input.OccupiedU)) > 0 || len(value(r.input.ReservedU)) > 0 {
 				continue
 			}
-			if value(d.groupInput.FixedRow) != "" && value(d.groupInput.FixedRow) != value(r.input.Row) {
-				continue
-			}
-			if value(d.groupInput.FixedRack) != "" && value(d.groupInput.FixedRack) != r.input.ResourceKey {
+			if !rackAllowed(d.groupInput, r.input) {
 				continue
 			}
 			if d.power != nil {

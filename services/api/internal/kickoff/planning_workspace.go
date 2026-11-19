@@ -130,8 +130,11 @@ func validatePlanningInput(in c.KickoffInteractiveInput) error {
 			return iam.Invalid
 		}
 		keys[g.GroupKey] = true
-		if g.FixedUStart != nil && g.FixedRack == nil {
+		if (g.FixedUStart != nil || g.FixedUPositions != nil) && deref(g.FixedRack) == "" {
 			return planningError("FIXED_RACK_REQUIRED", "固定U位必须同时指定机柜 / Fixed U requires a rack")
+		}
+		if !planning.ValidUPositions(g) {
+			return planningError("INVALID_FIXED_U_POSITIONS", g.GroupKey+": 固定 U 位必须与设备数量一致且不能重复 / Fixed U positions must match quantity and be unique")
 		}
 	}
 	for _, i := range planning.ValidateResources(in, nil) {
@@ -389,6 +392,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			g.AssetType = "rack_scale_system"
 			g.Purpose = "compute"
 			g.FixedUStart = nil
+			g.FixedUPositions = nil
 			g.SameRack = nil
 			g.SeparateRacks = nil
 		}
@@ -489,9 +493,10 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 			models[m.ModelRevisionId] = m
 		}
 	}
+	input, constraintIssues := planning.ApplyPlacementConstraints(input, proposal)
 	input, modeIssues := planning.ApplyProposalModes(input, proposal, models)
 	input, sizingIssues := planning.SizeSwitches(input, proposal, models)
-	modeIssues = append(modeIssues, sizingIssues...)
+	modeIssues = append(append(modeIssues, sizingIssues...), constraintIssues...)
 	if _, e = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET matched_input=$2 WHERE generation_id=$1`, payload.GenerationID, marsh(input)); e != nil {
 		return e
 	}

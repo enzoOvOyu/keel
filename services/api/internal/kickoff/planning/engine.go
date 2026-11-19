@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -18,7 +19,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-19.5"
+const Version = "planning-2026-11-19.6"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -330,6 +331,11 @@ func planningDevices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbM
 		if switchRolePending(g) {
 			baseIssues = append(baseIssues, issue("network", "SWITCH_ROLE_PENDING", g.GroupKey, switchRolePendingMessage(g.Quantity, "zh")+" / "+switchRolePendingMessage(g.Quantity, "en"), g.Quantity))
 		}
+		if value(g.FixedRack) != "" && value(g.FixedRow) != "" && slices.ContainsFunc(in.Resources, func(r c.KickoffInteractiveRackResource) bool {
+			return r.ResourceKey == *g.FixedRack && value(r.Row) != *g.FixedRow
+		}) {
+			baseIssues = append(baseIssues, issue("placement", "RACK_ROW_CONFLICT", g.GroupKey, fmt.Sprintf("指定柜 %s 不在 %s 排 / Rack %s is outside row %s", *g.FixedRack, *g.FixedRow, *g.FixedRack, *g.FixedRow), g.Quantity))
+		}
 		var m cm.CmdbModelRevision
 		if g.ModelRevisionId != nil {
 			m = models[*g.ModelRevisionId]
@@ -366,7 +372,9 @@ func planningDevices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbM
 		power, powerBasis := planningPower(m, policy)
 		for n := 0; n < g.Quantity; n++ {
 			individual := g
-			if g.FixedUStart != nil {
+			if n < len(value(g.FixedUPositions)) {
+				individual.FixedUStart = ptr((*g.FixedUPositions)[n])
+			} else if g.FixedUStart != nil {
 				start := *g.FixedUStart + float32(n)*height
 				individual.FixedUStart = &start
 			}
@@ -749,10 +757,7 @@ func feasible(r *rack, d device, p c.KickoffPlanningPolicy) (float32, int) {
 	if r.assemblyReserved {
 		return 0, 0
 	}
-	if value(d.groupInput.FixedRack) != "" && value(d.groupInput.FixedRack) != r.input.ResourceKey {
-		return 0, 0
-	}
-	if value(d.groupInput.FixedRow) != "" && value(d.groupInput.FixedRow) != value(r.input.Row) {
+	if !rackAllowed(d.groupInput, r.input) {
 		return 0, 0
 	}
 	if r.input.AllowHighPower != nil && !*r.input.AllowHighPower && d.power != nil && *d.power > 5000 {
@@ -1903,6 +1908,12 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 				part.GroupKey, part.Role, part.Quantity = key, ptr(role), n
 				out = append(out, part)
 				g.Quantity -= n
+				if g.FixedUPositions != nil {
+					positions := *g.FixedUPositions
+					part.FixedUPositions = ptr(positions[:n])
+					g.FixedUPositions = ptr(positions[n:])
+					out[len(out)-1] = part
+				}
 				if g.FixedUStart != nil {
 					g.FixedUStart = ptr(*g.FixedUStart + float32(n)*value(models[value(g.ModelRevisionId)].Specification.UHeight))
 				}

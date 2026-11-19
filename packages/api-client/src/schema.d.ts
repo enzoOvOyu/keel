@@ -8598,6 +8598,10 @@ export interface components {
             /** @enum {string} */
             mounting_face?: "front" | "rear" | "both";
             fixed_u_start?: number;
+            /** @description Ordered, explicit U starts for every device in a single fixed rack. Mutually exclusive with fixed_u_start. */
+            fixed_u_positions?: number[];
+            excluded_racks?: string[];
+            excluded_rows?: string[];
             network_group?: string;
             /** @enum {string} */
             procurement?: "existing" | "purchase";
@@ -8619,6 +8623,19 @@ export interface components {
                     template_path: string;
                     mode_name: string;
                 }[];
+            }[];
+            /** @description Candidate placement constraints derived from a line of the saved customer input, indexed from zero. Deterministic planning validates them before applying them to a draft. */
+            placement_constraints?: {
+                source_index: number;
+                group_key: string;
+                fixed_rack?: string;
+                fixed_row?: string;
+                fixed_u_start?: number;
+                fixed_u_positions?: number[];
+                excluded_racks?: string[];
+                excluded_rows?: string[];
+                same_rack?: boolean;
+                separate_racks?: boolean;
             }[];
             /** @description 从当前授权目录选择的候选交换机，不是新增事实。 / Switch choices from the supplied authorized catalog. */
             switch_models?: {

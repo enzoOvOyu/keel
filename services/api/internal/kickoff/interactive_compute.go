@@ -17,6 +17,7 @@ func normalizeComputeGroups(in *c.KickoffInteractiveInput) {
 			g.Purpose = "compute"
 			g.Role = nil
 			g.FixedUStart = nil
+			g.FixedUPositions = nil
 			g.SameRack = nil
 			g.SeparateRacks = nil
 		}

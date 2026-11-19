@@ -89,6 +89,69 @@
         }
       }
     },
+    "placement_constraints": {
+      "description": "Candidate placement constraints derived from a line of the saved customer input, indexed from zero. Deterministic planning validates them before applying them to a draft.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_index",
+          "group_key"
+        ],
+        "properties": {
+          "source_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "group_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fixed_rack": {
+            "type": "string"
+          },
+          "fixed_row": {
+            "type": "string"
+          },
+          "fixed_u_start": {
+            "type": "number",
+            "minimum": 1,
+            "multipleOf": 0.5
+          },
+          "fixed_u_positions": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "number",
+              "minimum": 1,
+              "multipleOf": 0.5
+            }
+          },
+          "excluded_racks": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "excluded_rows": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "same_rack": {
+            "type": "boolean"
+          },
+          "separate_racks": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
     "switch_models": {
       "type": "array",
       "description": "\u4ece\u5f53\u524d\u6388\u6743\u76ee\u5f55\u9009\u62e9\u7684\u5019\u9009\u4ea4\u6362\u673a\uff0c\u4e0d\u662f\u65b0\u589e\u4e8b\u5b9e\u3002 / Switch choices from the supplied authorized catalog.",

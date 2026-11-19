@@ -47184,6 +47184,31 @@
             "minimum": 1,
             "multipleOf": 0.5
           },
+          "fixed_u_positions": {
+            "description": "Ordered, explicit U starts for every device in a single fixed rack. Mutually exclusive with fixed_u_start.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "number",
+              "minimum": 1,
+              "multipleOf": 0.5
+            }
+          },
+          "excluded_racks": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "excluded_rows": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
           "network_group": {
             "type": "string"
           },
@@ -47289,6 +47314,69 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "placement_constraints": {
+            "description": "Candidate placement constraints derived from a line of the saved customer input, indexed from zero. Deterministic planning validates them before applying them to a draft.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source_index",
+                "group_key"
+              ],
+              "properties": {
+                "source_index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "group_key": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "fixed_rack": {
+                  "type": "string"
+                },
+                "fixed_row": {
+                  "type": "string"
+                },
+                "fixed_u_start": {
+                  "type": "number",
+                  "minimum": 1,
+                  "multipleOf": 0.5
+                },
+                "fixed_u_positions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "number",
+                    "minimum": 1,
+                    "multipleOf": 0.5
+                  }
+                },
+                "excluded_racks": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "excluded_rows": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "same_rack": {
+                  "type": "boolean"
+                },
+                "separate_racks": {
+                  "type": "boolean"
                 }
               }
             }

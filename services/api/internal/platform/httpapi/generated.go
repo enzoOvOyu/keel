@@ -17611,8 +17611,22 @@ type KickoffEngineeringProposal struct {
 	KnowledgeEvidenceRefs []openapi_types.UUID `json:"knowledge_evidence_refs"`
 	NetworkPlanes         []string             `json:"network_planes"`
 	PatternIds            []string             `json:"pattern_ids"`
-	Rationale             string               `json:"rationale"`
-	ReferenceId           string               `json:"reference_id"`
+
+	// PlacementConstraints Candidate placement constraints derived from a line of the saved customer input, indexed from zero. Deterministic planning validates them before applying them to a draft.
+	PlacementConstraints *[]struct {
+		ExcludedRacks   *[]string  `json:"excluded_racks,omitempty"`
+		ExcludedRows    *[]string  `json:"excluded_rows,omitempty"`
+		FixedRack       *string    `json:"fixed_rack,omitempty"`
+		FixedRow        *string    `json:"fixed_row,omitempty"`
+		FixedUPositions *[]float32 `json:"fixed_u_positions,omitempty"`
+		FixedUStart     *float32   `json:"fixed_u_start,omitempty"`
+		GroupKey        string     `json:"group_key"`
+		SameRack        *bool      `json:"same_rack,omitempty"`
+		SeparateRacks   *bool      `json:"separate_racks,omitempty"`
+		SourceIndex     int        `json:"source_index"`
+	} `json:"placement_constraints,omitempty"`
+	Rationale   string `json:"rationale"`
+	ReferenceId string `json:"reference_id"`
 
 	// ReferenceIds 混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms.
 	ReferenceIds *[]string `json:"reference_ids,omitempty"`
@@ -17806,9 +17820,14 @@ type KickoffIntent string
 
 // KickoffInteractiveDeviceGroup defines model for KickoffInteractiveDeviceGroup.
 type KickoffInteractiveDeviceGroup struct {
-	AssetType        string                                     `json:"asset_type"`
-	FixedRack        *string                                    `json:"fixed_rack,omitempty"`
-	FixedRow         *string                                    `json:"fixed_row,omitempty"`
+	AssetType     string    `json:"asset_type"`
+	ExcludedRacks *[]string `json:"excluded_racks,omitempty"`
+	ExcludedRows  *[]string `json:"excluded_rows,omitempty"`
+	FixedRack     *string   `json:"fixed_rack,omitempty"`
+	FixedRow      *string   `json:"fixed_row,omitempty"`
+
+	// FixedUPositions Ordered, explicit U starts for every device in a single fixed rack. Mutually exclusive with fixed_u_start.
+	FixedUPositions  *[]float32                                 `json:"fixed_u_positions,omitempty"`
 	FixedUStart      *float32                                   `json:"fixed_u_start,omitempty"`
 	GroupKey         string                                     `json:"group_key"`
 	ModelDescription string                                     `json:"model_description"`
