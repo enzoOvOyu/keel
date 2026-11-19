@@ -470,6 +470,9 @@ func (s *Service) prepareCommitGroups(ctx context.Context, j jobs.Job, id uuid.U
 	if e = fence(ctx, tx, j); e != nil {
 		return e
 	}
+	if e = reconcileRackSummaries(ctx, tx, id); e != nil {
+		return e
+	}
 	rows, e := tx.Query(ctx, `SELECT c.chunk_id,c.source_document_id,c.content->>'entity_type',count(*) FROM kickoff.candidate c JOIN kickoff.chunk_run k USING(chunk_id) WHERE c.import_id=$1 AND k.stage<>'commit' AND c.review_state<>'superseded' GROUP BY c.chunk_id,c.source_document_id,c.content->>'entity_type'`, id)
 	if e != nil {
 		return e

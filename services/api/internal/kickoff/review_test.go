@@ -528,6 +528,48 @@ func TestReviewCommitTransaction(t *testing.T) {
 		t.Fatal("background preparation did not complete")
 	})
 
+	t.Run("rack summary retains evidence and only expands uncovered members", func(t *testing.T) {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx)
+		insert := func(kind string, attrs map[string]any) uuid.UUID {
+			t.Helper()
+			id := uuid.New()
+			content := map[string]any{"candidate_id": id, "entity_type": kind, "attributes": attrs, "field_evidence": normalized.Content["field_evidence"]}
+			if _, err := tx.Exec(ctx, `INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type) VALUES($1,$2,$3,$4,'suggested',$5,'normalized')`,
+				id, importID, source, chunk, marsh(content)); err != nil {
+				t.Fatal(err)
+			}
+			return id
+		}
+		insert("device", map[string]any{"display_name": "rack-member-a", "rack_name": "A01", "u_start": 1, "u_height": 10, "mounting_face": "front"})
+		insert("device", map[string]any{"display_name": "rack-member-b", "rack_name": "A01", "u_start": 11, "u_height": 10, "mounting_face": "front"})
+		covered := insert("rack_placement", map[string]any{"rack_name": "A01", "engineering": map[string]any{"location.original_label": "rack-member-a: U1–U10\nrack-member-b: U11–U20"}})
+		uncovered := insert("rack_placement", map[string]any{"rack_name": "A01", "engineering": map[string]any{"location.device_u_assignments": "rack-member-a: U2–U11\nrack-member-c: U21–U30"}})
+		for i := 0; i < 2; i++ {
+			if err := reconcileRackSummaries(ctx, tx, importID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var references, derived int
+		err = tx.QueryRow(ctx, `SELECT
+ count(*) FILTER (WHERE candidate_id IN ($1,$2) AND issue_type='SOURCE_CONTEXT_REFERENCE' AND jsonb_array_length(content->'field_evidence')>0),
+ count(*) FILTER (WHERE candidate_id IN ($3,$4) AND content->>'entity_type'='rack_placement')
+ FROM kickoff.candidate WHERE import_id=$5`, covered, uncovered,
+			uuid.NewSHA1(uncovered, []byte("rack-summary:rack-member-a")), uuid.NewSHA1(uncovered, []byte("rack-summary:rack-member-c")), importID).Scan(&references, &derived)
+		if err != nil || references != 2 || derived != 2 {
+			t.Fatalf("expected two references and two uncovered placements, got %d / %d (%v)", references, derived, err)
+		}
+		var coveredDuplicates int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM kickoff.candidate WHERE candidate_id=ANY($1::uuid[])`, []uuid.UUID{
+			uuid.NewSHA1(covered, []byte("rack-summary:rack-member-a")), uuid.NewSHA1(covered, []byte("rack-summary:rack-member-b")),
+		}).Scan(&coveredDuplicates); err != nil || coveredDuplicates != 0 {
+			t.Fatal("covered positions became duplicate candidates", coveredDuplicates, err)
+		}
+	})
+
 	t.Run("reference cleanup keeps source and facts", func(t *testing.T) {
 		ref := uuid.New()
 		exec(`UPDATE kickoff.import_job SET state='awaiting_review',equipment_profiles=ARRAY['h200','b300'] WHERE import_id=$1`, importID)

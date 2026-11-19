@@ -7,12 +7,6 @@ func auxiliaryContext(v reviewCandidate) bool {
 	if a["source_context"] == true || textField(v.Content, "entity_type") == "engineering_evidence" {
 		return true
 	}
-	if textField(v.Content, "entity_type") == "rack_placement" && textField(a, "display_name") == "" && idField(a, "asset_id") == nil && textField(a, "rack_name") != "" {
-		engineering, _ := a["engineering"].(map[string]any)
-		if textField(engineering, "location.device_u_assignments") != "" {
-			return true
-		}
-	}
 	if textField(v.Content, "entity_type") != "physical_connection" {
 		return false
 	}

@@ -22,14 +22,3 @@ func TestSourceContextKeepsIncompleteConnectionsActionable(t *testing.T) {
 	}
 
 }
-
-func TestRackSummaryIsNotAnIndividualPlacement(t *testing.T) {
-	v := reviewCandidate{Content: map[string]any{"entity_type": "rack_placement", "attributes": map[string]any{"rack_name": "A01", "engineering": map[string]any{"location.device_u_assignments": "server-a: U1-U10"}}}}
-	if !auxiliaryContext(v) {
-		t.Fatal("aggregate rack schedule became an incomplete individual placement")
-	}
-	attributes(v)["display_name"] = "server-a"
-	if auxiliaryContext(v) {
-		t.Fatal("individual placement hidden")
-	}
-}
