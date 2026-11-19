@@ -263,7 +263,7 @@ export function KickoffTaskHistory() {
                                         "Confirm candidates → freeze → commit",
                                       )
                               }
-                              state={task.state}
+                              state={task.worker_queued ? "queued" : task.state}
                               time={date(task.created_at)}
                               progress={
                                 task.action === "match_models"

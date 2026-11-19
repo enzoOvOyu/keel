@@ -210,11 +210,11 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 	}
 	candidates := []map[string]any{}
 	evidence := []map[string]any{}
-	contextIDs := []uuid.UUID{}
+	supersededIDs := []uuid.UUID{}
 	if groups == nil {
 		groups = map[string]string{}
 	}
-	coveredRows, uncoveredCells := 0, 0
+	coveredRows, uncoveredCells, contextRows := 0, 0, 0
 	for _, row := range rows {
 		covered, missing := engineeringRowCoverage(row, plan)
 		if covered {
@@ -226,17 +226,26 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 		if len(results) == 0 {
 			for _, region := range plan.Regions {
 				if row.Number >= region.Start && row.Number <= region.End {
-					contextIDs = append(contextIDs, candidate)
+					supersededIDs = append(supersededIDs, candidate)
+					contextRows++
 					break
 				}
 			}
 			continue
 		}
+		usesOriginal := false
 		for _, n := range results {
+			if n.Content["candidate_id"] == candidate {
+				usesOriginal = true
+			}
 			candidates = append(candidates, map[string]any{"candidate_id": n.Content["candidate_id"], "content": n.Content, "review_state": n.State, "issue_type": n.Issue})
 			for _, ev := range n.Evidence {
 				evidence = append(evidence, map[string]any{"evidence_id": ev.ID, "locator": ev.Locator, "raw_value": ev.Raw, "normalized_value": ev.Normalized})
 			}
+		}
+		// Only a derived region may cover this row. Retire its original placeholder.
+		if !usesOriginal {
+			supersededIDs = append(supersededIDs, candidate)
 		}
 	}
 	tx, err := s.IAM.Pool.Begin(ctx)
@@ -259,13 +268,13 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 	if err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, `UPDATE kickoff.candidate SET review_state='superseded',issue_type='source_context',revision=revision+1 WHERE candidate_id=ANY($1) AND committed_at IS NULL AND decision_id IS NULL`, contextIDs); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE kickoff.candidate SET review_state='superseded',issue_type='source_context',revision=revision+1 WHERE candidate_id=ANY($1) AND committed_at IS NULL AND decision_id IS NULL`, supersededIDs); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `UPDATE kickoff.section SET metadata=jsonb_set(metadata,'{engineering_groups}',$2::jsonb) WHERE section_id=$1`, section, marsh(groups)); err != nil {
 		return err
 	}
-	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "extract", chunk, "succeeded", map[string]any{"plan_hash": planHash, "candidates": len(candidates), "context_rows": len(contextIDs), "source_rows": len(rows), "covered_rows": coveredRows, "uncovered_rows": len(rows) - coveredRows, "uncovered_cells": uncoveredCells, "uncovered_action": "original_candidates_and_evidence_retained"}); err != nil {
+	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "extract", chunk, "succeeded", map[string]any{"plan_hash": planHash, "candidates": len(candidates), "context_rows": contextRows, "source_rows": len(rows), "covered_rows": coveredRows, "uncovered_rows": len(rows) - coveredRows, "uncovered_cells": uncoveredCells, "uncovered_action": "original_candidates_and_evidence_retained"}); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=-1,active_stage='normalizing' WHERE import_id=$1`, id); err != nil {

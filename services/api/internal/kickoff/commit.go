@@ -363,7 +363,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		}
 		result = append(result, entry)
 		// The scenario cutoff must follow the actual write, which can happen well after the chunk transaction began.
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET committed_at=CASE WHEN planning_generation_id IS NOT NULL THEN clock_timestamp() ELSE now() END,result_ci_id=$2,materialization_version=1,revision=revision+1 WHERE candidate_id=$1`, v.ID, applied.CIID); e != nil {
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET committed_at=clock_timestamp(),result_ci_id=$2,materialization_version=1,revision=revision+1 WHERE candidate_id=$1`, v.ID, applied.CIID); e != nil {
 			return e
 		}
 	}
@@ -389,9 +389,9 @@ func (s *Service) settleImport(ctx context.Context, tx pgx.Tx, id uuid.UUID, fin
 	var committedAt *time.Time
 	err := tx.QueryRow(ctx, `
 WITH totals AS (
- SELECT max(committed_at) AS committed_at,
-        count(*) FILTER (WHERE committed_at IS NULL AND review_state NOT IN ('rejected','superseded')) AS remaining
- FROM kickoff.candidate WHERE import_id=$1
+ SELECT max(c.committed_at) AS committed_at,
+        count(*) FILTER (WHERE c.committed_at IS NULL AND c.review_state NOT IN ('rejected','superseded') AND (`+reviewLaneSQL+`)<>'reference') AS remaining
+ FROM kickoff.candidate c WHERE c.import_id=$1
 ), result AS (
  SELECT committed_at, committed_at IS NOT NULL AND remaining=0
    AND NOT EXISTS (SELECT 1 FROM kickoff.chunk_run WHERE import_id=$1 AND commit_state='failed')

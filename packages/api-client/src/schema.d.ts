@@ -10679,6 +10679,8 @@ export interface components {
         };
         /** @description ready counts adoptable source intents, including complete evidenced connections whose canonical endpoints will be materialized at explicit commit. Acceptance freezes intent and evidence, never writes CMDB. Reference material is retained separately. */
         KickoffReviewTask: {
+            /** @description The current background worker job is awaiting execution. The review lifecycle state remains unchanged. */
+            worker_queued?: boolean;
             /** @description Original source-model group of this task, when group-scoped. Used for inline status, not asset identity. */
             model_group_id?: string | null;
             inference_count?: number;

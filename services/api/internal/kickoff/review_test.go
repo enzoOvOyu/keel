@@ -209,9 +209,17 @@ func TestReviewCommitTransaction(t *testing.T) {
 		t.Fatal("review consumed on failure", count, e)
 	}
 	exec(`ALTER TABLE kickoff.change_set DROP CONSTRAINT p4_injected_failure`)
+	reference := uuid.New()
+	exec(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type)
+ VALUES($1,$2,$3,$4,'needs_input','{"entity_type":"engineering_evidence","attributes":{"source_note":"Cable total"}}','SOURCE_CONTEXT_REFERENCE')`, reference, importID, source, chunk)
 	retry := request(job)
 	call("POST", base+"/commit", retry, "commit-retry", 202)
 	job = wait("completed")
+	keptReference := call("GET", "/kickoff/candidates/"+reference.String(), nil, "", 200)
+	if job["counts"].(map[string]any)["unresolved"] != float64(0) || keptReference["review_state"] != "needs_input" || keptReference["committed_at"] != nil {
+		t.Fatal("reference blocked completion or was written as a fact", job, keptReference)
+	}
+	exec(`DELETE FROM kickoff.candidate WHERE candidate_id=$1`, reference)
 	// A retained connection candidate supplies port names without creating facts.
 	sourcePortProof, sourceLink, sourceLinkChunk := uuid.New(), uuid.New(), uuid.New()
 	exec(`INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalized_value,normalization_rule_revision) VALUES($1,$2,$3,'{"kind":"csv","row":3,"column":"B"}','"eth0"','"eth0"','fixture-port')`, sourcePortProof, importID, source)

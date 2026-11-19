@@ -56493,6 +56493,10 @@
           "samples"
         ],
         "properties": {
+          "worker_queued": {
+            "type": "boolean",
+            "description": "The current background worker job is awaiting execution. The review lifecycle state remains unchanged."
+          },
           "model_group_id": {
             "type": [
               "string",

@@ -18927,6 +18927,9 @@ type KickoffReviewTask struct {
 	TaskId         openapi_types.UUID          `json:"task_id"`
 	Total          int                         `json:"total"`
 	UpdatedAt      time.Time                   `json:"updated_at"`
+
+	// WorkerQueued The current background worker job is awaiting execution. The review lifecycle state remains unchanged.
+	WorkerQueued *bool `json:"worker_queued,omitempty"`
 }
 
 // KickoffReviewTaskAction defines model for KickoffReviewTask.Action.

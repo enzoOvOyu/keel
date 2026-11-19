@@ -1,4 +1,7 @@
-import { computeSummary } from "./compute-platform";
+import {
+  clearUnsupportedComputeNetwork,
+  computeSummary,
+} from "./compute-platform";
 import "./interactive-i18n";
 import { newPlanningID, planningHeaders } from "./interactive-api";
 import { useState, useEffect, useMemo } from "react";
@@ -103,7 +106,9 @@ function InteractiveProject() {
   });
   const selected = plan.data;
   const input = useMemo(() => {
-    const current = draft || selected?.input || initialPlanningInput();
+    const current = clearUnsupportedComputeNetwork(
+      draft || selected?.input || initialPlanningInput(),
+    );
     return {
       ...current,
       policy: { ...initialPlanningInput().policy!, ...current.policy },
@@ -162,13 +167,19 @@ function InteractiveProject() {
       }
       return next;
     });
-  const step =
+  const requestedStep =
     params.get("step") ||
     (run.data?.state === "succeeded"
       ? "review"
       : generation
         ? "generate"
         : "input");
+  const step =
+    requestedStep === "generate" &&
+    selected &&
+    clearUnsupportedComputeNetwork(selected.input) !== selected.input
+      ? "input"
+      : requestedStep;
   const inputFocus = params.get("input_focus") as PlanningInputFocus | null;
   const inputSubject = params.get("input_subject") || undefined;
   const focusAnchor =

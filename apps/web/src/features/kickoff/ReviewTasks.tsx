@@ -176,13 +176,17 @@ export function ReviewTasks({
             ["preparing", "running", "committing"].includes(task.state) && (
               <span role="status" className="flex items-center gap-2 text-sm">
                 <Loader2 className="size-4 animate-spin" />
-                {task.action === "match_models"
-                  ? `${w("正在匹配设备型号", "Matching device models")} ${task.prepared}/${task.total}`
-                  : task.state === "preparing"
-                    ? `${w("正在整理所选资料", "Preparing selection")} ${task.prepared}/${task.total}`
-                    : task.state === "committing"
-                      ? w("正在写入 CMDB…", "Committing to CMDB…")
-                      : `${task.action === "reject" ? w("正在忽略参考信息", "Ignoring reference records") : task.action === "confirm_inferences" ? w("正在确认推断", "Confirming inferred fields") : w("正在冻结", "Freezing")} ${task.processed}/${task.total}`}
+                {task.worker_queued
+                  ? task.state === "committing"
+                    ? w("CMDB 入库排队中…", "Queued for CMDB commit…")
+                    : w("排队中…", "Queued…")
+                  : task.action === "match_models"
+                    ? `${w("正在匹配设备型号", "Matching device models")} ${task.prepared}/${task.total}`
+                    : task.state === "preparing"
+                      ? `${w("正在整理所选资料", "Preparing selection")} ${task.prepared}/${task.total}`
+                      : task.state === "committing"
+                        ? w("正在写入 CMDB…", "Committing to CMDB…")
+                        : `${task.action === "reject" ? w("正在忽略参考信息", "Ignoring reference records") : task.action === "confirm_inferences" ? w("正在确认推断", "Confirming inferred fields") : w("正在冻结", "Freezing")} ${task.processed}/${task.total}`}
               </span>
             )}
           {task?.state === "ready" && (
@@ -292,7 +296,8 @@ export function ReviewTasks({
       </div>
       {modelTask && activeAdoption(modelTask.state) && (
         <p role="status" className="text-xs text-muted-foreground">
-          {w("型号匹配", "Model matching")} · {taskLabel(modelTask.state)} ·{" "}
+          {w("型号匹配", "Model matching")} ·{" "}
+          {taskLabel(modelTask.worker_queued ? "queued" : modelTask.state)} ·{" "}
           {w("已匹配", "Matched")} {modelTask.model_matched} / {modelTask.total}
           {modelTask.error_code && (
             <span className="ml-2 text-destructive">

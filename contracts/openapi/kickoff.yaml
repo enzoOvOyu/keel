@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.16.0
+  version: 1.16.1
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -6787,6 +6787,9 @@ components:
           samples,
         ]
       properties:
+        worker_queued:
+          type: boolean
+          description: The current background worker job is awaiting execution. The review lifecycle state remains unchanged.
         model_group_id:
           type: [string, "null"]
           description: Original source-model group of this task, when group-scoped. Used for inline status, not asset identity.

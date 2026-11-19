@@ -168,6 +168,17 @@ func TestReviewTaskLifecycle(t *testing.T) {
 			if e = pool.QueryRow(ctx, `SELECT worker_job_id FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&j.ID); e != nil {
 				t.Fatal(e)
 			}
+			assertCommitQueue := func(queued bool) {
+				t.Helper()
+				var visible map[string]any
+				err := pool.QueryRow(ctx, `SELECT `+reviewTaskBaseJSON+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`, task).Scan(&visible)
+				if err != nil || visible["state"] != "committing" || visible["worker_queued"] != queued {
+					t.Fatalf("queue state: want %v, got %v (%v)", queued, visible, err)
+				}
+			}
+			if mode == "scope" {
+				assertCommitQueue(true)
+			}
 			if stop {
 				if mode == "failure" {
 					j.Token = uuid.New()
@@ -227,6 +238,9 @@ func TestReviewTaskLifecycle(t *testing.T) {
 			}
 			j.Token = uuid.New()
 			exec(`UPDATE kickoff.job SET status='running',lease_token=$2,lease_until=now()+interval '5 minutes' WHERE job_id=$1`, j.ID, j.Token)
+			if mode == "scope" {
+				assertCommitQueue(false)
+			}
 			if e = pool.QueryRow(ctx, `SELECT payload FROM kickoff.job WHERE job_id=$1`, j.ID).Scan(&j.Payload); e != nil {
 				t.Fatal(e)
 			}

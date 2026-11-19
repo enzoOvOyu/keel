@@ -7,6 +7,7 @@ import { Checkbox } from "@keel/ui/components/checkbox";
 import { Badge } from "@keel/ui/components/badge";
 import { Network, ShieldCheck } from "lucide-react";
 import { Field, Choice } from "./InteractiveFields";
+import { hasB300Compute } from "./compute-platform";
 
 type InputModel = components["schemas"]["KickoffInteractiveInput"];
 export function hasStorageDemand(value: InputModel) {
@@ -35,6 +36,7 @@ export function NetworkPlanningInputs({
 }) {
   const w = useWords();
   const policy = value.policy!;
+  const allowInfiniBand = !hasB300Compute(value);
   const compute = value.device_groups.filter(
     (g) =>
       ["server", "rack_scale_system"].includes(g.asset_type) &&
@@ -44,6 +46,7 @@ export function NetworkPlanningInputs({
   const computePatterns = (patterns || []).filter(
     (pattern) =>
       pattern.network_plane === "compute" &&
+      (allowInfiniBand || !pattern.technologies.includes("infiniband")) &&
       (value.network_technology === "recommend" ||
         pattern.technologies.includes(value.network_technology)),
   );
@@ -116,7 +119,9 @@ export function NetworkPlanningInputs({
                         w("由规划推荐", "Recommend during planning"),
                       ],
                       ["roce", "Ethernet / RoCE"],
-                      ["infiniband", "InfiniBand"],
+                      ...(allowInfiniBand
+                        ? [["infiniband", "InfiniBand"] as [string, string]]
+                        : []),
                       ["ethernet", "Ethernet"],
                     ]}
                   />
