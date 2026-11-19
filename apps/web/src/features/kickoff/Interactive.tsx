@@ -182,10 +182,17 @@ function InteractiveProject() {
     if (step !== "input" || !focusAnchor || plan.isPending) return;
     const section = document.getElementById(focusAnchor);
     const rowId =
-      inputFocus === "rack" ? "interactive-rack-" : "interactive-group-";
-    const row = inputSubject
-      ? document.getElementById(rowId + inputSubject)
-      : null;
+      inputFocus === "rack"
+        ? "interactive-rack-"
+        : inputFocus === "devices" ||
+            inputFocus === "model" ||
+            inputFocus === "placement"
+          ? "interactive-group-"
+          : undefined;
+    const row =
+      inputSubject && rowId
+        ? document.getElementById(rowId + inputSubject)
+        : null;
     (row || section)?.scrollIntoView({ block: "start" });
     if (
       !(
@@ -771,6 +778,7 @@ function InteractiveProject() {
             selected?.input_version === run.data.input_version
           }
           staging={stage.isPending}
+          currentInputVersion={selected?.input_version}
 
           queryKey={[...rootKey, "run", id, generation]}
         />

@@ -106,3 +106,28 @@ func TestPlanningPowerPrefersMaximum(t *testing.T) {
 		t.Fatalf("watts=%v basis=%s", value(watts), basis)
 	}
 }
+
+func TestPlanningPowerReserveExactBoundary(t *testing.T) {
+	in, models := fixture(2, 1)
+	in.DeviceGroups[0].FixedRack = &in.Resources[0].ResourceKey
+	in.Resources[0].AvailablePowerW = ptr(float32(75000))
+	in.Policy.PowerReserveRatio = ptr(float32(0.60))
+	if got := value(planningPowerLimit(in.Resources[0], Policy(in))); got != 30000 {
+		t.Fatalf("60%% reserve: got %g W, want 30000 W", got)
+	}
+	result := Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
+	if got := result.Solutions[0].UnplacedCount; got != 0 {
+		t.Fatalf("both 15 kW devices should fit, got %d unplaced", got)
+	}
+
+	in.Policy.PowerReserveRatio = ptr(float32(0.6001))
+	result = Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
+	solution := result.Solutions[0]
+	for _, warning := range solution.Issues {
+		if warning.Code == "PLACEMENT_POWER_LIMIT" && warning.Subject == in.DeviceGroups[0].GroupKey &&
+			warning.Count == 1 && solution.UnplacedCount == 1 {
+			return
+		}
+	}
+	t.Fatalf("expected one real power limit with the affected group: %+v", solution.Issues)
+}

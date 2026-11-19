@@ -109,6 +109,7 @@ export function PlanningReview({
   onAdjust,
   onStage,
   canStage,
+  currentInputVersion,
   staging,
 }: {
   planId: string;
@@ -119,6 +120,7 @@ export function PlanningReview({
   onAdjust: (target?: PlanningInputTarget) => void;
   onStage: () => void;
   canStage: boolean;
+  currentInputVersion?: number;
   staging: boolean;
   queryKey: unknown[];
 }) {
@@ -149,7 +151,7 @@ export function PlanningReview({
     const t = setTimeout(() => setSearch(query), 300);
     return () => clearTimeout(t);
   }, [query]);
-  const [confirm, setConfirm] = useState(false),
+  const [confirm, setConfirm] = useState(""),
     [checked, setChecked] = useState(false),
     [exporting, setExporting] = useState(false),
     [exportError, setExportError] = useState<unknown>(null),
@@ -266,12 +268,25 @@ export function PlanningReview({
       void cache.invalidateQueries({ queryKey: ["interactive"] });
     }
   }, [done, cache]); // 完成时只刷新相关读模型，不重复提交。
+  function actionSolution() {
+    const requested = new URLSearchParams(window.location.search).get(
+      "solution",
+    );
+    return (
+      generation.staged_solution ||
+      generation.solutions.find((item) => item.solution_key === requested)
+        ?.solution_key ||
+      selectedSolution
+    );
+  }
   async function download() {
+    // The router can update the URL before React renders the new selection.
+    const key = actionSolution();
     setExporting(true);
     setExportError(null);
     try {
       const res = await fetch(
-        `/api/v1/kickoff/interactive/plans/${planId}/generations/${generation.generation_id}/export?solution=${encodeURIComponent(selectedSolution)}`,
+        `/api/v1/kickoff/interactive/plans/${planId}/generations/${generation.generation_id}/export?solution=${encodeURIComponent(key)}`,
         { headers: planningHeaders() },
       );
       if (!res.ok)
@@ -284,7 +299,7 @@ export function PlanningReview({
       a.download = "engineering-plan.xlsx";
       a.click();
       URL.revokeObjectURL(object);
-      setExported(`${generation.generation_id}:${selectedSolution}`);
+      setExported(`${generation.generation_id}:${key}`);
     } catch (e) {
       setExportError(e);
     } finally {
@@ -480,6 +495,9 @@ export function PlanningReview({
     savedInput?.resources.map((rack) => rack.resource_key),
   );
   const pending = findings.filter((finding) => !finding.advisory);
+  const historical =
+    currentInputVersion != null &&
+    currentInputVersion !== generation.input_version;
   const quantityConflict = computeQuantityConflict(savedInput);
   const inputGroups = savedInput?.device_groups;
   const matched = generation.matched_groups ?? [];
@@ -1089,6 +1107,14 @@ export function PlanningReview({
                 {w("当前方案表格已导出", "Current solution exported")}
               </p>
             )}
+            {!done && historical && (
+              <p className="mt-2 text-sm text-warning">
+                {w(
+                  `此方案基于输入版本 ${generation.input_version}，当前为版本 ${currentInputVersion}。请查看或重新生成当前输入版本的方案后入库。`,
+                  `This solution uses input version ${generation.input_version}. The current version is ${currentInputVersion}. Open or regenerate a current solution to commit it.`,
+                )}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!done && (
@@ -1126,8 +1152,9 @@ export function PlanningReview({
               <Button
                 disabled={!canStage || working}
                 onClick={() => {
+                  if (actionSolution() !== selectedSolution) return;
                   setChecked(false);
-                  setConfirm(true);
+                  setConfirm(selectedSolution);
                 }}
               >
                 {working && <Loader2 className="size-4 animate-spin" />}
@@ -1183,7 +1210,12 @@ export function PlanningReview({
           </div>
         )}
       </section>
-      <Dialog open={confirm} onOpenChange={setConfirm}>
+      <Dialog
+        open={!!confirm && confirm === selectedSolution}
+        onOpenChange={(open) => {
+          if (!open) setConfirm("");
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -1236,13 +1268,14 @@ export function PlanningReview({
             )}
           </label>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirm(false)}>
+            <Button variant="outline" onClick={() => setConfirm("")}>
               {w("返回核对", "Back to review")}
             </Button>
             <Button
-              disabled={!checked || staging}
+              disabled={!checked || !canStage || staging}
               onClick={() => {
-                setConfirm(false);
+                if (actionSolution() !== selectedSolution) return;
+                setConfirm("");
                 onStage();
               }}
             >

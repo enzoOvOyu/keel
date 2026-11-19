@@ -19,7 +19,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-19.8"
+const Version = "planning-2026-11-19.9"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -117,7 +117,12 @@ func planningPowerLimit(r c.KickoffInteractiveRackResource, p c.KickoffPlanningP
 	if p.PowerReserveRatio != nil {
 		ratio = *p.PowerReserveRatio
 	}
-	return ptr(*r.AvailablePowerW * (1 - ratio))
+	fraction := float64(ratio)
+	// 还原输入控件两位百分数的十进制值，避免 float32 预留误差拒绝恰好等于上限的设备。
+	if decimal := math.Round(fraction*1e4) / 1e4; float32(decimal) == ratio {
+		fraction = decimal
+	}
+	return ptr(float32(float64(*r.AvailablePowerW) * (1 - fraction)))
 }
 
 // 只使用当前型号版本的整机功耗。典型值和参考场景值可用于估算，但不能当作厂商最大功耗。
@@ -435,7 +440,9 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: issues, Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
 		records := []c.KickoffPlanningRecord{}
 		sitePDUs := map[string]bool{}
+		racksByKey := make(map[string]*rack, len(rs))
 		for _, r := range rs {
+			racksByKey[r.input.ResourceKey] = r
 			attrs := map[string]interface{}{"display_name": r.input.ResourceKey, "asset_type": "rack"}
 			if r.input.RackCiId != nil {
 				attrs["asset_id"] = r.input.RackCiId
@@ -526,6 +533,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			missingPower = "型号缺少典型功耗 / Model typical power is missing"
 		}
 		powerIssueByModel := map[string]int{}
+		powerLimited := 0
 		for _, d := range ds {
 			if (d.parent == "" || d.kind == "rack_scale_system") && d.power == nil {
 				label := d.groupInput.ModelDescription
@@ -567,6 +575,17 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			solution.DeviceCount++
 			if d.rack == "" {
 				solution.UnplacedCount++
+				r := racksByKey[value(d.groupInput.FixedRack)]
+				if r != nil && !r.assemblyReserved && d.parent == "" &&
+					d.kind != "rack_scale_system" && d.power != nil && rackAllowed(d.groupInput, r.input) {
+					limit := planningPowerLimit(r.input, policy)
+					if slot, _ := bestSlot(r, d); slot != 0 && limit != nil && r.power+*d.power > *limit {
+						over := r.power + *d.power - *limit
+						message := fmt.Sprintf("指定机柜 %s 有可用 U 位，但加入设备会超出预留后可用功率 %s kW / Rack %s has space, but adding the device exceeds the reserved power budget by %s kW", r.input.ResourceKey, demandKW(float64(over)), r.input.ResourceKey, demandKW(float64(over)))
+						solution.Issues = append(solution.Issues, issue("power", "PLACEMENT_POWER_LIMIT", d.group, message, 1))
+						powerLimited++
+					}
+				}
 				continue
 			}
 			if d.kind == "rack_scale_system" || (d.parent != "" && (d.start <= 0 || d.height <= 0)) {
@@ -606,8 +625,8 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		for _, demand := range demands {
 			records = append(records, *demand)
 		}
-		if solution.UnplacedCount > 0 {
-			solution.Issues = append(solution.Issues, issue("placement", "PLACEMENT_GAP", "devices", "缺型号高度、连续空间或已知电力条件不满足；其余结果保留 / Unplaced devices retained", solution.UnplacedCount))
+		if unresolved := solution.UnplacedCount - powerLimited; unresolved > 0 {
+			solution.Issues = append(solution.Issues, issue("placement", "PLACEMENT_GAP", "devices", "缺型号高度、连续空间或已知电力条件不满足；其余结果保留 / Unplaced devices retained", unresolved))
 		}
 		out.Metrics["allocation_ms"] += float32(time.Since(placeStart).Microseconds()) / 1000
 		if err := notify("cables/" + strategy); err != nil {
@@ -2138,7 +2157,7 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 	index := map[string]int{}
 	for _, i := range input {
 		key := i.Code + string(i.Scope)
-		if i.Code == "POWER_UNKNOWN" {
+		if i.Code == "POWER_UNKNOWN" || i.Code == "PLACEMENT_POWER_LIMIT" {
 			key += ":" + i.Subject + ":" + i.Message
 		}
 		if n, ok := index[key]; ok {

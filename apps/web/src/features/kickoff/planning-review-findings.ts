@@ -11,6 +11,7 @@ export type PlanningInputFocus =
   | "placement"
   | "network"
   | "requirements"
+  | "power-reserve"
   | "cabling";
 export type PlanningInputTarget = {
   focus: PlanningInputFocus;
@@ -107,6 +108,14 @@ const rules: Record<string, Rule> = {
     ],
   },
   PLACEMENT_UNAVAILABLE: room,
+  PLACEMENT_POWER_LIMIT: {
+    tab: "room",
+    focus: "power-reserve",
+    impact: [
+      "核对现场单柜可用功率和预留比例，或调整该设备组的机柜安排，再重新生成。",
+      "Check rack supply and reserve, or adjust the device group's placement, then regenerate.",
+    ],
+  },
   ASSEMBLY_POSITION_REQUIRED: room,
   ASSEMBLY_POWER_EXCEEDS_SITE: room,
   RACK_ROW_CONFLICT: placement,
@@ -251,6 +260,7 @@ export const inputAnchors: Record<PlanningInputFocus, string> = {
   placement: "interactive-resilience",
   network: "interactive-network",
   requirements: "interactive-resilience",
+  "power-reserve": "interactive-power-reserve",
   cabling: "interactive-cabling",
 };
 
@@ -262,6 +272,7 @@ export const inputAction: Record<PlanningInputFocus, Copy> = {
   placement: ["修改落位限制", "Edit placement constraints"],
   network: ["修改网络要求", "Edit network requirements"],
   requirements: ["修改冗余与扩容要求", "Edit resilience and expansion"],
+  "power-reserve": ["核对电力预留", "Review power reserve"],
   cabling: ["修改线缆方案", "Edit cabling method"],
 };
 

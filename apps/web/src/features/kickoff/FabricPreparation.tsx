@@ -203,12 +203,13 @@ function FabricGapCheck({
     onSuccess: () => cache.invalidateQueries({ queryKey: snapshotKey }),
   });
   const report = check.data ?? saved.data?.fabric_gap_report;
+  const gapError = check.error ?? saved.error;
   const commitRequired =
-    check.error instanceof APIError &&
+    gapError instanceof APIError &&
     [
       "FABRIC_PLANNING_COMMIT_REQUIRED",
       "SCENARIO_PLANNING_COMMIT_REQUIRED",
-    ].includes(check.error.code);
+    ].includes(gapError.code);
 
   return (
     <section className="overflow-hidden rounded-xl border bg-card">
@@ -226,7 +227,13 @@ function FabricGapCheck({
         </div>
         <Button
           onClick={() => check.mutate()}
-          disabled={!project || !canPrepare || check.isPending}
+          disabled={
+            !project ||
+            !canPrepare ||
+            saved.isPending ||
+            commitRequired ||
+            check.isPending
+          }
         >
           {check.isPending ? (
             <Loader2 className="animate-spin" />
@@ -255,11 +262,11 @@ function FabricGapCheck({
               </Link>
             </Button>
           </div>
-        ) : check.error ? (
+        ) : gapError ? (
           <div className="p-5">
-            <ErrorNotice error={check.error} />
+            <ErrorNotice error={gapError} />
           </div>
-        ) : check.isPending ? (
+        ) : check.isPending || (canPrepare && saved.isPending) ? (
           <p className="px-5 py-6 text-sm text-muted-foreground">
             {w(
               "正在核对入库的工程快照…",

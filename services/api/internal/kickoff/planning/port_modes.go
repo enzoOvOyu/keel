@@ -165,7 +165,8 @@ func methodAllows(m cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
 	if method == "dac" {
 		return strings.Contains(construction, "dac") || strings.Contains(construction, "direct_attach") || strings.Contains(construction, "copper")
 	}
-	return strings.Contains(construction, "aoc") || strings.Contains(construction, "active_optical")
+	return strings.Contains(construction, "aoc") || strings.Contains(construction, "active_optical") ||
+		strings.Contains(construction, "active optical") || strings.Contains(construction, "active-optical")
 }
 
 func isPlannedChannel(p cm.CmdbPortTemplate) bool {

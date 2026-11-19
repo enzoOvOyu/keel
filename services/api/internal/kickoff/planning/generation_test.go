@@ -477,3 +477,22 @@ func TestHostManagementRejectsSameRateQSFPForCopperLAN(t *testing.T) {
 		t.Fatalf("wrong copper pairing: %+v %+v", pairs, issues)
 	}
 }
+
+func TestPlanningAOCRecognizesPublishedCatalogConstruction(t *testing.T) {
+	in := c.KickoffInteractiveInput{CablingMethod: ptr(c.KickoffInteractiveInputCablingMethodAoc)}
+	for _, check := range []struct {
+		construction string
+		want         bool
+	}{
+		{"active optical cable", true},
+		{"active_optical", true},
+		{"AOC", true},
+		{"passive optical cable", false},
+		{"DAC", false},
+	} {
+		spec := cm.CmdbModelSpecification{Extensions: ptr(map[string]interface{}{"cable_construction": check.construction})}
+		if got := methodAllows(cm.CmdbModelRevision{Specification: spec}, in); got != check.want {
+			t.Errorf("construction %q: got %t, want %t", check.construction, got, check.want)
+		}
+	}
+}

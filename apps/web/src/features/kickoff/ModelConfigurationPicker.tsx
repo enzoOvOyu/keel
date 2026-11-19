@@ -145,7 +145,6 @@ export function ModelConfigurationPicker({
               e.preventDefault();
               setQuery(search.trim());
               setModel("");
-              onChange("");
             }
           }}
         />
@@ -155,7 +154,6 @@ export function ModelConfigurationPicker({
           onClick={() => {
             setQuery(search.trim());
             setModel("");
-            onChange("");
           }}
         >
           {w("搜索", "Search")}
@@ -171,13 +169,7 @@ export function ModelConfigurationPicker({
       )}
       <ErrorNotice error={models.error || revisions.error || variants.error} />
       <Label>{w("型号", "Model")}</Label>
-      <Select
-        value={model}
-        onValueChange={(v) => {
-          setModel(v);
-          onChange("");
-        }}
-      >
+      <Select value={model} onValueChange={setModel}>
         <SelectTrigger aria-label={w("目录型号", "Catalog model")}>
           <SelectValue
             placeholder={

@@ -272,6 +272,8 @@ export function NetworkPlanningInputs({
           )}
         >
           <Input
+            id="interactive-power-reserve"
+            className="scroll-mt-4"
             type="number"
             min="25"
             max="99.99"
