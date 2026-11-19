@@ -99,6 +99,7 @@ export function PlanningReview({
   generation,
   selectedSolution,
   setSolution,
+  inputGroups,
   onAdjust,
   onStage,
   canStage,
@@ -111,6 +112,7 @@ export function PlanningReview({
   generation: PlanningRun;
   selectedSolution: string;
   setSolution: (v: string) => void;
+  inputGroups?: S["KickoffInteractiveInput"]["device_groups"];
   onAdjust: () => void;
   onStage: () => void;
   canStage: boolean;
@@ -156,7 +158,15 @@ export function PlanningReview({
   const solution = generation.solutions.find(
     (s) => s.solution_key === selectedSolution,
   );
-  const baseline = generation.solutions[0];
+  const deviceGroup = params.get("review_device_group") || "";
+  const groupDevices = usePlanningRecords(
+    planId,
+    generation.generation_id,
+    selectedSolution,
+    "device",
+    { group: deviceGroup },
+    tab === "devices" && !!deviceGroup,
+  );
   const resources = usePlanningRecords(
     planId,
     generation.generation_id,
@@ -483,12 +493,6 @@ export function PlanningReview({
         {w("当前没有可查看的方案。", "No solution available.")}
       </div>
     );
-  const diff = (n: number, b: number, unit = "") => {
-    const d = n - b;
-    return d
-      ? `${d > 0 ? "+" : ""}${Number(d.toFixed(1)).toLocaleString()}${unit}`
-      : w("相同", "Same");
-  };
   const notice = (i: S["KickoffPlanningIssue"]) => {
     const map: Record<string, [string, string, string, string]> = {
       POWER_UNKNOWN: [
@@ -540,138 +544,149 @@ export function PlanningReview({
   const informational = new Set([
     "FAILURE_DOMAIN_UNEVALUATED",
     "REDUNDANCY_UNEVALUATED",
+    "POWER_REFERENCE_ESTIMATE",
+    "REFERENCE_SCALE_ADAPTED",
+    "REFERENCE_DUAL_PLANE_ADAPTED",
   ]);
+  const issueTab = (i: S["KickoffPlanningIssue"]) =>
+    i.scope === "cable"
+      ? "cables"
+      : ["power", "placement", "input"].includes(i.scope)
+        ? "room"
+        : i.scope === "network" &&
+            !["SWITCH_ROLE_PENDING", "SWITCH_QUANTITY_RECOMMENDED"].includes(
+              i.code,
+            )
+          ? "connections"
+          : "devices";
+  const openTab = (id: string) => {
+    url({
+      review_tab: id,
+      review_q: "",
+      review_group: "",
+      review_plane: "",
+      review_device_group: "",
+    });
+    document
+      .getElementById("planning-review-results")
+      ?.scrollIntoView({ block: "start" });
+  };
+  const sections = [
+    ["room", w("机房与落位", "Room & placement"), LayoutGrid],
+    ["devices", w("设备汇总", "Device summary"), Server],
+    ["connections", w("端接规划", "Connection plan"), Cable],
+    ["cables", w("线缆规划", "Cable plan"), Package],
+  ] as const;
+  const pending = solution.issues.filter((i) => !informational.has(i.code));
+  const matched = generation.matched_groups ?? [];
+  const inputKeys = new Set(inputGroups?.map((group) => group.group_key));
+  const splitGroups = (inputGroups ?? []).flatMap((input) => {
+    if (
+      input.asset_type !== "switch" ||
+      (input.role && input.role !== "unassigned")
+    )
+      return [];
+    const parts = matched.filter(
+      (g) =>
+        g.asset_type === "switch" &&
+        g.model_revision_id === input.model_revision_id &&
+        (g.group_key === input.group_key ||
+          (!inputKeys.has(g.group_key) &&
+            ((g.role === "leaf" && g.group_key === input.group_key + "-leaf") ||
+              (g.role === "spine" &&
+                g.group_key === input.group_key + "-spine")))),
+    );
+    return parts.length > 1 &&
+      parts.reduce((sum, g) => sum + g.quantity, 0) === input.quantity
+      ? [{ input, parts }]
+      : [];
+  });
+  const splitRemainders = new Set(
+    splitGroups.flatMap(({ parts }) =>
+      parts
+        .filter((g) => !g.role || g.role === "unassigned")
+        .map((g) => g.group_key),
+    ),
+  );
+  const hasSplitDetails = (i: S["KickoffPlanningIssue"]) =>
+    i.code === "SWITCH_ROLE_PENDING" &&
+    !!i.subject &&
+    i.subject.split(" / ").every((subject) => splitRemainders.has(subject));
   return (
     <div className="space-y-5">
       <section className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div>
             <h2 className="font-semibold">
-              {w("选择工程方案", "Choose an engineering solution")}
+              {w("当前生成结果", "Current planning result")}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              {w(
-                "比较资源使用与采购规格，再核对下面的工程结果。",
-                "Compare resource use and procurement before reviewing the engineering results.",
-              )}
+              {w("输入版本", "Input version")} {generation.input_version} ·{" "}
+              {new Date(generation.created_at).toLocaleString()}
             </p>
           </div>
-          <Button size="sm" variant="outline" onClick={onAdjust}>
-            <SlidersHorizontal className="size-3.5" />
-            {w("调整工程输入", "Adjust inputs")}
-          </Button>
-        </div>
-        <div
-          className={`grid gap-3 border-t bg-muted/20 p-4 md:grid-cols-2 ${generation.solutions.length > 2 ? "xl:grid-cols-3" : ""}`}
-        >
-          {generation.solutions.map((s) => (
-            <button
-              key={s.solution_key}
-              disabled={
-                !!generation.staged_solution &&
-                s.solution_key !== generation.staged_solution
-              }
-              onClick={() => {
-                setSolution(s.solution_key);
+          {generation.solutions.length > 1 && (
+            <Choice
+              label={w("查看方案", "View solution")}
+              value={selectedSolution}
+              onChange={(key) => {
+                setSolution(key);
                 setExported("");
               }}
-              className={`rounded-lg border bg-card p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 ${s.solution_key === selectedSolution ? "border-primary ring-1 ring-primary/20" : "hover:border-primary/40"}`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-semibold">{name(s.solution_key)}</span>
-                {s.solution_key === selectedSolution && (
-                  <CheckCircle2 className="size-4 text-primary" />
-                )}
-              </div>
-              <div className="my-4 grid grid-cols-3 gap-2">
-                <div>
-                  <b className="text-xl tabular-nums">{s.rack_count}</b>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {w("使用机柜", "Racks used")}
-                  </div>
-                </div>
-                <div>
-                  <b className="text-xl tabular-nums">{s.sku_count}</b>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {w("线缆规格", "Cable SKUs")}
-                  </div>
-                </div>
-                <div>
-                  <b className="text-xl tabular-nums">
-                    {s.procurement_length_m?.toLocaleString(undefined, {
-                      maximumFractionDigits: 1,
-                    }) ?? "—"}
-                    <small className="ml-1 text-xs font-normal">m</small>
-                  </b>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {w("采购总长", "Purchased length")}
-                  </div>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
-                <span>
-                  {s.device_count} {w("个规划资产", "planned assets")}
-                </span>
-                <span>
-                  {s.connection_count} {w("条连接", "connections")}
-                </span>
-                <span>
-                  {w("待落位", "Unplaced")} {s.unplaced_count}
-                </span>
-                <span>
-                  {w("跨排", "Cross-row")} {s.cross_row_count}
-                </span>
-              </div>
-              {s !== baseline && baseline && (
-                <div className="mt-3 text-xs text-primary">
-                  {w("相对首个方案", "Versus first solution")}:{" "}
-                  {w("SKU", "SKUs")} {diff(s.sku_count, baseline.sku_count)} ·{" "}
-                  {w("采购总长", "Length")}{" "}
-                  {diff(
-                    s.procurement_length_m ?? 0,
-                    baseline.procurement_length_m ?? 0,
-                    " m",
-                  )}
-                </div>
-              )}
-            </button>
-          ))}
+              options={generation.solutions
+                .filter(
+                  (s) =>
+                    !generation.staged_solution ||
+                    s.solution_key === generation.staged_solution,
+                )
+                .map((s) => [s.solution_key, name(s.solution_key)])}
+            />
+          )}
         </div>
-      </section>
-      <details className="rounded-xl border bg-card px-5 py-4">
-        <summary className="cursor-pointer text-sm font-medium">
-          {w("型号与架构方案", "Models & architecture")} ·{" "}
-          {generation.matched_groups?.length || 0} {w("组", "groups")}
-        </summary>
-        <p className="mt-4 max-w-5xl text-sm leading-6 text-muted-foreground">
-          {generation.proposal?.rationale}
-        </p>
-        <div className="mt-4 grid gap-2 md:grid-cols-2">
-          {generation.matched_groups?.map((g) => (
-            <div
-              className="rounded-lg bg-muted/40 px-3 py-2 text-sm"
-              key={g.group_key}
-            >
-              <b>{g.model_description}</b>
-              <span className="ml-2 text-muted-foreground">× {g.quantity}</span>
-              <div className="mt-1 text-xs text-muted-foreground">
-                {g.group_key} · {name(g.role)}
-              </div>
+        <dl className="grid grid-cols-2 gap-4 border-t px-5 py-4 sm:grid-cols-4">
+          {[
+            [w("规划资产", "Planned assets"), solution.device_count],
+            [w("使用机柜", "Racks used"), solution.rack_count],
+            [w("端接", "Connections"), solution.connection_count],
+            [w("已匹配线缆", "Matched cables"), solution.cable_count],
+          ].map(([label, count]) => (
+            <div key={label}>
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">
+                {count}
+              </dd>
             </div>
           ))}
-        </div>
-      </details>
-      <section className="overflow-hidden rounded-xl border bg-card">
+        </dl>
+        {pending.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-t px-5 py-3">
+            <span className="text-sm font-medium">
+              {w("待核对", "Needs review")}
+            </span>
+            {sections.map(([id, label]) => {
+              const count = pending.filter((i) => issueTab(i) === id).length;
+              return count ? (
+                <Button
+                  key={id}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openTab(id)}
+                >
+                  {label} · {count}
+                  <ArrowRight className="size-3.5" />
+                </Button>
+              ) : null;
+            })}
+          </div>
+        )}
+      </section>
+      <section
+        id="planning-review-results"
+        className="scroll-mt-4 overflow-hidden rounded-xl border bg-card"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b p-3">
           <div className="flex flex-wrap gap-1">
-            {(
-              [
-                ["room", w("机房与落位", "Room & placement"), LayoutGrid],
-                ["devices", w("设备汇总", "Device summary"), Server],
-                ["connections", w("端接规划", "Connection plan"), Cable],
-                ["cables", w("线缆规划", "Cable plan"), Package],
-              ] as const
-            ).map(([id, label, Icon]) => (
+            {sections.map(([id, label, Icon]) => (
               <Button
                 key={id}
                 size="sm"
@@ -684,6 +699,45 @@ export function PlanningReview({
             ))}
           </div>
         </div>
+        {solution.issues
+          .filter((i) => issueTab(i) === tab && !hasSplitDetails(i))
+          .map((i, n) => {
+            const msg = notice(i);
+            const info = informational.has(i.code);
+            const Icon = info ? Info : AlertCircle;
+            return (
+              <div
+                key={n}
+                className="flex items-start gap-2 border-b px-5 py-3 text-sm"
+              >
+                <Icon
+                  className={`mt-0.5 size-4 shrink-0 ${info ? "text-muted-foreground" : "text-warning"}`}
+                />
+                <div>
+                  <div className="font-medium">{w(msg[0], msg[1])}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {i.subject && `${i.subject} · `}
+                    {i.count}{" "}
+                    {i.scope === "power" && i.code.startsWith("POWER_")
+                      ? w("台", "devices")
+                      : w("项", "items")}
+                    {" · "}
+                    {w(msg[2], msg[3])}
+                  </div>
+                </div>
+                {i.code === "POWER_UNKNOWN" && (
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="ml-auto shrink-0"
+                    onClick={onAdjust}
+                  >
+                    {w("返回工程输入", "Back to inputs")}
+                  </Button>
+                )}
+              </div>
+            );
+          })}
         <ErrorNotice
           error={
             groups.error ||
@@ -691,6 +745,7 @@ export function PlanningReview({
             demands.error ||
             bom.error ||
             connections.error ||
+            groupDevices.error ||
             cableChoiceError
           }
         />
@@ -726,6 +781,76 @@ export function PlanningReview({
                 · {solution.unplaced_count} {w("台待落位", "unplaced")}
               </span>
             </div>
+            {splitGroups.map(({ input, parts }) => (
+              <div
+                key={input.group_key}
+                className="flex flex-wrap items-center gap-2 border-y bg-muted/25 px-5 py-3 text-sm"
+              >
+                <span className="font-medium">
+                  {input.group_key} · {w("录入", "Input")} {input.quantity}{" "}
+                  {w("台", "devices")}
+                </span>
+                <ArrowRight className="size-4 text-muted-foreground" />
+                {parts.map((g) => (
+                  <Button
+                    key={g.group_key}
+                    variant="outline"
+                    size="sm"
+                    aria-pressed={deviceGroup === g.group_key}
+                    onClick={() =>
+                      url({
+                        review_device_group:
+                          deviceGroup === g.group_key ? "" : g.group_key,
+                      })
+                    }
+                  >
+                    {g.quantity}{" "}
+                    {g.role && g.role !== "unassigned"
+                      ? name(g.role)
+                      : w("台未参与配线", "unwired")}
+                  </Button>
+                ))}
+              </div>
+            ))}
+            {deviceGroup && (
+              <div className="border-b p-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <h4 className="text-sm font-medium">{deviceGroup}</h4>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => url({ review_device_group: "" })}
+                  >
+                    {w("收起", "Close")}
+                  </Button>
+                </div>
+                {groupDevices.isPending ? (
+                  <Skeleton className="h-16" />
+                ) : (
+                  <Table
+                    data={recordRows(groupDevices.data?.pages)}
+                    columns={[
+                      col(w("设备", "Device"), (r) => r.label),
+                      col(w("角色", "Role"), (r) =>
+                        r.device_role
+                          ? name(r.device_role)
+                          : w("未分配", "Unassigned"),
+                      ),
+                      col(w("机柜", "Rack"), (r) => r.rack_key || "—"),
+                    ]}
+                  />
+                )}
+                {groupDevices.hasNextPage && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void groupDevices.fetchNextPage()}
+                  >
+                    {w("更多设备", "More devices")}
+                  </Button>
+                )}
+              </div>
+            )}
             {demands.isPending ? (
               <Skeleton className="m-5 h-40" />
             ) : (
@@ -957,71 +1082,29 @@ export function PlanningReview({
           </>
         )}
       </section>
-      {solution.issues.length > 0 && (
-        <section className="rounded-xl border bg-card p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <Info className="size-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">
-              {w("确认前需要了解", "Before confirming")}
-            </h3>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {solution.issues.map((i, n) => {
-              const msg = notice(i);
-              return (
-                <div key={n} className="flex gap-3 rounded-lg bg-muted/35 p-3">
-                  {informational.has(i.code) ? (
-                    <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  ) : (
-                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
-                  )}
-                  <div>
-                    <div className="text-sm font-medium">
-                      {w(msg[0], msg[1])}
-                      <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        {i.subject} · {i.count}{" "}
-                        {i.code === "POWER_UNKNOWN" ||
-                        i.code === "POWER_REFERENCE_ESTIMATE"
-                          ? w("台", "devices")
-                          : w("项", "items")}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {w(msg[2], msg[3])}
-                    </p>
-                    {!informational.has(i.code) && (
-                      <Button
-                        size="sm"
-                        variant="link"
-                        className="h-auto p-0 pt-2"
-                        onClick={() => {
-                          if (i.code === "POWER_UNKNOWN") {
-                            onAdjust();
-                            return;
-                          }
-                          url({
-                            review_tab:
-                              i.scope === "cable"
-                                ? "cables"
-                                : i.scope === "power"
-                                  ? "room"
-                                  : "devices",
-                          });
-                        }}
-                      >
-                        {i.code === "POWER_UNKNOWN"
-                          ? w("返回设备需求", "Back to device demand")
-                          : w("查看相关结果", "View related results")}
-                        <ArrowRight className="size-3" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      <details className="rounded-xl border bg-card px-5 py-4">
+        <summary className="cursor-pointer text-sm font-medium">
+          {w("型号与架构方案", "Models & architecture")} ·{" "}
+          {generation.matched_groups?.length || 0} {w("组", "groups")}
+        </summary>
+        <p className="mt-4 max-w-5xl text-sm leading-6 text-muted-foreground">
+          {generation.proposal?.rationale}
+        </p>
+        <div className="mt-4 grid gap-2 md:grid-cols-2">
+          {generation.matched_groups?.map((g) => (
+            <div
+              className="rounded-lg bg-muted/40 px-3 py-2 text-sm"
+              key={g.group_key}
+            >
+              <b>{g.model_description}</b>
+              <span className="ml-2 text-muted-foreground">× {g.quantity}</span>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {g.group_key} · {name(g.role)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </details>
       <section
         className={`rounded-xl border bg-card p-5 ${done ? "border-success/30" : "border-primary/25"}`}
       >
@@ -1036,7 +1119,7 @@ export function PlanningReview({
               <h3 className="font-semibold">
                 {done
                   ? w("本方案已入库", "Solution committed")
-                  : w("导出核对，再确认入库", "Export, review, then confirm")}
+                  : w("确认当前结果", "Confirm current result")}
               </h3>
             </div>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
@@ -1046,8 +1129,8 @@ export function PlanningReview({
                     "Planned devices, placements and connections are in CMDB.",
                   )
                 : w(
-                    "导出工程表格，结合本页的落位、端接和采购规格核对。确认后，系统将本方案的工程数据写入CMDB；这是规划事实。",
-                    "Export the engineering workbook and review it alongside placement, connections and procurement. Confirmation writes this solution to CMDB as planning facts.",
+                    "确认后将当前版本的结果写入 CMDB 规划。",
+                    "Confirmation writes this version to CMDB as planning facts.",
                   )}
             </p>
             {exported === `${generation.generation_id}:${selectedSolution}` && (
@@ -1058,6 +1141,12 @@ export function PlanningReview({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {!done && (
+              <Button variant="ghost" onClick={onAdjust} disabled={working}>
+                <SlidersHorizontal className="size-4" />
+                {w("返回调整", "Adjust inputs")}
+              </Button>
+            )}
             <Button
               variant="outline"
               onClick={() => void download()}
@@ -1093,7 +1182,7 @@ export function PlanningReview({
                   : task?.state === "failed" ||
                       job.data?.state === "partially_committed"
                     ? w("继续确认入库", "Resume commit")
-                    : w("确认方案并入库", "Confirm & commit")}
+                    : w("确认入库", "Confirm commit")}
               </Button>
             )}
           </div>
@@ -1144,12 +1233,12 @@ export function PlanningReview({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {w("确认本方案入库", "Confirm solution commit")}
+              {w("确认当前版本入库", "Confirm current revision")}
             </DialogTitle>
             <DialogDescription>
               {w(
-                "请结合导出的工程表格和页面结果完成核对。确认后，后台将自动完成整个方案的入库。",
-                "Review the exported workbook and page results. Confirmation starts the complete background commit.",
+                "确认后，后台将提交下方所列的规划结果。",
+                "Confirmation submits the planning result shown below.",
               )}
             </DialogDescription>
           </DialogHeader>
@@ -1160,14 +1249,20 @@ export function PlanningReview({
               {solution.rack_count} {w("个使用机柜", "racks used")} ·{" "}
               {solution.connection_count} {w("条连接", "connections")}
             </p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {w("输入版本", "Input version")} {generation.input_version} ·{" "}
+              {new Date(generation.created_at).toLocaleString()}
+            </p>
+            {pending.length > 0 && (
+              <p className="mt-2 text-sm text-warning">
+                {w("仍有待核对项", "Items still need review")} ·{" "}
+                {sections
+                  .filter(([id]) => pending.some((i) => issueTab(i) === id))
+                  .map(([, label]) => label)
+                  .join(" · ")}
+              </p>
+            )}
           </div>
-          <Button
-            variant="outline"
-            onClick={() => void download()}
-            disabled={exporting}
-          >
-            {w("导出本方案工程表格", "Export this solution")}
-          </Button>
           <label className="flex items-start gap-3 text-sm">
             <Checkbox
               checked={checked}

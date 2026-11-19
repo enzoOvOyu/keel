@@ -716,6 +716,11 @@ function InteractiveProject() {
           planId={id}
           generation={run.data}
           selectedSolution={selectedSolution}
+          inputGroups={
+            selected?.input_version === run.data.input_version
+              ? selected.input.device_groups
+              : undefined
+          }
           setSolution={(s) => action({ solution: s })}
           onAdjust={() => {
             action({ step: "input" });
