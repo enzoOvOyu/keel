@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -380,14 +381,18 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 
 // Import closure is independent of scenario calculation. A terminal review
 // may close a partial import, but it cannot stand in for a successful write.
-func settleImport(ctx context.Context, tx pgx.Tx, id uuid.UUID, finishingCommit bool) error {
-	_, err := tx.Exec(ctx, `
+func (s *Service) settleImport(ctx context.Context, tx pgx.Tx, id uuid.UUID, finishingCommit bool) error {
+	var state string
+	var tenant, project uuid.UUID
+	var dep, revision *uuid.UUID
+	var committedAt *time.Time
+	err := tx.QueryRow(ctx, `
 WITH totals AS (
- SELECT count(*) FILTER (WHERE committed_at IS NOT NULL) AS committed,
+ SELECT max(committed_at) AS committed_at,
         count(*) FILTER (WHERE committed_at IS NULL AND review_state NOT IN ('rejected','superseded')) AS remaining
  FROM kickoff.candidate WHERE import_id=$1
 ), result AS (
- SELECT committed>0 AND remaining=0
+ SELECT committed_at, committed_at IS NOT NULL AND remaining=0
    AND NOT EXISTS (SELECT 1 FROM kickoff.chunk_run WHERE import_id=$1 AND commit_state='failed')
    AND NOT EXISTS (SELECT 1 FROM kickoff.import_file WHERE import_id=$1 AND state='failed') AS complete
  FROM totals
@@ -396,7 +401,25 @@ UPDATE kickoff.import_job j
  SET state=CASE WHEN result.complete THEN 'completed' ELSE 'partially_committed' END,
      active_stage=NULL, revision=revision+1, updated_at=now()
  FROM result WHERE j.import_id=$1
- AND ($2 AND j.state='committing' OR NOT $2 AND j.state='partially_committed' AND result.complete)`, id, finishingCommit)
+ AND ($2 AND j.state='committing' OR NOT $2 AND j.state='partially_committed' AND result.complete)
+RETURNING j.state,j.tenant_id,j.project_id,j.deployment_id,
+          (j.versions->>'committed_cmdb_revision_id')::uuid,result.committed_at`, id, finishingCommit).
+		Scan(&state, &tenant, &project, &dep, &revision, &committedAt)
+	if err == pgx.ErrNoRows {
+		return nil
+	}
+	if err != nil || state != "completed" || revision != nil {
+		return err
+	}
+
+	// A reviewer can close ignored records without CMDB write privileges.
+	// Use the last successful CMDB writer for the authorized snapshot capture.
+	actor := iam.Principal{TenantID: &tenant, ProjectID: &project, DeploymentID: dep}
+	if err = tx.QueryRow(ctx, `SELECT actor_id FROM kickoff.change_set
+WHERE import_id=$1 ORDER BY created_at DESC,change_set_id DESC LIMIT 1`, id).Scan(&actor.UserID); err != nil {
+		return err
+	}
+	_, err = s.pinScenarioInput(ctx, tx, actor, project, dep, id, *committedAt)
 	return err
 }
 
@@ -412,7 +435,7 @@ func (s *Service) finishCommit(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if e = fence(ctx, tx, j); e != nil {
 		return e
 	}
-	if e = settleImport(ctx, tx, id, true); e != nil {
+	if e = s.settleImport(ctx, tx, id, true); e != nil {
 		return e
 	}
 	var task uuid.UUID

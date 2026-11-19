@@ -56,6 +56,14 @@ ORDER BY 3 DESC,j.import_id DESC LIMIT 1 FOR UPDATE OF j`, actor.TenantID, proje
 	if revision != nil {
 		return *revision, tx.Commit(ctx)
 	}
+	id, err := s.pinScenarioInput(ctx, tx, actor, project, dep, source, committedAt)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return id, tx.Commit(ctx)
+}
+
+func (s *Service) pinScenarioInput(ctx context.Context, tx pgx.Tx, actor iam.Principal, project uuid.UUID, dep *uuid.UUID, source uuid.UUID, committedAt time.Time) (uuid.UUID, error) {
 	capture, ok := s.CMDB.(scenarioInputCapture)
 	if !ok {
 		return uuid.Nil, iam.Unavailable
@@ -69,7 +77,7 @@ ORDER BY 3 DESC,j.import_id DESC LIMIT 1 FOR UPDATE OF j`, actor.TenantID, proje
 	if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET versions=jsonb_set(versions,'{committed_cmdb_revision_id}',to_jsonb($2::uuid)) WHERE import_id=$1`, source, id); err != nil {
 		return uuid.Nil, err
 	}
-	return id, tx.Commit(ctx)
+	return id, nil
 }
 
 func (s *Service) prepareScenarioInput(w http.ResponseWriter, r *http.Request) error {

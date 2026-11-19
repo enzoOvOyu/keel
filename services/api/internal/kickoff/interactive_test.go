@@ -157,8 +157,16 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 	if asset == nil {
 		t.Fatal("missing formal CI", candidate)
 	}
-	// Capture and publish through real owning services; no fake readiness or CMDB rows.
-	revision := call("POST", "/cmdb/revisions", map[string]any{"project_id": projectID, "valid_at": time.Now().UTC(), "asset_ids": []any{asset}, "source_revision_ids": []string{plan["source_document_id"].(string)}}, "revision", 201)["data"].(map[string]any)["cmdb_revision"].(map[string]any)["revision_id"].(string)
+	// Completion itself stores a real CMDB revision before any scenario runs.
+	revision, ok := imp["versions"].(map[string]any)["committed_cmdb_revision_id"].(string)
+	if !ok || revision == "" {
+		t.Fatal("completed import lacks its snapshot", imp)
+	}
+	pinned := call("GET", "/cmdb/revisions/"+revision, nil, "", 200)["data"].(map[string]any)
+	sourceIDs := pinned["source_revision_ids"].([]any)
+	if len(sourceIDs) != 1 || sourceIDs[0] != id {
+		t.Fatal("snapshot is not bound to its import", sourceIDs)
+	}
 	path := "/kickoff/scenarios/topology?project_id=" + projectID.String()
 	draft := call("GET", path, nil, "", 200)
 	call("PATCH", path, map[string]any{"expected_revision": draft["revision"], "preparation": map[string]any{"scenario_key": "topology", "asset_ids": []any{asset}, "view_scope": []string{"global"}}}, "scenario", 200)

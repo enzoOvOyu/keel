@@ -334,7 +334,7 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 			return false, e
 		}
 		if action == "reject" && next == "succeeded" {
-			if e = settleImport(ctx, tx, in.ImportID, false); e != nil {
+			if e = s.settleImport(ctx, tx, in.ImportID, false); e != nil {
 				return false, e
 			}
 		}

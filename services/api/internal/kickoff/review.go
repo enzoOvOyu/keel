@@ -151,7 +151,7 @@ func (s *Service) reviewBatch(w http.ResponseWriter, r *http.Request) error {
 			return id, nil, e
 		}
 		if action == "reject" {
-			if e := settleImport(r.Context(), tx, in.ImportId, false); e != nil {
+			if e := s.settleImport(r.Context(), tx, in.ImportId, false); e != nil {
 				return id, nil, e
 			}
 		}
