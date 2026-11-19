@@ -85,6 +85,7 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 		if d.kind != "rack_scale_system" {
 			continue
 		}
+		powerBlocked := false
 		for _, r := range rs {
 			if d.rack != "" && d.rack != r.input.ResourceKey {
 				continue
@@ -97,6 +98,7 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 			}
 			if d.power != nil {
 				if limit := planningPowerLimit(r.input, p); limit != nil && *d.power > *limit {
+					powerBlocked = true
 					continue
 				}
 				feedDemand := float32(0)
@@ -113,6 +115,7 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 					}
 				}
 				if !fits {
+					powerBlocked = true
 					continue
 				}
 			}
@@ -129,15 +132,18 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 			r.referencePower = d.powerBasis == referencePowerBasis
 			if d.power == nil {
 				r.unknown = 1
-			} else if limit := planningPowerLimit(r.input, p); limit != nil && *d.power > *limit {
-				issues = append(issues, issue("power", "ASSEMBLY_POWER_EXCEEDS_SITE", d.key, "整柜需求超过此位置可用功率 / Rack-scale demand exceeds available site capacity", 1))
 			}
 			// 原资源是待规划位置，不把通用空柜型号误绑定到交付整柜。
 			r.input.ModelRevisionId = nil
 			break
 		}
 		if d.rack == "" {
-			issues = append(issues, issue("placement", "ASSEMBLY_POSITION_REQUIRED", d.key, "需要可容纳整柜及其已知功率需求的规划位置；不能装入既有实物机柜 / Provide a dedicated planned position with sufficient known site power", 1))
+			if powerBlocked {
+				msg := fmt.Sprintf("整柜需要 %s kW，可用位置的预留后容量或供电回路不足 / The rack-scale system needs %s kW; available positions lack post-reserve or feed capacity", demandKW(float64(*d.power)), demandKW(float64(*d.power)))
+				issues = append(issues, issue("power", "ASSEMBLY_POWER_EXCEEDS_SITE", d.key, msg, 1))
+			} else {
+				issues = append(issues, issue("placement", "ASSEMBLY_POSITION_REQUIRED", d.key, "需要可容纳整柜的独立规划位置 / Provide a dedicated planned position for the rack-scale system", 1))
+			}
 		}
 	}
 	for i := range ds {

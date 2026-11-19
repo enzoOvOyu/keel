@@ -362,7 +362,8 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			entry["model_binding_status"] = "unavailable_source_preserved"
 		}
 		result = append(result, entry)
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET committed_at=now(),result_ci_id=$2,materialization_version=1,revision=revision+1 WHERE candidate_id=$1`, v.ID, applied.CIID); e != nil {
+		// The scenario cutoff must follow the actual write, which can happen well after the chunk transaction began.
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET committed_at=CASE WHEN planning_generation_id IS NOT NULL THEN clock_timestamp() ELSE now() END,result_ci_id=$2,materialization_version=1,revision=revision+1 WHERE candidate_id=$1`, v.ID, applied.CIID); e != nil {
 			return e
 		}
 	}

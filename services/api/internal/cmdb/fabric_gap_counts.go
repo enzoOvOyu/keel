@@ -28,7 +28,7 @@ WITH members AS MATERIALIZED(
      JOIN members m ON m.section='models' AND m.models_ref=mb.model_revision_id
      WHERE b.section='bindings' AND b.object_id=v.ci_id) AS has_model
  FROM members a JOIN cmdb.asset_version v ON v.tenant_id=a.tenant_id AND v.ci_id=a.assets_ref AND v.revision=a.version_number
- WHERE a.section='assets' AND v.asset_type IN ('switch','router','network_device','firewall','load_balancer')
+ WHERE a.section='assets' AND `+fabricImplementationDevice+`
 ), endpoints AS MATERIALIZED(
  SELECT p.ci_id,p.owner_asset_id,true AS physical,false AS missing_purpose FROM members m
  JOIN cmdb.network_port_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.ports_ref WHERE m.section='ports'

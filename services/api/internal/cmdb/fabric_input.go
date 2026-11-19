@@ -13,6 +13,10 @@ import (
 	"keel/services/api/internal/iam"
 )
 
+// A factory-managed switch stays in the fixed engineering facts, but is not a Fabric implementation target.
+const fabricImplementationDevice = `v.asset_type IN ('switch','router','network_device','firewall','load_balancer')
+ AND NOT (v.parent_asset_id IS NOT NULL AND coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,device_role}','')='assembly_management_switch')`
+
 // NetworkDeviceIDs resolves immutable instance members, never model templates or live latest.
 // Selection is optional: an empty selection means all registered devices in this revision.
 func (s *Service) NetworkDeviceIDs(ctx context.Context, p iam.Principal, revision uuid.UUID, selected []uuid.UUID) ([]uuid.UUID, error) {
@@ -189,7 +193,7 @@ func (s *Service) readFabricInputQuery(ctx context.Context, p iam.Principal, pro
 		body = `to_jsonb(v)||jsonb_build_object('asset_id',v.ci_id,'device_role',v.attributes->>'device_role','model_revision_id',mb.model_revision_id,'manufacturer_id',model.manufacturer_id,'primary_serial',(SELECT CASE WHEN count(DISTINCT x.normalized_value)=1 THEN min(x.raw_value) ELSE NULL END FROM cmdb.revision_member er JOIN cmdb.external_ref x ON x.external_ref_id=er.external_refs_ref WHERE er.revision_id=rm.revision_id AND er.section='external_refs' AND x.ci_id=v.ci_id AND x.identifier_type='serial_number'),'model_name',model.model_name,'variant_name',(SELECT variant.name FROM cmdb.model_variant variant WHERE variant.variant_id=mr.variant_id),'locations',coalesce((SELECT jsonb_agg(jsonb_build_object('rack_id',pl.rack_id,'rack_name',rv.display_name,'u_start',pl.u_start,'u_height',pl.u_height,'fact_state',pl.fact_state)) FROM cmdb.revision_member pm JOIN cmdb.rack_placement_period pl ON pl.tenant_id=pm.tenant_id AND pl.period_id=pm.placements_ref JOIN cmdb.revision_member rrm ON rrm.revision_id=pm.revision_id AND rrm.section='assets' AND rrm.object_id=pl.rack_id JOIN cmdb.asset_version rv ON rv.tenant_id=rrm.tenant_id AND rv.ci_id=rrm.assets_ref AND rv.revision=rrm.version_number WHERE pm.revision_id=rm.revision_id AND pm.section='placements' AND pl.asset_id=rm.object_id),'[]'::jsonb),'source_details',v.attributes->'reviewed_import','project_assignments',coalesce((SELECT jsonb_agg(a.version_ref) FROM cmdb.revision_member a WHERE a.revision_id=rm.revision_id AND a.section='assignments' AND a.object_id=rm.object_id),'[]'::jsonb))`
 		predicate = `rm.object_id=ANY($3) AND ($7='' OR strpos(lower(v.display_name),lower($7))>0 OR strpos(lower(v.ci_id::text),lower($7))>0 OR strpos(lower(coalesce(model.model_name,'')),lower($7))>0 OR EXISTS(SELECT 1 FROM cmdb.revision_member er JOIN cmdb.external_ref x ON x.external_ref_id=er.external_refs_ref WHERE er.revision_id=rm.revision_id AND er.section='external_refs' AND x.ci_id=v.ci_id AND strpos(lower(x.normalized_value),lower($7))>0))`
 		if networkOnly {
-			predicate += ` AND v.asset_type IN('switch','router','network_device','firewall','load_balancer')`
+			predicate += ` AND ` + fabricImplementationDevice
 		}
 	case "ports", "interfaces":
 		x := revisionEngineeringQueries[section]

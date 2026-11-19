@@ -85,3 +85,19 @@ func TestRackScalePositionsMembersAndExternalDemand(t *testing.T) {
 		}
 	}
 }
+
+func TestRackScaleReportsInsufficientPowerForEligiblePosition(t *testing.T) {
+	in, models := fixture(1, 1)
+	in.Resources[0].AvailablePowerW = ptr(float32(150000))
+	rs, _ := makeRacks(in, models, Policy(in))
+	ds := []device{{key: "NVL-00001", kind: "rack_scale_system", power: ptr(float32(120000))}}
+	issues := reserveAssemblies(ds, rs, Policy(in))
+	if len(issues) != 1 || issues[0].Code != "ASSEMBLY_POWER_EXCEEDS_SITE" || ds[0].rack != "" {
+		t.Fatalf("expected a rack power diagnosis, got %v with rack %q", issues, ds[0].rack)
+	}
+	in.Resources[0].AvailablePowerW = ptr(float32(200000))
+	rs, _ = makeRacks(in, models, Policy(in))
+	if issues := reserveAssemblies(ds, rs, Policy(in)); len(issues) != 0 || ds[0].rack == "" {
+		t.Fatalf("expected the adequately supplied position to be used, got %v", issues)
+	}
+}
