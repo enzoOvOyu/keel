@@ -14,10 +14,11 @@ import (
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-19.3"
+const Version = "planning-2026-11-19.4"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -171,20 +172,22 @@ func valueOr(p *float32, d float32) float32 {
 	return *p
 }
 func Slots(m cm.CmdbModelRevision, purpose string) []cm.CmdbPortTemplate {
+	return endpointSlots(m, purpose, value(m.Specification.Infrastructure).Category == "switch")
+}
+
+func endpointSlots(m cm.CmdbModelRevision, purpose string, isSwitch bool) []cm.CmdbPortTemplate {
 	out := []cm.CmdbPortTemplate{}
-	if m.PortTemplates == nil {
-		return out
-	}
-	for _, p := range *m.PortTemplates {
-		path := strings.ToLower(p.TemplatePath)
-		match := purpose == "all" || (purpose == "compute" && (strings.HasPrefix(path, "cluster/") || strings.HasPrefix(path, "compute/"))) || (purpose == "oob" && (strings.HasPrefix(path, "management/bmc") || strings.HasPrefix(path, "management/eth0") || strings.HasPrefix(path, "oob/"))) || (purpose == "storage" && strings.HasPrefix(path, "storage-inband/"))
-		if match && (p.PortKind == "physical" || p.PortKind == "ethernet" || p.PortKind == "infiniband") {
+	for _, p := range value(m.PortTemplates) {
+		portPurpose := skill.PlanningPortPurpose(p.TemplatePath, isSwitch)
+		if (purpose == "all" || portPurpose == purpose || purpose == "storage" && portPurpose == "storage_inband_capable") &&
+			(p.PortKind == "physical" || p.PortKind == "ethernet" || p.PortKind == "infiniband") {
 			out = append(out, p)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return naturalPortLess(out[i].TemplatePath, out[j].TemplatePath) })
 	return out
 }
+
 func speed(p cm.CmdbPortTemplate) int {
 	n := 0
 	for _, v := range p.SupportedSpeedBps {
@@ -1141,7 +1144,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		// 两端型号/父端口分别选模块，目录规格匹配不冒充实际固件认证或现场验收。
 		opticalByID := map[uuid.UUID]opticalAssembly{}
 		pool := append([]cm.CmdbModelRevision{}, index.direct[connectorKey(value(e.ap.Connector), value(e.bp.Connector))]...)
-		if e.plane == "oob" || (string(value(in.CablingMethod)) != "dac" && string(value(in.CablingMethod)) != "aoc") {
+		if isManagementPlane(e.plane) || (string(value(in.CablingMethod)) != "dac" && string(value(in.CablingMethod)) != "aoc") {
 			for _, option := range index.optical(e, a.model, b.model) {
 				pa, pb := opticPhysicalKey(e.a, e.ap), opticPhysicalKey(e.b, e.bp)
 				if (opticSeen[pa] != uuid.Nil && opticSeen[pa] != option.a.ModelRevisionId) || (opticSeen[pb] != uuid.Nil && opticSeen[pb] != option.b.ModelRevisionId) {
@@ -1168,7 +1171,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			seenCandidates[m.ModelRevisionId] = true
 			x := Ext(m)
 			_, optical := opticalByID[m.ModelRevisionId]
-			if !optical && !methodAllows(m, in) && e.plane != "oob" {
+			if !optical && !methodAllows(m, in) && !isManagementPlane(e.plane) {
 				continue
 			}
 			if !optical && (isPlannedChannel(e.ap) || isPlannedChannel(e.bp) || str(x, "cable_topology") == "splitter" || strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") || !supportsProtocol(m, e.technology)) {

@@ -28,3 +28,20 @@ func TestPlanningContextCarriesRealConnectionIntent(t *testing.T) {
 		t.Fatal("selected group mode lost")
 	}
 }
+
+func TestPlanningContextSeparatesSameConnectorWithDifferentPurposes(t *testing.T) {
+	connector := "RJ45"
+	model := cm.CmdbModelRevision{PortTemplates: &[]cm.CmdbPortTemplate{
+		{TemplatePath: "management/BMC", PortKind: "ethernet", Connector: &connector, SupportedSpeedBps: []int{1000000000}},
+		{TemplatePath: "management/host", PortKind: "ethernet", Connector: &connector, SupportedSpeedBps: []int{1000000000}},
+	}}
+	ctx := PlanningContext(c.KickoffInteractiveInput{}, map[string]any{"server": model})
+	summary := ctx["matched_model_revisions"].(map[string]any)["server"].(map[string]any)
+	counts := map[string]int{}
+	for _, g := range summary["ports_by_capability"].(map[string]map[string]any) {
+		counts[g["purpose"].(string)] = g["count"].(int)
+	}
+	if counts["oob"] != 1 || counts["management"] != 1 {
+		t.Fatal(counts)
+	}
+}

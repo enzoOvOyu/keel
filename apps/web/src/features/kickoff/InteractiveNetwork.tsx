@@ -40,6 +40,9 @@ export function NetworkPlanningInputs({
         g.role === "gpu_compute"),
   );
   const storage = hasStorageDemand(value);
+  const hostManagement = value.device_groups.filter(
+    (g) => g.asset_type === "switch" && g.role === "management_switch",
+  );
   const managed = value.device_groups.filter((g) =>
     ["server", "switch", "storage", "rack_scale_system"].includes(g.asset_type),
   );
@@ -117,12 +120,20 @@ export function NetworkPlanningInputs({
                   {w("需要独立带外管理网络", "Require a separate OOB network")}
                   <span className="mt-1 block text-xs text-muted-foreground">
                     {w(
-                      "面向上述设备的管理需求；未选管理交换机时由规划提出设备需求。",
-                      "Management for the listed devices; planning proposes switches if needed.",
+                      "接入服务器专用 BMC、交换机管理口等带外接口。",
+                      "Connects dedicated server BMC and switch management interfaces.",
                     )}
                   </span>
                 </span>
               </label>
+              {hostManagement.length > 0 && (
+                <div className="rounded-lg border p-4 text-sm">
+                  {w("主机管理网络", "Host management network")}
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {hostManagement.map((g) => g.group_key).join(" · ")}
+                  </span>
+                </div>
+              )}
               {storage && (
                 <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
                   <Checkbox

@@ -71,7 +71,8 @@
       ],
       "form_factor": "server",
       "source_urls": [
-        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html"
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html",
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html"
       ],
       "pattern_ids": [
         "roce-rail-leaf-spine",

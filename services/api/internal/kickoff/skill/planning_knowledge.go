@@ -73,7 +73,10 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 		return false
 	}
 	if enabled("include_oob") {
-		topics["oob"] = `"out of band" OR "out-of-band" OR BMC OR management`
+		topics["oob"] = `"out of band" OR "out-of-band" OR BMC OR IPMI`
+	}
+	if enabled("include_host_management") {
+		topics["host_management"] = `"in-band management" OR "inband network" OR "host management"`
 	}
 	if enabled("include_storage") {
 		topics["storage"] = `"storage network" OR "storage fabric" OR storage`
@@ -246,11 +249,12 @@ func planningTopicPriority(chunk knowledge.PlanningChunk) int {
 		chapter += " " + strings.ToLower(*chunk.Section)
 	}
 	choices := map[string][]string{
-		"architecture": {"network-logical-architecture", "dgx-superpod-architecture", "architecture overview"},
-		"compute":      {"network-fabrics", "networking-physical-topologies", "compute fabric"},
-		"ports":        {"networking-hardware", "components", "interface", "port"},
-		"storage":      {"storage-architecture", "storage fabric"},
-		"oob":          {"network-fabrics", "out-of-band", "management"},
+		"architecture":    {"network-logical-architecture", "dgx-superpod-architecture", "architecture overview"},
+		"compute":         {"network-fabrics", "networking-physical-topologies", "compute fabric"},
+		"ports":           {"networking-hardware", "components", "interface", "port"},
+		"storage":         {"storage-architecture", "storage fabric"},
+		"oob":             {"out-of-band", "bmc", "network-fabrics"},
+		"host_management": {"in-band management", "network-fabrics", "network segmentation"},
 	}
 	for i, term := range choices[chunk.Topic] {
 		if strings.Contains(chapter, term) {

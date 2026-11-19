@@ -173,7 +173,7 @@ export function PlanningInputs({
   ];
   const allowedPurpose = (type: string, key: string) =>
     type === "switch"
-      ? ["compute", "storage", "oob"].includes(key)
+      ? ["compute", "storage", "management", "oob"].includes(key)
       : type === "server"
         ? ["compute", "storage", "management"].includes(key)
         : type === "rack_scale_system"
@@ -191,6 +191,7 @@ export function PlanningInputs({
               {
                 compute: w("计算网络", "Compute network"),
                 storage: w("存储网络", "Storage network"),
+                management: w("主机管理网络", "Host management network"),
                 oob: w("带外管理", "Out-of-band management"),
               } as Record<string, string>
             )[key]
@@ -211,8 +212,12 @@ export function PlanningInputs({
             : undefined
         : purpose === "oob" && g.asset_type === "switch"
           ? "oob_switch"
-          : purpose === "management" && g.asset_type === "server"
-            ? "management_server"
+          : purpose === "management"
+            ? g.asset_type === "switch"
+              ? "management_switch"
+              : g.asset_type === "server"
+                ? "management_server"
+                : undefined
             : undefined,
   });
   const tr = (key: string) => t("interactive." + key);

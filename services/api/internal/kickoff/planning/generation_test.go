@@ -427,3 +427,28 @@ func TestSelectedSKUUsesItsOwnMediaPath(t *testing.T) {
 	}
 	t.Fatal("missing connection")
 }
+
+func TestNetworkKeepsGPUHostBMCAndStorageEndpointsSeparate(t *testing.T) {
+	port := func(path string) cm.CmdbPortTemplate {
+		return cm.CmdbPortTemplate{Name: path, TemplatePath: path, Connector: ptr("RJ45"), PortKind: "ethernet", SupportedSpeedBps: []int{1000000000}}
+	}
+	server := device{key: "server", kind: "server", role: "gpu_compute", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{
+		port("cluster/p1"), port("management/BMC"), port("management/host"), port("storage-inband/p1"),
+	})}}
+	switchFor := func(role string) device {
+		return device{key: role, role: role, kind: "switch", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{port("ports/p1"), port("ports/p2"), port("ports/p3")})}}
+	}
+	ds := []device{server, switchFor("leaf"), switchFor("oob_switch"), switchFor(ManagementSwitchRole), switchFor("storage_switch")}
+	proposal := c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine", "oob-fanout", "storage-fanout"}}
+	pairs, _ := network(ds, proposal)
+	want := map[string]string{"compute": "cluster/p1", "oob": "management/BMC", "management": "management/host", "storage": "storage-inband/p1"}
+	if len(pairs) != len(want) {
+		t.Fatalf("wanted four distinct pairings, got %d", len(pairs))
+	}
+	for _, link := range pairs {
+		if link.a != "server" || want[link.plane] != link.pa {
+			t.Fatal(link)
+		}
+		delete(want, link.plane)
+	}
+}

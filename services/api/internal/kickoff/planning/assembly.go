@@ -161,7 +161,7 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 // 选交换机时使用同一成员模板需求，避免整柜端口漏算或把整柜所有备用口当需求。
 func demandSlots(g c.KickoffInteractiveDeviceGroup, m cm.CmdbModelRevision, purpose string) []cm.CmdbPortTemplate {
 	if g.AssetType != "rack_scale_system" {
-		return Slots(m, purpose)
+		return endpointSlots(m, purpose, g.AssetType == "switch")
 	}
 	out := []cm.CmdbPortTemplate{}
 	for _, member := range value(m.AssemblyTemplates) {

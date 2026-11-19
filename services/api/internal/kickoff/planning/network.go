@@ -51,6 +51,10 @@ func planningPatterns(ids []string) ([]string, bool) {
 	return patterns, conflict
 }
 
+const ManagementSwitchRole = "management_switch"
+
+func isManagementPlane(plane string) bool { return plane == "management" || plane == "oob" }
+
 func oobEndpoint(kind, role string) bool {
 	return kind != "rack_scale_system" && (kind != "switch" || role != "oob_switch")
 }
@@ -63,6 +67,15 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 	used := map[string]bool{}
 	planned := map[string]bool{}
 	patterns, conflict := planningPatterns(p.PatternIds)
+	managementGroups := map[string]bool{}
+	for _, d := range ds {
+		if d.kind == "switch" && d.role == ManagementSwitchRole {
+			managementGroups[value(d.groupInput.NetworkGroup)] = true
+		}
+	}
+	if len(managementGroups) > 0 {
+		patterns = append(patterns, "host-management-fanout")
+	}
 	p.PatternIds = patterns
 	if conflict {
 		issues = append(issues, issue("network", "COMPUTE_PATTERN_CONFLICT", "compute", "计算网候选架构冲突，请选择一种计算网模式；其他网络仍可生成 / Choose a compute pattern; independent networks remain available", 1))
@@ -83,6 +96,8 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			plane = "oob"
 		case "storage-fanout":
 			plane = "storage"
+		case "host-management-fanout":
+			plane = "management"
 		case "nvlink-internal":
 			issues = append(issues, issue("contract", "NVL72_CONTRACT_GAP", "nvlink", "已展开整柜组成；尚无厂内 NVLink 精确端接模板，内部连接不计入现场线缆 / Assembly expanded; factory NVLink pairings are not field cable demands", 1))
 			continue
@@ -106,6 +121,10 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 		}
 		sort.Strings(groupKeys)
 		for _, group := range groupKeys {
+			groupTechnology := technology
+			if plane == "management" && !managementGroups[group] {
+				continue
+			}
 			leaves, spines, endpoints := []device{}, []device{}, []device{}
 			var oobAggregation []device
 			var reference *skill.WiringProfile
@@ -124,10 +143,15 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				if plane == "oob" && role == OOBUplinkRole {
 					oobAggregation = append(oobAggregation, d)
 				}
-				target := d.kind == "switch" && (plane == "compute" && role == "leaf" || plane == "oob" && role == "oob_switch" || plane == "storage" && role == "storage_switch")
+				target := d.kind == "switch" && (plane == "compute" && role == "leaf" || plane == "oob" && role == "oob_switch" || plane == "storage" && role == "storage_switch" || plane == "management" && role == ManagementSwitchRole)
 				if target {
 					leaves = append(leaves, d)
 					ports[d.key] = switchSlots(d.model, plane)
+					if plane == "management" {
+						ports[d.key] = slices.DeleteFunc(Slots(d.model, "all"), func(p cm.CmdbPortTemplate) bool {
+							return isManagementPath(strings.ToLower(p.TemplatePath)) || p.PortKind == "infiniband"
+						})
+					}
 					continue
 				}
 				if plane == "compute" && d.kind == "switch" && role == "spine" {
@@ -146,7 +170,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 					continue
 				}
 				endpoints = append(endpoints, d)
-				ports[d.key] = Slots(d.model, plane)
+				ports[d.key] = endpointSlots(d.model, plane, d.kind == "switch")
 				if plane == "compute" {
 					rails = max(rails, len(ports[d.key]))
 					platform := string(value(d.groupInput.Platform))
@@ -159,6 +183,22 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 					default:
 						reference = rule
 					}
+				}
+			}
+			if plane == "storage" {
+				var ib, ethernet bool
+				for _, leaf := range leaves {
+					for _, port := range ports[leaf.key] {
+						ib = ib || port.PortKind == "infiniband"
+						ethernet = ethernet || port.PortKind == "ethernet"
+					}
+				}
+				if ib && ethernet {
+					issues = append(issues, issue("network", "STORAGE_TECHNOLOGY_CONFLICT", group, "存储组包含 Ethernet 和 InfiniBand 接入，请按技术拆分网络组 / Separate Ethernet and InfiniBand storage access into network groups", 1))
+					continue
+				}
+				if ib {
+					groupTechnology = "infiniband"
 				}
 			}
 			if referenceConflict || reference != nil && unmatchedPlatform {
@@ -201,6 +241,12 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			} else if plane == "compute" && p.ReferenceId != "" {
 				issues = append(issues, issue("network", "REFERENCE_PORT_RULE_UNAVAILABLE", group, "当前参考未提供适用的逐端口规则；以下是按目录容量生成的项目规划 / No applicable reference wiring rules; project plan uses catalog capacity", 1))
 			}
+			if plane == "management" {
+				hasEndpoints := slices.ContainsFunc(endpoints, func(d device) bool { return len(ports[d.key]) > 0 })
+				if !hasEndpoints {
+					issues = append(issues, issue("network", "HOST_MANAGEMENT_PORT_UNKNOWN", group, "当前网络组无已登记主机管理端口 / No declared host management ports in this network group", 1))
+				}
+			}
 			missing := 0
 			unmapped := 0
 			leafLoad := map[string]int64{}
@@ -212,7 +258,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			}
 			add := func(a, b device, ap, bp cm.CmdbPortTemplate) bool {
 				ak, bk := a.key+"/"+ap.Name, b.key+"/"+bp.Name
-				if used[ak] || used[bk] || !networkPort(ap, technology) || !networkPort(bp, technology) || !compatible(ap, bp) {
+				if used[ak] || used[bk] || !networkPort(ap, groupTechnology) || !networkPort(bp, groupTechnology) || !compatible(ap, bp) {
 					return false
 				}
 				used[ak] = true
@@ -221,7 +267,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				if id == "roce-rail-leaf-spine" {
 					purpose = "roce"
 				}
-				out = append(out, pair{purpose: purpose, a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp, plane: plane, technology: technology, group: group})
+				out = append(out, pair{purpose: purpose, a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp, plane: plane, technology: groupTechnology, group: group})
 				return true
 			}
 			for _, d := range endpoints {
@@ -229,7 +275,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				if len(eps) == 0 {
 					if plane == "oob" {
 						issues = append(issues, issue("network", "OOB_MANAGEMENT_PORT_UNKNOWN", d.key, "型号未登记可用于带外接入的管理口 / No OOB management port is registered in the model", 1))
-					} else {
+					} else if plane != "management" {
 						missing++
 					}
 					continue
@@ -302,7 +348,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 							if (rail || dual) && len(spines) > 0 {
 								reserve := int64(0)
 								for _, up := range ports[leaf.key] {
-									if up.Name != bp.Name && !used[leaf.key+"/"+up.Name] && networkPort(up, technology) {
+									if up.Name != bp.Name && !used[leaf.key+"/"+up.Name] && networkPort(up, groupTechnology) {
 										reserve += int64(speed(up))
 									}
 								}

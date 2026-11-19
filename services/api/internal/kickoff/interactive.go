@@ -275,7 +275,7 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	for _, f := range input.EquipmentProfiles {
 		families = append(families, string(f))
 	}
-	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": "interactive-plan-v5", "mode": in.Mode}
+	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": "interactive-plan-v6", "mode": in.Mode}
 	proposal := c.KickoffEngineeringProposal{Assumptions: []string{}, Warnings: []string{}, KnowledgeEvidenceRefs: []uuid.UUID{}, NetworkPlanes: []string{}}
 	if in.Mode == "manual" {
 		if in.ReferenceId == nil || in.PatternIds == nil {

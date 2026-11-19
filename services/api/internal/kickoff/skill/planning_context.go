@@ -19,10 +19,14 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		if !ok {
 			continue
 		}
+		category := ""
+		if m.Specification.Infrastructure != nil {
+			category = string(m.Specification.Infrastructure.Category)
+		}
 		ports := map[string]map[string]any{}
 		if m.PortTemplates != nil {
 			for _, p := range *m.PortTemplates {
-				purpose := strings.SplitN(p.TemplatePath, "/", 2)[0]
+				purpose := PlanningPortPurpose(p.TemplatePath, category == "switch")
 				speeds := append([]int{}, p.SupportedSpeedBps...)
 				sort.Ints(speeds)
 				connector := ""
@@ -49,10 +53,6 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 			label = strings.TrimSuffix(m.SourceEvidence[0].SourceTitle, " official exact reference facts")
 		}
 
-		category := ""
-		if m.Specification.Infrastructure != nil {
-			category = string(m.Specification.Infrastructure.Category)
-		}
 		summaries[id] = map[string]any{"model_revision_id": m.ModelRevisionId, "label": label, "category": category, "assembly_templates": m.AssemblyTemplates, "compute_platform": func() any {
 			if m.Specification.Infrastructure != nil {
 				return m.Specification.Infrastructure.ComputePlatform
@@ -74,7 +74,7 @@ func PlanningContext(input c.KickoffInteractiveInput, models map[string]any) map
 		}
 		rooms[site+"/"+room+"/"+row]++
 	}
-	return map[string]any{"input": map[string]any{"display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms}, "matched_model_revisions": summaries}
+	return map[string]any{"input": map[string]any{"display_name": input.DisplayName, "equipment_profiles": input.EquipmentProfiles, "device_groups": input.DeviceGroups, "network_technology": input.NetworkTechnology, "compute_pattern": input.ComputePattern, "cabling_method": input.CablingMethod, "include_oob": input.IncludeOob, "include_host_management": hasManagementSwitch(input.DeviceGroups), "include_storage": input.IncludeStorage, "objectives": input.Objectives, "constraints": input.Constraints, "power_policy": input.Policy, "rack_count": len(input.Resources), "racks_by_room_row": rooms}, "matched_model_revisions": summaries}
 }
 
 func valuePlanningModes(p cm.CmdbPortTemplate) []cm.CmdbBreakoutMode {
@@ -82,4 +82,51 @@ func valuePlanningModes(p cm.CmdbPortTemplate) []cm.CmdbBreakoutMode {
 		return *p.BreakoutModes
 	}
 	return nil
+}
+
+// PlanningPortPurpose classifies catalog paths shared by the Skill and solver.
+// A connector indicates physical compatibility, never which network owns it.
+func PlanningPortPurpose(path string, isSwitch bool) string {
+	path = strings.ToLower(path)
+	parts := strings.Split(path, "/")
+	// Assembly templates prefix the member path before its local port path.
+	for i, part := range parts {
+		switch part {
+		case "cluster", "compute":
+			return "compute"
+		case "storage":
+			return "storage"
+		case "storage-inband":
+			return "storage_inband_capable"
+		case "oob":
+			return "oob"
+		case "management":
+			if i+1 < len(parts) {
+				switch parts[i+1] {
+				case "bmc":
+					return "oob"
+				case "eth0":
+					if isSwitch {
+						return "oob"
+					}
+					return "management"
+				case "host", "lan":
+					return "management"
+				}
+			}
+			return "management_unspecified"
+		case "inband", "in-band-management", "inband-management":
+			return "management"
+		}
+	}
+	return "unassigned"
+}
+
+func hasManagementSwitch(groups []c.KickoffInteractiveDeviceGroup) bool {
+	for _, g := range groups {
+		if g.AssetType == "switch" && g.Role != nil && *g.Role == "management_switch" {
+			return true
+		}
+	}
+	return false
 }

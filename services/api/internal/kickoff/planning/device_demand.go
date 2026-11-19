@@ -108,9 +108,13 @@ func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 	for _, item := range suggestions {
 		appendIssue(item)
 	}
-	if value(in.IncludeOob) {
+	if value(in.IncludeOob) || switchRoles[ManagementSwitchRole] > 0 {
 		devices, _ := planningDevices(sized, models, Policy(sized))
-		_, issues := network(devices, c.KickoffEngineeringProposal{PatternIds: []string{"oob-fanout"}})
+		p := c.KickoffEngineeringProposal{}
+		if value(in.IncludeOob) {
+			p.PatternIds = []string{"oob-fanout"}
+		}
+		_, issues := network(devices, p)
 		for _, item := range issues {
 			appendIssue(item)
 		}

@@ -853,3 +853,9 @@ Kickoff原OpenAPI增量至1.6.0，生成Go/TS类型与客户端同步。供电�
 AI依据官方知识与精确模板提架构候选；Go决定数量、位置、端口与正式事实。参考架构RA不是可购买整机规格；不得靠GB名称推端口、72GPU硬件UUID、NVLink现场连接或功耗。已发布NVIDIA DGX精确模板及证据见04-cmdb/catalog-seed/rack-scale-configurations.json；这不是通用所有厂商NVL72的固定装配。
 
 当前真实资料缺项：精确版本最大功耗/柜体尺寸、内部U起点、工厂管理汇聚上联及NVLink逐端端接仍未知。可入库已明确的Planning组成与外部端接，不将这些未知写成0、generic 52U或已实装事实；无法可靠测距的连接不自动采购固定长度。
+
+## 设备端口用途与主机管理输入（2026-11-19）
+
+精确型号模板中的计算高速口、主机管理 LAN、专用 BMC 和存储候选分别核算。GPU 口按项目选定模式及已审核 Rail 规则计算。BMC 与交换机专用管理口计入带外。选择「主机管理网络」用途的交换机时，既有设备组 `role` 保存为 `management_switch`，只接入同网络组明确登记的主机管理口，输出沿用 `network_purpose=management`。当前实现表达独立物理接入。共享物理 Fabric 上通过 VLAN/VXLAN 分隔管理流量需要明确逻辑网络输入及实施事实。已有 `storage-inband` 型号模板表示可兼用能力，在明确启用存储时供存储规划匹配，不同时用作主机管理和存储端接。整柜成员继续遵循明确的外联用途。存储网络组由已声明的交换机接口识别 Ethernet 或 InfiniBand，同组混用两种已知协议时报告拆分需求。
+
+[NVIDIA DGX B300 SuperPOD Network Fabrics](https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html) 支撑计算、存储、带内和带外的分层判断。示例网络的设备数量、型号兼容性、软件配置及共享物理网络条件始终服从项目输入和型号版本。AI 说明只提供架构取舍与来源适用范围。用户页面上的端口容量和规划缺项采用 Go 结果。

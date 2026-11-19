@@ -81,7 +81,7 @@ func completeSwitchModes(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.C
 		}
 	}
 	for i, g := range in.DeviceGroups {
-		if g.AssetType != "switch" || g.ModelRevisionId == nil || len(value(g.PortModes)) > 0 || g.Purpose == "oob" || g.Purpose == "management" || g.Purpose == "storage" || value(g.Role) == "oob_switch" || value(g.Role) == "storage_switch" {
+		if g.AssetType != "switch" || g.ModelRevisionId == nil || len(value(g.PortModes)) > 0 || g.Purpose == "oob" || g.Purpose == "management" || g.Purpose == "storage" || value(g.Role) == "oob_switch" || value(g.Role) == "storage_switch" || value(g.Role) == ManagementSwitchRole {
 			continue
 		}
 		modes := compatibleSwitchModes(models[*g.ModelRevisionId], rates[value(g.NetworkGroup)])
