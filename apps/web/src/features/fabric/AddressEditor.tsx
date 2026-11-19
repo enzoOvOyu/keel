@@ -13,12 +13,14 @@ import { useEngineering } from "../project/context";
 type S = components["schemas"];
 export function AddressEditor({
   ids,
+  focusAddress,
   workspace,
   queryKey,
   onSaved,
   onCancel,
 }: {
   ids: string[];
+  focusAddress?: "management" | "loopback";
   workspace: S["FabricWorkspace"];
   queryKey: unknown[];
   onSaved: () => void;
@@ -310,6 +312,9 @@ export function AddressEditor({
                         disabled={!can || save.isPending}
                         data-asset={d.ci_id}
                         data-column={column + 1}
+                        autoFocus={
+                          focusAddress === purpose && key === "addresses"
+                        }
                         aria-label={`${d.display_name} ${purpose} ${key}`}
                         placeholder={hint}
                         value={value}

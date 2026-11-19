@@ -154,6 +154,13 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		q.EndpointName = textField(a, "port_name")
 		if entity == "interface" {
 			q.EndpointName = textField(a, "interface_name")
+			if port := textField(a, "port_name"); v.Generation == nil && port != "" {
+				owner := q.AssetName
+				if q.AssetID != nil {
+					owner = q.AssetID.String()
+				}
+				q.EndpointA = owner + "/" + port
+			}
 		}
 		q.PortKind = textField(a, "port_kind")
 		q.InterfaceKind = textField(a, "interface_kind")

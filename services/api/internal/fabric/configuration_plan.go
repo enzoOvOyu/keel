@@ -151,22 +151,28 @@ func (s *Service) buildPlanConfiguration(r *http.Request, in f.FabricConfigurati
 		}
 	}
 	input := f.FabricConfigPreview{WorkspaceRevision: int(w.Revision), PlanRevision: int(plan.Revision), ProfileId: anchor.ProfileId, ProfileRevision: anchor.Revision, Targets: []f.FabricConfigTargetInput{}}
-	for _, asset := range impl.TargetAssetIds {
-		config := configs[asset]
-		if impl.AddressTargets != nil {
-			for _, a := range *impl.AddressTargets {
-				if a.AssetId == asset {
-					values := []f.FabricInterfaceAddressTarget{}
-					for _, v := range a.Addressing {
-						if domains["baseline"] && v.Purpose == "management" || domains["routing"] && v.Purpose == "loopback" || domains["port"] && v.Purpose == "interface" {
-							values = append(values, v)
-						}
-					}
-					if len(values) > 0 {
-						config.Addressing = &values
-					}
+	addresses := map[uuid.UUID][]f.FabricInterfaceAddressTarget{}
+	routingScope := map[uuid.UUID]bool{}
+	if domains["routing"] {
+		for _, asset := range planningDomainScope(impl, "routing") {
+			routingScope[asset] = true
+		}
+	}
+	if impl.AddressTargets != nil {
+		for _, target := range *impl.AddressTargets {
+			for _, address := range target.Addressing {
+				if domains["baseline"] && address.Purpose == "management" ||
+					routingScope[target.AssetId] && address.Purpose == "loopback" ||
+					domains["port"] && address.Purpose == "interface" {
+					addresses[target.AssetId] = append(addresses[target.AssetId], address)
 				}
 			}
+		}
+	}
+	for _, asset := range impl.TargetAssetIds {
+		config := configs[asset]
+		if values := addresses[asset]; len(values) > 0 {
+			config.Addressing = &values
 		}
 		input.Targets = append(input.Targets, f.FabricConfigTargetInput{AssetId: asset, Port: 22, Configuration: &config})
 	}

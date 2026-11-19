@@ -73,7 +73,11 @@ func sourceAddressing(a cm.CmdbAsset) []f.FabricInterfaceAddressTarget {
 	}{{"management", "eth0", []string{"management_ip", "management_address"}}, {"loopback", "lo", []string{"loopback_ip", "loopback_address"}}} {
 		for _, key := range spec.keys {
 			if p, e := netip.ParsePrefix(x[key]); e == nil {
-				v := f.FabricInterfaceAddressTarget{Purpose: f.FabricInterfaceAddressTargetPurpose(spec.purpose), InterfaceName: spec.name, Addresses: []string{p.String()}}
+				name := spec.name
+				if explicit := x[spec.purpose+"_interface"]; explicit != "" {
+					name = explicit
+				}
+				v := f.FabricInterfaceAddressTarget{Purpose: f.FabricInterfaceAddressTargetPurpose(spec.purpose), InterfaceName: name, Addresses: []string{p.String()}}
 				if spec.purpose == "management" {
 					if gateway, e := netip.ParseAddr(x["management_gateway"]); e == nil {
 						v.Gateway = textPointer(gateway.String())
@@ -87,6 +91,20 @@ func sourceAddressing(a cm.CmdbAsset) []f.FabricInterfaceAddressTarget {
 			}
 		}
 	}
+	keys := []string{}
+	for key := range x {
+		if strings.HasPrefix(key, "interface_address.") {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		values := []f.FabricInterfaceAddressTarget{{Purpose: "interface", InterfaceName: strings.TrimPrefix(key, "interface_address."), Addresses: []string{x[key]}}}
+		if normalizeAddressing(values) == nil {
+			out = append(out, values[0])
+		}
+	}
+
 	return out
 }
 func captureAddressTargets(impl *f.FabricImplementationPlan, preps []f.FabricDevicePreparation) {

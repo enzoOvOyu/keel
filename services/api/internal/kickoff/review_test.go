@@ -445,6 +445,26 @@ func TestReviewCommitTransaction(t *testing.T) {
 		call("POST", "/cmdb/connections", map[string]any{"a_termination_point_ci_id": a, "z_termination_point_ci_id": b, "connection_type": "physical", "fact_state": "observed", "valid_from": time.Now().UTC(), "source_ref": "fixture-observation"}, "unknown-is-not-observed", 422)
 		replay := call("POST", path, map[string]any{"action": "commit", "reason": "Commit reviewed source endpoints"}, "source-commit", 202)
 		_ = replay
+
+		exec(`UPDATE kickoff.import_job SET state='awaiting_review' WHERE import_id=$1`, importID)
+		chunk = uuid.New()
+		exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count) VALUES($1,$2,$3,'normalize','succeeded','1',3,1)`, chunk, importID, source)
+		ifaceID := addRow([]string{"name", "interface_name", "interface_kind", "network_purpose", "port_name", "ip"}, []string{"mixed-node", "eth3", "physical", "management", "eth3", "192.0.2.20/24"})
+		current = call("GET", "/kickoff/candidates/"+ifaceID.String(), nil, "", 200)
+		task = call("POST", base+"/review-tasks", map[string]any{"items": []any{map[string]any{"candidate_id": ifaceID, "expected_revision": current["revision"]}}}, "interface-task", 202)
+		path = "/kickoff/review-tasks/" + task["task_id"].(string) + "/run"
+		waitTask("ready")
+		call("POST", path, map[string]any{"action": "accept", "reason": "Confirm explicit interface row"}, "interface-freeze", 202)
+		waitTask("frozen")
+		call("POST", path, map[string]any{"action": "commit", "reason": "Commit confirmed interface and address"}, "interface-commit", 202)
+		waitTask("succeeded")
+		var port uuid.UUID
+		var address string
+		if err := pool.QueryRow(ctx, `SELECT i.port_id,a.attributes#>>'{reviewed_import,engineering,management_ip}'
+ FROM cmdb.network_interface_period i JOIN cmdb.asset a ON a.tenant_id=i.tenant_id AND a.ci_id=i.owner_asset_id
+ WHERE i.tenant_id=$1 AND i.name='eth3' AND i.network_purpose='management' AND i.fact_state='planned'`, tenant).Scan(&port, &address); err != nil || port != a || address != "192.0.2.20/24" {
+			t.Fatalf("explicit interface did not bind to a captured port and retain its address: %s %s %v", port, address, err)
+		}
 	})
 
 	t.Run("naming inference confirmation then freeze and commit", func(t *testing.T) {

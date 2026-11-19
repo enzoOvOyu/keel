@@ -19,6 +19,8 @@ var engineeringTargets = map[string]string{
 	"location.rack": "rack_name", "location.u_start": "u_start", "location.u_height": "u_height",
 	"endpoint_a.device": "endpoint_a_device", "endpoint_a.port": "endpoint_a_port", "endpoint_b.device": "endpoint_b_device", "endpoint_b.port": "endpoint_b_port",
 	"cable.media": "cable_type", "cable.length": "length_mm",
+	"interface.name": "interface_name", "interface.kind": "interface_kind", "interface.purpose": "network_purpose",
+	"interface.port": "port_name", "interface.mac": "mac", "interface.address": "address",
 }
 var rackPosition = regexp.MustCompile(`(?i)^\s*([0-9]+(?:\.[0-9]+)?)\s*u?-?\s*$`)
 
@@ -122,7 +124,7 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 				mappings = append(mappings, f)
 			}
 		}
-		intent := map[string]string{"device": "asset_inventory", "physical_connection": "physical_connectivity", "rack_placement": "rack_placement", "component": "hardware_inventory"}[region.Kind]
+		intent := map[string]string{"device": "asset_inventory", "physical_connection": "physical_connectivity", "rack_placement": "rack_placement", "component": "hardware_inventory", "interface": "hardware_inventory"}[region.Kind]
 		n := normalize(row, candidateID, mappings, intent)
 		n.Content["entity_type"] = region.Kind
 		attrs := n.Content["attributes"].(map[string]any)

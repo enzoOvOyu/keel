@@ -36,7 +36,7 @@ WITH members AS MATERIALIZED(
  SELECT i.ci_id,i.owner_asset_id,false,lower(i.network_purpose) IN ('','unknown','unassigned') FROM members m
  JOIN cmdb.network_interface_period i ON i.tenant_id=m.tenant_id AND i.period_id=m.interfaces_ref WHERE m.section='interfaces'
 ), coverage AS (
- SELECT owner_asset_id,bool_or(physical) AS has_port,bool_or(NOT physical) AS has_interface,bool_or(missing_purpose) AS missing_purpose
+ SELECT owner_asset_id,bool_or(physical) AS has_port,bool_or(missing_purpose) AS missing_purpose
  FROM endpoints GROUP BY owner_asset_id
 ), links AS MATERIALIZED(
  SELECT cp.owner_asset_a_id AS owner_a,cp.owner_asset_b_id AS owner_b,
@@ -52,7 +52,7 @@ WITH members AS MATERIALIZED(
 ), broken AS (
  SELECT count(*) FROM links l WHERE l.missing_endpoint AND EXISTS(SELECT 1 FROM devices d WHERE d.ci_id IN(l.owner_a,l.owner_b))
 )
-SELECT d.asset_type,d.role,d.engineering,d.has_model,coalesce(c.has_port,false),coalesce(c.has_interface,false),
+SELECT d.asset_type,d.role,d.engineering,d.has_model,coalesce(c.has_port,false),
  coalesce(c.missing_purpose,false),l.id IS NOT NULL,(SELECT count FROM broken)
 FROM devices d
 LEFT JOIN coverage c ON c.owner_asset_id=d.ci_id
@@ -66,9 +66,9 @@ LEFT JOIN connected l ON l.id=d.ci_id`, p.TenantID, revision)
 	for rows.Next() {
 		var kind, role string
 		var raw []byte
-		var model, port, iface, purpose, connected bool
+		var model, port, purpose, connected bool
 		var broken int
-		if err = rows.Scan(&kind, &role, &raw, &model, &port, &iface, &purpose, &connected, &broken); err != nil {
+		if err = rows.Scan(&kind, &role, &raw, &model, &port, &purpose, &connected, &broken); err != nil {
 			return nil, err
 		}
 		hasDevices = true
@@ -79,11 +79,10 @@ LEFT JOIN connected l ON l.id=d.ci_id`, p.TenantID, revision)
 		role = strings.ToLower(strings.TrimSpace(role))
 		missing := map[string]bool{
 			"management_address": !hasFabricPrefix(engineering, "management_ip", "management_address"),
-			"loopback_address":   fabricUsesLoopback(kind, role) && !hasFabricPrefix(engineering, "loopback_ip", "loopback_address"),
+			"loopback_address":   fabricUsesLoopback(kind, role) && !IsFabricOutOfBand(engineering["network_plane"]) && !IsFabricOutOfBand(engineering["plane"]) && !hasFabricPrefix(engineering, "loopback_ip", "loopback_address"),
 			"device_role":        role == "" || role == "unknown" || role == "unassigned" || role == "network_device",
 			"model_revision":     !model,
 			"ports":              !port,
-			"interfaces":         !iface,
 			"interface_purpose":  purpose,
 			"connections":        !connected,
 		}
@@ -113,4 +112,10 @@ func hasFabricPrefix(fields map[string]string, keys ...string) bool {
 
 func fabricUsesLoopback(kind, role string) bool {
 	return kind == "router" || role == "leaf" || role == "spine" || role == "compute_leaf" || role == "compute_spine"
+}
+
+// IsFabricOutOfBand recognizes registered roles and plane purposes, never asset names.
+func IsFabricOutOfBand(value string) bool {
+	value = strings.ReplaceAll(strings.ToLower(strings.TrimSpace(value)), "-", "_")
+	return value == "oob" || strings.HasPrefix(value, "oob_") || value == "out_of_band" || value == "out_of_band_management"
 }

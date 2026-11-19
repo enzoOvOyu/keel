@@ -118,19 +118,20 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 		kind, specification, purpose, factState string
 		speeds                                  []int
 		mac                                     *string
+		physicalPort                            *uuid.UUID
 	}
 	endpoints := map[string][]endpoint{}
 	eps := []string{}
 	for _, q := range inputs {
 		eps = append(eps, q.EndpointA, q.EndpointB, q.AssetName+"/"+q.EndpointName)
 	}
-	rows, e = s.IAM.Pool.Query(ctx, `SELECT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,(SELECT root_asset_id FROM cmdb.hardware_component_period h WHERE h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND h.valid_to IS NULL)) LEFT JOIN cmdb.network_port_period np ON np.tenant_id=ep.tenant_id AND np.ci_id=ep.ci_id AND np.recorded_to IS NULL AND tstzrange(np.valid_from,np.valid_to,'[)') @> now() LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now() JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||ci.display_name=ANY($4::text[]) OR owner.ci_id::text||'/'||ci.display_name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
+	rows, e = s.IAM.Pool.Query(ctx, `SELECT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,(SELECT root_asset_id FROM cmdb.hardware_component_period h WHERE h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND h.valid_to IS NULL)) LEFT JOIN cmdb.network_port_period np ON np.tenant_id=ep.tenant_id AND np.ci_id=ep.ci_id AND np.recorded_to IS NULL AND tstzrange(np.valid_from,np.valid_to,'[)') @> now() LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now() JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||ci.display_name=ANY($4::text[]) OR owner.ci_id::text||'/'||ci.display_name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
 	if e != nil {
 		return nil, e
 	}
 	for rows.Next() {
 		var v endpoint
-		if e = rows.Scan(&v.id, &v.owner, &v.revision, &v.ownerRevision, &v.name, &v.kind, &v.specification, &v.purpose, &v.factState, &v.speeds, &v.mac); e != nil {
+		if e = rows.Scan(&v.id, &v.owner, &v.revision, &v.ownerRevision, &v.name, &v.kind, &v.specification, &v.purpose, &v.factState, &v.speeds, &v.mac, &v.physicalPort); e != nil {
 			rows.Close()
 			return nil, e
 		}
@@ -249,7 +250,31 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				plan.Summary = "An explicit endpoint name is required"
 				break
 			}
-			if existing := endpoints[owner.name+"/"+q.EndpointName]; len(existing) > 0 {
+			var boundPort *uuid.UUID
+			if q.Kind == "interface" && q.EndpointA != "" {
+				matches := slices.DeleteFunc(slices.Clone(endpoints[q.EndpointA]), func(ep endpoint) bool {
+					return ep.kind != "port"
+				})
+				if len(matches) == 0 {
+					plan.Issue = "INTERFACE_PORT_DEPENDENCY"
+					plan.Summary = "Await the explicitly named physical port"
+					break
+				}
+				if len(matches) != 1 || matches[0].owner != owner.id || matches[0].factState == "" {
+					plan.Issue = "ENDPOINT_SPECIFICATION_CONFLICT"
+					plan.Summary = "The interface binding must identify one physical port on the same device"
+					break
+				}
+				port := matches[0]
+				boundPort = &port.id
+				plan.Revisions[port.id.String()] = port.revision
+			}
+			existing := endpoints[owner.name+"/"+q.EndpointName]
+			if boundPort != nil && q.EndpointA != "" {
+				// NOS interfaces can intentionally share the bound physical port's name.
+				existing = slices.DeleteFunc(slices.Clone(existing), func(ep endpoint) bool { return ep.id == *boundPort })
+			}
+			if len(existing) > 0 {
 				if len(existing) == 1 {
 					ep := existing[0]
 					same := ep.kind == q.Kind
@@ -263,7 +288,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 						compatibleKind := ep.specification == q.PortKind || ep.factState == "planned" && (ep.specification == "physical" || ep.specification == "unknown")
 						same = same && compatibleKind && slices.Equal(a, b)
 					} else {
-						same = same && ep.specification == q.InterfaceKind && ep.purpose == q.NetworkPurpose && (q.MAC == nil || ep.mac != nil && strings.EqualFold(*q.MAC, *ep.mac))
+						same = same && ep.specification == q.InterfaceKind && ep.purpose == q.NetworkPurpose && (boundPort == nil || ep.physicalPort != nil && *ep.physicalPort == *boundPort) && (q.MAC == nil || ep.mac != nil && strings.EqualFold(*q.MAC, *ep.mac))
 					}
 					if same {
 						plan.NoChangeCIID = &owner.id
@@ -293,7 +318,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 					plan.Summary = "Interface kind and network purpose must be explicit"
 					break
 				}
-				plan.Interface = &c.CmdbInterfaceRecord{Name: q.EndpointName, InterfaceKind: q.InterfaceKind, NetworkPurpose: q.NetworkPurpose, MacAddress: q.MAC, FactState: "planned", EvidenceRef: "pending-review"}
+				plan.Interface = &c.CmdbInterfaceRecord{Name: q.EndpointName, InterfaceKind: q.InterfaceKind, NetworkPurpose: q.NetworkPurpose, MacAddress: q.MAC, PortId: boundPort, FactState: "planned", EvidenceRef: "pending-review"}
 			}
 
 		case "rack_placement":
@@ -367,6 +392,18 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				break
 			}
 			a, b := endpoints[q.EndpointA], endpoints[q.EndpointB]
+			samePhysical := func(matches []endpoint) []endpoint {
+				if len(matches) == 2 {
+					for i, ep := range matches {
+						other := matches[1-i]
+						if ep.kind == "port" && other.physicalPort != nil && *other.physicalPort == ep.id {
+							return matches[i : i+1]
+						}
+					}
+				}
+				return matches
+			}
+			a, b = samePhysical(a), samePhysical(b)
 			if len(a) > 1 || len(b) > 1 || (len(a) == 1 && len(b) == 1 && a[0].id == b[0].id) {
 				plan.Issue = "CONNECTION_ENDPOINT_AMBIGUOUS"
 				plan.Summary = "Endpoint identity is ambiguous or both ends refer to the same port; resolve the conflicting identity"

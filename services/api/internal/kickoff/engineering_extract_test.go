@@ -97,3 +97,25 @@ func TestNamingLocationRequiresConfirmationAndKeepsExplicitColumns(t *testing.T)
 		t.Fatal("naming overrode direct evidence", attrs)
 	}
 }
+
+func TestEngineeringExtractionKeepsExplicitInterfaceBindingAndAddress(t *testing.T) {
+	row := ingestion.Row{Number: 2, Headers: []string{"Switch", "Interface", "Kind", "Purpose", "Port", "IP"}}
+	var bindings []skill.EngineeringBinding
+	paths := []string{"device.name", "interface.name", "interface.kind", "interface.purpose", "interface.port", "interface.address"}
+	for i, raw := range []string{"switch-a", "mgmt0", "physical", "management", "p1", "192.0.2.20/24"} {
+		row.Cells = append(row.Cells, ingestion.Cell{Raw: raw})
+		bindings = append(bindings, skill.EngineeringBinding{Column: i + 1, Path: paths[i]})
+	}
+	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{{Name: "interfaces", Kind: "interface", Start: 2, End: 2, Bindings: bindings}}}
+	items := extractEngineering(row, uuid.New(), plan, nil)
+	if len(items) != 1 || items[0].Content["entity_type"] != "interface" || items[0].State != "suggested" {
+		t.Fatal(items)
+	}
+	v := reviewCandidate{Content: items[0].Content}
+	a := attributes(v)
+	details := reviewedImportDetails(v)
+	if a["display_name"] != "switch-a" || a["port_name"] != "p1" || a["network_purpose"] != "management" ||
+		details.Engineering["management_ip"] != "192.0.2.20/24" || details.Engineering["management_interface"] != "mgmt0" {
+		t.Fatal(a, details)
+	}
+}

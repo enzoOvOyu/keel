@@ -28,10 +28,17 @@ allowed and retained as engineering candidates, never silently discarded:
   endpoint_a.module.dedup_key, endpoint_a.module.first_occurrence (and endpoint_b.*)
 - cable.model, cable.length, cable.speed, cable.fiber_core_count, cable.manufacturer,
   cable.media, cable.connector_a, cable.connector_b
+- interface.name, interface.kind, interface.purpose, interface.port, interface.mac, interface.address
+- network.management_ip, network.management_gateway, network.management_interface,
+  network.loopback_ip, network.loopback_interface, network.plane
 - installation.contractor, installation.time
 - material.model, material.length, material.quantity, material.u_height,
   material.quantity_by_network.<name>
 - source.sequence, source.group, source.note, source.<other_meaning>
+
+Use an interface region for explicit interface inventory with its owning device
+(device.name). interface.port is an explicitly referenced physical port. A cable
+endpoint is not a separate logical interface. Preserve address prefixes as supplied.
 
 Read values to disambiguate misleading headers: Cable Type containing 400G means
 speed, not media. Device Role may contain an alias instead of a role enumeration.

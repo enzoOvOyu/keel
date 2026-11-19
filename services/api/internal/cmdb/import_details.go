@@ -62,6 +62,22 @@ func (s *Service) ApplyImportDetails(ctx context.Context, tx pgx.Tx, p iam.Princ
 			}
 			out.Revision = out.Revisions[out.CIID.String()]
 		}
+	case "interface":
+		fields := map[string]string{}
+		for key, value := range in.Engineering {
+			if strings.HasPrefix(key, "interface_address.") || key == "management_ip" || key == "management_interface" || key == "loopback_ip" || key == "loopback_interface" {
+				fields[key] = value
+			}
+		}
+		if len(fields) == 0 {
+			return out, nil
+		}
+		rev, err := s.recordImportDetails(r, tx, out.CIID, ports.ReviewedImportDetails{EntityType: "interface", Engineering: fields}, evidence)
+		if err != nil {
+			return out, err
+		}
+		out.Revision = rev
+		out.Revisions[out.CIID.String()] = rev
 	case "physical_connection":
 		return s.enrichImportedConnection(r, tx, evidence, project, dep, out, in)
 	}
@@ -69,7 +85,11 @@ func (s *Service) ApplyImportDetails(ctx context.Context, tx pgx.Tx, p iam.Princ
 }
 
 func (s *Service) recordImportDetails(r *http.Request, tx pgx.Tx, id uuid.UUID, in ports.ReviewedImportDetails, evidence ports.ImportEvidence) (int64, error) {
-	raw, err := json.Marshal(in)
+	var value any = in
+	if in.EntityType == "interface" {
+		value = map[string]any{"engineering": in.Engineering}
+	}
+	raw, err := json.Marshal(value)
 	if err != nil {
 		return 0, err
 	}

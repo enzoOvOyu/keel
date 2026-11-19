@@ -69,7 +69,10 @@ function FabricGapCheck({
     i18n.language.startsWith("zh") ? zh : en;
   const address = "/fabric/devices";
   const catalog = "/cmdb/models";
-  const rows: Record<GapCode, [string, string, string, string]> = {
+  const rows: Record<
+    Exclude<GapCode, "interfaces">,
+    [string, string, string, string]
+  > = {
     network_devices: [
       w("没有可交接的网络设备", "No network devices to hand off"),
       w(
@@ -114,15 +117,6 @@ function FabricGapCheck({
       ),
       w("查看型号库", "Open model catalog"),
       catalog,
-    ],
-    interfaces: [
-      w("缺登记接口", "Registered interfaces missing"),
-      w(
-        "影响接口配置目标的选择。",
-        "Affects selection of interface configuration targets.",
-      ),
-      w("核对规划", "Review planning"),
-      review,
     ],
     ports: [
       w("缺登记端口", "Registered ports missing"),
@@ -203,6 +197,9 @@ function FabricGapCheck({
     onSuccess: () => cache.invalidateQueries({ queryKey: snapshotKey }),
   });
   const report = check.data ?? saved.data?.fabric_gap_report;
+  const items = (report?.items ?? []).flatMap(({ code, count }) =>
+    code === "interfaces" ? [] : [{ code, count }],
+  );
   const gapError = check.error ?? saved.error;
   const commitRequired =
     gapError instanceof APIError &&
@@ -273,9 +270,9 @@ function FabricGapCheck({
               "Checking the committed engineering snapshot…",
             )}
           </p>
-        ) : report?.items.length ? (
+        ) : items.length ? (
           <ul className="divide-y">
-            {report.items.map(({ code, count }) => {
+            {items.map(({ code, count }) => {
               const [title, effect, action, target] = rows[code];
               return (
                 <li

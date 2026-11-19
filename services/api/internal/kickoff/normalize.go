@@ -218,6 +218,8 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 	}
 	if out.Intent == "" {
 		switch {
+		case attrs["interface_name"] != nil && attrs["interface_kind"] != nil && attrs["network_purpose"] != nil && attrs["display_name"] != nil:
+			out.Intent = "hardware_inventory"
 		case attrs["address"] != nil || attrs["cidr"] != nil:
 			out.Intent = "ip_plan"
 		case attrs["endpoint_a"] != nil || attrs["endpoint_b"] != nil:
@@ -241,10 +243,10 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 	}
 	kind := map[string]string{"asset_inventory": "device", "rack_placement": "rack_placement", "physical_connectivity": "physical_connection", "ip_plan": "ip_assignment", "hardware_inventory": "component", "provisioning_target": "provisioning_target", "power_plan": "power_connection"}[out.Intent]
 	if out.Intent == "hardware_inventory" {
-		if attrs["port_name"] != nil {
-			kind = "port"
-		} else if attrs["interface_name"] != nil {
+		if attrs["interface_name"] != nil {
 			kind = "interface"
+		} else if attrs["port_name"] != nil {
+			kind = "port"
 		}
 	}
 	if kind == "" {

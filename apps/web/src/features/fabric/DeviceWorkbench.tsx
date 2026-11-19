@@ -138,7 +138,14 @@ export function DeviceWorkbench({
   const inspected =
     items.find((d) => d.ci_id === connectionId) ||
     connection.data?.items.find((d) => d.ci_id === connectionId);
-  const [addressOpen, setAddressOpen] = useState(false);
+  const [addressEditor, setAddressEditor] = useState<{
+    ids: string[];
+    focus?: "management" | "loopback";
+  } | null>(null);
+  const closeAddressEditor = () => setAddressEditor(null);
+  const canEditAddresses =
+    !planning &&
+    engineering.data?.permissions.includes("fabric.blueprint.write");
   const refs = [
     ...new Map(
       (plan?.implementation?.assignments || []).map((a) => [
@@ -189,14 +196,18 @@ export function DeviceWorkbench({
           </h2>
           {!planning && (
             <div className="flex items-center gap-2">
-              {engineering.data?.permissions.includes(
-                "fabric.blueprint.write",
-              ) && (
+              {canEditAddresses && (
                 <Button
                   size="sm"
                   variant="outline"
                   disabled={!items.length && !selected.length}
-                  onClick={() => setAddressOpen(true)}
+                  onClick={() =>
+                    setAddressEditor({
+                      ids: selected.length
+                        ? selected
+                        : items.map((d) => d.ci_id),
+                    })
+                  }
                 >
                   {w("批量录入IP", "Enter IPs in bulk")}
                 </Button>
@@ -339,6 +350,29 @@ export function DeviceWorkbench({
             <TableBody>
               {items.map((a) => {
                 const v = prep.get(a.ci_id);
+                const management = v?.addressing
+                  ?.filter((g) => g.purpose === "management")
+                  .flatMap((g) => g.addresses)
+                  .join("; ");
+                const loopback = v?.addressing
+                  ?.filter((g) => g.purpose === "loopback")
+                  .flatMap((g) => g.addresses)
+                  .join("; ");
+                const role = (v?.inherited_role || a.device_role || "")
+                  .trim()
+                  .toLowerCase()
+                  .replaceAll("-", "_");
+                const plane = (v?.inherited_plane || "")
+                  .trim()
+                  .toLowerCase()
+                  .replaceAll("-", "_");
+                const needsLoopback =
+                  !/^(oob|out_of_band)(_|$)/.test(plane) &&
+                  !/^(oob|out_of_band)(_|$)/.test(role) &&
+                  (a.asset_type === "router" ||
+                    ["leaf", "spine", "compute_leaf", "compute_spine"].includes(
+                      role,
+                    ));
                 const discovery =
                   v?.issues.filter((i) => i.stage === "discovery") || [];
                 const other =
@@ -375,12 +409,25 @@ export function DeviceWorkbench({
                       </p>
                     </TableCell>
                     <TableCell className="max-w-48 whitespace-normal">
-                      <span className="font-mono text-xs">
-                        {v?.addressing
-                          ?.filter((g) => g.purpose === "management")
-                          .flatMap((g) => g.addresses)
-                          .join("; ") || "—"}
-                      </span>
+                      {management ? (
+                        <span className="font-mono text-xs">{management}</span>
+                      ) : v && canEditAddresses ? (
+                        <Button
+                          variant="link"
+                          size="sm"
+                          className="h-auto p-0 text-xs"
+                          onClick={() =>
+                            setAddressEditor({
+                              ids: [a.ci_id],
+                              focus: "management",
+                            })
+                          }
+                        >
+                          {w("填写管理 IP", "Set management IP")}
+                        </Button>
+                      ) : (
+                        "—"
+                      )}
                       {v?.management_host && (
                         <p className="mt-1 text-xs text-muted-foreground">
                           {v.management_host}
@@ -388,10 +435,24 @@ export function DeviceWorkbench({
                       )}
                     </TableCell>
                     <TableCell className="max-w-48 whitespace-normal font-mono text-xs">
-                      {v?.addressing
-                        ?.filter((g) => g.purpose === "loopback")
-                        .flatMap((g) => g.addresses)
-                        .join("; ") || w("未规划", "Not planned")}
+                      {loopback ||
+                        (v && needsLoopback && canEditAddresses ? (
+                          <Button
+                            variant="link"
+                            size="sm"
+                            className="h-auto p-0 font-sans text-xs"
+                            onClick={() =>
+                              setAddressEditor({
+                                ids: [a.ci_id],
+                                focus: "loopback",
+                              })
+                            }
+                          >
+                            {w("填写 Loopback", "Set loopback")}
+                          </Button>
+                        ) : (
+                          "—"
+                        ))}
                     </TableCell>
                     <TableCell>
                       <span>
@@ -500,30 +561,31 @@ export function DeviceWorkbench({
           </Button>
         </div>
       </div>
-      <Dialog open={addressOpen} onOpenChange={setAddressOpen}>
+      <Dialog
+        open={addressEditor !== null}
+        onOpenChange={(open) => {
+          if (!open) closeAddressEditor();
+        }}
+      >
         <DialogContent className="max-h-[90vh] overflow-auto sm:max-w-6xl">
           <DialogHeader>
             <DialogTitle>
               {w("设备IP规划录入", "Device IP planning")}
             </DialogTitle>
             <DialogDescription>
-              {selected.length
-                ? w(
-                    `选中 ${selected.length} 台设备`,
-                    `Selected ${selected.length} devices`,
-                  )
-                : w(
-                    `本页 ${items.length} 台设备`,
-                    `Current page: ${items.length} devices`,
-                  )}
+              {w(
+                `编辑 ${addressEditor?.ids.length ?? 0} 台设备`,
+                `Edit ${addressEditor?.ids.length ?? 0} devices`,
+              )}
             </DialogDescription>
           </DialogHeader>
           <AddressEditor
-            ids={selected.length ? selected : items.map((d) => d.ci_id)}
+            ids={addressEditor?.ids ?? []}
+            focusAddress={addressEditor?.focus}
             workspace={workspace}
             queryKey={queryKey}
-            onSaved={() => setAddressOpen(false)}
-            onCancel={() => setAddressOpen(false)}
+            onSaved={closeAddressEditor}
+            onCancel={closeAddressEditor}
           />
         </DialogContent>
       </Dialog>

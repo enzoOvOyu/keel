@@ -6,7 +6,7 @@ import (
 	"errors"
 )
 
-const DocumentPromptVersion = "engineering-document-v6"
+const DocumentPromptVersion = "engineering-document-v7"
 
 // EngineeringPlan interprets source structure, never grants permission to write facts.
 // Paths describe source semantics; they are not CMDB column names.
@@ -47,7 +47,7 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 	}}
 	naming := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"source_column", "pattern", "description"}, "properties": map[string]any{"source_column": integer, "pattern": map[string]any{"type": "string"}, "description": map[string]any{"type": "string"}}}
 	region := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"name", "kind", "start_row", "end_row", "required_columns", "group_columns", "bindings"}, "properties": map[string]any{
-		"name": map[string]any{"type": "string"}, "kind": map[string]any{"type": "string", "enum": []string{"device", "physical_connection", "rack_placement", "component", "material_summary", "engineering_evidence"}},
+		"name": map[string]any{"type": "string"}, "kind": map[string]any{"type": "string", "enum": []string{"device", "physical_connection", "rack_placement", "component", "interface", "material_summary", "engineering_evidence"}},
 		"naming_rules": map[string]any{"type": "array", "items": naming}, "start_row": integer, "end_row": integer, "required_columns": indexes, "group_columns": indexes, "bindings": map[string]any{"type": "array", "items": binding, "minItems": 1},
 	}}
 	in.Attributes = map[string]any{"regions": map[string]any{"type": "array", "items": region, "minItems": 1}}

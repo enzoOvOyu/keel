@@ -266,6 +266,7 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			if e != nil {
 				return result, e
 			}
+			plannedPorts := config.Ports
 			if compilation != nil {
 				config, target.Commands = compileDeviceModules(config, current.PortNames, &target)
 				target.Configuration = config
@@ -277,6 +278,11 @@ func (s *Service) buildConfigurationPreviewOptions(r *http.Request, in f.FabricC
 			serial, mac = current.SerialNumber, current.ManagementMAC
 			if serial == "" && device.PrimarySerial != nil {
 				serial = *device.PrimarySerial
+			}
+			if compilation != nil && (serial == "" && mac == "" || current.NOSVersion == "") {
+				// Retain the exact planned port targets for review. Command compilation
+				// still only uses actual port names and this target remains ineligible.
+				target.Configuration.Ports = plannedPorts
 			}
 			if serial == "" && mac == "" {
 				reason("missing_information", "Collect a stable serial or management MAC before configuration")

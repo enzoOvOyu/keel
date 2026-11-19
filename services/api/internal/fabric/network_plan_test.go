@@ -80,3 +80,30 @@ func TestNetworkContextKeepsMultiplePlanes(t *testing.T) {
 		}
 	}
 }
+
+func TestNetworkPlanReusesPortsWithoutAddingComputeDomainsToOOB(t *testing.T) {
+	oob, leaf := uuid.New(), uuid.New()
+	portProfile := f.FabricConfigProfile{ProfileId: uuid.New(), Revision: 1, Domain: "port", Status: "published", PortDefaults: &f.FabricPortSettings{}}
+	assets := []cm.CmdbAsset{
+		{CiId: oob, AssetType: "switch", DeviceRole: textPointer("oob-spine")},
+		{CiId: leaf, AssetType: "switch", DeviceRole: textPointer("leaf"), DisplayName: "oob-in-name-only"},
+	}
+	decisions, err := buildPlanDecisions(assets, f.FabricPlan{}, []f.FabricGeneratePlanDomains{"port", "routing", "roce"}, []f.FabricConfigProfile{portProfile}, f.FabricWorkspace{WorkspaceId: uuid.New()}, nil)
+	if err != nil || len(decisions) != 4 {
+		t.Fatalf("unexpected decisions: %v %v", decisions, err)
+	}
+	for _, decision := range decisions {
+		if decision.Domain != "port" && (len(decision.AssetIds) != 1 || decision.AssetIds[0] != leaf) {
+			t.Fatal("OOB entered a compute domain", decision)
+		}
+	}
+	assignments := planAssignments(decisions)
+	if len(assignments) != 2 {
+		t.Fatal(assignments)
+	}
+	for _, assignment := range assignments {
+		if assignment.PortSelectionSource == nil || *assignment.PortSelectionSource != "confirmed_connections" {
+			t.Fatal("selected port profile did not bind confirmed connections", assignment)
+		}
+	}
+}

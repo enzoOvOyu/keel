@@ -20,6 +20,27 @@ func reviewedImportDetails(v reviewCandidate) ports.ReviewedImportDetails {
 			}
 		}
 	}
+	for _, field := range []string{"management_ip", "management_gateway", "management_interface", "loopback_ip", "loopback_interface", "network_plane"} {
+		semantic := field
+		if field == "network_plane" {
+			semantic = "plane"
+		}
+		if value := out.Engineering["network."+semantic]; value != "" && out.Engineering[field] == "" {
+			out.Engineering[field] = value
+		}
+	}
+	if out.EntityType == "interface" {
+		if name, address := textField(a, "interface_name"), textField(a, "address"); name != "" && address != "" {
+			switch textField(a, "network_purpose") {
+			case "management", "oob", "out_of_band_management", "in_band_management":
+				out.Engineering["management_ip"], out.Engineering["management_interface"] = address, name
+			case "loopback":
+				out.Engineering["loopback_ip"], out.Engineering["loopback_interface"] = address, name
+			default:
+				out.Engineering["interface_address."+name] = address
+			}
+		}
+	}
 	if out.DeviceRole == "" {
 		out.DeviceRole = out.Engineering["device.role"]
 	}

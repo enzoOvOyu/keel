@@ -66,6 +66,7 @@
 - 计算交换机选择「由规划分配角色」时，未分配数量保留在工程输入，并在设备需求核查和集中检查列出。生成方案只实例化已分配角色的交换机。已有方案重新生成后才使用新规则，已入库事实保留原版本。
 - 场景准备沿消费者固定契约计算差额。Topology 用对应 Revision，必要的缺项和投影能力缺口分开报告；Fabric 可消费固定 Network Input Release，涉及正式 IPAM 的链路按其发布依赖。Provision 以固定装机输入创建批次，合格的实际回采可发布正式交付。
 - 场景准备 → 网络实施准备已接入计算缺项。按完成入库版本检查 Fabric 消费缺项，只呈现问题与处理入口。地址指引到 Fabric 实施设备。见 [消费契约 §14](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md#14-kickoff-网络实施缺项检查)。
+- 资料开局显式接口可绑定同设备物理端口，明确地址作为已审核规划来源供 Fabric 使用。网络实施准备按实际端口、端接和用途检查，移除通用的「缺接口」。Fabric 端口配置草案按已选方案复用固定快照端接，独立 OOB 从 RoCE 和路由生成范围排除。32/64 台 B300 资料快照实际生成 22/30 台交换机的 848/1664 个端口目标。两组各 6 台 OOB 均保留端口目标。[缺项检查](docs/qa/fabric-implementation/source-preparation-gaps-1440.png)及[单设备地址录入](docs/qa/fabric-implementation/source-address-field-1440.png)已在浏览器验收。
 - 入口见 [Kickoff 契约](contracts/design/kickoff/API-AND-EVENT-CONTRACTS.md)、[交互式任务书](Keel-Kickoff-Interactive-Engineering-Taskbook.md) 和 [Fabric 输入契约](contracts/consumption/KICKOFF-FABRIC-NETWORK-INPUT-CONTRACT.md)。证据见 [资料 Skill](docs/qa/kickoff-skill-quality/)、[规划知识](docs/qa/kickoff-planning-knowledge/) 和 [Topology 补录](docs/qa/kickoff-topology-preparation/)。资料识别小样本通过，跨文件准确率和生产吞吐待评估。
 
 ### 交互式开局 NVL72 独立建模整改

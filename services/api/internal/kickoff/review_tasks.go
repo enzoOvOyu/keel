@@ -635,16 +635,19 @@ func adoptableCandidate(v reviewCandidate) bool {
 // These are deterministic staged intents waiting for an earlier write wave,
 // not unresolved source identities. A real ambiguity or extra rule still stays for review.
 func planningDependency(v reviewCandidate) bool {
-	if v.Generation == nil || len(candidateEvidence(v)) == 0 || v.State != "needs_input" {
+	if len(candidateEvidence(v)) == 0 || v.State != "needs_input" {
 		return false
 	}
 	a := attributes(v)
 	kind := textField(v.Content, "entity_type")
+	if v.Generation == nil && (kind != "interface" || textField(a, "interface_kind") == "" || textField(a, "network_purpose") == "") {
+		return false
+	}
 	expected := ""
 	if kind == "asset_assembly" && textField(a, "display_name") != "" && textField(a, "parent_asset_name") != "" {
 		expected = "ASSEMBLY_IDENTITIES_REQUIRED"
 	}
-	if (kind == "port" || kind == "interface") && textField(a, "display_name") != "" && textField(a, "port_name") != "" {
+	if textField(a, "display_name") != "" && (kind == "port" && textField(a, "port_name") != "" || kind == "interface" && textField(a, "interface_name") != "") {
 		expected = "ENDPOINT_OWNER_REQUIRED"
 	}
 	if kind == "interface" && v.Issue == "INTERFACE_PORT_DEPENDENCY" && textField(a, "display_name") != "" && textField(a, "port_name") != "" && textField(a, "interface_name") != "" {

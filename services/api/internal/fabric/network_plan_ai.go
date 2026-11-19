@@ -265,17 +265,6 @@ func (s *Service) networkPlanAdvice(r *http.Request, actor iam.Principal, w f.Fa
 			advice = append(advice, item)
 		}
 	}
-	scopes := map[string][]uuid.UUID{}
-	for _, domain := range implementation.Domains {
-		scopes[string(domain)] = []uuid.UUID{}
-	}
-	for _, d := range proposed {
-		if d.Applicability == nil || *d.Applicability != "not_applicable" {
-			scopes[string(d.Domain)] = append(scopes[string(d.Domain)], d.AssetIds...)
-		}
-	}
-	raw := jsonBytes(scopes)
-	_ = json.Unmarshal(raw, &implementation.DomainScopes)
 	*decisions = proposed
 	implementation.Advice = advice
 	implementation.AiStatus = "applied"

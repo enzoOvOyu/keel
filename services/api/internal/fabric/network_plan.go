@@ -32,6 +32,32 @@ func planningRoles(a cm.CmdbAsset, plan f.FabricPlan) []string {
 	sort.Strings(roles)
 	return roles
 }
+func outOfBandPlanningDevice(a cm.CmdbAsset, plan f.FabricPlan) bool {
+	if slices.ContainsFunc(planningRoles(a, plan), cmdb.IsFabricOutOfBand) {
+		return true
+	}
+	source := inheritedPreparation(a)
+	if source.InheritedPlane != nil && cmdb.IsFabricOutOfBand(*source.InheritedPlane) {
+		return true
+	}
+	hasOOB, hasOther := false, false
+	for _, device := range plan.Devices {
+		if device.AssetId != a.CiId {
+			continue
+		}
+		for _, plane := range plan.Planes {
+			if plane.PlaneId == device.PlaneId {
+				if cmdb.IsFabricOutOfBand(string(plane.Purpose)) {
+					hasOOB = true
+				} else {
+					hasOther = true
+				}
+			}
+		}
+	}
+	return hasOOB && !hasOther
+}
+
 func profileApplies(profile f.FabricConfigProfile, a cm.CmdbAsset, plan f.FabricPlan) bool {
 	if (a.AssetType != "switch" && a.AssetType != "router") || profile.Status != "published" {
 		return false
@@ -89,6 +115,9 @@ func buildPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, domains []
 	groups := map[string]*f.FabricPlanDecision{}
 	for _, domain := range domains {
 		for _, a := range assets {
+			if (domain == "routing" || domain == "roce") && outOfBandPlanningDevice(a, previous) {
+				continue
+			}
 			roles := strings.Join(planningRoles(a, previous), " / ")
 			key := string(domain) + ":" + uuid.NewSHA1(w.WorkspaceId, jsonBytes([]any{domain, a.ModelRevisionId, roles})).String()
 			d := groups[key]
@@ -112,7 +141,7 @@ func buildPlanDecisions(assets []cm.CmdbAsset, previous f.FabricPlan, domains []
 					d.Requirements = append(d.Requirements, "路由实施前录入接口地址、Loopback及明确 ASN、Peer；不从物理连接推导")
 				}
 				if domain == "port" {
-					d.Requirements = append(d.Requirements, "配置准备时选择已发现的稳定端口，不把型号预期端口冒充实际端口")
+					d.Requirements = append(d.Requirements, "端口策略可以复用固定快照中的已确认端接；下发前核对实际端口")
 				}
 				d.Requirements = append(d.Requirements, "配置准备时核对实际 NOS、设备能力和当前/目标差异；生成方案不下发命令")
 				groups[key] = d
@@ -176,7 +205,12 @@ func planAssignments(decisions []f.FabricPlanDecision) []f.FabricPlanAssignment 
 		}
 		for _, p := range d.Options {
 			if p.ProfileId == *d.SelectedProfileId && p.Revision == *d.SelectedProfileRevision {
-				out = append(out, f.FabricPlanAssignment{DecisionKey: d.DecisionKey, ProfileId: p.ProfileId, ProfileRevision: p.Revision, ProfileName: p.Name, Domain: f.FabricPlanAssignmentDomain(d.Domain), AssetIds: d.AssetIds})
+				a := f.FabricPlanAssignment{DecisionKey: d.DecisionKey, ProfileId: p.ProfileId, ProfileRevision: p.Revision, ProfileName: p.Name, Domain: f.FabricPlanAssignmentDomain(d.Domain), AssetIds: d.AssetIds}
+				if d.Domain == "port" && p.PortDefaults != nil {
+					selection := f.FabricPlanAssignmentPortSelectionSource("confirmed_connections")
+					a.PortSelectionSource = &selection
+				}
+				out = append(out, a)
 				break
 			}
 		}
@@ -268,10 +302,25 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 		s.networkPlanAdvice(r, actor, workspace, assets, &decisions, &implementation, string(in.Language), preps, previous)
 	}
 	implementation.Assignments = planAssignments(decisions)
+	scopes := map[string][]uuid.UUID{}
+	for _, domain := range in.Domains {
+		scopes[string(domain)] = []uuid.UUID{}
+	}
+	for _, decision := range decisions {
+		if decision.Applicability == nil || *decision.Applicability != "not_applicable" {
+			domain := string(decision.Domain)
+			scopes[domain] = append(scopes[domain], decision.AssetIds...)
+		}
+	}
+	implementation.DomainScopes = &scopes
 	if implementation.AiStatus == "applied" {
 		for i := range implementation.Assignments {
+			a := &implementation.Assignments[i]
+			if a.Domain == "port" && a.PortSelectionSource != nil {
+				continue
+			}
 			inherit := false
-			implementation.Assignments[i].InheritProfileParameters = &inherit
+			a.InheritProfileParameters = &inherit
 		}
 	}
 	// 重新组织范围时保留用户确认的工程参数，型号/角色改变的组不近似关联。
@@ -287,7 +336,9 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 				if v.InheritProfileParameters != nil {
 					a.InheritProfileParameters = v.InheritProfileParameters
 				}
-				a.PortSelectionSource = v.PortSelectionSource
+				if v.PortSelectionSource != nil {
+					a.PortSelectionSource = v.PortSelectionSource
+				}
 				if v.DeviceTargets != nil {
 					kept := []f.FabricPlanDeviceTarget{}
 					for _, t := range *v.DeviceTargets {
@@ -301,6 +352,13 @@ func (s *Service) buildNetworkPlan(r *http.Request, in f.FabricGeneratePlan) (re
 		}
 	}
 	stagePlanningParameters(&implementation)
+	for i := range implementation.Assignments {
+		a := &implementation.Assignments[i]
+		if a.Domain == "port" && a.PortDefaults != nil && a.PortSelectionSource == nil {
+			selection := f.FabricPlanAssignmentPortSelectionSource("confirmed_connections")
+			a.PortSelectionSource = &selection
+		}
+	}
 	candidate := f.FabricPlanCandidate{DeviceCount: len(assets), Decisions: decisions, Plan: f.FabricPlanWrite{ExpectedRevision: previous.Revision, WorkspaceRevision: workspace.Revision, Planes: previous.Planes, Devices: previous.Devices, Groups: previous.Groups, PortIntents: previous.PortIntents, Implementation: &implementation, ChangeNote: "确认网络实施规划"}}
 
 	return candidate, nil
@@ -511,7 +569,7 @@ func englishPlanningRequirement(v string) string {
 	words := map[string]string{
 		"尚无适用的已发布配置方案；可先保存规划，补齐该域方案后再准备配置":          "No compatible published profile. Save the plan and add a profile for this domain before preparing changes.",
 		"路由实施前录入接口地址、Loopback及明确 ASN、Peer；不从物理连接推导": "Before routing, provide a committed IP plan/interface bindings and explicit ASN/peers; physical cables do not determine these values.",
-		"配置准备时选择已发现的稳定端口，不把型号预期端口冒充实际端口":            "Choose discovered stable ports during preparation. Expected model templates are not actual ports.",
+		"端口策略可以复用固定快照中的已确认端接；下发前核对实际端口":             "Port policies can reuse confirmed connections from the fixed snapshot. Verify actual ports before applying changes.",
 		"配置准备时核对实际 NOS、设备能力和当前/目标差异；生成方案不下发命令":      "Check actual NOS, capabilities and current/target differences during preparation. Generation executes no device commands.",
 	}
 	if text, ok := words[v]; ok {

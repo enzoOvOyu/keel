@@ -7,7 +7,7 @@ import (
 	f "keel/services/api/internal/fabricclient"
 	"keel/services/api/internal/iam"
 	"net/http"
-	"slices"
+	"sort"
 )
 
 // 端口策略只作用于固定输入中已有的端接；型号端口数量不提供实际绑定。
@@ -23,6 +23,7 @@ func (s *Service) connectedPlanningPorts(r *http.Request, w f.FabricWorkspace, i
 		return out, taskError("FABRIC_INPUT_UNAVAILABLE", "固定版本端接查询暂不可用")
 	}
 	members := map[uuid.UUID]bool{}
+	seen := map[uuid.UUID]bool{}
 	for _, id := range ids {
 		members[id] = true
 	}
@@ -38,8 +39,9 @@ func (s *Service) connectedPlanningPorts(r *http.Request, w f.FabricWorkspace, i
 		}
 		for _, v := range page.Items {
 			for _, endpoint := range []struct{ asset, port *uuid.UUID }{{v.OwnerAssetAId, v.PhysicalPortAId}, {v.OwnerAssetBId, v.PhysicalPortBId}} {
-				if endpoint.asset != nil && endpoint.port != nil && members[*endpoint.asset] && !slices.Contains(out[*endpoint.asset], *endpoint.port) {
+				if endpoint.asset != nil && endpoint.port != nil && members[*endpoint.asset] && !seen[*endpoint.port] {
 					out[*endpoint.asset] = append(out[*endpoint.asset], *endpoint.port)
+					seen[*endpoint.port] = true
 				}
 			}
 		}
@@ -50,6 +52,9 @@ func (s *Service) connectedPlanningPorts(r *http.Request, w f.FabricWorkspace, i
 			return out, iam.Conflict
 		}
 		cursor = *page.NextCursor
+	}
+	for _, ports := range out {
+		sort.Slice(ports, func(i, j int) bool { return ports[i].String() < ports[j].String() })
 	}
 	return out, nil
 }
