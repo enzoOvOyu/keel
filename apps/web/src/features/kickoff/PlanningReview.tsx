@@ -48,6 +48,7 @@ import {
   type PlanningRun,
 } from "./planning-review-data";
 import { PlanningPlacementCanvas } from "./PlanningPlacementCanvas";
+import { computeQuantityConflict } from "./planning-review-input";
 type S = components["schemas"];
 function Table({
   data,
@@ -99,7 +100,7 @@ export function PlanningReview({
   generation,
   selectedSolution,
   setSolution,
-  inputGroups,
+  savedInput,
   onAdjust,
   onStage,
   canStage,
@@ -112,8 +113,8 @@ export function PlanningReview({
   generation: PlanningRun;
   selectedSolution: string;
   setSolution: (v: string) => void;
-  inputGroups?: S["KickoffInteractiveInput"]["device_groups"];
-  onAdjust: () => void;
+  savedInput?: S["KickoffInteractiveInput"];
+  onAdjust: (focus?: "devices") => void;
   onStage: () => void;
   canStage: boolean;
   staging: boolean;
@@ -501,17 +502,23 @@ export function PlanningReview({
         `${i.message.split(" / ")[0]}。取得厂商数值后，更新型号配置并重新生成。`,
         `${i.message.split(" / ")[1] || i.message}. Add the vendor value to the catalog revision, then regenerate.`,
       ],
-      POWER_REFERENCE_ESTIMATE: [
-        "按型号资料估算功耗",
-        "Power estimated from catalog",
-        i.message.split(" / ")[0],
-        i.message.split(" / ")[1] || i.message,
-      ],
       FAILURE_DOMAIN_UNEVALUATED: [
         "尚不能确认故障域冗余",
         "Failure-domain redundancy is not confirmed",
         "已安排不同交换机；现场独立故障域资料尚未提供，不影响已生成的端接规划。",
         "Different switches are assigned; site failure-domain independence is not established.",
+      ],
+      REFERENCE_PORT_RULE_UNAVAILABLE: [
+        "缺少适用的厂商逐端口参考",
+        "No applicable vendor port-by-port reference",
+        i.message.split(" / ")[0],
+        i.message.split(" / ")[1] || i.message,
+      ],
+      REFERENCE_SCALE_ADAPTED: [
+        "按项目规模重算端接",
+        "Connections sized for the project",
+        i.message.split(" / ")[0],
+        i.message.split(" / ")[1] || i.message,
       ],
       CABLE_QUALIFICATION_REQUIRED: [
         "部分连接缺少可用的线缆或模块规格",
@@ -547,6 +554,7 @@ export function PlanningReview({
     "POWER_REFERENCE_ESTIMATE",
     "REFERENCE_SCALE_ADAPTED",
     "REFERENCE_DUAL_PLANE_ADAPTED",
+    "REFERENCE_PORT_RULE_UNAVAILABLE",
     "PLACEMENT_TEXT_APPLIED",
   ]);
   const issueTab = (i: S["KickoffPlanningIssue"]) =>
@@ -579,7 +587,21 @@ export function PlanningReview({
     ["cables", w("线缆规划", "Cable plan"), Package],
   ] as const;
   const pending = solution.issues.filter((i) => !informational.has(i.code));
+  const quantityConflict = computeQuantityConflict(savedInput);
+  const inputGroups = savedInput?.device_groups;
   const matched = generation.matched_groups ?? [];
+  // The run returns effective groups after Go has validated and applied the proposal.
+  const constrainedGroups = matched.filter(
+    (g) =>
+      g.fixed_rack ||
+      g.fixed_row ||
+      g.fixed_u_start != null ||
+      g.fixed_u_positions?.length ||
+      g.excluded_racks?.length ||
+      g.excluded_rows?.length ||
+      g.same_rack ||
+      g.separate_racks,
+  );
   const inputKeys = new Set(inputGroups?.map((group) => group.group_key));
   const splitGroups = (inputGroups ?? []).flatMap((input) => {
     if (
@@ -659,6 +681,44 @@ export function PlanningReview({
             </div>
           ))}
         </dl>
+        {quantityConflict && (
+          <div className="flex flex-wrap items-start justify-between gap-3 border-t bg-warning/5 px-5 py-4">
+            <div className="flex min-w-0 gap-3">
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
+              <div className="min-w-0 text-sm">
+                <p className="font-medium">
+                  {w("计算服务器数量不一致", "Compute server quantity differs")}
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  {w("目标描述", "Project objective")}{" "}
+                  <strong>{quantityConflict.target}</strong>
+                  {" · "}
+                  {w(
+                    "设备需求（方案按此生成）",
+                    "Device demand used for this plan",
+                  )}{" "}
+                  <strong>{quantityConflict.demand}</strong>
+                </p>
+                <details className="mt-2 text-xs text-muted-foreground">
+                  <summary className="cursor-pointer">
+                    {w("查看目标原文", "View original objective")}
+                  </summary>
+                  <p className="mt-1 break-words">
+                    {quantityConflict.objective}
+                  </p>
+                </details>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onAdjust("devices")}
+            >
+              {w("核对设备需求", "Review device demand")}
+              <ArrowRight className="size-3.5" />
+            </Button>
+          </div>
+        )}
         {pending.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t px-5 py-3">
             <span className="text-sm font-medium">
@@ -701,7 +761,13 @@ export function PlanningReview({
           </div>
         </div>
         {solution.issues
-          .filter((i) => issueTab(i) === tab && !hasSplitDetails(i))
+          .filter(
+            (i) =>
+              issueTab(i) === tab &&
+              !hasSplitDetails(i) &&
+              i.code !== "POWER_REFERENCE_ESTIMATE" &&
+              i.code !== "PLACEMENT_TEXT_APPLIED",
+          )
           .map((i, n) => {
             const msg = notice(i);
             const info = informational.has(i.code);
@@ -731,7 +797,7 @@ export function PlanningReview({
                     variant="link"
                     size="sm"
                     className="ml-auto shrink-0"
-                    onClick={onAdjust}
+                    onClick={() => onAdjust()}
                   >
                     {w("返回工程输入", "Back to inputs")}
                   </Button>
@@ -759,8 +825,11 @@ export function PlanningReview({
               runId={generation.generation_id}
               solution={solution}
               resources={resourceRows}
+              constrainedGroups={constrainedGroups}
+              group={params.get("review_placement_group") || ""}
+              onGroup={(v) => url({ review_placement_group: v })}
               rackId={params.get("rack") || ""}
-              onRack={(v) => url({ rack: v })}
+              onRack={(v) => url({ rack: v, review_room: "" })}
               room={params.get("review_room") || ""}
               onRoom={(v) => url({ review_room: v, rack: "" })}
               hasMore={!!resources.hasNextPage}
@@ -1143,7 +1212,11 @@ export function PlanningReview({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!done && (
-              <Button variant="ghost" onClick={onAdjust} disabled={working}>
+              <Button
+                variant="ghost"
+                onClick={() => onAdjust()}
+                disabled={working}
+              >
                 <SlidersHorizontal className="size-4" />
                 {w("返回调整", "Adjust inputs")}
               </Button>
@@ -1254,6 +1327,12 @@ export function PlanningReview({
               {w("输入版本", "Input version")} {generation.input_version} ·{" "}
               {new Date(generation.created_at).toLocaleString()}
             </p>
+            {quantityConflict && (
+              <p className="mt-2 text-sm text-warning">
+                {w("计算服务器数量不一致", "Compute server quantity differs")} ·{" "}
+                {quantityConflict.target} / {quantityConflict.demand}
+              </p>
+            )}
             {pending.length > 0 && (
               <p className="mt-2 text-sm text-warning">
                 {w("仍有待核对项", "Items still need review")} ·{" "}

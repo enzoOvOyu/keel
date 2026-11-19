@@ -165,6 +165,13 @@ function InteractiveProject() {
       : generation
         ? "generate"
         : "input");
+  const inputFocus = params.get("input_focus");
+  useEffect(() => {
+    if (step !== "input" || inputFocus !== "devices" || plan.isPending) return;
+    const section = document.getElementById("interactive-device-demand");
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: "start" });
+  }, [step, inputFocus, plan.isPending]);
   const currentReference =
     reference ||
     catalog.data?.references.find(
@@ -331,6 +338,7 @@ function InteractiveProject() {
       plan,
       generation: undefined,
       step: undefined,
+      input_focus: undefined,
       solution: undefined,
     });
   };
@@ -367,6 +375,7 @@ function InteractiveProject() {
                   plan: undefined,
                   generation: undefined,
                   step: "input",
+                  input_focus: undefined,
                   panel: undefined,
                 });
               } else openPlan(v);
@@ -388,7 +397,9 @@ function InteractiveProject() {
         {["input", "generate", "review", "scenarios"].map((s, n) => (
           <div key={s} className="flex min-w-0 flex-1 items-center gap-2">
             <button
-              onClick={() => action({ step: s, panel: undefined })}
+              onClick={() =>
+                action({ step: s, panel: undefined, input_focus: undefined })
+              }
               disabled={(s !== "input" && !id) || (s === "review" && !run.data)}
               className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 ${step === s ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-accent"}`}
             >
@@ -723,15 +734,15 @@ function InteractiveProject() {
           planId={id}
           generation={run.data}
           selectedSolution={selectedSolution}
-          inputGroups={
+          savedInput={
             selected?.input_version === run.data.input_version
-              ? selected.input.device_groups
+              ? selected.input
               : undefined
           }
           setSolution={(s) => action({ solution: s })}
-          onAdjust={() => {
-            action({ step: "input" });
-            setDraft(selected?.input || null);
+          onAdjust={(focus) => {
+            action({ step: "input", input_focus: focus });
+            if (!focus) setDraft(selected?.input || null);
           }}
           onStage={() => stage.mutate()}
           canStage={

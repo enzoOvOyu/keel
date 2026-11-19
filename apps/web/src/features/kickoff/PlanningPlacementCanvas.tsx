@@ -16,6 +16,7 @@ import { Choice } from "./InteractiveFields";
 import { ErrorNotice } from "../admin/common";
 import {
   type PlanningRecord,
+  type PlanningRun,
   type PlanningSolution,
   usePlanningRecords,
   recordRows,
@@ -27,6 +28,7 @@ type RackNode = Node<
     record: PlanningRecord;
     metric?: PlanningSolution["racks"][number];
     active: boolean;
+    constrained: boolean;
     select: () => void;
   },
   "rack"
@@ -41,9 +43,15 @@ function RackDrawing({ data }: NodeProps<RackNode>) {
       }}
       className={`nodrag flex h-full w-full flex-col items-center justify-center gap-2 rounded-md border-2 bg-card p-2 text-center shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${data.active ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}
       aria-label={data.record.label}
+      aria-pressed={data.active}
     >
       <Server className="size-5 text-primary" />
       <b className="max-w-full truncate text-xs">{data.record.label}</b>
+      {data.constrained && (
+        <span className="rounded bg-primary/10 px-1.5 text-[10px] font-medium text-primary">
+          {w("约束组", "Selected group")}
+        </span>
+      )}
       <span className="text-[11px] text-muted-foreground">
         {data.metric
           ? `${data.metric.device_count} ${w("个资产", "assets")} · ${data.record.rack_capacity_u == null ? w("U位未知", "U unknown") : `${data.metric.used_u} U`}`
@@ -61,11 +69,17 @@ function RackDrawing({ data }: NodeProps<RackNode>) {
   );
 }
 const nodeTypes = { rack: RackDrawing };
+const roomKey = (r: PlanningRecord) =>
+  JSON.stringify([r.resource?.site || "", r.resource?.room || ""]);
+
 export function PlanningPlacementCanvas({
   planId,
   runId,
   solution,
   resources,
+  constrainedGroups,
+  group,
+  onGroup,
   rackId,
   onRack,
   room,
@@ -77,6 +91,9 @@ export function PlanningPlacementCanvas({
   runId: string;
   solution: PlanningSolution;
   resources: PlanningRecord[];
+  constrainedGroups: NonNullable<PlanningRun["matched_groups"]>;
+  group: string;
+  onGroup: (v: string) => void;
   rackId: string;
   onRack: (v: string) => void;
   room: string;
@@ -85,42 +102,65 @@ export function PlanningPlacementCanvas({
   onMore: () => void;
 }) {
   const { w, name } = useReviewText();
+  const selectedGroup = constrainedGroups.find((g) => g.group_key === group);
+  const groupPlacements = usePlanningRecords(
+    planId,
+    runId,
+    solution.solution_key,
+    selectedGroup?.asset_type === "rack_scale_system" ? "device" : "placement",
+    { group },
+    !!selectedGroup,
+  );
+  const groupPages = groupPlacements.data?.pages;
+  const groupRows = useMemo(
+    () => recordRows(groupPages).filter((r) => r.rack_key && !r.parent_label),
+    [groupPages],
+  );
+  const targetRack = usePlanningRecords(
+    planId,
+    runId,
+    solution.solution_key,
+    "resource",
+    { rack: rackId },
+    !!rackId && !resources.some((r) => r.label === rackId),
+  );
+  const requestedRack = targetRack.data?.pages[0]?.items[0];
+  const visibleResources = useMemo(
+    () =>
+      requestedRack && !resources.some((r) => r.label === requestedRack.label)
+        ? [...resources, requestedRack]
+        : resources,
+    [requestedRack, resources],
+  );
+  const target = visibleResources.find((r) => r.label === rackId);
   const rooms = useMemo(
     () => [
       ...new Map(
-        resources.map((r) => {
-          const v = JSON.stringify([
-            r.resource?.site || "",
-            r.resource?.room || "",
-          ]);
-          return [
-            v,
-            [r.resource?.site, r.resource?.room].filter(Boolean).join(" / ") ||
-              w("未登记机房", "Unassigned room"),
-          ];
-        }),
+        visibleResources.map((r) => [
+          roomKey(r),
+          [r.resource?.site, r.resource?.room].filter(Boolean).join(" / ") ||
+            w("未登记机房", "Unassigned room"),
+        ]),
       ).entries(),
     ],
-    [resources, w],
+    [visibleResources, w],
   );
   const currentRoom = rooms.some(([k]) => k === room)
     ? room
-    : rooms[0]?.[0] || "";
+    : target
+      ? roomKey(target)
+      : rooms[0]?.[0] || "";
   const members = useMemo(
     () =>
-      resources
-        .filter(
-          (r) =>
-            JSON.stringify([r.resource?.site || "", r.resource?.room || ""]) ===
-            currentRoom,
-        )
+      visibleResources
+        .filter((r) => roomKey(r) === currentRoom)
         .sort(
           (a, b) =>
             (a.resource?.row || "").localeCompare(b.resource?.row || "") ||
             (a.resource?.row_order || 0) - (b.resource?.row_order || 0) ||
             a.label.localeCompare(b.label),
         ),
-    [resources, currentRoom],
+    [visibleResources, currentRoom],
   );
   const roomMetrics = solution.racks.filter((m) =>
     members.some((r) => r.label === m.rack_key),
@@ -153,38 +193,35 @@ export function PlanningPlacementCanvas({
     ...byAsset.get(d.label),
   }));
   const metric = solution.racks.find((r) => r.rack_key === selected?.label);
-  const nodes = useMemo<RackNode[]>(
-    () =>
-      members.map((r, i) => ({
-        id: r.record_key,
-        type: "rack",
-        position: {
-          x:
-            r.rack_layout?.x_m != null
-              ? r.rack_layout.x_m * 180
-              : (i % 8) * 140,
-          y:
-            r.rack_layout?.y_m != null
-              ? r.rack_layout.y_m * 180
-              : Math.floor(i / 8) * 240,
-        },
-        style: {
-          width: r.rack_layout?.width_m
-            ? Math.max(86, r.rack_layout.width_m * 180)
-            : 110,
-          height: r.rack_layout?.depth_m
-            ? Math.max(140, r.rack_layout.depth_m * 180)
-            : 180,
-        },
-        data: {
-          record: r,
-          metric: solution.racks.find((m) => m.rack_key === r.label),
-          active: r.label === selected?.label,
-          select: () => onRack(r.label),
-        },
-      })),
-    [members, solution.racks, selected?.label, onRack],
-  );
+  const nodes = useMemo<RackNode[]>(() => {
+    const groupRackKeys = new Set(groupRows.map((r) => r.rack_key));
+    return members.map((r, i) => ({
+      id: r.record_key,
+      type: "rack",
+      position: {
+        x: r.rack_layout?.x_m != null ? r.rack_layout.x_m * 180 : (i % 8) * 140,
+        y:
+          r.rack_layout?.y_m != null
+            ? r.rack_layout.y_m * 180
+            : Math.floor(i / 8) * 240,
+      },
+      style: {
+        width: r.rack_layout?.width_m
+          ? Math.max(86, r.rack_layout.width_m * 180)
+          : 110,
+        height: r.rack_layout?.depth_m
+          ? Math.max(140, r.rack_layout.depth_m * 180)
+          : 180,
+      },
+      data: {
+        record: r,
+        metric: solution.racks.find((m) => m.rack_key === r.label),
+        active: r.label === selected?.label,
+        constrained: groupRackKeys.has(r.label),
+        select: () => onRack(r.label),
+      },
+    }));
+  }, [members, solution.racks, selected?.label, groupRows, onRack]);
   const capacity = selected?.rack_layout?.height_u;
   const nominalBudget = selected?.resource?.available_power_w;
   const knownPower = metric?.planning_power_w;
@@ -202,15 +239,73 @@ export function PlanningPlacementCanvas({
             {w("个资产已分配到机柜", "assets assigned to racks")}
           </p>
         </div>
-        <div className="min-w-48">
-          <Choice
-            label={w("机房", "Room")}
-            value={currentRoom}
-            onChange={onRoom}
-            options={rooms}
-          />
+        <div className="flex flex-wrap gap-3">
+          {constrainedGroups.length > 0 && (
+            <Choice
+              label={w("落位约束组", "Placement constraint group")}
+              value={selectedGroup?.group_key ?? ""}
+              onChange={onGroup}
+              options={[
+                ["", w("定位约束组", "Locate constrained group")],
+                ...constrainedGroups.map((g): [string, string] => [
+                  g.group_key,
+                  g.group_key,
+                ]),
+              ]}
+            />
+          )}
+          <div className="min-w-48">
+            <Choice
+              label={w("机房", "Room")}
+              value={currentRoom}
+              onChange={onRoom}
+              options={rooms}
+            />
+          </div>
         </div>
       </div>
+      {selectedGroup && (
+        <div className="space-y-2 border-b bg-muted/20 px-5 py-3">
+          <h4 className="text-sm font-medium">
+            {w("实际规划落位", "Resulting planned positions")} · {group}
+          </h4>
+          <ErrorNotice error={groupPlacements.error || targetRack.error} />
+          {groupPlacements.isPending ? (
+            <Skeleton className="h-8 w-48" />
+          ) : groupRows.length ? (
+            <div className="flex max-h-32 flex-wrap gap-2 overflow-auto">
+              {groupRows.map((r) => (
+                <Button
+                  key={r.record_key}
+                  size="sm"
+                  variant={
+                    r.rack_key === selected?.label ? "secondary" : "outline"
+                  }
+                  onClick={() => onRack(r.rack_key!)}
+                >
+                  {r.label} · {r.rack_key}
+                  {r.u_start != null && ` · U${r.u_start}`}
+                  <ArrowUpRight className="size-3" />
+                </Button>
+              ))}
+              {groupPlacements.hasNextPage && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={groupPlacements.isFetchingNextPage}
+                  onClick={() => void groupPlacements.fetchNextPage()}
+                >
+                  {w("更多落位", "More positions")}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {w("该组暂无落位记录。", "No placement records for this group.")}
+            </p>
+          )}
+        </div>
+      )}
       <div className="grid min-h-[530px] xl:grid-cols-[minmax(0,1fr)_350px]">
         <div className="relative min-h-[530px] bg-muted/20">
           <ReactFlowProvider>
@@ -342,7 +437,7 @@ export function PlanningPlacementCanvas({
                   {devices.map((d) => (
                     <div
                       key={d.record_key}
-                      className="rounded-md border p-2.5 text-xs"
+                      className={`rounded-md border p-2.5 text-xs ${selectedGroup && d.group_key === group ? "border-primary/50 bg-primary/5" : ""}`}
                     >
                       <div className="truncate font-medium" title={d.label}>
                         {d.label}

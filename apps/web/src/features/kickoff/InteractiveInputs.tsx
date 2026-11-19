@@ -796,13 +796,18 @@ export function PlanningInputs({
             )}
           </details>
         </section>
-        <section className="overflow-hidden rounded-xl border bg-card">
+        <section
+          id="interactive-device-demand"
+          tabIndex={-1}
+          aria-labelledby="interactive-device-demand-title"
+          className="scroll-mt-4 overflow-hidden rounded-xl border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <div className="flex items-center justify-between border-b p-5">
             <h2 className="flex items-center gap-2 font-semibold">
               <span className="flex size-6 items-center justify-center rounded bg-primary/10 text-xs text-primary">
                 2
               </span>
-              {tr("devices")}
+              <span id="interactive-device-demand-title">{tr("devices")}</span>
               <span className="text-sm font-normal text-muted-foreground">
                 {computeSummary(value, i18n.language.startsWith("zh"))}
               </span>
