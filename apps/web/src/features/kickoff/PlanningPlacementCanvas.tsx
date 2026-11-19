@@ -391,6 +391,14 @@ export function PlanningPlacementCanvas({
                   <p className="mt-1 text-sm font-medium">
                     {power(knownPower)} / {power(nominalBudget)}
                   </p>
+                  {metric?.power_basis === "reference_estimate" && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {w(
+                        "已计入型号功耗估算",
+                        "Includes catalog power estimates",
+                      )}
+                    </p>
+                  )}
                 </div>
               </div>
               {metric?.power_coverage === "partial" && (
@@ -398,14 +406,6 @@ export function PlanningPlacementCanvas({
                   {w(
                     "部分设备功耗未提供，不能视为零负载。",
                     "Some device power is unavailable; missing is not zero.",
-                  )}
-                </p>
-              )}
-              {metric?.power_basis === "reference_estimate" && (
-                <p className="mb-4 text-xs text-warning">
-                  {w(
-                    "含型号功耗参考值，厂商最大功耗待确认。",
-                    "Includes catalog power estimates. Vendor maximums remain unconfirmed.",
                   )}
                 </p>
               )}

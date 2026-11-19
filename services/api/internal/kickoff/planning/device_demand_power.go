@@ -17,7 +17,6 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 	unknownRacks, unknownDevices := 0, 0
 	unknownGroups, oversizedGroups := []string{}, []string{}
 	knownDevices, estimatedDevices := 0, 0
-	estimatedGroups := []string{}
 	for i, rack := range in.Resources {
 		if value(rack.AvailablePowerW) > 0 {
 			racks[i] = planningPowerLimit(rack, policy)
@@ -44,9 +43,6 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 		}
 		if basis == referencePowerBasis {
 			estimatedDevices += group.Quantity
-			if !slices.Contains(estimatedGroups, name) {
-				estimatedGroups = append(estimatedGroups, name)
-			}
 		}
 		knownDevices += group.Quantity
 		needed += float64(*power) * float64(group.Quantity)
@@ -79,9 +75,9 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 		checks = append(checks, local("电力：请先添加机柜并填写单柜可用功率。", "Power: add racks and enter their available power first."))
 	case estimatedDevices > 0:
 		summary := local(
-			"电力估算：已知机柜扣除 %.1f%% 预留后可用 %s kW，已纳入核算的设备预计需要 %s kW。",
-			"Power estimate: known racks with %.1f%% reserve have %s kW; devices included in the calculation are estimated to need %s kW.")
-		checks = append(checks, fmt.Sprintf(summary, float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed)))
+			"电力估算：已知机柜扣除 %.1f%% 预留后可用 %s kW，已纳入核算的设备预计需要 %s kW（含 %d 台设备的型号参考功耗）。",
+			"Power estimate: known racks with %.1f%% reserve have %s kW; devices included in the calculation are estimated to need %s kW (includes catalog estimates for %d devices).")
+		checks = append(checks, fmt.Sprintf(summary, float64(value(policy.PowerReserveRatio))*100, demandKW(supplied), demandKW(needed), estimatedDevices))
 		if unknownRacks == 0 && needed > supplied {
 			checks = append(checks, fmt.Sprintf(local(
 				"估算超出 %s kW，请调整机柜数量或可用功率。",
@@ -115,12 +111,6 @@ func checkDevicePower(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmdb
 	if unknownDevices > 0 {
 		checks = append(checks, fmt.Sprintf(local("%d 台设备缺少所用口径的型号功耗（%s）。", "%d devices lack model power for the selected basis (%s)."),
 			unknownDevices, firstDemandGroups(unknownGroups, local)))
-	}
-	if estimatedDevices > 0 {
-		checks = append(checks, fmt.Sprintf(local(
-			"%d 台设备（%s）使用型号资料参考值，厂商整机最大功耗待确认。",
-			"%d devices (%s) use catalog reference values; vendor maximums remain unconfirmed."),
-			estimatedDevices, firstDemandGroups(estimatedGroups, local)))
 	}
 	if len(oversizedGroups) > 0 {
 		checks = append(checks, fmt.Sprintf(local("单柜电力不足：%s。请调整落位限制或增加符合要求的机柜。", "Cabinet power is insufficient for %s. Adjust placement constraints or add suitable racks."),

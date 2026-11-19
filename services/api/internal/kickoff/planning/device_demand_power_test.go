@@ -72,7 +72,7 @@ func TestSwitchReferencePowerAffectsChecksAndPlacement(t *testing.T) {
 	models[*group.ModelRevisionId] = m
 	in.Resources[0].AvailablePowerW = ptr(float32(4000))
 	checks := strings.Join(CheckDeviceDemand(in, models, "en"), "\n")
-	if !strings.Contains(checks, "estimated to need 4.16 kW") || !strings.Contains(checks, "Estimated shortfall is 1.36 kW") {
+	if !strings.Contains(checks, "estimated to need 4.16 kW (includes catalog estimates for 2 devices)") || !strings.Contains(checks, "Estimated shortfall is 1.36 kW") {
 		t.Fatal(checks)
 	}
 	out := Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
@@ -88,11 +88,10 @@ func TestSwitchReferencePowerAffectsChecksAndPlacement(t *testing.T) {
 		t.Fatalf("unexpected rack power: %+v", r)
 	}
 	for _, i := range solution.Issues {
-		if i.Code == "POWER_REFERENCE_ESTIMATE" && i.Count == 2 {
-			return
+		if i.Code == "POWER_REFERENCE_ESTIMATE" || i.Code == "POWER_UNKNOWN" {
+			t.Fatalf("catalog power estimate was reported as an issue: %+v", i)
 		}
 	}
-	t.Fatalf("missing estimate warning: %+v", solution.Issues)
 }
 
 func TestPlanningPowerPrefersMaximum(t *testing.T) {

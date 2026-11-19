@@ -19,7 +19,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-19.6"
+const Version = "planning-2026-11-19.7"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -527,22 +527,17 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		}
 		powerIssueByModel := map[string]int{}
 		for _, d := range ds {
-			if (d.parent == "" || d.kind == "rack_scale_system") && (d.power == nil || d.powerBasis == referencePowerBasis) {
-				code, message := "POWER_UNKNOWN", missingPower
-				if d.powerBasis == referencePowerBasis {
-					code = "POWER_REFERENCE_ESTIMATE"
-					message = fmt.Sprintf("按 %s kW/台估算，厂商整机最大功耗待确认 / Estimated at %s kW per unit; vendor maximum remains unconfirmed", demandKW(float64(*d.power)), demandKW(float64(*d.power)))
-				}
+			if (d.parent == "" || d.kind == "rack_scale_system") && d.power == nil {
 				label := d.groupInput.ModelDescription
 				if label == "" {
 					label = d.group
 				}
-				key := code + ":" + d.model.ModelRevisionId.String() + ":" + label
+				key := d.model.ModelRevisionId.String() + ":" + label
 				if i, exists := powerIssueByModel[key]; exists {
 					solution.Issues[i].Count++
 				} else {
 					powerIssueByModel[key] = len(solution.Issues)
-					solution.Issues = append(solution.Issues, issue("power", code, label, message, 1))
+					solution.Issues = append(solution.Issues, issue("power", "POWER_UNKNOWN", label, missingPower, 1))
 				}
 			}
 			attrs := map[string]interface{}{"display_name": d.key, "asset_type": d.kind, "model_name": d.groupInput.ModelDescription}
@@ -2080,7 +2075,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		}
 		remaining := []c.KickoffPlanningIssue{}
 		for _, i := range solution.Issues {
-			if i.Scope != "cable" && !priorModeIssues[issueKey{i.Subject, i.Code + ": " + i.Message}] {
+			if i.Scope != "cable" && i.Code != "POWER_REFERENCE_ESTIMATE" && !priorModeIssues[issueKey{i.Subject, i.Code + ": " + i.Message}] {
 				remaining = append(remaining, i)
 			}
 		}
@@ -2132,7 +2127,7 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 	index := map[string]int{}
 	for _, i := range input {
 		key := i.Code + string(i.Scope)
-		if i.Code == "POWER_UNKNOWN" || i.Code == "POWER_REFERENCE_ESTIMATE" {
+		if i.Code == "POWER_UNKNOWN" {
 			key += ":" + i.Subject + ":" + i.Message
 		}
 		if n, ok := index[key]; ok {
