@@ -5,6 +5,7 @@ import {
   Background,
   Panel,
   useReactFlow,
+  useStore,
   useViewport,
   type Node,
   type NodeProps,
@@ -15,12 +16,36 @@ import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { ZoomIn, ZoomOut, Scan } from "lucide-react";
 type Preview = components["schemas"]["KickoffRoomLayoutPreview"];
+type RoomDrawing = Pick<
+  Preview,
+  "geometry_complete" | "aisles" | "extent_width_m" | "extent_depth_m"
+> & {
+  specification: Pick<
+    Preview["specification"],
+    "row_counts" | "row_names" | "room_width_m" | "room_depth_m" | "rack_gap_m"
+  >;
+  racks: (Omit<Preview["racks"][number], "facing"> & {
+    facing?: Preview["racks"][number]["facing"];
+  })[];
+};
+type RackSelection = {
+  active?: string;
+  highlighted: ReadonlySet<string>;
+  counts: ReadonlyMap<string, number>;
+  select: (key: string) => void;
+};
+type CanvasProps = { data: RoomDrawing; selection?: RackSelection };
 type DimensionNode = Node<
-  { preview: Preview; width: number; height: number },
+  {
+    preview: RoomDrawing;
+    width: number;
+    height: number;
+    selection?: RackSelection;
+  },
   "dimensions"
 >;
 const SCALE = 85;
-function geometry(data: Preview) {
+function geometry(data: RoomDrawing) {
   const metric = data.geometry_complete;
   const racks = data.racks.map((r) => ({
     r,
@@ -44,10 +69,11 @@ function geometry(data: Preview) {
   return { metric, racks, roomW, roomH, width, height };
 }
 function Drawing({
-  data: { preview: data, width, height },
+  data: { preview: data, width, height, selection },
 }: NodeProps<DimensionNode>) {
   const { t } = useTranslation();
   const tr = (k: string) => t("roomLayout." + k);
+  const zoom = useStore((state) => (selection ? state.transform[2] : 1));
   const { metric, racks, roomW, roomH } = geometry(data);
   const ox = 70,
     oy = 60;
@@ -59,9 +85,9 @@ function Drawing({
     <svg
       width={width}
       height={height}
-      role="img"
+      role={selection ? "group" : "img"}
       aria-label={tr("dimensionPreview")}
-      className="pointer-events-none text-foreground select-none"
+      className="pointer-events-none select-none text-foreground"
     >
       {metric && roomW != null && roomH != null && (
         <rect
@@ -141,49 +167,114 @@ function Drawing({
           </g>
         );
       })}
-      {racks.map(({ r, x, y, w, h }) => (
-        <g key={r.resource_key}>
-          <rect
-            x={ox + x}
-            y={oy + y}
-            width={w}
-            height={h}
-            rx="3"
-            className="fill-card stroke-border"
-          />
-          <rect
-            x={ox + x + 3}
-            y={oy + y + 3}
-            width={Math.max(1, w - 6)}
-            height={Math.max(1, h - 6)}
-            rx="2"
-            className="fill-muted/60"
-          />
-          <rect
-            x={ox + x + 3}
-            y={r.facing === "positive_y" ? oy + y + h - 6 : oy + y + 3}
-            width={Math.max(1, w - 6)}
-            height="3"
-            className="fill-primary"
-          />
-          <text
-            x={ox + x + w / 2}
-            y={oy + y + h / 2}
-            textAnchor="middle"
-            className="fill-foreground text-[13px] font-medium"
+      {racks.map(({ r, x, y, w, h }) => {
+        const key = r.resource_key;
+        const active = selection?.active === key;
+        const highlighted = selection?.highlighted.has(key);
+        const count = selection?.counts.get(key) ?? 0;
+        const label = key.split("-").at(-1) || key;
+        const showDetail = !selection || (w * zoom >= 30 && h * zoom >= 30);
+        const detail = selection
+          ? count
+            ? t("roomLayout.assignedAssets", { count })
+            : tr("standbyRack")
+          : r.height_u
+            ? `${r.height_u}U`
+            : "—";
+        return (
+          <g
+            key={key}
+            role={selection ? "button" : undefined}
+            tabIndex={selection ? 0 : undefined}
+            aria-label={selection ? key : undefined}
+            aria-pressed={selection ? active : undefined}
+            className={
+              selection
+                ? "group nopan nodrag pointer-events-auto cursor-pointer focus-visible:outline-none"
+                : undefined
+            }
+            onClick={selection ? () => selection.select(key) : undefined}
+            onKeyDown={
+              selection
+                ? (event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      selection.select(key);
+                    }
+                  }
+                : undefined
+            }
           >
-            {r.resource_key.split("-").at(-1)}
-          </text>
-          <text
-            x={ox + x + w / 2}
-            y={oy + y + h / 2 + 18}
-            textAnchor="middle"
-            className="fill-muted-foreground text-[11px]"
-          >
-            {r.height_u ? `${r.height_u}U` : "—"}
-          </text>
-        </g>
-      ))}
+            {selection && (
+              <title>
+                {key} · {detail}
+              </title>
+            )}
+            <rect
+              x={ox + x}
+              y={oy + y}
+              width={w}
+              height={h}
+              rx="3"
+              className={
+                active
+                  ? "fill-primary/10 stroke-primary stroke-2"
+                  : highlighted
+                    ? "fill-card stroke-primary stroke-2"
+                    : "fill-card stroke-border group-hover:stroke-primary group-focus-visible:stroke-ring group-focus-visible:stroke-2"
+              }
+            />
+            <rect
+              x={ox + x + 3}
+              y={oy + y + 3}
+              width={Math.max(1, w - 6)}
+              height={Math.max(1, h - 6)}
+              rx="2"
+              className={
+                active || highlighted ? "fill-primary/10" : "fill-muted/60"
+              }
+            />
+            {r.facing && (
+              <rect
+                x={ox + x + 3}
+                y={r.facing === "positive_y" ? oy + y + h - 6 : oy + y + 3}
+                width={Math.max(1, w - 6)}
+                height="3"
+                className="fill-primary"
+              />
+            )}
+            <text
+              x={ox + x + w / 2}
+              y={oy + y + h / 2}
+              textAnchor="middle"
+              dominantBaseline={!showDetail ? "central" : undefined}
+              className="fill-foreground text-[13px] font-medium"
+              style={
+                selection
+                  ? {
+                      fontSize: Math.min(
+                        (w * 1.6) / Math.max(3, label.length),
+                        Math.max(13, 10 / zoom),
+                      ),
+                    }
+                  : undefined
+              }
+            >
+              {label}
+            </text>
+            {showDetail && (
+              <text
+                x={ox + x + w / 2}
+                y={oy + y + h / 2 + 18}
+                textAnchor="middle"
+                className="fill-muted-foreground text-[11px]"
+              >
+                {detail}
+              </text>
+            )}
+          </g>
+        );
+      })}
       {data.specification.row_counts.map((_, i) => {
         const row = racks.find((r) => r.r.row_index === i);
         return row ? (
@@ -249,11 +340,21 @@ function CanvasControls() {
     </Panel>
   );
 }
-function DimensionViewport({ data }: { data: Preview }) {
+function DimensionViewport({ data, selection }: CanvasProps) {
   const { t } = useTranslation();
   const tr = (k: string) => t("roomLayout." + k);
   const flow = useReactFlow();
-  const { width, height } = geometry(data);
+  const { width, height, racks, metric } = geometry(data);
+  const focusRacks = !!selection && metric && racks.length > 0;
+  // On review, start on the populated floor area, with fit-to-canvas still showing the full declared boundary.
+  const x = focusRacks ? Math.min(...racks.map((rack) => rack.x)) + 28 : 0;
+  const y = focusRacks ? Math.min(...racks.map((rack) => rack.y)) + 16 : 0;
+  const focusWidth = focusRacks
+    ? Math.max(...racks.map((rack) => rack.x + rack.w)) + 110 - x
+    : width;
+  const focusHeight = focusRacks
+    ? Math.max(...racks.map((rack) => rack.y + rack.h)) + 96 - y
+    : height;
   const nodes = useMemo<DimensionNode[]>(
     () => [
       {
@@ -261,21 +362,21 @@ function DimensionViewport({ data }: { data: Preview }) {
         type: "dimensions",
         position: { x: 0, y: 0 },
         style: { width, height, border: 0, background: "transparent" },
-        data: { preview: data, width, height },
+        data: { preview: data, width, height, selection },
         draggable: false,
         selectable: false,
         connectable: false,
         focusable: false,
       },
     ],
-    [data, width, height],
+    [data, width, height, selection],
   );
   useEffect(() => {
     void flow.fitBounds(
-      { x: 0, y: 0, width, height },
+      { x, y, width: focusWidth, height: focusHeight },
       { padding: 0.12, duration: 0 },
     );
-  }, [width, height, flow]);
+  }, [x, y, focusWidth, focusHeight, flow]);
   const models = [
     ...new Map(
       data.racks
@@ -293,8 +394,15 @@ function DimensionViewport({ data }: { data: Preview }) {
         nodes={nodes}
         edges={[]}
         nodeTypes={nodeTypes}
-        fitView
+        fitView={!focusRacks}
         fitViewOptions={{ padding: 0.12 }}
+        onInit={(instance) => {
+          if (focusRacks)
+            void instance.fitBounds(
+              { x, y, width: focusWidth, height: focusHeight },
+              { padding: 0.12, duration: 0 },
+            );
+        }}
         minZoom={0.05}
         maxZoom={4}
         nodesDraggable={false}
@@ -312,7 +420,23 @@ function DimensionViewport({ data }: { data: Preview }) {
           position="top-left"
           className="pointer-events-none max-w-[80%] rounded-md border bg-card/95 px-3 py-2 text-xs text-muted-foreground"
         >
-          <p>{tr("canvasHint")}</p>
+          <p>
+            {tr(
+              selection
+                ? data.geometry_complete
+                  ? "metric"
+                  : "schematic"
+                : "canvasHint",
+            )}
+          </p>
+          {focusRacks &&
+            data.specification.room_width_m != null &&
+            data.specification.room_depth_m != null && (
+              <p className="mt-1 tabular-nums">
+                {tr("declaredRoomSize")} {data.specification.room_width_m} ×{" "}
+                {data.specification.room_depth_m} m
+              </p>
+            )}
           {models.length > 0 && (
             <p className="mt-1">
               {tr("rackFootprint")}{" "}
@@ -335,10 +459,10 @@ function DimensionViewport({ data }: { data: Preview }) {
     </div>
   );
 }
-export function RoomDimensionCanvas({ data }: { data: Preview }) {
+export function RoomDimensionCanvas(props: CanvasProps) {
   return (
     <ReactFlowProvider>
-      <DimensionViewport data={data} />
+      <DimensionViewport {...props} />
     </ReactFlowProvider>
   );
 }

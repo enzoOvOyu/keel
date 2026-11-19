@@ -732,6 +732,7 @@ export function PlanningReview({
               runId={generation.generation_id}
               solution={solution}
               resources={resourceRows}
+              roomLayouts={savedInput?.room_layouts}
               constrainedGroups={constrainedGroups}
               group={params.get("review_placement_group") || ""}
               onGroup={(v) => url({ review_placement_group: v })}

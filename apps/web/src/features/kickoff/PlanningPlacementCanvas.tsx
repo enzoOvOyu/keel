@@ -1,17 +1,10 @@
-import { useMemo } from "react";
-import {
-  ReactFlow,
-  ReactFlowProvider,
-  Background,
-  Controls,
-  type Node,
-  type NodeProps,
-} from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
+import { useMemo, type ComponentProps } from "react";
+import type { components } from "@keel/api-client/schema";
+import { RoomDimensionCanvas } from "./RoomDimensionCanvas";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
-import { Server, Box, ArrowUpRight } from "lucide-react";
+import { Box, ArrowUpRight } from "lucide-react";
 import { Choice } from "./InteractiveFields";
 import { ErrorNotice } from "../admin/common";
 import {
@@ -23,52 +16,112 @@ import {
   useReviewText,
   power,
 } from "./planning-review-data";
-type RackNode = Node<
-  {
-    record: PlanningRecord;
-    metric?: PlanningSolution["racks"][number];
-    active: boolean;
-    constrained: boolean;
-    select: () => void;
-  },
-  "rack"
+type RoomDrawing = ComponentProps<typeof RoomDimensionCanvas>["data"];
+type RoomLayouts = NonNullable<
+  components["schemas"]["KickoffInteractiveInput"]["room_layouts"]
 >;
-function RackDrawing({ data }: NodeProps<RackNode>) {
-  const { w } = useReviewText();
-  return (
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-        data.select();
-      }}
-      className={`nodrag flex h-full w-full flex-col items-center justify-center gap-2 rounded-md border-2 bg-card p-2 text-center shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${data.active ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}
-      aria-label={data.record.label}
-      aria-pressed={data.active}
-    >
-      <Server className="size-5 text-primary" />
-      <b className="max-w-full truncate text-xs">{data.record.label}</b>
-      {data.constrained && (
-        <span className="rounded bg-primary/10 px-1.5 text-[10px] font-medium text-primary">
-          {w("约束组", "Selected group")}
-        </span>
-      )}
-      <span className="text-[11px] text-muted-foreground">
-        {data.metric
-          ? `${data.metric.device_count} ${w("个资产", "assets")} · ${data.record.rack_capacity_u == null ? w("U位未知", "U unknown") : `${data.metric.used_u} U`}`
-          : w("备用机柜", "Standby")}
-      </span>
-      <div className="h-1 w-full overflow-hidden rounded bg-muted">
-        <div
-          className="h-full bg-primary/70"
-          style={{
-            width: `${data.record.rack_layout?.height_u ? Math.min(100, ((data.metric?.used_u || 0) / data.record.rack_layout.height_u) * 100) : 0}%`,
-          }}
-        />
-      </div>
-    </button>
-  );
+
+function reviewRoomDrawing(
+  members: PlanningRecord[],
+  layouts: RoomLayouts,
+  partial: boolean,
+): RoomDrawing {
+  const layoutId = members[0]?.room_layout_id;
+  const oneLayout =
+    !!layoutId &&
+    members.every((r) => r.room_layout_id === layoutId && r.rack_layout);
+  const spec = oneLayout
+    ? layouts.find((layout) => layout.layout_id === layoutId)
+    : undefined;
+  const metric =
+    oneLayout &&
+    members.every(
+      ({ rack_layout: r }) =>
+        r?.x_m != null &&
+        r.y_m != null &&
+        r.width_m != null &&
+        r.depth_m != null,
+    );
+  const schematicRows = new Map<string, number>();
+  const rows = new Map<number, RoomDrawing["racks"]>();
+  const rowNames: string[] = [];
+  const racks = members.map((record, index) => {
+    const layout = record.rack_layout;
+    const rowName = record.resource?.row;
+    const rowKey = rowName || String(Math.floor(index / 8));
+    if (!schematicRows.has(rowKey))
+      schematicRows.set(rowKey, schematicRows.size);
+    const rowIndex = oneLayout ? layout!.row_index : schematicRows.get(rowKey)!;
+    const row = rows.get(rowIndex) ?? [];
+    const rack = {
+      ...layout,
+      resource_key: record.label,
+      row_index: rowIndex,
+      slot_index: oneLayout ? layout!.slot_index : row.length,
+      height_u: record.rack_capacity_u ?? layout?.height_u,
+    };
+    rowNames[rowIndex] = spec?.row_names?.[rowIndex] || rowName || "";
+    row.push(rack);
+    rows.set(rowIndex, row);
+    return rack;
+  });
+  const aisles: RoomDrawing["aisles"] = [];
+  if (oneLayout)
+    for (const [row, before] of rows) {
+      const facing = before[0].facing;
+      const after = rows.get(row + 1);
+      const nextFacing = after?.[0].facing;
+      if (!after || !facing || !nextFacing) continue;
+      const kind =
+        facing === nextFacing
+          ? "service"
+          : facing === "positive_y"
+            ? "cold"
+            : "hot";
+      const y = metric
+        ? Math.max(...before.map((r) => r.y_m! + r.depth_m!))
+        : undefined;
+      const clearance =
+        y != null
+          ? Number((Math.min(...after.map((r) => r.y_m!)) - y).toFixed(2))
+          : kind === "service"
+            ? spec?.service_aisle_m
+            : kind === "cold"
+              ? spec?.cold_aisle_m
+              : spec?.hot_aisle_m;
+      if (clearance == null || clearance > 0)
+        aisles.push({
+          row_a: row,
+          row_b: row + 1,
+          kind,
+          y_m: y,
+          clearance_m: clearance,
+        });
+    }
+  return {
+    racks,
+    aisles,
+    geometry_complete: metric,
+    specification: {
+      row_counts:
+        spec?.row_counts ??
+        Array.from(rowNames, (_, row) => rows.get(row)?.length ?? 0),
+      row_names: rowNames,
+      room_width_m: spec?.room_width_m,
+      room_depth_m: spec?.room_depth_m,
+      rack_gap_m: spec?.rack_gap_m,
+    },
+    extent_width_m:
+      metric && !partial
+        ? Math.max(...racks.map((r) => r.x_m! + r.width_m!))
+        : undefined,
+    extent_depth_m:
+      metric && !partial
+        ? Math.max(...racks.map((r) => r.y_m! + r.depth_m!))
+        : undefined,
+  };
 }
-const nodeTypes = { rack: RackDrawing };
+
 const roomKey = (r: PlanningRecord) =>
   JSON.stringify([r.resource?.site || "", r.resource?.room || ""]);
 
@@ -77,6 +130,7 @@ export function PlanningPlacementCanvas({
   runId,
   solution,
   resources,
+  roomLayouts,
   constrainedGroups,
   group,
   onGroup,
@@ -91,6 +145,7 @@ export function PlanningPlacementCanvas({
   runId: string;
   solution: PlanningSolution;
   resources: PlanningRecord[];
+  roomLayouts?: RoomLayouts;
   constrainedGroups: NonNullable<PlanningRun["matched_groups"]>;
   group: string;
   onGroup: (v: string) => void;
@@ -193,35 +248,19 @@ export function PlanningPlacementCanvas({
     ...byAsset.get(d.label),
   }));
   const metric = solution.racks.find((r) => r.rack_key === selected?.label);
-  const nodes = useMemo<RackNode[]>(() => {
-    const groupRackKeys = new Set(groupRows.map((r) => r.rack_key));
-    return members.map((r, i) => ({
-      id: r.record_key,
-      type: "rack",
-      position: {
-        x: r.rack_layout?.x_m != null ? r.rack_layout.x_m * 180 : (i % 8) * 140,
-        y:
-          r.rack_layout?.y_m != null
-            ? r.rack_layout.y_m * 180
-            : Math.floor(i / 8) * 240,
-      },
-      style: {
-        width: r.rack_layout?.width_m
-          ? Math.max(86, r.rack_layout.width_m * 180)
-          : 110,
-        height: r.rack_layout?.depth_m
-          ? Math.max(140, r.rack_layout.depth_m * 180)
-          : 180,
-      },
-      data: {
-        record: r,
-        metric: solution.racks.find((m) => m.rack_key === r.label),
-        active: r.label === selected?.label,
-        constrained: groupRackKeys.has(r.label),
-        select: () => onRack(r.label),
-      },
-    }));
-  }, [members, solution.racks, selected?.label, groupRows, onRack]);
+  const drawing = useMemo(
+    () => reviewRoomDrawing(members, roomLayouts ?? [], hasMore),
+    [members, roomLayouts, hasMore],
+  );
+  const rackCounts = useMemo(
+    () =>
+      new Map(solution.racks.map((rack) => [rack.rack_key, rack.device_count])),
+    [solution.racks],
+  );
+  const highlighted = useMemo(
+    () => new Set(groupRows.flatMap((r) => (r.rack_key ? [r.rack_key] : []))),
+    [groupRows],
+  );
   const capacity = selected?.rack_layout?.height_u;
   const nominalBudget = selected?.resource?.available_power_w;
   const knownPower = metric?.planning_power_w;
@@ -306,50 +345,33 @@ export function PlanningPlacementCanvas({
           )}
         </div>
       )}
-      <div className="grid min-h-[530px] xl:grid-cols-[minmax(0,1fr)_350px]">
-        <div className="relative min-h-[530px] bg-muted/20">
-          <ReactFlowProvider>
-            <ReactFlow
+      <div className="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,350px)]">
+        <div className="min-w-0 self-start overflow-hidden rounded-xl border bg-surface">
+          {members.length ? (
+            <RoomDimensionCanvas
               key={currentRoom}
-              nodes={nodes}
-              edges={[]}
-              nodeTypes={nodeTypes}
-              fitView
-              fitViewOptions={{ padding: 0.22, maxZoom: 1.1 }}
-              minZoom={0.2}
-              maxZoom={2}
-              nodesDraggable={false}
-              nodesConnectable={false}
-              elementsSelectable={false}
-              onNodeClick={(_, node) => node.data.select()}
-              proOptions={{ hideAttribution: true }}
-            >
-              <Background gap={22} />
-              <Controls showInteractive={false} />
-            </ReactFlow>
-          </ReactFlowProvider>
-          <div className="absolute left-4 top-4 rounded-md border bg-card/95 px-3 py-2 text-xs shadow-sm">
-            {w("规划平面", "Planning layout")}
-            <span className="ml-2 text-muted-foreground">
-              {members.every((r) => r.rack_layout?.x_m != null)
-                ? w("依据已输入的机柜空间", "Using declared rack geometry")
-                : w(
-                    "部分空间未提供，位置仅示意",
-                    "Some positions are schematic",
-                  )}
-            </span>
-          </div>
+              data={drawing}
+              selection={{
+                active: selected?.label,
+                highlighted,
+                counts: rackCounts,
+                select: onRack,
+              }}
+            />
+          ) : (
+            <div className="flex min-h-72 items-center justify-center bg-muted/20 text-sm text-muted-foreground">
+              {w("暂无机柜资源", "No rack resources")}
+            </div>
+          )}
           {hasMore && (
-            <Button
-              variant="outline"
-              className="absolute bottom-4 right-4"
-              onClick={onMore}
-            >
-              {w("载入更多机柜", "Load more racks")}
-            </Button>
+            <div className="flex justify-end border-t px-3 py-2">
+              <Button size="sm" variant="outline" onClick={onMore}>
+                {w("载入更多机柜", "Load more racks")}
+              </Button>
+            </div>
           )}
         </div>
-        <div className="border-t bg-card p-5 xl:border-l xl:border-t-0">
+        <div className="min-w-0 self-start rounded-xl border bg-surface p-4">
           {selected ? (
             <>
               <div className="flex items-start justify-between">
@@ -431,13 +453,13 @@ export function PlanningPlacementCanvas({
                     )}
                   </div>
                 )}
-                <div className="max-h-[380px] min-w-0 flex-1 space-y-2 overflow-auto">
+                <div className="max-h-[380px] min-w-0 flex-1 divide-y overflow-auto">
                   <ErrorNotice error={placements.error} />
                   {placements.isPending && <Skeleton className="h-32" />}
                   {devices.map((d) => (
                     <div
                       key={d.record_key}
-                      className={`rounded-md border p-2.5 text-xs ${selectedGroup && d.group_key === group ? "border-primary/50 bg-primary/5" : ""}`}
+                      className={`px-2 py-2.5 text-xs ${selectedGroup && d.group_key === group ? "bg-primary/5" : ""}`}
                     >
                       <div className="truncate font-medium" title={d.label}>
                         {d.label}
