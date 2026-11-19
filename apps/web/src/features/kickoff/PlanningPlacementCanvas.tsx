@@ -298,15 +298,22 @@ export function PlanningPlacementCanvas({
                   </p>
                 </div>
               </div>
-              {metric?.power_coverage &&
-                metric.power_coverage !== "complete" && (
-                  <p className="mb-4 text-xs text-warning">
-                    {w(
-                      "部分设备功耗未提供，不能视为零负载。",
-                      "Some device power is unavailable; missing is not zero.",
-                    )}
-                  </p>
-                )}
+              {metric?.power_coverage === "partial" && (
+                <p className="mb-4 text-xs text-warning">
+                  {w(
+                    "部分设备功耗未提供，不能视为零负载。",
+                    "Some device power is unavailable; missing is not zero.",
+                  )}
+                </p>
+              )}
+              {metric?.power_basis === "reference_estimate" && (
+                <p className="mb-4 text-xs text-warning">
+                  {w(
+                    "含型号功耗参考值，厂商最大功耗待确认。",
+                    "Includes catalog power estimates. Vendor maximums remain unconfirmed.",
+                  )}
+                </p>
+              )}
               <div className="flex gap-3">
                 {capacity != null && capacity > 0 && (
                   <div
@@ -368,6 +375,8 @@ export function PlanningPlacementCanvas({
                       </div>
                       <div className="mt-1 text-muted-foreground">
                         {power(d.planning_power_w)}
+                        {d.power_basis === "reference_estimate" &&
+                          w("（参考估算）", " (estimate)")}
                       </div>
                     </div>
                   ))}

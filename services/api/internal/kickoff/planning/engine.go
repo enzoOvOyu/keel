@@ -17,7 +17,8 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-18.3"
+const Version = "planning-2026-11-19.1"
+const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
 func value[T any](p *T) (v T) {
@@ -66,6 +67,7 @@ type device struct {
 	model                        cm.CmdbModelRevision
 	height                       float32
 	power                        *float32
+	powerBasis                   string
 	groupInput                   c.KickoffInteractiveDeviceGroup
 	rack                         string
 	start                        float32
@@ -79,6 +81,7 @@ type rack struct {
 	front, rear             []bool
 	power                   float32
 	unknown                 int
+	referencePower          bool
 	devices                 int
 	used                    float32
 	feedLimits              map[string]float32
@@ -114,20 +117,52 @@ func planningPowerLimit(r c.KickoffInteractiveRackResource, p c.KickoffPlanningP
 	}
 	return ptr(*r.AvailablePowerW * (1 - ratio))
 }
-func Power(m cm.CmdbModelRevision, p c.KickoffPlanningPolicy) *float32 {
+
+// 只使用当前型号版本的整机功耗。典型值和参考场景值可用于估算，但不能当作厂商最大功耗。
+func planningPower(m cm.CmdbModelRevision, p c.KickoffPlanningPolicy) (*float32, string) {
+	basis := string(p.PowerBasis)
 	i := m.Specification.Infrastructure
-	if i != nil {
-		if p.PowerBasis == "typical" {
-			return i.TypicalPowerW
+	if i == nil {
+		return nil, basis
+	}
+	switch p.PowerBasis {
+	case "typical":
+		if value(i.TypicalPowerW) > 0 {
+			return i.TypicalPowerW, basis
 		}
-		if p.PowerBasis == "maximum" {
-			return i.MaximumPowerW
+		return nil, basis
+	case "maximum", "design":
+		if value(i.MaximumPowerW) > 0 {
+			if p.PowerBasis == "design" {
+				return ptr(*i.MaximumPowerW * valueOr(p.DesignPowerFactor, 1)), basis
+			}
+			return i.MaximumPowerW, basis
 		}
-		if p.PowerBasis == "design" && i.MaximumPowerW != nil {
-			return ptr(*i.MaximumPowerW * valueOr(p.DesignPowerFactor, 1))
+	default:
+		return nil, basis
+	}
+
+	switch i.Category {
+	case "switch", "server", "rack_scale_system":
+	default:
+		return nil, basis
+	}
+	watts := value(i.TypicalPowerW)
+	profiles, _ := Ext(m)["power_profiles"].([]interface{})
+	for _, raw := range profiles {
+		profile, _ := raw.(map[string]interface{})
+		switch str(profile, "basis") {
+		case "typical", "approximate":
+			watts = max(watts, number(profile, "power_w"))
 		}
 	}
-	return nil
+	if watts <= 0 {
+		return nil, basis
+	}
+	if p.PowerBasis == "design" {
+		watts *= max(float32(1), valueOr(p.DesignPowerFactor, 1))
+	}
+	return ptr(watts), referencePowerBasis
 }
 func valueOr(p *float32, d float32) float32 {
 	if p == nil {
@@ -344,13 +379,14 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		if face == "" {
 			face = "both"
 		}
+		power, powerBasis := planningPower(m, policy)
 		for n := 0; n < g.Quantity; n++ {
 			individual := g
 			if g.FixedUStart != nil {
 				start := *g.FixedUStart + float32(n)*height
 				individual.FixedUStart = &start
 			}
-			devices = append(devices, device{key: fmt.Sprintf("%s-%05d", g.GroupKey, n+1), group: g.GroupKey, kind: g.AssetType, role: role, face: face, model: m, height: height, power: Power(m, policy), groupInput: g})
+			devices = append(devices, device{key: fmt.Sprintf("%s-%05d", g.GroupKey, n+1), group: g.GroupKey, kind: g.AssetType, role: role, face: face, model: m, height: height, power: power, powerBasis: powerBasis, groupInput: g})
 		}
 	}
 	var assemblyIssues []c.KickoffPlanningIssue
@@ -433,9 +469,15 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			solution.RackCount++
 			p := ptr(r.power)
 			coverage := "rack_total_only"
+			powerBasis := string(policy.PowerBasis)
+			if r.referencePower {
+				powerBasis = referencePowerBasis
+			}
 			if r.unknown > 0 {
 				p = nil
 				coverage = "partial"
+			} else if r.referencePower {
+				coverage = referencePowerBasis
 			} else if len(r.feedLimits) > 0 {
 				coverage = "feed_loads"
 				if policy.RequireNMinusOne && len(r.feedLimits) == 2 {
@@ -448,10 +490,12 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 					feeds[k] = r.power / float32(len(r.feedLimits))
 				}
 			}
-			solution.Racks = append(solution.Racks, c.KickoffPlanningMetric{RackKey: r.input.ResourceKey, DeviceCount: r.devices, UsedU: r.used, PlanningPowerW: p, FeedLoads: feeds, PowerBasis: string(policy.PowerBasis), PowerCoverage: coverage})
+			solution.Racks = append(solution.Racks, c.KickoffPlanningMetric{RackKey: r.input.ResourceKey, DeviceCount: r.devices, UsedU: r.used, PlanningPowerW: p, FeedLoads: feeds, PowerBasis: powerBasis, PowerCoverage: coverage})
 			if r.feedBaselineUnknown {
 				coverage = "baseline_unknown"
-				solution.Racks[len(solution.Racks)-1].PowerCoverage = coverage
+				if r.unknown == 0 {
+					solution.Racks[len(solution.Racks)-1].PowerCoverage = coverage
+				}
 				solution.Issues = append(solution.Issues, issue("power", "FEED_BASELINE_UNKNOWN", r.input.ResourceKey, "Feed已有负载或预留未知，未声称完成供电/N-1核算 / Existing feed load/reservation unknown", 1))
 			}
 			if policy.RequireNMinusOne && len(r.feedLimits) != 2 {
@@ -464,16 +508,22 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		}
 		powerIssueByModel := map[string]int{}
 		for _, d := range ds {
-			if d.power == nil && d.parent == "" {
+			if (d.parent == "" || d.kind == "rack_scale_system") && (d.power == nil || d.powerBasis == referencePowerBasis) {
+				code, message := "POWER_UNKNOWN", missingPower
+				if d.powerBasis == referencePowerBasis {
+					code = "POWER_REFERENCE_ESTIMATE"
+					message = fmt.Sprintf("按 %s kW/台估算，厂商整机最大功耗待确认 / Estimated at %s kW per unit; vendor maximum remains unconfirmed", demandKW(float64(*d.power)), demandKW(float64(*d.power)))
+				}
 				label := d.groupInput.ModelDescription
 				if label == "" {
 					label = d.group
 				}
-				if i, exists := powerIssueByModel[label]; exists {
+				key := code + ":" + d.model.ModelRevisionId.String() + ":" + label
+				if i, exists := powerIssueByModel[key]; exists {
 					solution.Issues[i].Count++
 				} else {
-					powerIssueByModel[label] = len(solution.Issues)
-					solution.Issues = append(solution.Issues, issue("power", "POWER_UNKNOWN", label, missingPower, 1))
+					powerIssueByModel[key] = len(solution.Issues)
+					solution.Issues = append(solution.Issues, issue("power", code, label, message, 1))
 				}
 			}
 			attrs := map[string]interface{}{"display_name": d.key, "asset_type": d.kind, "device_role": outputDeviceRole(d.role), "model_name": d.groupInput.ModelDescription}
@@ -485,7 +535,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 				attrs["assembly_template_path"] = d.assemblyPath
 			}
 			model := d.groupInput.ModelRevisionId
-			records = append(records, c.KickoffPlanningRecord{RecordKey: "10-device:" + d.key, Kind: "device", AssetType: ptr(d.kind), DeviceRole: ptr(d.role), ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(string(policy.PowerBasis)), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), Status: "planned", ModelRevisionId: model, Item: item("device:"+d.key, "device", attrs, model)})
+			records = append(records, c.KickoffPlanningRecord{RecordKey: "10-device:" + d.key, Kind: "device", AssetType: ptr(d.kind), DeviceRole: ptr(d.role), ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(d.powerBasis), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), Status: "planned", ModelRevisionId: model, Item: item("device:"+d.key, "device", attrs, model)})
 			last := &records[len(records)-1]
 			if d.groupInput.Platform != nil {
 				last.ComputePlatform = ptr(string(*d.groupInput.Platform))
@@ -509,7 +559,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 					attrs["rack_id"] = r.input.RackCiId
 				}
 			}
-			records = append(records, c.KickoffPlanningRecord{RecordKey: "20-placement:" + d.key, Kind: "placement", AssetType: ptr(d.kind), DeviceRole: ptr(d.role), ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(string(policy.PowerBasis)), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), UStart: ptr(d.start), UHeight: ptr(d.height), MountingFace: ptr(d.face), Status: "planned", Item: item("placement:"+d.key, "rack_placement", attrs, nil)})
+			records = append(records, c.KickoffPlanningRecord{RecordKey: "20-placement:" + d.key, Kind: "placement", AssetType: ptr(d.kind), DeviceRole: ptr(d.role), ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(d.powerBasis), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), UStart: ptr(d.start), UHeight: ptr(d.height), MountingFace: ptr(d.face), Status: "planned", Item: item("placement:"+d.key, "rack_placement", attrs, nil)})
 		}
 		demands := map[string]*c.KickoffPlanningRecord{}
 		for _, d := range ds {
@@ -750,6 +800,7 @@ func occupy(r *rack, d device) {
 		r.unknown++
 	} else {
 		r.power += *d.power
+		r.referencePower = r.referencePower || d.powerBasis == referencePowerBasis
 	}
 }
 func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, strategy string, inputs ...c.KickoffInteractiveInput) {
@@ -1985,8 +2036,8 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 	index := map[string]int{}
 	for _, i := range input {
 		key := i.Code + string(i.Scope)
-		if i.Code == "POWER_UNKNOWN" {
-			key += ":" + i.Subject
+		if i.Code == "POWER_UNKNOWN" || i.Code == "POWER_REFERENCE_ESTIMATE" {
+			key += ":" + i.Subject + ":" + i.Message
 		}
 		if n, ok := index[key]; ok {
 			out[n].Count += i.Count

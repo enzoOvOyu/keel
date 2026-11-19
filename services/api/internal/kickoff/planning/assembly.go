@@ -128,6 +128,7 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 			r.depthM = value(d.model.Specification.DepthMm) / 1000
 			r.devices = 1
 			r.power = value(d.power)
+			r.referencePower = d.powerBasis == referencePowerBasis
 			if d.power == nil {
 				r.unknown = 1
 			} else if limit := planningPowerLimit(r.input, p); limit != nil && *d.power > *limit {

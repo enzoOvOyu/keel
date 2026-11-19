@@ -497,6 +497,12 @@ export function PlanningReview({
         `${i.message.split(" / ")[0]}。取得厂商数值后，更新型号配置并重新生成。`,
         `${i.message.split(" / ")[1] || i.message}. Add the vendor value to the catalog revision, then regenerate.`,
       ],
+      POWER_REFERENCE_ESTIMATE: [
+        "按型号资料估算功耗",
+        "Power estimated from catalog",
+        i.message.split(" / ")[0],
+        i.message.split(" / ")[1] || i.message,
+      ],
       FAILURE_DOMAIN_UNEVALUATED: [
         "尚不能确认故障域冗余",
         "Failure-domain redundancy is not confirmed",
@@ -974,7 +980,8 @@ export function PlanningReview({
                       {w(msg[0], msg[1])}
                       <span className="ml-2 text-xs font-normal text-muted-foreground">
                         {i.subject} · {i.count}{" "}
-                        {i.code === "POWER_UNKNOWN"
+                        {i.code === "POWER_UNKNOWN" ||
+                        i.code === "POWER_REFERENCE_ESTIMATE"
                           ? w("台", "devices")
                           : w("项", "items")}
                       </span>

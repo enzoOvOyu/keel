@@ -1,9 +1,11 @@
 package planning
 
 import (
-	c "keel/services/api/internal/kickoffclient"
 	"strings"
 	"testing"
+
+	cm "keel/services/api/internal/cmdbclient"
+	c "keel/services/api/internal/kickoffclient"
 )
 
 func TestDeviceDemandPower(t *testing.T) {
@@ -51,5 +53,57 @@ func TestPlanningKeepsPowerWarningsPerModel(t *testing.T) {
 	got := groupIssues(input)
 	if len(got) != 2 || got[0].Subject != "SN5610" || got[0].Count != 36 || got[1].Subject != "SN2201" || got[1].Count != 3 {
 		t.Fatalf("unexpected power warnings: %+v", got)
+	}
+}
+
+func TestSwitchReferencePowerAffectsChecksAndPlacement(t *testing.T) {
+	in, models := fixture(2, 1)
+	group := &in.DeviceGroups[0]
+	group.AssetType, group.Purpose = "switch", "compute"
+	group.Role = ptr("leaf")
+	m := models[*group.ModelRevisionId]
+	m.Specification.Infrastructure = &cm.CmdbInfrastructureProfile{Category: "switch", TypicalPowerW: ptr(float32(900))}
+	m.Specification.Extensions = ptr(map[string]interface{}{
+		"power_profiles": []interface{}{
+			map[string]interface{}{"basis": "typical", "power_w": float64(2080)},
+			map[string]interface{}{"basis": "rated", "power_w": float64(6000)},
+		},
+	})
+	models[*group.ModelRevisionId] = m
+	in.Resources[0].AvailablePowerW = ptr(float32(4000))
+	checks := strings.Join(CheckDeviceDemand(in, models, "en"), "\n")
+	if !strings.Contains(checks, "estimated to need 4.16 kW") || !strings.Contains(checks, "Estimated shortfall is 1.36 kW") {
+		t.Fatal(checks)
+	}
+	out := Compute(in, c.KickoffEngineeringProposal{}, models, nil, nil)
+	if len(out.Solutions) == 0 {
+		t.Fatal("no planning solution")
+	}
+	solution := out.Solutions[0]
+	if solution.UnplacedCount != 1 || len(solution.Racks) != 1 {
+		t.Fatalf("expected one switch to fit: %+v", solution)
+	}
+	r := solution.Racks[0]
+	if value(r.PlanningPowerW) != 2080 || r.PowerBasis != referencePowerBasis || r.PowerCoverage != referencePowerBasis {
+		t.Fatalf("unexpected rack power: %+v", r)
+	}
+	for _, i := range solution.Issues {
+		if i.Code == "POWER_REFERENCE_ESTIMATE" && i.Count == 2 {
+			return
+		}
+	}
+	t.Fatalf("missing estimate warning: %+v", solution.Issues)
+}
+
+func TestPlanningPowerPrefersMaximum(t *testing.T) {
+	i := &cm.CmdbInfrastructureProfile{Category: "switch", TypicalPowerW: ptr(float32(98)), MaximumPowerW: ptr(float32(170))}
+	m := cm.CmdbModelRevision{Specification: cm.CmdbModelSpecification{Infrastructure: i}}
+	p := c.KickoffPlanningPolicy{PowerBasis: "maximum"}
+	if watts, basis := planningPower(m, p); value(watts) != 170 || basis != "maximum" {
+		t.Fatalf("watts=%v basis=%s", value(watts), basis)
+	}
+	i.MaximumPowerW = nil
+	if watts, basis := planningPower(m, p); value(watts) != 98 || basis != referencePowerBasis {
+		t.Fatalf("watts=%v basis=%s", value(watts), basis)
 	}
 }
