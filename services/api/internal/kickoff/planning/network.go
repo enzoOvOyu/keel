@@ -70,9 +70,20 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 	planned := map[string]bool{}
 	patterns, conflict := planningPatterns(p.PatternIds)
 	managementGroups := map[string]bool{}
+	oobAssemblyUplinks := map[string]bool{}
 	for _, d := range ds {
 		if d.kind == "switch" && d.role == ManagementSwitchRole {
 			managementGroups[value(d.groupInput.NetworkGroup)] = true
+		}
+		if d.kind == "switch" && d.parent != "" && hasAssemblyPurpose(d.externalPurposes, "oob") && len(Slots(d.model, "all")) > 0 {
+			oobAssemblyUplinks[d.parent] = true
+		}
+	}
+	if slices.Contains(patterns, "oob-fanout") {
+		for _, d := range ds {
+			if d.kind == "rack_scale_system" && !oobAssemblyUplinks[d.key] {
+				issues = append(issues, issue("network", "ASSEMBLY_OOB_UPLINK_UNKNOWN", d.key, "整柜型号未登记带外管理交换机的外联端口，未生成整柜带外上联 / Rack-scale model has no declared external OOB switch port", 1))
+			}
 		}
 	}
 	if len(managementGroups) > 0 && !slices.Contains(patterns, skill.HostManagementPattern) {
