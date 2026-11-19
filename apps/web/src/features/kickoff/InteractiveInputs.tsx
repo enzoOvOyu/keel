@@ -56,6 +56,7 @@ import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { ErrorNotice } from "../admin/common";
 import { Field, Choice } from "./InteractiveFields";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
+import type { PlanningInputTarget } from "./planning-review-findings";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
 export { Field, Choice } from "./InteractiveFields";
 import {
@@ -140,10 +141,14 @@ function IntervalInput({
 }
 export function PlanningInputs({
   value,
+  focus,
+  patterns,
   onChange,
   disabled,
 }: {
   value: PlanningInput;
+  focus?: PlanningInputTarget;
+  patterns?: S["KickoffEngineeringPattern"][];
   onChange: (v: PlanningInput) => void;
   disabled: boolean;
 }) {
@@ -222,13 +227,35 @@ export function PlanningInputs({
   });
   const tr = (key: string) => t("interactive." + key);
   const [history, setHistory] = useState<PlanningInput[]>([]);
+  const focusGroupIndex = value.device_groups.findIndex(
+    (group) => group.group_key === focus?.subject,
+  );
   const [edit, setEdit] = useState<{
     kind: "rack" | "group" | "constraints";
     index: number;
-  } | null>(null);
-  const [exactUText, setExactUText] = useState("");
+  } | null>(() => {
+    if (disabled || !focus?.subject) return null;
+    if (focus.focus === "rack") {
+      const index = value.resources.findIndex(
+        (rack) => rack.resource_key === focus.subject,
+      );
+      return index >= 0 ? { kind: "rack", index } : null;
+    }
+    if (focusGroupIndex < 0) return null;
+    if (focus.focus === "model")
+      return { kind: "group", index: focusGroupIndex };
+    if (focus.focus === "placement")
+      return { kind: "constraints", index: focusGroupIndex };
+    return null;
+  });
+  const [exactUText, setExactUText] = useState(
+    () =>
+      value.device_groups[focusGroupIndex]?.fixed_u_positions?.join(", ") ?? "",
+  );
   const [catalog, setCatalog] = useState(false);
-  const [showRackExceptions, setShowRackExceptions] = useState(false);
+  const [showRackExceptions, setShowRackExceptions] = useState(
+    focus?.focus === "rack",
+  );
   const [paste, setPaste] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -593,7 +620,11 @@ export function PlanningInputs({
             </div>
           </Field>
         </div>
-        <section className="overflow-hidden rounded-xl border bg-card">
+        <section
+          id="interactive-room-resources"
+          tabIndex={-1}
+          className="scroll-mt-4 overflow-hidden rounded-xl border bg-card focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
             <div>
               <h2 className="flex items-center gap-2 font-semibold">
@@ -666,6 +697,7 @@ export function PlanningInputs({
           />
           <details
             className="border-t"
+            open={showRackExceptions}
             onToggle={(e) => setShowRackExceptions(e.currentTarget.open)}
           >
             <summary className="cursor-pointer px-5 py-4 text-sm font-medium">
@@ -701,7 +733,9 @@ export function PlanningInputs({
                       {value.resources.map((r, n) => (
                         <tr
                           key={n}
-                          className="border-t transition-colors hover:bg-accent/30"
+                          id={"interactive-rack-" + r.resource_key}
+                          tabIndex={-1}
+                          className={`scroll-mt-4 border-t transition-colors hover:bg-accent/30 ${focus?.focus === "rack" && focus.subject === r.resource_key ? "bg-primary/5" : ""}`}
                         >
                           <td className="px-4 py-2">
                             <Input
@@ -975,7 +1009,12 @@ export function PlanningInputs({
                   const g = tableRow.original;
                   const n = g.index;
                   return (
-                    <tr key={n} className="border-t hover:bg-accent/30">
+                    <tr
+                      key={n}
+                      id={"interactive-group-" + g.group_key}
+                      tabIndex={-1}
+                      className={`scroll-mt-4 border-t hover:bg-accent/30 ${focus?.subject === g.group_key ? "bg-primary/5" : ""}`}
+                    >
                       <td className="px-3">
                         <Checkbox
                           aria-label={tr("group") + " " + g.group_key}
@@ -1285,6 +1324,7 @@ export function PlanningInputs({
         </section>
         <NetworkPlanningInputs
           value={value}
+          patterns={patterns}
           change={change}
           editGroup={(index) => openEditor("constraints", index)}
         />
@@ -1298,7 +1338,16 @@ export function PlanningInputs({
             className="overflow-auto sm:max-w-lg"
             onCloseAutoFocus={(event) => {
               event.preventDefault();
-              editorTriggerRef.current?.focus();
+              (
+                editorTriggerRef.current ||
+                (focus?.subject &&
+                  document.getElementById(
+                    (focus.focus === "rack"
+                      ? "interactive-rack-"
+                      : "interactive-group-") + focus.subject,
+                  )) ||
+                document.getElementById("interactive-device-demand")
+              )?.focus();
             }}
           >
             <SheetHeader>

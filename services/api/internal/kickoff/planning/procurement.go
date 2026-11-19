@@ -39,6 +39,10 @@ func opticalCage(connector string) bool {
 	return false
 }
 
+func apcConnector(connector string) bool {
+	return strings.HasSuffix(opticalConnector(connector), "/APC")
+}
+
 // Missing direct cables become explicit procurement requirements. Optic candidates
 // are not chosen or installed from an electrical connector alone: cooling, branch
 // mode, fiber and reach remain distinct from a device's native port capability.
@@ -52,7 +56,11 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, catalog 
 	groups := map[string]*c.KickoffPlanningRecord{}
 	physicalSeen := map[string]bool{}
 	for _, e := range pairs {
-		if len(methods) > 0 && e.plane != "oob" && (methods[0] == "dac" || methods[0] == "aoc") {
+		method := ""
+		if len(methods) > 0 && !isManagementPlane(e.plane) {
+			method = methods[0]
+		}
+		if method == "dac" || method == "aoc" {
 			continue
 		}
 		if !unmatched[e.a+"/"+e.pa+"\x00"+e.b+"/"+e.pb] {
@@ -87,6 +95,9 @@ func opticRequirements(pairs []pair, records []c.KickoffPlanningRecord, catalog 
 				for _, m := range catalog {
 					x := Ext(m)
 					if seen[m.ModelRevisionId] || modelKind(m, kinds) != "optic" || !strings.EqualFold(str(x, "electrical_connector"), value(connector)) || int64Number(x, "aggregate_speed_bps") != int64(rate) || !supportsProtocol(m, e.technology) {
+						continue
+					}
+					if method == "apc" && !apcConnector(opticConnector(m)) {
 						continue
 					}
 					if modeCount > 1 && (int(number(x, "optical_port_count")) != modeCount || int64Number(x, "per_optical_port_speed_bps") != channelRate) {
@@ -149,7 +160,8 @@ func channelAssemblies(pairs []pair, catalog []cm.CmdbModelRevision, kinds Model
 		if !isPlannedChannel(e.ap) && !isPlannedChannel(e.bp) {
 			continue
 		}
-		if string(value(in.CablingMethod)) == "optical_transceiver" {
+		method := string(value(in.CablingMethod))
+		if !isManagementPlane(e.plane) && (method == "optical_transceiver" || method == "apc") {
 			continue
 		}
 		parentA, modeA := modeParent(e.ap)
@@ -180,7 +192,7 @@ func channelAssemblies(pairs []pair, catalog []cm.CmdbModelRevision, kinds Model
 			opts := []c.KickoffPlanningCableCandidate{}
 			for _, m := range catalog {
 				x := Ext(m)
-				if modelKind(m, kinds) != "cable" || !methodAllows(m, in) || !supportsProtocol(m, e.technology) {
+				if modelKind(m, kinds) != "cable" || !supportsProtocol(m, e.technology) || (!isManagementPlane(e.plane) && !methodAllows(m, in)) {
 					continue
 				}
 				if str(x, "cable_topology") != "splitter" && !strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") {

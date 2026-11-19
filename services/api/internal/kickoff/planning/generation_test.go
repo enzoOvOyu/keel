@@ -57,7 +57,7 @@ func TestGenerationOpticFiberSkuAndPhysicalModuleCounts(t *testing.T) {
 	p := Policy(in)
 	p.InternalLengthMinM = ptr(float32(1))
 	p.InternalLengthMaxM = ptr(float32(1))
-	in.CablingMethod = ptr(c.KickoffInteractiveInputCablingMethod("optical_transceiver"))
+	in.CablingMethod = ptr(c.KickoffInteractiveInputCablingMethod("apc"))
 	p.ServiceSlackM = 2
 	racks, _ := makeRacks(in, models, p)
 	g, m := channelFixture()
@@ -79,6 +79,9 @@ func TestGenerationOpticFiberSkuAndPhysicalModuleCounts(t *testing.T) {
 	}
 	hostOptic := add("optic", map[string]interface{}{"electrical_connector": "OSFP", "optical_connector": "2x MPO-12/APC", "optical_port_count": 2, "per_optical_port_speed_bps": int64(400000000000), "aggregate_speed_bps": int64(800000000000), "fiber_mode": "single_mode", "wavelength_nm": 1310, "reach_m": 500, "protocols": []string{"Ethernet"}})
 	remoteOptic := add("optic", map[string]interface{}{"electrical_connector": "QSFP112", "optical_connector": "MPO-12/APC", "optical_port_count": 1, "aggregate_speed_bps": int64(400000000000), "fiber_mode": "single_mode", "wavelength_nm": 1310, "reach_m": 500, "protocols": []string{"Ethernet"}})
+	add("optic", map[string]interface{}{"electrical_connector": "OSFP", "optical_connector": "2x MPO-12/UPC", "optical_port_count": 2, "per_optical_port_speed_bps": int64(400000000000), "aggregate_speed_bps": int64(800000000000), "fiber_mode": "single_mode", "wavelength_nm": 1310, "reach_m": 500, "protocols": []string{"Ethernet"}})
+	add("optic", map[string]interface{}{"electrical_connector": "QSFP112", "optical_connector": "MPO-12/UPC", "optical_port_count": 1, "aggregate_speed_bps": int64(400000000000), "fiber_mode": "single_mode", "wavelength_nm": 1310, "reach_m": 500, "protocols": []string{"Ethernet"}})
+	add("cable", map[string]interface{}{"connector_a": "MPO-12/UPC", "connector_b": "MPO-12/UPC", "cable_construction": "passive_fiber", "fiber_mode": "single_mode", "length_m": 9})
 	add("cable", map[string]interface{}{"connector_a": "MPO-12/APC", "connector_b": "MPO-12/APC", "cable_construction": "passive_fiber", "fiber_mode": "single_mode", "length_m": 1})
 	fiber := add("cable", map[string]interface{}{"connector_a": "MPO-12/APC", "connector_b": "MPO-12/APC", "cable_construction": "passive_fiber", "fiber_mode": "single_mode", "length_m": 10})
 	records, bom, _, length, _, issues := planCables(ds, racks, pairs, catalog, in, p, "balanced", kinds)

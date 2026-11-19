@@ -9099,10 +9099,10 @@ export interface components {
              */
             compute_pattern?: "roce-rail-leaf-spine" | "ib-rail-leaf-spine" | "ethernet-dual-plane";
             /**
-             * @description Project procurement preference applied to compatible catalog candidates; never invents port modes or a SKU.
+             * @description Cabling method for high-speed engineering networks. APC selects pluggable optics with APC patch fiber. Management networks retain their own port and medium rules.
              * @enum {string}
              */
-            cabling_method?: "recommend" | "dac" | "aoc" | "optical_transceiver";
+            cabling_method?: "recommend" | "dac" | "aoc" | "optical_transceiver" | "apc";
             /**
              * @deprecated
              * @description Legacy informational field; not a network sizing input.

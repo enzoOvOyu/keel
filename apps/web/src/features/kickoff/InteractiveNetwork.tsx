@@ -24,10 +24,12 @@ function useWords() {
 }
 export function NetworkPlanningInputs({
   value,
+  patterns,
   change,
   editGroup,
 }: {
   value: InputModel;
+  patterns?: components["schemas"]["KickoffEngineeringPattern"][];
   change: (value: InputModel) => void;
   editGroup: (index: number) => void;
 }) {
@@ -39,6 +41,17 @@ export function NetworkPlanningInputs({
       (["training", "inference", "compute"].includes(g.purpose) ||
         g.role === "gpu_compute"),
   );
+  const computePatterns = (patterns || []).filter(
+    (pattern) =>
+      pattern.network_plane === "compute" &&
+      (value.network_technology === "recommend" ||
+        pattern.technologies.includes(value.network_technology)),
+  );
+  const patternLabels: Record<string, [string, string]> = {
+    "roce-rail-leaf-spine": ["RoCE 分 Rail", "RoCE rail leaf–spine"],
+    "ib-rail-leaf-spine": ["InfiniBand 分 Rail", "InfiniBand rail leaf–spine"],
+    "ethernet-dual-plane": ["以太网双平面", "Ethernet dual plane"],
+  };
   const storage = hasStorageDemand(value);
   const hostManagement = value.device_groups.filter(
     (g) => g.asset_type === "switch" && g.role === "management_switch",
@@ -48,7 +61,11 @@ export function NetworkPlanningInputs({
   );
   return (
     <>
-      <section className="space-y-5 rounded-xl border bg-card p-5">
+      <section
+        id="interactive-network"
+        tabIndex={-1}
+        className="scroll-mt-4 space-y-5 rounded-xl border bg-card p-5 focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <h2 className="flex items-center gap-2 font-medium">
           <Network className="size-5 text-primary" />
           {w("网络连接要求", "Network requirements")}
@@ -88,6 +105,7 @@ export function NetworkPlanningInputs({
                     onChange={(v) =>
                       change({
                         ...value,
+                        compute_pattern: undefined,
                         network_technology:
                           v as InputModel["network_technology"],
                       })
@@ -107,6 +125,78 @@ export function NetworkPlanningInputs({
                   </span>
                 </Field>
               )}
+              {compute.length > 0 && computePatterns.length > 0 && (
+                <Field label={w("计算网络架构", "Compute fabric architecture")}>
+                  <Choice
+                    label={w("计算网络架构", "Compute fabric architecture")}
+                    value={value.compute_pattern || ""}
+                    onChange={(v) =>
+                      change({
+                        ...value,
+                        compute_pattern: v
+                          ? (v as InputModel["compute_pattern"])
+                          : undefined,
+                      })
+                    }
+                    options={[
+                      ["", w("由规划推荐", "Recommend during planning")],
+                      ...computePatterns
+                        .filter((p) => patternLabels[p.pattern_id])
+                        .map((p): [string, string] => [
+                          p.pattern_id,
+                          w(...patternLabels[p.pattern_id]),
+                        ]),
+                    ]}
+                  />
+                </Field>
+              )}
+              <div
+                id="interactive-cabling"
+                tabIndex={-1}
+                className="scroll-mt-4 focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Field label={w("线缆方案", "Cabling method")}>
+                  <Choice
+                    label={w("线缆方案", "Cabling method")}
+                    value={value.cabling_method || "recommend"}
+                    onChange={(v) =>
+                      change({
+                        ...value,
+                        cabling_method: v as InputModel["cabling_method"],
+                        cable_choices: undefined,
+                      })
+                    }
+                    options={[
+                      ["recommend", w("由规划匹配", "Automatic matching")],
+                      [
+                        "aoc",
+                        w("AOC 一体式有源光缆", "AOC active optical cable"),
+                      ],
+                      [
+                        "apc",
+                        w("光模块＋APC 光纤", "Transceivers + APC fiber"),
+                      ],
+                      ...(value.cabling_method === "dac"
+                        ? [["dac", "DAC"] as [string, string]]
+                        : []),
+                      ...(value.cabling_method === "optical_transceiver"
+                        ? [
+                            [
+                              "optical_transceiver",
+                              w("光模块＋光纤", "Transceivers + fiber"),
+                            ] as [string, string],
+                          ]
+                        : []),
+                    ]}
+                  />
+                  <span className="text-xs font-normal">
+                    {w(
+                      "用于计算网和存储网。生成时按端口和布线路径匹配型号库中的标准长度。",
+                      "For compute and storage networks. Planning selects standard catalog lengths that fit the ports and routes.",
+                    )}
+                  </span>
+                </Field>
+              </div>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
@@ -160,7 +250,11 @@ export function NetworkPlanningInputs({
           </>
         )}
       </section>
-      <section className="space-y-4 rounded-xl border bg-card p-5">
+      <section
+        id="interactive-resilience"
+        tabIndex={-1}
+        className="scroll-mt-4 space-y-4 rounded-xl border bg-card p-5 focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <h2 className="flex items-center gap-2 font-medium">
           <ShieldCheck className="size-5 text-primary" />
           {w("冗余与扩容要求", "Resilience and expansion requirements")}

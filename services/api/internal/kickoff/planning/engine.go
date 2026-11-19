@@ -19,7 +19,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-19.7"
+const Version = "planning-2026-11-19.8"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -1089,6 +1089,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	for _, choice := range value(in.CableChoices) {
 		selectedChoices[choice.CompatibilityKey] = choice.ModelRevisionId
 	}
+	method := string(value(in.CablingMethod))
 	counts := map[uuid.UUID]int{}
 	lengths := map[uuid.UUID]float32{}
 	cross, missing, unknown := 0, 0, 0
@@ -1144,8 +1145,14 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		// 两端型号/父端口分别选模块，目录规格匹配不冒充实际固件认证或现场验收。
 		opticalByID := map[uuid.UUID]opticalAssembly{}
 		pool := append([]cm.CmdbModelRevision{}, index.direct[connectorKey(value(e.ap.Connector), value(e.bp.Connector))]...)
-		if isManagementPlane(e.plane) || (string(value(in.CablingMethod)) != "dac" && string(value(in.CablingMethod)) != "aoc") {
+		management := isManagementPlane(e.plane)
+		if management || (method != "dac" && method != "aoc") {
 			for _, option := range index.optical(e, a.model, b.model) {
+				fiber := Ext(option.fiber)
+				if !management && method == "apc" &&
+					(!apcConnector(str(fiber, "connector_a")) || !apcConnector(str(fiber, "connector_b"))) {
+					continue
+				}
 				pa, pb := opticPhysicalKey(e.a, e.ap), opticPhysicalKey(e.b, e.bp)
 				if (opticSeen[pa] != uuid.Nil && opticSeen[pa] != option.a.ModelRevisionId) || (opticSeen[pb] != uuid.Nil && opticSeen[pb] != option.b.ModelRevisionId) {
 					continue
@@ -1171,7 +1178,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			seenCandidates[m.ModelRevisionId] = true
 			x := Ext(m)
 			_, optical := opticalByID[m.ModelRevisionId]
-			if !optical && !methodAllows(m, in) && !isManagementPlane(e.plane) {
+			if !optical && !management && !methodAllows(m, in) {
 				continue
 			}
 			if !optical && (isPlannedChannel(e.ap) || isPlannedChannel(e.bp) || str(x, "cable_topology") == "splitter" || strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") || !supportsProtocol(m, e.technology)) {
@@ -1416,7 +1423,11 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	}
 	sort.Slice(bom, func(i, j int) bool { return bom[i].RecordKey < bom[j].RecordKey })
 	if missing > 0 {
-		issues = append(issues, issue("cable", "CABLE_QUALIFICATION_REQUIRED", "cables", "部分连接待选标准线缆或光模块组合；连接数量已保留在采购需求中 / Cable specification or assembly pending", missing))
+		message := "部分连接待选标准线缆或光模块组合；连接数量已保留在采购需求中 / Cable specification or assembly pending"
+		if method == "apc" || method == "aoc" {
+			message = "部分连接缺少符合端口、布线路径或所选线缆方案的目录规格；已保留端接 / Some connections lack a catalog SKU matching the ports, route or selected cabling method; links are retained"
+		}
+		issues = append(issues, issue("cable", "CABLE_QUALIFICATION_REQUIRED", "cables", message, missing))
 	}
 	if unknown > 0 {
 		issues = append(issues, issue("cable", "PATH_OR_INTERNAL_ESTIMATE_REQUIRED", "paths", "已保留规格匹配；缺少空间/路径依据的连接暂不自动选择标准长度 / Specifications retained; length selection remains open", unknown))

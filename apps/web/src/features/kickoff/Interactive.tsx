@@ -29,6 +29,10 @@ import { KickoffLayout } from "./Layout";
 import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
 import { PlanningReview } from "./PlanningReview";
+import {
+  inputAnchors,
+  type PlanningInputFocus,
+} from "./planning-review-findings";
 import { InteractiveScenarioWorkspace } from "./InteractiveScenarios";
 import { PlanningHistory } from "./PlanningHistory";
 import { PreparationTaskHistory } from "./PreparationTasks";
@@ -165,13 +169,40 @@ function InteractiveProject() {
       : generation
         ? "generate"
         : "input");
-  const inputFocus = params.get("input_focus");
+  const inputFocus = params.get("input_focus") as PlanningInputFocus | null;
+  const inputSubject = params.get("input_subject") || undefined;
+  const focusAnchor =
+    inputFocus && Object.hasOwn(inputAnchors, inputFocus)
+      ? inputAnchors[inputFocus]
+      : undefined;
+  const groupTarget = input.device_groups.some(
+    (g) => g.group_key === inputSubject,
+  );
   useEffect(() => {
-    if (step !== "input" || inputFocus !== "devices" || plan.isPending) return;
-    const section = document.getElementById("interactive-device-demand");
-    section?.focus({ preventScroll: true });
-    section?.scrollIntoView({ block: "start" });
-  }, [step, inputFocus, plan.isPending]);
+    if (step !== "input" || !focusAnchor || plan.isPending) return;
+    const section = document.getElementById(focusAnchor);
+    const rowId =
+      inputFocus === "rack" ? "interactive-rack-" : "interactive-group-";
+    const row = inputSubject
+      ? document.getElementById(rowId + inputSubject)
+      : null;
+    (row || section)?.scrollIntoView({ block: "start" });
+    if (
+      !(
+        groupTarget &&
+        (inputFocus === "model" || inputFocus === "placement")
+      ) &&
+      !(inputFocus === "rack" && row)
+    )
+      (row || section)?.focus({ preventScroll: true });
+  }, [
+    step,
+    focusAnchor,
+    inputFocus,
+    inputSubject,
+    groupTarget,
+    plan.isPending,
+  ]);
   const currentReference =
     reference ||
     catalog.data?.references.find(
@@ -186,9 +217,18 @@ function InteractiveProject() {
   const ref = catalog.data?.references.find(
     (r) => r.reference_id === currentReference,
   );
+  const availablePatterns = (ref?.pattern_ids || []).filter(
+    (key) =>
+      !input.compute_pattern ||
+      key === input.compute_pattern ||
+      catalog.data?.patterns.some(
+        (pattern) =>
+          pattern.pattern_id === key && pattern.network_plane !== "compute",
+      ),
+  );
   const currentPatterns = patterns.length
     ? patterns
-    : (ref?.pattern_ids || []).filter(
+    : availablePatterns.filter(
         (p) =>
           (input.compute_pattern
             ? p === input.compute_pattern
@@ -200,8 +240,7 @@ function InteractiveProject() {
       );
   const save = useMutation({
     mutationFn: async () => {
-      // 介质由规划按型号与路径选择，重新保存时不沿用旧版人工类别限制。
-      const submittedInput = { ...input, cabling_method: undefined };
+      const submittedInput = input;
       if (id) {
         return unwrap(
           await api.PUT("/kickoff/interactive/plans/{planId}", {
@@ -226,7 +265,15 @@ function InteractiveProject() {
       cache.setQueryData([...rootKey, "plan", data.plan_id], data);
       setDraft(null);
       setFresh(false);
-      action({ plan: data.plan_id, generation: undefined, step: "generate" });
+      setReference("");
+      setPatterns([]);
+      action({
+        plan: data.plan_id,
+        generation: undefined,
+        step: "generate",
+        input_focus: undefined,
+        input_subject: undefined,
+      });
       void cache.invalidateQueries({ queryKey: [...rootKey, "plans"] });
     },
   });
@@ -248,56 +295,12 @@ function InteractiveProject() {
       ),
     onSuccess: (data) => {
       cache.setQueryData([...rootKey, "run", id, data.generation_id], data);
-      action({ generation: data.generation_id, step: "generate" });
+      action({
+        generation: data.generation_id,
+        step: "generate",
+        solution: undefined,
+      });
       void cache.invalidateQueries({ queryKey: [...rootKey, "plan", id] });
-    },
-  });
-  const cableChoice = useMutation({
-    mutationFn: async ({
-      compatibilityKey,
-      modelRevisionId,
-    }: {
-      compatibilityKey: string;
-      modelRevisionId: string;
-    }) => {
-      if (!selected) throw new Error(tr("save"));
-      const choices = [
-        ...(selected.input.cable_choices || []).filter(
-          (c) => c.compatibility_key !== compatibilityKey,
-        ),
-        {
-          compatibility_key: compatibilityKey,
-          model_revision_id: modelRevisionId,
-        },
-      ];
-      const saved = unwrap(
-        await api.PUT("/kickoff/interactive/plans/{planId}", {
-          headers: headers(),
-          params: { header: planningHeaders(), path: { planId: id } },
-          body: {
-            expected_input_version: selected.input_version || 1,
-            input: { ...selected.input, cable_choices: choices },
-          },
-        }),
-      );
-      cache.setQueryData([...rootKey, "plan", id], saved);
-      return unwrap(
-        await api.POST("/kickoff/interactive/plans/{planId}/generations", {
-          headers: headers(),
-          params: { header: planningHeaders(), path: { planId: id } },
-          body: {
-            expected_input_version: saved.input_version || 1,
-            expected_proposal_revision: saved.proposal_revision,
-            mode: "existing",
-            recalculate: "cables",
-          },
-        }),
-      );
-    },
-    onSuccess: (data) => {
-      cache.setQueryData([...rootKey, "run", id, data.generation_id], data);
-      action({ generation: data.generation_id, step: "generate" });
-      void cache.invalidateQueries({ queryKey: [...rootKey, "plans"] });
     },
   });
   const selectedSolution =
@@ -339,6 +342,7 @@ function InteractiveProject() {
       generation: undefined,
       step: undefined,
       input_focus: undefined,
+      input_subject: undefined,
       solution: undefined,
     });
   };
@@ -376,6 +380,7 @@ function InteractiveProject() {
                   generation: undefined,
                   step: "input",
                   input_focus: undefined,
+                  input_subject: undefined,
                   panel: undefined,
                 });
               } else openPlan(v);
@@ -398,7 +403,12 @@ function InteractiveProject() {
           <div key={s} className="flex min-w-0 flex-1 items-center gap-2">
             <button
               onClick={() =>
-                action({ step: s, panel: undefined, input_focus: undefined })
+                action({
+                  step: s,
+                  panel: undefined,
+                  input_focus: undefined,
+                  input_subject: undefined,
+                })
               }
               disabled={(s !== "input" && !id) || (s === "review" && !run.data)}
               className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 ${step === s ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-accent"}`}
@@ -509,8 +519,14 @@ function InteractiveProject() {
       ) : step === "input" ? (
         <>
           <PlanningInputs
-            key={`${fresh ? "new" : id}:${selected?.input_version || 0}`}
+            key={`${fresh ? "new" : id}:${selected?.input_version || 0}:${inputFocus || ""}:${inputSubject || ""}`}
+            focus={
+              focusAnchor && inputFocus
+                ? { focus: inputFocus, subject: inputSubject }
+                : undefined
+            }
             value={input}
+            patterns={catalog.data?.patterns}
             onChange={setDraft}
             disabled={!canWrite || busy(run.data)}
           />
@@ -684,7 +700,7 @@ function InteractiveProject() {
                   </Field>
                   <Field label={tr("patterns")}>
                     <div className="space-y-3">
-                      {ref?.pattern_ids.map((id) => (
+                      {availablePatterns.map((id) => (
                         <label
                           key={id}
                           className="flex items-center gap-2 text-sm"
@@ -740,10 +756,13 @@ function InteractiveProject() {
               : undefined
           }
           setSolution={(s) => action({ solution: s })}
-          onAdjust={(focus) => {
-            action({ step: "input", input_focus: focus });
-            if (!focus) setDraft(selected?.input || null);
-          }}
+          onAdjust={(target) =>
+            action({
+              step: "input",
+              input_focus: target?.focus,
+              input_subject: target?.subject,
+            })
+          }
           onStage={() => stage.mutate()}
           canStage={
             canReview &&
@@ -752,11 +771,6 @@ function InteractiveProject() {
             selected?.input_version === run.data.input_version
           }
           staging={stage.isPending}
-          onCableChoice={(compatibilityKey, modelRevisionId) =>
-            cableChoice.mutate({ compatibilityKey, modelRevisionId })
-          }
-          cableChoicePending={cableChoice.isPending || busy(run.data)}
-          cableChoiceError={cableChoice.error}
 
           queryKey={[...rootKey, "run", id, generation]}
         />

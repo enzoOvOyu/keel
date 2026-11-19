@@ -49,6 +49,11 @@ import {
 } from "./planning-review-data";
 import { PlanningPlacementCanvas } from "./PlanningPlacementCanvas";
 import { computeQuantityConflict } from "./planning-review-input";
+import {
+  inputAction,
+  reviewFindings,
+  type PlanningInputTarget,
+} from "./planning-review-findings";
 type S = components["schemas"];
 function Table({
   data,
@@ -105,23 +110,17 @@ export function PlanningReview({
   onStage,
   canStage,
   staging,
-  onCableChoice,
-  cableChoicePending,
-  cableChoiceError,
 }: {
   planId: string;
   generation: PlanningRun;
   selectedSolution: string;
   setSolution: (v: string) => void;
   savedInput?: S["KickoffInteractiveInput"];
-  onAdjust: (focus?: "devices") => void;
+  onAdjust: (target?: PlanningInputTarget) => void;
   onStage: () => void;
   canStage: boolean;
   staging: boolean;
   queryKey: unknown[];
-  onCableChoice: (key: string, revision: string) => void;
-  cableChoicePending: boolean;
-  cableChoiceError: unknown;
 }) {
   const { w, name } = useReviewText();
   const scope = useEngineering();
@@ -155,7 +154,6 @@ export function PlanningReview({
     [exporting, setExporting] = useState(false),
     [exportError, setExportError] = useState<unknown>(null),
     [exported, setExported] = useState("");
-  const [choices, setChoices] = useState<Record<string, string>>({});
   const solution = generation.solutions.find(
     (s) => s.solution_key === selectedSolution,
   );
@@ -406,41 +404,6 @@ export function PlanningReview({
     }),
     col(w("状态", "Status"), status),
   ];
-  function skuChoice(r: PlanningRecord) {
-    const opts = r.cable_candidates || [],
-      key = r.compatibility_key;
-    if (!opts.length || !key) return null;
-    return (
-      <div className="flex min-w-64 gap-2">
-        <Choice
-          label={w("替换目录规格", "Change catalog SKU")}
-          value={choices[key] || ""}
-          onChange={(v) => setChoices((o) => ({ ...o, [key]: v }))}
-          options={[
-            ["", w("选择型号", "Choose model")],
-            ...opts.map(
-              (o) =>
-                [
-                  o.model_revision_id,
-                  `${o.label}${o.nominal_length_m != null ? ` · ${o.nominal_length_m} m` : ""}`,
-                ] as [string, string],
-            ),
-          ]}
-        />
-        <Button
-          className="self-end"
-          size="sm"
-          variant="outline"
-          disabled={
-            !choices[key] || cableChoicePending || !!generation.staged_solution
-          }
-          onClick={() => onCableChoice(key, choices[key])}
-        >
-          {w("应用并重算", "Apply")}
-        </Button>
-      </div>
-    );
-  }
   const cableColumns = [
     col(w("线缆型号", "Cable model"), (r) => (
       <div className="font-medium">{r.label}</div>
@@ -463,7 +426,6 @@ export function PlanningReview({
       (r) => `${r.quantity ?? 0} ${w("根", "cables")}`,
     ),
     col(w("选型状态", "Selection"), status),
-    col(w("规格调整", "Change specification"), skuChoice),
   ];
   const opticColumns = [
     col(w("模块 / 组件型号", "Optic / assembly model"), (r) => (
@@ -494,80 +456,6 @@ export function PlanningReview({
         {w("当前没有可查看的方案。", "No solution available.")}
       </div>
     );
-  const notice = (i: S["KickoffPlanningIssue"]) => {
-    const map: Record<string, [string, string, string, string]> = {
-      POWER_UNKNOWN: [
-        "设备功耗资料不完整",
-        "Device power is incomplete",
-        `${i.message.split(" / ")[0]}。取得厂商数值后，更新型号配置并重新生成。`,
-        `${i.message.split(" / ")[1] || i.message}. Add the vendor value to the catalog revision, then regenerate.`,
-      ],
-      FAILURE_DOMAIN_UNEVALUATED: [
-        "尚不能确认故障域冗余",
-        "Failure-domain redundancy is not confirmed",
-        "已安排不同交换机；现场独立故障域资料尚未提供，不影响已生成的端接规划。",
-        "Different switches are assigned; site failure-domain independence is not established.",
-      ],
-      REFERENCE_PORT_RULE_UNAVAILABLE: [
-        "缺少适用的厂商逐端口参考",
-        "No applicable vendor port-by-port reference",
-        i.message.split(" / ")[0],
-        i.message.split(" / ")[1] || i.message,
-      ],
-      REFERENCE_SCALE_ADAPTED: [
-        "按项目规模重算端接",
-        "Connections sized for the project",
-        i.message.split(" / ")[0],
-        i.message.split(" / ")[1] || i.message,
-      ],
-      CABLE_QUALIFICATION_REQUIRED: [
-        "部分连接缺少可用的线缆或模块规格",
-        "Some connections need a cable or optic selection",
-        "到线缆规划查看待选规格，补充目录或选择已有兼容型号。",
-        "Review the pending specifications in cable planning.",
-      ],
-      PLACEMENT_UNAVAILABLE: [
-        "部分设备尚未落位",
-        "Some devices are not placed",
-        "查看设备汇总，调整机柜容量或设备需求后重新生成。",
-        "Review device totals and adjust rack capacity or demand.",
-      ],
-      LAYOUT_DIMENSIONS_REQUIRED: [
-        "部分机柜缺少空间尺寸",
-        "Some rack dimensions are missing",
-        "仍可查看设备落位；跨柜线缆选型需补充机房空间后重新计算。",
-        "Placement remains available; inter-rack cable sizing needs room geometry.",
-      ],
-    };
-    return (
-      map[i.code] || [
-        i.subject || w("规划条件需要核对", "Planning condition to review"),
-        i.subject || "Planning condition to review",
-        i.message.split(" / ")[0],
-        i.message.split(" / ").slice(1).join(" / ") || i.message,
-      ]
-    );
-  };
-  const informational = new Set([
-    "FAILURE_DOMAIN_UNEVALUATED",
-    "REDUNDANCY_UNEVALUATED",
-    "POWER_REFERENCE_ESTIMATE",
-    "REFERENCE_SCALE_ADAPTED",
-    "REFERENCE_DUAL_PLANE_ADAPTED",
-    "REFERENCE_PORT_RULE_UNAVAILABLE",
-    "PLACEMENT_TEXT_APPLIED",
-  ]);
-  const issueTab = (i: S["KickoffPlanningIssue"]) =>
-    i.scope === "cable"
-      ? "cables"
-      : ["power", "placement", "input"].includes(i.scope)
-        ? "room"
-        : i.scope === "network" &&
-            !["SWITCH_ROLE_PENDING", "SWITCH_QUANTITY_RECOMMENDED"].includes(
-              i.code,
-            )
-          ? "connections"
-          : "devices";
   const openTab = (id: string) => {
     url({
       review_tab: id,
@@ -586,7 +474,12 @@ export function PlanningReview({
     ["connections", w("端接规划", "Connection plan"), Cable],
     ["cables", w("线缆规划", "Cable plan"), Package],
   ] as const;
-  const pending = solution.issues.filter((i) => !informational.has(i.code));
+  const findings = reviewFindings(
+    solution.issues,
+    savedInput?.device_groups,
+    savedInput?.resources.map((rack) => rack.resource_key),
+  );
+  const pending = findings.filter((finding) => !finding.advisory);
   const quantityConflict = computeQuantityConflict(savedInput);
   const inputGroups = savedInput?.device_groups;
   const matched = generation.matched_groups ?? [];
@@ -624,17 +517,6 @@ export function PlanningReview({
       ? [{ input, parts }]
       : [];
   });
-  const splitRemainders = new Set(
-    splitGroups.flatMap(({ parts }) =>
-      parts
-        .filter((g) => !g.role || g.role === "unassigned")
-        .map((g) => g.group_key),
-    ),
-  );
-  const hasSplitDetails = (i: S["KickoffPlanningIssue"]) =>
-    i.code === "SWITCH_ROLE_PENDING" &&
-    !!i.subject &&
-    i.subject.split(" / ").every((subject) => splitRemainders.has(subject));
   return (
     <div className="space-y-5">
       <section className="overflow-hidden rounded-xl border bg-card">
@@ -709,14 +591,23 @@ export function PlanningReview({
                 </details>
               </div>
             </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onAdjust("devices")}
-            >
-              {w("核对设备需求", "Review device demand")}
-              <ArrowRight className="size-3.5" />
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => onAdjust({ focus: "requirements" })}
+              >
+                {w("修改目标描述", "Edit project objective")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onAdjust({ focus: "devices" })}
+              >
+                {w("核对设备需求", "Review device demand")}
+                <ArrowRight className="size-3.5" />
+              </Button>
+            </div>
           </div>
         )}
         {pending.length > 0 && (
@@ -725,7 +616,9 @@ export function PlanningReview({
               {w("待核对", "Needs review")}
             </span>
             {sections.map(([id, label]) => {
-              const count = pending.filter((i) => issueTab(i) === id).length;
+              const count = pending.filter(
+                (finding) => finding.tab === id,
+              ).length;
               return count ? (
                 <Button
                   key={id}
@@ -760,46 +653,43 @@ export function PlanningReview({
             ))}
           </div>
         </div>
-        {solution.issues
-          .filter(
-            (i) =>
-              issueTab(i) === tab &&
-              !hasSplitDetails(i) &&
-              i.code !== "POWER_REFERENCE_ESTIMATE" &&
-              i.code !== "PLACEMENT_TEXT_APPLIED",
-          )
-          .map((i, n) => {
-            const msg = notice(i);
-            const info = informational.has(i.code);
-            const Icon = info ? Info : AlertCircle;
+        {findings
+          .filter((finding) => finding.tab === tab)
+          .map(({ issue, reason, impact, advisory, target }, index) => {
+            const Icon = advisory ? Info : AlertCircle;
             return (
               <div
-                key={n}
-                className="flex items-start gap-2 border-b px-5 py-3 text-sm"
+                key={`${issue.code}:${issue.subject}:${index}`}
+                className="flex flex-wrap items-start gap-3 border-b px-5 py-3 text-sm"
               >
                 <Icon
-                  className={`mt-0.5 size-4 shrink-0 ${info ? "text-muted-foreground" : "text-warning"}`}
+                  className={`mt-0.5 size-4 shrink-0 ${advisory ? "text-muted-foreground" : "text-warning"}`}
                 />
-                <div>
-                  <div className="font-medium">{w(msg[0], msg[1])}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{w(...reason)}</div>
+                  {issue.subject && (
+                    <div className="mt-1 break-words text-xs text-muted-foreground">
+                      {issue.subject} · {issue.count}
+                    </div>
+                  )}
                   <div className="mt-1 text-xs text-muted-foreground">
-                    {i.subject && `${i.subject} · `}
-                    {i.count}{" "}
-                    {i.scope === "power" && i.code.startsWith("POWER_")
-                      ? w("台", "devices")
-                      : w("项", "items")}
-                    {" · "}
-                    {w(msg[2], msg[3])}
+                    {advisory && (
+                      <span className="mr-2 font-medium">
+                        {w("说明", "Note")}
+                      </span>
+                    )}
+                    {w(...impact)}
                   </div>
                 </div>
-                {i.code === "POWER_UNKNOWN" && (
+                {target && (
                   <Button
-                    variant="link"
+                    variant="outline"
                     size="sm"
                     className="ml-auto shrink-0"
-                    onClick={() => onAdjust()}
+                    onClick={() => onAdjust(target)}
                   >
-                    {w("返回工程输入", "Back to inputs")}
+                    {w(...inputAction[target.focus])}
+                    <ArrowRight className="size-3.5" />
                   </Button>
                 )}
               </div>
@@ -812,8 +702,7 @@ export function PlanningReview({
             demands.error ||
             bom.error ||
             connections.error ||
-            groupDevices.error ||
-            cableChoiceError
+            groupDevices.error
           }
         />
         {tab === "room" &&
@@ -1120,16 +1009,7 @@ export function PlanningReview({
               <Skeleton className="m-5 h-40" />
             ) : (
               <>
-                <Table
-                  data={cables}
-                  columns={
-                    cables.some(
-                      (r) => r.cable_candidates?.length && r.compatibility_key,
-                    ) && !generation.staged_solution
-                      ? cableColumns
-                      : cableColumns.slice(0, -1)
-                  }
-                />
+                <Table data={cables} columns={cableColumns} />
                 {nonCable.length > 0 && (
                   <>
                     <div className="border-y bg-muted/30 px-5 py-3 text-sm font-medium">
@@ -1337,7 +1217,9 @@ export function PlanningReview({
               <p className="mt-2 text-sm text-warning">
                 {w("仍有待核对项", "Items still need review")} ·{" "}
                 {sections
-                  .filter(([id]) => pending.some((i) => issueTab(i) === id))
+                  .filter(([id]) =>
+                    pending.some((finding) => finding.tab === id),
+                  )
                   .map(([, label]) => label)
                   .join(" · ")}
               </p>

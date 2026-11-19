@@ -6640,6 +6640,7 @@ func (e KickoffInteractiveDeviceGroupProcurement) Valid() bool {
 // Defines values for KickoffInteractiveInputCablingMethod.
 const (
 	KickoffInteractiveInputCablingMethodAoc                KickoffInteractiveInputCablingMethod = "aoc"
+	KickoffInteractiveInputCablingMethodApc                KickoffInteractiveInputCablingMethod = "apc"
 	KickoffInteractiveInputCablingMethodDac                KickoffInteractiveInputCablingMethod = "dac"
 	KickoffInteractiveInputCablingMethodOpticalTransceiver KickoffInteractiveInputCablingMethod = "optical_transceiver"
 	KickoffInteractiveInputCablingMethodRecommend          KickoffInteractiveInputCablingMethod = "recommend"
@@ -6649,6 +6650,8 @@ const (
 func (e KickoffInteractiveInputCablingMethod) Valid() bool {
 	switch e {
 	case KickoffInteractiveInputCablingMethodAoc:
+		return true
+	case KickoffInteractiveInputCablingMethodApc:
 		return true
 	case KickoffInteractiveInputCablingMethodDac:
 		return true
@@ -17865,7 +17868,7 @@ type KickoffInteractiveInput struct {
 		ModelRevisionId  openapi_types.UUID `json:"model_revision_id"`
 	} `json:"cable_choices,omitempty"`
 
-	// CablingMethod Project procurement preference applied to compatible catalog candidates; never invents port modes or a SKU.
+	// CablingMethod Cabling method for high-speed engineering networks. APC selects pluggable optics with APC patch fiber. Management networks retain their own port and medium rules.
 	CablingMethod *KickoffInteractiveInputCablingMethod `json:"cabling_method,omitempty"`
 
 	// ComputePattern Explicit finite compute redundancy/architecture pattern; omitted retains evidence-based recommendation. Not a health or acceptance claim.
@@ -17895,7 +17898,7 @@ type KickoffInteractiveInput struct {
 	Workload *KickoffInteractiveInputWorkload `json:"workload,omitempty"`
 }
 
-// KickoffInteractiveInputCablingMethod Project procurement preference applied to compatible catalog candidates; never invents port modes or a SKU.
+// KickoffInteractiveInputCablingMethod Cabling method for high-speed engineering networks. APC selects pluggable optics with APC patch fiber. Management networks retain their own port and medium rules.
 type KickoffInteractiveInputCablingMethod string
 
 // KickoffInteractiveInputComputePattern Explicit finite compute redundancy/architecture pattern; omitted retains evidence-based recommendation. Not a health or acceptance claim.

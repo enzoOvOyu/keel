@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.15.0
+  version: 1.16.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -7744,9 +7744,9 @@ components:
           type: string
           enum: [roce-rail-leaf-spine, ib-rail-leaf-spine, ethernet-dual-plane]
         cabling_method:
-          description: Project procurement preference applied to compatible catalog candidates; never invents port modes or a SKU.
+          description: Cabling method for high-speed engineering networks. APC selects pluggable optics with APC patch fiber. Management networks retain their own port and medium rules.
           type: string
-          enum: [recommend, dac, aoc, optical_transceiver]
+          enum: [recommend, dac, aoc, optical_transceiver, apc]
         workload:
           deprecated: true
           description: Legacy informational field; not a network sizing input.

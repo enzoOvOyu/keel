@@ -1,0 +1,339 @@
+import type { components } from "@keel/api-client/schema";
+
+type Issue = components["schemas"]["KickoffPlanningIssue"];
+type Group = components["schemas"]["KickoffInteractiveDeviceGroup"];
+type Copy = [string, string];
+export type PlanningInputFocus =
+  | "room"
+  | "rack"
+  | "devices"
+  | "model"
+  | "placement"
+  | "network"
+  | "requirements"
+  | "cabling";
+export type PlanningInputTarget = {
+  focus: PlanningInputFocus;
+  subject?: string;
+};
+type Tab = "room" | "devices" | "connections" | "cables";
+type Rule = {
+  tab: Tab;
+  impact: Copy;
+  focus?: PlanningInputFocus;
+  advisory?: true;
+};
+
+const sizing: Rule = {
+  tab: "connections",
+  focus: "devices",
+  impact: [
+    "缺少对应端接。核对该网络的交换机用途、角色、型号端口和数量，保存后重新生成。",
+    "Some links are missing. Review switch purpose, role, model ports and quantity for this network, then regenerate.",
+  ],
+};
+const modelPorts: Rule = {
+  tab: "connections",
+  focus: "model",
+  impact: [
+    "相关端接未完整生成。核对设备组所选型号配置中的端口用途、速率和拆分模式，再重新生成。",
+    "Affected links are incomplete. Check port purposes, speeds and breakout modes in the selected model revision, then regenerate.",
+  ],
+};
+const placement: Rule = {
+  tab: "room",
+  focus: "placement",
+  impact: [
+    "相关落位可能未满足限制。核对固定机柜、排、起始 U 位及客户限制，再重新生成。",
+    "Some placements may not honor the constraint. Check fixed rack, row, start U and customer requirements, then regenerate.",
+  ],
+};
+const room: Rule = {
+  tab: "room",
+  focus: "room",
+  impact: [
+    "调整机房布局、可用 U 位或供电容量，再重新生成。",
+    "Adjust the room layout, available rack space or power capacity, then regenerate.",
+  ],
+};
+const rack: Rule = {
+  tab: "room",
+  focus: "rack",
+  impact: [
+    "核对该柜的型号、可用 U 位和供电资料，再重新生成。",
+    "Check the rack model, available U positions and supply data, then regenerate.",
+  ],
+};
+const routes: Rule = {
+  tab: "cables",
+  focus: "room",
+  impact: [
+    "相关线缆长度尚未确定。补齐机柜间距、通道和桥架路径，再重新生成。",
+    "Affected cable lengths are open. Complete rack spacing, aisles and tray routes, then regenerate.",
+  ],
+};
+const network: Rule = {
+  tab: "connections",
+  focus: "network",
+  impact: [
+    "相关网络未完整生成。核对所需网络和计算网络技术，再重新生成。",
+    "Affected networks are incomplete. Check required networks and compute technology, then regenerate.",
+  ],
+};
+
+const rules: Record<string, Rule> = {
+  DUPLICATE_RACK: rack,
+  U_OUT_OF_RANGE: rack,
+  U_OVERLAP: rack,
+  FEED_CONFLICT: rack,
+  PDU_FEED_MISSING: rack,
+  RACK_GEOMETRY_UNKNOWN: rack,
+  FEED_BASELINE_UNKNOWN: rack,
+  ROOM_LAYOUT_INVALID: room,
+  ROOM_MODEL_GEOMETRY_UNKNOWN: room,
+  ROOM_BOUNDS_EXCEEDED: room,
+  ROOM_SPACING_UNKNOWN: {
+    ...room,
+    impact: [
+      "布局仍可查看。补齐间距可获得精确跨柜布线长度。",
+      "The layout is available. Complete clearances for precise inter-rack cable lengths.",
+    ],
+  },
+  PLACEMENT_GAP: {
+    ...room,
+    impact: [
+      "部分设备尚未落位。先核对柜内连续 U 位和供电容量，再检查设备组落位限制。",
+      "Some devices are unplaced. Check contiguous rack space and power, then review device-group placement constraints.",
+    ],
+  },
+  PLACEMENT_UNAVAILABLE: room,
+  ASSEMBLY_POSITION_REQUIRED: room,
+  ASSEMBLY_POWER_EXCEEDS_SITE: room,
+  RACK_ROW_CONFLICT: placement,
+  PLACEMENT_CONSTRAINT_UNRESOLVED: placement,
+  PLACEMENT_CONSTRAINT_CONFLICT: placement,
+  MODEL_REQUIRED: {
+    tab: "devices",
+    focus: "model",
+    impact: [
+      "选择已发布的正式型号配置，补齐落位和端口所需数据。",
+      "Select a published model revision to supply placement and port data.",
+    ],
+  },
+  POWER_UNKNOWN: {
+    tab: "room",
+    focus: "model",
+    impact: [
+      "这些设备尚未完整计入负载。选择有功耗资料的型号配置，再重新生成。",
+      "These devices are missing from the power calculation. Select a revision with power data, then regenerate.",
+    ],
+  },
+  ASSEMBLY_TEMPLATE_REQUIRED: modelPorts,
+  ASSEMBLY_OOB_UPLINK_UNKNOWN: modelPorts,
+  HOST_MANAGEMENT_PORT_UNKNOWN: modelPorts,
+  OOB_MANAGEMENT_PORT_UNKNOWN: modelPorts,
+  ENDPOINT_SPEED_UNKNOWN: modelPorts,
+  REFERENCE_RAIL_PORT_UNMAPPED: modelPorts,
+  PORT_MODE_NOT_IN_MODEL: modelPorts,
+  PORT_MODE_GROUP_UNKNOWN: {
+    tab: "connections",
+    impact: [
+      "架构候选引用了不存在的设备组，相关端口模式未应用。请由平台检查候选生成规则。",
+      "The proposal referenced a missing group, so its port mode was not applied. Ask the platform team to check proposal generation.",
+    ],
+  },
+  COMPUTE_PATTERN_CONFLICT: network,
+  OVERLAPPING_NETWORK_PATTERN: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "已按首个模式保留现有端接；重叠候选未重复配线。",
+      "The first pattern supplies the current links; overlaps were not wired twice.",
+    ],
+  },
+  COMPUTE_REFERENCE_SCOPE_CONFLICT: sizing,
+  STORAGE_TECHNOLOGY_CONFLICT: sizing,
+  SWITCH_ROLE_PENDING: {
+    ...sizing,
+    tab: "devices",
+    impact: [
+      "这些交换机仍保留在设备清单中。若希望参与配线，请在设备需求中明确用途或 Leaf / Spine 角色。",
+      "These switches stay in the inventory. Assign a purpose or Leaf / Spine role in Device Demand to include them in cabling.",
+    ],
+  },
+  SWITCH_QUANTITY_RECOMMENDED: { ...sizing, tab: "devices" },
+  UPLINK_CAPACITY_GAP: sizing,
+  OOB_UPLINK_CAPACITY_GAP: sizing,
+  SPINE_GROUP_REQUIRED: sizing,
+  ENDPOINT_CAPACITY_GAP: sizing,
+  PATH_INVALID: routes,
+  PATH_NODE_DISCONNECTED: routes,
+  PATH_OR_INTERNAL_ESTIMATE_REQUIRED: routes,
+  LAYOUT_DIMENSIONS_REQUIRED: routes,
+  CABLE_QUALIFICATION_REQUIRED: {
+    tab: "cables",
+    focus: "cabling",
+    impact: [
+      "端接已保留。回到工程输入确认 AOC 或光模块＋APC 光纤方案，生成器会按端口、路径和型号库选型。",
+      "Links are retained. Set AOC or transceivers with APC fiber in Engineering Inputs, then regenerate against the ports, routes and catalog.",
+    ],
+  },
+  REFERENCE_SCALE_ADAPTED: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "端接已按项目规模生成，可继续核查。",
+      "Links have been sized for this project and are ready for review.",
+    ],
+  },
+  REFERENCE_DUAL_PLANE_ADAPTED: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "双平面端接已生成，可继续核查。",
+      "Dual-plane links are ready for review.",
+    ],
+  },
+  REFERENCE_PORT_RULE_UNAVAILABLE: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "规划端接已按目录容量生成，实施时需核对厂商逐端口配置。",
+      "Planning uses catalog capacities. Verify vendor port assignments during implementation.",
+    ],
+  },
+  FAILURE_DOMAIN_UNEVALUATED: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "已生成的端接仍可核查；现场故障域独立性需在实施中确认。",
+      "Generated links are ready for review. Confirm independent failure domains during implementation.",
+    ],
+  },
+  REFERENCE_IB_UFM_UNPLANNED: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "计算端接和 SU 上联可继续使用；UFM 管理链路在实施时按实际节点确认。",
+      "Compute and SU uplinks are available. Confirm UFM management links against actual nodes during implementation.",
+    ],
+  },
+  NVL72_CONTRACT_GAP: {
+    tab: "connections",
+    advisory: true,
+    impact: [
+      "现场外部端接可继续核查，厂内连接按厂商交付资料核对。",
+      "Field links are ready for review. Check factory links against vendor delivery records.",
+    ],
+  },
+  PDU_PLACEMENT_NOT_PROVIDED: {
+    tab: "room",
+    advisory: true,
+    impact: [
+      "PDU 已保留在机柜清单，安装位置在实施时核对。",
+      "PDUs remain in the rack inventory. Confirm mounting positions during implementation.",
+    ],
+  },
+  REDUNDANCY_UNEVALUATED: {
+    ...rack,
+    impact: [
+      "现有规划负载可核查。若要求 N−1，请补齐两路独立 Feed、已有负载和预留。",
+      "Planning load is available. To evaluate N−1, enter both independent feeds, existing loads and reservations.",
+    ],
+  },
+};
+
+export const inputAnchors: Record<PlanningInputFocus, string> = {
+  room: "interactive-room-resources",
+  rack: "interactive-room-resources",
+  devices: "interactive-device-demand",
+  model: "interactive-device-demand",
+  placement: "interactive-resilience",
+  network: "interactive-network",
+  requirements: "interactive-resilience",
+  cabling: "interactive-cabling",
+};
+
+export const inputAction: Record<PlanningInputFocus, Copy> = {
+  room: ["修改机房资源", "Edit room resources"],
+  rack: ["修改机柜条件", "Edit rack conditions"],
+  devices: ["修改设备需求", "Edit device demand"],
+  model: ["核对型号配置", "Review model configuration"],
+  placement: ["修改落位限制", "Edit placement constraints"],
+  network: ["修改网络要求", "Edit network requirements"],
+  requirements: ["修改冗余与扩容要求", "Edit resilience and expansion"],
+  cabling: ["修改线缆方案", "Edit cabling method"],
+};
+
+export function reviewFindings(
+  issues: Issue[],
+  groups: Group[] = [],
+  racks: string[] = [],
+) {
+  return issues
+    .filter(
+      (issue) =>
+        !["POWER_REFERENCE_ESTIMATE", "PLACEMENT_TEXT_APPLIED"].includes(
+          issue.code,
+        ),
+    )
+    .map((issue) => {
+      const rule: Rule = rules[issue.code] ?? {
+        tab:
+          issue.scope === "cable"
+            ? "cables"
+            : issue.scope === "network"
+              ? "connections"
+              : "room",
+        advisory: issue.severity === "info" || undefined,
+        impact: [
+          "当前没有对应的工程输入可修复，请由平台核对这条规划诊断。",
+          "No engineering input fixes this finding. Ask the platform team to investigate this planning diagnostic.",
+        ],
+      };
+      const fields = issue.subject.split(/\s+\/\s+|\//);
+      const exactGroup = groups.find(
+        (group) => group.group_key === issue.subject,
+      );
+      const role = fields.at(-1);
+      const networkGroup = fields.length === 2 ? fields[0] : undefined;
+      const switches =
+        issue.code === "SWITCH_QUANTITY_RECOMMENDED"
+          ? groups.filter(
+              (g) =>
+                g.asset_type === "switch" &&
+                g.role === role &&
+                (g.network_group || undefined) === networkGroup,
+            )
+          : [];
+      const rackKey =
+        rule.focus === "rack" && racks.find((key) => fields.includes(key));
+      const matches = groups.filter((group) =>
+        fields.some(
+          (field) =>
+            field === group.group_key ||
+            field === group.model_description ||
+            issue.subject === group.model_description ||
+            (/^\d{5}$/.test(field.slice(group.group_key.length + 1)) &&
+              field.startsWith(group.group_key + "-")),
+        ),
+      );
+      const subject =
+        rackKey ||
+        exactGroup?.group_key ||
+        (switches.length === 1 ? switches[0].group_key : undefined) ||
+        (matches.length === 1 ? matches[0].group_key : undefined);
+      const target: PlanningInputTarget | undefined = rule.focus
+        ? { focus: rule.focus, subject }
+        : undefined;
+      const separator = issue.message.lastIndexOf(" / ");
+      const reason: Copy =
+        separator < 0
+          ? [issue.message, issue.message]
+          : [
+              issue.message.slice(0, separator),
+              issue.message.slice(separator + 3),
+            ];
+      return { issue, ...rule, target, reason };
+    });
+}

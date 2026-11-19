@@ -159,7 +159,7 @@ func methodAllows(m cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
 		return true
 	}
 	construction := strings.ToLower(str(Ext(m), "cable_construction"))
-	if method == "optical_transceiver" {
+	if method == "optical_transceiver" || method == "apc" {
 		return false
 	}
 	if method == "dac" {
