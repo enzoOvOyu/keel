@@ -139,12 +139,8 @@ func TestReferenceOOBRetainsAccessAndOnlyConnectsDeclaredAggregation(t *testing.
 	}
 	proposal := c.KickoffEngineeringProposal{ReferenceId: "hgx-b300", PatternIds: []string{"oob-fanout"}}
 	pairs, issues := network(input, proposal)
-	found := false
-	for _, issue := range issues {
-		found = found || issue.Code == "OOB_AGGREGATION_MISSING" && issue.Count == 2
-	}
-	if !found || len(pairs) != 1 || pairs[0].a != "host" || pairs[0].b != "access" {
-		t.Fatalf("missing aggregation should preserve BMC access: %v %v", pairs, issues)
+	if len(issues) != 0 || len(pairs) != 1 || pairs[0].a != "host" || pairs[0].b != "access" {
+		t.Fatalf("management access should work without an aggregation layer: %v %v", pairs, issues)
 	}
 	for _, key := range []string{"core-a", "core-b"} {
 		input = append(input, device{key: key, kind: "switch", role: OOBUplinkRole, model: cm.CmdbModelRevision{
@@ -160,5 +156,17 @@ func TestReferenceOOBRetainsAccessAndOnlyConnectsDeclaredAggregation(t *testing.
 	}
 	if len(pairs) != 3 || len(peers) != 2 || !peers["core-a"] || !peers["core-b"] {
 		t.Fatalf("wrong management uplinks: %v", pairs)
+	}
+}
+
+func TestPlanningPatternConflictsAreIndependentOfSuggestionOrder(t *testing.T) {
+	for _, modes := range [][]string{
+		{"oob-fanout", "ethernet-dual-plane", "ib-rail-leaf-spine"},
+		{"ib-rail-leaf-spine", "ethernet-dual-plane", "oob-fanout"},
+	} {
+		resolved, conflict := planningPatterns(modes)
+		if !conflict || len(resolved) != 1 || resolved[0] != "oob-fanout" {
+			t.Fatal(resolved, conflict)
+		}
 	}
 }

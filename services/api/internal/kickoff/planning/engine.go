@@ -17,7 +17,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-19.1"
+const Version = "planning-2026-11-19.2"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -202,7 +202,7 @@ func compatible(a, b cm.CmdbPortTemplate) bool {
 			}
 		}
 	}
-	return len(a.SupportedSpeedBps) == 0 || len(b.SupportedSpeedBps) == 0
+	return false
 }
 func switchSlots(m cm.CmdbModelRevision, plane ...string) []cm.CmdbPortTemplate {
 	out := Slots(m, "all")
@@ -320,33 +320,12 @@ func ValidateResources(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 	return issues
 }
 
-func Compute(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds) Result {
-	out, _ := ComputeWithProgress(in, proposal, models, cables, kinds, nil)
-	return out
-}
-
-// Progress is generation-scoped; no per-device callbacks, UI polling or global state.
-func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds, progress func(string) error) (Result, error) {
-	start := time.Now()
-	var memoryBefore runtime.MemStats
-	runtime.ReadMemStats(&memoryBefore)
-	out := Result{Records: map[string][]c.KickoffPlanningRecord{}, Solutions: []c.KickoffPlanningSolution{}, Metrics: map[string]float32{}}
-	proposal = ApplyNetworkIntent(in, proposal)
-	policy := Policy(in)
-	notify := func(stage string) error {
-		if progress != nil {
-			return progress(stage)
-		}
-		return nil
-	}
-	validationStart := time.Now()
-	baseIssues := ValidateResources(in, models)
-	out.Metrics["validation_ms"] = float32(time.Since(validationStart).Microseconds()) / 1000
+func planningDevices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, policy c.KickoffPlanningPolicy) ([]device, []c.KickoffPlanningIssue) {
+	var baseIssues []c.KickoffPlanningIssue
 	devices := []device{}
 	for _, g := range in.DeviceGroups {
 		if switchRolePending(g) {
 			baseIssues = append(baseIssues, issue("network", "SWITCH_ROLE_PENDING", g.GroupKey, switchRolePendingMessage(g.Quantity, "zh")+" / "+switchRolePendingMessage(g.Quantity, "en"), g.Quantity))
-			continue
 		}
 		var m cm.CmdbModelRevision
 		if g.ModelRevisionId != nil {
@@ -371,7 +350,9 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 					role = "gpu_compute"
 				}
 			default:
-				role = g.AssetType
+				if g.AssetType != "switch" {
+					role = g.AssetType
+				}
 			}
 		}
 		height := value(m.Specification.UHeight)
@@ -386,12 +367,39 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 				start := *g.FixedUStart + float32(n)*height
 				individual.FixedUStart = &start
 			}
-			devices = append(devices, device{key: fmt.Sprintf("%s-%05d", g.GroupKey, n+1), group: g.GroupKey, kind: g.AssetType, role: role, face: face, model: m, height: height, power: power, powerBasis: powerBasis, groupInput: g})
+			devices = append(devices, device{key: fmt.Sprintf("%s-%05d", g.GroupKey, n+1), group: g.GroupKey, kind: g.AssetType, role: role, face: face, model: m, height: height, power: power, powerBasis: powerBasis, groupInput: individual})
 		}
 	}
 	var assemblyIssues []c.KickoffPlanningIssue
 	devices, assemblyIssues = expandAssemblyDevices(devices, models)
 	baseIssues = append(baseIssues, assemblyIssues...)
+	return devices, baseIssues
+}
+
+func Compute(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds) Result {
+	out, _ := ComputeWithProgress(in, proposal, models, cables, kinds, nil)
+	return out
+}
+
+// Progress is generation-scoped; no per-device callbacks, UI polling or global state.
+func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision, cables []cm.CmdbModelRevision, kinds ModelKinds, progress func(string) error) (Result, error) {
+	start := time.Now()
+	var memoryBefore runtime.MemStats
+	runtime.ReadMemStats(&memoryBefore)
+	out := Result{Records: map[string][]c.KickoffPlanningRecord{}, Solutions: []c.KickoffPlanningSolution{}, Metrics: map[string]float32{}}
+	proposal = ApplyNetworkIntent(in, proposal)
+	policy := Policy(in)
+	notify := func(stage string) error {
+		if progress != nil {
+			return progress(stage)
+		}
+		return nil
+	}
+	validationStart := time.Now()
+	baseIssues := ValidateResources(in, models)
+	out.Metrics["validation_ms"] = float32(time.Since(validationStart).Microseconds()) / 1000
+	devices, deviceIssues := planningDevices(in, models, policy)
+	baseIssues = append(baseIssues, deviceIssues...)
 	// 初始配对只提供组级邻近性权重；每个落位候选随后按实际位置重排规划端接。
 	demandPairs, _ := network(append([]device{}, devices...), proposal)
 	signatures := map[string]bool{}
@@ -526,7 +534,12 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 					solution.Issues = append(solution.Issues, issue("power", code, label, message, 1))
 				}
 			}
-			attrs := map[string]interface{}{"display_name": d.key, "asset_type": d.kind, "device_role": outputDeviceRole(d.role), "model_name": d.groupInput.ModelDescription}
+			attrs := map[string]interface{}{"display_name": d.key, "asset_type": d.kind, "model_name": d.groupInput.ModelDescription}
+			var recordedRole *string
+			if d.role != "" && d.role != "unassigned" {
+				attrs["device_role"] = outputDeviceRole(d.role)
+				recordedRole = ptr(d.role)
+			}
 			if group := value(d.groupInput.NetworkGroup); group != "" {
 				attrs["engineering"] = map[string]string{"network.group": group}
 			}
@@ -535,7 +548,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 				attrs["assembly_template_path"] = d.assemblyPath
 			}
 			model := d.groupInput.ModelRevisionId
-			records = append(records, c.KickoffPlanningRecord{RecordKey: "10-device:" + d.key, Kind: "device", AssetType: ptr(d.kind), DeviceRole: ptr(d.role), ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(d.powerBasis), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), Status: "planned", ModelRevisionId: model, Item: item("device:"+d.key, "device", attrs, model)})
+			records = append(records, c.KickoffPlanningRecord{RecordKey: "10-device:" + d.key, Kind: "device", AssetType: ptr(d.kind), DeviceRole: recordedRole, ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(d.powerBasis), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), Status: "planned", ModelRevisionId: model, Item: item("device:"+d.key, "device", attrs, model)})
 			last := &records[len(records)-1]
 			if d.groupInput.Platform != nil {
 				last.ComputePlatform = ptr(string(*d.groupInput.Platform))
@@ -559,7 +572,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 					attrs["rack_id"] = r.input.RackCiId
 				}
 			}
-			records = append(records, c.KickoffPlanningRecord{RecordKey: "20-placement:" + d.key, Kind: "placement", AssetType: ptr(d.kind), DeviceRole: ptr(d.role), ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(d.powerBasis), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), UStart: ptr(d.start), UHeight: ptr(d.height), MountingFace: ptr(d.face), Status: "planned", Item: item("placement:"+d.key, "rack_placement", attrs, nil)})
+			records = append(records, c.KickoffPlanningRecord{RecordKey: "20-placement:" + d.key, Kind: "placement", AssetType: ptr(d.kind), DeviceRole: recordedRole, ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(d.powerBasis), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), UStart: ptr(d.start), UHeight: ptr(d.height), MountingFace: ptr(d.face), Status: "planned", Item: item("placement:"+d.key, "rack_placement", attrs, nil)})
 		}
 		demands := map[string]*c.KickoffPlanningRecord{}
 		for _, d := range ds {
@@ -1642,7 +1655,13 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 // Network groups are independent demands; automatic recommendations never borrow
 // an explicitly assigned switch from another group.
 func AssignSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) c.KickoffInteractiveInput {
+	out, _ := SizeSwitches(in, p, models)
+	return out
+}
+
+func SizeSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffInteractiveInput, []c.KickoffPlanningIssue) {
 	p = ApplyNetworkIntent(in, p)
+	p.PatternIds, _ = planningPatterns(p.PatternIds)
 	groups := map[string][]c.KickoffInteractiveDeviceGroup{}
 	keys := []string{}
 	for _, g := range in.DeviceGroups {
@@ -1654,28 +1673,22 @@ func AssignSwitches(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal
 	}
 	sort.Strings(keys)
 	out := []c.KickoffInteractiveDeviceGroup{}
+	var issues []c.KickoffPlanningIssue
 	for _, key := range keys {
 		part := in
 		part.DeviceGroups = groups[key]
-		part = assignSwitchGroup(part, p, models)
-		for _, g := range part.DeviceGroups {
-			if key != "" {
-				g.NetworkGroup = ptr(key)
-				if strings.HasPrefix(g.GroupKey, "recommended-") {
-					g.GroupKey = key + "-" + g.GroupKey
-				}
-			}
-			out = append(out, g)
-		}
+		assigned, suggestions := assignSwitchGroup(part, p, models)
+		out = append(out, assigned...)
+		issues = append(issues, suggestions...)
 	}
 	in.DeviceGroups = out
-	return in
+	return in, issues
 }
 
-func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) c.KickoffInteractiveInput {
+func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringProposal, models map[uuid.UUID]cm.CmdbModelRevision) ([]c.KickoffInteractiveDeviceGroup, []c.KickoffPlanningIssue) {
 	groups := append([]c.KickoffInteractiveDeviceGroup{}, in.DeviceGroups...)
 	computeEndpoints, rails := 0, 1
-	reference := referenceForGroups(p, groups)
+	reference, referenceConflict := referenceForGroups(p, groups)
 	structured := reference != nil
 	patterns := map[string]bool{}
 	for _, id := range p.PatternIds {
@@ -1787,7 +1800,9 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 
 	leafPorts := len(rolePorts("leaf", "compute"))
 	need := map[string]int{}
-	if structured {
+	if referenceConflict {
+		// Let the network pass report the incompatible scope; do not size roles from it.
+	} else if structured {
 		if len(referenceDemand) > 0 {
 			need["leaf"], need["spine"] = referenceSwitchDemand(reference, dual, referenceNodes, referenceDemand, referencePlaneDemand, rolePorts("leaf", "compute"), rolePorts("spine", "compute"))
 		}
@@ -1805,7 +1820,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			need["spine"] = int((computeBps + capacity - 1) / capacity)
 		}
 	}
-	if !structured && dual && leafPorts > 0 {
+	if !referenceConflict && !structured && dual && leafPorts > 0 {
 		downlinks := downlinkCapacity(rolePorts("leaf", "compute"), endpointRate)
 		if downlinks > 0 {
 			perPlane := (computeEndpoints + 1) / 2
@@ -1833,7 +1848,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		}
 		endpoints := 0
 		for _, g := range groups {
-			if g.AssetType != "switch" && g.ModelRevisionId != nil {
+			if g.ModelRevisionId != nil && (g.AssetType != "switch" || plane.purpose == "oob" && oobEndpoint(g.AssetType, networkRole(value(g.Role)))) {
 				model, _ := planningModel(g, models[*g.ModelRevisionId])
 				endpoints += g.Quantity * len(demandSlots(g, model, plane.purpose))
 			}
@@ -1843,6 +1858,9 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 	for _, g := range unassigned {
 		left := g.Quantity
 		for _, role := range []string{"leaf", "spine"} {
+			if value(g.ModelRevisionId) != selectedModel[role] {
+				continue
+			}
 			n := min(left, max(0, need[role]-existing[role]))
 			if n == 0 {
 				continue
@@ -1851,24 +1869,38 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			part.GroupKey = g.GroupKey + "-" + role
 			part.Role = &role
 			part.Quantity = n
+			if g.FixedUStart != nil {
+				model := models[value(g.ModelRevisionId)]
+				part.FixedUStart = ptr(*g.FixedUStart + float32(g.Quantity-left)*value(model.Specification.UHeight))
+			}
 			out = append(out, part)
 			existing[role] += n
 			left -= n
 		}
 		if left > 0 {
+			if g.FixedUStart != nil {
+				model := models[value(g.ModelRevisionId)]
+				g.FixedUStart = ptr(*g.FixedUStart + float32(g.Quantity-left)*value(model.Specification.UHeight))
+			}
 			g.Quantity = left
 			out = append(out, g)
 		}
 	}
+	var issues []c.KickoffPlanningIssue
 	for _, role := range []string{"leaf", "spine", "oob_switch", "storage_switch"} {
 		n := need[role] - existing[role]
 		id := selectedModel[role]
 		if n > 0 && id != uuid.Nil {
-			out = append(out, c.KickoffInteractiveDeviceGroup{GroupKey: "recommended-" + role, AssetType: "switch", ModelDescription: modelPlanningLabel(models[id]), Quantity: n, ModelRevisionId: &id, Role: &role, Purpose: role, Procurement: ptr(c.KickoffInteractiveDeviceGroupProcurement("purchase"))})
+			subject := role
+			if group := value(groups[0].NetworkGroup); group != "" {
+				subject = group + "/" + role
+			}
+			label := modelPlanningLabel(models[id])
+			message := fmt.Sprintf("建议增加 %d 台 %s（%s），如需采用请在设备需求中添加 / Consider adding %d %s switches (%s) in Device Demand", n, role, label, n, role, label)
+			issues = append(issues, issue("network", "SWITCH_QUANTITY_RECOMMENDED", subject, message, n))
 		}
 	}
-	in.DeviceGroups = out
-	return in
+	return out, issues
 }
 
 // Cable-only changes reuse exact device placements from a pinned prior generation.

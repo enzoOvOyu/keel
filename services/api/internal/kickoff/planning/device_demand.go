@@ -16,9 +16,9 @@ func switchRolePending(group c.KickoffInteractiveDeviceGroup) bool {
 
 func switchRolePendingMessage(quantity int, language string) string {
 	if language == "en" {
-		return fmt.Sprintf("%d switches remain outside this plan without roles. In Device Demand, adjust this group's quantity or split it and assign Leaf or Spine.", quantity)
+		return fmt.Sprintf("%d switches have no assigned role and remain outside compute wiring. In Device Demand, adjust this group's quantity or split it and assign Leaf or Spine.", quantity)
 	}
-	return fmt.Sprintf("%d 台交换机未分配角色，未纳入本次方案。请在设备需求中调整该组数量，或拆分设备组并指定 Leaf / Spine。", quantity)
+	return fmt.Sprintf("%d 台交换机未分配角色，保留为设备，暂不分配计算网端接。请在设备需求中调整该组数量，或拆分设备组并指定 Leaf / Spine。", quantity)
 }
 
 // CheckDeviceDemand runs capacity sizing on a copy of the draft. Only the
@@ -91,43 +91,32 @@ func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 	for _, item := range modeIssues {
 		checks = append(checks, item.Message)
 	}
-	sized := AssignSwitches(input, proposal, models)
-	original := map[string]bool{}
-	for _, group := range in.DeviceGroups {
-		original[group.GroupKey] = true
-	}
+	sized, suggestions := SizeSwitches(input, proposal, models)
 	for _, group := range sized.DeviceGroups {
 		if switchRolePending(group) && in.ComputePattern != nil {
 			checks = append(checks, group.GroupKey+" · "+switchRolePendingMessage(group.Quantity, language))
-			continue
 		}
-		if original[group.GroupKey] || !strings.Contains(group.GroupKey, "recommended-") {
-			continue
+	}
+	appendIssue := func(item c.KickoffPlanningIssue) {
+		zh, en, ok := strings.Cut(item.Message, " / ")
+		message := zh
+		if language == "en" && ok {
+			message = en
 		}
-		role := map[string]string{
-			"leaf": "Leaf", "spine": "Spine",
-			"oob_switch":     local("带外管理交换机", "OOB switch"),
-			"storage_switch": local("存储交换机", "Storage switch"),
-		}[value(group.Role)]
-		scope := value(group.NetworkGroup)
-		if scope != "" {
-			role = scope + " · " + role
+		checks = append(checks, fmt.Sprintf("%s · %s (%d)", item.Subject, message, item.Count))
+	}
+	for _, item := range suggestions {
+		appendIssue(item)
+	}
+	if value(in.IncludeOob) {
+		devices, _ := planningDevices(sized, models, Policy(sized))
+		_, issues := network(devices, c.KickoffEngineeringProposal{PatternIds: []string{"oob-fanout"}})
+		for _, item := range issues {
+			appendIssue(item)
 		}
-		current := currentRoleCount(in.DeviceGroups, group)
-		checks = append(checks, fmt.Sprintf(local("%s：当前 %d 台，建议 %d 台。", "%s: %d entered, %d recommended."), role, current, current+group.Quantity))
 	}
 	if len(checks) == networkStart {
 		checks = append(checks, local("已核对设备数量，现有容量估算未发现数量缺口。", "The capacity estimate found no quantity shortfall."))
 	}
 	return checks
-}
-
-func currentRoleCount(groups []c.KickoffInteractiveDeviceGroup, target c.KickoffInteractiveDeviceGroup) int {
-	count := 0
-	for _, group := range groups {
-		if group.AssetType == "switch" && value(group.NetworkGroup) == value(target.NetworkGroup) && networkRole(value(group.Role)) == value(target.Role) {
-			count += group.Quantity
-		}
-	}
-	return count
 }

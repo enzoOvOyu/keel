@@ -12,17 +12,25 @@ import (
 
 const OOBUplinkRole = "oob_aggregation"
 
-func referenceForGroups(p c.KickoffEngineeringProposal, groups []c.KickoffInteractiveDeviceGroup) *skill.WiringProfile {
+func referenceForGroups(p c.KickoffEngineeringProposal, groups []c.KickoffInteractiveDeviceGroup) (*skill.WiringProfile, bool) {
 	var selected *skill.WiringProfile
-	var groupKey string
+	unmatchedPlatform := false
 	for _, g := range groups {
-		if g.AssetType == "server" && g.Purpose != "storage" && g.Purpose != "management" && (selected == nil || g.GroupKey < groupKey) {
-			if rule := skill.ReferenceWiring(p, string(value(g.Platform))); rule != nil {
-				selected, groupKey = rule, g.GroupKey
-			}
+		if g.AssetType != "server" || g.Purpose == "storage" || g.Purpose == "management" {
+			continue
+		}
+		platform := string(value(g.Platform))
+		rule := skill.ReferenceWiring(p, platform)
+		switch {
+		case rule == nil:
+			unmatchedPlatform = unmatchedPlatform || platform != ""
+		case selected != nil && selected != rule:
+			return nil, true
+		default:
+			selected = rule
 		}
 	}
-	return selected
+	return selected, selected != nil && unmatchedPlatform
 }
 
 func referenceSwitchPorts(rule *skill.WiringProfile, model cm.CmdbModelRevision, ports []cm.CmdbPortTemplate) []cm.CmdbPortTemplate {
@@ -84,10 +92,10 @@ func planeLabel(plane int) string {
 	return "B"
 }
 
-func connectOOBUplinks(rule *skill.WiringProfile, group string, access, aggregation []device, add func(device, device, cm.CmdbPortTemplate, cm.CmdbPortTemplate) bool) []c.KickoffPlanningIssue {
-	if len(aggregation) == 0 {
-		return []c.KickoffPlanningIssue{issue("network", "OOB_AGGREGATION_MISSING", group, "已保留管理口接入；请在带外管理设备组指定管理汇聚交换机 / Access links retained; select OOB aggregation switches", len(access)*rule.OOBUplinks)}
-	}
+func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, add func(device, device, cm.CmdbPortTemplate, cm.CmdbPortTemplate) bool) []c.KickoffPlanningIssue {
+	// The existing input selects aggregation devices, but has no dedicated OOB
+	// redundancy requirement. One supported uplink fulfills that explicit intent.
+	const requiredUplinks = 1
 	available := func(d device) []cm.CmdbPortTemplate {
 		var ports []cm.CmdbPortTemplate
 		for _, p := range Slots(d.model, "all") {
@@ -127,8 +135,8 @@ func connectOOBUplinks(rule *skill.WiringProfile, group string, access, aggregat
 				break
 			}
 		}
-		if count < rule.OOBUplinks {
-			issues = append(issues, issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "带外汇聚缺少独立的 100G 端口；已保留可生成上联 / Independent 100G OOB uplink capacity is incomplete", rule.OOBUplinks-count))
+		if count < requiredUplinks {
+			issues = append(issues, issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "带外汇聚缺少独立的 100G 端口；已保留可生成上联 / Independent 100G OOB uplink capacity is incomplete", requiredUplinks-count))
 		}
 	}
 	return issues

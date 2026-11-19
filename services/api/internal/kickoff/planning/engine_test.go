@@ -238,17 +238,17 @@ func TestExplicitRoleAndExpectedPortKinds(t *testing.T) {
 		if !found {
 			t.Fatalf("plan did not report the unassigned remainder: %v", solution.Issues)
 		}
-		switches := 0
+		switches, pending := 0, 0
 		for _, record := range result.Records[solution.SolutionKey] {
 			if record.Kind == "device" && value(record.AssetType) == "switch" {
 				switches++
 				if switchRolePending(c.KickoffInteractiveDeviceGroup{AssetType: "switch", Role: record.DeviceRole}) {
-					t.Fatal("generated a switch without a role", record.Label)
+					pending++
 				}
 			}
 		}
-		if switches != 24 {
-			t.Fatalf("generated %d switch records, want 24", switches)
+		if switches != 36 || pending != 12 {
+			t.Fatalf("generated %d switch records, %d pending; want 36 and 12", switches, pending)
 		}
 	}
 }

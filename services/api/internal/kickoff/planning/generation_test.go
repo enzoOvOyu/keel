@@ -302,3 +302,44 @@ func TestOpticSelectionsReplacePriorExpectedConfiguration(t *testing.T) {
 		t.Fatal("removed optical assembly left a stale selection")
 	}
 }
+
+func TestGenerationKeepsFixedUAndDoesNotInstantiateRecommendations(t *testing.T) {
+	in, models := fixture(3, 1)
+	g := &in.DeviceGroups[0]
+	g.FixedRack = ptr(in.Resources[0].ResourceKey)
+	g.FixedUStart = ptr(float32(5))
+	model := models[*g.ModelRevisionId]
+	model.Specification.UHeight = ptr(float32(2))
+	model.PortTemplates = &[]cm.CmdbPortTemplate{{Name: "eth0", TemplatePath: "cluster/1", PortKind: "ethernet", SupportedSpeedBps: []int{100000000000}}}
+	models[model.ModelRevisionId] = model
+
+	proposal := c.KickoffEngineeringProposal{}
+	result := Compute(in, proposal, models, nil, nil)
+	want := map[string]float32{"GPU-00001": 5, "GPU-00002": 7, "GPU-00003": 9}
+	for _, solution := range result.Solutions {
+		for _, record := range result.Records[solution.SolutionKey] {
+			if record.Kind == "placement" {
+				if expected, ok := want[record.Label]; !ok || value(record.UStart) != expected {
+					t.Fatalf("unexpected fixed placement: %+v", record)
+				}
+			}
+		}
+		if solution.UnplacedCount != 0 || solution.DeviceCount != len(want) {
+			t.Fatal(solution)
+		}
+	}
+
+	sw := cm.CmdbModelRevision{ModelRevisionId: uuid.New()}
+	swPorts := []cm.CmdbPortTemplate{
+		{Name: "one", TemplatePath: "ports/1", PortKind: "ethernet", SupportedSpeedBps: []int{100000000000}},
+		{Name: "two", TemplatePath: "ports/2", PortKind: "ethernet", SupportedSpeedBps: []int{100000000000}},
+	}
+	sw.PortTemplates = &swPorts
+	models[sw.ModelRevisionId] = sw
+	in.DeviceGroups = append(in.DeviceGroups, c.KickoffInteractiveDeviceGroup{AssetType: "switch", GroupKey: "leaf", Role: ptr("leaf"), Quantity: 1, ModelRevisionId: &sw.ModelRevisionId})
+	proposal.PatternIds = []string{"roce-rail-leaf-spine"}
+	sized, issues := SizeSwitches(in, proposal, models)
+	if len(sized.DeviceGroups) != 2 || len(issues) != 1 || issues[0].Code != "SWITCH_QUANTITY_RECOMMENDED" {
+		t.Fatalf("recommendation must be an issue, outside the device list: %v, %v", sized.DeviceGroups, issues)
+	}
+}

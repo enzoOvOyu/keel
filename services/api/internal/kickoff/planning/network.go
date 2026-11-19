@@ -2,6 +2,7 @@ package planning
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -24,6 +25,36 @@ func networkPort(p cm.CmdbPortTemplate, technology string) bool {
 	return p.PortKind != "infiniband" && technology != "infiniband" || p.PortKind != "ethernet" && technology == "infiniband"
 }
 
+// Existing project input selects one compute mode. Conflicting recommendations
+// leave compute unresolved while independent planes can still be generated.
+func planningPatterns(ids []string) ([]string, bool) {
+	var patterns []string
+	compute := ""
+	conflict := false
+	for _, id := range ids {
+		switch id {
+		case "roce-rail-leaf-spine", "ib-rail-leaf-spine", "ethernet-dual-plane":
+			if compute != "" && compute != id {
+				conflict = true
+			}
+			compute = id
+		default:
+			if !slices.Contains(patterns, id) {
+				patterns = append(patterns, id)
+			}
+		}
+	}
+	if !conflict && compute != "" {
+		patterns = append(patterns, compute)
+	}
+	sort.Strings(patterns)
+	return patterns, conflict
+}
+
+func oobEndpoint(kind, role string) bool {
+	return kind != "rack_scale_system" && (kind != "switch" || role != "oob_switch")
+}
+
 // Each finite pattern creates a demand, not a wiring of every spare port. A rail
 // uplink carries at least the sum of its planned downlink capabilities (1:1 pattern).
 // These are planned pairings, never installed hardware or configured throughput.
@@ -31,6 +62,11 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 	out, issues := []pair{}, []c.KickoffPlanningIssue{}
 	used := map[string]bool{}
 	planned := map[string]bool{}
+	patterns, conflict := planningPatterns(p.PatternIds)
+	p.PatternIds = patterns
+	if conflict {
+		issues = append(issues, issue("network", "COMPUTE_PATTERN_CONFLICT", "compute", "计算网候选架构冲突，请选择一种计算网模式；其他网络仍可生成 / Choose a compute pattern; independent networks remain available", 1))
+	}
 	oobReference := skill.ReferenceUplink(p)
 	sort.SliceStable(ds, func(i, j int) bool { return ds[i].key < ds[j].key })
 	for _, id := range p.PatternIds {
@@ -60,7 +96,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 		planned[plane] = true
 		groups := map[string]bool{}
 		for _, d := range ds {
-			if d.kind != "switch" && d.kind != "rack_scale_system" {
+			if d.kind != "rack_scale_system" && (d.kind != "switch" || plane == "oob") {
 				groups[value(d.groupInput.NetworkGroup)] = true
 			}
 		}
@@ -73,7 +109,8 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			leaves, spines, endpoints := []device{}, []device{}, []device{}
 			var oobAggregation []device
 			var reference *skill.WiringProfile
-			var referenceGroup string
+			var referenceConflict bool
+			var unmatchedPlatform bool
 			ports := map[string][]cm.CmdbPortTemplate{}
 			rails := 1
 			for _, d := range ds {
@@ -98,7 +135,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 					ports[d.key] = switchSlots(d.model, plane)
 					continue
 				}
-				if d.kind == "rack_scale_system" {
+				if d.kind == "rack_scale_system" || plane == "oob" && !oobEndpoint(d.kind, role) {
 					continue
 				}
 				// Network switches also need BMC/management connections; never connect an OOB switch to itself.
@@ -112,12 +149,21 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				ports[d.key] = Slots(d.model, plane)
 				if plane == "compute" {
 					rails = max(rails, len(ports[d.key]))
-					if reference == nil || d.groupInput.GroupKey < referenceGroup {
-						if rule := skill.ReferenceWiring(p, string(value(d.groupInput.Platform))); rule != nil {
-							reference, referenceGroup = rule, d.groupInput.GroupKey
-						}
+					platform := string(value(d.groupInput.Platform))
+					rule := skill.ReferenceWiring(p, platform)
+					switch {
+					case rule == nil:
+						unmatchedPlatform = unmatchedPlatform || platform != ""
+					case reference != nil && reference != rule:
+						referenceConflict = true
+					default:
+						reference = rule
 					}
 				}
+			}
+			if referenceConflict || reference != nil && unmatchedPlatform {
+				issues = append(issues, issue("network", "COMPUTE_REFERENCE_SCOPE_CONFLICT", group, "计算设备组包含不同参考规则的设备，请按架构划分网络组 / Separate incompatible compute reference rules into network groups", 1))
+				continue
 			}
 			structured := reference != nil
 			planes, referenceNodes := 1, 0
@@ -197,10 +243,18 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			for _, d := range endpoints {
 				eps := ports[d.key]
 				if len(eps) == 0 {
-					missing++
+					if plane == "oob" {
+						issues = append(issues, issue("network", "OOB_MANAGEMENT_PORT_UNKNOWN", d.key, "型号未登记可用于带外接入的管理口 / No OOB management port is registered in the model", 1))
+					} else {
+						missing++
+					}
 					continue
 				}
 				for pn, ap := range eps {
+					if speed(ap) == 0 {
+						issues = append(issues, issue("network", "ENDPOINT_SPEED_UNKNOWN", d.key+"/"+ap.Name, "型号未登记端口速率，保留待配需求 / Model port speed is unknown; endpoint remains pending", 1))
+						continue
+					}
 					if used[d.key+"/"+ap.Name] {
 						continue
 					}
@@ -289,8 +343,8 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			if unmapped > 0 {
 				issues = append(issues, issue("network", "REFERENCE_RAIL_PORT_UNMAPPED", group, "部分计算端口缺少参考 Rail 映射或 2×400G 模式；已保留可匹配端接 / Some compute ports lack a reference rail or compatible breakout", unmapped))
 			}
-			if plane == "oob" && oobReference != nil && len(leaves) > 0 {
-				issues = append(issues, connectOOBUplinks(oobReference, group, leaves, oobAggregation, add)...)
+			if plane == "oob" && oobReference != nil && len(leaves) > 0 && len(oobAggregation) > 0 {
+				issues = append(issues, connectOOBUplinks(oobReference, leaves, oobAggregation, add)...)
 			}
 			if rail || dual {
 				for li, leaf := range leaves {

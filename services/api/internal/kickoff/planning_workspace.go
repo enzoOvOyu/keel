@@ -490,7 +490,8 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 	}
 	input, modeIssues := planning.ApplyProposalModes(input, proposal, models)
-	input = planning.AssignSwitches(input, proposal, models)
+	input, sizingIssues := planning.SizeSwitches(input, proposal, models)
+	modeIssues = append(modeIssues, sizingIssues...)
 	if _, e = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.planning_run SET matched_input=$2 WHERE generation_id=$1`, payload.GenerationID, marsh(input)); e != nil {
 		return e
 	}
