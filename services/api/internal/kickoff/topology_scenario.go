@@ -233,28 +233,37 @@ func (s *Service) saveTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, in to
 		if e = s.checkTopologyMembers(r, p, d, in.Preparation.Assets); e != nil {
 			return v.ID, nil, e
 		}
-		v.Version = uuid.New()
-		v.Revision++
-		v.State = "in_progress"
-		v.CMDB = nil
-		v.Readiness = nil
-		v.Views = in.Preparation.Views
-		if v.Views == nil {
-			v.Views = []string{}
-		}
-		v.Updated = time.Now().UTC()
-		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology(scenario_id,tenant_id,project_id,deployment_id,revision,scenario_revision_id,asset_ids,view_scope,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(scenario_id) DO UPDATE SET revision=EXCLUDED.revision,scenario_revision_id=EXCLUDED.scenario_revision_id,asset_ids=EXCLUDED.asset_ids,view_scope=EXCLUDED.view_scope,state=EXCLUDED.state,cmdb_revision_id=NULL,readiness_id=NULL,updated_at=now()`, v.ID, iam.Current(r).TenantID, p, d, v.Revision, v.Version, v.Assets, v.Views, v.State)
-		if e != nil {
+		if e = storeTopologyDraft(r, tx, p, d, &v, in.Preparation.Views); e != nil {
 			return v.ID, nil, e
 		}
-		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_version(scenario_revision_id,scenario_id,asset_ids,view_scope) VALUES($1,$2,$3,$4)`, v.Version, v.ID, v.Assets, v.Views)
-		return v.ID, marsh(draftJSON(v, p, d)), e
+		return v.ID, marsh(draftJSON(v, p, d)), nil
 	})
 	if e != nil {
 		return nil, e
 	}
 	return out, nil
 }
+
+// Persist both the current draft and its immutable member/view version.
+func storeTopologyDraft(r *http.Request, tx pgx.Tx, p uuid.UUID, d *uuid.UUID, v *topologyDraft, views []string) error {
+	v.Version = uuid.New()
+	v.Revision++
+	v.State = "in_progress"
+	v.CMDB = nil
+	v.Readiness = nil
+	v.Views = views
+	if v.Views == nil {
+		v.Views = []string{}
+	}
+	v.Updated = time.Now().UTC()
+	_, e := tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology(scenario_id,tenant_id,project_id,deployment_id,revision,scenario_revision_id,asset_ids,view_scope,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(scenario_id) DO UPDATE SET revision=EXCLUDED.revision,scenario_revision_id=EXCLUDED.scenario_revision_id,asset_ids=EXCLUDED.asset_ids,view_scope=EXCLUDED.view_scope,state=EXCLUDED.state,cmdb_revision_id=NULL,readiness_id=NULL,updated_at=now()`, v.ID, iam.Current(r).TenantID, p, d, v.Revision, v.Version, v.Assets, v.Views, v.State)
+	if e != nil {
+		return e
+	}
+	_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_version(scenario_revision_id,scenario_id,asset_ids,view_scope) VALUES($1,$2,$3,$4)`, v.Version, v.ID, v.Assets, v.Views)
+	return e
+}
+
 func (s *Service) checkTopologyMembers(r *http.Request, p uuid.UUID, d *uuid.UUID, ids []uuid.UUID) error {
 	if len(ids) == 0 {
 		return nil

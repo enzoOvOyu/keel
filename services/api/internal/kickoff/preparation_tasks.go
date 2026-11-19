@@ -99,6 +99,7 @@ func (s *Service) preparationTasks(w http.ResponseWriter, r *http.Request) error
 	return nil
 }
 func (s *Service) handleTopologyPreparation(ctx context.Context, j jobs.Job) (err error) {
+	started := time.Now()
 	var input struct {
 		Task uuid.UUID `json:"task_id"`
 	}
@@ -174,6 +175,12 @@ func (s *Service) handleTopologyPreparation(ctx context.Context, j jobs.Job) (er
 		}
 		if len(ids) == 0 {
 			return &iam.Failure{Status: 422, Code: "NO_PROJECT_ASSETS", Message: "当前项目尚无已入库设备，请先在识别工作区执行入库。"}
+		}
+		if revision != nil {
+			// CMDB already authorized these exact Revision members. Register
+			// one scenario version instead of rechecking each page against live assets.
+			err = s.bindTopologySnapshot(r, j, input.Task, dep, ids, views)
+			break
 		}
 		err = update(`UPDATE kickoff.preparation_task SET asset_ids=$2,stage='members',failure=NULL,updated_at=now() WHERE task_id=$1`, input.Task, ids)
 	case "members":
@@ -269,5 +276,37 @@ func (s *Service) handleTopologyPreparation(ctx context.Context, j jobs.Job) (er
 	if err != nil {
 		return err
 	}
+	slog.Info("kickoff_topology_preparation_stage", "task_id", input.Task, "stage", stage, "queue_ms", j.QueueWaitMS, "elapsed_ms", time.Since(started).Milliseconds())
 	return jobs.ErrYield
+}
+
+// Bind the draft and worker checkpoint atomically so a retry cannot create a
+// second scenario version after the fixed member set was already saved.
+func (s *Service) bindTopologySnapshot(r *http.Request, j jobs.Job, task uuid.UUID, dep *uuid.UUID, ids []uuid.UUID, views []string) error {
+	ctx := r.Context()
+	tx, err := s.IAM.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err = fence(ctx, tx, j); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, j.ProjectID.String()+uuidText(dep)); err != nil {
+		return err
+	}
+	v, err := s.loadTopology(r, j.ProjectID, dep, tx)
+	if err != nil {
+		return err
+	}
+	v.Assets = ids
+	if err = storeTopologyDraft(r, tx, j.ProjectID, dep, &v, views); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE kickoff.preparation_task
+ SET asset_ids=$2,processed=cardinality($2::uuid[]),scenario_revision_id=$3,stage='calculate',failure=NULL,updated_at=now()
+ WHERE task_id=$1`, task, ids, v.Version); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

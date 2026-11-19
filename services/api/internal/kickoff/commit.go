@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -121,6 +122,7 @@ type commitPayload struct {
 }
 
 func (s *Service) handleCommit(ctx context.Context, j jobs.Job) error {
+	started := time.Now()
 	var input commitPayload
 	if e := json.Unmarshal(j.Payload, &input); e != nil {
 		return e
@@ -128,12 +130,19 @@ func (s *Service) handleCommit(ctx context.Context, j jobs.Job) error {
 	var chunk uuid.UUID
 	e := s.IAM.Pool.QueryRow(ctx, `SELECT k.chunk_id FROM kickoff.chunk_run k WHERE import_id=$1 AND commit_state='queued' ORDER BY (SELECT min(CASE c.content->>'entity_type' WHEN 'device' THEN 0 WHEN 'port' THEN 1 WHEN 'interface' THEN 2 WHEN 'asset_assembly' THEN 3 WHEN 'rack_placement' THEN 4 ELSE 5 END) FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL),row_start,k.chunk_id LIMIT 1`, input.ImportID).Scan(&chunk)
 	if e == pgx.ErrNoRows {
-		return s.finishCommit(ctx, j, input.ImportID)
+		e = s.finishCommit(ctx, j, input.ImportID)
+		if e == nil {
+			slog.Info("kickoff_commit_finalize", "import_id", input.ImportID, "queue_ms", j.QueueWaitMS, "elapsed_ms", time.Since(started).Milliseconds())
+		}
+		return e
 	}
 	if e != nil {
 		return e
 	}
 	e = s.commitChunk(ctx, j, input, chunk)
+	if e == nil {
+		slog.Info("kickoff_commit_chunk", "import_id", input.ImportID, "chunk_id", chunk, "queue_ms", j.QueueWaitMS, "elapsed_ms", time.Since(started).Milliseconds())
+	}
 	if e != nil {
 		if errors.Is(e, jobs.ErrLeaseLost) || errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) {
 			return e
@@ -281,24 +290,12 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		}
 		return expected, nil
 	}
+	evidenceByCandidate, e := loadCommitEvidence(ctx, tx, j, input.ImportID, chunk, vs)
+	if e != nil {
+		return e
+	}
 	for _, v := range vs {
-		if v.Decision == nil {
-			return failure("DECISION_REQUIRED")
-		}
-		refs := candidateEvidence(v)
-		var count int
-		if e = tx.QueryRow(ctx, `SELECT count(DISTINCT e.evidence_id) FROM kickoff.evidence e JOIN kickoff.source_document d USING(source_document_id) WHERE e.import_id=$1 AND e.evidence_id=ANY($2::uuid[]) AND d.tenant_id=$3 AND d.project_id=$4 AND ((d.source_kind='file' AND d.scan_state='scan_passed') OR (d.source_kind='planning_snapshot' AND d.scan_state='not_applicable' AND EXISTS(SELECT 1 FROM kickoff.import_job i JOIN kickoff.project_mode m USING(project_id) WHERE i.import_id=e.import_id AND i.origin_mode='interactive_engineering' AND m.mode='interactive_engineering')))`, input.ImportID, refs, j.TenantID, j.ProjectID).Scan(&count); e != nil {
-			return e
-		}
-		if len(refs) == 0 || count != len(refs) {
-			return failure("EVIDENCE_SCOPE_MISMATCH")
-		}
-		var revision int64
-		var checksum string
-		if e = tx.QueryRow(ctx, `SELECT d.revision,d.checksum FROM kickoff.source_document d WHERE d.source_document_id=$1 AND d.tenant_id=$2 AND d.project_id=$3 AND ((d.source_kind='file' AND d.scan_state='scan_passed') OR (d.source_kind='planning_snapshot' AND d.scan_state='not_applicable' AND EXISTS(SELECT 1 FROM kickoff.chunk_run k JOIN kickoff.import_job i USING(import_id) JOIN kickoff.project_mode m USING(project_id) WHERE k.source_document_id=d.source_document_id AND i.origin_mode='interactive_engineering' AND m.mode='interactive_engineering')))`, v.SourceID, j.TenantID, j.ProjectID).Scan(&revision, &checksum); e != nil {
-			return e
-		}
-		evidence := ports.ImportEvidence{ImportID: input.ImportID, ChunkID: chunk, DecisionID: *v.Decision, SourceRevisionID: uuid.NewSHA1(v.SourceID, []byte(fmt.Sprint(revision)+":"+checksum)), EvidenceIDs: refs, IdempotencyKey: chunk.String() + ":" + v.ID.String()}
+		evidence := evidenceByCandidate[v.ID]
 		change := ports.ImportChange{Identity: v.Identity, ProjectID: j.ProjectID, DeploymentID: dep, TargetID: v.Target, Assign: true, ModelRevisionID: modelBindingChange(v)}
 		if v.TargetRevision != nil && v.Target != nil {
 			change.ExpectedRevision, e = advance(v.Target.String(), *v.TargetRevision)
@@ -380,6 +377,91 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 	return tx.Commit(ctx)
 }
 
+// Fetch each referenced row once per chunk while preserving the per-candidate
+// source and evidence requirements at the existing transaction boundary.
+func loadCommitEvidence(ctx context.Context, tx pgx.Tx, j jobs.Job, importID, chunk uuid.UUID, vs []reviewCandidate) (map[uuid.UUID]ports.ImportEvidence, error) {
+	evidenceByCandidate := make(map[uuid.UUID]ports.ImportEvidence, len(vs))
+	refs, sources := []uuid.UUID{}, []uuid.UUID{}
+	seenRefs, seenSources := map[uuid.UUID]bool{}, map[uuid.UUID]bool{}
+	for _, v := range vs {
+		if v.Decision == nil {
+			return nil, failure("DECISION_REQUIRED")
+		}
+		ids := candidateEvidence(v)
+		if len(ids) == 0 {
+			return nil, failure("EVIDENCE_SCOPE_MISMATCH")
+		}
+		for _, id := range ids {
+			if !seenRefs[id] {
+				refs = append(refs, id)
+				seenRefs[id] = true
+			}
+		}
+		if !seenSources[v.SourceID] {
+			sources = append(sources, v.SourceID)
+			seenSources[v.SourceID] = true
+		}
+		evidenceByCandidate[v.ID] = ports.ImportEvidence{
+			ImportID: importID, ChunkID: chunk, DecisionID: *v.Decision,
+			EvidenceIDs: ids, IdempotencyKey: chunk.String() + ":" + v.ID.String(),
+		}
+	}
+
+	rows, err := tx.Query(ctx, `SELECT e.evidence_id FROM kickoff.evidence e
+ JOIN kickoff.source_document d USING(source_document_id)
+ WHERE e.import_id=$1 AND e.evidence_id=ANY($2::uuid[]) AND d.tenant_id=$3 AND d.project_id=$4
+ AND ((d.source_kind='file' AND d.scan_state='scan_passed')
+ OR (d.source_kind='planning_snapshot' AND d.scan_state='not_applicable' AND EXISTS(
+   SELECT 1 FROM kickoff.import_job i JOIN kickoff.project_mode m USING(project_id)
+   WHERE i.import_id=e.import_id AND i.origin_mode='interactive_engineering' AND m.mode='interactive_engineering')))`,
+		importID, refs, j.TenantID, j.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, err
+	}
+	// refs are unique and the query is restricted to that set, so equal counts
+	// establish that every candidate's individual evidence references are valid.
+	if len(found) != len(refs) {
+		return nil, failure("EVIDENCE_SCOPE_MISMATCH")
+	}
+	rows, err = tx.Query(ctx, `SELECT d.source_document_id,d.revision,d.checksum FROM kickoff.source_document d
+ WHERE d.source_document_id=ANY($1::uuid[]) AND d.tenant_id=$2 AND d.project_id=$3
+ AND ((d.source_kind='file' AND d.scan_state='scan_passed')
+ OR (d.source_kind='planning_snapshot' AND d.scan_state='not_applicable' AND EXISTS(
+   SELECT 1 FROM kickoff.chunk_run k JOIN kickoff.import_job i USING(import_id) JOIN kickoff.project_mode m USING(project_id)
+   WHERE k.source_document_id=d.source_document_id AND i.origin_mode='interactive_engineering' AND m.mode='interactive_engineering')))`,
+		sources, j.TenantID, j.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	revisions := make(map[uuid.UUID]uuid.UUID, len(sources))
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		var revision int64
+		var checksum string
+		if err := rows.Scan(&id, &revision, &checksum); err != nil {
+			return nil, err
+		}
+		revisions[id] = uuid.NewSHA1(id, []byte(fmt.Sprint(revision)+":"+checksum))
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(revisions) != len(sources) {
+		return nil, pgx.ErrNoRows
+	}
+	for _, v := range vs {
+		evidence := evidenceByCandidate[v.ID]
+		evidence.SourceRevisionID = revisions[v.SourceID]
+		evidenceByCandidate[v.ID] = evidence
+	}
+	return evidenceByCandidate, nil
+}
+
 // Import closure is independent of scenario calculation. A terminal review
 // may close a partial import, but it cannot stand in for a successful write.
 func (s *Service) settleImport(ctx context.Context, tx pgx.Tx, id uuid.UUID, finishingCommit bool) error {
@@ -420,7 +502,11 @@ RETURNING j.state,j.tenant_id,j.project_id,j.deployment_id,
 WHERE import_id=$1 ORDER BY created_at DESC,change_set_id DESC LIMIT 1`, id).Scan(&actor.UserID); err != nil {
 		return err
 	}
-	_, err = s.pinScenarioInput(ctx, tx, actor, project, dep, id, *committedAt)
+	started := time.Now()
+	revisionID, err := s.pinScenarioInput(ctx, tx, actor, project, dep, id, *committedAt)
+	if err == nil {
+		slog.Info("kickoff_commit_snapshot_capture", "import_id", id, "cmdb_revision_id", revisionID, "elapsed_ms", time.Since(started).Milliseconds())
+	}
 	return err
 }
 
