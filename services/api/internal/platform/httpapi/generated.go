@@ -10891,6 +10891,7 @@ func (e TopologyGetConnectionsParamsFactState) Valid() bool {
 // Defines values for TopologyGetConnectionsParamsStatus.
 const (
 	TopologyGetConnectionsParamsStatusAll        TopologyGetConnectionsParamsStatus = "all"
+	TopologyGetConnectionsParamsStatusComplete   TopologyGetConnectionsParamsStatus = "complete"
 	TopologyGetConnectionsParamsStatusIncomplete TopologyGetConnectionsParamsStatus = "incomplete"
 )
 
@@ -10898,6 +10899,8 @@ const (
 func (e TopologyGetConnectionsParamsStatus) Valid() bool {
 	switch e {
 	case TopologyGetConnectionsParamsStatusAll:
+		return true
+	case TopologyGetConnectionsParamsStatusComplete:
 		return true
 	case TopologyGetConnectionsParamsStatusIncomplete:
 		return true
@@ -20427,7 +20430,10 @@ type TopologyMatrix struct {
 	// ExcludedMemberQueryRef Exact complement of eligible matrix connections within the same authorized scope, Revision, axes and filters. Q3 resolves all excluded records, including incomplete endpoints and nonmatching endpoint classes, with independent cursor pagination. Count equals coverage.excluded; it is independent of the visible row/column window.
 	ExcludedMemberQueryRef *string `json:"excluded_member_query_ref,omitempty"`
 	HasMore                bool    `json:"has_more"`
-	NextCursor             *string `json:"next_cursor"`
+
+	// IncompleteCount Number of records missing a physical endpoint in this matrix's full authorized and filtered scope. All are included in coverage.excluded.
+	IncompleteCount *int    `json:"incomplete_count,omitempty"`
+	NextCursor      *string `json:"next_cursor"`
 
 	// Rows Stable ordered authorized axis, including registered zero-connection objects. Separate row and column cursors bind the same scope/revision/filter. A missing axis page is not an empty axis.
 	Rows           *TopologyAxisWindow `json:"rows,omitempty"`
@@ -24664,7 +24670,9 @@ type TopologyGetConnectionsParams struct {
 	AssetId        *openapi_types.UUID                    `form:"asset_id,omitempty" json:"asset_id,omitempty"`
 	PortId         *openapi_types.UUID                    `form:"port_id,omitempty" json:"port_id,omitempty"`
 	MemberQueryRef *string                                `form:"member_query_ref,omitempty" json:"member_query_ref,omitempty"`
-	Status         *TopologyGetConnectionsParamsStatus    `form:"status,omitempty" json:"status,omitempty"`
+
+	// Status Connection endpoint integrity. Can narrow an exact member selector, including the matrix complement.
+	Status *TopologyGetConnectionsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
 
 	// Stage Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed.
 	Stage *TopologyGetConnectionsParamsStage `form:"stage,omitempty" json:"stage,omitempty"`

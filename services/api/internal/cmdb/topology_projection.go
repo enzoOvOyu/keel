@@ -449,14 +449,15 @@ func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t
  rp AS MATERIALIZED(SELECT * FROM row_axis WHERE (sort_key,id)>($12 COLLATE "C",$6::uuid) ORDER BY sort_key,id LIMIT $7),
  cp AS MATERIALIZED(SELECT * FROM column_axis WHERE (sort_key,id)>($13 COLLATE "C",$8::uuid) ORDER BY sort_key,id LIMIT $9),
  rw AS(SELECT * FROM rp ORDER BY sort_key,id LIMIT $10),cw AS(SELECT * FROM cp ORDER BY sort_key,id LIMIT $11),
- cells AS(SELECT row_id,column_id,media,technology,network_scope,count(*)::integer n,count(DISTINCT cable_id)::integer cable_count FROM matrix_members WHERE row_id IN(SELECT id FROM rw) AND column_id IN(SELECT id FROM cw) GROUP BY row_id,column_id,media,technology,network_scope)
- SELECT (SELECT count(*) FROM links),(SELECT count(*) FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL),
+ cells AS(SELECT row_id,column_id,media,technology,network_scope,count(*)::integer n,count(DISTINCT cable_id)::integer cable_count FROM matrix_members WHERE row_id IN(SELECT id FROM rw) AND column_id IN(SELECT id FROM cw) GROUP BY row_id,column_id,media,technology,network_scope),
+ integrity_counts AS (SELECT count(*) total,count(*) FILTER (WHERE integrity='incomplete') incomplete FROM links)
+ SELECT total,incomplete,(SELECT count(*) FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL),
  (SELECT count(*) FROM row_axis),(SELECT count(*) FROM column_axis),
  coalesce((SELECT jsonb_agg(` + axisBody + ` ORDER BY sort_key,id) FROM rp),'[]'),coalesce((SELECT jsonb_agg(` + axisBody + ` ORDER BY sort_key,id) FROM cp),'[]'),
- coalesce((SELECT jsonb_agg(jsonb_build_object('row_id',row_id,'column_id',column_id,'row_label',(SELECT label FROM rw WHERE id=row_id),'column_label',(SELECT label FROM cw WHERE id=column_id),'media_type',media,'technology',technology,'network_scope',network_scope,'fact_state',$3,'connection_count',n,'cable_count',cable_count,'member_query_ref','') ORDER BY row_id,column_id,media,technology,network_scope) FROM cells),'[]')`
-	var total, included, rt, ct int
+ coalesce((SELECT jsonb_agg(jsonb_build_object('row_id',row_id,'column_id',column_id,'row_label',(SELECT label FROM rw WHERE id=row_id),'column_label',(SELECT label FROM cw WHERE id=column_id),'media_type',media,'technology',technology,'network_scope',network_scope,'fact_state',$3,'connection_count',n,'cable_count',cable_count,'member_query_ref','') ORDER BY row_id,column_id,media,technology,network_scope) FROM cells),'[]') FROM integrity_counts`
+	var total, incomplete, included, rt, ct int
 	var rr, cr, raw []byte
-	if e = s.IAM.Pool.QueryRow(r.Context(), sql, args...).Scan(&total, &included, &rt, &ct, &rr, &cr, &raw); e != nil {
+	if e = s.IAM.Pool.QueryRow(r.Context(), sql, args...).Scan(&total, &incomplete, &included, &rt, &ct, &rr, &cr, &raw); e != nil {
 		return e
 	}
 	rows, cols := api.TopologyAxisWindow{Items: []api.TopologyAxisItem{}, Total: rt}, api.TopologyAxisWindow{Items: []api.TopologyAxisItem{}, Total: ct}
@@ -495,7 +496,7 @@ func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t
 	complete := true
 	more := rows.HasMore || cols.HasMore
 	excludedRef := topologyEncodeMember(topologyMemberRef{Binding: topologyMemberBinding(r, t), Axes: axes, Excluded: true})
-	iam.JSON(w, 200, api.TopologyMatrix{ExcludedMemberQueryRef: &excludedRef, Context: t.Context, Rows: &rows, Columns: &cols, Cells: cells, WindowComplete: &complete, Coverage: topologyCoverage(total, included, visible, "connection", more), HasMore: more})
+	iam.JSON(w, 200, api.TopologyMatrix{IncompleteCount: &incomplete, ExcludedMemberQueryRef: &excludedRef, Context: t.Context, Rows: &rows, Columns: &cols, Cells: cells, WindowComplete: &complete, Coverage: topologyCoverage(total, included, visible, "connection", more), HasMore: more})
 	return nil
 }
 
@@ -520,11 +521,11 @@ func topologyBundleSelection(r *http.Request, t topologyRead, ref topologyMember
 	} else if cable != uuid.Nil {
 		filter += " AND cable_id=" + topologyLiteral(cable.String()) + "::uuid"
 	}
-	if status := r.URL.Query().Get("status"); status == "incomplete" {
-		filter += " AND integrity='incomplete'"
-	} else if status != "" && status != "all" {
-		return "", nil, iam.Invalid
+	integrity, err := topologyIntegrityFilter(r.URL.Query().Get("status"))
+	if err != nil {
+		return "", nil, err
 	}
+	filter += integrity
 	return topologyQueryCTE(t) + topologyGrouping(ref.View, ref.Group, groupBy, relationship, t.NetworkScope) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND coalesce(network_scope,'unclassified')=$14 AND technology=$15
  AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id))
  AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id))

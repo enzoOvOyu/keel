@@ -251,6 +251,40 @@ func verifyTopologySearchAndLeaf(t *testing.T, call topologyTestCall, exec func(
 		t.Fatal("server_switch compatibility changed", broad)
 	}
 	verifyTopologyCrossRackAxes(t, call, actor, project, ids, provenance)
+	first := planningMembers[0].(map[string]any)["connection"].(map[string]any)
+	gapped := call(actor, "POST", "/cmdb/revisions", map[string]any{"project_id": project, "asset_ids": ids, "valid_at": time.Now().UTC(), "source_revision_ids": []string{"cabling-incomplete-fixture"}}, "cabling-incomplete-capture", 0, 201)["data"].(map[string]any)
+	gappedRevision := gapped["cmdb_revision"].(map[string]any)["revision_id"].(string)
+	// Model a historical membership gap in this isolated test database.
+	exec(`ALTER TABLE cmdb.revision_member DISABLE TRIGGER revision_member_immutable`)
+	exec(`DELETE FROM cmdb.revision_member WHERE revision_id=$1 AND section='ports' AND object_id=$2`, gappedRevision, first["physical_port_a_id"])
+	exec(`ALTER TABLE cmdb.revision_member ENABLE TRIGGER revision_member_immutable`)
+	gappedQuery := "?project_id=" + project.String() + "&scope_type=project&cmdb_revision_id=" + gappedRevision
+	verifyTopologyIntegrityCounts(t, call, actor, gappedQuery, first["connection_id"])
+}
+
+func verifyTopologyIntegrityCounts(t *testing.T, call topologyTestCall, actor uuid.UUID, query string, missingID any) {
+	t.Helper()
+	window := call(actor, "GET", "/topology/matrix"+query+"&axes=server_switch&row_limit=10&column_limit=10", nil, "", 0, 200)
+	legacy := call(actor, "GET", "/topology/matrix"+query+"&axes=server_switch", nil, "", 0, 200)
+	count := window["incomplete_count"]
+	if count != float64(1) || legacy["incomplete_count"] != count {
+		t.Fatal("matrix did not report the missing endpoint consistently", count, legacy["incomplete_count"])
+	}
+	excluded := window["coverage"].(map[string]any)["excluded"].(float64)
+	ref := url.QueryEscape(window["excluded_member_query_ref"].(string))
+	complete := call(actor, "GET", "/topology/connections"+query+"&member_query_ref="+ref+"&status=complete", nil, "", 0, 200)
+	if total := complete["coverage"].(map[string]any)["total"]; total != excluded-1 || total == float64(0) {
+		t.Fatal("matrix complement does not separate complete and incomplete records", complete, window)
+	}
+	for _, raw := range complete["items"].([]any) {
+		if raw.(map[string]any)["integrity"] != "complete" {
+			t.Fatal("incomplete connection leaked into complete complement", raw)
+		}
+	}
+	missing := call(actor, "GET", "/topology/connections"+query+"&status=incomplete", nil, "", 0, 200)["items"].([]any)
+	if len(missing) != 1 || missing[0].(map[string]any)["connection"].(map[string]any)["connection_id"] != missingID {
+		t.Fatal("missing endpoint lost from its exact list", missing)
+	}
 }
 
 func verifyTopologyRoleSkeleton(t *testing.T, call topologyTestCall, actor uuid.UUID, query string, ids []string) {

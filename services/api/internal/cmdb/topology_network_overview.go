@@ -234,11 +234,11 @@ func overviewBundleSelection(r *http.Request, t topologyRead, ref topologyMember
 	}
 	args := append(append([]any{}, t.Args...), t.Cursor.ID, t.Limit+1, port, asset, candidate, ref.Row, ref.Column, ref.Media, ref.Network, ref.Technology)
 	filter := ""
-	if status := r.URL.Query().Get("status"); status == "incomplete" {
-		filter += " AND integrity='incomplete'"
-	} else if status != "" && status != "all" {
-		return "", nil, iam.Invalid
+	integrity, err := topologyIntegrityFilter(r.URL.Query().Get("status"))
+	if err != nil {
+		return "", nil, err
 	}
+	filter += integrity
 	if cable, err := queryUUID(r, "cable_id"); err != nil {
 		return "", nil, err
 	} else if cable != uuid.Nil {

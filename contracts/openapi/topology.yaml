@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.8.0
+  version: 1.8.1
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -988,10 +988,12 @@ paths:
         - name: status
           in: query
           required: false
+          description: Connection endpoint integrity. Can narrow an exact member selector, including the matrix complement.
           schema:
             type: string
             enum:
               - all
+              - complete
               - incomplete
             default: all
         - name: stage
@@ -2055,6 +2057,10 @@ components:
         - next_cursor
         - cells
       properties:
+        incomplete_count:
+          type: integer
+          minimum: 0
+          description: Number of records missing a physical endpoint in this matrix's full authorized and filtered scope. All are included in coverage.excluded.
         excluded_member_query_ref:
           type: string
           description:

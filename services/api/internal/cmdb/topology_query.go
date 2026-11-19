@@ -399,11 +399,12 @@ func (s *Service) topologyMatrix(w http.ResponseWriter, r *http.Request) error {
 		return s.topologyMatrixWindow(w, r, t, axes, extra)
 	}
 	args := append(t.Args, t.Cursor.Key, t.Limit+1)
-	query := topologyQueryCTE(t) + extra + `, cells AS (SELECT row_id,column_id,media,count(*) n,row_id::text||':'||column_id::text||':'||media key FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL GROUP BY row_id,column_id,media), page AS (SELECT * FROM cells WHERE key>$6 ORDER BY key LIMIT $7)
- SELECT (SELECT count(*) FROM links),(SELECT coalesce(sum(n),0) FROM cells),coalesce((SELECT jsonb_agg(jsonb_build_object('row_id',row_id,'column_id',column_id,'row_label',coalesce((SELECT display_name FROM assets WHERE ci_id=row_id),(SELECT name FROM ports WHERE ci_id=row_id),'Unknown'),'column_label',coalesce((SELECT display_name FROM assets WHERE ci_id=column_id),(SELECT name FROM ports WHERE ci_id=column_id),'Unknown'),'media_type',media,'fact_state',$3,'connection_count',n,'member_query_ref',key) ORDER BY key) FROM page),'[]'::jsonb)`
+	query := topologyQueryCTE(t) + extra + `, cells AS (SELECT row_id,column_id,media,count(*) n,row_id::text||':'||column_id::text||':'||media key FROM matrix_members WHERE row_id IS NOT NULL AND column_id IS NOT NULL GROUP BY row_id,column_id,media), page AS (SELECT * FROM cells WHERE key>$6 ORDER BY key LIMIT $7),
+ integrity_counts AS (SELECT count(*) total,count(*) FILTER (WHERE integrity='incomplete') incomplete FROM links)
+ SELECT total,incomplete,(SELECT coalesce(sum(n),0) FROM cells),coalesce((SELECT jsonb_agg(jsonb_build_object('row_id',row_id,'column_id',column_id,'row_label',coalesce((SELECT display_name FROM assets WHERE ci_id=row_id),(SELECT name FROM ports WHERE ci_id=row_id),'Unknown'),'column_label',coalesce((SELECT display_name FROM assets WHERE ci_id=column_id),(SELECT name FROM ports WHERE ci_id=column_id),'Unknown'),'media_type',media,'fact_state',$3,'connection_count',n,'member_query_ref',key) ORDER BY key) FROM page),'[]'::jsonb) FROM integrity_counts`
 	var raw []byte
-	var total, included int
-	if e = s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &included, &raw); e != nil {
+	var total, incomplete, included int
+	if e = s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &incomplete, &included, &raw); e != nil {
 		return e
 	}
 	items := []api.TopologyMatrixCell{}
@@ -423,9 +424,20 @@ func (s *Service) topologyMatrix(w http.ResponseWriter, r *http.Request) error {
 		v.MemberQueryRef = memberRef(r, t, axes, v.RowId.String(), v.ColumnId.String(), v.MediaType)
 	}
 	excludedRef := topologyEncodeMember(topologyMemberRef{Binding: topologyMemberBinding(r, t), Axes: axes, Excluded: true})
-	iam.JSON(w, 200, api.TopologyMatrix{ExcludedMemberQueryRef: &excludedRef, Context: t.Context, Cells: items, Coverage: api.TopologyCoverage{Total: total, Included: included, Excluded: total - included, Partial: more}, HasMore: more, NextCursor: next})
+	iam.JSON(w, 200, api.TopologyMatrix{IncompleteCount: &incomplete, ExcludedMemberQueryRef: &excludedRef, Context: t.Context, Cells: items, Coverage: api.TopologyCoverage{Total: total, Included: included, Excluded: total - included, Partial: more}, HasMore: more, NextCursor: next})
 	return nil
 }
+func topologyIntegrityFilter(status string) (string, error) {
+	switch status {
+	case "", "all":
+		return "", nil
+	case "complete", "incomplete":
+		return " AND integrity=" + topologyLiteral(status), nil
+	default:
+		return "", iam.Invalid
+	}
+}
+
 func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candidate uuid.UUID) (string, []any, error) {
 	q := r.URL.Query()
 	args := append([]any{}, t.Args...)
@@ -469,11 +481,11 @@ func topologyMemberSelection(r *http.Request, t topologyRead, port, asset, candi
 			}
 		}
 	}
-	if q.Get("status") == "incomplete" {
-		suffix += ` AND integrity='incomplete'`
-	} else if q.Get("status") != "" && q.Get("status") != "all" {
-		return "", nil, iam.Invalid
+	integrity, err := topologyIntegrityFilter(q.Get("status"))
+	if err != nil {
+		return "", nil, err
 	}
+	suffix += integrity
 	cte := topologyQueryCTE(t)
 	predicate := ""
 	if port != uuid.Nil {

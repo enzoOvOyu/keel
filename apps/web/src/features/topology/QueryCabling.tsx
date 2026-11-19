@@ -86,9 +86,21 @@ export function QueryCabling({
   );
   const incomplete = useConnections(
     source,
-    { status: "incomplete", limit: 3, q: p.get("q") || undefined },
-    mode === "matrix" && !!matrix.data?.coverage.excluded,
+    {
+      status: "incomplete",
+      detail: "summary",
+      limit: 3,
+      q: p.get("q") || undefined,
+    },
+    mode === "matrix" &&
+      !!(matrix.data?.incomplete_count ?? matrix.data?.coverage.excluded),
   );
+  const incompleteCount =
+    matrix.data?.incomplete_count ??
+    (matrix.data?.coverage.excluded === 0
+      ? 0
+      : incomplete.data?.coverage.total);
+  const status = p.get("status");
   // A member reference already represents the exact selected engineering set.
   const collection: Partial<MemberQuery> = {
     root_id: member
@@ -100,7 +112,7 @@ export function QueryCabling({
     port_id: member ? undefined : p.get("port") || undefined,
     connection_id: member ? undefined : p.get("connection") || undefined,
     cable_id: member ? undefined : p.get("cable") || undefined,
-    status: p.get("status") === "incomplete" ? "incomplete" : "all",
+    status: status === "complete" || status === "incomplete" ? status : "all",
   };
   const bioScoped = !!(
     member ||
@@ -329,6 +341,7 @@ export function QueryCabling({
           value={p.get("status") ?? "all"}
           options={[
             { id: "all", label: c("全部端接", "All terminations") },
+            { id: "complete", label: c("完整端接", "Complete terminations") },
             { id: "incomplete", label: c("缺端记录", "Incomplete endpoints") },
           ]}
           onChange={(status) =>
@@ -601,26 +614,50 @@ export function QueryCabling({
                     "Number = recorded terminations · no record ≠ disconnected",
                   )}
                 </span>
-                <Button
-                  variant="link"
-                  className="h-auto p-0 text-xs"
-                  onClick={() =>
-                    set({
-                      mode: "inventory",
-                      member: matrix.data!.excluded_member_query_ref ?? null,
-                      member_root: source.source.root_id ?? null,
-                      member_cursor: null,
-                      owner: null,
-                      port: null,
-                      status: null,
-                      row: null,
-                      col: null,
-                    })
-                  }
-                >
-                  {c("矩阵外 / 缺端", "Outside matrix / incomplete")}{" "}
-                  {matrix.data.coverage.excluded}
-                </Button>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <Button
+                    variant="link"
+                    className="h-auto p-0 text-xs"
+                    disabled={
+                      !matrix.data.excluded_member_query_ref ||
+                      incompleteCount == null ||
+                      matrix.data.coverage.excluded === incompleteCount
+                    }
+                    onClick={() =>
+                      set({
+                        ...clearCollection,
+                        mode: "inventory",
+                        member: matrix.data!.excluded_member_query_ref ?? null,
+                        member_root: source.source.root_id ?? null,
+                        owner: null,
+                        port: null,
+                        status: "complete",
+                      })
+                    }
+                  >
+                    {c("矩阵外连接", "Connections outside matrix")}{" "}
+                    {incompleteCount == null
+                      ? "—"
+                      : matrix.data.coverage.excluded - incompleteCount}
+                  </Button>
+                  <Button
+                    variant="link"
+                    className="h-auto p-0 text-xs"
+                    disabled={!incompleteCount}
+                    onClick={() =>
+                      set({
+                        ...clearCollection,
+                        mode: "inventory",
+                        owner: null,
+                        port: null,
+                        status: "incomplete",
+                      })
+                    }
+                  >
+                    {c("缺端记录", "Incomplete endpoints")}{" "}
+                    {incompleteCount ?? "—"}
+                  </Button>
+                </div>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2 border-t px-3 text-xs text-muted-foreground">
                 <span>

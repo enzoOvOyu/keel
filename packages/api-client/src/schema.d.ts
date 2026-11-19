@@ -9797,6 +9797,8 @@ export interface components {
         };
         /** @description In axis-window mode rows/columns/window_complete required. Cells include every nonzero compatible category in the returned rectangle; pagination must never silently truncate cells. coverage remains full scope. Legacy cell pagination remains supported. */
         TopologyMatrix: {
+            /** @description Number of records missing a physical endpoint in this matrix's full authorized and filtered scope. All are included in coverage.excluded. */
+            incomplete_count?: number;
             /** @description Exact complement of eligible matrix connections within the same authorized scope, Revision, axes and filters. Q3 resolves all excluded records, including incomplete endpoints and nonmatching endpoint classes, with independent cursor pagination. Count equals coverage.excluded; it is independent of the visible row/column window. */
             excluded_member_query_ref?: string;
             context: components["schemas"]["TopologyContext"];
@@ -20970,7 +20972,8 @@ export interface operations {
                 asset_id?: string;
                 port_id?: string;
                 member_query_ref?: string;
-                status?: "all" | "incomplete";
+                /** @description Connection endpoint integrity. Can narrow an exact member selector, including the matrix complement. */
+                status?: "all" | "complete" | "incomplete";
                 /** @description Engineering lifecycle, separate from fact_state. Planning reads the pinned planned/expected baseline even before release publication. Later stages require server-resolved qualified producer evidence; never relabel planning as observed. */
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */

@@ -318,3 +318,9 @@ Acceptance evidence and conditional hardware/IPAM boundaries: `docs/qa/fabric-co
 Topology HTTP **1.8.0** 在原八类读取操作兼容加入 `provision_delivery_id`。Installed 后端请求绑定 `stage=installed`、`fact_state=observed`、同项目/部署交付 ID 和精确实际 `cmdb_revision_id`。交付来自 [Provision 0.2.0](../openapi/provision.yaml)，响应包含合格目标、确认清单的总目标数、规划 Revision 与实际 Revision。只交付部分目标时覆盖状态为 `partial`。仅返回同作用域可读交付；选择错实际版本返回 409。Planning 与 Network Implementation 继续使用各自的引用和版本。
 
 正式交付先核对设备序列号、已确认的软件 Observation 与已正式建立的已回采 GPU 身份，再用 CMDB 捕获目标范围并复读事实。前置现场作业、裸机启动、Flows 成功或资产规划都不能单独产生 Installed Delivery。实际连接、端口、落位或观测内容缺失时使用既有查询的缺口状态。规划可按交付返回的原 Revision 独立读取；周期切换不得混合两个版本。此增量提供后端消费，现有五视图的布局与前端周期入口待现场联调。
+
+## 23. 物理布线的矩阵外连接与缺端计数
+
+Topology HTTP **1.8.1** 在原 Q2 响应加入 `incomplete_count`。该数字按矩阵同一授权范围、固定 Revision、事实层和筛选统计无法解析至少一侧物理端口的记录，与矩阵轴及分页窗口无关。原 `coverage.excluded = total - included` 及 `excluded_member_query_ref` 保持完整补集语义。
+
+界面的「矩阵外连接」显示 `coverage.excluded - incomplete_count`，使用补集成员引用和 Q3 `status=complete` 查询双端完整的确切成员。「缺端记录」显示 `incomplete_count`，使用同一范围的 Q3 `status=incomplete` 查询。数字为零时无需预加载缺端成员。此增量沿用各查询的项目授权、快照及游标约束。
