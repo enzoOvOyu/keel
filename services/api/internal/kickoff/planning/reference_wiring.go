@@ -55,34 +55,44 @@ func referenceSwitchPorts(rule *skill.WiringProfile, model cm.CmdbModelRevision,
 	return eligible
 }
 
-func referenceSwitchDemand(rule *skill.WiringProfile, dual bool, nodes int, cohorts map[int]int, planeLinks [2]int, leafPorts, spinePorts []cm.CmdbPortTemplate) (leaves, spines int) {
-	ceil := func(n, d int) int { return (n + d - 1) / d }
-	if rule.SUSize > 0 {
-		units := ceil(nodes, rule.SUSize)
-		leaves = units * len(rule.RailGroups)
-		if len(spinePorts) > 0 {
-			spines = ceil(leaves*rule.SUSize, len(spinePorts))
-			if units <= len(rule.SUSpineCounts) {
-				spines = max(spines, rule.SUSpineCounts[units-1])
+type switchCapacityGroup struct {
+	key      string
+	count    int
+	capacity int64
+}
+
+// A full round adds one unit to each cohort without changing how later
+// groups are distributed. Only the possible partial final round needs trying.
+func additionalSwitches(demand []int64, minimum int, fleet []switchCapacityGroup, key string, unit int64) int {
+	groups := append([]switchCapacityGroup(nil), fleet...)
+	groups = append(groups, switchCapacityGroup{key: key, capacity: unit})
+	slices.SortStableFunc(groups, func(a, b switchCapacityGroup) int { return strings.Compare(a.key, b.key) })
+	width := len(demand)
+	best := int(^uint(0) >> 1)
+	for remainder := 0; remainder < width && remainder < best; remainder++ {
+		left := slices.Clone(demand)
+		count := 0
+		for _, g := range groups {
+			n := g.count
+			if n == 0 && g.key == key {
+				n = remainder
+			}
+			for i := range left {
+				offset := (i - count%width + width) % width
+				covered := (n + width - 1 - offset) / width
+				left[i] -= int64(covered) * g.capacity
+			}
+			count += n
+		}
+		rounds := max(0, (minimum-count+width-1)/width)
+		for _, gap := range left {
+			if gap > 0 {
+				rounds = max(rounds, int((gap-1)/unit+1))
 			}
 		}
-		return
+		best = min(best, remainder+width*rounds)
 	}
-	planes := 1
-	if dual {
-		planes = 2
-	}
-	if downlinks := downlinkCapacity(leafPorts, rule.LaneRateBps); downlinks > 0 {
-		perCohort := 0
-		for _, links := range cohorts {
-			perCohort = max(perCohort, ceil(links, downlinks))
-		}
-		leaves = planes * len(rule.RailGroups) * perCohort
-	}
-	if len(spinePorts) > 0 {
-		spines = planes * ceil(max(planeLinks[0], planeLinks[1]), len(spinePorts))
-	}
-	return
+	return best
 }
 
 func planeLabel(plane int) string {

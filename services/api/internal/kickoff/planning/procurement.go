@@ -116,7 +116,7 @@ func cableMedium(construction string) string {
 	if strings.Contains(v, "copper") || strings.Contains(v, "utp") || strings.Contains(v, "dac") {
 		return "copper"
 	}
-	if strings.Contains(v, "fiber") || strings.Contains(v, "fibre") || strings.Contains(v, "optical") {
+	if strings.Contains(v, "fiber") || strings.Contains(v, "fibre") || strings.Contains(v, "optical") || v == "aoc" {
 		return "fiber"
 	}
 	return ""

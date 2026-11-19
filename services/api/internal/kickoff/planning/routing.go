@@ -18,17 +18,15 @@ func routingForPlacement(rs []*rack, in c.KickoffInteractiveInput, p c.KickoffPl
 		graph[e.ToNode] = append(graph[e.ToNode], pathEdge{e.FromNode, e.LengthM, value(e.Media)})
 	}
 	cache := map[string]map[string]float32{}
-	costs := map[[2]string][]float32{}
 	return func(a, b device) []float32 {
-		key := [2]string{a.rack, b.rack}
-		if score, ok := costs[key]; ok {
-			return score
-		}
 		ar, br := by[a.rack], by[b.rack]
 		score := []float32{1, 1, 1, 0}
 		if ar != nil && br != nil {
 			if a.rack == b.rack {
 				score = []float32{0, 0, 0, 0}
+				if _, upper, basis := cableRouteRange(a, b, ar, br, graph, cache, p); basis != "unknown" {
+					score[3] = upper
+				}
 			} else {
 				if value(ar.input.Site) == value(br.input.Site) && value(ar.input.Room) == value(br.input.Room) && value(ar.input.Row) != "" && value(ar.input.Row) == value(br.input.Row) {
 					score[0] = 0
@@ -38,7 +36,6 @@ func routingForPlacement(rs []*rack, in c.KickoffInteractiveInput, p c.KickoffPl
 				}
 			}
 		}
-		costs[key] = score
 		return score
 	}
 }

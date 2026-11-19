@@ -57,6 +57,7 @@ func TestGenerationOpticFiberSkuAndPhysicalModuleCounts(t *testing.T) {
 	p := Policy(in)
 	p.InternalLengthMinM = ptr(float32(1))
 	p.InternalLengthMaxM = ptr(float32(1))
+	in.CablingMethod = ptr(c.KickoffInteractiveInputCablingMethod("optical_transceiver"))
 	p.ServiceSlackM = 2
 	racks, _ := makeRacks(in, models, p)
 	g, m := channelFixture()
@@ -342,4 +343,87 @@ func TestGenerationKeepsFixedUAndDoesNotInstantiateRecommendations(t *testing.T)
 	if len(sized.DeviceGroups) != 2 || len(issues) != 1 || issues[0].Code != "SWITCH_QUANTITY_RECOMMENDED" {
 		t.Fatalf("recommendation must be an issue, outside the device list: %v, %v", sized.DeviceGroups, issues)
 	}
+}
+
+func TestMixedOOBFleetUsesActualGroupCapacity(t *testing.T) {
+	port := cm.CmdbPortTemplate{Name: "mgmt", TemplatePath: "management/bmc", PortKind: "ethernet", Connector: ptr("RJ45"), SupportedSpeedBps: []int{1000000000}}
+	host := cm.CmdbModelRevision{ModelRevisionId: uuid.New(), PortTemplates: ptr([]cm.CmdbPortTemplate{port})}
+	models := map[uuid.UUID]cm.CmdbModelRevision{host.ModelRevisionId: host}
+	groups := []c.KickoffInteractiveDeviceGroup{{GroupKey: "hosts", AssetType: "server", Quantity: 97, ModelRevisionId: &host.ModelRevisionId}}
+	for _, n := range []int{32, 64} {
+		ports := make([]cm.CmdbPortTemplate, n)
+		for i := range ports {
+			ports[i] = port
+			ports[i].Name = fmt.Sprint(i)
+			ports[i].TemplatePath = "ports/" + ports[i].Name
+		}
+		id := uuid.New()
+		models[id] = cm.CmdbModelRevision{ModelRevisionId: id, PortTemplates: &ports}
+		groups = append(groups, c.KickoffInteractiveDeviceGroup{GroupKey: fmt.Sprint(n), AssetType: "switch", Quantity: 1, Role: ptr("oob_switch"), ModelRevisionId: &id})
+	}
+	for i := 0; i < 2; i++ {
+		_, issues := SizeSwitches(c.KickoffInteractiveInput{DeviceGroups: groups}, c.KickoffEngineeringProposal{PatternIds: []string{"oob-fanout"}}, models)
+		if len(issues) != 1 || issues[0].Count != 1 {
+			t.Fatalf("97 management ports, 96 access ports: %+v", issues)
+		}
+		groups[1], groups[2] = groups[2], groups[1]
+	}
+}
+
+func TestRecommendedRoCEKeepsPhysicalTechnologyAndPurpose(t *testing.T) {
+	port := cm.CmdbPortTemplate{Name: "1", TemplatePath: "cluster/1", PortKind: "ethernet", SupportedSpeedBps: []int{100000000000}}
+	host := device{key: "host", kind: "server", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{port})}}
+	port.TemplatePath = "ports/1"
+	leaf := device{key: "leaf", kind: "switch", role: "leaf", model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{port})}}
+	ds := []device{host, leaf}
+	pairs, _ := network(ds, c.KickoffEngineeringProposal{PatternIds: []string{"roce-rail-leaf-spine"}})
+	records, _, _, _, _, _ := planCables(ds, nil, pairs, nil, c.KickoffInteractiveInput{NetworkTechnology: "recommend"}, c.KickoffPlanningPolicy{}, "balanced", nil)
+	if len(pairs) != 1 {
+		t.Fatal(pairs)
+	}
+	for _, r := range records {
+		switch r.Kind {
+		case "connection":
+			e := value(r.Item.Attributes.Engineering)
+			if e["network.purpose"] != "roce" || e["network.technology"] != "ethernet" {
+				t.Fatal(e)
+			}
+		case "interface":
+			if value(r.Item.Attributes.NetworkPurpose) != "roce" {
+				t.Fatal(r.Item.Attributes)
+			}
+		}
+	}
+}
+
+func TestSelectedSKUUsesItsOwnMediaPath(t *testing.T) {
+	in, models := fixture(1, 2)
+	in.Resources[0].PathNode = ptr("a")
+	in.Resources[1].PathNode = ptr("b")
+	in.PathSegments = ptr([]c.KickoffPlanningPath{
+		{FromNode: "a", ToNode: "b", LengthM: 3, Media: ptr([]string{"copper"})},
+		{FromNode: "a", ToNode: "b", LengthM: 13, Media: ptr([]string{"fiber"})},
+	})
+	p := Policy(in)
+	p.InternalLengthMinM, p.InternalLengthMaxM = ptr(float32(1)), ptr(float32(1))
+	p.ServiceSlackM = 1
+	rs, _ := makeRacks(in, models, p)
+	ds := []device{{key: "a", rack: rs[0].input.ResourceKey}, {key: "b", rack: rs[1].input.ResourceKey}}
+	port := cm.CmdbPortTemplate{Name: "1", Connector: ptr("QSFP"), SupportedSpeedBps: []int{100000000000}}
+	link := pair{a: "a", b: "b", pa: "1", pb: "1", ap: port, bp: port, plane: "compute", technology: "ethernet"}
+	catalog := []cm.CmdbModelRevision{}
+	for i, construction := range []string{"AOC", "DAC"} {
+		ext := map[string]interface{}{"cable_construction": construction, "length_m": []int{20, 7}[i], "connector_a": "QSFP", "connector_b": "QSFP", "protocols": []string{"Ethernet"}, "aggregate_speed_bps": int64(100000000000)}
+		catalog = append(catalog, cm.CmdbModelRevision{ModelRevisionId: uuid.New(), Specification: cm.CmdbModelSpecification{Extensions: &ext}})
+	}
+	records, _, _, _, _, _ := planCables(ds, rs, []pair{link}, catalog, in, p, "balanced", catalogTypes(catalog, "cable"))
+	for _, record := range records {
+		if record.Kind == "connection" {
+			if value(record.LengthMaxM) != 6 || value(record.LengthM) != 7 || value(record.ModelRevisionId) != catalog[1].ModelRevisionId {
+				t.Fatal(record)
+			}
+			return
+		}
+	}
+	t.Fatal("missing connection")
 }

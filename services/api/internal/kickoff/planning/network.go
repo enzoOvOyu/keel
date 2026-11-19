@@ -206,29 +206,9 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 			leafLoad := map[string]int64{}
 			leafStart := map[string]int{}
 			portStart := map[string]int{}
-			orders := map[string][]int{}
-			leafIndices := func(d device, key string) []int {
-				if order, ok := orders[key]; ok {
-					return order
-				}
-				order := make([]int, len(leaves))
-				for n := range order {
-					order[n] = n
-				}
-				if len(routes) > 0 {
-					sort.SliceStable(order, func(i, j int) bool {
-						a, b := routes[0](d, leaves[order[i]]), routes[0](d, leaves[order[j]])
-						if lexLess(a, b) {
-							return true
-						}
-						if lexLess(b, a) {
-							return false
-						}
-						return leaves[order[i]].key < leaves[order[j]].key
-					})
-				}
-				orders[key] = order
-				return order
+			order := make([]int, len(leaves))
+			for i := range order {
+				order[i] = i
 			}
 			add := func(a, b device, ap, bp cm.CmdbPortTemplate) bool {
 				ak, bk := a.key+"/"+ap.Name, b.key+"/"+bp.Name
@@ -237,7 +217,11 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				}
 				used[ak] = true
 				used[bk] = true
-				out = append(out, pair{a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp, plane: plane, technology: technology, group: group})
+				purpose := ""
+				if id == "roce-rail-leaf-spine" {
+					purpose = "roce"
+				}
+				out = append(out, pair{purpose: purpose, a: a.key, b: b.key, pa: ap.Name, pb: bp.Name, ap: ap, bp: bp, plane: plane, technology: technology, group: group})
 				return true
 			}
 			for _, d := range endpoints {
@@ -249,6 +233,23 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 						missing++
 					}
 					continue
+				}
+				if len(routes) > 0 {
+					clear(leafStart)
+					scores := make([][]float32, len(leaves))
+					for i, leaf := range leaves {
+						scores[i] = routes[0](d, leaf)
+					}
+					sort.Slice(order, func(i, j int) bool {
+						a, b := order[i], order[j]
+						if lexLess(scores[a], scores[b]) {
+							return true
+						}
+						if lexLess(scores[b], scores[a]) {
+							return false
+						}
+						return leaves[a].key < leaves[b].key
+					})
 				}
 				for pn, ap := range eps {
 					if speed(ap) == 0 {
@@ -273,10 +274,6 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 						bucket = (unitByDevice[d.key]*len(reference.RailGroups)+slot.group)*planes + slot.plane
 					}
 					capacityKey := fmt.Sprintf("%d|%s|%v", bucket, ap.PortKind, ap.SupportedSpeedBps)
-					if len(routes) > 0 {
-						capacityKey += "|" + d.rack
-					}
-					order := leafIndices(d, capacityKey)
 					for oi := leafStart[capacityKey]; oi < len(order); oi++ {
 						li := order[oi]
 						leaf := leaves[li]

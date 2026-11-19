@@ -10,64 +10,114 @@ import (
 // 先恢复可行性，再优化长度：把挤占连续U空间的可移动小设备迁往有余量的柜，
 // 只有待落位设备真正放下才接受整批移动；不放宽固定位置、空间或功率约束。
 func repairPlacement(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, p c.KickoffPlanningPolicy) {
-	for pending := range ds {
-		if ds[pending].kind == "rack_scale_system" || ds[pending].parent != "" || ds[pending].rack != "" || value(ds[pending].groupInput.SameRack) || value(ds[pending].groupInput.SeparateRacks) {
+	var rs []*rack
+	by := map[string]*rack{}
+	empty := map[string]*rack{}
+	members := map[string][]int{}
+	for i := range ds {
+		d := &ds[i]
+		if d.kind == "rack_scale_system" || d.parent != "" || d.rack != "" || d.height <= 0 || value(d.groupInput.SameRack) || value(d.groupInput.SeparateRacks) {
 			continue
 		}
-		for _, target := range in.Resources {
-			candidate := append([]device{}, ds...)
-			rs, ok := rebuildRacks(candidate, in, models, p)
+		if rs == nil {
+			var ok bool
+			rs, ok = rebuildRacks(ds, in, models, p)
 			if !ok {
 				return
 			}
-			var dest *rack
-			for _, r := range rs {
-				if r.input.ResourceKey == target.ResourceKey {
-					dest = r
-					break
+			base, _ := makeRacks(in, models, p)
+			for n, r := range rs {
+				by[r.input.ResourceKey] = r
+				empty[r.input.ResourceKey] = base[n]
+			}
+			for n, m := range ds {
+				if m.rack != "" && m.parent == "" && m.kind != "rack_scale_system" {
+					members[m.rack] = append(members[m.rack], n)
 				}
 			}
-			pos, _ := feasible(dest, candidate[pending], p)
-			if pos == 0 {
-				movable := []int{}
-				for i, d := range candidate {
-					if d.parent == "" && d.kind != "rack_scale_system" && d.rack == target.ResourceKey && d.height < candidate[pending].height && value(d.groupInput.FixedRack) == "" && d.groupInput.FixedUStart == nil && !value(d.groupInput.SameRack) && !value(d.groupInput.SeparateRacks) {
-						movable = append(movable, i)
-					}
+		}
+		for _, target := range in.Resources {
+			key := target.ResourceKey
+			r := by[key]
+			if r.assemblyReserved || value(d.groupInput.FixedRack) != "" && value(d.groupInput.FixedRack) != key || value(d.groupInput.FixedRow) != "" && value(d.groupInput.FixedRow) != value(r.input.Row) {
+				continue
+			}
+			if start, _ := feasible(r, *d, p); start > 0 {
+				d.rack, d.start = key, start
+				occupy(r, *d)
+				members[key] = append(members[key], i)
+				break
+			}
+			// Even evacuating the entire rack cannot satisfy this fixed constraint.
+			if start, _ := feasible(empty[key], *d, p); start == 0 {
+				continue
+			}
+			movable := []int{}
+			for _, n := range members[key] {
+				v := ds[n]
+				if v.height < d.height && value(v.groupInput.FixedRack) == "" && v.groupInput.FixedUStart == nil && !value(v.groupInput.SameRack) && !value(v.groupInput.SeparateRacks) {
+					movable = append(movable, n)
 				}
-				sort.SliceStable(movable, func(i, j int) bool { return candidate[movable[i]].start < candidate[movable[j]].start })
-				for _, i := range movable {
-					d := &candidate[i]
-					moved := false
-					for _, r := range rs {
-						if r == dest {
-							continue
-						}
-						if start, _ := feasible(r, *d, p); start > 0 {
-							d.rack, d.start = r.input.ResourceKey, start
-							moved = true
-							break
-						}
-					}
-					if !moved {
+			}
+			sort.SliceStable(movable, func(a, b int) bool { return ds[movable[a]].start < ds[movable[b]].start })
+			receivers := map[string]*rack{}
+			moves := map[int]device{}
+			for _, n := range movable {
+				v := ds[n]
+				for _, other := range rs {
+					otherKey := other.input.ResourceKey
+					if otherKey == key {
 						continue
 					}
-					rs, _ = rebuildRacks(candidate, in, models, p)
-					for _, r := range rs {
-						if r.input.ResourceKey == target.ResourceKey {
-							dest = r
-							break
-						}
+					dest := receivers[otherKey]
+					if dest == nil {
+						dest = other
 					}
-					pos, _ = feasible(dest, candidate[pending], p)
-					if pos > 0 {
-						break
+					start, _ := feasible(dest, v, p)
+					if start == 0 {
+						continue
+					}
+					if receivers[otherKey] == nil {
+						dest = other.copyOccupancy()
+						receivers[otherKey] = dest
+					}
+					v.rack, v.start = otherKey, start
+					occupy(dest, v)
+					moves[n] = v
+					break
+				}
+				if _, ok := moves[n]; !ok {
+					continue
+				}
+				trial := empty[key].copyOccupancy()
+				for _, idx := range members[key] {
+					if _, moved := moves[idx]; !moved {
+						occupy(trial, ds[idx])
 					}
 				}
+				start, _ := feasible(trial, *d, p)
+				if start == 0 {
+					continue
+				}
+				left := members[key][:0]
+				for _, idx := range members[key] {
+					if moved, ok := moves[idx]; ok {
+						ds[idx] = moved
+						members[moved.rack] = append(members[moved.rack], idx)
+					} else {
+						left = append(left, idx)
+					}
+				}
+				d.rack, d.start = key, start
+				occupy(trial, *d)
+				*r = *trial
+				members[key] = append(left, i)
+				for k, updated := range receivers {
+					*by[k] = *updated
+				}
+				break
 			}
-			if pos > 0 {
-				candidate[pending].rack, candidate[pending].start = target.ResourceKey, pos
-				copy(ds, candidate)
+			if d.rack != "" {
 				break
 			}
 		}
