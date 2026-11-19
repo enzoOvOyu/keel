@@ -13,11 +13,13 @@ import (
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/kickoff/skill"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
 
 type engineeringNode struct {
+	RackScale  bool           `json:"nvl72_layout_evidence,omitempty"`
 	Name       string         `json:"name"`
 	Model      string         `json:"model,omitempty"`
 	Category   string         `json:"category,omitempty"`
@@ -80,6 +82,7 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 		return graph, err
 	}
 	aliases := map[string][]string{}
+	rackMembers := map[rackSourceKey][]rackSourceMember{}
 	get := func(name string) *engineeringNode {
 		key := engineeringName(name)
 		if targets := aliases[key]; len(targets) == 1 {
@@ -118,6 +121,9 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 				node.Refs = append(node.Refs, ref)
 			}
 			if semantic, ok := attrs["engineering"].(map[string]any); ok {
+				if rack := sourceRackKey(attrs, semantic); rack.rack != "" {
+					rackMembers[rack] = append(rackMembers[rack], rackSourceMember{name: name, model: textField(attrs, "model_name"), role: textField(semantic, "device.assembly_role")})
+				}
 				for _, key := range []string{"device.alias", "location.original_label"} {
 					if alias := textField(semantic, key); alias != "" {
 						node.Aliases = append(node.Aliases, alias)
@@ -155,7 +161,7 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 				if ref := refs[side.path]; ref != uuid.Nil && len(side.node.Refs) < 4 {
 					side.node.Refs = append(side.node.Refs, ref)
 				}
-				if label := textField(attrs, "source_group"); label != "" && len(side.node.Labels) < 4 {
+				if label := textField(attrs, "source_group"); label != "" && len(side.node.Labels) < 8 && !slices.Contains(side.node.Labels, label) {
 					side.node.Labels = append(side.node.Labels, label)
 				}
 			}
@@ -167,8 +173,17 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 	if err != nil {
 		return graph, err
 	}
+	for _, rack := range rackSourceArchitecture(rackMembers, nil) {
+		for _, member := range rackMembers[rackSourceKey{rack.Site, rack.Cage, rack.Rack}] {
+			get(member.name).RackScale = true
+		}
+	}
 	for _, node := range graph.Nodes {
-		node.Group = uuid.NewSHA1(id, []byte("role:"+engineeringPattern(node.Name)+"|"+node.Model+"|"+node.Category))
+		key := "role:" + engineeringPattern(node.Name) + "|" + node.Model + "|" + node.Category
+		if node.RackScale {
+			key += "|nvl72"
+		}
+		node.Group = uuid.NewSHA1(id, []byte(key))
 	}
 	payload := marsh(graph)
 	hash := sha256.Sum256(payload)
@@ -261,7 +276,7 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 			}
 		}
 		for _, node := range members[:min(2, len(members))] {
-			examples = append(examples, map[string]any{"name": node.Name, "model": node.Model, "category": node.Category, "aliases": node.Aliases, "labels": node.Labels})
+			examples = append(examples, map[string]any{"name": node.Name, "model": node.Model, "category": node.Category, "aliases": node.Aliases, "labels": node.Labels, "nvl72_layout_evidence": node.RackScale})
 			refs = append(refs, node.Refs[:min(2, len(node.Refs))]...)
 		}
 		type neighbor struct {
@@ -392,6 +407,18 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 // A supported role interpretation may fill a missing candidate category. It never
 // replaces an explicit category or commits the inferred result as a formal asset.
 func (s *Service) applyEngineeringRoleCategories(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+	inventory, err := s.sourceRackInventory(ctx, id)
+	if err != nil {
+		return err
+	}
+	categories := []map[string]any{}
+	for _, rack := range rackSourceArchitecture(inventory, nil) {
+		for _, member := range inventory[rackSourceKey{rack.Site, rack.Cage, rack.Rack}] {
+			if category := sourceRackCategory(member); category != "" {
+				categories = append(categories, map[string]any{"candidate_id": member.candidate, "category": category})
+			}
+		}
+	}
 	tx, err := s.IAM.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -400,12 +427,21 @@ func (s *Service) applyEngineeringRoleCategories(ctx context.Context, j jobs.Job
 	if err = fence(ctx, tx, j); err != nil {
 		return err
 	}
+	rackTag, err := tx.Exec(ctx, `UPDATE kickoff.candidate c
+ SET content=jsonb_set(jsonb_set(content,'{attributes,asset_type}',to_jsonb(x.category)),'{field_evidence}',(content->'field_evidence')||COALESCE((
+   SELECT jsonb_agg(e || jsonb_build_object('field_path','asset_type','normalized_value',x.category,'resolution_rule_ref','nvl72-source-assembly-v1'))
+   FROM jsonb_array_elements(content->'field_evidence') e WHERE e->>'field_path' IN('engineering.device.model','engineering.device.assembly_role','engineering.location.rack')),'[]')),revision=revision+1
+ FROM jsonb_to_recordset($2::jsonb) AS x(candidate_id uuid,category text)
+ WHERE c.import_id=$1 AND c.candidate_id=x.candidate_id AND COALESCE(content->'attributes'->>'asset_type','')='' AND c.committed_at IS NULL AND c.decision_id IS NULL`, id, marsh(categories))
+	if err != nil {
+		return err
+	}
 	tag, err := tx.Exec(ctx, `UPDATE kickoff.candidate c SET content=jsonb_set(jsonb_set(content,'{attributes,asset_type}',content->'attributes'->'engineering_roles'->'device_category'),'{field_evidence}',(content->'field_evidence')||COALESCE((SELECT jsonb_agg(jsonb_set(jsonb_set(e,'{field_path}','"asset_type"'),'{resolution_rule_ref}','"engineering-role-inference-v3"')) FROM jsonb_array_elements(content->'attributes'->'engineering_roles'->'field_evidence') e WHERE e->>'field_path' IN('device_category','attributes.device_category')),'[]')),revision=revision+1
  WHERE import_id=$1 AND review_state<>'superseded' AND content->>'entity_type'='device' AND COALESCE(content->'attributes'->>'asset_type','')='' AND COALESCE(content->'attributes'->'engineering_roles'->>'device_category','') NOT IN('','unknown','unresolved') AND committed_at IS NULL AND decision_id IS NULL`, id)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() > 0 {
+	if rackTag.RowsAffected()+tag.RowsAffected() > 0 {
 		if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=-1 WHERE import_id=$1`, id); err != nil {
 			return err
 		}

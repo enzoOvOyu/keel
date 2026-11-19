@@ -13,7 +13,9 @@ func (r EngineeringSkillRunner) addReferenceKnowledge(ctx context.Context, in *I
 	if in.PackRevision == nil || r.Knowledge == nil {
 		return nil
 	}
-	if in.Task == "document_semantics" && len(in.EntityTypes) == 1 && in.EntityTypes[0] == "engineering_plan" {
+	documentPlan := in.Task == "document_semantics" && len(in.EntityTypes) == 1 && in.EntityTypes[0] == "engineering_plan"
+	sourceRoles := in.Task == "cross_file_resolution" && len(in.EntityTypes) == 1 && in.EntityTypes[0] == "engineering_role"
+	if documentPlan || sourceRoles {
 		return addDocumentReferenceKnowledge(ctx, in, r.Knowledge.Search)
 	}
 	queries := []string{}

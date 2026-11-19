@@ -6,7 +6,7 @@ import (
 	"errors"
 )
 
-const DocumentPromptVersion = "engineering-document-v7"
+const DocumentPromptVersion = "engineering-document-v8"
 
 // EngineeringPlan interprets source structure, never grants permission to write facts.
 // Paths describe source semantics; they are not CMDB column names.

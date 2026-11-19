@@ -65,3 +65,13 @@ func TestDocumentKnowledgeSkipsOrphanPDFPageNumbers(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestSelectedGB300RetainsArchitectureAndRackQueries(t *testing.T) {
+	in := Input{EquipmentProfiles: []string{"gb300"}, Evidence: []Evidence{
+		{Kind: "project_file", Text: "SN5610 ports SN5400 SN2201 MFP7E30 MMS4X00-NM-T cabling rack"},
+	}}
+	needs := documentKnowledgeNeeds(in)
+	if len(needs) > 8 || needs[0] != (documentKnowledgeNeed{"GB300", "architecture"}) || needs[1] != (documentKnowledgeNeed{"GB300", "rack"}) {
+		t.Fatal(needs)
+	}
+}

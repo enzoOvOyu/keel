@@ -27,6 +27,17 @@ var rackPosition = regexp.MustCompile(`(?i)^\s*([0-9]+(?:\.[0-9]+)?)\s*u?-?\s*$`
 // A semantic plan compiles into ordinary bulk extraction, not executable model code.
 // Unbound CMDB fields remain in attributes.engineering with source evidence.
 func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringPlan, groups map[string]string) []normalized {
+	if groups == nil {
+		groups = map[string]string{}
+	}
+	plan, caption, reference := sourceRowPlan(row, plan, groups)
+	if reference {
+		return []normalized{sourceContextCandidate(row, id, caption)}
+	}
+	return extractEngineeringRegions(row, id, plan, groups)
+}
+
+func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.EngineeringPlan, groups map[string]string) []normalized {
 	output := []normalized{}
 	for index, region := range plan.Regions {
 		if row.Number < region.Start || row.Number > region.End {
@@ -64,13 +75,7 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 			}
 			if len(parts) > 0 {
 				groups[region.Name] = strings.Join(parts, " ")
-				n := normalize(row, candidateID, nil, "")
-				n.Content["entity_type"] = "engineering_evidence"
-				n.Content["attributes"].(map[string]any)["source_context"] = true
-				n.Content["attributes"].(map[string]any)["source_note"] = groups[region.Name]
-				n.State = "needs_input"
-				n.Issue = "SOURCE_CONTEXT_REFERENCE"
-				output = append(output, n)
+				output = append(output, sourceContextCandidate(row, candidateID, groups[region.Name]))
 			}
 			continue
 		}
@@ -93,8 +98,8 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 				continue
 			}
 			covered[binding.Column] = true
-			raw := row.Cells[binding.Column-1].Raw
-			if strings.TrimSpace(raw) == "" {
+			raw := sourceValue(row, binding.Column)
+			if raw == "" {
 				continue
 			}
 			if previous, exists := semantic[binding.Path]; exists && previous != raw {
@@ -111,9 +116,6 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 					continue
 				}
 				column := fmt.Sprintf("column_%d", binding.Column)
-				if binding.Column <= len(row.Headers) {
-					column = row.Headers[binding.Column-1]
-				}
 				f := c.KickoffMappingField{SourceColumn: column, TargetFieldPath: target, Normalizer: "trim"}
 				if target == "length_mm" {
 					unit, to := binding.Unit, "mm"
@@ -125,14 +127,32 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 			}
 		}
 		intent := map[string]string{"device": "asset_inventory", "physical_connection": "physical_connectivity", "rack_placement": "rack_placement", "component": "hardware_inventory", "interface": "hardware_inventory"}[region.Kind]
-		n := normalize(row, candidateID, mappings, intent)
+		// Model bindings refer to exact positions, including repeated column captions.
+		positional := row
+		positional.Cells = append([]ingestion.Cell(nil), row.Cells...)
+		positional.Headers = make([]string, len(row.Cells))
+		for i := range row.Cells {
+			if covered[i+1] && sourceValue(row, i+1) == "" {
+				positional.Cells[i].Raw = ""
+			}
+			positional.Headers[i] = fmt.Sprintf("column_%d", i+1)
+			if !covered[i+1] && i < len(row.Headers) {
+				positional.Headers[i] = row.Headers[i]
+			}
+		}
+		n := normalize(positional, candidateID, mappings, intent)
 		n.Content["entity_type"] = region.Kind
 		attrs := n.Content["attributes"].(map[string]any)
 		attrs["engineering"] = semantic
 		attrs["engineering_units"] = units
 		attrs["source_region"] = region.Name
-		if group := groups[region.Name]; group != "" {
+		group := groups[region.Name]
+		if region.Kind == "physical_connection" && groups["source_connection_group"] != "" {
+			group = groups["source_connection_group"]
+		}
+		if group != "" {
 			attrs["source_group"] = group
+			semantic["source.group"] = group
 		}
 		for _, key := range []string{"u_start", "u_height"} {
 			if raw, ok := attrs[key].(string); ok {
@@ -163,6 +183,9 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 		}
 		n.Content["field_evidence"] = fields
 		unresolved := []string{}
+		for _, column := range region.Groups {
+			covered[column] = true
+		}
 		for col, cell := range row.Cells {
 			if !covered[col+1] && strings.TrimSpace(cell.Raw) != "" {
 				unresolved = append(unresolved, fmt.Sprintf("source.column_%d", col+1))
@@ -186,6 +209,16 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 	return output
 }
 
+func sourceContextCandidate(row ingestion.Row, id uuid.UUID, caption string) normalized {
+	n := normalize(row, id, nil, "")
+	n.Content["entity_type"] = "engineering_evidence"
+	attrs := n.Content["attributes"].(map[string]any)
+	attrs["source_context"] = true
+	attrs["source_note"] = caption
+	n.State, n.Issue = "needs_input", "SOURCE_CONTEXT_REFERENCE"
+	return n
+}
+
 func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid.UUID) error {
 	generation, revision, err := s.engineeringRevision(ctx, id)
 	if err != nil {
@@ -195,11 +228,12 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 	var key, hash, planHash string
 	var plan skill.EngineeringPlan
 	var groups map[string]string
-	err = s.IAM.Pool.QueryRow(ctx, `SELECT cr.chunk_id,cr.section_id,cr.source_document_id,a.object_key,a.sha256,sec.metadata->'engineering_plan',COALESCE(sec.metadata->'engineering_groups','{}'),md5((sec.metadata->'engineering_plan')::text)
+	var mapped bool
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT cr.chunk_id,cr.section_id,cr.source_document_id,a.object_key,a.sha256,CASE WHEN understood.subject_id IS NULL THEN '{}'::jsonb ELSE COALESCE(sec.metadata->'engineering_plan','{}') END,COALESCE(sec.metadata->'engineering_groups','{}'),COALESCE(md5((sec.metadata->'engineering_plan')::text),''),COALESCE((sec.metadata->>'mapping_applied')::boolean,false)
  FROM kickoff.chunk_run cr JOIN kickoff.parsed_artifact a USING(chunk_id) JOIN kickoff.section sec USING(section_id)
- JOIN kickoff.engineering_checkpoint understood ON understood.import_id=cr.import_id AND understood.subject_id=sec.section_id AND understood.step='understand' AND understood.state IN ('succeeded','partial') AND understood.normalization_generation=$2 AND understood.skill_version=$4
- WHERE cr.import_id=$1 AND cr.normalization_revision=$3 AND NOT EXISTS(SELECT 1 FROM kickoff.engineering_checkpoint done WHERE done.import_id=$1 AND done.normalization_generation=$2 AND done.skill_version=$4 AND done.step='extract' AND done.subject_id=cr.chunk_id AND done.result->>'plan_hash'=md5((sec.metadata->'engineering_plan')::text))
- ORDER BY cr.source_document_id,sec.name,cr.row_start LIMIT 1`, id, generation, revision, skill.Version).Scan(&chunk, &section, &source, &key, &hash, &plan, &groups, &planHash)
+ LEFT JOIN kickoff.engineering_checkpoint understood ON understood.import_id=cr.import_id AND understood.subject_id=sec.section_id AND understood.step='understand' AND understood.state IN ('succeeded','partial') AND understood.normalization_generation=$2 AND understood.skill_version=$4
+ WHERE cr.import_id=$1 AND cr.normalization_revision=$3 AND NOT EXISTS(SELECT 1 FROM kickoff.engineering_checkpoint done WHERE done.import_id=$1 AND done.normalization_generation=$2 AND done.skill_version=$4 AND done.step='extract' AND done.subject_id=cr.chunk_id AND done.result->>'plan_hash'=COALESCE(md5((sec.metadata->'engineering_plan')::text),''))
+ ORDER BY cr.source_document_id,sec.name,cr.row_start LIMIT 1`, id, generation, revision, skill.Version).Scan(&chunk, &section, &source, &key, &hash, &plan, &groups, &planHash, &mapped)
 	if err == pgx.ErrNoRows {
 		return nil
 	}
@@ -218,13 +252,26 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 	}
 	coveredRows, uncoveredCells, contextRows := 0, 0, 0
 	for _, row := range rows {
-		covered, missing := engineeringRowCoverage(row, plan)
+		rowPlan, caption, reference := plan, "", false
+		if !mapped {
+			rowPlan, caption, reference = sourceRowPlan(row, plan, groups)
+		}
+		covered, missing := engineeringRowCoverage(row, rowPlan)
+		if reference {
+			covered, missing = true, 0
+			contextRows++
+		}
 		if covered {
 			coveredRows++
 		}
 		uncoveredCells += missing
 		candidate := uuid.NewSHA1(chunk, []byte(fmt.Sprint(row.Number)))
-		results := extractEngineering(row, candidate, plan, groups)
+		var results []normalized
+		if reference {
+			results = []normalized{sourceContextCandidate(row, candidate, caption)}
+		} else {
+			results = extractEngineeringRegions(row, candidate, rowPlan, groups)
+		}
 		if len(results) == 0 {
 			for _, region := range plan.Regions {
 				if row.Number >= region.Start && row.Number <= region.End {

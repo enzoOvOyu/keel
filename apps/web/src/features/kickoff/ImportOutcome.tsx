@@ -59,6 +59,35 @@ export function ImportOutcome({
   const counts = job.review_summary;
   const recognized = (job.engineering_summary?.recognized_by_type ||
     {}) as Record<string, number>;
+  const rackMatches = (job.engineering_summary?.source_nvl72_racks || []) as {
+    platform?: string;
+    platform_basis?: "source" | "selected_profile";
+    conflict?: boolean;
+  }[];
+  const rackCounts = new Map<string, number>();
+  for (const rack of rackMatches) {
+    const label = rack.conflict
+      ? w("平台待核对", "Platform conflict")
+      : rack.platform_basis === "source"
+        ? rack.platform?.toUpperCase()
+        : rack.platform
+          ? w(
+              `参考 ${rack.platform.toUpperCase()}`,
+              `${rack.platform.toUpperCase()} reference`,
+            )
+          : w("代际待确认", "Generation unconfirmed");
+    if (label) rackCounts.set(label, (rackCounts.get(label) ?? 0) + 1);
+  }
+  const linkGroups = (job.engineering_summary?.source_connection_groups ||
+    []) as {
+    name: string;
+    count: number;
+  }[];
+  const oobGroups = linkGroups.filter(({ name }) =>
+    /(^|[^a-z0-9])oob([^a-z0-9]|$)/i.test(name),
+  );
+  const oobGroupCount = new Set(oobGroups.map(({ name }) => name)).size;
+  const oobConnectionCount = oobGroups.reduce((n, group) => n + group.count, 0);
   const pending = counts?.processing ?? 0;
   const skillIssues = (job.engineering_summary?.skill_issues || []) as {
     step: string;
@@ -251,6 +280,37 @@ export function ImportOutcome({
             </p>
           </div>
         </div>
+        {(rackCounts.size > 0 || oobGroups.length > 0) && (
+          <dl className="mt-4 grid gap-3 rounded-md bg-muted/40 px-4 py-3 text-sm sm:grid-cols-2">
+            {rackCounts.size > 0 && (
+              <div>
+                <dt className="font-medium">
+                  {w("NVL72 整柜结构", "NVL72 rack structure")}
+                </dt>
+                <dd className="mt-1 text-muted-foreground">
+                  {[...rackCounts]
+                    .map(([label, count]) =>
+                      w(`${count} 柜 · ${label}`, `${count} racks · ${label}`),
+                    )
+                    .join(" / ")}
+                </dd>
+              </div>
+            )}
+            {oobGroups.length > 0 && (
+              <div>
+                <dt className="font-medium">
+                  {w("带外端接", "Out-of-band terminations")}
+                </dt>
+                <dd className="mt-1 text-muted-foreground">
+                  {w(
+                    `${oobGroupCount} 个资料分组 · ${oobConnectionCount} 条完整端接`,
+                    `${oobGroupCount} source groups · ${oobConnectionCount} complete terminations`,
+                  )}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-xs text-muted-foreground">
           <p>
             {w(

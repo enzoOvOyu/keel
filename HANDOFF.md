@@ -43,6 +43,7 @@
 - 浏览器验收项目 `1b916667-da05-42a7-9505-aa588fae2328`，8 台 DGX B300、24 台 SN5610、1 台 SN2201。确认后 1514 条规划记录全部入库。固定 CMDB Revision `ac7e9994-fb45-47ac-9daa-c11aa09f87bf` 中，Topology 读取 288 条端接，32 条 OOB 接入占用 64 个唯一端口；Fabric 发布同版本输入并读取 25 台交换机，含单独的 OOB 角色。[集中检查](docs/qa/kickoff-interactive/generator-review-1440.png) · [Fabric 设备](docs/qa/kickoff-interactive/generator-fabric-1440.png)
 
 - 项目只选择一种开局，选择后冻结另一个入口。智能资料开局聚焦 XLSX/CSV：解析产物进入对象存储，Go Skill Runner 组织结构分析、固定 Knowledge Pack 检索、AI 候选和确定性批量提取。可直接采纳的事实与需人工判断的歧义分开呈现；识别工作区和持久任务记录按项目恢复。
+- 资料识别 GPU 上下文与工程分组（2026-11-19）：用户选定的 GB200 / GB300 优先检索架构和整柜章节；预留原表型号检索。明确设备、位置与双端列可在模型漏区时直接提取。端接分组标题保留原文，端接速率单独记录。识别概览按同柜实际设备清单汇总 NVL72 结构；资料无精确代际时，所选 GPU 只显示为项目参考。同柜证据明确时直接补齐缺失的托盘类别。Go 原表回归及真实浏览器验证 `docs/test.xlsx` 的 18 柜、带外专表的 5 个分组和 216 条完整端接。实测止于待核对，4 个 AI 角色组超时。[识别概览](docs/qa/kickoff-skill-quality/gb300-source-recognition.png)
 - 识别工作区在主栏的当前任务标题处切换任务，默认打开最新任务，菜单沿用任务分页。资料来源随任务切换并直接显示文件及已识别区段。
 - 资料开局依次进行候选确认、采用冻结、CMDB 入库。型号精准匹配和模板复用帮助补齐，但型号缺失按实际用途提示。未入库候选和已捕获 Revision 的事实分别处理。
 - 32 台 B300 智能资料开局实测见 [测试规划表](docs/B300-32-kickoff-test.xlsx)，项目 `qa-b300-32-mwm89vbs`。识别、采用、入库共写入 32 台服务器、22 台交换机、12 个机柜和 56 条 OOB 端接；两张计算网端接表各 256 行遇到 `AI_CONTEXT_LIMIT`，批次为部分入库。Topology 从固定 Revision `30b97716-ee09-409c-b7e5-5854cbc609c3` 读取上述规划事实，Fabric 准备返回 `FABRIC_PLANNING_COMMIT_REQUIRED`。测试表使用仓库 B300 样例生成，指定的 MM Layout 模板待提供。

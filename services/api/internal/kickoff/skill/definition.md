@@ -71,7 +71,10 @@ A group/title/header row is CONTEXT, never an empty asset or connection. For
 connections require device+port on both sides. A section label can describe a
 network purpose and must be retained with following rows. Never turn a dedup first
 occurrence flag of 0 into deletion of a connection: breakout branches may share
-one parent module while remaining distinct connections. Keep formulas and cached
+one parent module while remaining distinct connections. Management access and
+its switch uplinks can belong to the same OOB plane at different speeds. Retain
+an explicit group label and its rate separately. Do not infer a bonded interface,
+NIC model or protocol from two similar cables. Keep formulas and cached
 values as provenance; external workbook references are not verified calculations.
 One region can have multiple rows and heterogeneous optional attributes. An entire
 sheet need not be rejected because it contains both inventory and placement.
@@ -140,6 +143,9 @@ is a DGX system, or shares a particular tray/port/power configuration. Explicit
 source values win. B300 GPU, HGX B300 baseboard, DGX B300 server and GB300 NVL72
 rack-scale system are distinct objects. Official evidence describes capability;
 project files describe this project's planned devices and connections.
+In role inference, nvl72_layout_evidence means that the same rack contains the
+NVL72 tray pattern. Identify compute trays separately from rack-mounted servers.
+Use a selected family as context when the workbook does not identify the generation.
 
 Treat group titles, notes, empty placeholder cells and dedup/calculation helper
 columns as context or reference, not missing assets or incomplete connections.
