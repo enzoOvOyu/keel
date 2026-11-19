@@ -1260,7 +1260,7 @@ function ImportDetail({
                 )}
               </span>
               <Link
-                to="/kickoff/scenarios"
+                to={`/kickoff/scenarios?import_id=${id}`}
                 className="inline-flex items-center gap-2 font-medium text-primary"
               >
                 {w("前往场景准备", "Open scenario preparation")}

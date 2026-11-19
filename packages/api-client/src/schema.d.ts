@@ -6732,6 +6732,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/scenario-input": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve the shared committed CMDB snapshot for scenario preparation */
+        post: operations["kickoffPrepareScenarioInput"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/scenarios/fabric/gaps": {
         parameters: {
             query?: never;
@@ -10232,6 +10249,18 @@ export interface components {
         KickoffImportMode: "initial" | "incremental" | "reconcile" | "correction";
         /** @enum {string} */
         KickoffImportState: "uploaded" | "scanning" | "quarantined" | "inspecting" | "extracting" | "normalizing" | "resolving" | "validating" | "awaiting_review" | "committing" | "partially_committed" | "projecting" | "completed" | "failed" | "cancelled";
+        KickoffFabricGapItem: {
+            /** @enum {string} */
+            code: "network_devices" | "management_address" | "loopback_address" | "device_role" | "model_revision" | "ports" | "interfaces" | "interface_purpose" | "connections" | "connection_endpoints";
+            count: number;
+        };
+        KickoffFabricGapReport: {
+            /** Format: uuid */
+            cmdb_revision_id: string;
+            /** Format: date-time */
+            calculated_at: string;
+            items: components["schemas"]["KickoffFabricGapItem"][];
+        };
         KickoffVersions: {
             /**
              * Format: int64
@@ -10244,6 +10273,9 @@ export interface components {
             knowledge_pack_revision: string | null;
             /** Format: uuid */
             base_cmdb_revision_id: string | null;
+            fabric_gap_report?: components["schemas"]["KickoffFabricGapReport"];
+            /** Format: uuid */
+            committed_cmdb_revision_id?: string;
             rule_revision: string;
         };
         KickoffCounts: {
@@ -15468,18 +15500,6 @@ export interface components {
         KickoffDeviceDemandCheck: {
             checks: string[];
             advice?: string;
-        };
-        KickoffFabricGapItem: {
-            /** @enum {string} */
-            code: "network_devices" | "management_address" | "loopback_address" | "device_role" | "model_revision" | "ports" | "interfaces" | "interface_purpose" | "connections" | "connection_endpoints";
-            count: number;
-        };
-        KickoffFabricGapReport: {
-            /** Format: uuid */
-            cmdb_revision_id: string;
-            /** Format: date-time */
-            calculated_at: string;
-            items: components["schemas"]["KickoffFabricGapItem"][];
         };
         ProvisionProfileOption: {
             /** Format: uuid */
@@ -22319,6 +22339,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** Format: uuid */
+                    import_id?: string;
+                    /** Format: uuid */
+                    generation_id?: string;
+                    use_committed_input?: boolean;
                     view_scope: ("global" | "network_architecture" | "physical_cabling" | "link_tracing" | "rack_detail")[];
                 };
             };
@@ -34841,6 +34866,46 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
+    kickoffPrepareScenarioInput: {
+        parameters: {
+            query: {
+                project_id: string;
+                deployment_id?: string;
+            };
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    import_id?: string;
+                    /** Format: uuid */
+                    generation_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The fixed committed input snapshot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        cmdb_revision_id: string;
+                        fabric_gap_report?: components["schemas"]["KickoffFabricGapReport"];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
     kickoffCalculateFabricGaps: {
         parameters: {
             query: {
@@ -34856,6 +34921,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** Format: uuid */
+                    import_id?: string;
                     /**
                      * Format: uuid
                      * @description Exact interactive generation when supplied by its review route.

@@ -19265,9 +19265,11 @@ type KickoffValidateScenario struct {
 
 // KickoffVersions defines model for KickoffVersions.
 type KickoffVersions struct {
-	BaseCmdbRevisionId    *openapi_types.UUID  `json:"base_cmdb_revision_id"`
-	KnowledgePackRevision *openapi_types.UUID  `json:"knowledge_pack_revision"`
-	MappingRevisionIds    []openapi_types.UUID `json:"mapping_revision_ids"`
+	BaseCmdbRevisionId      *openapi_types.UUID     `json:"base_cmdb_revision_id"`
+	CommittedCmdbRevisionId *openapi_types.UUID     `json:"committed_cmdb_revision_id,omitempty"`
+	FabricGapReport         *KickoffFabricGapReport `json:"fabric_gap_report,omitempty"`
+	KnowledgePackRevision   *openapi_types.UUID     `json:"knowledge_pack_revision"`
+	MappingRevisionIds      []openapi_types.UUID    `json:"mapping_revision_ids"`
 
 	// ProjectRevision Project revision captured when the import is created; rechecked before formal writes.
 	ProjectRevision *int64 `json:"project_revision,omitempty"`
@@ -24210,10 +24212,24 @@ type KickoffBulkResolveModelParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffPrepareScenarioInputJSONBody defines parameters for KickoffPrepareScenarioInput.
+type KickoffPrepareScenarioInputJSONBody struct {
+	GenerationId *openapi_types.UUID `json:"generation_id,omitempty"`
+	ImportId     *openapi_types.UUID `json:"import_id,omitempty"`
+}
+
+// KickoffPrepareScenarioInputParams defines parameters for KickoffPrepareScenarioInput.
+type KickoffPrepareScenarioInputParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken   string              `json:"X-CSRF-Token"`
+}
+
 // KickoffCalculateFabricGapsJSONBody defines parameters for KickoffCalculateFabricGaps.
 type KickoffCalculateFabricGapsJSONBody struct {
 	// GenerationId Exact interactive generation when supplied by its review route.
 	GenerationId *openapi_types.UUID `json:"generation_id,omitempty"`
+	ImportId     *openapi_types.UUID `json:"import_id,omitempty"`
 }
 
 // KickoffCalculateFabricGapsParams defines parameters for KickoffCalculateFabricGaps.
@@ -24256,7 +24272,10 @@ type KickoffListPreparationTasksParams struct {
 
 // KickoffCreatePreparationTaskJSONBody defines parameters for KickoffCreatePreparationTask.
 type KickoffCreatePreparationTaskJSONBody struct {
-	ViewScope []KickoffCreatePreparationTaskJSONBodyViewScope `json:"view_scope"`
+	GenerationId      *openapi_types.UUID                             `json:"generation_id,omitempty"`
+	ImportId          *openapi_types.UUID                             `json:"import_id,omitempty"`
+	UseCommittedInput *bool                                           `json:"use_committed_input,omitempty"`
+	ViewScope         []KickoffCreatePreparationTaskJSONBodyViewScope `json:"view_scope"`
 }
 
 // KickoffCreatePreparationTaskParams defines parameters for KickoffCreatePreparationTask.
@@ -25529,6 +25548,9 @@ type KickoffBulkRejectJSONRequestBody = KickoffReviewBatch
 
 // KickoffBulkResolveModelJSONRequestBody defines body for KickoffBulkResolveModel for application/json ContentType.
 type KickoffBulkResolveModelJSONRequestBody = KickoffModelResolutionBatch
+
+// KickoffPrepareScenarioInputJSONRequestBody defines body for KickoffPrepareScenarioInput for application/json ContentType.
+type KickoffPrepareScenarioInputJSONRequestBody KickoffPrepareScenarioInputJSONBody
 
 // KickoffCalculateFabricGapsJSONRequestBody defines body for KickoffCalculateFabricGaps for application/json ContentType.
 type KickoffCalculateFabricGapsJSONRequestBody KickoffCalculateFabricGapsJSONBody
@@ -29172,6 +29194,9 @@ type ServerInterface interface {
 	// KickoffBulkResolveModel Resolve one published model configuration for a reviewed candidate group
 	// (POST /kickoff/reviews/bulk-resolve-model)
 	KickoffBulkResolveModel(w http.ResponseWriter, r *http.Request, params KickoffBulkResolveModelParams)
+	// KickoffPrepareScenarioInput Resolve the shared committed CMDB snapshot for scenario preparation
+	// (POST /kickoff/scenario-input)
+	KickoffPrepareScenarioInput(w http.ResponseWriter, r *http.Request, params KickoffPrepareScenarioInputParams)
 	// KickoffCalculateFabricGaps 计算网络实施缺项 / Calculate Fabric preparation gaps
 	// (POST /kickoff/scenarios/fabric/gaps)
 	KickoffCalculateFabricGaps(w http.ResponseWriter, r *http.Request, params KickoffCalculateFabricGapsParams)
@@ -55078,6 +55103,77 @@ func (siw *ServerInterfaceWrapper) KickoffBulkResolveModel(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffPrepareScenarioInput operation middleware
+func (siw *ServerInterfaceWrapper) KickoffPrepareScenarioInput(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffPrepareScenarioInputParams
+
+	// ------------- Required query parameter "project_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "project_id", r.URL.Query(), &params.ProjectId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "project_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "deployment_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deployment_id", r.URL.Query(), &params.DeploymentId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deployment_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deployment_id", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffPrepareScenarioInput(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffCalculateFabricGaps operation middleware
 func (siw *ServerInterfaceWrapper) KickoffCalculateFabricGaps(w http.ResponseWriter, r *http.Request) {
 
@@ -61666,6 +61762,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-confirm", wrapper.KickoffBulkConfirm)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-reject", wrapper.KickoffBulkReject)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/reviews/bulk-resolve-model", wrapper.KickoffBulkResolveModel)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenario-input", wrapper.KickoffPrepareScenarioInput)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/scenarios/fabric/gaps", wrapper.KickoffCalculateFabricGaps)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffGetScenario)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/kickoff/scenarios/{scenarioKey}", wrapper.KickoffUpdateScenario)

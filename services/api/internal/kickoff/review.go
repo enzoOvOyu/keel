@@ -150,6 +150,11 @@ func (s *Service) reviewBatch(w http.ResponseWriter, r *http.Request) error {
 		if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET review_revision=review_revision+1,revision=revision+1,updated_at=now() WHERE import_id=$1`, in.ImportId); e != nil {
 			return id, nil, e
 		}
+		if action == "reject" {
+			if e := settleImport(r.Context(), tx, in.ImportId, false); e != nil {
+				return id, nil, e
+			}
+		}
 		return id, marsh(out), nil
 	})
 	if e != nil {

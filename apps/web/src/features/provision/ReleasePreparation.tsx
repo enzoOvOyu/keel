@@ -48,7 +48,11 @@ const deviceTypes = new Set([
   "storage_appliance",
 ]);
 
-export function ProvisionReleasePreparation() {
+type CommittedInput = { import_id?: string; generation_id?: string };
+
+export function ProvisionReleasePreparation({
+  committedInput,
+}: { committedInput?: CommittedInput } = {}) {
   const context = useEngineering();
   const { session } = useSession();
   const { t } = useTranslation();
@@ -78,6 +82,7 @@ export function ProvisionReleasePreparation() {
       key={project + ":" + (deployment ?? "")}
       query={{ project_id: project, deployment_id: deployment }}
       permissions={permissions}
+      committedInput={committedInput}
       cacheKey={key}
     />
   );
@@ -87,10 +92,12 @@ function ScopedPreparation({
   query,
   permissions,
   cacheKey,
+  committedInput,
 }: {
   query: Scope;
   permissions: string[];
   cacheKey: unknown[];
+  committedInput?: CommittedInput;
 }) {
   const { t } = useTranslation();
   const scenario = useQuery({
@@ -102,6 +109,20 @@ function ScopedPreparation({
           params: { path, query },
         })
         .then(unwrap),
+  });
+  const inputSnapshot = useQuery({
+    queryKey: [...cacheKey, "committed-input", committedInput],
+    enabled:
+      !!committedInput && permissions.includes("kickoff.scenario.prepare"),
+    retry: false,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.POST("/kickoff/scenario-input", {
+          signal,
+          params: { query, header: csrfHeaders() },
+          body: committedInput ?? {},
+        }),
+      ),
   });
   const state = scenario.data;
   const saved = useQuery({
@@ -141,6 +162,15 @@ function ScopedPreparation({
     queryFn: ({ signal }) =>
       api.GET("/provision/workspace", { signal }).then(unwrap),
   });
+  if (inputSnapshot.error)
+    return (
+      <ErrorNotice
+        error={inputSnapshot.error}
+        retry={() => inputSnapshot.refetch()}
+      />
+    );
+  if (inputSnapshot.isEnabled && inputSnapshot.isPending)
+    return <Skeleton className="h-56" />;
   if (scenario.error || saved.error || workspace.error)
     return (
       <ErrorNotice
@@ -161,6 +191,8 @@ function ScopedPreparation({
     return <p role="alert">{t("provisionUI.denied")}</p>;
   return (
     <InputForm
+      key={inputSnapshot.data?.cmdb_revision_id}
+      committedRevision={inputSnapshot.data?.cmdb_revision_id}
       query={query}
       permissions={permissions}
       cacheKey={cacheKey}
@@ -178,6 +210,7 @@ function InputForm({
   scenario,
   saved,
   profiles,
+  committedRevision,
 }: {
   query: Scope;
   permissions: string[];
@@ -185,6 +218,7 @@ function InputForm({
   scenario: S["KickoffScenario"];
   saved?: S["KickoffProvisionPreparation"] | null;
   profiles: Profile[];
+  committedRevision?: string;
 }) {
   const { t } = useTranslation();
   const tr = (key: string) => t("provisionUI." + key);
@@ -196,10 +230,13 @@ function InputForm({
     ids: string[];
   }>();
   const current = edited || {
-    revision: scenario.cmdb_revision_id ?? "",
+    revision: committedRevision ?? scenario.cmdb_revision_id ?? "",
     profile: saved?.project_profile_revision_id ?? "",
     network: saved?.network_dependency_release_ids[0] ?? "",
-    ids: saved?.device_ids ?? [],
+    ids:
+      !committedRevision || committedRevision === scenario.cmdb_revision_id
+        ? (saved?.device_ids ?? [])
+        : [],
   };
   const [assetCursor, setAssetCursor] = useState<string>();
   const chosen = profiles.find((x) => x.revision_id === current.profile);
@@ -279,7 +316,9 @@ function InputForm({
     ) ?? [];
   const readiness = useQuery({
     queryKey: [...cacheKey, "readiness", scenario.readiness_id],
-    enabled: !!scenario.readiness_id,
+    enabled:
+      !!scenario.readiness_id &&
+      (!committedRevision || scenario.cmdb_revision_id === committedRevision),
     queryFn: ({ signal }) =>
       api
         .GET("/kickoff/scenarios/{scenarioKey}/readiness", {
@@ -485,7 +524,7 @@ function InputForm({
                     setAssetCursor(undefined);
                     edit({ revision, ids: [] });
                   }}
-                  disabled={busy || snapshots.isPending}
+                  disabled={busy || snapshots.isPending || !!committedRevision}
                 >
                   <SelectTrigger
                     id="provision-input-revision"

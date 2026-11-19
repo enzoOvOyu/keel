@@ -377,6 +377,29 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 	}
 	return tx.Commit(ctx)
 }
+
+// Import closure is independent of scenario calculation. A terminal review
+// may close a partial import, but it cannot stand in for a successful write.
+func settleImport(ctx context.Context, tx pgx.Tx, id uuid.UUID, finishingCommit bool) error {
+	_, err := tx.Exec(ctx, `
+WITH totals AS (
+ SELECT count(*) FILTER (WHERE committed_at IS NOT NULL) AS committed,
+        count(*) FILTER (WHERE committed_at IS NULL AND review_state NOT IN ('rejected','superseded')) AS remaining
+ FROM kickoff.candidate WHERE import_id=$1
+), result AS (
+ SELECT committed>0 AND remaining=0
+   AND NOT EXISTS (SELECT 1 FROM kickoff.chunk_run WHERE import_id=$1 AND commit_state='failed')
+   AND NOT EXISTS (SELECT 1 FROM kickoff.import_file WHERE import_id=$1 AND state='failed') AS complete
+ FROM totals
+)
+UPDATE kickoff.import_job j
+ SET state=CASE WHEN result.complete THEN 'completed' ELSE 'partially_committed' END,
+     active_stage=NULL, revision=revision+1, updated_at=now()
+ FROM result WHERE j.import_id=$1
+ AND ($2 AND j.state='committing' OR NOT $2 AND j.state='partially_committed' AND result.complete)`, id, finishingCommit)
+	return err
+}
+
 func (s *Service) finishCommit(ctx context.Context, j jobs.Job, id uuid.UUID) error {
 	if e := s.resolveImport(ctx, j, id); e != nil {
 		return e
@@ -389,15 +412,7 @@ func (s *Service) finishCommit(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if e = fence(ctx, tx, j); e != nil {
 		return e
 	}
-	var remaining, failed int
-	if e = tx.QueryRow(ctx, `SELECT count(*) FILTER(WHERE review_state NOT IN('rejected','superseded') AND committed_at IS NULL),(SELECT count(*) FROM kickoff.chunk_run WHERE import_id=$1 AND commit_state='failed') FROM kickoff.candidate WHERE import_id=$1`, id).Scan(&remaining, &failed); e != nil {
-		return e
-	}
-	state := "completed"
-	if remaining > 0 || failed > 0 {
-		state = "partially_committed"
-	}
-	if _, e = tx.Exec(ctx, `UPDATE kickoff.import_job SET state=$2,active_stage=NULL,revision=revision+1,updated_at=now() WHERE import_id=$1`, id, state); e != nil {
+	if e = settleImport(ctx, tx, id, true); e != nil {
 		return e
 	}
 	var task uuid.UUID

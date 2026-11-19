@@ -38,3 +38,30 @@ func (s *Service) CaptureTopologyPreparation(ctx context.Context, tx pgx.Tx, p i
 	e = json.Unmarshal(result.Body, &response)
 	return response.Data.CmdbRevision.RevisionId, e
 }
+
+// CaptureKickoffInput pins the project projection in the same transaction as
+// the owning Kickoff import receipt.
+func (s *Service) CaptureKickoffInput(ctx context.Context, tx pgx.Tx, p iam.Principal, in c.CmdbRevisionCreate) (uuid.UUID, error) {
+	result, err := s.applyRevisionCapture(importContext(ctx, &p), tx, in)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	var response c.CmdbRevisionResponse
+	err = json.Unmarshal(result.Body, &response)
+	return response.Data.CmdbRevision.RevisionId, err
+}
+
+func (s *Service) TopologySnapshotAssets(ctx context.Context, p iam.Principal, revision, project uuid.UUID, dep *uuid.UUID) ([]uuid.UUID, error) {
+	m, err := s.ReadRevision(ctx, p, revision)
+	if err != nil {
+		return nil, err
+	}
+	if m.ProjectId != project || !sameID(m.DeploymentId, dep) {
+		return nil, iam.Missing
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT object_id FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2 AND section='assets' ORDER BY object_id`, p.TenantID, revision)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.13.0",
+    "version": "1.14.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -5470,6 +5470,17 @@
                 "type": "object",
                 "required": ["view_scope"],
                 "properties": {
+                  "import_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "generation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "use_committed_input": {
+                    "type": "boolean"
+                  },
                   "view_scope": {
                     "type": "array",
                     "minItems": 1,
@@ -6528,6 +6539,96 @@
         }
       }
     },
+    "/kickoff/scenario-input": {
+      "post": {
+        "operationId": "kickoffPrepareScenarioInput",
+        "summary": "Resolve the shared committed CMDB snapshot for scenario preparation",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "kickoff.scenario.prepare",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "import_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "generation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The fixed committed input snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["cmdb_revision_id"],
+                  "properties": {
+                    "cmdb_revision_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "fabric_gap_report": {
+                      "$ref": "#/components/schemas/KickoffFabricGapReport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/kickoff/scenarios/fabric/gaps": {
       "post": {
         "operationId": "kickoffCalculateFabricGaps",
@@ -6576,6 +6677,10 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "import_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "generation_id": {
                     "type": "string",
                     "format": "uuid",
@@ -6810,6 +6915,13 @@
           },
           "base_cmdb_revision_id": {
             "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "fabric_gap_report": {
+            "$ref": "#/components/schemas/KickoffFabricGapReport"
+          },
+          "committed_cmdb_revision_id": {
+            "type": "string",
             "format": "uuid"
           },
           "rule_revision": {

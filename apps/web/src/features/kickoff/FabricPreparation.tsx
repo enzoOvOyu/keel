@@ -2,7 +2,7 @@ import { Link } from "@/routing";
 import { api, csrfHeaders, unwrap, APIError } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -18,10 +18,12 @@ type GapCode = components["schemas"]["KickoffFabricGapItem"]["code"];
 
 export function FabricPreparation({
   generation,
+  importId,
   input,
   review,
 }: {
   generation?: string;
+  importId?: string;
   input: string;
   review: string;
 }) {
@@ -30,10 +32,11 @@ export function FabricPreparation({
   const deployment = scope.data?.deployment_id ?? undefined;
   return (
     <FabricGapCheck
-      key={`${project}:${deployment}:${generation}`}
+      key={`${project}:${deployment}:${generation}:${importId}`}
       project={project}
       deployment={deployment}
       generation={generation}
+      importId={importId}
       canPrepare={
         !!scope.data?.permissions.includes("kickoff.scenario.prepare") &&
         scope.data.permissions.includes("cmdb.assets.update")
@@ -48,6 +51,7 @@ function FabricGapCheck({
   project,
   deployment,
   generation,
+  importId,
   canPrepare,
   input,
   review,
@@ -55,6 +59,7 @@ function FabricGapCheck({
   project?: string;
   deployment?: string;
   generation?: string;
+  importId?: string;
   canPrepare: boolean;
   input: string;
   review: string;
@@ -159,6 +164,31 @@ function FabricGapCheck({
       review,
     ],
   };
+  const cache = useQueryClient();
+  const snapshotKey = [
+    "kickoff",
+    "fabric-gap",
+    project,
+    deployment,
+    importId,
+    generation,
+  ];
+  const saved = useQuery({
+    queryKey: snapshotKey,
+    enabled: !!project && canPrepare,
+    retry: false,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.POST("/kickoff/scenario-input", {
+          signal,
+          params: {
+            query: { project_id: project!, deployment_id: deployment },
+            header: csrfHeaders(),
+          },
+          body: { generation_id: generation, import_id: importId },
+        }),
+      ),
+  });
   const check = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -167,13 +197,18 @@ function FabricGapCheck({
             query: { project_id: project!, deployment_id: deployment },
             header: csrfHeaders(),
           },
-          body: { generation_id: generation },
+          body: { generation_id: generation, import_id: importId },
         }),
       ),
+    onSuccess: () => cache.invalidateQueries({ queryKey: snapshotKey }),
   });
+  const report = check.data ?? saved.data?.fabric_gap_report;
   const commitRequired =
     check.error instanceof APIError &&
-    check.error.code === "FABRIC_PLANNING_COMMIT_REQUIRED";
+    [
+      "FABRIC_PLANNING_COMMIT_REQUIRED",
+      "SCENARIO_PLANNING_COMMIT_REQUIRED",
+    ].includes(check.error.code);
 
   return (
     <section className="overflow-hidden rounded-xl border bg-card">
@@ -200,7 +235,7 @@ function FabricGapCheck({
           )}
           {check.isPending
             ? w("计算中", "Calculating")
-            : check.data
+            : report
               ? w("重新计算", "Recalculate")
               : w("计算缺项", "Calculate gaps")}
         </Button>
@@ -231,9 +266,9 @@ function FabricGapCheck({
               "Checking the committed engineering snapshot…",
             )}
           </p>
-        ) : check.data?.items.length ? (
+        ) : report?.items.length ? (
           <ul className="divide-y">
-            {check.data.items.map(({ code, count }) => {
+            {report.items.map(({ code, count }) => {
               const [title, effect, action, target] = rows[code];
               return (
                 <li
@@ -265,12 +300,12 @@ function FabricGapCheck({
           </ul>
         ) : (
           <div className="flex items-center gap-3 px-5 py-6 text-sm text-muted-foreground">
-            {check.data ? (
+            {report ? (
               <CheckCircle2 className="size-5 shrink-0 text-success" />
             ) : (
               <ClipboardCheck className="size-5 shrink-0" />
             )}
-            {check.data
+            {report
               ? w(
                   "当前检查未发现需要补齐的信息。",
                   "This check found no missing information.",

@@ -42,6 +42,8 @@ func (s *Service) preparationTasks(w http.ResponseWriter, r *http.Request) error
 	}
 	var in struct {
 		Views []string `json:"view_scope"`
+		scenarioInputSelection
+		UseCommittedInput bool `json:"use_committed_input"`
 	}
 	if iam.Decode(r, &in) != nil || len(in.Views) == 0 {
 		return iam.Invalid
@@ -53,14 +55,26 @@ func (s *Service) preparationTasks(w http.ResponseWriter, r *http.Request) error
 			return iam.Invalid
 		}
 	}
-	_, raw, e := s.writeResponse(r, "topology_prepare_task", map[string]any{"project_id": p, "deployment_id": d, "views": in.Views}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
+	var committedRevision *uuid.UUID
+	if in.UseCommittedInput || in.ImportID != nil || in.GenerationID != nil {
+		id, err := s.completedScenarioInput(r, p, d, in.scenarioInputSelection)
+		if err != nil {
+			return err
+		}
+		committedRevision = &id
+	}
+	_, raw, e := s.writeResponse(r, "topology_prepare_task", map[string]any{"project_id": p, "deployment_id": d, "views": in.Views, "committed_revision": committedRevision}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
 		if _, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, p.String()+uuidText(d)+":preparation"); e != nil {
 			return uuid.Nil, nil, e
 		}
 		var id uuid.UUID
 		var raw json.RawMessage
-		e := tx.QueryRow(r.Context(), `SELECT t.task_id,`+preparationTaskJSON+` FROM kickoff.preparation_task t JOIN kickoff.job j ON j.job_id=t.worker_job_id WHERE t.project_id=$1 AND t.tenant_id=$2 AND t.deployment_id IS NOT DISTINCT FROM $3::uuid AND j.status IN('queued','running') ORDER BY t.task_id DESC LIMIT 1`, p, iam.Current(r).TenantID, d).Scan(&id, &raw)
+		var activeRevision *uuid.UUID
+		e := tx.QueryRow(r.Context(), `SELECT t.task_id,`+preparationTaskJSON+`,t.cmdb_revision_id FROM kickoff.preparation_task t JOIN kickoff.job j ON j.job_id=t.worker_job_id WHERE t.project_id=$1 AND t.tenant_id=$2 AND t.deployment_id IS NOT DISTINCT FROM $3::uuid AND j.status IN('queued','running') ORDER BY t.task_id DESC LIMIT 1`, p, iam.Current(r).TenantID, d).Scan(&id, &raw, &activeRevision)
 		if e == nil {
+			if committedRevision != nil && !sameUUID(committedRevision, activeRevision) {
+				return id, nil, &iam.Failure{Status: 409, Code: "SCENARIO_INPUT_TASK_ACTIVE", Message: "另一入库版本正在核算，请待其完成后重试。"}
+			}
 			return id, raw, nil
 		}
 		if e != pgx.ErrNoRows {
@@ -72,7 +86,7 @@ func (s *Service) preparationTasks(w http.ResponseWriter, r *http.Request) error
 		if _, e = tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, p, "topology-preparation:"+id.String(), payload); e != nil {
 			return id, nil, e
 		}
-		if _, e = tx.Exec(r.Context(), `INSERT INTO kickoff.preparation_task(task_id,worker_job_id,tenant_id,project_id,deployment_id,actor_id,view_scope) VALUES($1,$2,$3,$4,$5,$6,$7)`, id, job, iam.Current(r).TenantID, p, d, iam.Current(r).UserID, in.Views); e != nil {
+		if _, e = tx.Exec(r.Context(), `INSERT INTO kickoff.preparation_task(task_id,worker_job_id,tenant_id,project_id,deployment_id,actor_id,view_scope,cmdb_revision_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, id, job, iam.Current(r).TenantID, p, d, iam.Current(r).UserID, in.Views, committedRevision); e != nil {
 			return id, nil, e
 		}
 		e = tx.QueryRow(r.Context(), `SELECT `+preparationTaskJSON+` FROM kickoff.preparation_task t JOIN kickoff.job j ON j.job_id=t.worker_job_id WHERE t.task_id=$1`, id).Scan(&raw)
@@ -144,7 +158,17 @@ func (s *Service) handleTopologyPreparation(ctx context.Context, j jobs.Job) (er
 	}
 	switch stage {
 	case "scope":
-		ids, err = adapter.TopologyProjectAssets(ctx, p, j.ProjectID, dep)
+		if revision == nil {
+			ids, err = adapter.TopologyProjectAssets(ctx, p, j.ProjectID, dep)
+		} else {
+			reader, ok := s.CMDB.(interface {
+				TopologySnapshotAssets(context.Context, iam.Principal, uuid.UUID, uuid.UUID, *uuid.UUID) ([]uuid.UUID, error)
+			})
+			if !ok {
+				return iam.Unavailable
+			}
+			ids, err = reader.TopologySnapshotAssets(ctx, p, *revision, j.ProjectID, dep)
+		}
 		if err != nil {
 			return err
 		}
@@ -198,9 +222,14 @@ func (s *Service) handleTopologyPreparation(ctx context.Context, j jobs.Job) (er
 		if e != nil {
 			return e
 		}
-		id, e := adapter.CaptureTopologyPreparation(ctx, tx, p, j.ProjectID, dep, ids, v.Version)
-		if e != nil {
-			return e
+		var id uuid.UUID
+		if revision != nil {
+			id = *revision
+		} else {
+			id, e = adapter.CaptureTopologyPreparation(ctx, tx, p, j.ProjectID, dep, ids, v.Version)
+			if e != nil {
+				return e
+			}
 		}
 		if _, e = tx.Exec(ctx, `UPDATE kickoff.preparation_task SET cmdb_revision_id=$2,scenario_revision_id=$3,stage='calculate',failure=NULL,updated_at=now() WHERE task_id=$1`, input.Task, id, v.Version); e != nil {
 			return e
@@ -218,7 +247,7 @@ func (s *Service) handleTopologyPreparation(ctx context.Context, j jobs.Job) (er
 			return &iam.Failure{Status: 409, Code: "SCENARIO_CHANGED", Message: "计算期间准备范围已变化，请按新范围重新计算。"}
 		}
 		var raw json.RawMessage
-		e = s.IAM.Pool.QueryRow(ctx, `SELECT payload FROM kickoff.scenario_topology_check WHERE scenario_id=$1 AND cmdb_revision_id=$2 ORDER BY created_at DESC LIMIT 1`, v.ID, *revision).Scan(&raw)
+		e = s.IAM.Pool.QueryRow(ctx, `SELECT payload FROM kickoff.scenario_topology_check WHERE scenario_id=$1 AND cmdb_revision_id=$2 AND scenario_revision_id=$3 ORDER BY created_at DESC LIMIT 1`, v.ID, *revision, v.Version).Scan(&raw)
 		if e == pgx.ErrNoRows {
 			raw, e = s.calculateTopology(r, j.ProjectID, dep, k.KickoffValidateScenario{ExpectedRevision: v.Revision, CmdbRevisionId: *revision})
 		}

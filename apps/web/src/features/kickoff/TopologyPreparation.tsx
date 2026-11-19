@@ -44,8 +44,10 @@ function EmbeddedPreparation({
 }
 export function TopologyPreparation({
   navigation,
+  committedInput,
   embedded = false,
 }: {
+  committedInput?: { import_id?: string; generation_id?: string };
   navigation?: { scenarios: string; review: string; tasks: string };
   embedded?: boolean;
 } = {}) {
@@ -180,6 +182,8 @@ export function TopologyPreparation({
           },
           body: {
             view_scope: chosen as S["KickoffTopologyPreparation"]["view_scope"],
+            ...committedInput,
+            use_committed_input: committedInput ? true : undefined,
           },
         }),
       ),

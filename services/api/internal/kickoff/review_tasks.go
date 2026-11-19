@@ -333,6 +333,11 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 		if e != nil {
 			return false, e
 		}
+		if action == "reject" && next == "succeeded" {
+			if e = settleImport(ctx, tx, in.ImportID, false); e != nil {
+				return false, e
+			}
+		}
 		if in.ConfirmCommit {
 			if next == "ready" {
 				// 用户已确认整个工程方案，内部准备完成后继续原采用阶段。

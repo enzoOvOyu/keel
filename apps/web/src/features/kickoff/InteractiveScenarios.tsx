@@ -25,6 +25,9 @@ export function ScenarioPreparationWorkspace({
   )
     ? params.get("scenario")!
     : "topology";
+  const committedInput = sourceImport
+    ? { import_id: params.get("import_id") || undefined }
+    : { generation_id: params.get("generation") || undefined };
   const target = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params);
     next.delete("panel");
@@ -158,6 +161,7 @@ export function ScenarioPreparationWorkspace({
           {s.key === "topology" ? (
             <TopologyPreparation
               embedded
+              committedInput={committedInput}
               navigation={
                 sourceImport
                   ? undefined
@@ -177,9 +181,8 @@ export function ScenarioPreparationWorkspace({
             />
           ) : s.key === "fabric" ? (
             <FabricPreparation
-              generation={
-                sourceImport ? undefined : params.get("generation") || undefined
-              }
+              generation={committedInput.generation_id}
+              importId={committedInput.import_id}
               input={
                 sourceImport ? "/kickoff/results" : target({ step: "input" })
               }
@@ -190,7 +193,7 @@ export function ScenarioPreparationWorkspace({
               }
             />
           ) : (
-            <ProvisionReleasePreparation />
+            <ProvisionReleasePreparation committedInput={committedInput} />
           )}
         </TabsContent>
       ))}

@@ -4859,9 +4859,11 @@ type KickoffValidateScenario struct {
 
 // KickoffVersions defines model for KickoffVersions.
 type KickoffVersions struct {
-	BaseCmdbRevisionId    *openapi_types.UUID  `json:"base_cmdb_revision_id"`
-	KnowledgePackRevision *openapi_types.UUID  `json:"knowledge_pack_revision"`
-	MappingRevisionIds    []openapi_types.UUID `json:"mapping_revision_ids"`
+	BaseCmdbRevisionId      *openapi_types.UUID     `json:"base_cmdb_revision_id"`
+	CommittedCmdbRevisionId *openapi_types.UUID     `json:"committed_cmdb_revision_id,omitempty"`
+	FabricGapReport         *KickoffFabricGapReport `json:"fabric_gap_report,omitempty"`
+	KnowledgePackRevision   *openapi_types.UUID     `json:"knowledge_pack_revision"`
+	MappingRevisionIds      []openapi_types.UUID    `json:"mapping_revision_ids"`
 
 	// ProjectRevision Project revision captured when the import is created; rechecked before formal writes.
 	ProjectRevision *int64 `json:"project_revision,omitempty"`
@@ -5455,10 +5457,24 @@ type KickoffBulkResolveModelParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// KickoffPrepareScenarioInputJSONBody defines parameters for KickoffPrepareScenarioInput.
+type KickoffPrepareScenarioInputJSONBody struct {
+	GenerationId *openapi_types.UUID `json:"generation_id,omitempty"`
+	ImportId     *openapi_types.UUID `json:"import_id,omitempty"`
+}
+
+// KickoffPrepareScenarioInputParams defines parameters for KickoffPrepareScenarioInput.
+type KickoffPrepareScenarioInputParams struct {
+	ProjectId    openapi_types.UUID  `form:"project_id" json:"project_id"`
+	DeploymentId *openapi_types.UUID `form:"deployment_id,omitempty" json:"deployment_id,omitempty"`
+	XCSRFToken   string              `json:"X-CSRF-Token"`
+}
+
 // KickoffCalculateFabricGapsJSONBody defines parameters for KickoffCalculateFabricGaps.
 type KickoffCalculateFabricGapsJSONBody struct {
 	// GenerationId Exact interactive generation when supplied by its review route.
 	GenerationId *openapi_types.UUID `json:"generation_id,omitempty"`
+	ImportId     *openapi_types.UUID `json:"import_id,omitempty"`
 }
 
 // KickoffCalculateFabricGapsParams defines parameters for KickoffCalculateFabricGaps.
@@ -5501,7 +5517,10 @@ type KickoffListPreparationTasksParams struct {
 
 // KickoffCreatePreparationTaskJSONBody defines parameters for KickoffCreatePreparationTask.
 type KickoffCreatePreparationTaskJSONBody struct {
-	ViewScope []KickoffCreatePreparationTaskJSONBodyViewScope `json:"view_scope"`
+	GenerationId      *openapi_types.UUID                             `json:"generation_id,omitempty"`
+	ImportId          *openapi_types.UUID                             `json:"import_id,omitempty"`
+	UseCommittedInput *bool                                           `json:"use_committed_input,omitempty"`
+	ViewScope         []KickoffCreatePreparationTaskJSONBodyViewScope `json:"view_scope"`
 }
 
 // KickoffCreatePreparationTaskParams defines parameters for KickoffCreatePreparationTask.
@@ -5662,6 +5681,9 @@ type KickoffBulkRejectJSONRequestBody = KickoffReviewBatch
 
 // KickoffBulkResolveModelJSONRequestBody defines body for KickoffBulkResolveModel for application/json ContentType.
 type KickoffBulkResolveModelJSONRequestBody = KickoffModelResolutionBatch
+
+// KickoffPrepareScenarioInputJSONRequestBody defines body for KickoffPrepareScenarioInput for application/json ContentType.
+type KickoffPrepareScenarioInputJSONRequestBody KickoffPrepareScenarioInputJSONBody
 
 // KickoffCalculateFabricGapsJSONRequestBody defines body for KickoffCalculateFabricGaps for application/json ContentType.
 type KickoffCalculateFabricGapsJSONRequestBody KickoffCalculateFabricGapsJSONBody
@@ -6978,6 +7000,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
 	KickoffBulkResolveModel(ctx context.Context, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffPrepareScenarioInputWithBody Resolve the shared committed CMDB snapshot for scenario preparation
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/scenario-input (the `KickoffPrepareScenarioInput` operationId).
+	KickoffPrepareScenarioInputWithBody(ctx context.Context, params *KickoffPrepareScenarioInputParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffPrepareScenarioInput Resolve the shared committed CMDB snapshot for scenario preparation
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/scenario-input (the `KickoffPrepareScenarioInput` operationId).
+	KickoffPrepareScenarioInput(ctx context.Context, params *KickoffPrepareScenarioInputParams, body KickoffPrepareScenarioInputJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffCalculateFabricGapsWithBody 计算网络实施缺项 / Calculate Fabric preparation gaps
 	//
@@ -8929,6 +8965,40 @@ func (c *Client) KickoffBulkResolveModelWithBody(ctx context.Context, params *Ki
 // Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
 func (c *Client) KickoffBulkResolveModel(ctx context.Context, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffBulkResolveModelRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffPrepareScenarioInputWithBody Resolve the shared committed CMDB snapshot for scenario preparation
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/scenario-input (the `KickoffPrepareScenarioInput` operationId).
+func (c *Client) KickoffPrepareScenarioInputWithBody(ctx context.Context, params *KickoffPrepareScenarioInputParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffPrepareScenarioInputRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffPrepareScenarioInput Resolve the shared committed CMDB snapshot for scenario preparation
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/scenario-input (the `KickoffPrepareScenarioInput` operationId).
+func (c *Client) KickoffPrepareScenarioInput(ctx context.Context, params *KickoffPrepareScenarioInputParams, body KickoffPrepareScenarioInputJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffPrepareScenarioInputRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -13792,6 +13862,94 @@ func NewKickoffBulkResolveModelRequestWithBody(server string, params *KickoffBul
 	return req, nil
 }
 
+// NewKickoffPrepareScenarioInputRequest calls the generic KickoffPrepareScenarioInput builder with application/json body
+func NewKickoffPrepareScenarioInputRequest(server string, params *KickoffPrepareScenarioInputParams, body KickoffPrepareScenarioInputJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffPrepareScenarioInputRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewKickoffPrepareScenarioInputRequestWithBody constructs an http.Request for the KickoffPrepareScenarioInput method, with any body, and a specified content type
+func NewKickoffPrepareScenarioInputRequestWithBody(server string, params *KickoffPrepareScenarioInputParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/scenario-input")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.DeploymentId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "deployment_id", *params.DeploymentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffCalculateFabricGapsRequest calls the generic KickoffCalculateFabricGaps builder with application/json body
 func NewKickoffCalculateFabricGapsRequest(server string, params *KickoffCalculateFabricGapsParams, body KickoffCalculateFabricGapsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -15776,6 +15934,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/reviews/bulk-resolve-model (the `KickoffBulkResolveModel` operationId).
 	KickoffBulkResolveModelWithResponse(ctx context.Context, params *KickoffBulkResolveModelParams, body KickoffBulkResolveModelJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffBulkResolveModelResponse, error)
+
+	// KickoffPrepareScenarioInputWithBodyWithResponse Resolve the shared committed CMDB snapshot for scenario preparation
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/scenario-input (the `KickoffPrepareScenarioInput` operationId).
+	KickoffPrepareScenarioInputWithBodyWithResponse(ctx context.Context, params *KickoffPrepareScenarioInputParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffPrepareScenarioInputResponse, error)
+
+	// KickoffPrepareScenarioInputWithResponse Resolve the shared committed CMDB snapshot for scenario preparation
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/scenario-input (the `KickoffPrepareScenarioInput` operationId).
+	KickoffPrepareScenarioInputWithResponse(ctx context.Context, params *KickoffPrepareScenarioInputParams, body KickoffPrepareScenarioInputJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffPrepareScenarioInputResponse, error)
 
 	// KickoffCalculateFabricGapsWithBodyWithResponse 计算网络实施缺项 / Calculate Fabric preparation gaps
 	//
@@ -21979,6 +22151,67 @@ func (r KickoffBulkResolveModelResponse) ContentType() string {
 	return ""
 }
 
+type KickoffPrepareScenarioInputResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		CmdbRevisionId  openapi_types.UUID      `json:"cmdb_revision_id"`
+		FabricGapReport *KickoffFabricGapReport `json:"fabric_gap_report,omitempty"`
+	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffPrepareScenarioInputResponse) GetJSON200() *struct {
+	CmdbRevisionId  openapi_types.UUID      `json:"cmdb_revision_id"`
+	FabricGapReport *KickoffFabricGapReport `json:"fabric_gap_report,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffPrepareScenarioInputResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffPrepareScenarioInputResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffPrepareScenarioInputResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffPrepareScenarioInputResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffPrepareScenarioInputResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffPrepareScenarioInputResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffCalculateFabricGapsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -24423,6 +24656,32 @@ func (c *ClientWithResponses) KickoffBulkResolveModelWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseKickoffBulkResolveModelResponse(rsp)
+}
+
+// KickoffPrepareScenarioInputWithBodyWithResponse Resolve the shared committed CMDB snapshot for scenario preparation
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/scenario-input (the `KickoffPrepareScenarioInput` operationId).
+func (c *ClientWithResponses) KickoffPrepareScenarioInputWithBodyWithResponse(ctx context.Context, params *KickoffPrepareScenarioInputParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffPrepareScenarioInputResponse, error) {
+	rsp, err := c.KickoffPrepareScenarioInputWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffPrepareScenarioInputResponse(rsp)
+}
+
+// KickoffPrepareScenarioInputWithResponse Resolve the shared committed CMDB snapshot for scenario preparation
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/scenario-input (the `KickoffPrepareScenarioInput` operationId).
+func (c *ClientWithResponses) KickoffPrepareScenarioInputWithResponse(ctx context.Context, params *KickoffPrepareScenarioInputParams, body KickoffPrepareScenarioInputJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffPrepareScenarioInputResponse, error) {
+	rsp, err := c.KickoffPrepareScenarioInput(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffPrepareScenarioInputResponse(rsp)
 }
 
 // KickoffCalculateFabricGapsWithBodyWithResponse 计算网络实施缺项 / Calculate Fabric preparation gaps
@@ -29681,6 +29940,49 @@ func ParseKickoffBulkResolveModelResponse(rsp *http.Response) (*KickoffBulkResol
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffPrepareScenarioInputResponse parses an HTTP response from a KickoffPrepareScenarioInputWithResponse call
+func ParseKickoffPrepareScenarioInputResponse(rsp *http.Response) (*KickoffPrepareScenarioInputResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffPrepareScenarioInputResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			CmdbRevisionId  openapi_types.UUID      `json:"cmdb_revision_id"`
+			FabricGapReport *KickoffFabricGapReport `json:"fabric_gap_report,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
 
 	}
 
