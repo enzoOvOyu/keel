@@ -30,6 +30,7 @@ import {
   assemblyPosition,
   selectedAssemblyAsset,
   assemblyExpectedGPUs,
+  sourceAssemblyStart,
   type RackNode,
 } from "./rack-scale";
 import "./nvl72-rack.css";
@@ -67,17 +68,19 @@ export function NVL72RackWorkspace({
           (n) => n.asset.asset_id === requested,
         ),
     ) ?? systems[0];
-  const plannedHeightU =
-    source.source.stage === "planning"
-      ? summary?.planned_rack_height_u
-      : undefined;
+  const planning = source.source.stage === "planning";
+  const plannedHeightU = planning ? summary?.planned_rack_height_u : undefined;
   const planningDetails = useQuery({
     queryKey: [
       ...source.key,
       "nvl72-source-positions",
       rackNode.asset.asset_id,
     ],
-    enabled: source.enabled && !!plannedHeightU,
+    enabled:
+      source.enabled &&
+      planning &&
+      (plannedHeightU != null ||
+        summary?.has_recorded_planned_u_positions === true),
     retry: false,
     queryFn: async ({ signal }) => {
       const devices: RackNode[] = [];
@@ -155,7 +158,7 @@ export function NVL72RackWorkspace({
   const root: RackNode = model.data
     ? { ...system, model: { ...system.model!, ...model.data.data } }
     : system;
-  const geometry = assemblyGeometry(root, members, plannedHeightU),
+  const geometry = assemblyGeometry(root, members, plannedHeightU, planning),
     sections = assemblySections(members),
     mode = p.get("mode") ?? "spatial";
   const rear = mode === "rear" || mode === "dual",
@@ -514,6 +517,9 @@ export function NVL72RackWorkspace({
                   const position = geometry.plannedScale
                     ? assemblyPosition(n, geometry.heightU, true, root)
                     : null;
+                  const sourceU = geometry.plannedScale
+                    ? sourceAssemblyStart(n)
+                    : undefined;
                   return (
                     <Button
                       key={n.asset.asset_id}
@@ -536,7 +542,9 @@ export function NVL72RackWorkspace({
                             ? `U${n.placement.u_start} · ${n.placement.u_height}U`
                             : position
                               ? `${w("规划", "Planned")} U${position.u_start} · ${position.u_height}U${n.asset.source_details?.u_height ? "" : w("（型号预期）", " (model expected)")}`
-                              : w("装配成员", "Assembly member")}
+                              : sourceU
+                                ? `${w("规划", "Planned")} U${sourceU} · ${w("设备高度待确认", "Device height unconfirmed")}`
+                                : w("装配成员", "Assembly member")}
                         </span>
                       </span>
                       <span className="sr-only">{i + 1}</span>
@@ -624,6 +632,7 @@ export function NVL72RackWorkspace({
             <NVL72Scene
               root={root}
               plannedHeightU={plannedHeightU}
+              planning={planning}
               members={members}
               selected={selected.asset.asset_id}
               mode={mode}
@@ -665,17 +674,22 @@ export function NVL72RackWorkspace({
           </div>
           <footer className="flex items-center gap-2 border-t bg-surface px-3 py-2 text-xs text-muted-foreground">
             <span className="mr-auto">
-              {geometry.placed
-                ? w("按登记 U 位绘制", "Registered U placement")
+              {geometry.partialScale
+                ? w(
+                    "已知规划 U 位 · 柜高待确认",
+                    "Recorded planned U positions · cabinet height unconfirmed",
+                  )
                 : geometry.plannedScale
                   ? w(
                       "源资料规划刻度 · 非实装占用",
                       "Source planning scale · not installed occupancy",
                     )
-                  : w(
-                      "组成示意 · 不代表内部 U 位",
-                      "Assembly diagram · internal U positions not asserted",
-                    )}
+                  : geometry.heightU
+                    ? w("按登记 U 位绘制", "Registered U placement")
+                    : w(
+                        "组成示意 · 不代表内部 U 位",
+                        "Assembly diagram · internal U positions not asserted",
+                      )}
             </span>
             <Button
               size="icon"

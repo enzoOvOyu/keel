@@ -51958,6 +51958,10 @@
             "exclusiveMinimum": 0,
             "description": "Explicit project drawing scale in U for a captured NVL72 rack. This is independent of the physical cabinet dimensions and validated placement."
           },
+          "has_recorded_planned_u_positions": {
+            "type": "boolean",
+            "description": "The captured NVL72 planning facts include at least one member's source U position. This does not establish cabinet height or physical occupancy."
+          },
           "occupied_u": {
             "type": [
               "number",

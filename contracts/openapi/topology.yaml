@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.10.0
+  version: 1.10.1
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -2870,6 +2870,9 @@ components:
           type: number
           exclusiveMinimum: 0
           description: Explicit project drawing scale in U for a captured NVL72 rack. This is independent of the physical cabinet dimensions and validated placement.
+        has_recorded_planned_u_positions:
+          type: boolean
+          description: The captured NVL72 planning facts include at least one member's source U position. This does not establish cabinet height or physical occupancy.
         occupied_u:
           type:
             - number

@@ -9710,6 +9710,8 @@ export interface components {
             rack_height_u: number | null;
             /** @description Explicit project drawing scale in U for a captured NVL72 rack. This is independent of the physical cabinet dimensions and validated placement. */
             planned_rack_height_u?: number;
+            /** @description The captured NVL72 planning facts include at least one member's source U position. This does not establish cabinet height or physical occupancy. */
+            has_recorded_planned_u_positions?: boolean;
             occupied_u: number | null;
             /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             device_count: number;

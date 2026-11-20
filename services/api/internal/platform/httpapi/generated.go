@@ -20658,11 +20658,14 @@ type TopologyRackSpatialFacing string
 // TopologyRackSummary Full-rack scalar counts computed before paging gallery racks. Preview is bounded lightweight geometry for this visible rack, omitted geometry declared via preview_partial. Expected GPU counts never imply actual component count. No false 52U default.
 type TopologyRackSummary struct {
 	// DeviceCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
-	DeviceCount      int                 `json:"device_count"`
-	ExpectedGpuCount *int                `json:"expected_gpu_count"`
-	ModelRevisionId  *openapi_types.UUID `json:"model_revision_id"`
-	Name             string              `json:"name"`
-	OccupiedU        *float32            `json:"occupied_u"`
+	DeviceCount      int  `json:"device_count"`
+	ExpectedGpuCount *int `json:"expected_gpu_count"`
+
+	// HasRecordedPlannedUPositions The captured NVL72 planning facts include at least one member's source U position. This does not establish cabinet height or physical occupancy.
+	HasRecordedPlannedUPositions *bool               `json:"has_recorded_planned_u_positions,omitempty"`
+	ModelRevisionId              *openapi_types.UUID `json:"model_revision_id"`
+	Name                         string              `json:"name"`
+	OccupiedU                    *float32            `json:"occupied_u"`
 
 	// PlacementCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	PlacementCount   int                            `json:"placement_count"`

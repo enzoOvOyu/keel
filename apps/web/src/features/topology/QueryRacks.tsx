@@ -571,6 +571,11 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                   !r && source.source.stage === "planning"
                     ? s.planned_rack_height_u
                     : undefined;
+                const plannedPreview =
+                  scale != null ||
+                  (!r &&
+                    source.source.stage === "planning" &&
+                    s.has_recorded_planned_u_positions);
                 return (
                   <article
                     key={s.rack_id}
@@ -588,7 +593,11 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                             ? zh
                               ? `规划 ${scale}U`
                               : `${scale}U plan`
-                            : `${s.rack_height_u ?? "—"}U`}
+                            : plannedPreview
+                              ? zh
+                                ? "有规划 U 位"
+                                : "Planned U positions"
+                              : `${s.rack_height_u ?? "—"}U`}
                         </span>
                       </header>
                       <div className="h-56 overflow-hidden px-3 pt-2">
@@ -600,22 +609,30 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                             selected=""
                             onSelect={() => openRack(s.rack_id)}
                           />
-                        ) : scale ? (
+                        ) : plannedPreview ? (
                           <div
                             data-testid="nvl72-rack-planning-preview"
                             className="mx-auto flex h-full max-w-32 gap-2 py-3"
                           >
-                            <span className="flex flex-col justify-between text-[10px] tabular-nums text-muted-foreground">
-                              <span>{scale}U</span>
-                              <span>1U</span>
-                            </span>
+                            {scale && (
+                              <span className="flex flex-col justify-between text-[10px] tabular-nums text-muted-foreground">
+                                <span>{scale}U</span>
+                                <span>1U</span>
+                              </span>
+                            )}
                             <div className="grid flex-1 place-content-center gap-1 rounded-md border-2 border-primary/25 bg-muted/40 text-center">
                               <Box className="mx-auto size-5 text-primary" />
                               <span className="text-xs font-semibold">
                                 NVL72
                               </span>
                               <span className="text-[10px] text-muted-foreground">
-                                {zh ? "规划刻度" : "Planning scale"}
+                                {scale
+                                  ? zh
+                                    ? "规划刻度"
+                                    : "Planning scale"
+                                  : zh
+                                    ? "查看已记录 U 位"
+                                    : "View recorded U positions"}
                               </span>
                             </div>
                           </div>
@@ -625,7 +642,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                           </div>
                         )}
                       </div>
-                      {scale ? (
+                      {plannedPreview ? (
                         <div className="space-y-1 px-4 pt-2 pb-4 text-xs text-muted-foreground">
                           <div>
                             {s.device_count}{" "}

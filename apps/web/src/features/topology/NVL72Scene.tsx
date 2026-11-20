@@ -6,6 +6,7 @@ import {
   assemblyProjectionWidth,
   assemblyPortPreview,
   assemblyConnectionSides,
+  sourceAssemblyStart,
   type RackNode,
 } from "./rack-scale";
 import type { S } from "./query";
@@ -14,6 +15,7 @@ export function NVL72Scene({
   members,
   selected,
   plannedHeightU,
+  planning,
   mode,
   zoom,
   ports,
@@ -30,6 +32,7 @@ export function NVL72Scene({
   members: RackNode[];
   selected: string;
   plannedHeightU?: number | null;
+  planning: boolean;
   mode: string;
   zoom: number;
   ports: S["CmdbPort"][];
@@ -47,7 +50,7 @@ export function NVL72Scene({
   zh: boolean;
 }) {
   const w = (a: string, b: string) => (zh ? a : b);
-  const geo = assemblyGeometry(root, members, plannedHeightU);
+  const geo = assemblyGeometry(root, members, plannedHeightU, planning);
   const sections = assemblySections(members);
   const dual = mode === "dual",
     back = mode === "rear",
@@ -60,7 +63,7 @@ export function NVL72Scene({
     switch: ["管理交换机", "MANAGEMENT"],
     other: ["其他成员", "OTHER MEMBERS"],
   };
-  const scaled = geo.placed || geo.plannedScale;
+  const scaled = !!geo.heightU;
   const unpositioned = scaled
     ? members.filter(
         (n) => !assemblyPosition(n, geo.heightU, geo.plannedScale, root),
@@ -100,7 +103,7 @@ export function NVL72Scene({
         position && geo.heightU
           ? (position.u_height / geo.heightU) * frameH
           : 21;
-      return { n, y: at, h, kind: s.kind };
+      return { n, y: at, h, kind: s.kind, position };
     });
   });
   const rowY = (id: string) => rows.find((r) => r.n.asset.asset_id === id)?.y;
@@ -220,8 +223,11 @@ export function NVL72Scene({
           )}
         </text>
       )}
-      {rows.map(({ n, y, h, kind }) => {
+      {rows.map(({ n, y, h, kind, position }) => {
         const active = n.asset.asset_id === selected;
+        const knownStart =
+          position?.u_start ??
+          (geo.plannedScale ? sourceAssemblyStart(n) : undefined);
         const depth = n.model?.specification.depth_mm;
         const ww =
           section && depth && geo.depth
@@ -235,7 +241,7 @@ export function NVL72Scene({
           >
             <title>
               {n.asset.display_name}
-              {n.placement ? ` · U${n.placement.u_start}` : ""}
+              {knownStart ? ` · U${knownStart}` : ""}
             </title>
             <rect
               x={x + 4}
@@ -254,6 +260,7 @@ export function NVL72Scene({
             />
             <text x={x + 15} y={y + h / 2 + 4} className="nvl-tray-label">
               {n.asset.display_name.split("/").at(-1)?.slice(0, 27)}
+              {knownStart ? ` · U${knownStart}` : ""}
             </text>
             {rear ? (
               <>
@@ -358,33 +365,43 @@ export function NVL72Scene({
     >
       <title>
         {root.asset.display_name} ·{" "}
-        {geo.placed
-          ? w("登记落位", "Registered placement")
+        {geo.partialScale
+          ? w(
+              "已知规划 U 位 · 柜高待确认",
+              "Recorded planned U positions · cabinet height unconfirmed",
+            )
           : geo.plannedScale
             ? w(
                 "源资料规划刻度 · 非实装占用",
                 "Source planning scale · not installed occupancy",
               )
-            : w(
-                "装配结构示意，非内部安装位置",
-                "Assembly schematic; internal installation positions not asserted",
-              )}
+            : scaled
+              ? w("登记落位", "Registered placement")
+              : w(
+                  "装配结构示意，非内部安装位置",
+                  "Assembly schematic; internal installation positions not asserted",
+                )}
       </title>
       <text x="28" y="36" className="nvl-scene-title">
         {root.asset.display_name}
       </text>
       <text x="28" y="61" className="nvl-scene-note">
-        {geo.placed
-          ? w("固定版本登记落位", "Captured revision placements")
+        {geo.partialScale
+          ? w(
+              "已知规划 U 位 · 柜高待确认",
+              "Recorded planned U positions · cabinet height unconfirmed",
+            )
           : geo.plannedScale
             ? w(
                 "源资料规划 U 轴 · 安装面与柜体外形未确认",
                 "Source planned U axis · mounting face and enclosure dimensions unconfirmed",
               )
-            : w(
-                "按成员类型排列 · 非 U 位坐标",
-                "Grouped by member type · not U coordinates",
-              )}
+            : scaled
+              ? w("固定版本登记落位", "Captured revision placements")
+              : w(
+                  "按成员类型排列 · 非 U 位坐标",
+                  "Grouped by member type · not U coordinates",
+                )}
         {geo.height ? ` · ${geo.height} mm ${w("柜高", "height")}` : ""}
       </text>
       {draw(left, back)}

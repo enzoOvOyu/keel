@@ -59,6 +59,13 @@ export function assemblySections(nodes: RackNode[]) {
     }));
 }
 // 来源U坐标仅用于已明确规划刻度，不生成Placement或物理占用。
+export function sourceAssemblyStart(node: RackNode) {
+  const start = node.asset.source_details?.u_start;
+  return node.asset.fact_state === "planned" && start != null && start >= 1
+    ? start
+    : undefined;
+}
+
 export function assemblyPosition(
   node: RackNode,
   heightU?: number | null,
@@ -80,17 +87,16 @@ export function assemblyPosition(
     node.placement ??
     (source
       ? {
-          u_start: source.u_start,
+          u_start: sourceAssemblyStart(node),
           u_height: source.u_height ?? template?.u_height,
         }
       : undefined);
   if (
-    !heightU ||
     !position?.u_start ||
     !position.u_height ||
     position.u_height <= 0 ||
     position.u_start < 1 ||
-    position.u_start + position.u_height > heightU + 1
+    (heightU != null && position.u_start + position.u_height > heightU + 1)
   )
     return null;
   return { u_start: position.u_start, u_height: position.u_height };
@@ -99,24 +105,30 @@ export function assemblyGeometry(
   root: RackNode,
   members: RackNode[],
   plannedHeightU?: number | null,
+  planning = false,
 ) {
   const spec = root.model?.specification;
   const modelHeightU = spec?.u_height;
-  const placed =
-    !!spec?.u_height &&
-    members.length > 0 &&
-    members.every(
-      (n) =>
-        n.placement &&
-        n.placement.u_start >= 1 &&
-        n.placement.u_height > 0 &&
-        n.placement.u_start + n.placement.u_height <= modelHeightU! + 1,
-    );
+  const plannedScale =
+    planning &&
+    (!!plannedHeightU || members.some((n) => sourceAssemblyStart(n) != null));
+  const cabinetHeightU = plannedHeightU ?? modelHeightU;
+  // 历史快照可能只保留成员位置。标尺只到已知位置，不把该上界当成整柜柜高。
+  const recordedExtent = planning
+    ? members.reduce((max, n) => {
+        const position = assemblyPosition(n, undefined, plannedScale, root);
+        const start = sourceAssemblyStart(n);
+        return Math.max(
+          max,
+          position ? Math.ceil(position.u_start + position.u_height - 1) : 0,
+          start ? Math.ceil(start) : 0,
+        );
+      }, 0)
+    : 0;
   return {
-    heightU: placed ? modelHeightU : (plannedHeightU ?? modelHeightU),
-    placed,
-    plannedScale:
-      !placed && !!plannedHeightU && root.asset.fact_state === "planned",
+    heightU: cabinetHeightU ?? (recordedExtent || undefined),
+    partialScale: !cabinetHeightU && recordedExtent > 0,
+    plannedScale,
     width: spec?.width_mm,
     depth: spec?.depth_mm,
     height: spec?.height_mm,
