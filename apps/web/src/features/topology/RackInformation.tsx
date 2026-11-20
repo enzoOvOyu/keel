@@ -35,7 +35,7 @@ export function RackInformation({
   tab,
   setTab,
   set,
-  assemblyContext,
+  embedded = false,
 }: {
   source: Source;
   rackId: string;
@@ -44,9 +44,11 @@ export function RackInformation({
   tab: string;
   setTab: (tab: string) => void;
   set: SetView;
-  assemblyContext?: { typeLabel: string; systemLabel: string };
+  embedded?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const zh = i18n.language.startsWith("zh");
+  const w = (a: string, b: string) => (zh ? a : b);
   const p = source.params,
     id = node?.asset.asset_id,
     port = p.get("port");
@@ -142,6 +144,52 @@ export function RackInformation({
   const selectedMeta =
     portMeta.find((x) => x.port_id === port) ??
     selectedPortQuery.data?.port_summaries?.[0];
+  const selectedInterfaces = [
+    ...new Map(
+      [
+        ...(portQuery.data?.interfaces ?? []),
+        ...(selectedPortQuery.data?.interfaces ?? []),
+      ].map((entry) => [entry.interface_id, entry]),
+    ).values(),
+  ].filter((entry) => selectedMeta?.interface_ids.includes(entry.interface_id));
+  const macs = [
+    ...new Set(
+      selectedInterfaces.flatMap((entry) =>
+        entry.mac_address ? [entry.mac_address] : [],
+      ),
+    ),
+  ];
+  const purposeLabels: Record<string, string> = {
+    compute: w("高速计算网", "Compute network"),
+    storage: w("存储网", "Storage"),
+    management: w("主机管理", "Host management"),
+    in_band: w("主机管理", "Host management"),
+    inband: w("主机管理", "Host management"),
+    oob: w("带外管理", "Out-of-band"),
+    bmc: "BMC",
+    nvlink: "NVLink",
+    power_management: w("电源管理", "Power management"),
+  };
+  const interfaces = new Map(
+    (portQuery.data?.interfaces ?? []).map((x) => [x.interface_id, x]),
+  );
+  const portGroups = new Map<string, S["CmdbPort"][]>();
+  for (const entry of displayPorts) {
+    const purposes = (
+      portMeta.find((x) => x.port_id === entry.port_id)?.interface_ids ?? []
+    ).flatMap((id) => {
+      const purpose = interfaces.get(id)?.network_purpose;
+      const label = purpose ? purposeLabels[purpose] : undefined;
+      return label ? [label] : [];
+    });
+    const label = embedded
+      ? [...new Set(purposes)].join(" / ") ||
+        w("用途未登记", "Purpose unrecorded")
+      : "";
+    const group = portGroups.get(label) ?? [];
+    group.push(entry);
+    portGroups.set(label, group);
+  }
   const pickPort = (v: string | null) =>
     set({
       port: v,
@@ -189,59 +237,65 @@ export function RackInformation({
   const fact = (v: string) => t("topo." + v);
   return (
     <aside
-      className="flex min-h-0 min-w-0 flex-col border-t bg-surface xl:border-l xl:border-t-0"
-      aria-label={t("rack.details")}
+      className={
+        embedded
+          ? "flex min-h-0 min-w-0 flex-col"
+          : "flex min-h-0 min-w-0 flex-col border-t bg-surface xl:border-l xl:border-t-0"
+      }
+      aria-label={embedded ? undefined : t("rack.details")}
     >
-      <header className="shrink-0 px-4 pt-4 pb-3">
-        <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-          {node?.asset.asset_type === "server" ? (
-            <Server className="size-3.5" />
-          ) : (
-            <Network className="size-3.5" />
-          )}
-          {assemblyContext?.typeLabel ??
-            node?.asset.device_role ??
-            node?.asset.device_subtype ??
-            node?.asset.asset_type ??
-            t("rack.selectDevice")}
-        </div>
-        <h3 className="break-words text-base font-semibold leading-snug">
-          {node?.asset.display_name ?? t("rack.selectDevice")}
-        </h3>
-        <p
-          className="mt-1 truncate text-xs text-muted-foreground"
-          title={node?.asset.model_name ?? undefined}
-        >
-          {node?.asset.model_name ??
-            assemblyContext?.systemLabel ??
-            t("rack.model") + " " + t("rack.unknown")}
-        </p>
-      </header>
-      <Tabs
-        value={tab}
-        onValueChange={setTab}
-        className="min-w-0 shrink-0 border-b"
-      >
-        <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-none bg-transparent px-3 pb-2">
-          {[
-            "assets",
-            "cabling",
-            "composition",
-            "installation",
-            "capacity",
-            "power",
-            "evidence",
-          ].map((k) => (
-            <TabsTrigger
-              key={k}
-              value={k}
-              className="h-8 shrink-0 px-2 text-xs"
+      {!embedded && (
+        <>
+          <header className="shrink-0 px-4 pt-4 pb-3">
+            <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+              {node?.asset.asset_type === "server" ? (
+                <Server className="size-3.5" />
+              ) : (
+                <Network className="size-3.5" />
+              )}
+              {node?.asset.device_role ??
+                node?.asset.device_subtype ??
+                node?.asset.asset_type ??
+                t("rack.selectDevice")}
+            </div>
+            <h3 className="break-words text-base font-semibold leading-snug">
+              {node?.asset.display_name ?? t("rack.selectDevice")}
+            </h3>
+            <p
+              className="mt-1 truncate text-xs text-muted-foreground"
+              title={node?.asset.model_name ?? undefined}
             >
-              {t("rack.tab_" + k)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+              {node?.asset.model_name ??
+                t("rack.model") + " " + t("rack.unknown")}
+            </p>
+          </header>
+          <Tabs
+            value={tab}
+            onValueChange={setTab}
+            className="min-w-0 shrink-0 border-b"
+          >
+            <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-none bg-transparent px-3 pb-2">
+              {[
+                "assets",
+                "cabling",
+                "composition",
+                "installation",
+                "capacity",
+                "power",
+                "evidence",
+              ].map((k) => (
+                <TabsTrigger
+                  key={k}
+                  value={k}
+                  className="h-8 shrink-0 px-2 text-xs"
+                >
+                  {t("rack.tab_" + k)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </>
+      )}
       <div className="min-h-0 flex-1 overflow-auto text-[13px]">
         {!node ? (
           <p className="p-5 text-muted-foreground">{t("rack.emptyRack")}</p>
@@ -341,31 +395,44 @@ export function RackInformation({
                   </span>
                 </div>
                 <QueryState query={portQuery} />
-                <div className="grid grid-cols-3 gap-1.5">
-                  {displayPorts.map((x) => {
-                    const meta = portMeta.find((m) => m.port_id === x.port_id);
-                    return (
-                      <Button
-                        data-rack-port={x.port_id}
-                        key={x.port_id}
-                        variant={port === x.port_id ? "secondary" : "outline"}
-                        className="h-auto min-w-0 flex-col items-start gap-1 px-2 py-2"
-                        title={x.name}
-                        onClick={() =>
-                          pickPort(port === x.port_id ? null : x.port_id)
-                        }
-                      >
-                        <span className="w-full truncate font-mono text-xs">
-                          {x.name}
-                        </span>
-                        <span className="text-xs font-normal text-muted-foreground">
-                          {meta?.connection_count ?? "—"}{" "}
-                          {t("rack.connections")}
-                        </span>
-                      </Button>
-                    );
-                  })}
-                </div>
+                {[...portGroups].map(([label, entries]) => (
+                  <section key={label}>
+                    {label && (
+                      <h5 className="mb-2 text-xs font-medium text-muted-foreground">
+                        {label}
+                      </h5>
+                    )}
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {entries.map((x) => {
+                        const meta = portMeta.find(
+                          (m) => m.port_id === x.port_id,
+                        );
+                        return (
+                          <Button
+                            data-rack-port={x.port_id}
+                            key={x.port_id}
+                            variant={
+                              port === x.port_id ? "secondary" : "outline"
+                            }
+                            className="h-auto min-w-0 flex-col items-start gap-1 px-2 py-2"
+                            title={x.name}
+                            onClick={() =>
+                              pickPort(port === x.port_id ? null : x.port_id)
+                            }
+                          >
+                            <span className="w-full truncate font-mono text-xs">
+                              {x.name}
+                            </span>
+                            <span className="text-xs font-normal text-muted-foreground">
+                              {meta?.connection_count ?? "—"}{" "}
+                              {t("rack.connections")}
+                            </span>
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
                 {portQuery.data && !displayPorts.length && (
                   <p className="text-muted-foreground">{t("rack.noPorts")}</p>
                 )}
@@ -410,22 +477,13 @@ export function RackInformation({
                       )}
                       {metric(
                         t("rack.interface"),
-                        [
-                          ...new Map(
-                            [
-                              ...(portQuery.data?.interfaces ?? []),
-                              ...(selectedPortQuery.data?.interfaces ?? []),
-                            ].map((x) => [x.interface_id, x]),
-                          ).values(),
-                        ]
-                          .filter((x) =>
-                            selectedMeta?.interface_ids.includes(
-                              x.interface_id,
-                            ),
-                          )
-                          .map((x) => x.name)
+                        selectedInterfaces
+                          .map((entry) => entry.name)
                           .join(" / "),
                       )}
+                      {embedded &&
+                        macs.length > 0 &&
+                        metric("MAC", macs.join(" / "))}
                       {metric(
                         t("rack.supported"),
                         selectedPort.supported_speed_bps.map(speed).join(" / "),
@@ -451,133 +509,154 @@ export function RackInformation({
                   </span>
                 </div>
                 <QueryState query={connections} />
-                {connections.data?.items.map((m) => (
-                  <div
-                    key={m.connection.connection_id}
-                    className={
-                      "rounded-lg border p-3 " +
-                      (p.get("selected") === m.connection.connection_id
-                        ? "border-primary"
-                        : "")
-                    }
-                  >
-                    <Button
-                      variant="link"
-                      className="mb-2 h-auto max-w-full justify-start p-0 text-xs"
-                      onClick={() =>
-                        set({
-                          selected: m.connection.connection_id,
-                          selected_kind: "connection",
-                          owner: id ?? null,
-                        })
+                {connections.data?.items.map((m) => {
+                  const peerLocation =
+                    m.asset_a?.asset_id === id ? m.location_b : m.location_a;
+                  const peerScope = peerLocation?.rack_id
+                    ? peerLocation.rack_id === rackId
+                      ? w("柜内接入", "In-rack connection")
+                      : w("出柜连接", "External connection")
+                    : null;
+                  return (
+                    <div
+                      key={m.connection.connection_id}
+                      className={
+                        "rounded-lg border p-3 " +
+                        (p.get("selected") === m.connection.connection_id
+                          ? "border-primary"
+                          : "")
                       }
                     >
-                      <Cable className="size-3.5" />
-                      {m.cable?.part_number ??
-                        (m.cable
-                          ? "Cable " + m.cable.cable_id.slice(0, 8)
-                          : t("rack.noCable"))}
-                    </Button>
-                    {(["a", "b"] as const).map((side) => {
-                      const a = m[`asset_${side}`],
-                        pt = m[`endpoint_${side}`],
-                        location = m[`location_${side}`];
-                      return (
-                        <div key={side} className="mb-1 flex items-start gap-2">
-                          <span className="w-3 shrink-0 text-xs text-muted-foreground">
-                            {side.toUpperCase()}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <button
-                              className="block max-w-full truncate text-left text-xs font-medium hover:underline"
-                              title={a?.display_name}
-                              onClick={() =>
-                                a &&
-                                set({
-                                  selected: a.asset_id,
-                                  selected_kind: "asset",
-                                  owner: a.asset_id,
-                                  rack: location?.rack_id ?? rackId,
-                                  view: location?.rack_id ? "racks" : "cabling",
-                                  mode: location?.rack_id ? "spatial" : "panel",
-                                  port: null,
-                                  member_cursor: null,
-                                  mapping_cursor: null,
-                                  port_cursor: null,
-                                })
-                              }
-                            >
-                              {a?.display_name ?? t("rack.noPeer")}
-                            </button>
-                            <span className="font-mono text-xs text-muted-foreground">
-                              {pt?.name ?? "—"}
-                            </span>
-                          </div>
-                          {location?.rack_id && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-6 shrink-0 px-1 text-xs"
-                              onClick={() =>
-                                set({
-                                  rack: location.rack_id!,
-                                  mode: "spatial",
-                                  selected: a?.asset_id ?? null,
-                                  selected_kind: "asset",
-                                  owner: a?.asset_id ?? null,
-                                  port: pt?.port_id ?? null,
-                                  member_cursor: null,
-                                  port_cursor: null,
-                                  mapping_cursor: null,
-                                })
-                              }
-                            >
-                              {location.rack_name ?? t("rack.rack")} · U
-                              {location.u_start ?? "?"}
-                            </Button>
-                          )}
-                        </div>
-                      );
-                    })}
-                    <div className="mt-2 flex items-center gap-2 border-t pt-2 text-xs text-muted-foreground">
-                      <span>
-                        {m.cable?.media_type ?? "—"}
-                        {m.cable?.length_mm != null
-                          ? " · " + m.cable.length_mm / 1000 + " m"
-                          : ""}
-                      </span>
-                      <Badge variant="outline" className="ml-auto text-xs">
-                        {fact(m.connection.fact_state)}
-                      </Badge>
+                      {embedded && peerScope && (
+                        <p className="mb-1 text-xs text-muted-foreground">
+                          {peerScope}
+                        </p>
+                      )}
                       <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 px-1 text-xs"
+                        variant="link"
+                        className="mb-2 h-auto max-w-full justify-start p-0 text-xs"
                         onClick={() =>
                           set({
-                            view: "trace",
-                            mode: "physical",
-                            port:
-                              port ??
-                              (m.asset_a?.asset_id === id
-                                ? m.endpoint_a?.port_id
-                                : m.endpoint_b?.port_id) ??
-                              null,
-                            candidate: m.connection.connection_id,
-                            branch_cursor: null,
-                            network: null,
-                            selected: null,
-                            member: null,
-                            root: null,
+                            selected: m.connection.connection_id,
+                            selected_kind: "connection",
+                            owner: id ?? null,
                           })
                         }
                       >
-                        {t("rack.trace")}
-                        <ArrowRight className="size-3" />
+                        <Cable className="size-3.5" />
+                        {m.cable?.part_number ??
+                          (m.cable
+                            ? "Cable " + m.cable.cable_id.slice(0, 8)
+                            : t("rack.noCable"))}
                       </Button>
+                      {(["a", "b"] as const).map((side) => {
+                        const a = m[`asset_${side}`],
+                          pt = m[`endpoint_${side}`],
+                          location = m[`location_${side}`];
+                        return (
+                          <div
+                            key={side}
+                            className="mb-1 flex items-start gap-2"
+                          >
+                            <span className="w-3 shrink-0 text-xs text-muted-foreground">
+                              {side.toUpperCase()}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <button
+                                className="block max-w-full truncate text-left text-xs font-medium hover:underline"
+                                title={a?.display_name}
+                                onClick={() =>
+                                  a &&
+                                  set({
+                                    selected: a.asset_id,
+                                    selected_kind: "asset",
+                                    owner: a.asset_id,
+                                    rack: location?.rack_id ?? rackId,
+                                    view: location?.rack_id
+                                      ? "racks"
+                                      : "cabling",
+                                    mode: location?.rack_id
+                                      ? "spatial"
+                                      : "panel",
+                                    port: null,
+                                    member_cursor: null,
+                                    mapping_cursor: null,
+                                    port_cursor: null,
+                                  })
+                                }
+                              >
+                                {a?.display_name ?? t("rack.noPeer")}
+                              </button>
+                              <span className="font-mono text-xs text-muted-foreground">
+                                {pt?.name ?? "—"}
+                              </span>
+                            </div>
+                            {location?.rack_id && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 shrink-0 px-1 text-xs"
+                                onClick={() =>
+                                  set({
+                                    rack: location.rack_id!,
+                                    mode: "spatial",
+                                    selected: a?.asset_id ?? null,
+                                    selected_kind: "asset",
+                                    owner: a?.asset_id ?? null,
+                                    port: pt?.port_id ?? null,
+                                    member_cursor: null,
+                                    port_cursor: null,
+                                    mapping_cursor: null,
+                                  })
+                                }
+                              >
+                                {location.rack_name ?? t("rack.rack")} · U
+                                {location.u_start ?? "?"}
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })}
+                      <div className="mt-2 flex items-center gap-2 border-t pt-2 text-xs text-muted-foreground">
+                        <span>
+                          {m.cable?.media_type ?? "—"}
+                          {m.cable?.length_mm != null
+                            ? " · " + m.cable.length_mm / 1000 + " m"
+                            : ""}
+                        </span>
+                        <Badge variant="outline" className="ml-auto text-xs">
+                          {fact(m.connection.fact_state)}
+                        </Badge>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-1 text-xs"
+                          onClick={() =>
+                            set({
+                              view: "trace",
+                              mode: "physical",
+                              port:
+                                port ??
+                                (m.asset_a?.asset_id === id
+                                  ? m.endpoint_a?.port_id
+                                  : m.endpoint_b?.port_id) ??
+                                null,
+                              candidate: m.connection.connection_id,
+                              branch_cursor: null,
+                              network: null,
+                              selected: null,
+                              member: null,
+                              root: null,
+                            })
+                          }
+                        >
+                          {t("rack.trace")}
+                          <ArrowRight className="size-3" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
                 {connections.data && !connections.data.items.length && (
                   <p className="py-4 text-muted-foreground">
                     {t("rack.noConnections")}

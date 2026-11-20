@@ -40,6 +40,7 @@ import {
   nvl72Groups,
 } from "./NVL72Connections";
 import { NVL72Scene } from "./NVL72Scene";
+import { NVL72Details, nvl72DetailTab } from "./NVL72Details";
 type Source = ReturnType<typeof useTopologySource>;
 export function NVL72RackWorkspace({
   source,
@@ -114,7 +115,7 @@ export function NVL72RackWorkspace({
     [assemblyNodes, system.asset.asset_id],
   );
   const selected =
-    nodes.find(
+    assemblyNodes.find(
       (n) => n.asset.asset_id === requested && n.asset.asset_type !== "rack",
     ) ?? system;
   const ownerChanged =
@@ -173,6 +174,19 @@ export function NVL72RackWorkspace({
     tab =
       p.get("rack_tab") ??
       (rear ? "cabling" : mode === "section" ? "installation" : "assets");
+  const usesSpecializedDetails =
+    selected.asset.asset_id === system.asset.asset_id ||
+    members.some(
+      (member) => member.asset.asset_id === selected.asset.asset_id,
+    ) ||
+    ["pdu", "ups", "power_shelf"].includes(selected.asset.asset_type);
+  const detailTab = nvl72DetailTab(
+    selected.asset.asset_type,
+    p.get("rack_tab"),
+  );
+  const rootNetwork =
+    selected.asset.asset_id === system.asset.asset_id &&
+    detailTab === "cabling";
   const cablingScope =
     system.asset.asset_id + ":" + source.source.cmdb_revision_id;
   const select = (id: string, back = false) =>
@@ -192,7 +206,7 @@ export function NVL72RackWorkspace({
         members.some((m) => m.asset.asset_id === id)
           ? id
           : null,
-      rack_tab: back ? "cabling" : tab,
+      rack_tab: back ? "cabling" : null,
     });
   const ports = useConnections(
     source,
@@ -247,7 +261,7 @@ export function NVL72RackWorkspace({
       limit: 12,
       cursor: p.get("nvl_cursor") ?? undefined,
     },
-    rear && !!group,
+    (rear || rootNetwork) && !!group,
   );
   const exact = useConnections(
     source,
@@ -329,22 +343,11 @@ export function NVL72RackWorkspace({
   const expected = assemblyExpectedGPUs(root);
   const assembly = root.model?.assembly_templates ?? [];
   const expectedMembers = assembly.reduce((n, a) => n + a.quantity, 0);
-  const count = (k: string) =>
-    members.filter((n) => n.asset.asset_type === k).length;
   const loadKey = "location.rack_power.planned_load";
   const powerSource =
-    system.asset.source_details ?? rackNode.asset.source_details;
+    root.asset.source_details ?? rackNode.asset.source_details;
   const plannedLoad = powerSource?.engineering?.[loadKey];
   const loadUnit = powerSource?.units?.[loadKey];
-  const power = spec?.infrastructure?.maximum_power_w;
-  const profile = Array.isArray(spec?.extensions?.power_profiles)
-    ? (spec.extensions.power_profiles.find(
-        (x: unknown) =>
-          typeof x === "object" &&
-          x !== null &&
-          (x as { basis: string }).basis === "approximate",
-      ) as { power_w?: number } | undefined)
-    : undefined;
   const exportSVG = () => {
     if (!svg.current) return;
     const clone = svg.current.cloneNode(true) as SVGSVGElement;
@@ -459,7 +462,7 @@ export function NVL72RackWorkspace({
             : ""}
         </span>
       </div>
-      {rear && (
+      {rear && !rootNetwork && (
         <NVL72Connections
           zh={zh}
           summary={cablingSummary}
@@ -734,12 +737,12 @@ export function NVL72RackWorkspace({
         </div>
         <div
           className={
-            rear && group
+            (rear || rootNetwork) && group
               ? "grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] border-l"
               : "grid min-h-0 min-w-0"
           }
         >
-          {rear && group && (
+          {(rear || rootNetwork) && group && (
             <NVL72ConnectionMembers
               zh={zh}
               group={group}
@@ -765,139 +768,44 @@ export function NVL72RackWorkspace({
               }
             />
           )}
-          {selected.asset.asset_id !== system.asset.asset_id ||
-          tab !== "assets" ? (
-            <RackInformation
+          {usesSpecializedDetails ? (
+            <NVL72Details
+              key={selected.asset.asset_id}
               source={informationSource}
-              assemblyContext={
-                !memberIds.has(selected.asset.asset_id)
-                  ? undefined
-                  : {
-                      typeLabel: label(selected.asset.asset_type),
-                      systemLabel:
-                        system.asset.display_name +
-                        " · " +
-                        w("整柜组成成员", "Rack-scale assembly member"),
-                    }
-              }
-              rackId={rackNode.asset.asset_id}
               node={
                 selected.asset.asset_id === system.asset.asset_id
                   ? root
                   : selected
               }
+              root={root}
+              rack={rackNode}
+              members={members}
+              summary={summary}
+              tab={detailTab}
+              setTab={(rack_tab) => set({ rack_tab })}
+              set={set}
+              onRack={() => select(system.asset.asset_id)}
+              connections={cablingSummary}
+              connectionGroup={group}
+              onGroup={(nvl_group) =>
+                set({
+                  nvl_system: cablingScope,
+                  nvl_owner: null,
+                  nvl_group,
+                  nvl_cursor: null,
+                })
+              }
+            />
+          ) : (
+            <RackInformation
+              source={informationSource}
+              rackId={rackNode.asset.asset_id}
+              node={selected}
               rackNode={rackNode}
               tab={tab}
               setTab={(rack_tab) => set({ rack_tab })}
               set={set}
             />
-          ) : (
-            <aside className="min-h-0 overflow-auto border-l bg-surface">
-              <header className="border-b p-4">
-                <h4 className="text-sm font-semibold">
-                  {w("整柜系统", "Rack-scale system")}
-                </h4>
-                <p className="mt-1 break-all text-xs text-muted-foreground">
-                  {system.asset.display_name}
-                </p>
-              </header>
-              <div className="space-y-5 p-4">
-                {model.isPending && <QueryState query={model} />}
-                <div className="rounded-lg border bg-muted/20 p-3">
-                  <div className="text-xs text-muted-foreground">
-                    {w("计算平台", "Compute platform")}
-                  </div>
-                  <div className="mt-1 text-lg font-semibold">
-                    {platform?.toUpperCase()} NVL72
-                  </div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {root.model?.revision_label}
-                  </div>
-                </div>
-                <dl className="grid grid-cols-2 gap-4 text-xs">
-                  {[
-                    [w("计算托盘", "Compute trays"), count("compute_tray")],
-                    [w("预期 GPU", "Expected GPUs"), expected ?? "—"],
-                    [
-                      w("NVLink 交换托盘", "NVLink switch trays"),
-                      count("switch_tray"),
-                    ],
-                    [w("电源架", "Power shelves"), count("power_shelf")],
-                    [w("管理交换机", "Management switches"), count("switch")],
-                    [
-                      w("登记 GPU", "Registered GPUs"),
-                      summary?.registered_gpu_count ?? "—",
-                    ],
-                  ].map(([k, v]) => (
-                    <div key={k}>
-                      <dt className="text-muted-foreground">{k}</dt>
-                      <dd className="mt-1 text-base font-semibold">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="border-t pt-4">
-                  <h5 className="mb-3 text-xs font-semibold">
-                    {w("柜体与电力", "Enclosure & power")}
-                  </h5>
-                  <dl className="space-y-3 text-xs">
-                    {[
-                      [
-                        w("宽 × 深 × 高", "W × D × H"),
-                        [geometry.width, geometry.depth, geometry.height].every(
-                          (v) => v != null,
-                        )
-                          ? `${geometry.width} × ${geometry.depth} × ${geometry.height} mm`
-                          : w(
-                              "型号未提供完整外形",
-                              "Model dimensions incomplete",
-                            ),
-                      ],
-                      [
-                        w("工作功率上限", "Operating power upper bound"),
-                        power != null
-                          ? `${power / 1000} kW`
-                          : w("未提供", "Not provided"),
-                      ],
-                      ...(power == null && profile?.power_w
-                        ? [
-                            [
-                              w(
-                                "参考功耗（约）",
-                                "Approximate reference power",
-                              ),
-                              `${profile.power_w / 1000} kW`,
-                            ],
-                          ]
-                        : []),
-                    ].map(([k, v]) => (
-                      <div key={k}>
-                        <dt className="text-muted-foreground">{k}</dt>
-                        <dd className="mt-1 font-medium">{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-                <div className="border-t pt-4">
-                  <h5 className="mb-2 text-xs font-semibold">
-                    {w("内部互联", "Internal interconnect")}
-                  </h5>
-                  <p className="text-xs leading-6 text-muted-foreground">
-                    {w(
-                      "成员组成与现场端接分开显示。选择托盘查看登记端口和外部连接；未登记的厂内端接不绘制为线缆。",
-                      "Assembly and site cabling are separate. Select a tray to inspect recorded ports and external connections; undocumented factory pairings are not drawn as cables.",
-                    )}
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => set({ rack_tab: "evidence" })}
-                >
-                  {w("型号与来源详情", "Model & source details")}
-                </Button>
-              </div>
-            </aside>
           )}
         </div>
       </div>

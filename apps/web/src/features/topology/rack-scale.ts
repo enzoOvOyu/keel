@@ -66,6 +66,16 @@ export function sourceAssemblyStart(node: RackNode) {
     : undefined;
 }
 
+export function assemblyTemplateFor(node: RackNode, root?: RackNode) {
+  return root?.model?.assembly_templates?.find(
+    (t) =>
+      t.asset_type === node.asset.asset_type &&
+      node.asset.parent_asset_id === root.asset.asset_id &&
+      (node.asset.assembly_template_path === t.template_path ||
+        node.asset.assembly_template_path?.startsWith(t.template_path + "/")),
+  );
+}
+
 export function assemblyPosition(
   node: RackNode,
   heightU?: number | null,
@@ -76,13 +86,7 @@ export function assemblyPosition(
     planned && node.asset.fact_state === "planned"
       ? node.asset.source_details
       : undefined;
-  const template = root?.model?.assembly_templates?.find(
-    (t) =>
-      t.asset_type === node.asset.asset_type &&
-      node.asset.parent_asset_id === root.asset.asset_id &&
-      (node.asset.assembly_template_path === t.template_path ||
-        node.asset.assembly_template_path?.startsWith(t.template_path + "/")),
-  );
+  const template = assemblyTemplateFor(node, root);
   const position =
     node.placement ??
     (source
