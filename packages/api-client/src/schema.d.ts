@@ -10714,6 +10714,13 @@ export interface components {
             updated_at: string;
             samples: components["schemas"]["KickoffCandidateSelection"][];
         };
+        KickoffMatchedModel: {
+            /** Format: uuid */
+            model_revision_id: string;
+            /** @description Catalog model, variant and revision display label. */
+            label: string;
+            count: number;
+        };
         KickoffReviewGroup: {
             /** @description An active operation reserves candidates in this group. Independent model-matching groups can run separately; adoption and commit reserve the import. No device-detail query is required. */
             operation_active?: boolean;
@@ -10731,6 +10738,8 @@ export interface components {
             model_matched?: number;
             /** @description Whole source-model group count without a bound configuration. */
             model_unmatched?: number;
+            /** @description Effective published configurations represented in this source-model group. */
+            matched_models?: components["schemas"]["KickoffMatchedModel"][];
             /** @description Source model/category label for grouped catalog decisions; never an internal ID. */
             subject_label?: string;
             review_lane?: components["schemas"]["KickoffReviewLane"];

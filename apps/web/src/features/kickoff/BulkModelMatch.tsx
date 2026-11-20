@@ -37,16 +37,32 @@ function useWords() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
 }
-export function BulkModelMatch({ job }: { job?: S["KickoffImport"] }) {
+type RecognitionRetry = {
+  reprocess?: () => void;
+  reprocessing?: boolean;
+};
+
+export function BulkModelMatch({
+  job,
+  reprocess,
+  reprocessing,
+}: { job?: S["KickoffImport"] } & RecognitionRetry) {
   const w = useWords();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <Layers3 />
-        {w("批量匹配型号", "Match model groups")}
+        {w("型号配置", "Model configurations")}
       </Button>
-      {open && <ModelMatchWindow job={job} close={() => setOpen(false)} />}
+      {open && (
+        <ModelMatchWindow
+          job={job}
+          close={() => setOpen(false)}
+          reprocess={reprocess}
+          reprocessing={reprocessing}
+        />
+      )}
     </>
   );
 }
@@ -90,10 +106,12 @@ export function useModelGroups(projectId: string, job?: S["KickoffImport"]) {
 function ModelMatchWindow({
   job,
   close,
+  reprocess,
+  reprocessing,
 }: {
   job?: S["KickoffImport"];
   close: () => void;
-}) {
+} & RecognitionRetry) {
   const w = useWords(),
     scope = useEngineering(),
     cache = useQueryClient();
@@ -102,6 +120,13 @@ function ModelMatchWindow({
   const rows = groups.data?.pages.flatMap((p) => p.items) || [];
   const [binding, setBinding] = useState<S["KickoffReviewGroup"]>();
   const [feedback, setFeedback] = useState("");
+  const [changedTask, setChangedTask] = useState<string>();
+  const savedChange = rows.some(
+    (row) =>
+      row.model_task?.task_id === changedTask &&
+      row.model_task?.state === "succeeded" &&
+      row.model_task.model_matched > 0,
+  );
   const keys = useRef(new Map<string, string>());
   const [submittingGroups, setSubmittingGroups] = useState(new Set<string>());
   const setSubmitting = (groupId: string, pending: boolean) => {
@@ -184,6 +209,7 @@ function ModelMatchWindow({
     server: w("服务器", "Server"),
     switch: w("交换机", "Switch"),
     rack: w("机柜", "Rack"),
+    rack_scale_system: w("整柜系统", "Rack-scale system"),
     storage: w("存储", "Storage"),
     pdu: "PDU",
     ups: "UPS",
@@ -223,6 +249,42 @@ function ModelMatchWindow({
                 )}
           </SheetDescription>
         </SheetHeader>
+        {reprocess && savedChange && (
+          <section
+            className="mx-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3"
+            aria-label={w("型号已保存", "Model saved")}
+          >
+            <div>
+              <p className="text-sm font-medium">
+                {w(
+                  "型号已保存。要按新型号重新识别吗？",
+                  "Model saved. Reprocess using the new configuration?",
+                )}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {w(
+                  "重新识别会创建新批次，并继承已保存的选型。",
+                  "Reprocessing creates a new batch with the saved configuration.",
+                )}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={reprocessing}
+                onClick={() => setChangedTask(undefined)}
+              >
+                {w("暂不重新识别", "Keep current recognition")}
+              </Button>
+              <Button size="sm" disabled={reprocessing} onClick={reprocess}>
+                {reprocessing
+                  ? w("正在启动…", "Starting…")
+                  : w("按新型号重新识别", "Reprocess with new model")}
+              </Button>
+            </div>
+          </section>
+        )}
         <div className="space-y-4 px-4 pb-6">
           <p className="text-xs text-muted-foreground">
             {w(
@@ -245,7 +307,9 @@ function ModelMatchWindow({
                 <TableRow>
                   <TableHead>{w("识别型号", "Recognized model")}</TableHead>
                   <TableHead>{w("设备数量", "Devices")}</TableHead>
-                  <TableHead>{w("匹配状态", "Matching status")}</TableHead>
+                  <TableHead>
+                    {w("当前匹配配置", "Matched configurations")}
+                  </TableHead>
                   <TableHead className="text-right">
                     {w("操作", "Actions")}
                   </TableHead>
@@ -315,6 +379,23 @@ function ModelMatchWindow({
                               {w("已关联", "Linked")} {g.model_matched ?? "—"}/
                               {g.count}
                             </p>
+                            {!!g.matched_models?.length && (
+                              <ul className="mt-2 space-y-1 text-xs">
+                                {g.matched_models.map((configuration) => (
+                                  <li
+                                    key={configuration.model_revision_id}
+                                    className="break-words"
+                                  >
+                                    {configuration.label ||
+                                      w(
+                                        "已发布配置",
+                                        "Published configuration",
+                                      )}{" "}
+                                    · {configuration.count}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
                             {task &&
                               ["preparing", "running", "failed"].includes(
                                 task.state,
@@ -346,7 +427,9 @@ function ModelMatchWindow({
                                   );
                                 }}
                               >
-                                {w("选择型号", "Choose model")}
+                                {g.model_matched
+                                  ? w("更换型号", "Change model")
+                                  : w("选择型号", "Choose model")}
                               </Button>
                               <Button
                                 size="sm"
@@ -372,7 +455,10 @@ function ModelMatchWindow({
                               <ModelGroupBinding
                                 group={g}
                                 close={() => setBinding(undefined)}
-                                submitted={submitted}
+                                submitted={(task) => {
+                                  if (task.total) setChangedTask(task.task_id);
+                                  submitted(task);
+                                }}
                                 locked={
                                   !!g.operation_active ||
                                   submittingGroups.has(g.group_id)

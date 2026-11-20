@@ -56621,6 +56621,29 @@
           }
         }
       },
+      "KickoffMatchedModel": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model_revision_id",
+          "label",
+          "count"
+        ],
+        "properties": {
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "description": "Catalog model, variant and revision display label."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
       "KickoffReviewGroup": {
         "type": "object",
         "additionalProperties": false,
@@ -56666,6 +56689,13 @@
             "type": "integer",
             "minimum": 0,
             "description": "Whole source-model group count without a bound configuration."
+          },
+          "matched_models": {
+            "type": "array",
+            "description": "Effective published configurations represented in this source-model group.",
+            "items": {
+              "$ref": "#/components/schemas/KickoffMatchedModel"
+            }
           },
           "subject_label": {
             "type": "string",

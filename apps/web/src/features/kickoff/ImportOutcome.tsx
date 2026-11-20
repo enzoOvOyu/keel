@@ -508,7 +508,11 @@ export function ImportOutcome({
               )}
             </p>
           </div>
-          <BulkModelMatch job={job} />
+          <BulkModelMatch
+            job={job}
+            reprocess={canRecover ? recover : undefined}
+            reprocessing={recovering}
+          />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-3 text-sm">
           <span className="text-muted-foreground">

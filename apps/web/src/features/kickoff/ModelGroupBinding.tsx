@@ -32,6 +32,9 @@ export function ModelGroupBinding({
   const operation = useRef<{ key: string; model: string } | undefined>(
     undefined,
   );
+  const currentModel = group.matched_models?.find(
+    (entry) => entry.count === group.count,
+  );
   const allowed = scope.data?.permissions.includes("kickoff.review.approve");
   const apply = useMutation({
     onMutate: () => onSubmitting?.(true),
@@ -100,11 +103,17 @@ export function ModelGroupBinding({
         </Button>
         <Button
           size="sm"
-          disabled={!allowed || !!locked || !model || apply.isPending}
+          disabled={
+            !allowed ||
+            !!locked ||
+            !model ||
+            model === currentModel?.model_revision_id ||
+            apply.isPending
+          }
           onClick={() => apply.mutate()}
         >
           {apply.isPending && <Loader2 className="size-4 animate-spin" />}
-          {w("确认执行", "Confirm execution")}
+          {w("保存型号", "Save model")}
         </Button>
       </div>
     </div>

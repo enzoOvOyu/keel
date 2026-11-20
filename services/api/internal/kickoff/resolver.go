@@ -427,9 +427,9 @@ func (s *Service) resolveImport(ctx context.Context, j jobs.Job, importID uuid.U
 	}
 	var p iam.Principal
 	var project uuid.UUID
-	var dep *uuid.UUID
+	var dep, origin *uuid.UUID
 	var generation int64
-	if e := s.IAM.Pool.QueryRow(ctx, `SELECT tenant_id,created_by,project_id,deployment_id,normalization_generation FROM kickoff.import_job WHERE import_id=$1`, importID).Scan(&p.TenantID, &p.UserID, &project, &dep, &generation); e != nil {
+	if e := s.IAM.Pool.QueryRow(ctx, `SELECT tenant_id,created_by,project_id,deployment_id,normalization_generation,reprocess_of_import_id FROM kickoff.import_job WHERE import_id=$1`, importID).Scan(&p.TenantID, &p.UserID, &project, &dep, &generation, &origin); e != nil {
 		return e
 	}
 	var saved struct {
@@ -472,6 +472,11 @@ func (s *Service) resolveImport(ctx context.Context, j jobs.Job, importID uuid.U
 	if more {
 		vs = vs[:200]
 	}
+	if origin != nil {
+		if e = s.inheritReviewedModelSelections(ctx, *origin, vs); e != nil {
+			return e
+		}
+	}
 	if e = s.resolveCandidates(ctx, p, project, dep, vs); e != nil {
 		return e
 	}
@@ -486,6 +491,11 @@ func (s *Service) resolveImport(ctx context.Context, j jobs.Job, importID uuid.U
 	for _, v := range vs {
 		if e = saveResolution(ctx, tx, v); e != nil {
 			return e
+		}
+		if origin != nil && idField(v.Resolution, "model_revision_id") != nil {
+			if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET resolution=$2 WHERE candidate_id=$1`, v.ID, marsh(v.Resolution)); e != nil {
+				return e
+			}
 		}
 	}
 	progress.After = vs[len(vs)-1].ID

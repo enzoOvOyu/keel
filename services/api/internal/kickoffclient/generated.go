@@ -3875,6 +3875,15 @@ type KickoffMappingSuggestion struct {
 	Warnings     []string             `json:"warnings"`
 }
 
+// KickoffMatchedModel defines model for KickoffMatchedModel.
+type KickoffMatchedModel struct {
+	Count int `json:"count"`
+
+	// Label Catalog model, variant and revision display label.
+	Label           string             `json:"label"`
+	ModelRevisionId openapi_types.UUID `json:"model_revision_id"`
+}
+
 // KickoffModelResolutionBatch defines model for KickoffModelResolutionBatch.
 type KickoffModelResolutionBatch struct {
 	ImportId        openapi_types.UUID  `json:"import_id"`
@@ -4446,6 +4455,9 @@ type KickoffReviewGroup struct {
 
 	// Manufacturer Source manufacturer shared by a source_model group, when supplied.
 	Manufacturer *string `json:"manufacturer,omitempty"`
+
+	// MatchedModels Effective published configurations represented in this source-model group.
+	MatchedModels *[]KickoffMatchedModel `json:"matched_models,omitempty"`
 
 	// ModelMatched Whole source-model group matched candidate count, not sample count.
 	ModelMatched *int `json:"model_matched,omitempty"`

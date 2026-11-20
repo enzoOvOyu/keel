@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.16.1
+  version: 1.17.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -5356,6 +5356,20 @@ components:
         - evidence_refs
         - blocks_scenarios
         - conflict_refs
+    KickoffMatchedModel:
+      type: object
+      additionalProperties: false
+      required: [model_revision_id, label, count]
+      properties:
+        model_revision_id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          description: Catalog model, variant and revision display label.
+        count:
+          type: integer
+          minimum: 1
     KickoffReviewGroup:
       type: object
       additionalProperties: false
@@ -5389,6 +5403,11 @@ components:
           type: integer
           minimum: 0
           description: Whole source-model group count without a bound configuration.
+        matched_models:
+          type: array
+          description: Effective published configurations represented in this source-model group.
+          items:
+            $ref: "#/components/schemas/KickoffMatchedModel"
 
         subject_label:
           type: string

@@ -97,13 +97,23 @@ func (s *Service) reviewQueues(w http.ResponseWriter, r *http.Request) error {
         FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id)
         WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND ($4::uuid IS NULL OR c.import_id=$4)
         AND c.review_state NOT IN('superseded','rejected') AND c.content->>'entity_type'='device'
+        AND NOT (c.content->'attributes' @> '{"source_nvl72_member":true}')
         GROUP BY 1,2,3), paged AS MATERIALIZED (
           SELECT * FROM grouped WHERE ($5='' OR group_id>$5) ORDER BY group_id LIMIT $6)
-        SELECT jsonb_build_object('group_id',g.group_id,'import_id',g.import_id,'asset_type',g.asset_type,'source_model_name',g.source_model_name,'manufacturer',g.manufacturer,'editable_count',g.editable_count,'model_matched',g.matched,'model_unmatched',g.unmatched,'issue_type','source_model','review_lane','reference','subject_label',g.subject_label,'severity','info','count',g.n,'affected_scenarios','["topology","fabric","provisioning"]'::jsonb,'sample_candidate_ids',g.members[1:5],'allowed_actions','["resolve"]'::jsonb,'model_task',mt.task,'operation_active',EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=g.import_id AND (`+reviewTaskStateSQL+`) IN('preparing','ready','running','frozen','committing')
+        SELECT jsonb_build_object('group_id',g.group_id,'import_id',g.import_id,'asset_type',g.asset_type,'source_model_name',g.source_model_name,'manufacturer',g.manufacturer,'editable_count',g.editable_count,'model_matched',g.matched,'model_unmatched',g.unmatched,'matched_models',COALESCE(models.items,'[]'),'issue_type','source_model','review_lane','reference','subject_label',g.subject_label,'severity','info','count',g.n,'affected_scenarios','["topology","fabric","provisioning"]'::jsonb,'sample_candidate_ids',g.members[1:5],'allowed_actions','["resolve"]'::jsonb,'model_task',mt.task,'operation_active',EXISTS(SELECT 1 FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=g.import_id AND (`+reviewTaskStateSQL+`) IN('preparing','ready','running','frozen','committing')
           AND (t.action IS DISTINCT FROM 'match_models' OR EXISTS(
             SELECT 1 FROM kickoff.review_task_item i
             WHERE i.task_id=t.task_id AND i.candidate_id=ANY(g.members))))),g.group_id
         FROM paged g LEFT JOIN LATERAL (
+          SELECT jsonb_agg(jsonb_build_object('model_revision_id',m.id,'label',m.label,'count',m.n) ORDER BY m.label,m.id) items
+          FROM(
+            SELECT r.id,COALESCE(max(choice.value->>'display_name'),max(NULLIF(c.model_enrichment#>>'{model_revision,revision_label}','')),'') label,count(*) n
+            FROM kickoff.candidate c
+            CROSS JOIN LATERAL (SELECT COALESCE(c.model_revision_id::text,NULLIF(c.model_enrichment#>>'{model_revision,model_revision_id}','')) id) r
+            LEFT JOIN LATERAL (SELECT value FROM jsonb_array_elements(c.choices) WHERE value->>'kind'='model_revision' AND value->>'id'=r.id LIMIT 1) choice ON true
+            WHERE c.candidate_id=ANY(g.members) AND r.id IS NOT NULL GROUP BY r.id
+          ) m
+        ) models ON true LEFT JOIN LATERAL (
           SELECT `+modelMatchingTaskJSON+` task FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id
           WHERE t.import_id=g.import_id AND t.action='match_models' AND w.payload->>'model_group_id'=g.group_id ORDER BY t.task_id DESC LIMIT 1
         ) mt ON true ORDER BY g.group_id`, iam.Current(r).TenantID, p, d, id)

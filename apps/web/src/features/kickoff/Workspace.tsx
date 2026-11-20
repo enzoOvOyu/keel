@@ -1411,7 +1411,15 @@ function ImportDetail({
                 </SelectContent>
               </Select>
               <div className="ml-auto">
-                <BulkModelMatch job={data} />
+                <BulkModelMatch
+                  job={data}
+                  reprocess={
+                    can("kickoff.import.create") && files.data && !running
+                      ? () => reprocess.mutate()
+                      : undefined
+                  }
+                  reprocessing={reprocess.isPending}
+                />
               </div>
               {lane === "reference" && (
                 <ReferenceCleanup
