@@ -5,7 +5,11 @@ import { KickoffOverview } from "./Overview";
 import { KickoffLayout } from "./Layout";
 import { ReviewTasks } from "./ReviewTasks";
 import { ReferenceCleanup } from "./ReferenceCleanup";
-import { ImportOutcome, type ReviewLane } from "./ImportOutcome";
+import {
+  ImportOutcome,
+  sourceEndpointGroup,
+  type ReviewLane,
+} from "./ImportOutcome";
 import {
   Tabs,
   TabsList,
@@ -1017,6 +1021,11 @@ function ImportDetail({
       { lane: nextLane || "all", group: nextGroup || "all", status: "all" },
       true,
     );
+  const endpointReviewCount =
+    (
+      data.engineering_summary?.source_endpoint_review as
+        { count?: number } | undefined
+    )?.count ?? 0;
   const candidateRows = candidates.data?.pages.flatMap((p) => p.items) || [];
   const selectedRows = candidateRows.filter(
     (c) =>
@@ -1373,6 +1382,13 @@ function ImportDetail({
                   <SelectItem value="all">
                     {w("全部问题分组", "All issue groups")}
                   </SelectItem>
+                  {(endpointReviewCount > 0 || group === sourceEndpointGroup) &&
+                    (lane === "all" || lane === "attention") && (
+                      <SelectItem value={sourceEndpointGroup}>
+                        {w("外联对端身份待确认", "Confirm external endpoints")}{" "}
+                        · {endpointReviewCount}
+                      </SelectItem>
+                    )}
                   {groups.data?.items
                     .filter((g) => lane === "all" || g.review_lane === lane)
                     .map((g) => (

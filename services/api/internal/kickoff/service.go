@@ -290,12 +290,30 @@ func (s *Service) getFile(w http.ResponseWriter, r *http.Request) error {
 	return s.one(w, r, `SELECT `+fileJSON+` FROM kickoff.source_document f WHERE source_document_id=$1`, id)
 }
 func (s *Service) getImport(w http.ResponseWriter, r *http.Request) error {
-	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
-	if e != nil {
-		return e
+	id, _, _, err := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
+	if err != nil {
+		return err
 	}
-	return s.showJob(w, r, id)
+	var dto map[string]any
+	if err = s.IAM.Pool.QueryRow(r.Context(), `SELECT `+jobJSON+` FROM kickoff.import_job j WHERE import_id=$1`, id).Scan(&dto); err != nil {
+		return err
+	}
+	if summary, ok := dto["engineering_summary"].(map[string]any); ok {
+		var overview map[string]any
+		if err = s.IAM.Pool.QueryRow(r.Context(), recognitionOverviewSQL, id).Scan(&overview); err != nil {
+			return err
+		}
+		for key, value := range overview {
+			if key == "workbook_engineering_results" && summary[key] != nil {
+				continue
+			}
+			summary[key] = value
+		}
+	}
+	iam.JSON(w, http.StatusOK, dto)
+	return nil
 }
+
 func queryScope(r *http.Request) (uuid.UUID, *uuid.UUID, error) {
 	p, e := uuid.Parse(r.URL.Query().Get("project_id"))
 	if e != nil {

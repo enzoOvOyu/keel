@@ -13,7 +13,18 @@ const candidateJSON = `jsonb_build_object('model_enrichment',c.model_enrichment,
 
 // Selection and detail pages share predicates; selection never downloads evidence payloads.
 const candidateSelectionJSON = `jsonb_build_object('inferences',coalesce(c.content->'attributes'->'inference_proposals','[]'::jsonb),'candidate_id',c.candidate_id,'revision',c.revision,'review_state',c.review_state,'review_lane',` + reviewLaneSQL + `,'change_kind',c.change_kind,'display_name',coalesce(nullif(c.content->'attributes'->>'display_name',''),nullif(c.content->'attributes'->>'serial_number',''),nullif(concat_ws(' ↔ ',c.content->'attributes'->>'endpoint_a',c.content->'attributes'->>'endpoint_b'),''),c.content->'attributes'->'engineering'->>'material.model','—'),'entity_type',coalesce(c.content->>'entity_type',''),'asset_type',coalesce(c.content->'attributes'->>'asset_type',''),'model_name',coalesce(c.content->'attributes'->>'model_name',''),'issue_type',c.issue_type,'committed',c.committed_at IS NOT NULL)`
-const candidateFilterSQL = ` FROM kickoff.candidate c WHERE import_id=$1 AND review_state<>'superseded' AND ($2='' OR review_state=$2) AND ($3='' OR issue_type=$3 OR import_id::text||':'||issue_type=$3 OR (` + reviewGroupSQL + `)=$3 OR (c.content->>'entity_type'='device' AND c.review_state<>'rejected' AND (` + sourceModelGroupSQL + `)=$3)) AND ($4='' OR (` + reviewLaneSQL + `)=$4) AND ($5='' OR candidate_id>nullif($5,'')::uuid) ORDER BY candidate_id LIMIT $6`
+const candidateFilter = ` FROM kickoff.candidate c WHERE import_id=$1 AND review_state<>'superseded' AND ($2='' OR review_state=$2) AND ($3='' OR issue_type=$3 OR import_id::text||':'||issue_type=$3 OR (` + reviewGroupSQL + `)=$3 OR (c.content->>'entity_type'='device' AND c.review_state<>'rejected' AND (` + sourceModelGroupSQL + `)=$3)) AND ($4='' OR (` + reviewLaneSQL + `)=$4)`
+const candidatePage = ` AND ($5='' OR candidate_id>nullif($5,'')::uuid) ORDER BY candidate_id LIMIT $6`
+
+func recognitionCandidateFilter(group string) (string, string) {
+	if group != missingSourceEndpointGroup {
+		return "", candidateFilter
+	}
+	return "WITH " + sourceEndpointReviewCTE + " ",
+		` FROM kickoff.candidate c WHERE c.import_id=$1 AND ($2='' OR review_state=$2)
+		   AND $3='source_endpoint_review' AND ($4='' OR $4 IN ('dependency','attention'))
+		   AND c.candidate_id IN (SELECT candidate_id FROM source_endpoint_review)`
+}
 
 func (s *Service) importCollection(w http.ResponseWriter, r *http.Request) error {
 	id, _, _, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
@@ -32,7 +43,12 @@ func (s *Service) importCollection(w http.ResponseWriter, r *http.Request) error
 		if strings.HasSuffix(r.URL.Path, "/candidate-selection") {
 			projection = candidateSelectionJSON
 		}
-		return s.page(w, r, `SELECT `+projection+`,c.candidate_id::text`+candidateFilterSQL, id, r.URL.Query().Get("review_state"), r.URL.Query().Get("issue_group_id"), r.URL.Query().Get("review_lane"))
+		group := r.URL.Query().Get("issue_group_id")
+		prefix, filter := recognitionCandidateFilter(group)
+		if group == missingSourceEndpointGroup {
+			projection = "(" + projection + `)||'{"review_lane":"attention"}'::jsonb`
+		}
+		return s.page(w, r, prefix+`SELECT `+projection+`,c.candidate_id::text`+filter+candidatePage, id, r.URL.Query().Get("review_state"), group, r.URL.Query().Get("review_lane"))
 	}
 }
 func (s *Service) childScope(r *http.Request, table, col, path string) (uuid.UUID, error) {

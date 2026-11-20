@@ -75,9 +75,9 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.review_task(task_id,import_id,actor_id,worker_job_id) VALUES($1,$2,$3,$4)`, task, id, iam.Current(r).UserID, job); e != nil {
 			return task, nil, e
 		}
-		filter := strings.Split(candidateFilterSQL, " AND ($5=''")[0]
+		prefix, filter := recognitionCandidateFilter(in.Filters.Group)
 		// Freeze IDs and revisions in PostgreSQL; selection never depends on a mounted browser.
-		query := `INSERT INTO kickoff.review_task_item(task_id,candidate_id,candidate_revision) SELECT $5,c.candidate_id,c.revision` + filter + ` AND c.committed_at IS NULL AND c.review_state NOT IN('rejected','superseded')`
+		query := prefix + `INSERT INTO kickoff.review_task_item(task_id,candidate_id,candidate_revision) SELECT $5,c.candidate_id,c.revision` + filter + ` AND c.committed_at IS NULL AND c.review_state NOT IN('rejected','superseded')`
 		args := []any{id, in.Filters.State, in.Filters.Group, in.Filters.Lane, task}
 		if in.Action == "match_models" {
 			query += ` AND c.content->>'entity_type'='device' AND c.review_state IN('suggested','needs_input')`

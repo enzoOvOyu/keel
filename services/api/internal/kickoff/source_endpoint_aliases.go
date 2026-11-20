@@ -70,13 +70,16 @@ func (s *Service) resolveSourceEndpointAliases(ctx context.Context, p iam.Princi
 			}
 		}
 		for side, field := range map[string]*string{"endpoint_a": &inputs[i].EndpointA, "endpoint_b": &inputs[i].EndpointB} {
-			name, port, ok := strings.Cut(*field, "/")
+			name, port, _ := strings.Cut(*field, "/")
 			a := explicit[inputs[i].ItemID]
-			if owner, pn := textField(a, side+"_device"), textField(a, side+"_port"); owner != "" && pn != "" {
-				name, port, ok = owner, pn, true
+			sourceOwner, sourcePort := textField(a, side+"_device"), textField(a, side+"_port")
+			// The parsed columns disambiguate qualified owners and ports
+			// such as cx8-1/1. An operator's correction replaces that pair.
+			if sourceOwner != "" && sourcePort != "" && (*field == "" || *field == sourceOwner+"/"+sourcePort) {
+				name, port = sourceOwner, sourcePort
 			}
 			key := strings.ToLower(strings.TrimSpace(name))
-			if v, exists := aliases[key]; exists && ok && !ambiguous[key] {
+			if v, exists := aliases[key]; exists && port != "" && !ambiguous[key] {
 				*field = v.id.String() + "/" + port
 			}
 		}

@@ -1097,7 +1097,9 @@ export function CandidateReview({
               <details
                 open={
                   issue.includes("ASSET_FIELDS_REQUIRED") ||
-                  issue.includes("unmapped_fields")
+                  issue.includes("unmapped_fields") ||
+                  (candidate.review_lane === "attention" &&
+                    candidate.content.entity_type === "physical_connection")
                 }
               >
                 <summary className="cursor-pointer text-xs text-muted-foreground">
