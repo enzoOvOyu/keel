@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -85,6 +86,9 @@ func planningKey(project uuid.UUID, a map[string]any) string {
 	sum := sha256.Sum256([]byte(project.String() + "\x00" + textField(a, "asset_type") + "\x00" + textField(a, "display_name")))
 	return "kickoff:" + hex.EncodeToString(sum[:])
 }
+
+const importResolutionBatchSize = 200
+
 func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, vs []reviewCandidate) error {
 	if s.CMDB == nil {
 		return iam.Unavailable
@@ -104,16 +108,15 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		inputs = append(inputs, ports.ImportLookup{ItemID: v.ID.String(), Name: textField(a, "display_name"), AssetType: textField(a, "asset_type"), AssetSubtype: textField(a, "device_subtype"), Serial: textField(a, "serial_number"), Manufacturer: textField(a, "manufacturer"), ModelName: textField(a, "model_name"), ModelRevisionID: idField(v.Resolution, "model_revision_id"), AssetID: target, PlanningKey: v.PlanningKey})
 	}
 	var e error
-	matches := []ports.ImportMatch{}
-	if len(inputs) > 0 {
-		matches, e = s.CMDB.LookupImports(ctx, p, project, dep, inputs)
-		if e != nil {
-			return e
+	byID := make(map[string]ports.ImportMatch, len(inputs))
+	for batch := range slices.Chunk(inputs, importResolutionBatchSize) {
+		matches, err := s.CMDB.LookupImports(ctx, p, project, dep, batch)
+		if err != nil {
+			return err
 		}
-	}
-	byID := map[string]ports.ImportMatch{}
-	for _, m := range matches {
-		byID[m.ItemID] = m
+		for _, m := range matches {
+			byID[m.ItemID] = m
+		}
 	}
 
 	duplicates := map[uuid.UUID]bool{}
@@ -190,9 +193,14 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		if !ok {
 			return iam.Unavailable
 		}
-		relationPlans, e = adapter.PlanImportRelations(ctx, p, project, dep, relationInputs)
-		if e != nil {
-			return e
+		for batch := range slices.Chunk(relationInputs, importResolutionBatchSize) {
+			plans, err := adapter.PlanImportRelations(ctx, p, project, dep, batch)
+			if err != nil {
+				return err
+			}
+			for id, plan := range plans {
+				relationPlans[id] = plan
+			}
 		}
 		if e = s.linkPlanningInterfaces(ctx, p, project, dep, vs, relationPlans); e != nil {
 			return e

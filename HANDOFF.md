@@ -46,6 +46,7 @@
 - 资料识别 GPU 上下文与工程分组（2026-11-19）：用户选定的 GB200 / GB300 优先检索架构和整柜章节；预留原表型号检索。明确设备、位置与双端列可在模型漏区时直接提取。端接分组标题保留原文，端接速率单独记录。识别概览按同柜实际设备清单汇总 NVL72 结构；资料无精确代际时，所选 GPU 只显示为项目参考。同柜证据明确时直接补齐缺失的托盘类别。Go 原表回归及真实浏览器验证 `docs/test.xlsx` 的 18 柜、带外专表的 5 个分组和 216 条完整端接。实测止于待核对，4 个 AI 角色组超时。[识别概览](docs/qa/kickoff-skill-quality/gb300-source-recognition.png)
 - 识别工作区在主栏的当前任务标题处切换任务，默认打开最新任务，菜单沿用任务分页。资料来源随任务切换并直接显示文件及已识别区段。 “查看未完成内容”在概览按处理阶段和原因展开 Skill 异常；有待识别原文时沿用工程数据筛选。
 - 资料开局依次进行候选确认、采用冻结、CMDB 入库。型号精准匹配和模板复用帮助补齐，但型号缺失按实际用途提示。未入库候选和已捕获 Revision 的事实分别处理。
+- NVL72 的装配归属和端接按已采用候选入库。提交阶段按 CMDB 每次 200 条的上限分批解析身份和关系，再按原执行组提交；既有冻结批次可重试未写入成员。
 - 型号配置可核对每组当前正式型号、配置版本及数量。换型后台保存后，由用户选择是否重新识别；重识别从原批次按稳定来源对象继承人工选择的精确版本，再走正常目录校验。Kickoff OpenAPI 1.17.0 在既有型号分组查询增加 `matched_models`。
 - 32 台 B300 智能资料开局实测见 [测试规划表](docs/B300-32-kickoff-test.xlsx)，项目 `qa-b300-32-mwm89vbs`。识别、采用、入库共写入 32 台服务器、22 台交换机、12 个机柜和 56 条 OOB 端接；两张计算网端接表各 256 行遇到 `AI_CONTEXT_LIMIT`，批次为部分入库。Topology 从固定 Revision `30b97716-ee09-409c-b7e5-5854cbc609c3` 读取上述规划事实，Fabric 准备返回 `FABRIC_PLANNING_COMMIT_REQUIRED`。测试表使用仓库 B300 样例生成，指定的 MM Layout 模板待提供。
 - Skill 优化后在 `qa-b300-32-mwm8vny1` 复测。两张 256 行计算网端接表各取 5 行样本，网关未报上下文超限。通过固定 CMDB Revision `f73eeba9-911a-4b69-9c87-202a61a5903a`，逐一确认 568 条双端配对及原表行均正确。32 台服务器、22 台交换机和 12 个机柜在该项目可见。另有 48 条待处理或参考记录，整个批次仍为部分入库，Fabric 准备返回 `FABRIC_PLANNING_COMMIT_REQUIRED`。
@@ -94,6 +95,7 @@
 - 工作台路由为 `workbench/plan`、`workbench/commands`、`workbench/results`，均在项目 Fabric 下。规划结果形成逐设备配置目标；命令按交换机冻结与审阅。正式下发复用 Flows 执行配置，将同批不同设备的命令作为独立目标输入；只读 Dry Run 保留原独立链路。
 - Results 按 CI 回采并打开对应 Flows 批次的该设备日志。设备错误带结构化结果和退出码，局部失败保留成功设备的回采。Fabric 根据实际回采比较并写入 CMDB；显式完成适用目标后捕获固定实际 Revision 并产生交付，供 Topology 消费。
 - Cumulus ZTP 走原生 Kea 探活、租约/引导、设备回报、SSH 互信及纳管，和正式命令派发独立。开发基线为 Cumulus NVUE 5.16 首族，包含适用的基础、端口、路由/BFD 和 RoCE 配置与回采。
+- NVL72 柜内管理交换机由同一固定快照的真实外联决定是否进入 Fabric 实施候选。与同柜内部设备的端接保留在 CMDB。已登记柜间外联的管理交换机按 OOB 处理，适用 NOS 和目标确认由原实施流程处理。
 - 详见 [Fabric API 基线](contracts/FABRIC-API-BASELINE.md) 末节、[首族 Docker 交付](docs/qa/fabric-completion/) 和 [原生 ZTP](docs/qa/fabric-ztp-native/)。当前正式下发联调提交 `9a0e058`，真实 Kestra + 双 Docker NVUE 通过逐设备命令、混合成功/身份冲突、幂等、授权及回采。现场交换机、ONIE/NOS 安装升级和特定 ASIC 策略仍按机型、版本与执行环境单独验收。
 
 ## Flows / Kestra
@@ -107,6 +109,7 @@
 ## Provision 装机执行与正式交付
 
 - 正式路由 `/projects/:projectId/provision/{overview,preflight,pxe,os-gpu,handover}`。装机总览和装机准备页面可用；后三页沿用现场联调入口。两种 Kickoff 开局共用固定 `provision_input`，由对应 CMDB Revision 冻结清单。批准计划与执行分权。
+- NVL72 计算托盘以自身稳定 CI 为装机目标。托盘有独立型号时优先使用；否则按固定快照的整柜绑定及确切装配模板路径解析兼容型号，装机输入同时提供该精确型号版本。托盘的 CMDB 型号绑定保持原样。
 - [Provision 0.3.0](contracts/openapi/provision.yaml) 支持批次、逐目标引导准备、取消和失败重试，保存操作及事件。PXE/iPXE 以明确 MAC、目标磁盘、安装程序实测序列号与校验过的工件为边界；HTTP 镜像支持范围读取，可生成独立 Kea 子网预留。启动与首次启动分别记录，回报按目标和尝试幂等。环境和现场交接见 [配置说明](infra/dev/README.md#provision-pxe-与实际回采)。
 - OS 启动后经通用 Flows 读取实际 OS、Kernel、BIOS 和适用 GPU 软件/身份。基线不一致保留差异；审核后经 CMDB owning command 写入 observed 软件，未核验的设备和 GPU 标识按共享候选处理。显式交付根据默认实际采集与适用基线检查同一 CI 的正式事实，保存部分成功和确切 Revision。Topology 1.8.0 兼容增量见 [消费契约 §22](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)。
 - `00083–00085` 已在隔离 PostgreSQL 迁移。范围验收覆盖固定清单、镜像内容与 Range、目标盘和回报重放、独立回采结果接线、CMDB 软件与身份审核、部分交付、版本不匹配、项目隔离及项目清理。首次安装使用测试工件，回采通过可控 Flows 结果；现场 BMC、启动网、镜像适配与 GPU 软件部署尚待首个真机组合。既有 [准备阶段浏览器截图](docs/qa/provision/) 对应 0.1.0 页面。

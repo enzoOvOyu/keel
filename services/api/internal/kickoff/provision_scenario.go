@@ -20,6 +20,7 @@ import (
 type provisionFacts interface {
 	releaseRevisionReader
 	ProvisionTargets(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) ([]cm.CmdbAsset, error)
+	ProvisionRackCompatibility(context.Context, iam.Principal, uuid.UUID, []uuid.UUID) (map[uuid.UUID]uuid.UUID, error)
 }
 
 const provisionRuleRevision = "provision-input-v1"
@@ -324,8 +325,18 @@ func (s *Service) validateProvision(w http.ResponseWriter, r *http.Request, proj
 		if err != nil {
 			return v.ID, nil, err
 		}
+		var unboundTrays []uuid.UUID
+		for _, asset := range assets {
+			if asset.AssetType == "compute_tray" && asset.ModelRevisionId == nil && asset.ParentAssetId != nil {
+				unboundTrays = append(unboundTrays, asset.AssetId)
+			}
+		}
+		rackModels, err := facts.ProvisionRackCompatibility(r.Context(), actor, in.CmdbRevisionId, unboundTrays)
+		if err != nil {
+			return v.ID, nil, err
+		}
 		check := uuid.New()
-		resolved, findings, err := s.resolveProvision(r, v, assets, check)
+		resolved, findings, err := s.resolveProvision(r, v, assets, rackModels, check)
 		if err != nil {
 			return v.ID, nil, err
 		}
@@ -350,7 +361,7 @@ func (s *Service) validateProvision(w http.ResponseWriter, r *http.Request, proj
 	return nil
 }
 
-func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []cm.CmdbAsset, check uuid.UUID) (provisionResolution, []k.KickoffRuleResult, error) {
+func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []cm.CmdbAsset, rackModels map[uuid.UUID]uuid.UUID, check uuid.UUID) (provisionResolution, []k.KickoffRuleResult, error) {
 	out := provisionResolution{Configs: []provision.InstallConfig{}}
 	findings := []k.KickoffRuleResult{}
 	add := func(asset uuid.UUID, code, field, message string) {
@@ -426,7 +437,11 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 			profile = profiles[gid]
 			group = &gid
 		}
-		if asset.ModelRevisionId == nil || !provisionIncludes(profile.ModelRevisions, *asset.ModelRevisionId) {
+		model := rackModels[id]
+		if asset.ModelRevisionId != nil {
+			model = *asset.ModelRevisionId
+		}
+		if model == uuid.Nil || !provisionIncludes(profile.ModelRevisions, model) {
 			add(id, "PROVISION_MODEL_PROFILE_MISMATCH", "model_revision_id", "Select a profile that covers the target's exact model revision")
 			continue
 		}
@@ -451,7 +466,7 @@ func (s *Service) resolveProvision(r *http.Request, v provisionDraft, assets []c
 				add(id, "PROVISION_OVERRIDE_UNSUPPORTED", override.FieldPath, "Set this value in a versioned installation profile")
 			}
 		}
-		out.Configs = append(out.Configs, provision.Freeze(id, *asset.ModelRevisionId, group, hostname, profile))
+		out.Configs = append(out.Configs, provision.Freeze(id, model, group, hostname, profile))
 	}
 	return out, findings, nil
 }

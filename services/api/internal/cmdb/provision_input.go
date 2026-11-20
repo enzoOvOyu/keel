@@ -52,6 +52,42 @@ func (s *Service) ProvisionTargets(ctx context.Context, actor iam.Principal, rev
 	return out, rows.Err()
 }
 
+// Only the captured typed assembly can supply a compatibility model; this
+// reference does not change the compute tray's own catalog binding.
+const provisionRackCompatibilityJoin = `
+ JOIN cmdb.asset_version tray ON tray.tenant_id=rm.tenant_id AND tray.ci_id=rm.assets_ref AND tray.revision=rm.version_number AND tray.asset_type='compute_tray'
+ JOIN cmdb.revision_member rack ON rack.tenant_id=rm.tenant_id AND rack.revision_id=rm.revision_id AND rack.section='assets' AND rack.object_id=tray.parent_asset_id
+ JOIN cmdb.asset_version system ON system.tenant_id=rack.tenant_id AND system.ci_id=rack.assets_ref AND system.revision=rack.version_number AND system.asset_type='rack_scale_system'
+ JOIN cmdb.revision_member binding ON binding.tenant_id=rm.tenant_id AND binding.revision_id=rm.revision_id AND binding.section='bindings' AND binding.object_id=system.ci_id
+ JOIN cmdb.model_binding_period inherited ON inherited.tenant_id=binding.tenant_id AND inherited.period_id=binding.bindings_ref
+ JOIN cmdb.assembly_template assembly ON assembly.model_revision_id=inherited.model_revision_id AND assembly.asset_type='compute_tray'
+   AND (tray.assembly_template_path=assembly.template_path OR starts_with(tray.assembly_template_path,assembly.template_path||'/'))`
+
+func (s *Service) ProvisionRackCompatibility(ctx context.Context, actor iam.Principal, revision uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
+	out := map[uuid.UUID]uuid.UUID{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	if _, err := s.revisionAccess(importContext(ctx, &actor), s.IAM.Pool, revision, false); err != nil {
+		return nil, err
+	}
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT DISTINCT tray.ci_id,inherited.model_revision_id
+ FROM cmdb.revision_member rm `+provisionRackCompatibilityJoin+`
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND rm.object_id=ANY($3)`, actor.TenantID, revision, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, model uuid.UUID
+		if err = rows.Scan(&id, &model); err != nil {
+			return nil, err
+		}
+		out[id] = model
+	}
+	return out, rows.Err()
+}
+
 func (s *Service) provisionInput(w http.ResponseWriter, r *http.Request) error {
 	project, err := nonzeroID(r, "projectId")
 	if err != nil {
@@ -184,6 +220,8 @@ const provisionMembers = `WITH target_ci AS (
 const provisionModels = `WITH RECURSIVE target_models(id) AS (
  SELECT mb.model_revision_id FROM cmdb.revision_member rm JOIN cmdb.model_binding_period mb ON mb.tenant_id=rm.tenant_id AND mb.period_id=rm.bindings_ref
  WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='bindings' AND rm.object_id=ANY($3)
+ UNION SELECT inherited.model_revision_id FROM cmdb.revision_member rm ` + provisionRackCompatibilityJoin + `
+ WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='assets' AND rm.object_id=ANY($3)
  UNION SELECT p.model_revision_id FROM cmdb.revision_member rm JOIN cmdb.hardware_component_period p ON p.tenant_id=rm.tenant_id AND p.period_id=rm.components_ref
  WHERE rm.tenant_id=$1 AND rm.revision_id=$2 AND rm.section='components' AND p.root_asset_id=ANY($3) AND p.model_revision_id IS NOT NULL),
  edges AS (SELECT model_revision_id parent,component_model_revision_id child FROM cmdb.component_template WHERE component_model_revision_id IS NOT NULL

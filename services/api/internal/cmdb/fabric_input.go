@@ -13,9 +13,25 @@ import (
 	"keel/services/api/internal/iam"
 )
 
-// A factory-managed switch stays in the fixed engineering facts, but is not a Fabric implementation target.
-const fabricImplementationDevice = `v.asset_type IN ('switch','router','network_device','firewall','load_balancer')
- AND NOT (v.parent_asset_id IS NOT NULL AND coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,device_role}','')='assembly_management_switch')`
+// A rack-internal management switch becomes an implementation candidate only
+// when the fixed project snapshot contains its uplink to separate network gear.
+const fabricNetworkTypes = "('switch','router','network_device','firewall','load_balancer')"
+const fabricImplementationDevice = `v.asset_type IN ` + fabricNetworkTypes + `
+ AND (v.parent_asset_id IS NULL
+   OR coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,device_role}','') IS DISTINCT FROM 'assembly_management_switch'
+   OR EXISTS (
+     SELECT 1 FROM (
+       SELECT p.period_id,p.owner_asset_b_id peer_id FROM cmdb.connection_period p
+        WHERE p.tenant_id=v.tenant_id AND p.owner_asset_a_id=v.ci_id AND p.fact_state=v.fact_state
+       UNION ALL
+       SELECT p.period_id,p.owner_asset_a_id peer_id FROM cmdb.connection_period p
+        WHERE p.tenant_id=v.tenant_id AND p.owner_asset_b_id=v.ci_id AND p.fact_state=v.fact_state
+     ) links
+     JOIN cmdb.revision_member wire ON wire.tenant_id=v.tenant_id AND wire.revision_id=$2 AND wire.section='connections' AND wire.connections_ref=links.period_id
+     JOIN cmdb.revision_member member ON member.tenant_id=v.tenant_id AND member.revision_id=$2 AND member.section='assets' AND member.object_id=links.peer_id
+     JOIN cmdb.asset_version peer ON peer.tenant_id=member.tenant_id AND peer.ci_id=member.assets_ref AND peer.revision=member.version_number
+     WHERE peer.asset_type IN ` + fabricNetworkTypes + ` AND peer.parent_asset_id IS DISTINCT FROM v.parent_asset_id
+   ))`
 
 // NetworkDeviceIDs resolves immutable instance members, never model templates or live latest.
 // Selection is optional: an empty selection means all registered devices in this revision.

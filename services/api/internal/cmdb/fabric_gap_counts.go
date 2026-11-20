@@ -117,5 +117,5 @@ func fabricUsesLoopback(kind, role string) bool {
 // IsFabricOutOfBand recognizes registered roles and plane purposes, never asset names.
 func IsFabricOutOfBand(value string) bool {
 	value = strings.ReplaceAll(strings.ToLower(strings.TrimSpace(value)), "-", "_")
-	return value == "oob" || strings.HasPrefix(value, "oob_") || value == "out_of_band" || value == "out_of_band_management"
+	return value == "oob" || strings.HasPrefix(value, "oob_") || value == "out_of_band" || value == "out_of_band_management" || value == "assembly_management_switch"
 }
