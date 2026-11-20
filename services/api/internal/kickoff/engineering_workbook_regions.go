@@ -277,28 +277,33 @@ func workbookElevationEvidence(row ingestion.Row, column int, attrs, values map[
 	_ = json.Unmarshal([]byte(state["workbook_elevation"]), &grid)
 	values["location.rack"] = grid[column]
 	anchor, _ := strconv.Atoi(sourceValue(row, column-1))
-	if ranges, ok := row.Metadata["merged_ranges"].([]any); ok {
-		for _, raw := range ranges {
-			r, ok := raw.(string)
-			if !ok {
-				continue
+	var ranges []string
+	switch stored := row.Metadata["merged_ranges"].(type) {
+	case []string:
+		ranges = stored
+	case []any:
+		for _, raw := range stored {
+			if r, ok := raw.(string); ok {
+				ranges = append(ranges, r)
 			}
-			first, last, ok := strings.Cut(r, ":")
-			if !ok {
-				continue
-			}
-			x, y, err := excelize.CellNameToCoordinates(first)
-			if err != nil || x != column || y != row.Number {
-				continue
-			}
-			x2, y2, err := excelize.CellNameToCoordinates(last)
-			if err == nil && x == x2 && y2 >= y && anchor-(y2-y) > 0 {
-				values["location.layout_u_min"] = anchor - (y2 - y)
-				values["location.layout_u_span"] = y2 - y + 1
-				attrs["layout_cell_range"] = r
-			}
-			break
 		}
+	}
+	for _, r := range ranges {
+		first, last, ok := strings.Cut(r, ":")
+		if !ok {
+			continue
+		}
+		x, y, err := excelize.CellNameToCoordinates(first)
+		if err != nil || x != column || y != row.Number {
+			continue
+		}
+		x2, y2, err := excelize.CellNameToCoordinates(last)
+		if err == nil && x == x2 && y2 >= y && anchor-(y2-y) > 0 {
+			values["location.layout_u_min"] = anchor - (y2 - y)
+			values["location.layout_u_span"] = y2 - y + 1
+			attrs["layout_cell_range"] = r
+		}
+		break
 	}
 }
 

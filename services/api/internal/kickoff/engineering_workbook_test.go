@@ -1,12 +1,69 @@
 package kickoff
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/google/uuid"
 	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/skill"
 )
+
+func TestWorkbookConvertsMergedElevationToBottomU(t *testing.T) {
+	row := func(number int, values ...string) ingestion.Row {
+		r := ingestion.Row{Section: "落位图", Number: number}
+		for _, value := range values {
+			r.Cells = append(r.Cells, ingestion.Cell{Raw: value})
+		}
+		return r
+	}
+	state := map[string]string{}
+	extractEngineering(row(1, "Rack Power", "", "A10", "", "PSU", "Rack Power", "", "A01", "", "PSU"), uuid.New(), skill.EngineeringPlan{}, state)
+	sources := newWorkbookSources()
+	elevations := []struct {
+		row    ingestion.Row
+		merged any
+	}{
+		{row(14, "", "40", "HDD-01 (4U)", "40"), []string{"C14:C17"}},
+		{row(7, "", "", "", "", "", "", "47", "PB-EW-SP-10", "47"), []any{"H7:H8"}},
+	}
+	for _, input := range elevations {
+		input.row.Metadata = map[string]any{"merged_ranges": input.merged}
+		for _, entry := range extractEngineering(input.row, uuid.New(), skill.EngineeringPlan{}, state) {
+			var attrs map[string]any
+			if err := json.Unmarshal(marsh(entry.Content["attributes"]), &attrs); err != nil {
+				t.Fatal(err)
+			}
+			sources.collect(workbookRecord{
+				attrs: attrs, data: attrs["engineering"].(map[string]any),
+				fields: entry.Content["field_evidence"].([]map[string]any),
+			})
+		}
+	}
+	for _, tc := range []struct {
+		rack, label, path       string
+		oldStart, height, start float64
+	}{
+		{"A10", "HDD-01", "location.original_label", 40, 4, 37},
+		{"a01-", "PB-EW-SP 10", "device.role", 47, 2, 46},
+	} {
+		device := workbookRecord{kind: "device", attrs: map[string]any{
+			"rack_name": tc.rack, "u_start": tc.oldStart, "u_height": tc.height,
+		}, data: map[string]any{tc.path: tc.label}}
+		patch, ok := sources.merge(device)
+		if !ok || patch.Attrs["u_start"] != tc.start || len(patch.Evidence) != 2 {
+			t.Fatalf("%s: %+v", tc.label, patch)
+		}
+		locator := patch.Evidence[1]["resolved_locator"].(map[string]any)
+		if locator["sheet"] != "落位图" || locator["cell_range"] == "" {
+			t.Fatalf("missing merge evidence: %v", locator)
+		}
+		device.attrs["u_start"] = float64(10)
+		if conflict, _ := sources.merge(device); conflict.Attrs["u_start"] != nil {
+			t.Fatalf("overwrote conflicting explicit U: %+v", conflict)
+		}
+	}
+}
 
 func TestWorkbookSeparatesRouteEstimatesFromCables(t *testing.T) {
 	headers := []string{"点位", "区域", "地图行", "地图列", "估算", "路径编号", "A端", "Z端", "路线", "估算"}

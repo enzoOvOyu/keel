@@ -178,6 +178,19 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			semantic["source.record_kind"] = region.Name
 		}
 		fields := n.Content["field_evidence"].([]map[string]any)
+		if mergedRange := textField(attrs, "layout_cell_range"); region.Name == "rack_elevation" && mergedRange != "" {
+			column := region.Bindings[0].Column
+			locator := map[string]any{"kind": "spreadsheet", "sheet": row.Section, "cell_range": mergedRange}
+			raw := map[string]any{"merged_range": mergedRange, "top_u": sourceValue(row, column-1)}
+			for _, path := range []string{"location.layout_u_min", "location.layout_u_span"} {
+				ref := uuid.NewSHA1(candidateID, []byte("engineering:"+path))
+				n.Evidence = append(n.Evidence, evidenceValue{ref, locator, raw, semantic[path]})
+				fields = append(fields, map[string]any{
+					"field_path": "engineering." + path, "source_kind": "project_file", "project_evidence_ref": ref,
+					"resolved_locator": locator, "raw_value": raw, "normalized_value": semantic[path], "resolution_rule_ref": skill.Version,
+				})
+			}
+		}
 		for _, binding := range region.Bindings {
 			if binding.Column < 1 || binding.Column > len(row.Cells) {
 				continue

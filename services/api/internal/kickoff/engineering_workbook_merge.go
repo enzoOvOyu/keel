@@ -62,16 +62,17 @@ func (r workbookRecord) value(path string) string {
 }
 
 type workbookSources struct {
-	lengths, heights, rackScales, position, power, grids, equipmentPower workbookEvidence
-	metres                                                               workbookDatum
-	scaleConflict                                                        bool
-	rackScopes                                                           map[string]string
-	ambiguousRacks                                                       map[string]bool
+	lengths, heights, rackScales, position, positionStart, positionSpan, power, grids, equipmentPower workbookEvidence
+	metres                                                                                            workbookDatum
+	scaleConflict                                                                                     bool
+	rackScopes                                                                                        map[string]string
+	ambiguousRacks                                                                                    map[string]bool
 }
 
 func newWorkbookSources() *workbookSources {
 	return &workbookSources{
-		lengths: workbookEvidence{}, heights: workbookEvidence{}, rackScales: workbookEvidence{}, position: workbookEvidence{}, power: workbookEvidence{}, grids: workbookEvidence{}, equipmentPower: workbookEvidence{},
+		lengths: workbookEvidence{}, heights: workbookEvidence{}, rackScales: workbookEvidence{}, position: workbookEvidence{},
+		positionStart: workbookEvidence{}, positionSpan: workbookEvidence{}, power: workbookEvidence{}, grids: workbookEvidence{}, equipmentPower: workbookEvidence{},
 		rackScopes: map[string]string{}, ambiguousRacks: map[string]bool{},
 	}
 }
@@ -95,7 +96,7 @@ func workbookRackKey(raw string) string {
 	if at < 1 {
 		return v
 	}
-	n, err := strconv.ParseUint(v[at:], 10, 32)
+	n, err := strconv.ParseUint(strings.TrimRight(v[at:], " -"), 10, 32)
 	if err != nil {
 		return v
 	}
@@ -105,9 +106,11 @@ func workbookRackKey(raw string) string {
 func diagramLabel(raw string) string {
 	label := engineeringName(raw)
 	if details := strings.Index(label, " ("); details >= 0 && strings.HasSuffix(label, ")") {
-		return strings.TrimSpace(label[:details])
+		label = label[:details]
 	}
-	return label
+	return strings.Join(strings.FieldsFunc(label, func(r rune) bool {
+		return r == '-' || r == '_' || unicode.IsSpace(r)
+	}), "-")
 }
 
 func (b *workbookSources) collect(r workbookRecord) {
@@ -129,7 +132,10 @@ func (b *workbookSources) collect(r workbookRecord) {
 		rack := workbookRackKey(r.value("location.rack"))
 		label := diagramLabel(r.value("location.layout_device_label"))
 		if rack != "" && label != "" {
-			b.position.add(rack+"|"+label, r.value("location.layout_u_anchor"), r.evidence("location.layout_u_anchor"))
+			key := rack + "|" + label
+			b.position.add(key, r.value("location.layout_u_anchor"), r.evidence("location.layout_u_anchor"))
+			b.positionStart.add(key, r.value("location.layout_u_min"), r.evidence("location.layout_u_min"))
+			b.positionSpan.add(key, r.value("location.layout_u_span"), r.evidence("location.layout_u_span"))
 		}
 	case "rack_power":
 		if key := workbookRackKey(r.value("location.rack")); key != "" {
@@ -187,6 +193,54 @@ func (p *workbookPatch) link(field string, value any, source workbookDatum) {
 	p.Evidence = append(p.Evidence, evidence)
 }
 
+func (b *workbookSources) mergeDevicePosition(r workbookRecord, p *workbookPatch, rack string) {
+	labels := []string{r.value("location.original_label"), textField(r.attrs, "display_name")}
+	if r.attrs["u_start"] != nil {
+		labels = append(labels, r.value("device.role"))
+	}
+	for _, label := range labels {
+		key := rack + "|" + diagramLabel(label)
+		anchor := b.position[key]
+		if anchor.value == "" {
+			continue
+		}
+		if r.value("location.layout_u_anchor") == "" {
+			p.Engineering["location.layout_u_anchor"] = anchor.value
+			p.link("engineering.location.layout_u_anchor", anchor.value, anchor)
+		}
+		bottom, span := b.positionStart[key], b.positionSpan[key]
+		low, lowOK := workbookNumber(bottom.value)
+		height, heightOK := workbookNumber(span.value)
+		top, topOK := workbookNumber(anchor.value)
+		if !lowOK || !heightOK || !topOK || low+height-1 != top {
+			return
+		}
+		existingHeight := r.attrs["u_height"]
+		if existingHeight == nil {
+			existingHeight = p.Attrs["u_height"]
+		}
+		if existingHeight != nil && existingHeight != height {
+			return
+		}
+		// 只有清单坐标等于立面顶部或底部时，才将它解释为已对账的落位。
+		existingStart := r.attrs["u_start"]
+		if existingStart != nil && existingStart != top && existingStart != low {
+			return
+		}
+		if existingStart != low {
+			p.Attrs["u_start"] = low
+			p.Engineering["location.u_start"] = bottom.value
+			p.link("u_start", low, bottom)
+		}
+		if existingHeight == nil {
+			p.Attrs["u_height"] = height
+			p.Engineering["location.u_height"] = span.value
+			p.link("u_height", height, span)
+		}
+		return
+	}
+}
+
 func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 	p := workbookPatch{r.id, map[string]any{}, map[string]any{}, map[string]string{}, nil}
 	if r.kind == "physical_connection" && r.attrs["length_mm"] == nil {
@@ -221,14 +275,7 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 				p.Units["location.planned_rack_height_u"] = "U"
 				p.link("engineering.location.planned_rack_height_u", scale.value, scale)
 			}
-			label := diagramLabel(r.value("location.original_label"))
-			if label == "" {
-				label = diagramLabel(textField(r.attrs, "display_name"))
-			}
-			if position := b.position[rack+"|"+label]; position.value != "" && r.value("location.layout_u_anchor") == "" {
-				p.Engineering["location.layout_u_anchor"] = position.value
-				p.link("engineering.location.layout_u_anchor", position.value, position)
-			}
+			b.mergeDevicePosition(r, &p, rack)
 			for _, index := range []workbookEvidence{b.power, b.grids} {
 				for _, field := range []string{"power.planned_load", "power.capacity", "power.headroom", "power.cooling_class", "location.grid_row", "location.grid_column", "location.zone"} {
 					if datum := index[rack+"|"+field]; datum.value != "" && r.value(field) == "" {
