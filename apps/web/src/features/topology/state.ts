@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent } from "react";
 import { useSearchParams, projectFromURL, useNavigate } from "@/routing";
 import { topologySelection, safeTopologyReturnTo } from "./state-model";
 import type { SetView } from "./shared";
@@ -6,7 +6,6 @@ import type { SetView } from "./shared";
 export function useTopologyNavigation() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const trigger = useRef<HTMLElement | null>(null);
   const set: SetView = useCallback(
     (values) => {
       // Merge against the live URL, including selections made in this render.
@@ -57,22 +56,25 @@ export function useTopologyNavigation() {
     [navigate, setParams],
   );
   const open = !!params.get("selected");
+  const closeSelection = useEffectEvent(() => {
+    set({ selected: null, selected_kind: null });
+  });
   useEffect(() => {
     if (!open) return;
-    trigger.current =
+    // Restore focus when the selection closes, not when its URL tab changes.
+    const trigger =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") set({ selected: null, selected_kind: null });
+      if (event.key === "Escape") closeSelection();
     };
     window.addEventListener("keydown", escape);
     return () => {
       window.removeEventListener("keydown", escape);
-      if (trigger.current?.isConnected)
-        trigger.current.focus({ preventScroll: true });
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
-  }, [open, set]);
+  }, [open]);
   return {
     params,
     set,
