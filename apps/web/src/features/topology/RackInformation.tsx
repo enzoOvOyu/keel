@@ -18,6 +18,11 @@ import { CopyValue, DateValue } from "../admin/common";
 import { QueryState, Pager } from "./QueryShared";
 import { type S, type useTopologySource, useConnections } from "./query";
 import { type SetView } from "./shared";
+import {
+  NVL72MemberOverview,
+  nvl72MemberProfile,
+  type NVL72MemberContext,
+} from "./NVL72MemberOverview";
 type Source = ReturnType<typeof useTopologySource>;
 export const speed = (n: number | null | undefined) =>
   n == null || n === 0
@@ -32,7 +37,7 @@ export function RackInformation({
   rackId,
   node,
   rackNode,
-  tab,
+  tab: requestedTab,
   setTab,
   set,
   assemblyContext,
@@ -44,9 +49,34 @@ export function RackInformation({
   tab: string;
   setTab: (tab: string) => void;
   set: SetView;
-  assemblyContext?: { typeLabel: string; systemLabel: string };
+  assemblyContext?: NVL72MemberContext;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const zh = i18n.language.startsWith("zh");
+  const word = (a: string, b: string) => (zh ? a : b);
+  const profile =
+    assemblyContext && node ? nvl72MemberProfile(node) : undefined;
+  const normalTabs = [
+    "assets",
+    "cabling",
+    "composition",
+    "installation",
+    "capacity",
+    "power",
+    "evidence",
+  ];
+  const tabs = profile
+    ? ["assets", "composition", "cabling", "evidence"]
+    : normalTabs;
+  const tab = tabs.includes(requestedTab) ? requestedTab : "assets";
+  const labels = profile
+    ? {
+        assets: word("概览", "Overview"),
+        composition: word(profile.components[0], profile.components[1]),
+        cabling: word(profile.connections[0], profile.connections[1]),
+        evidence: word("来源", "Evidence"),
+      }
+    : {};
   const p = source.params,
     id = node?.asset.asset_id,
     port = p.get("port");
@@ -85,7 +115,9 @@ export function RackInformation({
     !!id && tab === "cabling",
   );
   const section = (p.get("rack_mapping") ??
-    "expected_components") as S["TopologyRackMapping"]["section"];
+    (profile
+      ? "components"
+      : "expected_components")) as S["TopologyRackMapping"]["section"];
   const mapping = useQuery({
     queryKey: [
       ...source.key,
@@ -142,6 +174,14 @@ export function RackInformation({
   const selectedMeta =
     portMeta.find((x) => x.port_id === port) ??
     selectedPortQuery.data?.port_summaries?.[0];
+  const portInterfaces = [
+    ...new Map(
+      [
+        ...(portQuery.data?.interfaces ?? []),
+        ...(selectedPortQuery.data?.interfaces ?? []),
+      ].map((x) => [x.interface_id, x]),
+    ).values(),
+  ].filter((x) => selectedMeta?.interface_ids.includes(x.interface_id));
   const pickPort = (v: string | null) =>
     set({
       port: v,
@@ -194,12 +234,14 @@ export function RackInformation({
     >
       <header className="shrink-0 px-4 pt-4 pb-3">
         <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-          {node?.asset.asset_type === "server" ? (
+          {profile ? (
+            <profile.icon className="size-3.5" />
+          ) : node?.asset.asset_type === "server" ? (
             <Server className="size-3.5" />
           ) : (
             <Network className="size-3.5" />
           )}
-          {assemblyContext?.typeLabel ??
+          {(profile ? word(profile.label[0], profile.label[1]) : undefined) ??
             node?.asset.device_role ??
             node?.asset.device_subtype ??
             node?.asset.asset_type ??
@@ -213,7 +255,9 @@ export function RackInformation({
           title={node?.asset.model_name ?? undefined}
         >
           {node?.asset.model_name ??
-            assemblyContext?.systemLabel ??
+            (profile
+              ? word("整柜组成成员", "Rack-scale assembly member")
+              : undefined) ??
             t("rack.model") + " " + t("rack.unknown")}
         </p>
       </header>
@@ -223,21 +267,13 @@ export function RackInformation({
         className="min-w-0 shrink-0 border-b"
       >
         <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-none bg-transparent px-3 pb-2">
-          {[
-            "assets",
-            "cabling",
-            "composition",
-            "installation",
-            "capacity",
-            "power",
-            "evidence",
-          ].map((k) => (
+          {tabs.map((k) => (
             <TabsTrigger
               key={k}
               value={k}
               className="h-8 shrink-0 px-2 text-xs"
             >
-              {t("rack.tab_" + k)}
+              {labels[k as keyof typeof labels] ?? t("rack.tab_" + k)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -247,7 +283,15 @@ export function RackInformation({
           <p className="p-5 text-muted-foreground">{t("rack.emptyRack")}</p>
         ) : (
           <>
-            {tab === "assets" && (
+            {tab === "assets" && profile && assemblyContext && (
+              <NVL72MemberOverview
+                node={node}
+                context={assemblyContext}
+                profile={profile}
+                openTab={setTab}
+              />
+            )}
+            {tab === "assets" && !profile && (
               <div className="space-y-5 p-4">
                 <div className="grid grid-cols-3 divide-x border-b pb-4">
                   {[
@@ -410,22 +454,32 @@ export function RackInformation({
                       )}
                       {metric(
                         t("rack.interface"),
-                        [
-                          ...new Map(
-                            [
-                              ...(portQuery.data?.interfaces ?? []),
-                              ...(selectedPortQuery.data?.interfaces ?? []),
-                            ].map((x) => [x.interface_id, x]),
-                          ).values(),
-                        ]
-                          .filter((x) =>
-                            selectedMeta?.interface_ids.includes(
-                              x.interface_id,
-                            ),
-                          )
-                          .map((x) => x.name)
-                          .join(" / "),
+                        portInterfaces.map((x) => x.name).join(" / "),
                       )}
+                      {profile &&
+                        portInterfaces.some((x) => x.network_purpose) &&
+                        metric(
+                          word("登记用途", "Recorded purpose"),
+                          [
+                            ...new Set(
+                              portInterfaces
+                                .map((x) => x.network_purpose)
+                                .filter(Boolean),
+                            ),
+                          ].join(" / "),
+                        )}
+                      {profile &&
+                        portInterfaces.some((x) => x.mac_address) &&
+                        metric(
+                          "MAC",
+                          [
+                            ...new Set(
+                              portInterfaces
+                                .map((x) => x.mac_address)
+                                .filter(Boolean),
+                            ),
+                          ].join(" / "),
+                        )}
                       {metric(
                         t("rack.supported"),
                         selectedPort.supported_speed_bps.map(speed).join(" / "),
