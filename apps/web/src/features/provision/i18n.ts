@@ -24,13 +24,6 @@ const zh = {
   inputMissingText:
     "从已入库的工程快照选择装机目标和配置，发布后可在这里核对并冻结清单。",
   progress: "工程进度",
-  reserved: "等待现场接入",
-  pxeHint:
-    "接入可用的服务器带外管理和网络启动环境后，这里将记录装机批次与逐台执行结果。",
-  osHint:
-    "接入实际节点后，这里将展示系统、GPU 驱动和软件基线的采集与核验结果。",
-  handoverHint:
-    "实际装机、基线核验及 CMDB 回写完成后，这里将生成固定版本交付。",
   release: "装机发布",
   review: "计划核对",
   freeze: "冻结装机清单",
@@ -112,13 +105,6 @@ const en: Record<keyof typeof zh, string> = {
   inputMissingText:
     "Select installation targets and a profile from a committed snapshot. Publish the input to review and freeze it here.",
   progress: "Engineering progress",
-  reserved: "Awaiting site connection",
-  pxeHint:
-    "Installation batches and per-device results will appear here once server management and network boot are connected.",
-  osHint:
-    "System, GPU driver and software baseline checks will appear here after the actual nodes are connected.",
-  handoverHint:
-    "An immutable handover will be created after installation, baseline verification and CMDB write-back.",
   release: "Installation release",
   review: "Review plan",
   freeze: "Freeze installation manifest",
