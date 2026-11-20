@@ -33,6 +33,37 @@ import { useTaskLabels } from "./TaskRecord";
 import { activeAdoption } from "./ReviewTasks";
 
 type S = components["schemas"];
+export function pendingFactoryServerConfiguration(
+  group: S["KickoffReviewGroup"],
+) {
+  if (
+    !["server", "management_server", "storage", "storage_appliance"].includes(
+      group.asset_type ?? "",
+    )
+  )
+    return 0;
+  const manufacturer = group.manufacturer?.trim();
+  if (manufacturer && !/^(h3c\b|新华三)/i.test(manufacturer)) return 0;
+  const sourceModel = group.source_model_name?.trim() ?? "";
+  if (
+    !/(?:^|[^a-z0-9])r(?:4300[ -]*g6|4900[ -]*g(?:6|7(?:[ -]*ap)?))$/i.test(
+      sourceModel,
+    )
+  )
+    return 0;
+  const baseOnly = (group.matched_models ?? []).reduce(
+    (total, model) =>
+      total + (/\bfactory-fixed-/i.test(model.label) ? model.count : 0),
+    0,
+  );
+  return (
+    Math.max(
+      0,
+      group.model_unmatched ?? group.count - (group.model_matched ?? 0),
+    ) + baseOnly
+  );
+}
+
 function useWords() {
   const { i18n } = useTranslation();
   return (zh: string, en: string) => (i18n.language.startsWith("zh") ? zh : en);
@@ -350,6 +381,8 @@ function ModelMatchWindow({
                           job.state,
                         ));
                     const complete = g.model_matched === g.count;
+                    const needsConfiguration =
+                      pendingFactoryServerConfiguration(g);
                     return (
                       <Fragment key={g.group_id}>
                         <TableRow>
@@ -382,6 +415,14 @@ function ModelMatchWindow({
                               {w("已关联", "Linked")} {g.model_matched ?? "—"}/
                               {g.count}
                             </p>
+                            {needsConfiguration > 0 && (
+                              <p className="mt-2 text-xs leading-5 text-warning">
+                                {w(
+                                  `${needsConfiguration.toLocaleString()} 台需录入实际配置，包括处理器、内存、存储、控制器、扩展槽、接口和电源。`,
+                                  `Enter the actual CPU, memory, storage, controller, slots, interfaces and power for ${needsConfiguration.toLocaleString()} systems.`,
+                                )}
+                              </p>
+                            )}
                             {!!g.matched_models?.length && (
                               <ul className="mt-2 space-y-1 text-xs">
                                 {g.matched_models.map((configuration) => {

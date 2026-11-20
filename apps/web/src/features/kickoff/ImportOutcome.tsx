@@ -1,7 +1,11 @@
 import { useId, useState } from "react";
 import { Link } from "@/routing";
 import { ErrorNotice } from "../admin/common";
-import { BulkModelMatch, useModelGroups } from "./BulkModelMatch";
+import {
+  BulkModelMatch,
+  pendingFactoryServerConfiguration,
+  useModelGroups,
+} from "./BulkModelMatch";
 import {
   ArrowRight,
   Check,
@@ -47,6 +51,10 @@ export function ImportOutcome({
   const issuesExpanded = expandedImport === job.import_id;
   const modelGroups = useModelGroups(job.scope.project_id, job);
   const modelRows = modelGroups.data?.pages.flatMap((p) => p.items) || [];
+  const pendingServerConfiguration = modelRows.reduce(
+    (total, group) => total + pendingFactoryServerConfiguration(group),
+    0,
+  );
   const modelCountsKnown =
     !!modelGroups.data &&
     modelRows.every(
@@ -660,6 +668,18 @@ export function ImportOutcome({
             )}
           </span>
         </div>
+        {pendingServerConfiguration > 0 && (
+          <p className="mt-3 flex items-center gap-2 text-sm">
+            <CircleAlert
+              aria-hidden="true"
+              className="size-4 shrink-0 text-warning"
+            />
+            {w(
+              `${count(pendingServerConfiguration)} 台 H3C 服务器需录入实际配置，型号配置中可查看对应设备组。`,
+              `Enter actual configurations for ${count(pendingServerConfiguration)} H3C servers. Affected groups are listed in Model configurations.`,
+            )}
+          </p>
+        )}
         {modelGroups.hasNextPage && (
           <p className="mt-2 text-xs text-muted-foreground">
             {w(
