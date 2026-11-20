@@ -62,16 +62,16 @@ func (r workbookRecord) value(path string) string {
 }
 
 type workbookSources struct {
-	lengths, heights, position, power, grids, equipmentPower workbookEvidence
-	metres                                                   workbookDatum
-	scaleConflict                                            bool
-	rackScopes                                               map[string]string
-	ambiguousRacks                                           map[string]bool
+	lengths, heights, rackScales, position, power, grids, equipmentPower workbookEvidence
+	metres                                                               workbookDatum
+	scaleConflict                                                        bool
+	rackScopes                                                           map[string]string
+	ambiguousRacks                                                       map[string]bool
 }
 
 func newWorkbookSources() *workbookSources {
 	return &workbookSources{
-		lengths: workbookEvidence{}, heights: workbookEvidence{}, position: workbookEvidence{}, power: workbookEvidence{}, grids: workbookEvidence{}, equipmentPower: workbookEvidence{},
+		lengths: workbookEvidence{}, heights: workbookEvidence{}, rackScales: workbookEvidence{}, position: workbookEvidence{}, power: workbookEvidence{}, grids: workbookEvidence{}, equipmentPower: workbookEvidence{},
 		rackScopes: map[string]string{}, ambiguousRacks: map[string]bool{},
 	}
 }
@@ -123,6 +123,8 @@ func (b *workbookSources) collect(r workbookRecord) {
 		b.heights.add(engineeringName(r.value("device.model")), r.value("location.u_height"), r.evidence("location.u_height"))
 	case "equipment_power":
 		b.equipmentPower.add(engineeringName(r.value("device.model")), r.value("power.planned_unit_load"), r.evidence("power.planned_unit_load"))
+	case "rack_planning_scale":
+		b.rackScales.add(workbookRackKey(r.value("location.rack")), r.value("location.planned_rack_height_u"), r.evidence("location.planned_rack_height_u"))
 	case "rack_elevation":
 		rack := workbookRackKey(r.value("location.rack"))
 		label := diagramLabel(r.value("location.layout_device_label"))
@@ -213,6 +215,12 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 		}
 		rack := workbookRackKey(textField(r.attrs, "rack_name"))
 		if rack != "" && !b.ambiguousRacks[rack] {
+			isRackScale := textField(r.attrs, "asset_type") == "rack_scale_system"
+			if scale := b.rackScales[rack]; isRackScale && scale.value != "" && r.value("location.planned_rack_height_u") == "" {
+				p.Engineering["location.planned_rack_height_u"] = scale.value
+				p.Units["location.planned_rack_height_u"] = "U"
+				p.link("engineering.location.planned_rack_height_u", scale.value, scale)
+			}
 			label := diagramLabel(r.value("location.original_label"))
 			if label == "" {
 				label = diagramLabel(textField(r.attrs, "display_name"))
@@ -229,6 +237,9 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 							path = "location.rack_" + path
 						}
 						p.Engineering[path] = datum.value
+						if isRackScale && (field == "power.planned_load" || field == "power.capacity" || field == "power.headroom") {
+							p.Units[path] = "kW"
+						}
 						p.link("engineering."+path, datum.value, datum)
 					}
 				}

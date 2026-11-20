@@ -178,6 +178,7 @@ func elevationRegions(row ingestion.Row, headers map[int]string) []skill.Enginee
 func parsedWorkbookRegions(row ingestion.Row, raw []string, state map[string]string) (skill.EngineeringPlan, bool, bool) {
 	if headers := elevationHeaders(raw); len(headers) > 0 {
 		state["workbook_elevation"] = string(marsh(headers))
+		state["workbook_elevation_header_row"] = strconv.Itoa(row.Number)
 		return skill.EngineeringPlan{}, true, true
 	}
 	if state["workbook_elevation"] == "" {
@@ -186,7 +187,24 @@ func parsedWorkbookRegions(row ingestion.Row, raw []string, state map[string]str
 	grid := map[int]string{}
 	_ = json.Unmarshal([]byte(state["workbook_elevation"]), &grid)
 	if len(grid) > 0 {
-		return skill.EngineeringPlan{Regions: elevationRegions(row, grid)}, false, true
+		regions := elevationRegions(row, grid)
+		header, _ := strconv.Atoi(state["workbook_elevation_header_row"])
+		if header > 0 && row.Number == header+1 {
+			for col := 3; col < len(row.Cells); col++ {
+				if grid[col] == "" {
+					continue
+				}
+				left, right := sourceValue(row, col-1), sourceValue(row, col+1)
+				height, err := strconv.Atoi(left)
+				if err == nil && height > 1 && left == right {
+					regions = append(regions, skill.EngineeringRegion{Name: "rack_planning_scale", Kind: "engineering_evidence", Start: row.Number, End: row.Number, Bindings: []skill.EngineeringBinding{
+						{Column: col - 1, Path: "location.planned_rack_height_u", Unit: "U"},
+						{Column: col + 1, Path: "location.layout_right_u"},
+					}})
+				}
+			}
+		}
+		return skill.EngineeringPlan{Regions: regions}, false, true
 	}
 	if tabs := workbookTabs(raw); len(tabs) > 0 {
 		state["workbook_headers"] = strings.Join(raw, "\x1f")

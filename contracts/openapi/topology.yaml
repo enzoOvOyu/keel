@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.9.0
+  version: 1.10.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -2625,6 +2625,18 @@ components:
         switch_count:
           type: integer
           minimum: 0
+        rack_scale_system_count:
+          type: integer
+          minimum: 0
+        compute_tray_count:
+          type: integer
+          minimum: 0
+        management_server_count:
+          type: integer
+          minimum: 0
+        storage_count:
+          type: integer
+          minimum: 0
         expected_gpu_count:
           type: [integer, "null"]
           minimum: 0
@@ -2854,6 +2866,10 @@ components:
           type:
             - number
             - "null"
+        planned_rack_height_u:
+          type: number
+          exclusiveMinimum: 0
+          description: Explicit project drawing scale in U for a captured NVL72 rack. This is independent of the physical cabinet dimensions and validated placement.
         occupied_u:
           type:
             - number

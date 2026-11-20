@@ -327,4 +327,10 @@ Topology HTTP **1.8.1** 在原 Q2 响应加入 `incomplete_count`。该数字按
 
 ## 24. NVL72 机柜配线分组（Topology HTTP 1.9.0）
 
-Racks 的 NVL72 单柜使用既有 `GET /topology/connections?view=nvl72` 读取固定整柜范围的连接计数和同谓词分页成员。参数、分组、事实层及未知对端口径见 [Rack Consumption §14.4.2](RACK-CONSUMPTION-CONTRACT.md#1442-nvl72-整柜配线消费)。其余工作区与普通机柜继续使用原投影。
+Racks 的 NVL72 单柜使用既有 `GET /topology/connections?view=nvl72` 读取固定整柜范围的连接计数和同谓词分页成员。参数、分组、事实层及未知对端口径见 [Rack Consumption §14.4.2](RACK-CONSUMPTION-CONTRACT.md#1442-nvl72-整柜配线消费)。普通机柜继续使用原投影；新增跨视图入口见 §25。
+
+## 25. NVL72 五工作区消费增量（Topology HTTP 1.10.0）
+
+- Global 的项目内位置分组可单列 `rack_scale_system_count`、`compute_tray_count`、`management_server_count`、`storage_count`；`server_count` 始终统计原 server 类型。GPU 预期只在拥有其型号模板的整柜上计算一次。
+- Network 已确认的 NVL72 外联可按 `reviewed:nvl72:*` 返回规划网络组。该分类由固定快照内的装配归属、已审核来源和接口用途证明，不能当作正式 Fabric 或实际网络健康。成员下钻与组计数沿同一谓词和原游标；普通网络范围保持原行为。NVLink 仍由真正的 CMDB 硬件关系提供。
+- Cabling 与 Link Tracing 消费同一 Rack/System/Member、Connection 和 Port ID，沿现有精确查询；Planning 的绘图标尺和成员投影见 [Rack §14.4.3](RACK-CONSUMPTION-CONTRACT.md#1443-nvl72-项目规划柜高与跨视图核查)。

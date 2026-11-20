@@ -20414,9 +20414,10 @@ type TopologyGroup struct {
 	AssetCount int `json:"asset_count"`
 
 	// AssetType Exact canonical asset type for homogeneous groups; null for mixed groups.
-	AssetType  *string             `json:"asset_type,omitempty"`
-	CiId       *openapi_types.UUID `json:"ci_id"`
-	Expandable bool                `json:"expandable"`
+	AssetType        *string             `json:"asset_type,omitempty"`
+	CiId             *openapi_types.UUID `json:"ci_id"`
+	ComputeTrayCount *int                `json:"compute_tray_count,omitempty"`
+	Expandable       bool                `json:"expandable"`
 
 	// ExpectedGpuCount Sum of captured model template quantities; null when server model templates are incomplete. Never physical GPU inventory.
 	ExpectedGpuCount *int              `json:"expected_gpu_count,omitempty"`
@@ -20425,8 +20426,9 @@ type TopologyGroup struct {
 	Label            string            `json:"label"`
 
 	// LocationLevel Captured canonical location level. Rack is never relabelled Pod. Unknown marks unavailable location attribution; presentation grouping creates no physical location identity.
-	LocationLevel *TopologyGroupLocationLevel `json:"location_level,omitempty"`
-	LocationState TopologyGroupLocationState  `json:"location_state"`
+	LocationLevel         *TopologyGroupLocationLevel `json:"location_level,omitempty"`
+	LocationState         TopologyGroupLocationState  `json:"location_state"`
+	ManagementServerCount *int                        `json:"management_server_count,omitempty"`
 
 	// MemberPreview Canonical asset summaries at the same Revision. Groups plus previews share a 200-object response budget, fairly allocated across displayed groups. Full evidence is read on selection, not embedded repeatedly.
 	MemberPreview *[]CmdbAsset `json:"member_preview,omitempty"`
@@ -20439,10 +20441,12 @@ type TopologyGroup struct {
 	ParentGroupId *string             `json:"parent_group_id"`
 
 	// RackCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
-	RackCount   int     `json:"rack_count"`
-	Role        *string `json:"role"`
-	ServerCount *int    `json:"server_count,omitempty"`
-	SwitchCount *int    `json:"switch_count,omitempty"`
+	RackCount            int     `json:"rack_count"`
+	RackScaleSystemCount *int    `json:"rack_scale_system_count,omitempty"`
+	Role                 *string `json:"role"`
+	ServerCount          *int    `json:"server_count,omitempty"`
+	StorageCount         *int    `json:"storage_count,omitempty"`
+	SwitchCount          *int    `json:"switch_count,omitempty"`
 }
 
 // TopologyGroupKind defines model for TopologyGroup.Kind.
@@ -20661,13 +20665,16 @@ type TopologyRackSummary struct {
 	OccupiedU        *float32            `json:"occupied_u"`
 
 	// PlacementCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
-	PlacementCount     int                            `json:"placement_count"`
-	PlacementPreview   []TopologyRackPlacementPreview `json:"placement_preview"`
-	PortCount          *int                           `json:"port_count,omitempty"`
-	PreviewPartial     bool                           `json:"preview_partial"`
-	RackHeightU        *float32                       `json:"rack_height_u"`
-	RackId             openapi_types.UUID             `json:"rack_id"`
-	RegisteredGpuCount *int                           `json:"registered_gpu_count,omitempty"`
+	PlacementCount   int                            `json:"placement_count"`
+	PlacementPreview []TopologyRackPlacementPreview `json:"placement_preview"`
+
+	// PlannedRackHeightU Explicit project drawing scale in U for a captured NVL72 rack. This is independent of the physical cabinet dimensions and validated placement.
+	PlannedRackHeightU *float32           `json:"planned_rack_height_u,omitempty"`
+	PortCount          *int               `json:"port_count,omitempty"`
+	PreviewPartial     bool               `json:"preview_partial"`
+	RackHeightU        *float32           `json:"rack_height_u"`
+	RackId             openapi_types.UUID `json:"rack_id"`
+	RegisteredGpuCount *int               `json:"registered_gpu_count,omitempty"`
 
 	// ServerCount Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total.
 	ServerCount int `json:"server_count"`

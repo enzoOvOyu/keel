@@ -2,6 +2,7 @@ package kickoff
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -166,6 +167,11 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 		}
 		if region.Name == "rack_elevation" {
 			workbookElevationEvidence(row, region.Bindings[0].Column, attrs, semantic, groups)
+		}
+		if region.Name == "rack_planning_scale" {
+			var headers map[int]string
+			_ = json.Unmarshal([]byte(groups["workbook_elevation"]), &headers)
+			semantic["location.rack"] = headers[region.Bindings[0].Column+1]
 		}
 		if region.Kind == "engineering_evidence" || region.Kind == "material_summary" {
 			attrs["source_context"] = true

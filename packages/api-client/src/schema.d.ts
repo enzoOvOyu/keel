@@ -9615,6 +9615,10 @@ export interface components {
             asset_type?: string | null;
             server_count?: number;
             switch_count?: number;
+            rack_scale_system_count?: number;
+            compute_tray_count?: number;
+            management_server_count?: number;
+            storage_count?: number;
             /** @description Sum of captured model template quantities; null when server model templates are incomplete. Never physical GPU inventory. */
             expected_gpu_count?: number | null;
             /**
@@ -9704,6 +9708,8 @@ export interface components {
             /** Format: uuid */
             model_revision_id: string | null;
             rack_height_u: number | null;
+            /** @description Explicit project drawing scale in U for a captured NVL72 rack. This is independent of the physical cabinet dimensions and validated placement. */
+            planned_rack_height_u?: number;
             occupied_u: number | null;
             /** @description Nonnegative count in the enclosing field or coverage unit. Preview length is not the engineering total. */
             device_count: number;
