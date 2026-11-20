@@ -9,9 +9,6 @@ import {
   Layers3,
   Network,
   Server,
-  MapPin,
-  Cable,
-  Zap,
   Sparkles,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -80,22 +77,17 @@ export function ImportOutcome({
     string,
     { count: number; matched: number }
   >;
-  const workbook = (summary?.workbook_engineering_results ?? {}) as Record<
-    string,
-    number
-  >;
-  const connections = summary?.connection_results as
-    { complete: number; lengths: number; cable_models: number } | undefined;
   const sourceEndpointReview = summary?.source_endpoint_review as
     { count: number; names: string[] } | undefined;
   const endpointCount = sourceEndpointReview?.count ?? 0;
   const decisionCount = (counts?.attention ?? 0) + endpointCount;
-  const linkGroups = (summary?.source_connection_groups ?? []) as {
-    name: string;
-    count: number;
-    speed?: string;
-  }[];
-  const connectionGroupCount = new Set(linkGroups.map(({ name }) => name)).size;
+  const selectedRackPlatforms =
+    job.equipment_profiles?.filter(
+      (profile) => profile === "gb200" || profile === "gb300",
+    ) ?? [];
+  const rackSystemCount =
+    deviceGroups.rack_scale_system?.count ?? rackMatches.length;
+  const showRackScale = selectedRackPlatforms.length > 0 || rackSystemCount > 0;
   const count = (n: number) => n.toLocaleString(i18n.language);
   const deviceLine = [
     ["network_equipment", w("独立网络设备", "Standalone network devices")],
@@ -104,74 +96,39 @@ export function ImportOutcome({
     ["storage", w("存储服务器", "Storage servers")],
     ["other", w("其他设备", "Other devices")],
   ] as const;
+  const standaloneDevices = deviceLine.filter(
+    ([key]) => deviceGroups[key]?.count > 0,
+  );
   const rackMembers = [
     ["compute_trays", w("计算托盘", "Compute trays")],
     ["switch_trays", w("NVLink 交换托盘", "NVLink switch trays")],
     ["power_shelves", w("电源架", "Power shelves")],
     ["oob_devices", w("柜内管理设备", "In-rack management devices")],
   ] as const;
-  const metric = (n: number | undefined, zh: string, en: string) =>
-    n ? `${count(n)} ${w(zh, en)}` : "";
-  const outcomes = [
-    {
-      label: w("组网与端接", "Network and connectivity"),
-      icon: Network,
-      facts: [
-        metric(connectionGroupCount, "个来源分组", "source groups"),
-        metric(
-          connections?.complete ?? recognized.physical_connection,
-          "条双端记录",
-          "two-ended records",
-        ),
-        metric(
-          connections?.lengths,
-          "条已确认长度单位",
-          "with normalized length",
-        ),
-      ],
-    },
-    {
-      label: w("空间与落位", "Space and placement"),
-      icon: MapPin,
-      facts: [
-        metric(workbook.rack_grid, "个机柜网格位置", "rack grid locations"),
-        metric(
-          workbook.rack_elevation,
-          "条来源立面标记",
-          "source elevation annotations",
-        ),
-        metric(workbook.route_estimate, "条路径估算", "route estimates"),
-      ],
-    },
-    {
-      label: w("线缆与物料", "Cabling and materials"),
-      icon: Cable,
-      facts: [
-        metric(
-          connections?.cable_models,
-          "条已匹配精确线缆规格",
-          "exact cable specifications matched",
-        ),
-        metric(workbook.material_bill, "行物料清单", "bill of materials rows"),
-      ],
-    },
-    {
-      label: w("电力与容量", "Power and capacity"),
-      icon: Zap,
-      facts: [
-        metric(
-          workbook.rack_power,
-          "份机柜负载与容量记录",
-          "rack load and capacity records",
-        ),
-        metric(
-          workbook.equipment_power,
-          "组设备规划功率",
-          "equipment power groups",
-        ),
-      ],
-    },
-  ];
+  const rackCounts = new Map<string, number>();
+  for (const rack of rackMatches) {
+    const label = rack.conflict
+      ? w("平台待核对", "Platform conflict")
+      : rack.platform_basis === "source"
+        ? rack.platform?.toUpperCase()
+        : rack.platform
+          ? w(
+              `参考 ${rack.platform.toUpperCase()}`,
+              `${rack.platform.toUpperCase()} reference`,
+            )
+          : w("代际待确认", "Generation unconfirmed");
+    if (label) rackCounts.set(label, (rackCounts.get(label) ?? 0) + 1);
+  }
+  const linkGroups = (job.engineering_summary?.source_connection_groups ||
+    []) as {
+    name: string;
+    count: number;
+  }[];
+  const oobGroups = linkGroups.filter(({ name }) =>
+    /(^|[^a-z0-9])oob([^a-z0-9]|$)/i.test(name),
+  );
+  const oobGroupCount = new Set(oobGroups.map(({ name }) => name)).size;
+  const oobConnectionCount = oobGroups.reduce((n, group) => n + group.count, 0);
   const pending = counts?.processing ?? 0;
   const skillIssues = (job.engineering_summary?.skill_issues || []) as {
     step: string;
@@ -320,108 +277,155 @@ export function ImportOutcome({
   return (
     <div className="space-y-5">
       <section
-        className="overflow-hidden rounded-xl border bg-card"
         aria-label={w("工程成果", "Engineering results")}
+        className="rounded-xl border bg-card px-5 py-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <h3 className="flex items-center gap-2.5 text-sm font-semibold">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
             <Sparkles className="size-4 text-primary" />
-            {w("工程成果", "Engineering results")}
-          </h3>
+            <h3 className="text-sm font-semibold">
+              {showRackScale
+                ? w("NVL72 识别成果", "NVL72 recognition results")
+                : w("本批资料识别成果", "Results from this import")}
+            </h3>
+          </div>
           <Button variant="ghost" size="sm" onClick={() => inspect()}>
             {w("浏览工程数据", "Browse engineering data")}
             <ArrowRight className="size-3.5" />
           </Button>
         </div>
-        <div className="divide-y border-t">
-          <div className="flex items-start gap-3 px-5 py-3.5">
-            <Server className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0 flex-1">
-              <h4 className="text-sm font-medium">
-                {w("设备与整柜", "Devices and rack systems")}
-              </h4>
-              {(rackMatches.length > 0 ||
-                deviceGroups.rack_scale_system?.count > 0) && (
-                <div className="mt-2 rounded-lg bg-muted/40 px-3 py-2.5">
-                  <p className="text-sm font-medium tabular-nums">
-                    {deviceGroups.rack_scale_system?.count
-                      ? w(
-                          `${count(deviceGroups.rack_scale_system.count)} 个整柜系统`,
-                          `${count(deviceGroups.rack_scale_system.count)} rack systems`,
-                        )
-                      : w(
-                          `${count(rackMatches.length)} 个柜位识别到整柜结构`,
-                          `Rack-scale structure at ${count(rackMatches.length)} locations`,
-                        )}
-                    {rackMatches.length > 0 && (
-                      <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        NVL72
-                      </span>
-                    )}
-                  </p>
-                  {rackMatches.length > 0 && (
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {rackMembers
-                        .map(([key, label]) => {
-                          const n = rackMatches.reduce(
-                            (total, rack) => total + (rack[key] ?? 0),
-                            0,
-                          );
-                          return n ? `${count(n)} ${label}` : "";
-                        })
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  )}
-                  {(rackMatches.some((rack) => rack.conflict) ||
-                    rackMatches.some((rack) => !rack.platform)) && (
-                    <p className="mt-1 text-xs text-warning">
-                      {w(
-                        "部分整柜代际需要核对",
-                        "Confirm the platform generation for some racks",
-                      )}
-                    </p>
-                  )}
-                </div>
-              )}
-              <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs leading-5">
-                {deviceLine.map(([key, label]) => {
-                  const item = deviceGroups[key];
-                  return item?.count ? (
-                    <div key={key} className="flex gap-1.5">
-                      <dt className="text-muted-foreground">{label}</dt>
-                      <dd className="font-medium tabular-nums">
-                        {count(item.count)}
-                      </dd>
-                    </div>
-                  ) : null;
-                })}
-              </dl>
-              {!Object.keys(deviceGroups).length && recognized.device > 0 && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {count(recognized.device)} {w("条设备记录", "device records")}
-                </p>
+        {showRackScale && (
+          <div className="mt-3 rounded-lg bg-muted/40 px-4 py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <div className="flex items-baseline gap-2">
+                <strong className="text-2xl font-semibold tabular-nums">
+                  {summary ? count(rackSystemCount) : "—"}
+                </strong>
+                <span className="text-sm font-medium">
+                  {w("已识别整柜", "Identified rack systems")}
+                </span>
+              </div>
+              {selectedRackPlatforms.length > 0 && (
+                <span className="text-xs text-muted-foreground">
+                  {w("所选参考方案", "Selected reference")} ·{" "}
+                  {selectedRackPlatforms
+                    .map((profile) => `${profile.toUpperCase()} NVL72`)
+                    .join(" / ")}
+                </span>
               )}
             </div>
-          </div>
-          {outcomes.map(({ label, icon: Icon, facts }) => {
-            const details = facts.filter(Boolean).join(" · ");
-            return details ? (
-              <div
-                key={label}
-                className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3"
-              >
-                <h4 className="flex w-32 shrink-0 items-center gap-3 text-sm font-medium">
-                  <Icon className="size-4 shrink-0 text-muted-foreground" />
-                  {label}
-                </h4>
-                <p className="min-w-0 text-xs leading-5 text-muted-foreground">
-                  {details}
+            {rackMatches.length > 0 ? (
+              <>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {[...rackCounts]
+                    .map(([label, count]) =>
+                      w(`${count} 柜 · ${label}`, `${count} racks · ${label}`),
+                    )
+                    .join(" / ")}
                 </p>
+                <dl className="mt-3 grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-4">
+                  {rackMembers.map(([key, label]) => {
+                    const total = rackMatches.reduce(
+                      (sum, rack) => sum + (rack[key] ?? 0),
+                      0,
+                    );
+                    return (
+                      <div key={key}>
+                        <dt className="text-xs text-muted-foreground">
+                          {label}
+                        </dt>
+                        <dd className="mt-0.5 text-base font-semibold tabular-nums">
+                          {total.toLocaleString()}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              </>
+            ) : (
+              summary && rackSystemCount === 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {w(
+                    "本批资料暂无可确认的整柜结构。",
+                    "No rack-scale structure has been established from these sources.",
+                  )}
+                </p>
+              )
+            )}
+          </div>
+        )}
+        {showRackScale && standaloneDevices.length > 0 && (
+          <section className="mt-4 px-1">
+            <h4 className="text-sm font-medium">
+              {w("整柜外设备", "Standalone equipment")}
+            </h4>
+            <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5">
+              {standaloneDevices.map(([key, label]) => (
+                <div key={key} className="flex flex-col">
+                  <dt className="order-2 mt-1 text-sm text-muted-foreground">
+                    {label}
+                  </dt>
+                  <dd className="text-xl font-semibold tabular-nums">
+                    {count(deviceGroups[key].count)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+        <div className="mt-4 grid grid-cols-3 gap-4 border-t pt-4">
+          {(
+            [
+              [
+                "device",
+                Server,
+                showRackScale
+                  ? w("全批识别设备", "Devices in this import")
+                  : w("识别设备", "Devices identified"),
+              ],
+              [
+                "physical_connection",
+                Network,
+                showRackScale
+                  ? w("全批识别端接", "Connections in this import")
+                  : w("识别端接", "Connections identified"),
+              ],
+            ] as const
+          ).map(([key, Icon, label]) => (
+            <div key={key} className="flex items-center gap-3">
+              <Icon className="size-4 shrink-0 text-muted-foreground" />
+              <div>
+                <p className="text-2xl font-semibold tabular-nums">
+                  {job.engineering_summary?.recognized_by_type
+                    ? (recognized[key] ?? 0).toLocaleString()
+                    : "—"}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{label}</p>
               </div>
-            ) : null;
-          })}
+            </div>
+          ))}
+          <div className="border-l pl-4">
+            <p className="text-2xl font-semibold tabular-nums">
+              {job.counts.committed.toLocaleString()}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {w("已入库记录", "Records committed")}
+            </p>
+          </div>
         </div>
+        {oobGroups.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md bg-muted/40 px-4 py-2.5 text-sm">
+            <span className="font-medium">
+              {w("带外端接", "OOB terminations")}
+            </span>
+            <span className="font-semibold tabular-nums">
+              {count(oobConnectionCount)}
+            </span>
+            <span className="text-muted-foreground">
+              {w(`${oobGroupCount} 个资料分组`, `${oobGroupCount} source groups`)}
+            </span>
+          </div>
+        )}
       </section>
 
       {incomplete && (
