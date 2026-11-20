@@ -66,7 +66,22 @@ export function ImportOutcome({
     platform?: string;
     platform_basis?: "source" | "selected_profile";
     conflict?: boolean;
+    compute_trays?: number;
+    switch_trays?: number;
+    power_shelves?: number;
+    oob_devices?: number;
   }[];
+  const selectedRackPlatforms =
+    job.equipment_profiles?.filter(
+      (profile) => profile === "gb200" || profile === "gb300",
+    ) ?? [];
+  const rackScaleSelected = selectedRackPlatforms.length > 0;
+  const rackMembers = [
+    ["compute_trays", w("计算托盘", "Compute trays")],
+    ["switch_trays", w("NVLink 交换托盘", "NVLink switch trays")],
+    ["power_shelves", w("电源架", "Power shelves")],
+    ["oob_devices", w("柜内管理设备", "In-rack management devices")],
+  ] as const;
   const rackCounts = new Map<string, number>();
   for (const rack of rackMatches) {
     const label = rack.conflict
@@ -243,7 +258,9 @@ export function ImportOutcome({
           <div className="flex items-center gap-2.5">
             <Sparkles className="size-4 text-primary" />
             <h3 className="text-sm font-semibold">
-              {w("本批资料识别成果", "Results from this import")}
+              {rackScaleSelected
+                ? w("NVL72 识别成果", "NVL72 recognition results")
+                : w("本批资料识别成果", "Results from this import")}
             </h3>
           </div>
           <Button variant="ghost" size="sm" onClick={() => inspect()}>
@@ -251,14 +268,82 @@ export function ImportOutcome({
             <ArrowRight className="size-3.5" />
           </Button>
         </div>
+        {rackScaleSelected && (
+          <div className="mt-3 rounded-lg bg-muted/40 px-4 py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <div className="flex items-baseline gap-2">
+                <strong className="text-2xl font-semibold tabular-nums">
+                  {job.engineering_summary
+                    ? rackMatches.length.toLocaleString()
+                    : "—"}
+                </strong>
+                <span className="text-sm font-medium">
+                  {w("已识别整柜", "Identified rack systems")}
+                </span>
+              </div>
+              <span className="text-xs text-muted-foreground">
+                {w("所选参考方案", "Selected reference")} ·{" "}
+                {selectedRackPlatforms
+                  .map((profile) => `${profile.toUpperCase()} NVL72`)
+                  .join(" / ")}
+              </span>
+            </div>
+            {rackMatches.length > 0 ? (
+              <>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {[...rackCounts]
+                    .map(([label, count]) =>
+                      w(`${count} 柜 · ${label}`, `${count} racks · ${label}`),
+                    )
+                    .join(" / ")}
+                </p>
+                <dl className="mt-3 grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-4">
+                  {rackMembers.map(([key, label]) => {
+                    const total = rackMatches.reduce(
+                      (sum, rack) => sum + (rack[key] ?? 0),
+                      0,
+                    );
+                    return (
+                      <div key={key}>
+                        <dt className="text-xs text-muted-foreground">
+                          {label}
+                        </dt>
+                        <dd className="mt-0.5 text-base font-semibold tabular-nums">
+                          {total.toLocaleString()}
+                        </dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+              </>
+            ) : (
+              job.engineering_summary && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {w(
+                    "本批资料暂无可确认的整柜结构。",
+                    "No rack-scale structure has been established from these sources.",
+                  )}
+                </p>
+              )
+            )}
+          </div>
+        )}
         <div className="mt-4 grid grid-cols-3 gap-4 border-t pt-4">
           {(
             [
-              ["device", Server, w("识别设备", "Devices identified")],
+              [
+                "device",
+                Server,
+                rackScaleSelected
+                  ? w("全批识别设备", "Devices in this import")
+                  : w("识别设备", "Devices identified"),
+              ],
               [
                 "physical_connection",
                 Network,
-                w("识别端接", "Connections identified"),
+                rackScaleSelected
+                  ? w("全批识别端接", "Connections in this import")
+                  : w("识别端接", "Connections identified"),
               ],
             ] as const
           ).map(([key, Icon, label]) => (
@@ -283,9 +368,10 @@ export function ImportOutcome({
             </p>
           </div>
         </div>
-        {(rackCounts.size > 0 || oobGroups.length > 0) && (
+        {((!rackScaleSelected && rackCounts.size > 0) ||
+          oobGroups.length > 0) && (
           <dl className="mt-4 grid gap-3 rounded-md bg-muted/40 px-4 py-3 text-sm sm:grid-cols-2">
-            {rackCounts.size > 0 && (
+            {!rackScaleSelected && rackCounts.size > 0 && (
               <div>
                 <dt className="font-medium">
                   {w("NVL72 整柜结构", "NVL72 rack structure")}
@@ -302,7 +388,12 @@ export function ImportOutcome({
             {oobGroups.length > 0 && (
               <div>
                 <dt className="font-medium">
-                  {w("带外端接", "Out-of-band terminations")}
+                  {rackScaleSelected
+                    ? w(
+                        "全批带外端接",
+                        "Out-of-band terminations in this import",
+                      )
+                    : w("带外端接", "Out-of-band terminations")}
                 </dt>
                 <dd className="mt-1 text-muted-foreground">
                   {w(
@@ -321,7 +412,7 @@ export function ImportOutcome({
               "Browse engineering data for devices, models, rack/U positions and endpoint details.",
             )}
           </p>
-          {!!job.equipment_profiles?.length && (
+          {!rackScaleSelected && !!job.equipment_profiles?.length && (
             <p>
               {w("本次参考方案", "Provided equipment context")} ·{" "}
               {job.equipment_profiles.map((p) => p.toUpperCase()).join(" · ")}
