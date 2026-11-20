@@ -7,7 +7,7 @@ const overviewAssetsCTE = `WITH RECURSIVE members AS NOT MATERIALIZED(
 ), placements AS MATERIALIZED(
  SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face FROM members m JOIN cmdb.rack_placement_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.placements_ref WHERE m.section='placements' AND p.fact_state=$3
 ), assets AS MATERIALIZED(
- SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,v.parent_asset_id,v.fact_state,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,b.model_revision_id
+ SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,v.parent_asset_id,v.fact_state,v.attributes#>>'{reviewed_import,engineering,device.role}' reviewed_role,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,b.model_revision_id
  FROM members m JOIN cmdb.asset_version v ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE m.section='assets' AND v.asset_type<>'cable'
 )` + topologyAssemblyLocations + `, aliases AS MATERIALIZED(
@@ -25,10 +25,10 @@ const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED
  SELECT 'interface' kind,ci_id id,network_purpose purpose FROM interfaces WHERE network_purpose<>''
  UNION ALL SELECT 'port',port_id,network_purpose FROM interfaces WHERE port_id IS NOT NULL AND network_purpose<>''
  ) p GROUP BY kind,id
-), raw_links AS MATERIALIZED(
+), base_links AS MATERIALIZED(
  SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,
  CASE WHEN ns.n>1 THEN 'multi-purpose:'||p.connection_id::text WHEN ns.purpose IS NOT NULL THEN 'purpose:'||ns.purpose WHEN lower(a.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(b.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob' WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,
- a.display_name a_name,b.display_name b_name,a.asset_type a_type,b.asset_type b_type,a.source_role a_source_role,b.source_role b_source_role,a.source_role a_role,b.source_role b_role,a.asset_revision a_revision,b.asset_revision b_revision,a.model_revision_id a_model_revision_id,b.model_revision_id b_model_revision_id,
+ a.display_name a_name,b.display_name b_name,a.asset_type a_type,b.asset_type b_type,a.source_role a_source_role,b.source_role b_source_role,a.source_role a_role,b.source_role b_role,a.reviewed_role a_reviewed_role,b.reviewed_role b_reviewed_role,a.asset_revision a_revision,b.asset_revision b_revision,a.model_revision_id a_model_revision_id,b.model_revision_id b_model_revision_id,
  pa.period_id a_port_period_id,pb.period_id b_port_period_id,pa.name a_port_name,pb.name b_port_name,cp.period_id cable_period_id,coalesce(cp.media_type,'unknown') media,
  la.rack_id a_rack,lb.rack_id b_rack,la.u_start a_u_start,lb.u_start b_u_start,la.u_height a_u_height,lb.u_height b_u_height,la.mounting_face a_face,lb.mounting_face b_face,
  CASE WHEN pa.ci_id IS NULL OR pb.ci_id IS NULL THEN 'incomplete' ELSE 'complete' END integrity
@@ -39,4 +39,25 @@ const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED
  LEFT JOIN purpose_index ia ON ia.kind='interface' AND ia.id=c.endpoint_a_id LEFT JOIN purpose_index ib ON ib.kind='interface' AND ib.id=c.endpoint_b_id LEFT JOIN purpose_index ipa ON ipa.kind='port' AND ipa.id=c.physical_port_a_id LEFT JOIN purpose_index ipb ON ipb.kind='port' AND ipb.id=c.physical_port_b_id
  LEFT JOIN LATERAL(SELECT count(DISTINCT purpose) n,min(purpose) purpose FROM unnest(coalesce(ia.purposes,'{}'::text[])||coalesce(ib.purposes,'{}'::text[])||coalesce(ipa.purposes,'{}'::text[])||coalesce(ipb.purposes,'{}'::text[])) purpose) ns ON true
  WHERE m.section='connections' AND p.fact_state=$3 AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN(a.ci_id,b.ci_id,la.rack_id,lb.rack_id))
+), nvl_systems AS MATERIALIZED (
+ SELECT a.ci_id FROM assets a JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id
+ WHERE a.asset_type='rack_scale_system' AND ip.compute_platform IN ('gb200','gb300')
+), overview_nvl_labels AS (
+ SELECT l.*,lower(coalesce(cv.attributes#>>'{reviewed_import,engineering,source.group}','')) source_group,
+ lower(concat_ws(' ',l.a_reviewed_role,l.b_reviewed_role)) declared_roles
+ FROM base_links l
+ LEFT JOIN members ca ON ca.section='assets' AND ca.object_id=l.cable_id AND $3='planned' AND EXISTS(SELECT 1 FROM nvl_systems)
+ LEFT JOIN cmdb.asset_version cv ON cv.tenant_id=$1 AND cv.ci_id=ca.assets_ref AND cv.revision=ca.version_number
+), raw_links AS MATERIALIZED (
+ SELECT l.tenant_id,l.connection_period_id,l.connection_id,l.endpoint_a_id,l.endpoint_b_id,l.physical_port_a_id,l.physical_port_b_id,l.owner_asset_a_id,l.owner_asset_b_id,l.cable_id,l.technology,
+ CASE WHEN $3='planned' AND EXISTS(SELECT 1 FROM nvl_systems) AND coalesce(l.network_scope,'') NOT LIKE 'multi-purpose:%' THEN
+ CASE WHEN l.a_type='power_shelf' OR l.b_type='power_shelf' OR source_group ~ '(^|[^a-z])oob-power([^a-z]|$)' THEN 'reviewed:nvl72:power_management'
+ WHEN source_group ~ '(^|[^a-z])oob([^a-z]|$)' OR l.network_scope IN ('purpose:oob','role:oob') OR ((l.a_type IN ('switch','switch_tray') OR l.b_type IN ('switch','switch_tray')) AND declared_roles ~ '\moob\M') THEN 'reviewed:nvl72:oob'
+ WHEN declared_roles ~ '\mpa\M' AND declared_roles !~ '\mpb\M' AND (declared_roles ~ '\mew\M' OR source_group ~ '^pa-') THEN 'reviewed:nvl72:compute_pa'
+ WHEN declared_roles ~ '\mpb\M' AND declared_roles !~ '\mpa\M' AND (declared_roles ~ '\mew\M' OR source_group ~ '^pb-') THEN 'reviewed:nvl72:compute_pb'
+ WHEN source_group ~ '^(ns-|hdd|ssd|ctrl-cpu|cpu)' OR declared_roles ~ '\mns\M' OR l.network_scope IN ('purpose:storage','purpose:inband','purpose:in_band','purpose:management') THEN 'reviewed:nvl72:north_south'
+ ELSE l.network_scope END ELSE l.network_scope END network_scope,
+ l.a_name,l.b_name,l.a_type,l.b_type,l.a_source_role,l.b_source_role,l.a_role,l.b_role,l.a_revision,l.b_revision,l.a_model_revision_id,l.b_model_revision_id,
+ l.a_port_period_id,l.b_port_period_id,l.a_port_name,l.b_port_name,l.cable_period_id,l.media,l.a_rack,l.b_rack,l.a_u_start,l.b_u_start,l.a_u_height,l.b_u_height,l.a_face,l.b_face,l.integrity
+ FROM overview_nvl_labels l
 )`

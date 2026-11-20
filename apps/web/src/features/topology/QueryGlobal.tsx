@@ -107,6 +107,9 @@ export function QueryGlobal({
     },
     !!p.get("member"),
   );
+  const nvlContext = groups.some(
+    (g) => g.management_server_count != null || g.storage_count != null,
+  );
   const layout = useMemo(() => rackMapLayout(groups, width), [groups, width]);
   const locate = (node: S["TopologyNode"]) => {
     const id = node.asset.asset_id,
@@ -375,11 +378,28 @@ export function QueryGlobal({
                       fontSize={11}
                       fill="var(--muted-foreground)"
                     >
-                      {g.server_count
-                        ? `${g.server_count} ${c("服务器", "servers")}`
-                        : g.switch_count
-                          ? `${g.switch_count} ${c("交换机", "switches")}`
-                          : `${g.asset_count} ${c("设备", "devices")}`}
+                      {g.rack_scale_system_count
+                        ? `${g.rack_scale_system_count} ${c("整柜", "rack systems")} · ${g.compute_tray_count ?? 0} ${c("计算托盘", "compute trays")}`
+                        : nvlContext &&
+                            (g.management_server_count || g.storage_count)
+                          ? [
+                              g.management_server_count
+                                ? `${g.management_server_count} ${c("管理", "management")}`
+                                : null,
+                              g.storage_count
+                                ? `${g.storage_count} ${c("存储", "storage")}`
+                                : null,
+                              g.server_count
+                                ? `${g.server_count} ${c("服务器", "servers")}`
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : g.server_count
+                            ? `${g.server_count} ${c("服务器", "servers")}`
+                            : g.switch_count
+                              ? `${g.switch_count} ${c("交换机", "switches")}`
+                              : `${g.asset_count} ${c("设备", "devices")}`}
                     </text>
                   </g>
                 );
@@ -407,6 +427,18 @@ export function QueryGlobal({
             <strong className="text-sm">{active.label}</strong>
             <span className="text-xs text-muted-foreground">
               {active.asset_count} {c("设备", "devices")}
+              {!!active.rack_scale_system_count &&
+                ` · ${active.rack_scale_system_count} ${c("整柜系统", "rack systems")}`}
+              {!!active.compute_tray_count &&
+                ` · ${active.compute_tray_count} ${c("计算托盘", "compute trays")}`}
+              {nvlContext &&
+                !!active.management_server_count &&
+                ` · ${active.management_server_count} ${c("管理服务器", "management servers")}`}
+              {nvlContext &&
+                !!active.storage_count &&
+                ` · ${active.storage_count} ${c("存储设备", "storage devices")}`}
+              {!!active.server_count &&
+                ` · ${active.server_count} ${c("普通服务器", "standalone servers")}`}
               {active.expected_gpu_count != null
                 ? ` · ${active.expected_gpu_count} ${c("预期 GPU", "expected GPUs")}`
                 : ""}

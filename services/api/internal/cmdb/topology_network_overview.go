@@ -1,8 +1,10 @@
 package cmdb
 
 import (
+	"context"
 	"encoding/json"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"keel/services/api/internal/iam"
 	api "keel/services/api/internal/platform/httpapi"
 	"net/http"
@@ -21,7 +23,7 @@ func overviewNetworkSQL(t topologyRead, mode, grouping string) string {
 	groupID := `jsonb_build_array('role',a.asset_type,a.source_role)::text`
 	kind := `'role_group'::text`
 	if grouping == "architecture" {
-		groupID = `CASE WHEN a.asset_type IN('server','compute_tray') THEN jsonb_build_array('rack-role',a.source_role,a.rack_id)::text ELSE jsonb_build_array('role',a.asset_type,a.source_role)::text END`
+		groupID = `CASE WHEN a.asset_type IN('server','compute_tray') THEN jsonb_build_array('rack-role',a.asset_type,a.source_role,a.rack_id)::text ELSE jsonb_build_array('role',a.asset_type,a.source_role)::text END`
 		kind = `CASE WHEN a.asset_type IN('server','compute_tray') THEN 'host_group' ELSE 'role_group' END`
 	}
 	if mode == "global" {
@@ -47,7 +49,7 @@ func overviewNetworkSQL(t topologyRead, mode, grouping string) string {
  UNION SELECT ci_id FROM assets WHERE (SELECT key FROM chosen_scope)='role:oob' AND lower(source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch')
  UNION SELECT ci_id FROM assets WHERE (SELECT key FROM chosen_scope)='unclassified' AND ci_id NOT IN(SELECT owner_asset_a_id FROM raw_links WHERE network_scope IS NOT NULL UNION SELECT owner_asset_b_id FROM raw_links WHERE network_scope IS NOT NULL)
  ), display_assets AS MATERIALIZED(
- SELECT a.*,p.rack_id,rl.display_name location_label,EXISTS(SELECT 1 FROM scoped_assets sa WHERE sa.ci_id=a.ci_id) is_primary FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id LEFT JOIN assets rl ON rl.ci_id=CASE WHEN a.asset_type='rack' THEN a.ci_id ELSE p.rack_id END
+ SELECT a.*,p.rack_id,rl.display_name location_label,EXISTS(SELECT 1 FROM scoped_assets sa WHERE sa.ci_id=a.ci_id) is_primary FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id LEFT JOIN assets rl ON rl.ci_id=CASE WHEN a.asset_type='rack' THEN a.ci_id ELSE p.rack_id END
  WHERE a.ci_id IN(SELECT ci_id FROM scoped_assets UNION SELECT owner_asset_a_id FROM links UNION SELECT owner_asset_b_id FROM links)
  ), grouped_assets AS MATERIALIZED(
  SELECT a.*,` + groupID + ` group_id,` + kind + ` kind FROM display_assets a WHERE ` + predicate + map[bool]string{true: "", false: " AND a.asset_type<>'rack'"}[mode == "global"] + `
@@ -55,7 +57,7 @@ func overviewNetworkSQL(t topologyRead, mode, grouping string) string {
  SELECT group_id,kind,` + label + ` label,CASE WHEN kind='rack' THEN (array_agg(CASE WHEN asset_type='rack' THEN ci_id ELSE rack_id END) FILTER(WHERE asset_type='rack' OR rack_id IS NOT NULL))[1] END ci_id,
  CASE WHEN kind='host_group' THEN (array_agg(rack_id) FILTER(WHERE rack_id IS NOT NULL))[1] END parent_ci_id,
  nullif(min(source_role),'') role,CASE WHEN count(DISTINCT asset_type)=1 THEN min(asset_type) END asset_type,
- count(*) FILTER(WHERE asset_type<>'rack')::integer asset_count,count(*) FILTER(WHERE asset_type='server')::integer server_count,count(*) FILTER(WHERE asset_type='switch')::integer switch_count,
+ count(*) FILTER(WHERE asset_type<>'rack')::integer asset_count,count(*) FILTER(WHERE asset_type='server')::integer server_count,count(*) FILTER(WHERE asset_type='management_server')::integer management_server_count,count(*) FILTER(WHERE asset_type='storage')::integer storage_count,count(*) FILTER(WHERE asset_type='rack_scale_system')::integer rack_scale_system_count,count(*) FILTER(WHERE asset_type='compute_tray')::integer compute_tray_count,count(*) FILTER(WHERE asset_type='switch')::integer switch_count,
  count(DISTINCT CASE WHEN asset_type='rack' THEN ci_id ELSE rack_id END)::integer rack_count,bool_or(is_primary) is_primary
  FROM grouped_assets GROUP BY group_id,kind
  ), grouped_links AS MATERIALIZED(
@@ -66,7 +68,7 @@ func overviewNetworkSQL(t topologyRead, mode, grouping string) string {
  )`
 }
 
-const overviewGroupBody = `jsonb_build_object('group_id',g.group_id,'kind',g.kind,'label',g.label,'ci_id',g.ci_id,'parent_ci_id',g.parent_ci_id,'parent_group_id',NULL,'role',g.role,'asset_type',g.asset_type,'asset_count',g.asset_count,'server_count',g.server_count,'switch_count',g.switch_count,'rack_count',g.rack_count,'location_level',CASE WHEN g.kind='rack' THEN 'rack' ELSE 'unknown' END,'location_state',CASE WHEN g.kind IN('rack','host_group') AND g.rack_count>0 THEN 'rack_only' WHEN g.kind IN('unplaced','host_group') THEN 'unknown' ELSE 'not_applicable' END,'expandable',true)`
+const overviewGroupBody = `(jsonb_build_object('group_id',g.group_id,'kind',g.kind,'label',g.label,'ci_id',g.ci_id,'parent_ci_id',g.parent_ci_id,'parent_group_id',NULL,'role',g.role,'asset_type',g.asset_type,'asset_count',g.asset_count,'server_count',g.server_count,'management_server_count',g.management_server_count,'storage_count',g.storage_count,'rack_scale_system_count',g.rack_scale_system_count,'compute_tray_count',g.compute_tray_count,'switch_count',g.switch_count,'rack_count',g.rack_count,'location_level',CASE WHEN g.kind='rack' THEN 'rack' ELSE 'unknown' END,'location_state',CASE WHEN g.kind IN('rack','host_group') AND g.rack_count>0 THEN 'rack_only' WHEN g.kind IN('unplaced','host_group') THEN 'unknown' ELSE 'not_applicable' END,'expandable',true) - CASE WHEN EXISTS(SELECT 1 FROM assets WHERE asset_type='rack_scale_system') THEN ARRAY[]::text[] ELSE ARRAY['management_server_count','storage_count'] END)`
 
 func (s *Service) topologyGlobalOverview(w http.ResponseWriter, r *http.Request) error {
 	t, err := s.topologyAccess(r)
@@ -134,7 +136,7 @@ func (s *Service) overviewNetworkGraph(w http.ResponseWriter, r *http.Request, t
 	var total, included, links, complete, groupTotal int
 	var gr, br, sr, idsRaw []byte
 	var hardware bool
-	if err = s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&resolved, &total, &included, &links, &complete, &groupTotal, &gr, &br, &sr, &hardware, &idsRaw); err != nil {
+	if err = s.readTopologyNetworkProjection(r.Context(), query, args, &resolved, &total, &included, &links, &complete, &groupTotal, &gr, &br, &sr, &hardware, &idsRaw); err != nil {
 		return err
 	}
 	all := []api.TopologyGroup{}
@@ -245,4 +247,21 @@ func overviewBundleSelection(r *http.Request, t topologyRead, ref topologyMember
 		filter += " AND cable_id=" + topologyLiteral(cable.String()) + "::uuid"
 	}
 	return overviewNetworkSQL(t, ref.View, ref.GroupBy) + `, eligible AS MATERIALIZED(SELECT * FROM grouped_links WHERE source_group_id=$11 AND target_group_id=$12 AND media=$13 AND coalesce(network_scope,'unclassified')=$14 AND technology=$15 AND ($8='00000000-0000-0000-0000-000000000000'::uuid OR $8 IN(physical_port_a_id,physical_port_b_id,endpoint_a_id,endpoint_b_id)) AND ($9='00000000-0000-0000-0000-000000000000'::uuid OR $9 IN(owner_asset_a_id,owner_asset_b_id)) AND ($10='00000000-0000-0000-0000-000000000000'::uuid OR connection_id=$10)` + filter + `)`, args, nil
+}
+
+// Interactive projections spend more time compiling their shared CTEs than reading
+// the captured members. Keep this setting local to the existing read-only query.
+func (s *Service) readTopologyNetworkProjection(ctx context.Context, query string, args []any, destinations ...any) error {
+	tx, err := s.IAM.Pool.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, "SET LOCAL jit = off"); err != nil {
+		return err
+	}
+	if err = tx.QueryRow(ctx, query, args...).Scan(destinations...); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

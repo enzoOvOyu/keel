@@ -508,6 +508,7 @@ function planeLabel(
   scope: S["TopologyNetworkScope"],
   c: (zh: string, en: string) => string,
 ) {
+  if (scope.key.startsWith("reviewed:nvl72:")) return scope.label;
   const labels: Record<string, string> = {
     ethernet: scope.protocol === "roce" ? "Ethernet / RoCE" : "Ethernet",
     infiniband: "InfiniBand",
@@ -663,13 +664,16 @@ function RoleFlow({
             >
               <header>
                 <div>
-                  {role.assetType === "server" ? (
+                  {role.assetType === "server" ||
+                  role.assetType === "compute_tray" ? (
                     <Server className="size-4" />
                   ) : (
                     <Network className="size-4" />
                   )}
                   <h3>
-                    {role.role ??
+                    {(role.assetType === "compute_tray"
+                      ? c("计算托盘", "Compute trays")
+                      : role.role) ??
                       role.assetType ??
                       c("未登记角色", "Unassigned role")}
                   </h3>
@@ -726,14 +730,18 @@ function RoleFlow({
                   <Server className="size-10 text-primary/60" />
                   <strong>{role.count}</strong>
                   <span>
-                    {role.assetType === "server"
-                      ? c("台服务器", "servers")
+                    {role.assetType === "server" ||
+                    role.assetType === "compute_tray"
+                      ? role.assetType === "compute_tray"
+                        ? c("个计算托盘", "compute trays")
+                        : c("台服务器", "servers")
                       : c("登记设备", "registered devices")}
                   </span>
                   <small>
                     {first.rack_count} {c("个机柜", "racks")}
                   </small>
-                  {role.assetType === "server" && (
+                  {(role.assetType === "server" ||
+                    role.assetType === "compute_tray") && (
                     <Button
                       variant="outline"
                       size="sm"

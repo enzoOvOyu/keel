@@ -18,6 +18,20 @@ func topologyNetworkDescriptor(key string, refs []string) api.TopologyNetworkSco
 		v.Label = "未分类物理端接 / Unclassified physical connections"
 		v.State = "unclassified"
 		v.MissingFields = append(v.MissingFields, "network_plane_type")
+	case strings.HasPrefix(key, "reviewed:nvl72:"):
+		v.ClassificationBasis = "reviewed_role"
+		labels := map[string]string{
+			"compute_pa":       "NVL72 · PA 计算网 / Compute PA",
+			"compute_pb":       "NVL72 · PB 计算网 / Compute PB",
+			"north_south":      "NVL72 · 南北向 / North–south",
+			"oob":              "NVL72 · 带外管理 / OOB",
+			"power_management": "NVL72 · 电源管理 / Power management",
+		}
+		v.Label = labels[strings.TrimPrefix(key, "reviewed:nvl72:")]
+		v.PlaneType = "other"
+		if strings.HasSuffix(key, ":oob") || strings.HasSuffix(key, ":power_management") {
+			v.PlaneType = "out_of_band_management"
+		}
 	case key == "role:oob":
 		v.Label = "OOB · 登记角色端接 / Reviewed role connections"
 		v.PlaneType = "out_of_band_management"

@@ -514,8 +514,13 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
  SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + topologyMemberBody(t.Summary) + ` ORDER BY page.connection_id)` + topologyMemberJoins + `),'[]'::jsonb)`
 	var raw []byte
 	var total int
-	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw); e != nil {
-		return nil, 0, false, nil, e
+	if strings.HasPrefix(t.NetworkScope, "reviewed:nvl72:") && r.URL.Query().Get("member_query_ref") != "" {
+		err = s.readTopologyNetworkProjection(r.Context(), query, args, &total, &raw)
+	} else {
+		err = s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw)
+	}
+	if err != nil {
+		return nil, 0, false, nil, err
 	}
 	items := []api.TopologyConnectionMember{}
 	if e := json.Unmarshal(raw, &items); e != nil {

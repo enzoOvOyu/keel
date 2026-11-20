@@ -58,9 +58,11 @@ export function networkRoleLayout(
   const ordered = [...map].sort(
     ([, a], [, b]) =>
       (knownRanks[(a[0].role ?? "").toLowerCase()] ??
-        (a[0].asset_type === "server" ? 2 : 3)) -
+        (["server", "compute_tray"].includes(a[0].asset_type ?? "") ? 2 : 3)) -
         (knownRanks[(b[0].role ?? "").toLowerCase()] ??
-          (b[0].asset_type === "server" ? 2 : 3)) ||
+          (["server", "compute_tray"].includes(b[0].asset_type ?? "")
+            ? 2
+            : 3)) ||
       (a[0].role ?? a[0].asset_type ?? "").localeCompare(
         b[0].role ?? b[0].asset_type ?? "",
       ) ||

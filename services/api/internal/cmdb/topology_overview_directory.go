@@ -37,7 +37,13 @@ func (s *Service) topologyOverviewDirectory(w http.ResponseWriter, r *http.Reque
  FROM page a JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision LEFT JOIN placements pl ON pl.asset_id=a.ci_id LEFT JOIN assets rack ON rack.ci_id=pl.rack_id LEFT JOIN cmdb.rack_placement_period pp ON pp.tenant_id=a.tenant_id AND pp.period_id=pl.period_id),'[]')`
 	var total int
 	var raw []byte
-	if err := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw); err != nil {
+	var err error
+	if network {
+		err = s.readTopologyNetworkProjection(r.Context(), query, args, &total, &raw)
+	} else {
+		err = s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw)
+	}
+	if err != nil {
 		return err
 	}
 	nodes := []api.TopologyNode{}
