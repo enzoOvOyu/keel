@@ -84,6 +84,8 @@
 - Global/Network 走轻上下文和专用投影；成员、端口、矩阵、链路与单柜按需查询和分页。五视图共用只读工程快照切换，范围与 Revision 一并固定；切换清除旧版本的选择、成员引用与游标。Planning 可绘制未发布快照；Network Implementation 须匹配同项目 Fabric Delivery 和精确实际 Revision；Installed 的后端已接受同项目 Provision Delivery 与精确实际 Revision；现有前端周期入口仍待实机联调。
 - Topology HTTP 1.8.1 将物理布线页的完整矩阵外连接与实际缺端分开计数和下钻；Q2 补集语义保留。增量见 [Topology 消费契约 §23](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md)。
 - Room 3D 优先使用固定快照的项目空间几何，缺失时明确为示意。普通机柜保留空间、双面、正背和剖面以及端接导航；NVL72 按精确整柜配置使用专用画布，缺失内部 U 位时显示装配示意。实际观测与规划分别呈现，LLDP 不生成 Cable，无合格转发数据不推断逻辑路径。
+- 2026-11-20 最新 GB300 NVL72 资料项目实测固定 Planning Revision `35017e83-3a69-4649-8bcd-b25febe824c8`。捕获 18 个整柜、324 个计算托盘、162 个交换托盘、144 个电源架、36 台柜内管理交换机和 7,150 条完整端接，其中 3,456 条跨整柜边界。浏览器验证修复后的 B03 有 37 个装配成员，背视选择端口可追溯真实线缆。[机柜](docs/qa/topology-nvl72/imported-b03-spatial.png) · [端接](docs/qa/topology-nvl72/imported-b03-endpoint.png)
+- 此次验收使用独立 CMDB 快照。原导入仍有 4 条 ISP 外联待补充稳定对端，尚未形成正式开局 Release。网络架构已读取完整物理端接，快照缺少正式 Fabric 成员和网络平面分类。
 - 空间工作台的机柜范围使用单列滚动列表，超长名称省略显示，悬停可查看全名，切换继续使用稳定 Rack ID。[浏览器验收](docs/qa/topology-room-spatial/rack-scope-long-name.png)使用固定项目快照，长名称仅在测试响应中替换。
 - 正式消费入口是 [Topology 消费契约 §12–21](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md)、[Rack 消费契约](contracts/consumption/RACK-CONSUMPTION-CONTRACT.md) 和 [字段字典](contracts/consumption/RACK-CONSUMPTION-FIELDS.csv)。前端位于 `apps/web/src/features/topology/`，后端由 CMDB 的 `topology_*.go` 查询和投影提供。
 - 缺失的位置层级投影、实测 Room/面板几何、配电端接及部分逻辑/运行证据继续记在 [交付记录 §17–20](docs/TOPOLOGY-DATA-REQUIREMENTS-AND-DELIVERY.md) 和 Rack 契约 §12，按具体能力显示。已有 [概览](docs/qa/topology-overviews/)、[布线与追踪](docs/qa/topology-cabling-trace/)、[快照](docs/qa/topology-snapshots/) 和 [NVL72](docs/qa/topology-nvl72/) 验收证据。万级生产并发 SLO 待实测。

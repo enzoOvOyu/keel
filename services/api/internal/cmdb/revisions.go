@@ -206,7 +206,21 @@ func (s *Service) applyRevisionCapture(r *http.Request, tx pgx.Tx, in contract.C
 	if in.AssetIds != nil {
 		requested = *in.AssetIds
 	}
-	rows, e := tx.Query(r.Context(), `SELECT DISTINCT ON(v.ci_id) v.ci_id,v.ci_id,v.revision,to_jsonb(v) FROM cmdb.asset_version v JOIN cmdb.ci c USING(tenant_id,ci_id) WHERE v.tenant_id=$1 AND `+directVisibleCI+` AND v.updated_at<=$7 AND v.created_at<=$6 AND ($10::uuid[] IS NULL OR v.ci_id=ANY($10)) AND EXISTS(SELECT 1 FROM cmdb.project_ci_assignment a WHERE a.tenant_id=v.tenant_id AND a.ci_id=v.ci_id AND a.project_id=$8 AND ($9::uuid IS NULL OR a.deployment_id=$9) AND tstzrange(a.valid_from,a.valid_to,'[)') @> $6::timestamptz AND tstzrange(a.recorded_from,a.recorded_to,'[)') @> $7::timestamptz) ORDER BY v.ci_id,v.revision DESC`, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, valid, known, in.ProjectId, in.DeploymentId, requested)
+	// 先确定项目成员，再为每个 CI 按索引取唯一版本，避免排序所有历史版本的大字段。
+	rows, e := tx.Query(r.Context(), `WITH project_assets AS MATERIALIZED (
+ SELECT DISTINCT a.ci_id FROM cmdb.project_ci_assignment a
+ WHERE a.tenant_id=$1 AND a.project_id=$8 AND ($9::uuid IS NULL OR a.deployment_id=$9)
+ AND ($10::uuid[] IS NULL OR a.ci_id=ANY($10))
+ AND tstzrange(a.valid_from,a.valid_to,'[)') @> $6::timestamptz
+ AND tstzrange(a.recorded_from,a.recorded_to,'[)') @> $7::timestamptz
+)
+SELECT v.ci_id,v.ci_id,v.revision,to_jsonb(v)
+FROM project_assets a JOIN cmdb.ci c ON c.tenant_id=$1 AND c.ci_id=a.ci_id
+JOIN LATERAL (
+ SELECT * FROM cmdb.asset_version v WHERE v.tenant_id=c.tenant_id AND v.ci_id=c.ci_id
+ AND v.updated_at<=$7 AND v.created_at<=$6 ORDER BY v.revision DESC LIMIT 1
+) v ON true
+WHERE `+directVisibleCI, scope.Tenant, scope.Actor, scope.TenantGrant, scope.Grants, scope.Pending, valid, known, in.ProjectId, in.DeploymentId, requested)
 	if e != nil {
 		return result, e
 	}
