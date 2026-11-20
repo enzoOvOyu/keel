@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { Link } from "@/routing";
 import { ErrorNotice } from "../admin/common";
 import { BulkModelMatch, useModelGroups } from "./BulkModelMatch";
@@ -41,6 +42,9 @@ export function ImportOutcome({
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
+  const issueDetailsId = useId();
+  const [expandedImport, setExpandedImport] = useState<string>();
+  const issuesExpanded = expandedImport === job.import_id;
   const modelGroups = useModelGroups(job.scope.project_id, job);
   const modelRows = modelGroups.data?.pages.flatMap((p) => p.items) || [];
   const modelCountsKnown =
@@ -94,9 +98,28 @@ export function ImportOutcome({
     code: string;
   }[];
   const incomplete = pending > 0 || skillIssues.length > 0;
-  const failedRegions = skillIssues.filter(
-    (issue) => issue.step === "understand",
-  ).length;
+  const issueGroups = new Map<
+    string,
+    { step: string; code: string; count: number }
+  >();
+  for (const { step, code } of skillIssues) {
+    const key = JSON.stringify([step, code]);
+    const group = issueGroups.get(key);
+    if (group) group.count++;
+    else issueGroups.set(key, { step, code, count: 1 });
+  }
+  const stepLabels: Record<string, string> = {
+    understand: w("资料结构识别", "Source structure recognition"),
+    understand_range: w("局部区域识别", "Source region recognition"),
+    roles: w("跨表角色分析", "Cross-sheet role analysis"),
+  };
+  const reasonLabels: Record<string, string> = {
+    "context deadline exceeded": w("处理超时", "Processing timed out"),
+    AI_CONTEXT_LIMIT: w("超出模型上下文限制", "Model context limit exceeded"),
+    AI_PROVIDER_BUSY: w("模型服务繁忙", "Model provider busy"),
+    AI_BUDGET_EXCEEDED: w("模型调用额度不足", "Model call limit reached"),
+    ROLE_REQUIRES_REVIEW: w("无法确定角色", "Role could not be determined"),
+  };
   const budgetFailure = skillIssues.some(
     (issue) => issue.code === "AI_BUDGET_EXCEEDED",
   );
@@ -335,15 +358,13 @@ export function ImportOutcome({
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">{issueReason}</p>
-            {(pending > 0 || failedRegions > 0) && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                {pending > 0 &&
-                  `${pending.toLocaleString()} ${w("条原文待识别", "source records pending")}`}
-                {pending > 0 && failedRegions > 0 && " · "}
-                {failedRegions > 0 &&
-                  `${failedRegions} ${w("个区域未完成", "regions unfinished")}`}
-              </p>
-            )}
+            <p className="mt-1 text-xs text-muted-foreground">
+              {pending > 0 &&
+                `${pending.toLocaleString()} ${w("条原文待识别", "source records pending")}`}
+              {pending > 0 && skillIssues.length > 0 && " · "}
+              {skillIssues.length > 0 &&
+                `${skillIssues.length.toLocaleString()} ${w("项系统处理未完成", "unfinished processing items")}`}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -359,9 +380,19 @@ export function ImportOutcome({
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => inspect("processing")}
+              aria-expanded={skillIssues.length ? issuesExpanded : undefined}
+              aria-controls={skillIssues.length ? issueDetailsId : undefined}
+              onClick={() =>
+                skillIssues.length
+                  ? setExpandedImport(
+                      issuesExpanded ? undefined : job.import_id,
+                    )
+                  : inspect("processing")
+              }
             >
-              {w("查看未完成内容", "View unfinished records")}
+              {issuesExpanded && skillIssues.length
+                ? w("收起未完成内容", "Hide unfinished details")
+                : w("查看未完成内容", "View unfinished details")}
             </Button>
             <Button size="sm" variant="ghost" asChild>
               <Link
@@ -371,6 +402,43 @@ export function ImportOutcome({
               </Link>
             </Button>
           </div>
+          {skillIssues.length > 0 && (
+            <div
+              id={issueDetailsId}
+              hidden={!issuesExpanded}
+              className="basis-full border-t border-warning/20 pt-3"
+            >
+              <ul className="divide-y divide-warning/20 text-sm">
+                {[...issueGroups].map(([key, { step, code, count }]) => (
+                  <li
+                    key={key}
+                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium">{stepLabels[step] ?? step}</p>
+                      <p className="break-words text-xs text-muted-foreground">
+                        {reasonLabels[code] ?? code}
+                      </p>
+                    </div>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {count.toLocaleString()}{" "}
+                      {w("项", count === 1 ? "item" : "items")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {pending > 0 && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="px-0"
+                  onClick={() => inspect("processing")}
+                >
+                  {w("查看待识别原文", "View pending source records")}
+                </Button>
+              )}
+            </div>
+          )}
         </section>
       )}
 
