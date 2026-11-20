@@ -79,7 +79,8 @@ export function previewDevices(s: S["TopologyRackSummary"]): Device[] {
   }));
 }
 export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const zh = i18n.language.startsWith("zh");
   const p = source.params;
   const mode = p.get("mode") ?? "spatial";
   const isGallery = mode === "gallery" || mode === "room";
@@ -566,6 +567,10 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-4 2xl:grid-cols-5">
               {rackList.map((s) => {
                 const r = rackFromSummary(s);
+                const scale =
+                  !r && source.source.stage === "planning"
+                    ? s.planned_rack_height_u
+                    : undefined;
                 return (
                   <article
                     key={s.rack_id}
@@ -579,7 +584,11 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                       <header className="flex items-center justify-between px-4 pt-3">
                         <h3 className="font-semibold">{s.name}</h3>
                         <span className="text-xs text-muted-foreground">
-                          {s.rack_height_u ?? "—"}U
+                          {scale
+                            ? zh
+                              ? `规划 ${scale}U`
+                              : `${scale}U plan`
+                            : `${s.rack_height_u ?? "—"}U`}
                         </span>
                       </header>
                       <div className="h-56 overflow-hidden px-3 pt-2">
@@ -591,43 +600,79 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                             selected=""
                             onSelect={() => openRack(s.rack_id)}
                           />
+                        ) : scale ? (
+                          <div
+                            data-testid="nvl72-rack-planning-preview"
+                            className="mx-auto flex h-full max-w-32 gap-2 py-3"
+                          >
+                            <span className="flex flex-col justify-between text-[10px] tabular-nums text-muted-foreground">
+                              <span>{scale}U</span>
+                              <span>1U</span>
+                            </span>
+                            <div className="grid flex-1 place-content-center gap-1 rounded-md border-2 border-primary/25 bg-muted/40 text-center">
+                              <Box className="mx-auto size-5 text-primary" />
+                              <span className="text-xs font-semibold">
+                                NVL72
+                              </span>
+                              <span className="text-[10px] text-muted-foreground">
+                                {zh ? "规划刻度" : "Planning scale"}
+                              </span>
+                            </div>
+                          </div>
                         ) : (
                           <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
                             {t("rack.unknownHeight")}
                           </div>
                         )}
                       </div>
-                      <div className="mx-4 my-3 h-1 overflow-hidden rounded bg-muted">
-                        <div
-                          className="h-full bg-primary/70"
-                          style={{
-                            width:
-                              s.rack_height_u && s.occupied_u != null
-                                ? `${Math.min(100, (s.occupied_u / s.rack_height_u) * 100)}%`
-                                : "0%",
-                          }}
-                        />
-                      </div>
-                      <div className="space-y-1.5 px-4 pb-4 text-xs">
-                        <div className="flex justify-between">
-                          <span>
-                            {s.occupied_u ?? "—"} / {s.rack_height_u ?? "—"}U
-                          </span>
-                          <span className="text-muted-foreground">
-                            {s.rack_height_u && s.occupied_u != null
-                              ? s.rack_height_u - s.occupied_u
-                              : "—"}
-                            U {t("rack.vacant")}
-                          </span>
+                      {scale ? (
+                        <div className="space-y-1 px-4 pt-2 pb-4 text-xs text-muted-foreground">
+                          <div>
+                            {s.device_count}{" "}
+                            {zh ? "登记对象" : "registered assets"}
+                          </div>
+                          <div>
+                            {s.expected_gpu_count ?? "—"}{" "}
+                            {t("rack.expectedGPU")}
+                          </div>
                         </div>
-                        <div className="text-muted-foreground">
-                          {s.server_count} {t("rack.servers")} ·{" "}
-                          {s.switch_count} {t("rack.switches")}
-                        </div>
-                        <div className="text-muted-foreground">
-                          {s.expected_gpu_count ?? "—"} {t("rack.expectedGPU")}
-                        </div>
-                      </div>
+                      ) : (
+                        <>
+                          <div className="mx-4 my-3 h-1 overflow-hidden rounded bg-muted">
+                            <div
+                              className="h-full bg-primary/70"
+                              style={{
+                                width:
+                                  s.rack_height_u && s.occupied_u != null
+                                    ? `${Math.min(100, (s.occupied_u / s.rack_height_u) * 100)}%`
+                                    : "0%",
+                              }}
+                            />
+                          </div>
+                          <div className="space-y-1.5 px-4 pb-4 text-xs">
+                            <div className="flex justify-between">
+                              <span>
+                                {s.occupied_u ?? "—"} / {s.rack_height_u ?? "—"}
+                                U
+                              </span>
+                              <span className="text-muted-foreground">
+                                {s.rack_height_u && s.occupied_u != null
+                                  ? s.rack_height_u - s.occupied_u
+                                  : "—"}
+                                U {t("rack.vacant")}
+                              </span>
+                            </div>
+                            <div className="text-muted-foreground">
+                              {s.server_count} {t("rack.servers")} ·{" "}
+                              {s.switch_count} {t("rack.switches")}
+                            </div>
+                            <div className="text-muted-foreground">
+                              {s.expected_gpu_count ?? "—"}{" "}
+                              {t("rack.expectedGPU")}
+                            </div>
+                          </div>
+                        </>
+                      )}
                     </button>
                   </article>
                 );
@@ -818,7 +863,9 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                           aria-current={id === r.rack_id ? "true" : undefined}
                           onClick={() => openRack(r.rack_id)}
                         >
-                          <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                          <span className="min-w-0 flex-1 truncate">
+                            {r.name}
+                          </span>
                         </Button>
                       ))}
                     </div>
