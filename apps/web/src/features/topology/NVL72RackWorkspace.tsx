@@ -684,7 +684,7 @@ export function NVL72RackWorkspace({
                       "源资料规划刻度 · 非实装占用",
                       "Source planning scale · not installed occupancy",
                     )
-                  : geometry.scaled
+                  : geometry.heightU
                     ? w("按登记 U 位绘制", "Registered U placement")
                     : w(
                         "组成示意 · 不代表内部 U 位",
