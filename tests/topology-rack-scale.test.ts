@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { topologySnapshotChange } from "../apps/web/src/features/topology/state-model.ts";
 import {
   nvl72Systems,
   assemblyMembers,
   assemblyGeometry,
+  assemblyPosition,
   assemblyProjectionWidth,
   selectedAssemblyAsset,
   assemblyPortPreview,
@@ -127,4 +129,68 @@ test("Section projection uses depth, while front uses width; missing depth is no
     assemblyProjectionWidth({ ...geo, depth: undefined }, 2236, true),
     284,
   );
+});
+
+test("Source planning scale positions only explicit planned members and never creates physical placements", () => {
+  const root = node("system", "rack_scale_system", undefined, "gb300");
+  root.asset.fact_state = "planned";
+  root.model!.specification.u_height = undefined;
+  const tray = node("tray", "compute_tray", "system");
+  tray.asset.fact_state = "planned";
+  tray.asset.source_details = {
+    entity_type: "device",
+    u_start: 5,
+    u_height: 2,
+  };
+  const unknown = node("unknown", "switch_tray", "system");
+  const geo = assemblyGeometry(root, [tray, unknown], 52);
+  assert.equal(geo.heightU, 52);
+  assert.equal(geo.placed, false);
+  assert.equal(geo.plannedScale, true);
+  assert.deepEqual(assemblyPosition(tray, geo.heightU, geo.plannedScale), {
+    u_start: 5,
+    u_height: 2,
+  });
+  assert.equal(assemblyPosition(unknown, geo.heightU, geo.plannedScale), null);
+  assert.equal(tray.placement, null);
+  assert.equal(assemblyPosition(tray, 52, false), null);
+  tray.asset.fact_state = "observed";
+  assert.equal(assemblyPosition(tray, 52, true), null);
+  tray.asset.fact_state = "planned";
+  assert.equal(assemblyPosition(tray, 5, true), null);
+});
+
+test("Planning height may use only the bound root's matching direct-member template", () => {
+  const root = node("system", "rack_scale_system", undefined, "gb300");
+  root.model!.assembly_templates = [
+    {
+      template_path: "compute-trays",
+      asset_type: "compute_tray",
+      quantity: 18,
+      u_height: 1,
+    },
+  ];
+  const tray = node("tray", "compute_tray", "system");
+  tray.asset.fact_state = "planned";
+  tray.asset.assembly_template_path = "compute-trays/source-member";
+  tray.asset.source_details = { entity_type: "device", u_start: 33 };
+  assert.deepEqual(assemblyPosition(tray, 52, true, root), {
+    u_start: 33,
+    u_height: 1,
+  });
+  tray.asset.assembly_template_path = "compute-trays-unrelated/source-member";
+  assert.equal(assemblyPosition(tray, 52, true, root), null);
+  tray.asset.assembly_template_path = "compute-trays/source-member";
+  tray.asset.parent_asset_id = "other";
+  assert.equal(assemblyPosition(tray, 52, true, root), null);
+});
+
+test("Snapshot switching clears NVL72 system, member and group references with their cursor", () => {
+  const p = new URLSearchParams(
+    "nvl_rack=old-rack&nvl_system_id=old-system&nvl_system=old-system:old-revision&nvl_owner=old-member&nvl_group=compute_pa&nvl_cursor=old-cursor",
+  );
+  const update = topologySnapshotChange(p, "new-revision");
+  for (const key of p.keys()) assert.equal(update[key], null);
+  assert.equal(update.revision, "new-revision");
+  assert.equal(update.stage, "planning");
 });

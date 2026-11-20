@@ -605,7 +605,7 @@ func (s *Service) topologyTrace(w http.ResponseWriter, r *http.Request) error {
 		originPort += "||jsonb_build_object('provenance'," + topologyFirstEvidence("pp.provenance") + ")"
 	}
 	originSQL := topologyQueryCTE(t) + ` SELECT jsonb_build_object('port',` + originPort + `||jsonb_build_object('port_id',pp.ci_id,'recorded_to',NULL),'asset',` + topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary) + `,'location',jsonb_build_object('asset_id',a.ci_id,'rack_id',pl.rack_id,'rack_name',ra.display_name,'u_start',pl.u_start,'u_height',pl.u_height,'mounting_face',pl.mounting_face))
- FROM ports p JOIN assets a ON a.ci_id=p.owner_asset_id JOIN cmdb.network_port_period pp ON pp.tenant_id=$1 AND pp.period_id=p.period_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=a.ci_id AND av.revision=a.asset_revision LEFT JOIN placements pl ON pl.asset_id=a.ci_id LEFT JOIN assets ra ON ra.ci_id=pl.rack_id
+ FROM ports p JOIN assets a ON a.ci_id=p.owner_asset_id JOIN cmdb.network_port_period pp ON pp.tenant_id=$1 AND pp.period_id=p.period_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=a.ci_id AND av.revision=a.asset_revision LEFT JOIN asset_locations pl ON pl.asset_id=a.ci_id LEFT JOIN assets ra ON ra.ci_id=pl.rack_id
  WHERE p.ci_id=$6 AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN(a.ci_id,pl.rack_id))`
 	originArgs := append(append([]any{}, t.Args...), in.FromPortId)
 	if e := s.IAM.Pool.QueryRow(r.Context(), originSQL, originArgs...).Scan(&originRaw); e != nil {

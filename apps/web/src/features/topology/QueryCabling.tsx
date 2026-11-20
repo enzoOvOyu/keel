@@ -28,6 +28,7 @@ import {
   type QuerySource,
 } from "./CablingTraceShared";
 import "./cabling-trace.css";
+import { NVL72CablingReview } from "./NVL72CablingReview";
 import { BioFabric } from "./BioFabric";
 const modes = ["matrix", "bio", "panel", "inventory"] as const;
 const clearCollection = {
@@ -321,6 +322,9 @@ export function QueryCabling({
     );
   return (
     <div className="cabling-workspace space-y-3">
+      {p.get("nvl_rack") && p.get("nvl_system_id") && (
+        <NVL72CablingReview source={source} set={set} />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {networkControl}
         <EngineeringSearch

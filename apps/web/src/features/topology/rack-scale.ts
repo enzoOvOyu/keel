@@ -58,22 +58,65 @@ export function assemblySections(nodes: RackNode[]) {
       members: nodes.filter((n) => n.asset.asset_type === kind),
     }));
 }
-export function assemblyGeometry(root: RackNode, members: RackNode[]) {
+// 来源U坐标仅用于已明确规划刻度，不生成Placement或物理占用。
+export function assemblyPosition(
+  node: RackNode,
+  heightU?: number | null,
+  planned = false,
+  root?: RackNode,
+) {
+  const source =
+    planned && node.asset.fact_state === "planned"
+      ? node.asset.source_details
+      : undefined;
+  const template = root?.model?.assembly_templates?.find(
+    (t) =>
+      t.asset_type === node.asset.asset_type &&
+      node.asset.parent_asset_id === root.asset.asset_id &&
+      (node.asset.assembly_template_path === t.template_path ||
+        node.asset.assembly_template_path?.startsWith(t.template_path + "/")),
+  );
+  const position =
+    node.placement ??
+    (source
+      ? {
+          u_start: source.u_start,
+          u_height: source.u_height ?? template?.u_height,
+        }
+      : undefined);
+  if (
+    !heightU ||
+    !position?.u_start ||
+    !position.u_height ||
+    position.u_height <= 0 ||
+    position.u_start < 1 ||
+    position.u_start + position.u_height > heightU + 1
+  )
+    return null;
+  return { u_start: position.u_start, u_height: position.u_height };
+}
+export function assemblyGeometry(
+  root: RackNode,
+  members: RackNode[],
+  plannedHeightU?: number | null,
+) {
   const spec = root.model?.specification;
-  const heightU = spec?.u_height;
+  const modelHeightU = spec?.u_height;
   const placed =
-    !!heightU &&
+    !!spec?.u_height &&
     members.length > 0 &&
     members.every(
       (n) =>
         n.placement &&
         n.placement.u_start >= 1 &&
         n.placement.u_height > 0 &&
-        n.placement.u_start + n.placement.u_height <= heightU + 1,
+        n.placement.u_start + n.placement.u_height <= modelHeightU! + 1,
     );
   return {
-    heightU,
+    heightU: placed ? modelHeightU : (plannedHeightU ?? modelHeightU),
     placed,
+    plannedScale:
+      !placed && !!plannedHeightU && root.asset.fact_state === "planned",
     width: spec?.width_mm,
     depth: spec?.depth_mm,
     height: spec?.height_mm,

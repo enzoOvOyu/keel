@@ -2,6 +2,7 @@ import { type RefObject } from "react";
 import {
   assemblySections,
   assemblyGeometry,
+  assemblyPosition,
   assemblyProjectionWidth,
   assemblyPortPreview,
   assemblyConnectionSides,
@@ -12,6 +13,7 @@ export function NVL72Scene({
   root,
   members,
   selected,
+  plannedHeightU,
   mode,
   zoom,
   ports,
@@ -27,6 +29,7 @@ export function NVL72Scene({
   root: RackNode;
   members: RackNode[];
   selected: string;
+  plannedHeightU?: number | null;
   mode: string;
   zoom: number;
   ports: S["CmdbPort"][];
@@ -44,7 +47,7 @@ export function NVL72Scene({
   zh: boolean;
 }) {
   const w = (a: string, b: string) => (zh ? a : b);
-  const geo = assemblyGeometry(root, members);
+  const geo = assemblyGeometry(root, members, plannedHeightU);
   const sections = assemblySections(members);
   const dual = mode === "dual",
     back = mode === "rear",
@@ -57,13 +60,22 @@ export function NVL72Scene({
     switch: ["管理交换机", "MANAGEMENT"],
     other: ["其他成员", "OTHER MEMBERS"],
   };
-  const frameH = Math.max(960, members.length * 23 + sections.length * 32 + 45),
+  const scaled = geo.placed || geo.plannedScale;
+  const unpositioned = scaled
+    ? members.filter(
+        (n) => !assemblyPosition(n, geo.heightU, geo.plannedScale, root),
+      )
+    : [];
+  const frameH = scaled
+      ? Math.max(960, (geo.heightU ?? 0) * 20)
+      : Math.max(960, members.length * 23 + sections.length * 32 + 45),
     frameW = assemblyProjectionWidth(geo, frameH, section);
   const left = dual ? 48 : 105,
     top = 158,
     right = dual ? left + frameW + 130 : left;
   const svgW = dual ? frameW * 2 + 460 : Math.max(720, left + frameW + 320),
-    svgH = frameH + 245;
+    svgH =
+      frameH + 245 + (unpositioned.length ? unpositioned.length * 23 + 70 : 0);
   const rows = sections.flatMap((s, groupIndex) => {
     const groupY =
       top +
@@ -72,16 +84,21 @@ export function NVL72Scene({
         .slice(0, groupIndex)
         .reduce((n, g) => n + g.members.length * 23 + 30, 0);
     return s.members.map((n, i) => {
+      const position = scaled
+        ? assemblyPosition(n, geo.heightU, geo.plannedScale, root)
+        : null;
       const at =
-        geo.placed && n.placement && geo.heightU
+        position && geo.heightU
           ? top +
-            ((geo.heightU - n.placement.u_start - n.placement.u_height + 1) /
+            ((geo.heightU - position.u_start - position.u_height + 1) /
               geo.heightU) *
               frameH
-          : groupY + i * 23;
+          : scaled
+            ? top + frameH + 110 + unpositioned.indexOf(n) * 23
+            : groupY + i * 23;
       const h =
-        geo.placed && n.placement && geo.heightU
-          ? (n.placement.u_height / geo.heightU) * frameH
+        position && geo.heightU
+          ? (position.u_height / geo.heightU) * frameH
           : 21;
       return { n, y: at, h, kind: s.kind };
     });
@@ -149,7 +166,7 @@ export function NVL72Scene({
         NVL72
       </text>
       <circle cx={x + frameW - 8} cy={top - 13} r="3" className="nvl-marker" />
-      {geo.placed &&
+      {scaled &&
         Array.from({ length: Math.floor(geo.heightU ?? 0) }, (_, i) => (
           <g key={i}>
             <line
@@ -171,7 +188,7 @@ export function NVL72Scene({
         ))}
       {sections.map((s) => {
         const first = rows.find((r) => r.kind === s.kind);
-        return !first || geo.placed ? null : (
+        return !first || scaled ? null : (
           <g key={s.kind} className={`nvl-section ${s.kind}`}>
             <rect
               x={x + 3}
@@ -195,6 +212,14 @@ export function NVL72Scene({
           </g>
         );
       })}
+      {unpositioned.length > 0 && (
+        <text x={x} y={top + frameH + 95} className="nvl-group-label">
+          {w(
+            "未定位成员 · 组成示意",
+            "Unpositioned members · assembly schematic",
+          )}
+        </text>
+      )}
       {rows.map(({ n, y, h, kind }) => {
         const active = n.asset.asset_id === selected;
         const depth = n.model?.specification.depth_mm;
@@ -335,10 +360,15 @@ export function NVL72Scene({
         {root.asset.display_name} ·{" "}
         {geo.placed
           ? w("登记落位", "Registered placement")
-          : w(
-              "装配结构示意，非内部安装位置",
-              "Assembly schematic; internal installation positions not asserted",
-            )}
+          : geo.plannedScale
+            ? w(
+                "源资料规划刻度 · 非实装占用",
+                "Source planning scale · not installed occupancy",
+              )
+            : w(
+                "装配结构示意，非内部安装位置",
+                "Assembly schematic; internal installation positions not asserted",
+              )}
       </title>
       <text x="28" y="36" className="nvl-scene-title">
         {root.asset.display_name}
@@ -346,10 +376,15 @@ export function NVL72Scene({
       <text x="28" y="61" className="nvl-scene-note">
         {geo.placed
           ? w("固定版本登记落位", "Captured revision placements")
-          : w(
-              "按成员类型排列 · 非 U 位坐标",
-              "Grouped by member type · not U coordinates",
-            )}
+          : geo.plannedScale
+            ? w(
+                "源资料规划 U 轴 · 安装面与柜体外形未确认",
+                "Source planned U axis · mounting face and enclosure dimensions unconfirmed",
+              )
+            : w(
+                "按成员类型排列 · 非 U 位坐标",
+                "Grouped by member type · not U coordinates",
+              )}
         {geo.height ? ` · ${geo.height} mm ${w("柜高", "height")}` : ""}
       </text>
       {draw(left, back)}

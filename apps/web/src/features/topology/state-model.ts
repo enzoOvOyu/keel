@@ -76,6 +76,7 @@ export function topologySnapshotChange(
   for (const key of params.keys()) {
     if (
       key.endsWith("cursor") ||
+      key.startsWith("nvl_") ||
       key.startsWith("global_rows_") ||
       key.startsWith("global_columns_")
     )

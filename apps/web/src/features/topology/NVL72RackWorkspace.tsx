@@ -27,6 +27,7 @@ import {
   assemblyMembers,
   assemblySections,
   assemblyGeometry,
+  assemblyPosition,
   selectedAssemblyAsset,
   assemblyExpectedGPUs,
   type RackNode,
@@ -66,9 +67,47 @@ export function NVL72RackWorkspace({
           (n) => n.asset.asset_id === requested,
         ),
     ) ?? systems[0];
+  const plannedHeightU =
+    source.source.stage === "planning"
+      ? summary?.planned_rack_height_u
+      : undefined;
+  const planningDetails = useQuery({
+    queryKey: [
+      ...source.key,
+      "nvl72-source-positions",
+      rackNode.asset.asset_id,
+    ],
+    enabled: source.enabled && !!plannedHeightU,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const devices: RackNode[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = unwrap(
+          await api.GET("/topology/racks/{rack_id}/detail", {
+            signal,
+            params: {
+              path: { rack_id: rackNode.asset.asset_id },
+              query: {
+                ...source.source,
+                view: "placements",
+                detail: "full",
+                limit: 100,
+                cursor,
+              },
+            },
+          }),
+        );
+        devices.push(...page.devices);
+        cursor = page.has_more ? (page.next_cursor ?? undefined) : undefined;
+      } while (cursor);
+      return devices;
+    },
+  });
+  const assemblyNodes = planningDetails.data ?? nodes;
   const members = useMemo(
-    () => assemblyMembers(nodes, system.asset.asset_id),
-    [nodes, system.asset.asset_id],
+    () => assemblyMembers(assemblyNodes, system.asset.asset_id),
+    [assemblyNodes, system.asset.asset_id],
   );
   const selected =
     nodes.find(
@@ -116,7 +155,7 @@ export function NVL72RackWorkspace({
   const root: RackNode = model.data
     ? { ...system, model: { ...system.model!, ...model.data.data } }
     : system;
-  const geometry = assemblyGeometry(root, members),
+  const geometry = assemblyGeometry(root, members, plannedHeightU),
     sections = assemblySections(members),
     mode = p.get("mode") ?? "spatial";
   const rear = mode === "rear" || mode === "dual",
@@ -212,15 +251,17 @@ export function NVL72RackWorkspace({
     cablingMembers.data?.items.find(
       (m) => m.connection.connection_id === p.get("selected"),
     ) ?? exact.data?.items[0];
-  const canvasError = model.error
-    ? model
-    : rear && ports.error
-      ? ports
-      : rear && exactPort.error
-        ? exactPort
-        : p.get("selected_kind") === "connection" && exact.error
-          ? exact
-          : null;
+  const canvasError = planningDetails.error
+    ? planningDetails
+    : model.error
+      ? model
+      : rear && ports.error
+        ? ports
+        : rear && exactPort.error
+          ? exactPort
+          : p.get("selected_kind") === "connection" && exact.error
+            ? exact
+            : null;
   const [search, setSearch] = useState("");
   const zoom = Math.max(0.6, Math.min(2.5, Number(p.get("rack_zoom")) || 1));
   const setZoom = (v: number | ((n: number) => number)) =>
@@ -347,6 +388,29 @@ export function NVL72RackWorkspace({
         </Badge>
         <Button
           size="sm"
+          variant="outline"
+          onClick={() =>
+            set({
+              view: "cabling",
+              mode: "inventory",
+              nvl_rack: rackNode.asset.asset_id,
+              nvl_system_id: system.asset.asset_id,
+              nvl_group: null,
+              nvl_cursor: null,
+              nvl_owner: null,
+              selected: null,
+              owner: null,
+              port: null,
+              member: null,
+              root: null,
+              network: null,
+            })
+          }
+        >
+          {w("整柜配线核查", "Review rack cabling")}
+        </Button>
+        <Button
+          size="sm"
           variant="ghost"
           onClick={() => set({ mode: "gallery" })}
         >
@@ -447,6 +511,9 @@ export function NVL72RackWorkspace({
                 </h4>
                 {s.members.map((n, i) => {
                   const Icon = icons[s.kind] ?? Box;
+                  const position = geometry.plannedScale
+                    ? assemblyPosition(n, geometry.heightU, true, root)
+                    : null;
                   return (
                     <Button
                       key={n.asset.asset_id}
@@ -467,7 +534,9 @@ export function NVL72RackWorkspace({
                         <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
                           {n.placement
                             ? `U${n.placement.u_start} · ${n.placement.u_height}U`
-                            : w("装配成员", "Assembly member")}
+                            : position
+                              ? `${w("规划", "Planned")} U${position.u_start} · ${position.u_height}U${n.asset.source_details?.u_height ? "" : w("（型号预期）", " (model expected)")}`
+                              : w("装配成员", "Assembly member")}
                         </span>
                       </span>
                       <span className="sr-only">{i + 1}</span>
@@ -554,6 +623,7 @@ export function NVL72RackWorkspace({
           >
             <NVL72Scene
               root={root}
+              plannedHeightU={plannedHeightU}
               members={members}
               selected={selected.asset.asset_id}
               mode={mode}
@@ -597,10 +667,15 @@ export function NVL72RackWorkspace({
             <span className="mr-auto">
               {geometry.placed
                 ? w("按登记 U 位绘制", "Registered U placement")
-                : w(
-                    "组成示意 · 不代表内部 U 位",
-                    "Assembly diagram · internal U positions not asserted",
-                  )}
+                : geometry.plannedScale
+                  ? w(
+                      "源资料规划刻度 · 非实装占用",
+                      "Source planning scale · not installed occupancy",
+                    )
+                  : w(
+                      "组成示意 · 不代表内部 U 位",
+                      "Assembly diagram · internal U positions not asserted",
+                    )}
             </span>
             <Button
               size="icon"
