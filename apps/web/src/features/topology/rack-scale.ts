@@ -24,13 +24,16 @@ export function assemblyMembers(nodes: RackNode[], root: string) {
     }
   };
   visit(root);
+  // Source U may order the directory without asserting drawable placement.
+  const orderU = (node: RackNode) =>
+    node.placement?.u_start ?? node.asset.source_details?.u_start ?? Infinity;
   return out.sort(
     (a, b) =>
-      (a.asset.assembly_template_path ?? "").localeCompare(
-        b.asset.assembly_template_path ?? "",
-        undefined,
-        { numeric: true },
-      ) || a.asset.asset_id.localeCompare(b.asset.asset_id),
+      orderU(a) - orderU(b) ||
+      a.asset.display_name.localeCompare(b.asset.display_name, undefined, {
+        numeric: true,
+      }) ||
+      a.asset.asset_id.localeCompare(b.asset.asset_id),
   );
 }
 export const assemblyOrder = [

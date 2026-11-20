@@ -83,7 +83,7 @@ export function NVL72Scene({
         geo.placed && n.placement && geo.heightU
           ? (n.placement.u_height / geo.heightU) * frameH
           : 21;
-      return { n, y: at, h, index: i + 1, kind: s.kind };
+      return { n, y: at, h, kind: s.kind };
     });
   });
   const rowY = (id: string) => rows.find((r) => r.n.asset.asset_id === id)?.y;
@@ -195,7 +195,7 @@ export function NVL72Scene({
           </g>
         );
       })}
-      {rows.map(({ n, y, h, index, kind }) => {
+      {rows.map(({ n, y, h, kind }) => {
         const active = n.asset.asset_id === selected;
         const depth = n.model?.specification.depth_mm;
         const ww =
@@ -228,7 +228,6 @@ export function NVL72Scene({
               className="nvl-handle"
             />
             <text x={x + 15} y={y + h / 2 + 4} className="nvl-tray-label">
-              {String(index).padStart(2, "0")} ·{" "}
               {n.asset.display_name.split("/").at(-1)?.slice(0, 27)}
             </text>
             {rear ? (
