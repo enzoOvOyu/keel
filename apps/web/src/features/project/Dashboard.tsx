@@ -376,7 +376,7 @@ function ProjectCockpit({
   const provisionAction: NextAction | undefined = can("provision.read")
     ? {
         label: w("装机准备", "Installation preparation"),
-        href: "/provision/overview",
+        href: "/provision/pxe",
         detail: w("查看装机计划", "Review installation plan"),
       }
     : undefined;

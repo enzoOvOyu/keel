@@ -63,6 +63,11 @@ export function useTopologySource() {
         { replace: true },
       );
   }, [params, scenario.data?.cmdb_revision_id, setParams]);
+  const stage =
+    (["planning", "network_implementation", "installed"] as const).find(
+      (value) => value === params.get("stage"),
+    ) ?? "planning";
+  const installed = stage === "installed";
   const explicitRelease = params.get("release") ?? params.get("release_id");
   const canReadReleases = !!context.data?.permissions.includes(
     "kickoff.scenario.read",
@@ -82,6 +87,7 @@ export function useTopologySource() {
       !!revision &&
       !!context.data?.project_id &&
       canReadReleases &&
+      !installed &&
       !explicitRelease,
     queryFn: async ({ signal }) =>
       unwrap(
@@ -104,14 +110,17 @@ export function useTopologySource() {
   const published = release.data?.items.find(
     (r) => r.cmdb_revision_id === revision,
   );
-  const releaseId = explicitRelease ?? published?.release_id;
+  const releaseId = installed
+    ? undefined
+    : (explicitRelease ?? published?.release_id);
   // 发布引用一旦选定就固定到URL；旧请求不得给新快照写回Release。
   useEffect(() => {
-    if (!published || explicitRelease) return;
+    if (installed || !published || explicitRelease) return;
     setParams(
       (old) => {
         if (
           (old.get("revision") ?? old.get("cmdb_revision")) !== revision ||
+          old.get("stage") === "installed" ||
           old.get("release") ||
           old.get("release_id")
         )
@@ -122,18 +131,20 @@ export function useTopologySource() {
       },
       { replace: true },
     );
-  }, [published, explicitRelease, revision, setParams]);
+  }, [installed, published, explicitRelease, revision, setParams]);
   const source: Source = {
     project_id: context.data?.project_id ?? "",
     deployment_id: context.data?.deployment_id ?? undefined,
     scope_type: context.data?.deployment_id ? "deployment" : "project",
     cmdb_revision_id: revision,
-    stage:
-      (["planning", "network_implementation", "installed"] as const).find(
-        (stage) => stage === params.get("stage"),
-      ) ?? "planning",
+    stage,
     release_id: releaseId,
-    fabric_delivery_id: params.get("fabric_delivery_id") || undefined,
+    fabric_delivery_id: installed
+      ? undefined
+      : params.get("fabric_delivery_id") || undefined,
+    provision_delivery_id: installed
+      ? params.get("provision_delivery_id") || undefined
+      : undefined,
     detail: "summary",
     network_scope: params.get("network") || undefined,
     root_id: params.get("root") || undefined,
@@ -181,7 +192,10 @@ export function useTopologySource() {
     enabled:
       !!revision &&
       !!source.project_id &&
-      (!canReadReleases || !!explicitRelease || !release.isPending),
+      (installed ||
+        !canReadReleases ||
+        !!explicitRelease ||
+        !release.isPending),
     context,
     params,
     scenario,
@@ -204,6 +218,7 @@ export function useTopologyContext(
       source.source.stage,
       source.source.release_id,
       source.source.fabric_delivery_id,
+      source.source.provision_delivery_id,
     ],
     enabled: source.enabled,
     queryFn: async ({ signal }) =>
@@ -219,6 +234,7 @@ export function useTopologyContext(
               deployment_id: source.source.deployment_id,
               release_id: source.source.release_id,
               fabric_delivery_id: source.source.fabric_delivery_id,
+              provision_delivery_id: source.source.provision_delivery_id,
             },
           },
           signal,

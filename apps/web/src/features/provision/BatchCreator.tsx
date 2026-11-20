@@ -38,21 +38,32 @@ export function BatchCreator({
   cacheKey,
   close,
   complete,
+  releaseID,
+  preparationHref = "/provision/pxe?prepare=1",
 }: {
   w: Words;
   cacheKey: unknown[];
   close: () => void;
   complete: (id: string) => void;
+  releaseID?: string;
+  preparationHref?: string;
 }) {
   const [ids, setIDs] = useState<string[]>([]);
   const [confirm, setConfirm] = useState(false);
   const [requestKey, setRequestKey] = useState("");
   const workspace = useQuery({
-    queryKey: [...cacheKey, "workspace", undefined],
+    queryKey: [...cacheKey, "workspace", releaseID],
     queryFn: ({ signal }) =>
-      api.GET("/provision/workspace", { signal }).then(unwrap),
+      api
+        .GET("/provision/workspace", {
+          signal,
+          params: { query: { release_id: releaseID } },
+        })
+        .then(unwrap),
   });
-  const manifest: Manifest | null | undefined = workspace.data?.latest_manifest;
+  const manifest: Manifest | null | undefined = releaseID
+    ? workspace.data?.selected_manifest
+    : workspace.data?.latest_manifest;
   const targets = useInfiniteQuery({
     queryKey: [...cacheKey, "batch-create-targets", manifest?.manifest_id],
     enabled: !!manifest?.confirmed_at,
@@ -107,15 +118,19 @@ export function BatchCreator({
           </SheetHeader>
           <div className="space-y-4 px-4 pb-6">
             <ErrorNotice
-              error={workspace.error || targets.error}
-              retry={() => (manifest ? targets.refetch() : workspace.refetch())}
+              error={workspace.error}
+              retry={() => workspace.refetch()}
+            />
+            <ErrorNotice
+              error={targets.error}
+              retry={() => targets.refetch()}
             />
             {workspace.isPending ||
             (manifest?.confirmed_at && targets.isPending) ? (
               <Skeleton className="h-40" />
             ) : !manifest?.confirmed_at ? (
               <Button variant="link" asChild>
-                <Link to="/provision/preflight">
+                <Link to={preparationHref}>
                   {w(
                     "先确认装机清单",
                     "Confirm the installation manifest first",

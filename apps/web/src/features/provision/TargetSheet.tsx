@@ -44,6 +44,7 @@ import type {
   Words,
 } from "./ExecutionShared";
 import { RelatedFlows } from "./ExecutionEvidence";
+import { usePinnedProvisionTarget } from "./Execution";
 function Fields({ children }: { children: ReactNode }) {
   return (
     <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-2 rounded-lg border bg-card p-4 text-sm">
@@ -69,6 +70,8 @@ export function TargetSheet({
   w,
   close,
   refresh,
+  initialAction,
+  pinnedPlan,
 }: {
   target: Target;
   batch: Batch;
@@ -78,9 +81,9 @@ export function TargetSheet({
   w: Words;
   close: () => void;
   refresh: () => void;
+  initialAction?: Action;
+  pinnedPlan?: S["ProvisionPreflightTarget"];
 }) {
-  const [action, setAction] = useState<Action>();
-  const [requestKey, setRequestKey] = useState("");
   const [mac, setMac] = useState(target.boot_mac ?? "");
   const [profile, setProfile] = useState("");
   const [username, setUsername] = useState("");
@@ -96,6 +99,29 @@ export function TargetSheet({
   const canApprove =
     scope.permissions.includes("provision.approve") && !simulated;
   const canReadFlows = scope.permissions.includes("autojobs.execution.read");
+  const [action, setAction] = useState<Action | undefined>(() => {
+    if (surface !== "os-gpu" || target.state !== "installed") return undefined;
+    if (
+      initialAction === "collect" &&
+      canExecute &&
+      baseline?.state !== "pending" &&
+      baseline?.state !== "recorded"
+    )
+      return initialAction;
+    if (
+      initialAction === "reconcile" &&
+      canExecute &&
+      baseline?.state === "pending"
+    )
+      return initialAction;
+    if (
+      initialAction === "record" &&
+      canApprove &&
+      baseline?.state === "passed"
+    )
+      return initialAction;
+  });
+  const [requestKey, setRequestKey] = useState(newPlanningID);
   const options = useQuery({
     queryKey: [...cacheKey, "ssh-options"],
     enabled: action === "collect" && scope.permissions.includes("flows.read"),
@@ -107,40 +133,13 @@ export function TargetSheet({
         })
         .then(unwrap),
   });
-  const planned = useQuery({
-    queryKey: [
-      ...cacheKey,
-      "pinned-target",
-      batch.release_id,
-      batch.cmdb_revision_id,
-      target.asset_id,
-    ],
-    queryFn: async ({ signal }) => {
-      let cursor: string | undefined;
-      do {
-        const page: S["ProvisionPreflight"] = unwrap(
-          await api.GET("/provision/preflight", {
-            signal,
-            params: {
-              query: {
-                release_id: batch.release_id,
-                cmdb_revision_id: batch.cmdb_revision_id,
-                limit: 100,
-                cursor,
-              },
-            },
-          }),
-        );
-        const found = page.items.find(
-          (item) => item.asset_id === target.asset_id,
-        );
-        if (found) return found;
-        cursor = page.next_cursor ?? undefined;
-      } while (cursor);
-      return null;
-    },
-  });
-  const requested = planned.data?.baseline ?? {};
+  const planned = usePinnedProvisionTarget(
+    cacheKey,
+    batch,
+    pinnedPlan ? undefined : target.asset_id,
+  );
+  const targetPlan = pinnedPlan ?? planned.data;
+  const requested = targetPlan?.baseline ?? {};
   const baselineKeys = Array.from(
     new Set([
       ...Object.keys(requested),
@@ -240,7 +239,9 @@ export function TargetSheet({
       "Confirm these actual observations for CMDB processing. Per-item dispositions will appear here.",
     ),
   };
-  const canArm = ["prepared", "failed"].includes(target.state);
+  const needsBoot = target.state === "prepared" || target.state === "failed";
+  const canArm =
+    needsBoot && ["pxe", "ipxe"].includes(targetPlan?.boot_method ?? "");
   const canCancel = ["prepared", "armed"].includes(target.state);
   const validMAC = /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(mac.trim());
   const validProfile =
@@ -323,27 +324,45 @@ export function TargetSheet({
               error={planned.error}
               retry={() => planned.refetch()}
             />
-            {surface === "pxe" && planned.isPending && (
+            {surface === "pxe" && !pinnedPlan && planned.isPending && (
               <Skeleton className="h-16" />
             )}
-            {surface === "pxe" && planned.data && (
+            {surface === "pxe" && targetPlan && (
               <Fields>
                 <Field name={w("设备型号", "Device model")}>
-                  {planned.data.model_name}
+                  {targetPlan.model_name}
                 </Field>
                 <Field name={w("启动方式", "Boot method")}>
-                  {planned.data.boot_method}
+                  {targetPlan.boot_method}
                 </Field>
                 <Field name={w("启动网络", "Boot network")}>
-                  {planned.data.boot_network}
+                  {targetPlan.boot_network}
                 </Field>
                 <Field name={w("目标磁盘", "Target disk")}>
-                  {planned.data.target_disk}
+                  {targetPlan.target_disk}
                 </Field>
                 <Field name={w("镜像摘要", "Image digest")}>
-                  <code className="break-all">{planned.data.image_digest}</code>
+                  <code className="break-all">{targetPlan.image_digest}</code>
                 </Field>
               </Fields>
+            )}
+            {surface === "pxe" && target.state === "installed" && (
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  to={`/provision/os-gpu?batch_id=${batch.batch_id}&target_id=${target.target_id}`}
+                >
+                  {w("进入配置拉齐", "Open configuration alignment")}{" "}
+                  <ArrowUpRight />
+                </Link>
+              </Button>
+            )}
+            {surface === "pxe" && needsBoot && targetPlan && !canArm && (
+              <p className="text-sm text-muted-foreground">
+                {w(
+                  "此目标的启动方式需由现场操作。",
+                  "This target uses an on-site boot procedure.",
+                )}
+              </p>
             )}
             {surface === "pxe" && canExecute && (canArm || canCancel) && (
               <div className="flex flex-wrap gap-2">

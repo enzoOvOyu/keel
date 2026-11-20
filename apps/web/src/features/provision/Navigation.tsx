@@ -1,15 +1,7 @@
 import "./i18n";
 import { Link, useLocation } from "@/routing";
 import { useTranslation } from "react-i18next";
-import {
-  ChevronRight,
-  ClipboardCheck,
-  Cpu,
-  Gauge,
-  HardDriveDownload,
-  ListChecks,
-  PackageCheck,
-} from "lucide-react";
+import { ChevronRight, Cpu, HardDriveDownload, ListChecks } from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -32,11 +24,8 @@ import {
 import { useEngineering } from "../project/context";
 
 export const provisionPages = [
-  ["overview", Gauge],
-  ["preflight", ClipboardCheck],
   ["pxe", ListChecks],
   ["os-gpu", Cpu],
-  ["handover", PackageCheck],
 ] as const;
 
 export function ProvisionNavigation() {
@@ -50,7 +39,7 @@ export function ProvisionNavigation() {
   const title = t("provisionUI.title");
   const selected = (page: string) =>
     pathname === "/provision/" + page ||
-    (page === "overview" && pathname === "/provision");
+    (page === "pxe" && pathname === "/provision");
   const close = () => setOpenMobile(false);
   if (state === "collapsed" && !isMobile) {
     return (

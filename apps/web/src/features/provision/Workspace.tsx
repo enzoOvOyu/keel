@@ -7,17 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import {
-  ArrowRight,
-  Boxes,
-  ClipboardCheck,
-  Cpu,
-  HardDriveDownload,
-  Link2,
-  ListChecks,
-  PackageCheck,
-  Server,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Server } from "lucide-react";
 import { api, csrfHeaders, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import {
@@ -64,11 +54,8 @@ import {
 import { DateValue, ErrorNotice } from "../admin/common";
 import { useSession } from "../auth/session";
 import { useEngineering } from "../project/context";
-import {
-  ExecutionWorkspace,
-  useProvisionBatches,
-  useProvisionDeliveries,
-} from "./Execution";
+import { PxeWorkspace } from "./PxeWorkspace";
+import { AlignmentWorkspace } from "./AlignmentWorkspace";
 
 type S = components["schemas"];
 type Release = Extract<
@@ -119,7 +106,7 @@ function ProjectWorkspace(scope: ProjectScope) {
     scope.permissions.join("|"),
   ];
   const query = { project_id: scope.project, deployment_id: scope.deployment };
-  const activePage = page === "overview" || page === "preflight";
+  const activePage = page === "pxe" && params.get("prepare") === "1";
   const releases = useInfiniteQuery({
     queryKey: [...key, "releases"],
     enabled: activePage && scope.permissions.includes("kickoff.scenario.read"),
@@ -208,24 +195,25 @@ function ProjectWorkspace(scope: ProjectScope) {
         })
         .then(unwrap),
   });
-  const batches = useProvisionBatches(key, page === "overview");
-  const deliveries = useProvisionDeliveries(key, page === "overview");
   const kickoffLink =
     mode.data?.mode === "interactive_engineering"
       ? "/kickoff/interactive/scenarios?scenario=provisioning"
       : mode.data?.mode === "source_import"
         ? "/kickoff/scenarios?scenario=provisioning"
         : "/kickoff";
-  if (!page) return <Navigate to="/provision/overview" replace />;
-  if (page === "pxe" || page === "os-gpu" || page === "handover")
-    return (
-      <ExecutionWorkspace
-        key={page}
-        surface={page}
-        scope={scope}
-        cacheKey={key}
-      />
-    );
+  const follow = (path: string, values: Record<string, string> = {}) => {
+    const next = new URLSearchParams(params);
+    for (const [name, value] of Object.entries(values)) next.set(name, value);
+    return "/provision/" + path + (next.size ? "?" + next : "");
+  };
+  if (page === "preflight")
+    return <Navigate to={follow("pxe", { prepare: "1" })} replace />;
+  if (page === "handover")
+    return <Navigate to={follow("os-gpu", { section: "delivery" })} replace />;
+  if (page === "os-gpu")
+    return <AlignmentWorkspace scope={scope} cacheKey={key} />;
+  if (page !== "pxe") return <Navigate to={follow("pxe")} replace />;
+  if (!activePage) return <PxeWorkspace scope={scope} cacheKey={key} />;
   const error =
     workspace.error || releases.error || singleRelease.error || scenario.error;
   if (error)
@@ -248,16 +236,6 @@ function ProjectWorkspace(scope: ProjectScope) {
   ) {
     return <Skeleton className="h-72" />;
   }
-  if (page === "overview")
-    return (
-      <Overview
-        release={release}
-        manifest={workspace.data?.latest_manifest}
-        kickoffLink={kickoffLink}
-        batch={batches.data?.pages[0]?.items[0]}
-        delivery={deliveries.data?.pages[0]?.items[0]}
-      />
-    );
   return (
     <Preparation
       scope={scope}
@@ -284,135 +262,6 @@ function ProjectWorkspace(scope: ProjectScope) {
 function Heading({ title }: { title: string }) {
   return <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>;
 }
-function Overview({
-  release,
-  manifest,
-  kickoffLink,
-  batch,
-  delivery,
-}: {
-  release?: Release;
-  manifest?: Manifest | null;
-  kickoffLink: string;
-  batch?: S["ProvisionBatch"];
-  delivery?: S["ProvisionDelivery"];
-}) {
-  const { t } = useTranslation();
-  const p = (key: string) => t("provisionUI." + key);
-  const stages = [
-    ["preflight", ClipboardCheck],
-    ["pxe", ListChecks],
-    ["os-gpu", Cpu],
-    ["handover", PackageCheck],
-  ] as const;
-  const readLink = manifest
-    ? "/provision/preflight?release_id=" + manifest.release_id
-    : "/provision/preflight";
-  return (
-    <main className="mx-auto max-w-7xl space-y-6">
-      <Heading title={p("overview")} />
-      <section className="relative overflow-hidden rounded-xl border bg-gradient-to-br from-primary/12 via-card to-card p-6 md:p-8">
-        <Boxes
-          aria-hidden
-          className="pointer-events-none absolute -right-4 -top-6 hidden size-60 text-primary/8 md:block"
-          strokeWidth={0.75}
-        />
-        <div className="relative max-w-2xl">
-          <div className="mb-5 inline-flex rounded-lg border border-primary/15 bg-primary/10 p-2.5 text-primary">
-            <HardDriveDownload className="size-5" />
-          </div>
-          <h2 className="text-xl font-semibold">
-            {manifest?.confirmed_at
-              ? p("prepared")
-              : manifest
-                ? p("frozen")
-                : release
-                  ? p("publishedInput")
-                  : p("awaitingPlan")}
-          </h2>
-          <p className="mb-5 mt-2 text-sm text-muted-foreground">
-            {p(release || manifest ? "firstAction" : "inputMissingText")}
-          </p>
-          <Button asChild>
-            <Link to={release || manifest ? readLink : kickoffLink}>
-              {p(release || manifest ? "openPreparation" : "openKickoff")}{" "}
-              <ArrowRight />
-            </Link>
-          </Button>
-        </div>
-      </section>
-      <section className="rounded-xl border bg-card">
-        <h2 className="px-5 py-4 text-sm font-semibold">{p("progress")}</h2>
-        <ol className="grid divide-y border-t sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4">
-          {stages.map(([page, Icon]) => (
-            <li
-              key={page}
-              className="border-border/70 xl:border-r xl:last:border-r-0"
-            >
-              <Link
-                className="flex gap-3 rounded-sm px-5 py-4 outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                to={"/provision/" + page}
-              >
-                <Icon
-                  className={
-                    page === "preflight"
-                      ? "size-5 shrink-0 text-primary"
-                      : "size-5 shrink-0 text-muted-foreground"
-                  }
-                />
-                <div>
-                  <div className="text-sm font-medium">{p(page)}</div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {page === "preflight"
-                      ? p(
-                          manifest?.confirmed_at
-                            ? "prepared"
-                            : manifest
-                              ? "frozen"
-                              : release
-                                ? "publishedInput"
-                                : "awaitingPlan",
-                        )
-                      : page === "handover"
-                        ? delivery
-                          ? t("provisionUI.devices", {
-                              count: delivery.asset_ids.length,
-                            })
-                          : p("noDelivery")
-                        : batch
-                          ? t("provisionUI.devices", {
-                              count: batch.target_count,
-                            })
-                          : p("noBatch")}
-                  </p>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
-      {manifest && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-5 py-4">
-          <div>
-            <h2 className="text-sm font-semibold">{p("recentManifest")}</h2>
-            <div className="mt-1 text-sm text-muted-foreground">
-              {t("provisionUI.devices", { count: manifest.target_count })}{" "}
-              <span aria-hidden>·</span>{" "}
-              <DateValue value={manifest.frozen_at} />
-            </div>
-          </div>
-          <Button asChild variant="outline">
-            <Link to={readLink}>
-              <Link2 />
-              {p("openManifest")}
-            </Link>
-          </Button>
-        </section>
-      )}
-    </main>
-  );
-}
-
 function Preparation({
   scope,
   cacheKey,
@@ -499,7 +348,27 @@ function Preparation({
   const pending = freeze.isPending || confirm.isPending;
   return (
     <main className="mx-auto max-w-7xl space-y-5">
-      <Heading title={p("preflight")} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-2">
+          <Button asChild size="sm" variant="ghost" className="-ml-2">
+            <Link to="/provision/pxe">
+              <ArrowLeft />
+              {p("pxe")}
+            </Link>
+          </Button>
+          <Heading title={p("preflight")} />
+        </div>
+        {manifest?.confirmed_at &&
+          scope.permissions.includes("provision.execute") && (
+            <Button asChild>
+              <Link
+                to={"/provision/pxe?new=1&release_id=" + manifest.release_id}
+              >
+                {p("continueToBatch")} <ArrowRight />
+              </Link>
+            </Button>
+          )}
+      </div>
       {!release && !releases.length ? (
         <section className="rounded-xl border bg-card p-7">
           <Server className="mb-3 size-6 text-primary" />

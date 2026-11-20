@@ -499,7 +499,7 @@ function InputForm({
             {tr("published")}
           </div>
           <Button variant="outline" asChild>
-            <Link to={"/provision/preflight?release_id=" + published}>
+            <Link to={"/provision/pxe?prepare=1&release_id=" + published}>
               {tr("openPreparation")}
               <ArrowRight />
             </Link>

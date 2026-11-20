@@ -134,12 +134,21 @@ export function TopologyWorkspace() {
                   revision:
                     stage === "network_implementation"
                       ? (c?.fabric_delivery?.cmdb_revision.revision_id ?? null)
-                      : stage === "planning" && c?.fabric_delivery
-                        ? c.fabric_delivery.planning_cmdb_revision_id
+                      : stage === "planning" &&
+                          (c?.fabric_delivery || c?.provision_delivery)
+                        ? (c.fabric_delivery?.planning_cmdb_revision_id ??
+                          c.provision_delivery?.planning_revision_id ??
+                          null)
                         : (source.source.cmdb_revision_id ?? null),
                   fabric_delivery_id:
                     stage === "network_implementation"
                       ? (c?.fabric_delivery?.delivery_id ?? null)
+                      : null,
+                  provision_delivery_id:
+                    stage === "installed"
+                      ? (c?.provision_delivery?.delivery_id ??
+                        source.source.provision_delivery_id ??
+                        null)
                       : null,
                   release:
                     stage === "planning" && !c?.fabric_delivery

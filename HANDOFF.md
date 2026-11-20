@@ -123,8 +123,8 @@
 
 ## Provision 装机执行与正式交付
 
-- 正式路由 `/projects/:projectId/provision/{overview,preflight,pxe,os-gpu,handover}`。三条执行子路由复用 Provision 0.3.0。装机批次按确认清单建批并展示逐设备引导、撤销和重试；系统与 GPU 对照固定基线和采集结果、显示观测裁决并连接 Flows；交付仅选择已记录正式事实的设备，按精确实际 Revision 查看结果。项目权限区分执行与审核。批次、筛选和设备选择由 URL 恢复。两种 Kickoff 开局共用固定 `provision_input`。
-- 64 台 B300 的资料导入、交互式演示项目均通过实际浏览器核对。装机失败与回报、GPU 基线差异、RoCE 主机证据和交付预演均可查看。预演只在独立区域读取 Flows，正式交付从 Provision 查询；模拟输出无正式 CMDB 观测。批次 API 返回逐目标最近状态；可用的安装过程明细由关联 Flows 展开。后端与契约版本无变更。
+- Provision 主入口为 `/projects/:projectId/provision/pxe` 与 `/projects/:projectId/provision/os-gpu`。前者负责基于固定发布准备与建批、按目标引导及异常恢复；后者按基线差异组织设备，接入现有 Flows 逐目标任务、日志与核对，包含正式交付子视图。旧总览、准备和交付链接分别归入对应工作台，保留目标与固定版本上下文。
+- 两种 Kickoff 开局共用固定 `provision_input`。前端复用 Provision 0.3.0 的建批、引导、基线采集/比对、CMDB 观测审核和交付。现有命令批次 API 仅供已交付目标；配置拉齐入口以实际支持的操作为准。正式交付携带 Delivery ID 与实际 CMDB Revision 进入 Topology Installed。模拟执行与预演单独标识。
 - NVL72 计算托盘以自身稳定 CI 为装机目标。托盘有独立型号时优先使用；否则按固定快照的整柜绑定及确切装配模板路径解析兼容型号，装机输入同时提供该精确型号版本。托盘的 CMDB 型号绑定保持原样。
 - [Provision 0.3.0](contracts/openapi/provision.yaml) 支持批次、逐目标引导准备、取消和失败重试，保存操作及事件。PXE/iPXE 以明确 MAC、目标磁盘、安装程序实测序列号与校验过的工件为边界；HTTP 镜像支持范围读取，可生成独立 Kea 子网预留。启动与首次启动分别记录，回报按目标和尝试幂等。环境和现场交接见 [配置说明](infra/dev/README.md#provision-pxe-与实际回采)。
 - OS 启动后经通用 Flows 读取实际 OS、Kernel、BIOS 和适用 GPU 软件/身份。基线不一致保留差异；审核后经 CMDB owning command 写入 observed 软件，未核验的设备和 GPU 标识按共享候选处理。显式交付根据默认实际采集与适用基线检查同一 CI 的正式事实，保存部分成功和确切 Revision。Topology 1.8.0 兼容增量见 [消费契约 §22](contracts/consumption/TOPOLOGY-INPUT-AND-QUERY-CONTRACT.md#22-provision-实际装机交付消费)。

@@ -72,6 +72,7 @@ export function topologySnapshotChange(
     "focus",
     "return_to",
     "fabric_delivery_id",
+    "provision_delivery_id",
   ];
   for (const key of params.keys()) {
     if (
