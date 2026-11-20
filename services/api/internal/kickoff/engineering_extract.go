@@ -19,11 +19,35 @@ var engineeringTargets = map[string]string{
 	"device.name": "display_name", "device.category": "asset_type", "device.model": "model_name", "device.manufacturer": "manufacturer", "device.serial_number": "serial_number",
 	"location.rack": "rack_name", "location.u_start": "u_start", "location.u_height": "u_height", "location.mounting_face": "mounting_face",
 	"endpoint_a.device": "endpoint_a_device", "endpoint_a.port": "endpoint_a_port", "endpoint_b.device": "endpoint_b_device", "endpoint_b.port": "endpoint_b_port",
+	"endpoint_a.device_label": "endpoint_a_device", "endpoint_b.device_label": "endpoint_b_device",
 	"cable.media": "cable_type", "cable.length": "length_mm",
 	"interface.name": "interface_name", "interface.kind": "interface_kind", "interface.purpose": "network_purpose",
 	"interface.port": "port_name", "interface.mac": "mac", "interface.address": "address",
 }
 var rackPosition = regexp.MustCompile(`(?i)^\s*([0-9]+(?:\.[0-9]+)?)\s*u?-?\s*$`)
+var cableLengthValue = regexp.MustCompile(`(?i)^([0-9]+(?:\.[0-9]+)?)\s*(mm|cm|m|毫米|厘米|米)?_*$`)
+
+func cableLengthMillimetres(raw, declared string) (float64, string, bool) {
+	match := cableLengthValue.FindStringSubmatch(strings.TrimSpace(raw))
+	if match == nil {
+		return 0, "", false
+	}
+	unit := declared
+	if match[2] != "" {
+		unit = strings.ToLower(match[2])
+	}
+	switch unit {
+	case "米":
+		unit = "m"
+	case "厘米":
+		unit = "cm"
+	case "毫米":
+		unit = "mm"
+	}
+	factor, supported := unitFactor(unit, "mm")
+	length, err := strconv.ParseFloat(match[1], 64)
+	return length * factor, unit, supported && err == nil && length > 0
+}
 
 // A semantic plan compiles into ordinary bulk extraction, not executable model code.
 // Unbound CMDB fields remain in attributes.engineering with source evidence.
@@ -84,6 +108,11 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 		semantic := map[string]any{}
 		units := map[string]any{}
 		covered := map[int]bool{}
+		positional := row
+		positional.Cells = append([]ingestion.Cell(nil), row.Cells...)
+		positional.Headers = make([]string, len(row.Cells))
+		var lengthMM float64
+		var lengthColumn int
 		// A row may contain several independent side-by-side tables. Columns
 		// bound by another active region are not missing fields of this one.
 		for _, other := range plan.Regions {
@@ -99,10 +128,13 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 				continue
 			}
 			covered[binding.Column] = true
-			raw := sourceValue(row, binding.Column)
+			cell := sourceEndpointCell(row, binding)
+			raw := sourceCellValue(cell)
 			if raw == "" {
+				positional.Cells[binding.Column-1].Raw = ""
 				continue
 			}
+			positional.Cells[binding.Column-1] = cell
 			if previous, exists := semantic[binding.Path]; exists && previous != raw {
 				semantic[binding.Path+fmt.Sprintf(".column_%d", binding.Column)] = raw
 			} else {
@@ -111,31 +143,19 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			if binding.Unit != "" {
 				units[binding.Path] = binding.Unit
 			}
-			if target := engineeringTargets[binding.Path]; target != "" {
-				// Length remains recognized even without a unit; conversion is a separate step.
-				if target == "length_mm" && binding.Unit == "" {
-					continue
+			if binding.Path == "cable.length" {
+				if mm, unit, ok := cableLengthMillimetres(raw, binding.Unit); ok && lengthColumn == 0 {
+					lengthMM, lengthColumn = mm, binding.Column
+					units[binding.Path] = unit
 				}
+			} else if target := engineeringTargets[binding.Path]; target != "" {
 				column := fmt.Sprintf("column_%d", binding.Column)
-				f := c.KickoffMappingField{SourceColumn: column, TargetFieldPath: target, Normalizer: "trim"}
-				if target == "length_mm" {
-					unit, to := binding.Unit, "mm"
-					f.Normalizer = "unit"
-					f.SourceUnit = &unit
-					f.TargetUnit = &to
-				}
-				mappings = append(mappings, f)
+				mappings = append(mappings, c.KickoffMappingField{SourceColumn: column, TargetFieldPath: target, Normalizer: "trim"})
 			}
 		}
 		intent := map[string]string{"device": "asset_inventory", "physical_connection": "physical_connectivity", "rack_placement": "rack_placement", "component": "hardware_inventory", "interface": "hardware_inventory"}[region.Kind]
 		// Model bindings refer to exact positions, including repeated column captions.
-		positional := row
-		positional.Cells = append([]ingestion.Cell(nil), row.Cells...)
-		positional.Headers = make([]string, len(row.Cells))
 		for i := range row.Cells {
-			if covered[i+1] && sourceValue(row, i+1) == "" {
-				positional.Cells[i].Raw = ""
-			}
 			positional.Headers[i] = fmt.Sprintf("column_%d", i+1)
 			if !covered[i+1] && i < len(row.Headers) {
 				positional.Headers[i] = row.Headers[i]
@@ -144,6 +164,9 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 		n := normalize(positional, candidateID, mappings, intent)
 		n.Content["entity_type"] = region.Kind
 		attrs := n.Content["attributes"].(map[string]any)
+		if lengthColumn != 0 {
+			attrs["length_mm"] = lengthMM
+		}
 		attrs["engineering"] = semantic
 		attrs["engineering_units"] = units
 		attrs["source_region"] = region.Name
@@ -195,7 +218,7 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			if binding.Column < 1 || binding.Column > len(row.Cells) {
 				continue
 			}
-			cell := row.Cells[binding.Column-1]
+			cell := sourceEndpointCell(row, binding)
 			if cell.Raw == "" && cell.Formula == "" {
 				continue
 			}
@@ -206,6 +229,12 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			}
 			n.Evidence = append(n.Evidence, evidenceValue{ref, cell.Locator, raw, cell.Raw})
 			fields = append(fields, map[string]any{"field_path": "engineering." + binding.Path, "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": cell.Raw, "resolution_rule_ref": skill.Version})
+			if binding.Path == "cable.length" && binding.Column == lengthColumn {
+				fields = append(fields, map[string]any{"field_path": "length_mm", "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": lengthMM, "resolution_rule_ref": "kickoff.cable-length-mm-v1"})
+			}
+		}
+		if region.Kind == "physical_connection" {
+			fields = completePrintedEndpointPorts(attrs, semantic, fields)
 		}
 		n.Content["field_evidence"] = fields
 		unresolved := []string{}

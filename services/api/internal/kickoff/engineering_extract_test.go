@@ -61,6 +61,94 @@ func TestSideBySideMaterialRegionsAreNotAssets(t *testing.T) {
 	}
 }
 
+func TestEndpointHeadersUsePositionAndMergedEvidence(t *testing.T) {
+	headers := []string{"设备名称", "速率", "端口号", "设备名称", "端口号", "物理端口", "Vendor Cable Length"}
+	row := ingestion.Row{Number: 3, Headers: headers}
+	for i, raw := range []string{"", "400G", "p2", "switch-a", "20", "swp20s0", "5M"} {
+		row.Cells = append(row.Cells, ingestion.Cell{Raw: raw, Locator: map[string]any{"sheet": "Links", "cell_range": string(rune('A'+i)) + "3"}})
+	}
+	row.Cells[0].MergeAnchor = &ingestion.Cell{Raw: "node-a", Locator: map[string]any{"sheet": "Links", "cell_range": "A2"}}
+	got := extractEngineering(row, uuid.New(), skill.EngineeringPlan{}, nil)
+	if len(got) != 1 {
+		t.Fatalf("expected one connection, got %d", len(got))
+	}
+	a := got[0].Content["attributes"].(map[string]any)
+	if a["endpoint_a"] != "node-a/p2" || a["endpoint_b"] != "switch-a/swp20s0" || a["length_mm"] != float64(5000) {
+		t.Fatalf("wrong engineering values: %v", a)
+	}
+	for _, field := range got[0].Content["field_evidence"].([]map[string]any) {
+		if field["field_path"] == "engineering.endpoint_a.device" &&
+			field["resolved_locator"].(map[string]any)["cell_range"] == "A2" {
+			return
+		}
+	}
+	t.Fatal("merged name must link to the source anchor")
+}
+
+func TestExplicitConnectionHeadersOverrideRateAndRetainLocalReference(t *testing.T) {
+	row := ingestion.Row{Number: 2, Headers: []string{"Device No", "Device Rack", "Rack Unit", "Network Type", "A Side Port Number", "Z Side Device Name", "Z Side Port Name", "Estimated length"}}
+	for _, raw := range []string{"7", "rack-a", "U12", "400G", "p1", "switch-a", "swp1", "3m"} {
+		row.Cells = append(row.Cells, ingestion.Cell{Raw: raw})
+	}
+	old := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{{
+		Kind: "physical_connection", Start: 2, End: 2, Bindings: []skill.EngineeringBinding{
+			{Column: 4, Path: "endpoint_a.port"}, {Column: 1, Path: "endpoint_a.device"},
+		},
+	}}}
+	got := extractEngineering(row, uuid.New(), old, nil)
+	a := got[0].Content["attributes"].(map[string]any)
+	engineering := a["engineering"].(map[string]any)
+	if a["endpoint_a"] != nil || a["endpoint_a_port"] != "p1" || a["length_mm"] != nil ||
+		engineering["endpoint_a.device_reference"] != "7" || engineering["endpoint_a.rack"] != "rack-a" {
+		t.Fatalf("a local reference or estimate was treated as a confirmed field: %v", a)
+	}
+	sources := newWorkbookSources()
+	sources.devicesAtSlot.add("rack-a|12", "node-a", map[string]any{"field_path": "engineering.device.name"})
+	patch, _ := sources.merge(workbookRecord{kind: "physical_connection", attrs: a, data: engineering})
+	if patch.Attrs["endpoint_a"] != "node-a/p1" {
+		t.Fatalf("exact workbook position was not joined: %v", patch)
+	}
+	sources.devicesAtSlot.add("rack-a|12", "node-b", map[string]any{"field_path": "engineering.device.name"})
+	patch, _ = sources.merge(workbookRecord{kind: "physical_connection", attrs: a, data: engineering})
+	if patch.Attrs["endpoint_a"] != nil {
+		t.Fatal("ambiguous slot acquired an identity")
+	}
+
+	inventory := ingestion.Row{
+		Number:  2,
+		Headers: []string{"设备名称", "设备型号", "机柜编号", "机柜U位"},
+		Cells:   []ingestion.Cell{{}, {Raw: "Model A"}, {Raw: "rack-a"}, {Raw: "12U"}},
+	}
+	id := uuid.New()
+	extracted := extractEngineering(inventory, id, skill.EngineeringPlan{}, nil)
+	if len(extracted) != 1 || extracted[0].Content["entity_type"] != "device" {
+		t.Fatalf("explicit unnamed planning record was lost: %v", extracted)
+	}
+	record := extracted[0].Content
+	values := record["attributes"].(map[string]any)
+	sources = newWorkbookSources()
+	sources.collect(workbookRecord{id: id, kind: "device", attrs: values, data: values["engineering"].(map[string]any), fields: record["field_evidence"].([]map[string]any)})
+	patch, _ = sources.merge(workbookRecord{kind: "physical_connection", attrs: a, data: engineering})
+	if patch.Engineering["endpoint_a.device_candidate_id"] != id.String() || patch.Attrs["endpoint_a"] != nil {
+		t.Fatalf("an explicitly placed but unnamed device needs a traceable candidate, got %v", patch)
+	}
+}
+
+func TestPrintedEndpointPortUsesOnlyItsExactSourceLabel(t *testing.T) {
+	row := ingestion.Row{Number: 2, Headers: []string{"Device No", "A Side Port Number", "Z Side Device Name", "Z Side Port Name", "Server Label Name", "A Side Lable Name"}}
+	for _, raw := range []string{"7", "", "switch-a", "swp1", "node-a-", "node-a-eth0"} {
+		row.Cells = append(row.Cells, ingestion.Cell{Raw: raw})
+	}
+	for _, tc := range []struct{ label, want string }{{"node-a-eth0", "node-a-/eth0"}, {"node-a-400G-1", ""}, {"node-a-400G", ""}, {"node-b-eth0", ""}} {
+		row.Cells[5].Raw = tc.label
+		got := extractEngineering(row, uuid.New(), skill.EngineeringPlan{}, nil)
+		a := got[0].Content["attributes"].(map[string]any)
+		if textField(a, "endpoint_a") != tc.want || a["endpoint_b"] != "switch-a/swp1" {
+			t.Fatalf("unexpected endpoint for %q: %v", tc.label, a)
+		}
+	}
+}
+
 func TestMissingIdentityDoesNotDiscardRecognizedModel(t *testing.T) {
 	row := ingestion.Row{Number: 2, Headers: []string{"Name", "Model"}, Cells: []ingestion.Cell{{}, {Raw: "Known family"}}}
 	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{{Name: "inventory", Kind: "device", Start: 2, End: 10, Required: []int{1}, Bindings: []skill.EngineeringBinding{{Column: 1, Path: "device.name"}, {Column: 2, Path: "device.model"}}}}}

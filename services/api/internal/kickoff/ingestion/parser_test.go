@@ -56,6 +56,45 @@ func TestSourceLocatorsAndFormats(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestXLSXIgnoresWideBlankTailAndKeepsMergeAnchor(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "planning.xlsx")
+	f := excelize.NewFile()
+	defer f.Close()
+	for cell, value := range map[string]string{"A1": "Device", "B1": "Port", "A2": "node-1", "B2": "p1", "B3": "p2", "GX3": "\u3000", "HA3": "   "} {
+		if err := f.SetCellValue("Sheet1", cell, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := f.MergeCell("Sheet1", "A2", "A3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.SaveAs(p); err != nil {
+		t.Fatal(err)
+	}
+	seen := false
+	if err := Parse(context.Background(), p, "planning.xlsx", func(r Row) error {
+		if r.Number == 3 {
+			seen = true
+			cell := r.Cells[0]
+			if cell.Raw != "" || cell.MergeAnchor == nil || cell.MergeAnchor.Raw != "node-1" || cell.MergeAnchor.Locator["cell_range"] != "A2" {
+				t.Fatalf("lost real merge provenance: %+v", cell)
+			}
+		}
+		return nil
+	}); err != nil || !seen {
+		t.Fatalf("wide blank tail truncated sheet: seen=%t err=%v", seen, err)
+	}
+	if err := f.SetCellFormula("Sheet1", "HA3", "1+1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.SaveAs(p); err != nil {
+		t.Fatal(err)
+	}
+	if err := Parse(context.Background(), p, "planning.xlsx", func(Row) error { return nil }); err == nil || err.Error() != "COLUMN_LIMIT" {
+		t.Fatalf("a real formula outside the width limit must be reported, got %v", err)
+	}
+}
 func TestRejectUnsupportedAndMalformed(t *testing.T) {
 	for _, tc := range []struct{ name, data string }{{"file.docx", "not supported"}, {"file.json", `[{"name":"a"}] garbage`}, {"file.yaml", "- name: a\n---\n- name: b\n"}} {
 		p := filepath.Join(t.TempDir(), tc.name)

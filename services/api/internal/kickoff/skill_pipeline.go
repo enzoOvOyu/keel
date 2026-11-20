@@ -73,34 +73,26 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if err != nil {
 		return err
 	}
-	// Deduplicate header families in the workbook overview; no row-by-row LLM calls.
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT name,headers,row_count FROM kickoff.section WHERE import_id=$1 ORDER BY source_document_id,name`, id)
+	// Keep workbook-level context without sending every other sheet's
+	// full header rows for each independent semantic request.
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT name,row_count,jsonb_array_length(headers) FROM kickoff.section WHERE import_id=$1 ORDER BY source_document_id,name`, id)
 	if err != nil {
 		return err
 	}
-	families := map[string]map[string]any{}
+	manifest := []any{}
 	for rows.Next() {
 		var name string
-		var h []string
-		var n int
-		if err = rows.Scan(&name, &h, &n); err != nil {
+		var n, columns int
+		if err = rows.Scan(&name, &n, &columns); err != nil {
 			rows.Close()
 			return err
 		}
-		key := string(marsh(h))
-		if families[key] == nil {
-			families[key] = map[string]any{"headers": h, "sections": []any{}}
-		}
-		families[key]["sections"] = append(families[key]["sections"].([]any), map[string]any{"name": name, "rows": n})
+		manifest = append(manifest, map[string]any{"name": name, "rows": n, "columns": columns})
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
 		return err
-	}
-	manifest := []any{}
-	for _, v := range families {
-		manifest = append(manifest, v)
 	}
 	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, SourceID: source, PackRevision: pack, Authorized: true, AIAllowed: true, Evidence: evidence, SourceBounds: &bounds, Context: map[string]any{"workbook": manifest, "headers": headers, "inspection": metadata, "data_rows": count, "column_index_base": 1, "source_bounds": map[string]any{"start_row": bounds.Start, "end_row": bounds.End, "columns": bounds.Columns}, "sample_rows_omitted": omitted}}
 	if err := s.equipmentContext(ctx, &input); err != nil {
@@ -109,7 +101,7 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	// Structural indexes contain no source values; do not duplicate their full spans in model context.
 	inspection := map[string]any{}
 	for key, value := range metadata {
-		if key != "engineering_structure" && key != "engineering_plan" && key != "engineering_generation" && key != "merged_ranges" {
+		if key != "engineering_structure" && key != "engineering_plan" && key != "engineering_generation" && key != "merged_ranges" && key != "header_values" {
 			inspection[key] = value
 		}
 	}

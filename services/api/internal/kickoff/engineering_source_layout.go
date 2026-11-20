@@ -2,6 +2,7 @@ package kickoff
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -17,12 +18,23 @@ var sourceHeaderPaths = map[string]string{
 	"本端模块型号": "endpoint_a.module.model", "对端模块型号": "endpoint_b.module.model",
 	"线缆型号": "cable.model", "线缆长度": "cable.length",
 	"cable model": "cable.model", "cable length": "cable.length",
+	"cable module": "cable.model", "vendor cable length": "cable.length",
+	"vendor cable length_": "cable.length", "vendor cable lenth": "cable.length",
+	"estimated length": "route.estimated_length", "预估长度": "route.estimated_length",
+	"network type": "network.plane_label", "网络类型": "network.plane_label",
+	"线缆类型":          "cable.reported_type",
 	"a side device": "endpoint_a.device", "a side port": "endpoint_a.port",
 	"z side device": "endpoint_b.device", "z side port": "endpoint_b.port",
 	"network label name": "device.name", "server label name": "device.name",
+	"设备名称": "device.name", "设备名": "device.name", "device name": "device.name", "hostname": "device.name",
 	"device model": "device.model", "sn": "device.serial_number", "serial number": "device.serial_number", "安装面": "location.mounting_face", "mounting face": "location.mounting_face", "model": "device.model", "device type": "device.category",
+	"设备型号": "device.model", "设备类型": "device.category", "设备u数": "location.u_height",
+	"序列号": "device.serial_number", "厂商编号": "device.manufacturer_reference", "上架正反": "location.mounting_face",
 	"vendor": "device.manufacturer", "asset id": "device.customer_asset_id",
+	"品牌": "device.manufacturer", "资产编号": "device.customer_asset_id",
+	"device no": "device.source_number", "device number": "device.source_number", "设备编号": "device.source_number",
 	"rack no": "location.rack", "机柜": "location.rack", "u位": "location.u_start",
+	"机柜编号": "location.rack", "机柜u位": "location.u_start",
 	"rack unit": "location.u_start", "u posiotion": "location.u_start", "u position": "location.u_start",
 	"dc name": "location.site", "cage no": "location.cage",
 	"device role": "device.role", "device role code": "device.role_code",
@@ -37,10 +49,11 @@ var sourceHeaderPaths = map[string]string{
 }
 
 type sourceLayout struct {
-	bindings []skill.EngineeringBinding
-	kind     string
-	sequence int
-	speed    int
+	bindings  []skill.EngineeringBinding
+	endpoints map[string][]skill.EngineeringBinding
+	kind      string
+	sequence  int
+	speed     int
 }
 
 func sourceLayoutFor(headers []string) sourceLayout {
@@ -67,26 +80,90 @@ func sourceLayoutFor(headers []string) sourceLayout {
 	}
 	if core["endpoint_a.device"] && core["endpoint_a.port"] && core["endpoint_b.device"] && core["endpoint_b.port"] {
 		layout.kind = "physical_connection"
+	} else if layout.endpoints = endpointColumnBindings(headers); layout.endpoints != nil {
+		layout.kind = "physical_connection"
+		assigned := make(map[int]bool)
+		for _, choices := range layout.endpoints {
+			for _, choice := range choices {
+				assigned[choice.Column] = true
+			}
+		}
+		layout.bindings = slices.DeleteFunc(layout.bindings, func(binding skill.EngineeringBinding) bool {
+			return assigned[binding.Column] || binding.Path == "device.source_number"
+		})
 	} else if core["device.name"] && core["device.model"] && core["location.rack"] {
 		layout.kind = "device"
 	}
 	return layout
 }
 
-var sourceLineRate = regexp.MustCompile(`(?i)^([0-9]+(?:\.[0-9]+)?)\s*(g|gbps|mbps)$`)
+var sourceLineRate = regexp.MustCompile(`(?i)^([0-9]+(?:\.[0-9]+)?)\s*(g|gbps|mbps)\s*[-_]?$`)
 var sourceLengthHeader = regexp.MustCompile(`^(?:线缆长度|cablelength)\((mm|cm|m)\)$`)
 
 func sourceValue(row ingestion.Row, column int) string {
 	if column < 1 || column > len(row.Cells) {
 		return ""
 	}
-	value := strings.TrimSpace(row.Cells[column-1].Raw)
+	return sourceCellValue(row.Cells[column-1])
+}
+
+func sourceCellValue(cell ingestion.Cell) string {
+	value := strings.TrimSpace(cell.Raw)
 	switch value {
-	case "-", "/", "—":
+	case "-", "/", "—", "#N/A", "#REF!", "#VALUE!", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!":
 		return ""
 	}
 	return value
 }
+
+func sourceEndpointCell(row ingestion.Row, binding skill.EngineeringBinding) ingestion.Cell {
+	if binding.Column < 1 || binding.Column > len(row.Cells) {
+		return ingestion.Cell{}
+	}
+	cell := row.Cells[binding.Column-1]
+	if cell.MergeAnchor != nil && strings.HasPrefix(binding.Path, "endpoint_") &&
+		(strings.HasSuffix(binding.Path, ".device") || strings.HasSuffix(binding.Path, ".device_reference") || strings.HasSuffix(binding.Path, ".device_label") ||
+			strings.HasSuffix(binding.Path, ".rack") || strings.HasSuffix(binding.Path, ".u_start")) {
+		return *cell.MergeAnchor
+	}
+	return cell
+}
+
+func (layout sourceLayout) rowBindings(row ingestion.Row, headers []string) []skill.EngineeringBinding {
+	if len(layout.endpoints) == 0 {
+		return layout.bindings
+	}
+	bindings := slices.Clone(layout.bindings)
+	for _, choices := range layout.endpoints {
+		selected := choices[0]
+		for _, binding := range choices {
+			if sourceCellValue(sourceEndpointCell(row, binding)) != "" {
+				selected = binding
+				break
+			}
+		}
+		if strings.HasSuffix(selected.Path, ".port") && portNumber.MatchString(sourceCellValue(sourceEndpointCell(row, selected))) {
+			for _, alternative := range choices {
+				if portName.MatchString(sourceCellValue(sourceEndpointCell(row, alternative))) {
+					selected = alternative
+					break
+				}
+			}
+		}
+		if selected.Column <= len(headers) && strings.HasSuffix(selected.Path, ".device") {
+			_, rank, _ := classifyEndpointHeader(headers[selected.Column-1])
+			if rank == 1 {
+				selected.Path += "_reference"
+			}
+		}
+		bindings = append(bindings, selected)
+	}
+	slices.SortFunc(bindings, func(a, b skill.EngineeringBinding) int { return a.Column - b.Column })
+	return bindings
+}
+
+var portNumber = regexp.MustCompile(`^\d+$`)
+var portName = regexp.MustCompile(`(?i)^(?:[a-z]+[0-9][a-z0-9/.:-]*|[0-9]+(?:/[0-9]+)+)$`)
 
 // The exact header layout is a deterministic extraction plan. Model regions can
 // supplement it, while omitted AI rows still retain their explicit engineering data.
@@ -111,13 +188,22 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 	if layout.kind == "" {
 		return plan, "", false
 	}
+	layout.bindings = layout.rowBindings(row, headers)
+	for i := range layout.bindings {
+		binding := &layout.bindings[i]
+		if binding.Path == "network.plane_label" {
+			if rate := sourceLineRate.FindStringSubmatch(sourceValue(row, binding.Column)); rate != nil {
+				binding.Path, binding.Unit = "cable.speed", strings.ToLower(rate[2])
+			}
+		}
+	}
 	var hasEndpoint, hasName, hasModel, hasRack bool
 	for _, binding := range layout.bindings {
-		if sourceValue(row, binding.Column) == "" {
+		if sourceCellValue(sourceEndpointCell(row, binding)) == "" {
 			continue
 		}
 		switch binding.Path {
-		case "endpoint_a.device", "endpoint_b.device", "endpoint_a.port", "endpoint_b.port":
+		case "endpoint_a.device", "endpoint_b.device", "endpoint_a.port", "endpoint_b.port", "endpoint_a.device_reference", "endpoint_b.device_reference":
 			hasEndpoint = true
 		case "device.name":
 			hasName = true
@@ -138,7 +224,7 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 		}
 		return plan, group, true
 	}
-	if layout.kind == "device" && !(hasName && hasModel && hasRack) {
+	if layout.kind == "device" && !(hasModel && hasRack && (hasName || sourcePlannedLocation(row, layout.bindings))) {
 		return plan, "", false
 	}
 	if rate := sourceLineRate.FindStringSubmatch(sourceValue(row, layout.speed)); rate != nil {
@@ -161,6 +247,11 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 			paths[explicit.Path] = true
 		}
 		for _, binding := range previous.Bindings {
+			if layout.endpoints != nil && (binding.Path == "endpoint_a.device" || binding.Path == "endpoint_a.port" || binding.Path == "endpoint_b.device" || binding.Path == "endpoint_b.port") {
+				// A qualified header owns this field even when its row is blank
+				// or has only a local device reference.
+				continue
+			}
 			if k, ok := columns[binding.Column]; ok {
 				if explicit := &region.Bindings[k]; explicit.Path == binding.Path && explicit.Unit == "" {
 					explicit.Unit = binding.Unit
@@ -175,4 +266,13 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 		return skill.EngineeringPlan{Regions: regions}, "", false
 	}
 	return skill.EngineeringPlan{Regions: append(regions, region)}, "", false
+}
+
+func sourcePlannedLocation(row ingestion.Row, bindings []skill.EngineeringBinding) bool {
+	for _, binding := range bindings {
+		if binding.Path == "location.u_start" {
+			return workbookDeviceSlot("rack", sourceValue(row, binding.Column)) != ""
+		}
+	}
+	return false
 }

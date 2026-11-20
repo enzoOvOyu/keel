@@ -13,28 +13,44 @@ func (s *Service) summarizeEngineering(ctx context.Context, j jobs.Job, id uuid.
 	if err != nil {
 		return err
 	}
+	var summarized bool
+	if err = s.IAM.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM kickoff.engineering_checkpoint
+ WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='summary'
+   AND subject_id=$1 AND worker_job_id=$4 AND state='succeeded')`, id, generation, skill.Version, j.ID).Scan(&summarized); err != nil || summarized {
+		return err
+	}
 	var summary map[string]any
 	var profiles []string
-	err = s.IAM.Pool.QueryRow(ctx, `SELECT jsonb_build_object(
+	err = s.IAM.Pool.QueryRow(ctx, `WITH recognized AS MATERIALIZED (
+ SELECT f.entity_type kind,c.review_state,c.issue_type,c.model_revision_id,
+   f.attributes#>>'{engineering,source.record_kind}' record_kind,
+   f.attributes->>'source_group' source_group,
+   COALESCE(f.attributes#>>'{engineering,cable.speed}','') speed,
+   f.attributes ?& ARRAY['source_group','endpoint_a','endpoint_b'] grouped_connection,
+   (SELECT count(*) FROM jsonb_object_keys(COALESCE(f.attributes->'engineering','{}'))) engineering_values
+ FROM kickoff.candidate c CROSS JOIN LATERAL jsonb_to_record(c.content) f(entity_type text,attributes jsonb)
+ WHERE c.import_id=$1 AND c.review_state<>'superseded'
+)
+SELECT jsonb_build_object(
  'skill_version',$3::text,
- 'recognized_by_type',COALESCE((SELECT jsonb_object_agg(kind,n) FROM(SELECT content->>'entity_type' kind,count(*) n FROM kickoff.candidate WHERE import_id=$1 AND review_state<>'superseded' GROUP BY 1)t),'{}'),
+ 'recognized_by_type',COALESCE((SELECT jsonb_object_agg(kind,n) FROM(SELECT kind,count(*) n FROM recognized GROUP BY 1)t),'{}'),
  'workbook_engineering_results',COALESCE((
     SELECT jsonb_object_agg(kind,n) FROM (
-      SELECT content#>>'{attributes,engineering,source.record_kind}' kind,count(*) n
-      FROM kickoff.candidate WHERE import_id=$1 AND review_state NOT IN('superseded','rejected')
-        AND content#>>'{attributes,engineering,source.record_kind}' IS NOT NULL
+      SELECT record_kind kind,count(*) n
+      FROM recognized WHERE review_state<>'rejected'
+        AND record_kind IS NOT NULL
       GROUP BY 1
     ) records),'{}'),
- 'retained_engineering_values',(SELECT count(*) FROM kickoff.candidate c CROSS JOIN LATERAL jsonb_object_keys(COALESCE(c.content->'attributes'->'engineering','{}')) k WHERE c.import_id=$1 AND c.review_state<>'superseded'),
- 'model_matches',(SELECT count(*) FROM kickoff.candidate WHERE import_id=$1 AND review_state<>'superseded' AND model_revision_id IS NOT NULL),
- 'issues',COALESCE((SELECT jsonb_object_agg(issue_type,n) FROM(SELECT issue_type,count(*) n FROM kickoff.candidate WHERE import_id=$1 AND review_state='needs_input' GROUP BY issue_type)t),'{}'),
+ 'retained_engineering_values',(SELECT COALESCE(sum(engineering_values),0) FROM recognized),
+ 'model_matches',(SELECT count(*) FROM recognized WHERE model_revision_id IS NOT NULL),
+ 'issues',COALESCE((SELECT jsonb_object_agg(issue_type,n) FROM(SELECT issue_type,count(*) n FROM recognized WHERE review_state='needs_input' GROUP BY issue_type)t),'{}'),
  'role_groups_recognized',(SELECT count(*) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='roles' AND result->'proposal'<>'null'::jsonb),
  'skill_issues',COALESCE((SELECT jsonb_agg(jsonb_build_object('step',step,'subject_id',subject_id,'code',result->>'failure_code')) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND COALESCE(result->>'failure_code','')<>''),'[]'),
  'source_context_rows',(SELECT COALESCE(sum((result->>'context_rows')::int),0) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='extract'),
   'source_connection_groups',COALESCE((SELECT jsonb_agg(jsonb_build_object('name',name,'speed',speed,'count',n) ORDER BY name,speed) FROM(
-    SELECT content->'attributes'->>'source_group' name, COALESCE(content->'attributes'->'engineering'->>'cable.speed','') speed,count(*) n
-    FROM kickoff.candidate WHERE import_id=$1 AND review_state NOT IN('superseded','rejected') AND content->>'entity_type'='physical_connection'
-    AND content->'attributes' ? 'source_group' AND content->'attributes' ? 'endpoint_a' AND content->'attributes' ? 'endpoint_b'
+    SELECT source_group name,speed,count(*) n
+    FROM recognized WHERE review_state<>'rejected' AND kind='physical_connection'
+    AND grouped_connection
     GROUP BY 1,2) g),'[]'),
  'fact_state','candidate','formal_cmdb_write',false), equipment_profiles
  FROM kickoff.import_job WHERE import_id=$1`, id, generation, skill.Version).Scan(&summary, &profiles)

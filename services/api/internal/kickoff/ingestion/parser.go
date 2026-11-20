@@ -25,6 +25,8 @@ type Cell struct {
 	Locator map[string]any
 	Formula string
 	Hidden  bool
+	// MergeAnchor is source evidence, not an implicit value for this cell.
+	MergeAnchor *Cell `json:",omitempty"`
 }
 type Row struct {
 	Section  string
@@ -143,8 +145,23 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 			return e
 		}
 		ranges := []string{}
+		type verticalMerge struct {
+			end    int
+			anchor *Cell
+		}
+		starts := make(map[int]map[int]verticalMerge)
+		active := make(map[int]verticalMerge)
 		for _, m := range merged {
-			ranges = append(ranges, m.GetStartAxis()+":"+m.GetEndAxis())
+			first, last := m.GetStartAxis(), m.GetEndAxis()
+			ranges = append(ranges, first+":"+last)
+			x1, y1, _ := excelize.CellNameToCoordinates(first)
+			x2, y2, _ := excelize.CellNameToCoordinates(last)
+			if x1 == x2 && y2 > y1 {
+				if starts[y1] == nil {
+					starts[y1] = make(map[int]verticalMerge)
+				}
+				starts[y1][x1] = verticalMerge{end: y2}
+			}
 		}
 		visible, _ := f.GetSheetVisible(sheet)
 		for rows.Next() {
@@ -162,6 +179,20 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 				rows.Close()
 				return e
 			}
+			// A formatted blank tail must not make a narrow table exceed the
+			// limit. Preserve formula-only cells and every physical column index.
+			for len(vals) > 200 && strings.TrimSpace(vals[len(vals)-1]) == "" {
+				axis, _ := excelize.CoordinatesToCellName(len(vals), n)
+				formula, err := f.GetCellFormula(sheet, axis)
+				if err != nil {
+					rows.Close()
+					return err
+				}
+				if formula != "" {
+					break
+				}
+				vals = vals[:len(vals)-1]
+			}
 			if len(vals) == 0 {
 				continue
 			}
@@ -169,14 +200,15 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 				rows.Close()
 				return errors.New("COLUMN_LIMIT")
 			}
-			if len(headers) == 0 {
+			isHeader := len(headers) == 0
+			if isHeader {
 				for _, v := range vals {
 					headers = append(headers, strings.TrimSpace(v))
 				}
 				headerRow = n
-				continue
 			}
 			row := Row{Section: sheet, Number: n, Headers: headers, Metadata: map[string]any{"merged_ranges": ranges, "sheet_hidden": !visible, "header_row": headerRow, "header_values": headers}}
+			rv, _ := f.GetRowVisible(sheet, n)
 			for i, v := range vals {
 				axis, _ := excelize.CoordinatesToCellName(i+1, n)
 				formula, e := f.GetCellFormula(sheet, axis)
@@ -184,10 +216,23 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 					rows.Close()
 					return e
 				}
-				rv, _ := f.GetRowVisible(sheet, n)
 				col, _ := excelize.ColumnNumberToName(i + 1)
 				cv, _ := f.GetColVisible(sheet, col)
-				row.Cells = append(row.Cells, Cell{Raw: v, Formula: formula, Hidden: !visible || !rv || !cv, Locator: map[string]any{"kind": "spreadsheet", "sheet": sheet, "cell_range": axis}})
+				cell := Cell{Raw: v, Formula: formula, Hidden: !visible || !rv || !cv, Locator: map[string]any{"kind": "spreadsheet", "sheet": sheet, "cell_range": axis}}
+				if span, ok := starts[n][i+1]; ok {
+					anchor := cell
+					span.anchor = &anchor
+					active[i+1] = span
+				} else if span, ok := active[i+1]; ok && n <= span.end && !isHeader && strings.TrimSpace(v) == "" && formula == "" {
+					cell.MergeAnchor = span.anchor
+				}
+				row.Cells = append(row.Cells, cell)
+			}
+			delete(starts, n)
+			if isHeader {
+				// Header text describes columns; it cannot seed an endpoint.
+				clear(active)
+				continue
 			}
 			if e = emit(row); e != nil {
 				rows.Close()

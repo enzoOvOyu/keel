@@ -63,6 +63,8 @@ func (r workbookRecord) value(path string) string {
 
 type workbookSources struct {
 	lengths, heights, rackScales, position, positionStart, positionSpan, power, grids, equipmentPower workbookEvidence
+	devicesAtSlot                                                                                     workbookEvidence
+	namedDevices, devicesByNumber, unnamedAtSlot                                                      workbookEvidence
 	metres                                                                                            workbookDatum
 	scaleConflict                                                                                     bool
 	rackScopes                                                                                        map[string]string
@@ -73,8 +75,19 @@ func newWorkbookSources() *workbookSources {
 	return &workbookSources{
 		lengths: workbookEvidence{}, heights: workbookEvidence{}, rackScales: workbookEvidence{}, position: workbookEvidence{},
 		positionStart: workbookEvidence{}, positionSpan: workbookEvidence{}, power: workbookEvidence{}, grids: workbookEvidence{}, equipmentPower: workbookEvidence{},
+		devicesAtSlot: workbookEvidence{},
+		namedDevices:  workbookEvidence{}, devicesByNumber: workbookEvidence{}, unnamedAtSlot: workbookEvidence{},
 		rackScopes: map[string]string{}, ambiguousRacks: map[string]bool{},
 	}
+}
+
+func workbookDeviceSlot(rack, unit string) string {
+	rack = engineeringName(rack)
+	u, ok := workbookNumber(strings.Trim(engineeringName(unit), "u"))
+	if rack == "" || !ok || !(u > 0) {
+		return ""
+	}
+	return rack + "|" + strconv.FormatFloat(u, 'f', -1, 64)
 }
 
 func workbookNumber(raw string) (float64, bool) {
@@ -159,6 +172,15 @@ func (b *workbookSources) collect(r workbookRecord) {
 		}
 	}
 	if r.kind == "device" {
+		slot := workbookDeviceSlot(r.value("location.rack"), r.value("location.u_start"))
+		name := textField(r.attrs, "display_name")
+		nameEvidence := r.evidence("device.name")
+		b.devicesAtSlot.add(slot, name, nameEvidence)
+		b.namedDevices.add(engineeringName(name), name, nameEvidence)
+		b.devicesByNumber.add(engineeringName(r.value("device.source_number")), name, nameEvidence)
+		if name == "" && slot != "" && r.value("device.model") != "" {
+			b.unnamedAtSlot.add(slot, r.id.String(), r.evidence("location.u_start"))
+		}
 		rack := workbookRackKey(textField(r.attrs, "rack_name"))
 		site, cage := engineeringName(r.value("location.site")), engineeringName(r.value("location.cage"))
 		if rack != "" && (site != "" || cage != "") {
@@ -243,6 +265,56 @@ func (b *workbookSources) mergeDevicePosition(r workbookRecord, p *workbookPatch
 
 func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 	p := workbookPatch{r.id, map[string]any{}, map[string]any{}, map[string]string{}, nil}
+	if r.kind == "physical_connection" {
+		for _, side := range []string{"endpoint_a", "endpoint_b"} {
+			port := textField(r.attrs, side+"_port")
+			reference := r.value(side + ".device_reference")
+			if port == "" || reference == "" || textField(r.attrs, side+"_device") != "" {
+				continue
+			}
+			matched := b.devicesByNumber[engineeringName(reference)]
+			// A printed label can corroborate an existing inventory name, but
+			// a concatenated cable label is never split into a guessed name.
+			if matched.value == "" {
+				for path, raw := range r.data {
+					if path == side+".label" || strings.HasPrefix(path, side+".label.column_") {
+						if label, ok := raw.(string); ok {
+							candidate := b.namedDevices[engineeringName(label)]
+							if matched.value != "" && candidate.value != "" && matched.value != candidate.value {
+								matched = workbookDatum{}
+								break
+							}
+							if candidate.value != "" {
+								matched = candidate
+							}
+						}
+					}
+				}
+			}
+			rack := r.value(side + ".rack")
+			if matched.value == "" && !b.ambiguousRacks[workbookRackKey(rack)] {
+				slot := workbookDeviceSlot(rack, r.value(side+".u_start"))
+				named, hasNamed := b.devicesAtSlot[slot]
+				planned, hasPlanned := b.unnamedAtSlot[slot]
+				switch {
+				case hasNamed && !hasPlanned:
+					matched = named
+				case !hasNamed && planned.value != "":
+					path := side + ".device_candidate_id"
+					p.Engineering[path] = planned.value
+					p.link("engineering."+path, planned.value, planned)
+				}
+			}
+			if matched.value == "" {
+				continue
+			}
+			p.Attrs[side+"_device"] = matched.value
+			p.Attrs[side] = matched.value + "/" + port
+			p.Engineering[side+".device"] = matched.value
+			p.link(side+"_device", matched.value, matched)
+			p.link(side, matched.value+"/"+port, matched)
+		}
+	}
 	if r.kind == "physical_connection" && r.attrs["length_mm"] == nil {
 		if m, ok := workbookNumber(r.value("cable.length")); ok && m > 0 {
 			source := b.lengths[cableSpecKey(r.value("cable.model"), r.value("cable.length"))]
@@ -348,7 +420,11 @@ func (s *Service) mergeWorkbookEvidence(ctx context.Context, j jobs.Job, id uuid
 	}
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT candidate_id,source_document_id,content->>'entity_type',
  (content->'attributes')-'engineering'-'inference_proposals',content->'attributes'->'engineering',
- CASE WHEN content->>'entity_type' IN ('material_summary','engineering_evidence') THEN content->'field_evidence' ELSE '[]'::jsonb END
+ CASE content->>'entity_type'
+ WHEN 'device' THEN (SELECT COALESCE(jsonb_agg(f),'[]'::jsonb) FROM jsonb_array_elements(content->'field_evidence') f
+   WHERE f->>'field_path' IN ('engineering.device.name','engineering.location.u_start'))
+ WHEN 'physical_connection' THEN '[]'::jsonb
+ ELSE content->'field_evidence' END
  FROM kickoff.candidate WHERE import_id=$1 AND review_state IN('suggested','needs_input') AND decision_id IS NULL
  AND content->>'entity_type' IN('device','physical_connection','engineering_evidence','material_summary') ORDER BY source_document_id,candidate_id`, id)
 	if err != nil {
