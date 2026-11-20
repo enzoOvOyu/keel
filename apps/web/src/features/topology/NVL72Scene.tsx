@@ -73,8 +73,7 @@ export function NVL72Scene({
           ? known
           : null;
       const start = geo.plannedScale ? sourceAssemblyStart(node) : undefined;
-      // Valid start-only evidence can anchor a pin. A conflicting full position
-      // still belongs in the unpositioned list.
+      // 只有起始 U 位的设备用一行展示，实际占高由详情继续标为未知。
       const markerU =
         !known &&
         heightU &&
@@ -93,17 +92,50 @@ export function NVL72Scene({
         return !placement?.position && placement?.markerU == null;
       })
     : [];
-  const frameH = scaled
-      ? Math.max(960, (geo.heightU ?? 0) * 20)
-      : Math.max(960, members.length * 23 + sections.length * 32 + 45),
-    frameW = assemblyProjectionWidth(geo, frameH, section);
-  const left = dual ? 48 : 105,
-    top = 158,
-    right = dual ? left + frameW + 130 : left;
-  const svgW = dual ? frameW * 2 + 460 : Math.max(720, left + frameW + 320),
-    svgH =
-      frameH + 245 + (unpositioned.length ? unpositioned.length * 23 + 70 : 0);
-  const markerLanes = new Map<number, number>();
+  const top = 158;
+  const unitHeight = heightU ? Math.max(960 / heightU, 20) : 0;
+  const bands = heightU
+    ? sections
+        .flatMap(({ kind, members: group }) => {
+          const starts = group.flatMap((node) => {
+            const { position, markerU } = placements.get(node.asset.asset_id)!;
+            return position
+              ? [position.u_start + position.u_height - 1]
+              : markerU != null
+                ? [markerU]
+                : [];
+          });
+          if (!starts.length) return [];
+          let boundary = Math.floor(heightU - Math.max(...starts));
+          // A display row belongs between physical U cells and cannot cut a multi-U device.
+          while (
+            boundary > 0 &&
+            [...placements.values()].some(
+              ({ position }) =>
+                position &&
+                heightU - position.u_start - position.u_height + 1 < boundary &&
+                heightU - position.u_start + 1 > boundary,
+            )
+          )
+            boundary--;
+          return [{ kind, boundary, count: group.length }];
+        })
+        .sort((a, b) => a.boundary - b.boundary)
+    : [];
+  const yAt = (offset: number) =>
+    top +
+    (offset + bands.filter((band) => band.boundary <= offset).length) *
+      unitHeight;
+  const physicalHeight = heightU
+    ? heightU * unitHeight
+    : Math.max(960, members.length * 23 + sections.length * 32 + 45);
+  const frameH = physicalHeight + bands.length * unitHeight;
+  const frameW = assemblyProjectionWidth(geo, physicalHeight, section);
+  const left = dual ? 48 : 105;
+  const right = dual ? left + frameW + 130 : left;
+  const svgW = dual ? frameW * 2 + 460 : Math.max(720, left + frameW + 320);
+  const svgH =
+    frameH + 245 + (unpositioned.length ? unpositioned.length * 23 + 70 : 0);
   const rows = sections.flatMap((s, groupIndex) => {
     const groupY =
       top +
@@ -113,58 +145,23 @@ export function NVL72Scene({
         .reduce((n, g) => n + g.members.length * 23 + 30, 0);
     return s.members.map((n, i) => {
       const { position, markerU } = placements.get(n.asset.asset_id)!;
-      const markerLane = markerU == null ? 0 : (markerLanes.get(markerU) ?? 0);
-      if (markerU != null) markerLanes.set(markerU, markerLane + 1);
-      const at =
+      const y =
         position && heightU
-          ? top +
-            ((heightU - position.u_start - position.u_height + 1) / heightU) *
-              frameH
+          ? yAt(heightU - position.u_start - position.u_height + 1)
           : markerU != null && heightU
-            ? top + ((heightU - markerU + 0.5) / heightU) * frameH
+            ? yAt(heightU - markerU)
             : scaled
               ? top + frameH + 110 + unpositioned.indexOf(n) * 23
               : groupY + i * 23;
-      const h =
-        position && geo.heightU
-          ? (position.u_height / geo.heightU) * frameH
+      const h = position
+        ? position.u_height * unitHeight
+        : markerU != null
+          ? unitHeight
           : 21;
-      return { n, y: at, h, kind: s.kind, position, markerU, markerLane };
+      return { n, y, h, kind: s.kind, position, markerU };
     });
   });
   const rowY = (id: string) => rows.find((r) => r.n.asset.asset_id === id)?.y;
-  const labelsByPosition = sections
-    .flatMap(({ kind }) => {
-      const first = rows.reduce<(typeof rows)[number] | undefined>(
-        (highest, row) =>
-          row.kind === kind &&
-          (row.position || row.markerU != null) &&
-          (!highest || row.y < highest.y)
-            ? row
-            : highest,
-        undefined,
-      );
-      return first
-        ? [{ kind, y: first.y + (first.position ? first.h / 2 : 0) }]
-        : [];
-    })
-    .sort((a, b) => a.y - b.y);
-  const annotationWidth = labelsByPosition.length
-    ? Math.min(112, frameW * 0.44)
-    : 0;
-  const deviceWidth = frameW - annotationWidth;
-  let previousLabelY = top - 12;
-  const categoryLabels = labelsByPosition.map(({ kind, y }, index) => {
-    const labelY = Math.max(
-      previousLabelY + 22,
-      Math.min(
-        y,
-        top + frameH - 12 - (labelsByPosition.length - index - 1) * 22,
-      ),
-    );
-    previousLabelY = labelY;
-    return { kind, y: labelY };
-  });
   const selectedRow = rows.find((r) => r.n.asset.asset_id === selected);
   const memberClass = (n: RackNode, kind: string) =>
     `nvl-member ${kind} ${n.asset.asset_id === selected ? "selected" : ""} ${connection && [connection.asset_a?.asset_id, connection.asset_b?.asset_id].includes(n.asset.asset_id) ? "connected" : ""}`;
@@ -235,15 +232,16 @@ export function NVL72Scene({
             <line
               x1={x}
               x2={x + frameW}
-              y1={top + ((i + 1) / geo.heightU!) * frameH}
-              y2={top + ((i + 1) / geo.heightU!) * frameH}
+              y1={yAt(i) + unitHeight}
+              y2={yAt(i) + unitHeight}
               className="nvl-grid"
             />
             <text
               x={x - 20}
-              y={top + ((i + 0.7) / geo.heightU!) * frameH}
+              y={yAt(i) + unitHeight * 0.7}
               textAnchor="end"
               className="nvl-unit"
+              data-nvl-unit={geo.heightU! - i}
             >
               U{geo.heightU! - i}
             </text>
@@ -283,161 +281,117 @@ export function NVL72Scene({
           )}
         </text>
       )}
-      {rows
-        .filter((row) => row.markerU == null)
-        .map(({ n, y, h, kind, position }) => {
-          const knownStart =
-            position?.u_start ??
-            (geo.plannedScale ? sourceAssemblyStart(n) : undefined);
-          const depth = n.model?.specification.depth_mm;
-          const ww =
-            section && depth && geo.depth
-              ? Math.min(deviceWidth, (deviceWidth * depth) / geo.depth)
-              : deviceWidth;
-          return (
-            <g
-              key={n.asset.asset_id}
-              {...open(n, rear)}
-              className={memberClass(n, kind)}
-            >
-              <title>
-                {n.asset.display_name}
-                {knownStart ? ` · U${knownStart}` : ""}
-              </title>
-              <rect
-                x={x + 4}
-                y={y}
-                width={ww - 8}
-                height={Math.max(14, h - 2)}
-                rx="2"
-                className={
-                  section && !depth ? "nvl-tray uncertain" : "nvl-tray"
-                }
-              />
-              <rect
-                x={x + 5}
-                y={y + 2}
-                width="3"
-                height={Math.max(10, h - 6)}
-                className="nvl-handle"
-              />
-              <text x={x + 15} y={y + h / 2 + 4} className="nvl-tray-label">
-                {n.asset.display_name
-                  .split("/")
-                  .at(-1)
-                  ?.slice(0, annotationWidth ? (rear ? 11 : 14) : 27)}
-                {knownStart ? ` · U${knownStart}` : ""}
-              </text>
-              {rear ? (
-                <>
-                  <line
-                    x1={x + ww - 40}
-                    x2={x + ww - 16}
-                    y1={y + h / 2}
-                    y2={y + h / 2}
-                    className="nvl-port-index"
-                  />
-                  <text
-                    x={x + ww - 46}
-                    y={y + h / 2 + 4}
-                    textAnchor="end"
-                    className="nvl-count"
-                  >
-                    {n.port_count ?? 0}
-                  </text>
-                </>
-              ) : (
-                <g className="nvl-vents">
-                  {Array.from({ length: 4 }, (_, v) => (
-                    <line
-                      key={v}
-                      x1={x + ww - 28 + v * 4}
-                      x2={x + ww - 28 + v * 4}
-                      y1={y + 5}
-                      y2={y + h - 6}
-                    />
-                  ))}
-                </g>
-              )}
-            </g>
-          );
-        })}
-      {rows
-        .filter((row) => row.markerU != null)
-        .map(({ n, y, kind, markerU, markerLane }) => {
-          const blockWidth = 50;
-          const markerX =
-            x + deviceWidth - 8 - blockWidth - markerLane * (blockWidth + 4);
-          const description = `${n.asset.display_name} · U${markerU} · ${w("占高未确认", "Height unconfirmed")}`;
-          return (
-            <g
-              key={n.asset.asset_id}
-              {...open(n, rear)}
-              aria-label={description}
-              className={memberClass(n, kind)}
-              data-planned-u-marker={markerU}
-            >
-              <title>{description}</title>
-              <rect
-                x={markerX}
-                y={y - 7}
-                width={blockWidth}
-                height="14"
-                rx="2"
-                className="nvl-tray"
-                strokeDasharray="3 2"
-              />
-              {kind === "power_shelf" ? (
-                <path
-                  d={`M${markerX + 27},${y - 5} l-6,6 h5 l-3,4 l8,-6 h-5 z`}
-                  className="nvl-marker"
-                />
-              ) : (
-                <g className="nvl-marker">
-                  <rect
-                    x={markerX + 10}
-                    y={y - 2}
-                    width="11"
-                    height="4"
-                    rx="1"
-                  />
-                  <rect
-                    x={markerX + 24}
-                    y={y - 2}
-                    width="16"
-                    height="4"
-                    rx="1"
-                  />
-                </g>
-              )}
-            </g>
-          );
-        })}
-      {categoryLabels.map(({ kind, y }) => (
-        <g
-          key={kind}
-          className={`nvl-section ${kind}`}
-          data-assembly-category={kind}
-        >
-          <rect
-            x={x + deviceWidth + 2}
-            y={y - 9}
-            width={annotationWidth - 6}
-            height="18"
-            rx="3"
-            className="nvl-section-band"
-          />
-          <text
-            x={x + deviceWidth + annotationWidth / 2 - 1}
-            y={y + 4}
-            textAnchor="middle"
-            className="nvl-group-label"
-            style={{ fontSize: 10 }}
+      {rows.map(({ n, y, h, kind, position, markerU }) => {
+        const knownStart =
+          position?.u_start ??
+          (geo.plannedScale ? sourceAssemblyStart(n) : undefined);
+        const depth = n.model?.specification.depth_mm;
+        const ww =
+          section && depth && geo.depth
+            ? Math.min(frameW, (frameW * depth) / geo.depth)
+            : frameW;
+        return (
+          <g
+            key={n.asset.asset_id}
+            {...open(n, rear)}
+            className={memberClass(n, kind)}
+            data-planned-u-marker={markerU}
           >
-            {labels[kind] ? w(...labels[kind]) : kind}
-          </text>
-        </g>
-      ))}
+            <title>
+              {n.asset.display_name}
+              {knownStart ? ` · U${knownStart}` : ""}
+              {markerU != null
+                ? ` · ${w("占高未确认", "Height unconfirmed")}`
+                : ""}
+            </title>
+            <rect
+              x={x + 4}
+              y={y}
+              width={ww - 8}
+              height={Math.max(14, h - 2)}
+              rx="2"
+              strokeDasharray={markerU != null ? "3 2" : undefined}
+              className={section && !depth ? "nvl-tray uncertain" : "nvl-tray"}
+            />
+            <rect
+              x={x + 5}
+              y={y + 2}
+              width="3"
+              height={Math.max(10, h - 6)}
+              className="nvl-handle"
+            />
+            <text x={x + 15} y={y + h / 2 + 4} className="nvl-tray-label">
+              {n.asset.display_name.split("/").at(-1)?.slice(0, 27)}
+              {knownStart ? ` · U${knownStart}` : ""}
+            </text>
+            {rear ? (
+              <>
+                <line
+                  x1={x + ww - 40}
+                  x2={x + ww - 16}
+                  y1={y + h / 2}
+                  y2={y + h / 2}
+                  className="nvl-port-index"
+                />
+                <text
+                  x={x + ww - 46}
+                  y={y + h / 2 + 4}
+                  textAnchor="end"
+                  className="nvl-count"
+                >
+                  {n.port_count ?? 0}
+                </text>
+              </>
+            ) : (
+              <g className="nvl-vents">
+                {Array.from({ length: 4 }, (_, v) => (
+                  <line
+                    key={v}
+                    x1={x + ww - 28 + v * 4}
+                    x2={x + ww - 28 + v * 4}
+                    y1={y + 5}
+                    y2={y + h - 6}
+                  />
+                ))}
+              </g>
+            )}
+          </g>
+        );
+      })}
+      {bands.map(({ kind, boundary, count }, index) => {
+        const y = top + (boundary + index) * unitHeight;
+        return (
+          <g
+            key={kind}
+            className={`nvl-section ${kind}`}
+            data-assembly-category={kind}
+          >
+            <rect
+              x={x + 3}
+              y={y + 1}
+              width={frameW - 6}
+              height={unitHeight - 2}
+              rx="3"
+              className="nvl-section-band"
+            />
+            <text
+              x={x + 12}
+              y={y + unitHeight / 2 + 4}
+              className="nvl-group-label"
+            >
+              {labels[kind] ? w(...labels[kind]) : kind}
+            </text>
+            <text
+              x={x + frameW - 12}
+              y={y + unitHeight / 2 + 4}
+              textAnchor="end"
+              className="nvl-group-label"
+            >
+              {count}
+            </text>
+          </g>
+        );
+      })}
       {members.length === 0 && (
         <text
           x={x + frameW / 2}
@@ -546,7 +500,7 @@ export function NVL72Scene({
                 )}
         {geo.height ? ` · ${geo.height} mm ${w("柜高", "height")}` : ""}
       </text>
-      {markerLanes.size > 0 && (
+      {rows.some((row) => row.markerU != null) && (
         <text x="28" y="82" className="nvl-scene-note">
           {w(
             "虚线设备：起始 U 位已知，占高未确认",
