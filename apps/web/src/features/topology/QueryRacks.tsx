@@ -531,7 +531,12 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
             <Choice
               label={t("rack.rack")}
               value={id}
-              options={rackList.map((x) => ({ id: x.rack_id, label: x.name }))}
+              options={[
+                ...(summary && !rackList.some((x) => x.rack_id === id)
+                  ? [{ id, label: summary.name }]
+                  : []),
+                ...rackList.map((x) => ({ id: x.rack_id, label: x.name })),
+              ]}
               onChange={openRack}
             />
           )}

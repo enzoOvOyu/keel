@@ -63,7 +63,7 @@ export function NVL72Scene({
     switch: ["管理交换机", "MANAGEMENT"],
     other: ["其他成员", "OTHER MEMBERS"],
   };
-  const scaled = !!geo.heightU;
+  const scaled = geo.scaled;
   const unpositioned = scaled
     ? members.filter(
         (n) => !assemblyPosition(n, geo.heightU, geo.plannedScale, root),
@@ -227,6 +227,7 @@ export function NVL72Scene({
         const active = n.asset.asset_id === selected;
         const knownStart =
           position?.u_start ??
+          n.placement?.u_start ??
           (geo.plannedScale ? sourceAssemblyStart(n) : undefined);
         const depth = n.model?.specification.depth_mm;
         const ww =
@@ -260,7 +261,7 @@ export function NVL72Scene({
             />
             <text x={x + 15} y={y + h / 2 + 4} className="nvl-tray-label">
               {n.asset.display_name.split("/").at(-1)?.slice(0, 27)}
-              {knownStart ? ` · U${knownStart}` : ""}
+              {!position && knownStart ? ` · U${knownStart}` : ""}
             </text>
             {rear ? (
               <>

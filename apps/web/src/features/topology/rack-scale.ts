@@ -112,22 +112,15 @@ export function assemblyGeometry(
   const plannedScale =
     planning &&
     (!!plannedHeightU || members.some((n) => sourceAssemblyStart(n) != null));
-  const cabinetHeightU = plannedHeightU ?? modelHeightU;
-  // 历史快照可能只保留成员位置。标尺只到已知位置，不把该上界当成整柜柜高。
-  const recordedExtent = planning
-    ? members.reduce((max, n) => {
-        const position = assemblyPosition(n, undefined, plannedScale, root);
-        const start = sourceAssemblyStart(n);
-        return Math.max(
-          max,
-          position ? Math.ceil(position.u_start + position.u_height - 1) : 0,
-          start ? Math.ceil(start) : 0,
-        );
-      }, 0)
-    : 0;
+  const placed =
+    modelHeightU != null &&
+    members.some((n) => n.placement && assemblyPosition(n, modelHeightU));
+  // 旧快照可展示成员的源 U 位。没有已知柜高时，保持分区装配示意。
+  const heightU = placed ? modelHeightU : (plannedHeightU ?? modelHeightU);
   return {
-    heightU: cabinetHeightU ?? (recordedExtent || undefined),
-    partialScale: !cabinetHeightU && recordedExtent > 0,
+    heightU,
+    scaled: placed || (plannedScale && heightU != null),
+    partialScale: heightU == null && plannedScale,
     plannedScale,
     width: spec?.width_mm,
     depth: spec?.depth_mm,
