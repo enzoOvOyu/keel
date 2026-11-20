@@ -222,7 +222,7 @@ function ModelMatchWindow({
         if (!v) close();
       }}
     >
-      <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
+      <SheetContent className="w-full overflow-x-hidden overflow-y-auto sm:max-w-3xl">
         <SheetHeader>
           <div className="flex items-center justify-between gap-3 pr-6">
             <SheetTitle>{w("型号匹配", "Model matching")}</SheetTitle>
@@ -268,7 +268,7 @@ function ModelMatchWindow({
                 )}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
                 variant="ghost"
@@ -286,12 +286,6 @@ function ModelMatchWindow({
           </section>
         )}
         <div className="space-y-4 px-4 pb-6">
-          <p className="text-xs text-muted-foreground">
-            {w(
-              "选择配置后确认执行，后台整组应用；不会自动采用或写入 CMDB。",
-              "Choose a configuration and execute. The group is applied in the background without adoption or CMDB commit.",
-            )}
-          </p>
           {feedback && (
             <p
               role="status"
@@ -302,13 +296,19 @@ function ModelMatchWindow({
           )}
           <ErrorNotice error={groups.error || match.error} />
           <div className="overflow-hidden rounded-lg border">
-            <Table>
+            <Table className="table-fixed">
+              <colgroup>
+                <col className="w-[30%]" />
+                <col className="w-[43%]" />
+                <col className="w-[27%]" />
+              </colgroup>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{w("识别型号", "Recognized model")}</TableHead>
-                  <TableHead>{w("设备数量", "Devices")}</TableHead>
-                  <TableHead>
-                    {w("当前匹配配置", "Matched configurations")}
+                  <TableHead className="whitespace-normal">
+                    {w("来源型号", "Source model")}
+                  </TableHead>
+                  <TableHead className="whitespace-normal">
+                    {w("已匹配配置", "Matched configurations")}
                   </TableHead>
                   <TableHead className="text-right">
                     {w("操作", "Actions")}
@@ -319,7 +319,7 @@ function ModelMatchWindow({
                 {groups.isLoading ? (
                   <TableRow>
                     <TableCell
-                      colSpan={4}
+                      colSpan={3}
                       className="py-10 text-center text-muted-foreground"
                     >
                       <Loader2 className="mx-auto size-4 animate-spin" />
@@ -328,7 +328,7 @@ function ModelMatchWindow({
                 ) : !rows.length ? (
                   <TableRow>
                     <TableCell
-                      colSpan={4}
+                      colSpan={3}
                       className="py-10 text-center text-muted-foreground"
                     >
                       {w(
@@ -353,7 +353,7 @@ function ModelMatchWindow({
                     return (
                       <Fragment key={g.group_id}>
                         <TableRow>
-                          <TableCell className="max-w-64 py-4">
+                          <TableCell className="py-4 align-top whitespace-normal">
                             <p className="break-words font-medium">
                               {g.source_model_name ||
                                 w("未填写型号", "Model unspecified")}
@@ -363,11 +363,14 @@ function ModelMatchWindow({
                                 .filter(Boolean)
                                 .join(" · ")}
                             </p>
+                            <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                              {w(
+                                `${g.count.toLocaleString()} 个对象`,
+                                `${g.count.toLocaleString()} objects`,
+                              )}
+                            </p>
                           </TableCell>
-                          <TableCell className="tabular-nums">
-                            {g.count.toLocaleString()}
-                          </TableCell>
-                          <TableCell>
+                          <TableCell className="py-4 align-top whitespace-normal">
                             <Badge variant={complete ? "secondary" : "outline"}>
                               {complete
                                 ? w("已匹配", "Matched")
@@ -381,19 +384,35 @@ function ModelMatchWindow({
                             </p>
                             {!!g.matched_models?.length && (
                               <ul className="mt-2 space-y-1 text-xs">
-                                {g.matched_models.map((configuration) => (
-                                  <li
-                                    key={configuration.model_revision_id}
-                                    className="break-words"
-                                  >
-                                    {configuration.label ||
-                                      w(
-                                        "已发布配置",
-                                        "Published configuration",
-                                      )}{" "}
-                                    · {configuration.count}
-                                  </li>
-                                ))}
+                                {g.matched_models.map((configuration) => {
+                                  const [model, ...details] =
+                                    configuration.label.split(" · ");
+                                  return (
+                                    <li
+                                      key={configuration.model_revision_id}
+                                      className="break-words"
+                                    >
+                                      <p className="font-medium">
+                                        {model ||
+                                          w(
+                                            "已发布配置",
+                                            "Published configuration",
+                                          )}
+                                        {configuration.count !== g.count && (
+                                          <span className="ml-1 font-normal text-muted-foreground">
+                                            ·{" "}
+                                            {configuration.count.toLocaleString()}
+                                          </span>
+                                        )}
+                                      </p>
+                                      {details.length > 0 && (
+                                        <p className="mt-0.5 text-muted-foreground">
+                                          {details.join(" · ")}
+                                        </p>
+                                      )}
+                                    </li>
+                                  );
+                                })}
                               </ul>
                             )}
                             {task &&
@@ -412,8 +431,8 @@ function ModelMatchWindow({
                                 </Link>
                               )}
                           </TableCell>
-                          <TableCell>
-                            <div className="flex justify-end gap-1">
+                          <TableCell className="py-4 align-top">
+                            <div className="flex flex-col items-end gap-1 [&>button]:h-auto [&>button]:max-w-full [&>button]:whitespace-normal [&>button]:py-1.5">
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -451,7 +470,10 @@ function ModelMatchWindow({
                         </TableRow>
                         {binding?.group_id === g.group_id && (
                           <TableRow>
-                            <TableCell colSpan={4} className="bg-muted/15 p-4">
+                            <TableCell
+                              colSpan={3}
+                              className="bg-muted/15 p-4 whitespace-normal"
+                            >
                               <ModelGroupBinding
                                 group={g}
                                 close={() => setBinding(undefined)}
