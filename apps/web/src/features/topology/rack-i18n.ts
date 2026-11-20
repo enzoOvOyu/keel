@@ -188,6 +188,11 @@ const copy: Record<string, [string, string]> = {
   loadMore: ["继续加载", "Load more"],
   totalScope: ["当前范围", "Current scope"],
   positionUnknown: ["位置未知", "Placement unknown"],
+  sourceU: ["原表 U 位", "Source U"],
+  sourcePlacement: [
+    "规划位置 · 安装面待确认",
+    "Planned positions · mounting face unconfirmed",
+  ],
   components: ["组件清单", "Components"],
   close: ["关闭详情", "Close details"],
   all: ["全部", "All"],

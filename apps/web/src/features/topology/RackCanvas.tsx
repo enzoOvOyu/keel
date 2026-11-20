@@ -86,6 +86,15 @@ export function RackCanvas({
   const width = dual ? (connection ? 1050 : 790) : 680,
     cabinetWidth = dual ? 224 : 238;
   const valid = devices.filter((d) => d.placement && d.placement.u_height > 0);
+  const sourceRows = new Map<number, DrawingDevice[]>();
+  for (const device of devices) {
+    const start = device.source_u;
+    if (device.placement || start == null || start < 1 || start > rack.height_u)
+      continue;
+    const row = sourceRows.get(start) ?? [];
+    row.push(device);
+    sourceRows.set(start, row);
+  }
   const u = (d: DrawingDevice) => drafts[d.asset_id] ?? d.placement!.u_start;
   const y = (d: DrawingDevice) =>
     top + (rack.height_u - u(d) - d.placement!.u_height + 1) * unit;
@@ -143,7 +152,7 @@ export function RackCanvas({
       : undefined,
   });
   const capacity: number[][] = [];
-  if (overlay === "capacity") {
+  if (overlay === "capacity" && valid.length === devices.length) {
     const spans = valid
       .map((d) => [
         Math.max(1, u(d)),
@@ -542,6 +551,58 @@ export function RackCanvas({
               </g>
             </g>
           );
+        })}
+      {(!dual || !rear) &&
+        [...sourceRows].map(([start, devicesAtU]) => {
+          const Y = top + (rack.height_u - start) * unit;
+          const cell = cabinetWidth / devicesAtU.length;
+          return devicesAtU.map((d, index) => {
+            const X = x + cell * index;
+            const label = `${d.display_name} · ${t("rack.sourceU")} U${start}`;
+            return (
+              <g
+                key={d.asset_id}
+                role="button"
+                tabIndex={0}
+                aria-label={label}
+                data-rack-asset={d.asset_id}
+                data-rack-source-u={start}
+                onClick={() => onSelect(d.asset_id, rear)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onSelect(d.asset_id, rear);
+                  }
+                }}
+              >
+                <title>{label}</title>
+                <rect
+                  x={X + 2}
+                  y={Y + 1}
+                  width={cell - 4}
+                  height={unit - 2}
+                  rx={2}
+                  fill="var(--muted)"
+                  stroke={
+                    d.asset_id === selected
+                      ? "var(--primary)"
+                      : "var(--muted-foreground)"
+                  }
+                  strokeDasharray="3 2"
+                />
+                {cell >= 52 && (
+                  <text
+                    x={X + 8}
+                    y={Y + unit / 2 + 3}
+                    style={{ fontSize: 9 }}
+                    fill="var(--foreground)"
+                  >
+                    {short(d.display_name, Math.floor((cell - 16) / 5))}
+                  </text>
+                )}
+              </g>
+            );
+          });
         })}
       {!dual && dims(x - 48, top, bottom, `${rack.height_u}U`)}
       {!dual && (

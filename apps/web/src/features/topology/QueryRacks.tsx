@@ -49,7 +49,7 @@ import {
 } from "./query";
 import type { SetView } from "./shared";
 import { NVL72RackWorkspace } from "./NVL72RackWorkspace";
-import { nvl72Systems } from "./rack-scale";
+import { nvl72Systems, sourceAssemblyStart } from "./rack-scale";
 import { RackCanvas } from "./RackCanvas";
 import { Elevation } from "./RackElevation";
 import { RackInformation } from "./RackInformation";
@@ -209,14 +209,18 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
       nodes.map((n) => ({
         ...n.asset,
         pod_id: "",
-        rack_id: n.placement?.rack_id ?? "",
+        rack_id: n.placement?.rack_id ?? id,
         placement: n.placement,
+        source_u:
+          source.source.stage === "planning"
+            ? sourceAssemblyStart(n)
+            : undefined,
         expected_gpu_count: n.expected_gpu_count,
         depth_mm: n.model?.specification.depth_mm,
         port_count: n.port_count,
         component_counts: n.component_counts,
       })),
-    [nodes],
+    [nodes, id, source.source.stage],
   );
   const isNVL72 = nvl72Systems(nodes).length > 0;
   const selectedAsset =
@@ -482,7 +486,8 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
     )
     .sort(
       (a, b) =>
-        (b.placement?.u_start ?? -1) - (a.placement?.u_start ?? -1) ||
+        (b.placement?.u_start ?? b.source_u ?? -1) -
+          (a.placement?.u_start ?? a.source_u ?? -1) ||
         a.asset_id.localeCompare(b.asset_id),
     );
   const rackIndex = rackList.findIndex((x) => x.rack_id === id);
@@ -749,10 +754,11 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                                 U
                               </span>
                               <span className="text-muted-foreground">
-                                {s.rack_height_u && s.occupied_u != null
-                                  ? s.rack_height_u - s.occupied_u
-                                  : "—"}
-                                U {t("rack.vacant")}
+                                {s.rack_height_u &&
+                                s.occupied_u != null &&
+                                s.placement_count >= s.device_count
+                                  ? `${s.rack_height_u - s.occupied_u}U ${t("rack.vacant")}`
+                                  : t("rack.positionUnknown")}
                               </span>
                             </div>
                             <div className="text-muted-foreground">
@@ -894,7 +900,9 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                           <span className="mt-1 block text-xs font-normal text-muted-foreground">
                             {d.placement
                               ? `U${values[d.asset_id] ?? d.placement.u_start} · ${d.placement.u_height}U`
-                              : t("rack.positionUnknown")}
+                              : d.source_u != null
+                                ? `U${d.source_u} · ${t("rack.sourceU")}`
+                                : t("rack.positionUnknown")}
                           </span>
                         </span>
                       </Button>
@@ -1040,6 +1048,12 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                       className="h-full w-full overflow-auto"
                       data-rack-scroll
                     >
+                      {rack &&
+                        ds.some((d) => !d.placement && d.source_u != null) && (
+                          <p className="px-4 pt-3 text-xs text-muted-foreground">
+                            {t("rack.sourcePlacement")}
+                          </p>
+                        )}
                       {rack ? (
                         <RackCanvas
                           key={`${id}:${canvasReset}`}
@@ -1130,8 +1144,38 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
                           }
                         />
                       ) : (
-                        <div className="p-12 text-center text-sm text-muted-foreground">
-                          {t("rack.unknownHeight")}
+                        <div className="mx-auto max-w-md px-4 py-5">
+                          <p className="mb-3 text-xs text-muted-foreground">
+                            {t("rack.unknownHeight")}
+                          </p>
+                          <div className="divide-y rounded-lg border bg-surface">
+                            {visible.map((d) => (
+                              <Button
+                                key={d.asset_id}
+                                variant={
+                                  device?.asset_id === d.asset_id
+                                    ? "secondary"
+                                    : "ghost"
+                                }
+                                className="w-full justify-between gap-3 rounded-none px-3 text-xs"
+                                onClick={() =>
+                                  select(d.asset_id, mode === "rear")
+                                }
+                              >
+                                <span
+                                  className="truncate"
+                                  title={d.display_name}
+                                >
+                                  {d.display_name}
+                                </span>
+                                <span className="shrink-0 text-muted-foreground">
+                                  {d.source_u == null
+                                    ? t("rack.positionUnknown")
+                                    : `U${d.source_u} · ${t("rack.sourceU")}`}
+                                </span>
+                              </Button>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>

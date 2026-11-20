@@ -13,6 +13,7 @@ export type Device = Pick<
 > & {
   pod_id: string;
   rack_id: string;
+  source_u?: number;
   placement: Pick<
     Schema["CmdbPlacement"],
     "u_start" | "u_height" | "mounting_face"

@@ -308,8 +308,13 @@ export function RackInformation({
                     [
                       node.placement?.u_start != null
                         ? "U" + node.placement.u_start
-                        : "—",
-                      t("rack.knownPosition"),
+                        : node.asset.source_details?.u_start != null
+                          ? "U" + node.asset.source_details.u_start
+                          : "—",
+                      !node.placement &&
+                      node.asset.source_details?.u_start != null
+                        ? t("rack.sourceU")
+                        : t("rack.knownPosition"),
                     ],
                     [
                       node.placement?.u_height != null
@@ -810,6 +815,13 @@ export function RackInformation({
               <dl className="divide-y p-4">
                 {metric(t("rack.rack"), rackNode.asset.display_name)}
                 {metric(t("rack.uStart"), node.placement?.u_start, "U")}
+                {!node.placement &&
+                  node.asset.source_details?.u_start != null &&
+                  metric(
+                    t("rack.sourceU"),
+                    node.asset.source_details.u_start,
+                    "U",
+                  )}
                 {metric(t("rack.uHeight"), node.placement?.u_height, "U")}
                 {metric(
                   t("rack.face"),

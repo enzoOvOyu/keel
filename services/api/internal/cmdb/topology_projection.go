@@ -15,13 +15,17 @@ import (
 
 func topologyLiteral(v string) string { return "'" + strings.ReplaceAll(v, "'", "''") + "'" }
 func topologyQueryCTE(t topologyRead) string {
+	base := topologyCTE
+	if t.RackInventory {
+		base = strings.Replace(base, topologyAssemblyLocations, topologyRackLocations, 1)
+	}
 	if t.NetworkScope == "" {
-		return topologyCTE
+		return base
 	}
 	if t.NetworkScope == "multi_purpose" {
-		return strings.Replace(topologyCTE, "links AS (", "all_links AS (", 1) + ", links AS (SELECT * FROM all_links WHERE network_scope LIKE 'multi-purpose:%') "
+		return strings.Replace(base, "links AS (", "all_links AS (", 1) + ", links AS (SELECT * FROM all_links WHERE network_scope LIKE 'multi-purpose:%') "
 	}
-	return strings.Replace(topologyCTE, "links AS (", "all_links AS (", 1) + ", links AS (SELECT * FROM all_links WHERE coalesce(network_scope,'unclassified')=" + topologyLiteral(t.NetworkScope) + ") "
+	return strings.Replace(base, "links AS (", "all_links AS (", 1) + ", links AS (SELECT * FROM all_links WHERE coalesce(network_scope,'unclassified')=" + topologyLiteral(t.NetworkScope) + ") "
 }
 func topologyCoverage(total, included, visible int, unit string, partial bool) api.TopologyCoverage {
 	u := api.TopologyCoverageUnit(unit)
@@ -602,6 +606,7 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
 	return out, nil
 }
 func (s *Service) topologyRackGallery(w http.ResponseWriter, r *http.Request, t topologyRead) error {
+	t.RackInventory = true
 	nodes, total, more, next, e := s.topologyNodes(r, t, t.Args[3].(uuid.UUID), "rack")
 	if e != nil {
 		return e

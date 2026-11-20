@@ -115,6 +115,7 @@ type topologyRead struct {
 	Authorization string
 	NetworkScope  string
 	Summary       bool
+	RackInventory bool
 	Manifest      c.CmdbRevisionManifest
 	Context       api.TopologyContext
 	Args          []any
@@ -296,6 +297,10 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 		modelBody = topologyModelSummaryJSON
 		placementBody = strings.ReplaceAll(placementBody, "to_jsonb(pp)", "(to_jsonb(pp)||jsonb_build_object('provenance',"+topologyFirstEvidence("pp.provenance")+"))")
 	}
+	assetBody := topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary)
+	if t.Summary && t.RackInventory && assetType == "!rack" {
+		assetBody = strings.Replace(assetBody, "'source_details',NULL", `'source_details',CASE WHEN a.fact_state='planned' AND $3='planned' AND a.parent_asset_id IS NULL AND av.attributes#>>'{reviewed_import,rack_id}'=p.rack_id::text THEN jsonb_strip_nulls(jsonb_build_object('entity_type','device','rack_id',p.rack_id,'u_start',av.attributes#>'{reviewed_import,u_start}')) END`, 1)
+	}
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
 	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
  WHERE a.asset_type<>'cable' AND (` + topologyNetworkAssetPredicate(t.NetworkScope, "a", true) + `) AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR a.ci_id=$4 OR p.rack_id=$4) AND ($5='' OR a.display_name ILIKE '%'||$5||'%' OR a.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=a.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')) OR ($8='rack' AND a.ci_id IN(SELECT pl.rack_id FROM asset_locations pl JOIN assets child ON child.ci_id=pl.asset_id LEFT JOIN cmdb.model_revision mr ON mr.model_revision_id=child.model_revision_id LEFT JOIN cmdb.product_model model ON model.model_id=mr.model_id WHERE child.display_name ILIKE '%'||$5||'%' OR child.ci_id::text=$5 OR model.model_name ILIKE '%'||$5||'%' OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id=child.ci_id AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%'))))) AND ($8='' OR $8='!rack' OR a.asset_type=$8) AND (NOT $10 OR a.asset_type<>'rack') AND (NOT $9 OR (p.rack_id IS NULL AND a.asset_type<>'rack'))),
@@ -306,7 +311,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
  (SELECT sum(t.quantity) FROM cmdb.component_template t WHERE t.model_revision_id=m.model_revision_id AND t.component_type='gpu') gpu_count
  FROM cmdb.model_revision m JOIN members mr ON mr.section='models' AND mr.models_ref=m.model_revision_id
  WHERE m.model_revision_id IN(SELECT a.model_revision_id FROM page JOIN assets a USING(ci_id)))
- SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary) + `,'placement',` + placementBody + `,'expected_gpu_count',pm.gpu_count,'port_count',coalesce((SELECT n FROM page_ports pc WHERE pc.owner_asset_id=a.ci_id),0),'component_counts',coalesce((SELECT jsonb_agg(jsonb_build_object('component_type',component_type,'count',n) ORDER BY component_type) FROM page_hardware hc WHERE hc.root_asset_id=a.ci_id),'[]'),'model',pm.body,'details_deferred',` + map[bool]string{true: "true", false: "false"}[t.Summary] + `) ORDER BY a.ci_id)
+ SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + assetBody + `,'placement',` + placementBody + `,'expected_gpu_count',pm.gpu_count,'port_count',coalesce((SELECT n FROM page_ports pc WHERE pc.owner_asset_id=a.ci_id),0),'component_counts',coalesce((SELECT jsonb_agg(jsonb_build_object('component_type',component_type,'count',n) ORDER BY component_type) FROM page_hardware hc WHERE hc.root_asset_id=a.ci_id),'[]'),'model',pm.body,'details_deferred',` + map[bool]string{true: "true", false: "false"}[t.Summary] + `) ORDER BY a.ci_id)
  FROM page JOIN assets a USING(ci_id)
  JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
  LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
@@ -651,6 +656,7 @@ func (s *Service) topologyRack(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
+	t.RackInventory = true
 	rootRead := t
 	rootRead.Cursor = listCursor{}
 	rootRead.Limit = 1
