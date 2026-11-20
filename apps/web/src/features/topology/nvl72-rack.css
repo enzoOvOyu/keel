@@ -151,3 +151,23 @@
   stroke: var(--ring);
   stroke-width: 2;
 }
+
+.nvl-canvas .nvl-section-band {
+  fill: var(--primary-foreground);
+  opacity: 0.1;
+}
+
+.nvl-canvas .nvl-section .nvl-group-label {
+  opacity: 1;
+  font-weight: 600;
+}
+
+.nvl-canvas .nvl-section.compute_tray .nvl-section-band {
+  fill: var(--info, var(--primary-foreground));
+  opacity: 0.24;
+}
+
+.nvl-canvas .nvl-section.power_shelf .nvl-section-band {
+  fill: var(--warning, var(--primary-foreground));
+  opacity: 0.24;
+}

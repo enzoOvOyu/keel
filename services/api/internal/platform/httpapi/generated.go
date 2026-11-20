@@ -9046,6 +9046,39 @@ func (e TopologyNetworkScopeSupport) Valid() bool {
 	}
 }
 
+// Defines values for TopologyNvl72Group.
+const (
+	TopologyNvl72GroupCompute         TopologyNvl72Group = "compute"
+	TopologyNvl72GroupComputePa       TopologyNvl72Group = "compute_pa"
+	TopologyNvl72GroupComputePb       TopologyNvl72Group = "compute_pb"
+	TopologyNvl72GroupNorthSouth      TopologyNvl72Group = "north_south"
+	TopologyNvl72GroupOob             TopologyNvl72Group = "oob"
+	TopologyNvl72GroupPowerManagement TopologyNvl72Group = "power_management"
+	TopologyNvl72GroupUnclassified    TopologyNvl72Group = "unclassified"
+)
+
+// Valid indicates whether the value is a known member of the TopologyNvl72Group enum.
+func (e TopologyNvl72Group) Valid() bool {
+	switch e {
+	case TopologyNvl72GroupCompute:
+		return true
+	case TopologyNvl72GroupComputePa:
+		return true
+	case TopologyNvl72GroupComputePb:
+		return true
+	case TopologyNvl72GroupNorthSouth:
+		return true
+	case TopologyNvl72GroupOob:
+		return true
+	case TopologyNvl72GroupPowerManagement:
+		return true
+	case TopologyNvl72GroupUnclassified:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TopologyRackPowerConnectionState.
 const (
 	TopologyRackPowerConnectionStateUnavailable TopologyRackPowerConnectionState = "unavailable"
@@ -10934,6 +10967,7 @@ func (e TopologyGetConnectionsParamsStage) Valid() bool {
 const (
 	TopologyConnectionsViewCables      TopologyGetConnectionsParamsView = "cables"
 	TopologyConnectionsViewConnections TopologyGetConnectionsParamsView = "connections"
+	TopologyConnectionsViewNvl72       TopologyGetConnectionsParamsView = "nvl72"
 	TopologyConnectionsViewPorts       TopologyGetConnectionsParamsView = "ports"
 )
 
@@ -10943,6 +10977,8 @@ func (e TopologyGetConnectionsParamsView) Valid() bool {
 	case TopologyConnectionsViewCables:
 		return true
 	case TopologyConnectionsViewConnections:
+		return true
+	case TopologyConnectionsViewNvl72:
 		return true
 	case TopologyConnectionsViewPorts:
 		return true
@@ -20300,6 +20336,7 @@ type TopologyConnections struct {
 	Interfaces    *[]CmdbInterface           `json:"interfaces,omitempty"`
 	Items         []TopologyConnectionMember `json:"items"`
 	NextCursor    *string                    `json:"next_cursor"`
+	Nvl72Groups   *[]TopologyNvl72GroupCount `json:"nvl72_groups,omitempty"`
 	PortSummaries *[]TopologyPortSummary     `json:"port_summaries,omitempty"`
 	Ports         *[]CmdbPort                `json:"ports,omitempty"`
 }
@@ -20516,6 +20553,18 @@ type TopologyNode struct {
 	Model            *CmdbPinnedModelRevision `json:"model"`
 	Placement        *CmdbPlacement           `json:"placement"`
 	PortCount        *int                     `json:"port_count,omitempty"`
+}
+
+// TopologyNvl72Group defines model for TopologyNvl72Group.
+type TopologyNvl72Group string
+
+// TopologyNvl72GroupCount Disjoint Connection counts. Internal and external require a captured remote Rack; complete connections without one are unknown, and incomplete connections are counted separately.
+type TopologyNvl72GroupCount struct {
+	External   int                `json:"external"`
+	Group      TopologyNvl72Group `json:"group"`
+	Incomplete int                `json:"incomplete"`
+	Internal   int                `json:"internal"`
+	Unknown    int                `json:"unknown"`
 }
 
 // TopologyPortSummary Exact connection-record count for one returned Port at this scope/Revision, computed before connection pagination. Interface IDs are explicit captured port mappings, never name matches.
@@ -24692,7 +24741,13 @@ type TopologyGetConnectionsParams struct {
 	// NetworkScope Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics.
 	NetworkScope *string `form:"network_scope,omitempty" json:"network_scope,omitempty"`
 
-	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. No full-project port download.
+	// Nvl72SystemId Captured NVL72 system in root_id Rack; required for the nvl72 view.
+	Nvl72SystemId *openapi_types.UUID `form:"nvl72_system_id,omitempty" json:"nvl72_system_id,omitempty"`
+
+	// Nvl72Group When supplied, page only the exact members of this NVL72 group. Otherwise return grouped counts with empty items.
+	Nvl72Group *TopologyNvl72Group `form:"nvl72_group,omitempty" json:"nvl72_group,omitempty"`
+
+	// View connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. No full-project port download.
 	View *TopologyGetConnectionsParamsView `form:"view,omitempty" json:"view,omitempty"`
 
 	// FabricDeliveryId Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation.
@@ -59475,6 +59530,32 @@ func (siw *ServerInterfaceWrapper) TopologyGetConnections(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "network_scope"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network_scope", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "nvl72_system_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "nvl72_system_id", r.URL.Query(), &params.Nvl72SystemId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "nvl72_system_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nvl72_system_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "nvl72_group" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "nvl72_group", r.URL.Query(), &params.Nvl72Group, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "nvl72_group"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "nvl72_group", Err: err})
 		}
 		return
 	}

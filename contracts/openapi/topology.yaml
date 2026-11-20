@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Topology API
-  version: 1.8.1
+  version: 1.9.0
   description:
     Five engineering read projections over immutable CMDB facts. Full-scope aggregates with bounded visual
     windows and exact members; no frontend full-project scan. Planning is readable without later producer deliveries.
@@ -1022,24 +1022,35 @@ paths:
             explicit source-backed membership can create a named network scope; unknown remains unclassified. No name
             heuristics.
           schema: *id001
+        - name: nvl72_system_id
+          in: query
+          description: Captured NVL72 system in root_id Rack; required for the nvl72 view.
+          schema: {type: string, format: uuid}
+        - name: nvl72_group
+          in: query
+          description: When supplied, page only the exact members of this NVL72 group. Otherwise return grouped counts with empty items.
+          schema:
+            $ref: "#/components/schemas/TopologyNvl72Group"
         - name: view
           in: query
           required: false
           description:
             connections is default. ports returns independent registered port inventory for required asset_id,
             including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are
-            returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. No full-project port download.
+            returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. No full-project port download.
           schema:
             type: string
             enum:
               - connections
               - ports
               - cables
+              - nvl72
             default: connections
             x-enum-varnames:
               - TopologyConnectionsViewConnections
               - TopologyConnectionsViewPorts
               - TopologyConnectionsViewCables
+              - TopologyConnectionsViewNvl72
         - name: fabric_delivery_id
           in: query
           required: false
@@ -1964,6 +1975,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TopologyConnectionMember"
+        nvl72_groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopologyNvl72GroupCount"
         cable_columns:
           type: array
           maxItems: 24
@@ -1986,6 +2001,21 @@ components:
           items:
             $ref: ./cmdb-facts.yaml#/components/schemas/CmdbInterface
           description: Captured interface mappings for the returned Port window only; not project interface inventory.
+    TopologyNvl72Group:
+      type: string
+      enum: [compute_pa, compute_pb, compute, north_south, oob, power_management, unclassified]
+    TopologyNvl72GroupCount:
+      type: object
+      additionalProperties: false
+      required: [group, internal, external, unknown, incomplete]
+      properties:
+        group:
+          $ref: "#/components/schemas/TopologyNvl72Group"
+        internal: {type: integer, minimum: 0}
+        external: {type: integer, minimum: 0}
+        unknown: {type: integer, minimum: 0}
+        incomplete: {type: integer, minimum: 0}
+      description: Disjoint Connection counts. Internal and external require a captured remote Rack; complete connections without one are unknown, and incomplete connections are counted separately.
     TopologyCableColumn:
       type: object
       additionalProperties: false

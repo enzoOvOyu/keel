@@ -172,7 +172,15 @@ export function NVL72Scene({
       {sections.map((s) => {
         const first = rows.find((r) => r.kind === s.kind);
         return !first || geo.placed ? null : (
-          <g key={s.kind}>
+          <g key={s.kind} className={`nvl-section ${s.kind}`}>
+            <rect
+              x={x + 3}
+              y={first.y - 25}
+              width={frameW - 6}
+              height="20"
+              rx="3"
+              className="nvl-section-band"
+            />
             <text x={x + 8} y={first.y - 10} className="nvl-group-label">
               {labels[s.kind] ? w(...labels[s.kind]) : s.kind}
             </text>

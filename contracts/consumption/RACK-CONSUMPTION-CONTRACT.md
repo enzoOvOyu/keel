@@ -313,3 +313,11 @@ G02–G12、G14–G16中未提供的实测坐标、Full-depth、0U、实际Break
 ### 14.4.1 NVL72 显示缺陷修复边界（2026-11-16）
 
 显式资产选择优先于旧owner，Port/Cable选择继续使用其真实owner。画布的有限端口预览必须保留当前Port，并按需精确读取页外选择；完整成员仍在原分页详情中。Connection锚点按所选成员而非数据库A/B先后确定；同柜已登记成员直接锚定，不复制为柜外对象。剖面按锁定型号深度/高度显示，正背面按宽度/高度；未知深度不偷用柜宽。缺GPU模板保持未知或捕获的预期数量，不显示虚假0。非系统成员仍可在本柜独立目录访问。查询错误可见，保留已捕获装配；普通机柜与所有HTTP字段/版本保持不变。回归证据见docs/qa/topology-nvl72-fixes/。
+
+### 14.4.2 NVL72 整柜配线消费
+
+- Topology HTTP 1.9.0 在既有 `GET /topology/connections` 增加 `view=nvl72`。`root_id` 为固定快照内的 Rack CI，`nvl72_system_id` 为该 Rack 中显式登记、绑定 GB200/GB300 型号版本的整柜 CI。以固定快照中的父子链解析成员；同柜其他对象与普通机柜保留原查询。可用 `asset_id` 将范围缩至整柜内的一个已选成员。
+- 省略 `nvl72_group` 时只返回 `nvl72_groups` 和总覆盖数，`items` 为空。计数单位为唯一 Connection，按 `compute_pa`、`compute_pb`、`compute`、`north_south`、`oob`、`power_management`、`unclassified` 互斥分组。Planning 按快照内经采用的端接来源分组、明确角色或接口用途判定，禁止按设备名称或端口尾号猜平面。电源管理网络不表达 PDU 供电关系。实施态不借用 Planning 来源分组替代实际证据。
+- 每组的 `internal`、`external`、`unknown`、`incomplete` 互斥。有效对端有指定 Rack 时才区分同柜和出柜。Planning 可使用该资产固定版本中明确登记、同快照可见的来源 Rack ID 补充位置上下文；不据此生成 U 位或安装面。缺 Rack 的完整端接仍可核对，缺端不充当完整端接；尚未采用或尚未入库的源记录留在 Kickoff 差额核算。一个 Connection 的双端都在本柜时只计一次。
+- 提供 `nvl72_group` 后返回同一谓词的原始 Connection 成员分页，保留 Cable、双方资产、Port 及位置。按原 API 绑定授权、项目、Revision、Rack、系统、对象及分组，分页不可跨条件复用。画布只有显式选择 Connection 后才高亮并支持对端跳转。
+- 正视、空间、双面与剖面保留固定装配归属和已登记几何；未知位置用组成示意。规划功率只显示固定资产版本明示的机柜负载及单位，和型号功率上限分开。速率、料号、长度取已登记 Cable 字段；缺料号或目录关联不丢弃连接。无需全量下载端口或连接。

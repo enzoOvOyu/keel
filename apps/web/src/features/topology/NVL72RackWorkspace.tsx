@@ -32,6 +32,11 @@ import {
   type RackNode,
 } from "./rack-scale";
 import "./nvl72-rack.css";
+import {
+  NVL72Connections,
+  NVL72ConnectionMembers,
+  nvl72Groups,
+} from "./NVL72Connections";
 import { NVL72Scene } from "./NVL72Scene";
 type Source = ReturnType<typeof useTopologySource>;
 export function NVL72RackWorkspace({
@@ -118,6 +123,8 @@ export function NVL72RackWorkspace({
     tab =
       p.get("rack_tab") ??
       (rear ? "cabling" : mode === "section" ? "installation" : "assets");
+  const cablingScope =
+    system.asset.asset_id + ":" + source.source.cmdb_revision_id;
   const select = (id: string, back = false) =>
     set({
       selected: id,
@@ -127,6 +134,14 @@ export function NVL72RackWorkspace({
       port_cursor: null,
       member_cursor: null,
       mapping_cursor: null,
+      nvl_system: cablingScope,
+      nvl_group: null,
+      nvl_cursor: null,
+      nvl_owner:
+        id !== system.asset.asset_id &&
+        members.some((m) => m.asset.asset_id === id)
+          ? id
+          : null,
       rack_tab: back ? "cabling" : tab,
     });
   const ports = useConnections(
@@ -155,35 +170,57 @@ export function NVL72RackWorkspace({
     ...(ports.data?.ports ?? []),
     ...(exactPort.data?.ports ?? []),
   ].filter((x, i, a) => a.findIndex((p) => p.port_id === x.port_id) === i);
-  const links = useConnections(
+  const activeScope = p.get("nvl_system") === cablingScope;
+  const groupName = activeScope ? p.get("nvl_group") : null;
+  const group =
+    groupName && Object.hasOwn(nvl72Groups, groupName)
+      ? (groupName as S["TopologyNvl72Group"])
+      : undefined;
+  const groupOwner =
+    activeScope && rear ? (p.get("nvl_owner") ?? undefined) : undefined;
+  const rackQuery = {
+    root_id: rackNode.asset.asset_id,
+    nvl72_system_id: system.asset.asset_id,
+    view: "nvl72" as const,
+    detail: "summary" as const,
+  };
+  const cablingSummary = useConnections(source, {
+    ...rackQuery,
+    asset_id: groupOwner,
+  });
+  const cablingMembers = useConnections(
     source,
     {
-      asset_id: selected.asset.asset_id,
-      port_id: requestedPort ?? undefined,
-      limit: 1,
+      ...rackQuery,
+      asset_id: groupOwner,
+      nvl72_group: group,
+      limit: 12,
+      cursor: p.get("nvl_cursor") ?? undefined,
     },
-    rear && !!requestedPort,
+    rear && !!group,
   );
   const exact = useConnections(
     source,
-    { connection_id: p.get("selected") ?? undefined, limit: 1 },
+    {
+      root_id: rackNode.asset.asset_id,
+      connection_id: p.get("selected") ?? undefined,
+      limit: 1,
+    },
     p.get("selected_kind") === "connection",
   );
   const connection =
-    p.get("selected_kind") === "connection"
-      ? exact.data?.items[0]
-      : links.data?.items[0];
+    cablingMembers.data?.items.find(
+      (m) => m.connection.connection_id === p.get("selected"),
+    ) ?? exact.data?.items[0];
   const canvasError = model.error
     ? model
     : rear && ports.error
       ? ports
       : rear && exactPort.error
         ? exactPort
-        : rear && requestedPort && links.error
-          ? links
-          : p.get("selected_kind") === "connection" && exact.error
-            ? exact
-            : null;
+        : p.get("selected_kind") === "connection" && exact.error
+          ? exact
+          : null;
   const [search, setSearch] = useState("");
   const zoom = Math.max(0.6, Math.min(2.5, Number(p.get("rack_zoom")) || 1));
   const setZoom = (v: number | ((n: number) => number)) =>
@@ -242,6 +279,11 @@ export function NVL72RackWorkspace({
   const expectedMembers = assembly.reduce((n, a) => n + a.quantity, 0);
   const count = (k: string) =>
     members.filter((n) => n.asset.asset_type === k).length;
+  const loadKey = "location.rack_power.planned_load";
+  const powerSource =
+    system.asset.source_details ?? rackNode.asset.source_details;
+  const plannedLoad = powerSource?.engineering?.[loadKey];
+  const loadUnit = powerSource?.units?.[loadKey];
   const power = spec?.infrastructure?.maximum_power_w;
   const profile = Array.isArray(spec?.extensions?.power_profiles)
     ? (spec.extensions.power_profiles.find(
@@ -325,6 +367,25 @@ export function NVL72RackWorkspace({
         <span>
           <b>{expected ?? "—"}</b> {w("预期 GPU", "expected GPUs")}
         </span>
+        {plannedLoad && loadUnit && (
+          <span>
+            <b>
+              {plannedLoad} {loadUnit}
+            </b>{" "}
+            {w("规划功率", "planned load")}
+          </span>
+        )}
+        {!rear && cablingSummary.data && (
+          <span>
+            <b>
+              {cablingSummary.data.nvl72_groups?.reduce(
+                (n, g) => n + g.external,
+                0,
+              ) ?? 0}
+            </b>{" "}
+            {w("出柜端接", "external links")}
+          </span>
+        )}
         <span className="ml-auto text-muted-foreground">
           {members.length} {w("登记成员", "registered members")}
           {expectedMembers > 0 && expectedMembers !== members.length
@@ -332,6 +393,25 @@ export function NVL72RackWorkspace({
             : ""}
         </span>
       </div>
+      {rear && (
+        <NVL72Connections
+          zh={zh}
+          summary={cablingSummary}
+          group={group}
+          scopeName={
+            members.find((m) => m.asset.asset_id === groupOwner)?.asset
+              .display_name
+          }
+          onResetScope={() => set({ nvl_owner: null, nvl_cursor: null })}
+          onGroup={(nvl_group) =>
+            set({
+              nvl_system: cablingScope,
+              nvl_group,
+              nvl_cursor: null,
+            })
+          }
+        />
+      )}
       <div className="grid min-h-[640px] xl:h-[calc(100dvh-340px)] xl:min-h-[560px] xl:grid-cols-[200px_minmax(0,1fr)_360px] 2xl:grid-cols-[220px_minmax(0,1fr)_410px]">
         <aside className="flex min-h-0 flex-col border-r bg-muted/20">
           <div className="relative m-3">
@@ -533,137 +613,174 @@ export function NVL72RackWorkspace({
             </Button>
           </footer>
         </div>
-        {selected.asset.asset_id !== system.asset.asset_id ||
-        tab !== "assets" ? (
-          <RackInformation
-            source={informationSource}
-            assemblyContext={
-              !memberIds.has(selected.asset.asset_id)
-                ? undefined
-                : {
-                    typeLabel: label(selected.asset.asset_type),
-                    systemLabel:
-                      system.asset.display_name +
-                      " · " +
-                      w("整柜组成成员", "Rack-scale assembly member"),
-                  }
-            }
-            rackId={rackNode.asset.asset_id}
-            node={
-              selected.asset.asset_id === system.asset.asset_id
-                ? root
-                : selected
-            }
-            rackNode={rackNode}
-            tab={tab}
-            setTab={(rack_tab) => set({ rack_tab })}
-            set={set}
-          />
-        ) : (
-          <aside className="min-h-0 overflow-auto border-l bg-surface">
-            <header className="border-b p-4">
-              <h4 className="text-sm font-semibold">
-                {w("整柜系统", "Rack-scale system")}
-              </h4>
-              <p className="mt-1 break-all text-xs text-muted-foreground">
-                {system.asset.display_name}
-              </p>
-            </header>
-            <div className="space-y-5 p-4">
-              {model.isPending && <QueryState query={model} />}
-              <div className="rounded-lg border bg-muted/20 p-3">
-                <div className="text-xs text-muted-foreground">
-                  {w("计算平台", "Compute platform")}
-                </div>
-                <div className="mt-1 text-lg font-semibold">
-                  {platform?.toUpperCase()} NVL72
-                </div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  {root.model?.revision_label}
-                </div>
-              </div>
-              <dl className="grid grid-cols-2 gap-4 text-xs">
-                {[
-                  [w("计算托盘", "Compute trays"), count("compute_tray")],
-                  [w("预期 GPU", "Expected GPUs"), expected ?? "—"],
-                  [
-                    w("NVLink 交换托盘", "NVLink switch trays"),
-                    count("switch_tray"),
-                  ],
-                  [w("电源架", "Power shelves"), count("power_shelf")],
-                  [w("管理交换机", "Management switches"), count("switch")],
-                  [
-                    w("登记 GPU", "Registered GPUs"),
-                    summary?.registered_gpu_count ?? "—",
-                  ],
-                ].map(([k, v]) => (
-                  <div key={k}>
-                    <dt className="text-muted-foreground">{k}</dt>
-                    <dd className="mt-1 text-base font-semibold">{v}</dd>
+        <div
+          className={
+            rear && group
+              ? "grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] border-l"
+              : "grid min-h-0 min-w-0"
+          }
+        >
+          {rear && group && (
+            <NVL72ConnectionMembers
+              zh={zh}
+              group={group}
+              members={cablingMembers}
+              owner={groupOwner ?? selected.asset.asset_id}
+              localIds={memberIds}
+              selected={
+                p.get("selected_kind") === "connection"
+                  ? p.get("selected")
+                  : null
+              }
+              onPage={(nvl_cursor) => set({ nvl_cursor })}
+              onSelect={(selected, owner, port) =>
+                set({
+                  selected,
+                  selected_kind: "connection",
+                  owner,
+                  port: port ?? null,
+                  member_cursor: null,
+                  port_cursor: null,
+                  rack_tab: "cabling",
+                })
+              }
+            />
+          )}
+          {selected.asset.asset_id !== system.asset.asset_id ||
+          tab !== "assets" ? (
+            <RackInformation
+              source={informationSource}
+              assemblyContext={
+                !memberIds.has(selected.asset.asset_id)
+                  ? undefined
+                  : {
+                      typeLabel: label(selected.asset.asset_type),
+                      systemLabel:
+                        system.asset.display_name +
+                        " · " +
+                        w("整柜组成成员", "Rack-scale assembly member"),
+                    }
+              }
+              rackId={rackNode.asset.asset_id}
+              node={
+                selected.asset.asset_id === system.asset.asset_id
+                  ? root
+                  : selected
+              }
+              rackNode={rackNode}
+              tab={tab}
+              setTab={(rack_tab) => set({ rack_tab })}
+              set={set}
+            />
+          ) : (
+            <aside className="min-h-0 overflow-auto border-l bg-surface">
+              <header className="border-b p-4">
+                <h4 className="text-sm font-semibold">
+                  {w("整柜系统", "Rack-scale system")}
+                </h4>
+                <p className="mt-1 break-all text-xs text-muted-foreground">
+                  {system.asset.display_name}
+                </p>
+              </header>
+              <div className="space-y-5 p-4">
+                {model.isPending && <QueryState query={model} />}
+                <div className="rounded-lg border bg-muted/20 p-3">
+                  <div className="text-xs text-muted-foreground">
+                    {w("计算平台", "Compute platform")}
                   </div>
-                ))}
-              </dl>
-              <div className="border-t pt-4">
-                <h5 className="mb-3 text-xs font-semibold">
-                  {w("柜体与电力", "Enclosure & power")}
-                </h5>
-                <dl className="space-y-3 text-xs">
+                  <div className="mt-1 text-lg font-semibold">
+                    {platform?.toUpperCase()} NVL72
+                  </div>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {root.model?.revision_label}
+                  </div>
+                </div>
+                <dl className="grid grid-cols-2 gap-4 text-xs">
                   {[
+                    [w("计算托盘", "Compute trays"), count("compute_tray")],
+                    [w("预期 GPU", "Expected GPUs"), expected ?? "—"],
                     [
-                      w("宽 × 深 × 高", "W × D × H"),
-                      [geometry.width, geometry.depth, geometry.height].every(
-                        (v) => v != null,
-                      )
-                        ? `${geometry.width} × ${geometry.depth} × ${geometry.height} mm`
-                        : w(
-                            "型号未提供完整外形",
-                            "Model dimensions incomplete",
-                          ),
+                      w("NVLink 交换托盘", "NVLink switch trays"),
+                      count("switch_tray"),
                     ],
+                    [w("电源架", "Power shelves"), count("power_shelf")],
+                    [w("管理交换机", "Management switches"), count("switch")],
                     [
-                      w("工作功率上限", "Operating power upper bound"),
-                      power != null
-                        ? `${power / 1000} kW`
-                        : w("未提供", "Not provided"),
+                      w("登记 GPU", "Registered GPUs"),
+                      summary?.registered_gpu_count ?? "—",
                     ],
-                    ...(power == null && profile?.power_w
-                      ? [
-                          [
-                            w("参考功耗（约）", "Approximate reference power"),
-                            `${profile.power_w / 1000} kW`,
-                          ],
-                        ]
-                      : []),
                   ].map(([k, v]) => (
                     <div key={k}>
                       <dt className="text-muted-foreground">{k}</dt>
-                      <dd className="mt-1 font-medium">{v}</dd>
+                      <dd className="mt-1 text-base font-semibold">{v}</dd>
                     </div>
                   ))}
                 </dl>
+                <div className="border-t pt-4">
+                  <h5 className="mb-3 text-xs font-semibold">
+                    {w("柜体与电力", "Enclosure & power")}
+                  </h5>
+                  <dl className="space-y-3 text-xs">
+                    {[
+                      [
+                        w("宽 × 深 × 高", "W × D × H"),
+                        [geometry.width, geometry.depth, geometry.height].every(
+                          (v) => v != null,
+                        )
+                          ? `${geometry.width} × ${geometry.depth} × ${geometry.height} mm`
+                          : w(
+                              "型号未提供完整外形",
+                              "Model dimensions incomplete",
+                            ),
+                      ],
+                      [
+                        w("工作功率上限", "Operating power upper bound"),
+                        power != null
+                          ? `${power / 1000} kW`
+                          : w("未提供", "Not provided"),
+                      ],
+                      ...(power == null && profile?.power_w
+                        ? [
+                            [
+                              w(
+                                "参考功耗（约）",
+                                "Approximate reference power",
+                              ),
+                              `${profile.power_w / 1000} kW`,
+                            ],
+                          ]
+                        : []),
+                    ].map(([k, v]) => (
+                      <div key={k}>
+                        <dt className="text-muted-foreground">{k}</dt>
+                        <dd className="mt-1 font-medium">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+                <div className="border-t pt-4">
+                  <h5 className="mb-2 text-xs font-semibold">
+                    {w("内部互联", "Internal interconnect")}
+                  </h5>
+                  <p className="text-xs leading-6 text-muted-foreground">
+                    {w(
+                      "成员组成与现场端接分开显示。选择托盘查看登记端口和外部连接；未登记的厂内端接不绘制为线缆。",
+                      "Assembly and site cabling are separate. Select a tray to inspect recorded ports and external connections; undocumented factory pairings are not drawn as cables.",
+                    )}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => set({ rack_tab: "evidence" })}
+                >
+                  {w("型号与来源详情", "Model & source details")}
+                </Button>
               </div>
-              <div className="border-t pt-4">
-                <h5 className="mb-2 text-xs font-semibold">
-                  {w("内部互联", "Internal interconnect")}
-                </h5>
-                <p className="text-xs leading-6 text-muted-foreground">
-                  {w(
-                    "成员组成与现场端接分开显示。选择托盘查看登记端口和外部连接；未登记的厂内端接不绘制为线缆。",
-                    "Assembly and site cabling are separate. Select a tray to inspect recorded ports and external connections; undocumented factory pairings are not drawn as cables.",
-                  )}
-                </p>
-              </div>
-              <Button
-                size="sm"
-                variant="outline"
-                className="w-full"
-                onClick={() => set({ rack_tab: "evidence" })}
-              >
-                {w("型号与来源详情", "Model & source details")}
-              </Button>
-            </div>
-          </aside>
-        )}
+            </aside>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -324,3 +324,7 @@ Topology HTTP **1.8.0** 在原八类读取操作兼容加入 `provision_delivery
 Topology HTTP **1.8.1** 在原 Q2 响应加入 `incomplete_count`。该数字按矩阵同一授权范围、固定 Revision、事实层和筛选统计无法解析至少一侧物理端口的记录，与矩阵轴及分页窗口无关。原 `coverage.excluded = total - included` 及 `excluded_member_query_ref` 保持完整补集语义。
 
 界面的「矩阵外连接」显示 `coverage.excluded - incomplete_count`，使用补集成员引用和 Q3 `status=complete` 查询双端完整的确切成员。「缺端记录」显示 `incomplete_count`，使用同一范围的 Q3 `status=incomplete` 查询。数字为零时无需预加载缺端成员。此增量沿用各查询的项目授权、快照及游标约束。
+
+### NVL72 机柜配线分组（Topology HTTP 1.9.0）
+
+Racks 的 NVL72 单柜使用既有 `GET /topology/connections?view=nvl72` 读取固定整柜范围的连接计数和同谓词分页成员。参数、分组、事实层及未知对端口径见 [Rack Consumption §14.4.2](RACK-CONSUMPTION-CONTRACT.md#1442-nvl72-整柜配线消费)。其余工作区与普通机柜继续使用原投影。

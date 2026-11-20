@@ -9810,6 +9810,8 @@ export interface components {
             columns?: components["schemas"]["TopologyAxisWindow"];
             window_complete?: boolean;
         } & (unknown & unknown);
+        /** @enum {string} */
+        TopologyNvl72Group: "compute_pa" | "compute_pb" | "compute" | "north_south" | "oob" | "power_management" | "unclassified";
         CmdbConnection: {
             /** Format: uuid */
             connection_id: string;
@@ -9913,6 +9915,14 @@ export interface components {
             location_b?: components["schemas"]["TopologyEndpointLocation"];
             network_scope?: string | null;
         };
+        /** @description Disjoint Connection counts. Internal and external require a captured remote Rack; complete connections without one are unknown, and incomplete connections are counted separately. */
+        TopologyNvl72GroupCount: {
+            group: components["schemas"]["TopologyNvl72Group"];
+            internal: number;
+            external: number;
+            unknown: number;
+            incomplete: number;
+        };
         TopologyCableColumn: {
             /**
              * Format: uuid
@@ -9969,6 +9979,7 @@ export interface components {
             has_more: boolean;
             next_cursor: string | null;
             items: components["schemas"]["TopologyConnectionMember"][];
+            nvl72_groups?: components["schemas"]["TopologyNvl72GroupCount"][];
             cable_columns?: components["schemas"]["TopologyCableColumn"][];
             /** @description Unique Cable columns plus individually unbound Connection records in the full matching scope, before the column cursor. coverage counts Connection records, not columns. */
             column_total?: number;
@@ -20987,8 +20998,12 @@ export interface operations {
                 stage?: "planning" | "network_implementation" | "installed";
                 /** @description Opaque network grouping key returned by this projection, bound to fixed scope/revision. Only explicit source-backed membership can create a named network scope; unknown remains unclassified. No name heuristics. */
                 network_scope?: string;
-                /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. No full-project port download. */
-                view?: "connections" | "ports" | "cables";
+                /** @description Captured NVL72 system in root_id Rack; required for the nvl72 view. */
+                nvl72_system_id?: string;
+                /** @description When supplied, page only the exact members of this NVL72 group. Otherwise return grouped counts with empty items. */
+                nvl72_group?: components["schemas"]["TopologyNvl72Group"];
+                /** @description connections is default. ports returns independent registered port inventory for required asset_id, including zero-connection ports. items is empty in ports mode; ports and standard cursor/coverage are returned. cables pages unique Cable columns (maximum24), not Connection rows; unbound Connection CIs remain explicitly unbound columns. items contains at most4 member previews per column; cable_columns and column_total describe exact column counts and incomplete previews. Use ordinary connections plus cable_id/connection_id and the same filters/member_ref for full member drill-down. nvl72 scopes counts and optional member pages to one captured rack-scale system. No full-project port download. */
+                view?: "connections" | "ports" | "cables" | "nvl72";
                 /** @description Qualified Fabric delivery, bound to the exact actual snapshot. Required for network_implementation. */
                 fabric_delivery_id?: string;
                 /** @description Qualified Provision delivery for the exact installed CMDB snapshot; required for the installed stage. */
