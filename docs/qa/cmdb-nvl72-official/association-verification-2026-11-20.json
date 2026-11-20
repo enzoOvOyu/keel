@@ -1,0 +1,130 @@
+{
+  "verified_at": "2026-11-20T06:13:07.663781+00:00",
+  "prior_published_revision_count_added_by_this_run": 0,
+  "new_published_revisions": [
+    {
+      "model_name": "DGX GB200 NVL72",
+      "model_id": "e1225982-5eda-52e5-853b-8b6e37320a63",
+      "model_revision_id": "0beee751-b03a-48ec-b1d1-d03da491c519",
+      "based_on_revision_id": "1dd3a1a5-0916-4faa-8677-846b9f260307",
+      "verification": {
+        "exact_get_state": "published",
+        "catalog_latest_matches": true,
+        "port_count": 19,
+        "unique_member_owner_for_every_port": true,
+        "interface_physical_path_exists": true,
+        "psu_count": 48,
+        "specification_unchanged": true,
+        "assembly_templates_unchanged": true,
+        "removed_duplicate_port_paths": [
+          "compute-tray/management/BlueField1-BMC",
+          "compute-tray/management/BlueField2-BMC",
+          "switch-tray/management/BMC",
+          "switch-tray/management/COMe0",
+          "switch-tray/management/COMe1"
+        ],
+        "preview": {
+          "issues": [],
+          "has_more": false,
+          "fact_state": "expected",
+          "all_items_pin_exact_revision": true,
+          "template_kind_counts": {
+            "port": 19,
+            "interface": 10,
+            "component": 8
+          },
+          "psu_quantity": 48
+        }
+      }
+    },
+    {
+      "model_name": "GB300 NVL72",
+      "model_id": "55edc5af-bdd8-5c4c-8e25-fdebe6c5647c",
+      "model_revision_id": "f3b783c1-5763-4654-8e53-01731bf580a5",
+      "based_on_revision_id": "ace68041-c0dd-49a8-9257-118b7c5b3ce9",
+      "verification": {
+        "exact_get_state": "published",
+        "catalog_latest_matches": true,
+        "port_count": 19,
+        "unique_member_owner_for_every_port": true,
+        "interface_physical_path_exists": true,
+        "psu_count": 48,
+        "specification_unchanged": true,
+        "assembly_templates_unchanged": true,
+        "removed_duplicate_port_paths": [
+          "compute-tray/management/BlueField1-BMC",
+          "compute-tray/management/BlueField2-BMC",
+          "switch-tray/management/BMC",
+          "switch-tray/management/COMe0",
+          "switch-tray/management/COMe1"
+        ],
+        "preview": {
+          "issues": [],
+          "has_more": false,
+          "fact_state": "expected",
+          "all_items_pin_exact_revision": true,
+          "template_kind_counts": {
+            "port": 19,
+            "interface": 10,
+            "component": 8
+          },
+          "psu_quantity": 48
+        }
+      }
+    },
+    {
+      "model_name": "NVIDIA DGX GB300 NVL72",
+      "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+      "model_revision_id": "b797eb8b-91f7-4ec7-8492-e93c3ec2da7f",
+      "based_on_revision_id": "77a63a65-123b-4d20-9335-8a20f12f5b94",
+      "verification": {
+        "exact_get_state": "published",
+        "catalog_latest_matches": true,
+        "port_count": 19,
+        "unique_member_owner_for_every_port": true,
+        "interface_physical_path_exists": true,
+        "psu_count": 48,
+        "specification_unchanged": true,
+        "assembly_templates_unchanged": true,
+        "removed_duplicate_port_paths": [
+          "compute-tray/management/BlueField1-BMC",
+          "compute-tray/management/BlueField2-BMC",
+          "switch-tray/management/BMC",
+          "switch-tray/management/COMe0",
+          "switch-tray/management/COMe1"
+        ],
+        "preview": {
+          "issues": [],
+          "has_more": false,
+          "fact_state": "expected",
+          "all_items_pin_exact_revision": true,
+          "template_kind_counts": {
+            "port": 19,
+            "interface": 10,
+            "component": 8
+          },
+          "psu_quantity": 48
+        }
+      }
+    }
+  ],
+  "unmodified_independent_revisions": [
+    {
+      "model_name": "NVIDIA GB300 NVL72 Enterprise RA",
+      "model_revision_id": "a8879df9-355d-4812-bf00-2f758992081c"
+    },
+    {
+      "model_name": "Supermicro SRS-GB200-NVL72-M1",
+      "model_revision_id": "3b7745d6-c585-4420-a89f-1a87a1279a82"
+    },
+    {
+      "model_name": "Supermicro SRS-GB300-NVL72-M1",
+      "model_revision_id": "a856a668-5f08-46f9-9870-b09f80badf06"
+    }
+  ],
+  "scope_notes": [
+    "No project or scenario writes. No original project model binding upgrade. No geometry or 52U model assertion.",
+    "Preview uses the owning CMDB expected-expansion domain service; this check does not claim a new Skill import or a new fixed Topology snapshot.",
+    "The original published data preceded this run; this run created exactly three immutable published correction revisions."
+  ]
+}

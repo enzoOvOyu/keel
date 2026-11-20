@@ -1,0 +1,3059 @@
+{
+  "reviewed_at": "2026-11-20T06:12:29.508850+00:00",
+  "models": [
+    {
+      "model_name": "DGX GB200 NVL72",
+      "model_id": "e1225982-5eda-52e5-853b-8b6e37320a63",
+      "configuration": {
+        "assembly_templates": [
+          {
+            "asset_type": "compute_tray",
+            "external_network_purposes": [
+              "compute",
+              "storage"
+            ],
+            "port_template_prefix": "compute-tray",
+            "quantity": 18,
+            "template_path": "compute-trays",
+            "u_height": 1
+          },
+          {
+            "asset_type": "switch",
+            "external_network_purposes": [],
+            "port_template_prefix": "management-tor",
+            "quantity": 2,
+            "template_path": "management-tor"
+          },
+          {
+            "asset_type": "power_shelf",
+            "external_network_purposes": [],
+            "port_template_prefix": "power-shelf",
+            "quantity": 8,
+            "template_path": "power-shelves",
+            "u_height": 1
+          },
+          {
+            "asset_type": "switch_tray",
+            "external_network_purposes": [],
+            "port_template_prefix": "nvlink-switch",
+            "quantity": 9,
+            "template_path": "switch-trays",
+            "u_height": 1
+          }
+        ],
+        "based_on_revision_id": "1dd3a1a5-0916-4faa-8677-846b9f260307",
+        "catalog_scope": "global",
+        "component_templates": [
+          {
+            "component_type": "cpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "cpu/Grace"
+          },
+          {
+            "component_type": "gpu",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "gpu/Blackwell"
+          },
+          {
+            "component_type": "dpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "network/BlueField-3"
+          },
+          {
+            "component_type": "nic",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "network/ConnectX-7"
+          },
+          {
+            "component_type": "nvswitch",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "network/NVSwitch-ASIC"
+          },
+          {
+            "component_type": "psu",
+            "model_revision_id": null,
+            "quantity": 48,
+            "slot_template_ref": null,
+            "template_path": "power/shelf-PSU"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "storage/boot-1.92TB-M.2-NVMe"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "storage/cache-3.84TB-E1.S-NVMe"
+          }
+        ],
+        "created_at": "2026-11-20T06:12:28.521497Z",
+        "interface_templates": [
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BlueField 1 BMC",
+            "network_purpose": "oob",
+            "template_path": "compute-tray/oob/bf1-bmc/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BlueField 2 BMC",
+            "network_purpose": "oob",
+            "template_path": "compute-tray/oob/bf2-bmc/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp49",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp49/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp50",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp50/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp51",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp51/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp52",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp52/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BMC",
+            "network_purpose": "oob",
+            "template_path": "nvlink-switch/oob/bmc/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "COMe 0",
+            "network_purpose": "oob",
+            "template_path": "nvlink-switch/oob/come0/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "COMe 1",
+            "network_purpose": "oob",
+            "template_path": "nvlink-switch/oob/come1/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BMC",
+            "network_purpose": "oob",
+            "template_path": "power-shelf/oob/bmc/interface"
+          }
+        ],
+        "model_id": "e1225982-5eda-52e5-853b-8b6e37320a63",
+        "model_revision_id": "0beee751-b03a-48ec-b1d1-d03da491c519",
+        "port_templates": [
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP1"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 3",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP3"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 4",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP4"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "Compute tray BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField 1 BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/oob/bf1-bmc"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField 2 BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/oob/bf2-bmc"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P2"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp49",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp49"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp50",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp50"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp51",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp51"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp52",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp52"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "nvlink-switch/oob/bmc"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe 0",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "nvlink-switch/oob/come0"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe 1",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "nvlink-switch/oob/come1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [],
+            "template_path": "power-shelf/oob/bmc"
+          }
+        ],
+        "revision_label": "rack-scale-association-2026-11-20.1",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.compute-trays",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.management-tor",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "assembly_templates.management-tor",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA tor engineering reference",
+            "source_url": "https://docs.nvidia.com/mission-control/docs/rack-bring-up-install/latest/config-for-provisioning/manual-addition-gb200-rack-entries.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA GB200 reference power shelf occupies 1RU",
+            "source_url": "https://docs.nvidia.com/base-command-manager/product-manuals/11/nvidia-mission-control/powershelf",
+            "unit": "U"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA NVLink switch tray components and port ownership",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.cpu/Grace",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.gpu/Blackwell",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.network/BlueField-3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.network/ConnectX-7",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.network/NVSwitch-ASIC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack: 9 trays, 2 NVSwitch ASICs per tray",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.power/shelf-PSU",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.storage/cache-3.84TB-E1.S-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "interface_templates.compute-tray/oob/bf1-bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "interface_templates.compute-tray/oob/bf2-bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "interface_templates.management-tor/oob/swp49/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "interface_templates.management-tor/oob/swp50/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "interface_templates.management-tor/oob/swp51/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "interface_templates.management-tor/oob/swp52/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "interface_templates.nvlink-switch/oob/bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "interface_templates.nvlink-switch/oob/come0/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "interface_templates.nvlink-switch/oob/come1/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "interface_templates.power-shelf/oob/bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA power200 engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/dgx-superpod-components.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP1",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP2",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP4",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/management/BMC",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "port_templates.compute-tray/oob/bf1-bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "port_templates.compute-tray/oob/bf2-bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "port_templates.management-tor/oob/swp49",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "port_templates.management-tor/oob/swp50",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "port_templates.management-tor/oob/swp51",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "port_templates.management-tor/oob/swp52",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "port_templates.nvlink-switch/oob/bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "port_templates.nvlink-switch/oob/come0",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "port_templates.nvlink-switch/oob/come1",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-20T01:24:47.222464Z",
+            "field_path": "port_templates.power-shelf/oob/bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA power200 engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/dgx-superpod-components.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.extensions.cooling",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.interconnect_generation",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.mounting_geometry_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.port_capability_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_profiles",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_redundancy",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.extensions.power_supply_rating_status",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "specification.infrastructure.compute_platform",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.infrastructure.power_condition",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.power_w",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "DGX GB200 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          }
+        ],
+        "specification": {
+          "extension_schema_id": "79087e0b-6468-491f-bd87-a87bfc0713c7",
+          "extensions": {
+            "cooling": "Liquid-cooled CPU/GPU; air-cooled peripheral components",
+            "interconnect_generation": "NVLink 5",
+            "mounting_geometry_notes": "18 compute trays and 9 switch trays are 1RU. Public DGX sources reviewed do not specify the exact outer footprint or internal U-start schedule for this revision. OEM rack dimensions must not be substituted.",
+            "port_capability_notes": "Factory NVLink uses rear blind-mate passive copper cartridges between compute trays and NVLink switch trays. Each switch tray contains 2 NVSwitch ASICs, 72 NVLink ports per ASIC. Exact cartridge port-to-port wiring is not published in these guides. Management TOR serves compute BMC, BlueField BMC and switch-tray management ports; no TOR port numbering or exact pairings asserted.",
+            "power_profiles": [
+              {
+                "basis": "approximate",
+                "condition": "DGX GB rack guide approximate rack consumption; not a measured or guaranteed maximum",
+                "power_w": 120000
+              }
+            ],
+            "power_redundancy": "N+N",
+            "power_shelf_count": 8,
+            "power_shelf_rated_output_w": 33000,
+            "power_shelf_supply_count": 6,
+            "power_supply_count": 48,
+            "power_supply_rated_output_w": 5500,
+            "power_supply_rating_status": "documented"
+          },
+          "infrastructure": {
+            "category": "rack_scale_system",
+            "compute_platform": "gb200",
+            "power_condition": "DGX GB rack guide: approximately 120 kW for the described rack; not a guaranteed maximum. Do not merge the Enterprise GB300 142kW configuration into this DGX variant.",
+            "schema_version": "cmdb.infrastructure.v1"
+          },
+          "power_w": 120000
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "7c9749cf-7d25-50ee-a96e-e3ca34a90d65"
+      },
+      "verification": {
+        "exact_get_state": "published",
+        "catalog_latest_matches": true,
+        "port_count": 19,
+        "unique_member_owner_for_every_port": true,
+        "interface_physical_path_exists": true,
+        "psu_count": 48,
+        "specification_unchanged": true,
+        "assembly_templates_unchanged": true,
+        "removed_duplicate_port_paths": [
+          "compute-tray/management/BlueField1-BMC",
+          "compute-tray/management/BlueField2-BMC",
+          "switch-tray/management/BMC",
+          "switch-tray/management/COMe0",
+          "switch-tray/management/COMe1"
+        ],
+        "preview": {
+          "issues": [],
+          "has_more": false,
+          "fact_state": "expected",
+          "all_items_pin_exact_revision": true,
+          "template_kind_counts": {
+            "port": 19,
+            "interface": 10,
+            "component": 8
+          },
+          "psu_quantity": 48
+        }
+      }
+    },
+    {
+      "model_name": "GB300 NVL72",
+      "model_id": "55edc5af-bdd8-5c4c-8e25-fdebe6c5647c",
+      "configuration": {
+        "assembly_templates": [
+          {
+            "asset_type": "compute_tray",
+            "external_network_purposes": [
+              "compute",
+              "storage"
+            ],
+            "port_template_prefix": "compute-tray",
+            "quantity": 18,
+            "template_path": "compute-trays",
+            "u_height": 1
+          },
+          {
+            "asset_type": "switch",
+            "external_network_purposes": [],
+            "port_template_prefix": "management-tor",
+            "quantity": 2,
+            "template_path": "management-tor"
+          },
+          {
+            "asset_type": "power_shelf",
+            "external_network_purposes": [],
+            "port_template_prefix": "power-shelf",
+            "quantity": 8,
+            "template_path": "power-shelves"
+          },
+          {
+            "asset_type": "switch_tray",
+            "external_network_purposes": [],
+            "port_template_prefix": "nvlink-switch",
+            "quantity": 9,
+            "template_path": "switch-trays",
+            "u_height": 1
+          }
+        ],
+        "based_on_revision_id": "ace68041-c0dd-49a8-9257-118b7c5b3ce9",
+        "catalog_scope": "global",
+        "component_templates": [
+          {
+            "component_type": "cpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "cpu/Grace"
+          },
+          {
+            "component_type": "gpu",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "gpu/Blackwell"
+          },
+          {
+            "component_type": "dpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "network/BlueField-3"
+          },
+          {
+            "component_type": "nic",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "network/ConnectX-8"
+          },
+          {
+            "component_type": "nvswitch",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "network/NVSwitch-ASIC"
+          },
+          {
+            "component_type": "psu",
+            "model_revision_id": null,
+            "quantity": 48,
+            "slot_template_ref": null,
+            "template_path": "power/shelf-PSU"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "storage/boot-1.92TB-M.2-NVMe"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "storage/cache-3.84TB-E1.S-NVMe"
+          }
+        ],
+        "created_at": "2026-11-20T06:12:28.888197Z",
+        "interface_templates": [
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BlueField 1 BMC",
+            "network_purpose": "oob",
+            "template_path": "compute-tray/oob/bf1-bmc/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BlueField 2 BMC",
+            "network_purpose": "oob",
+            "template_path": "compute-tray/oob/bf2-bmc/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp49",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp49/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp50",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp50/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp51",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp51/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp52",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp52/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BMC",
+            "network_purpose": "oob",
+            "template_path": "nvlink-switch/oob/bmc/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "COMe 0",
+            "network_purpose": "oob",
+            "template_path": "nvlink-switch/oob/come0/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "COMe 1",
+            "network_purpose": "oob",
+            "template_path": "nvlink-switch/oob/come1/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BMC",
+            "network_purpose": "oob",
+            "template_path": "power-shelf/oob/bmc/interface"
+          }
+        ],
+        "model_id": "55edc5af-bdd8-5c4c-8e25-fdebe6c5647c",
+        "model_revision_id": "f3b783c1-5763-4654-8e53-01731bf580a5",
+        "port_templates": [
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP1"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 3",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP3"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 4",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP4"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "Compute tray BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField 1 BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/oob/bf1-bmc"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField 2 BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/oob/bf2-bmc"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P2"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp49",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp49"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp50",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp50"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp51",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp51"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp52",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp52"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "nvlink-switch/oob/bmc"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe 0",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "nvlink-switch/oob/come0"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe 1",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "nvlink-switch/oob/come1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [],
+            "template_path": "power-shelf/oob/bmc"
+          }
+        ],
+        "revision_label": "rack-scale-association-2026-11-20.1",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.compute-trays",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.management-tor",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "assembly_templates.management-tor",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA tor engineering reference",
+            "source_url": "https://docs.nvidia.com/mission-control/docs/rack-bring-up-install/latest/config-for-provisioning/manual-addition-gb200-rack-entries.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA NVLink switch tray components and port ownership",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.cpu/Grace",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.gpu/Blackwell",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.network/BlueField-3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.network/ConnectX-8",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.network/NVSwitch-ASIC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack: 9 trays, 2 NVSwitch ASICs per tray",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T06:12:28.848185Z",
+            "field_path": "component_templates.power/shelf-PSU",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 verified public documentation",
+            "source_title": "NVIDIA DGX GB rack hardware, Power Shelves: eight shelves with six PSUs per shelf",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "component_templates.storage/cache-3.84TB-E1.S-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "interface_templates.compute-tray/oob/bf1-bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "interface_templates.compute-tray/oob/bf2-bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "interface_templates.management-tor/oob/swp49/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "interface_templates.management-tor/oob/swp50/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "interface_templates.management-tor/oob/swp51/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "interface_templates.management-tor/oob/swp52/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "interface_templates.nvlink-switch/oob/bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "interface_templates.nvlink-switch/oob/come0/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "interface_templates.nvlink-switch/oob/come1/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "interface_templates.power-shelf/oob/bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA power300 engineering reference",
+            "source_url": "https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP1",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP2",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP4",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "port_templates.compute-tray/management/BMC",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "port_templates.compute-tray/oob/bf1-bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "port_templates.compute-tray/oob/bf2-bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "port_templates.management-tor/oob/swp49",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "port_templates.management-tor/oob/swp50",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "port_templates.management-tor/oob/swp51",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "port_templates.management-tor/oob/swp52",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "port_templates.nvlink-switch/oob/bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "port_templates.nvlink-switch/oob/come0",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "port_templates.nvlink-switch/oob/come1",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-20T01:24:47.408895Z",
+            "field_path": "port_templates.power-shelf/oob/bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA power300 engineering reference",
+            "source_url": "https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "specification.extensions.cooling",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.interconnect_generation",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.mounting_geometry_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.port_capability_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_profiles",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_redundancy",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-12T00:00:00Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-12; curated exact facts, not webpage checksum",
+            "source_title": "GB300 NVL72 official reference specifications",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "specification.infrastructure.compute_platform",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          }
+        ],
+        "specification": {
+          "extension_schema_id": "79087e0b-6468-491f-bd87-a87bfc0713c7",
+          "extensions": {
+            "cooling": "Liquid-cooled CPU/GPU; air-cooled peripheral components",
+            "interconnect_generation": "NVLink 5",
+            "mounting_geometry_notes": "18 compute trays and 9 switch trays are 1RU. Public DGX sources reviewed do not specify the exact outer footprint or internal U-start schedule for this revision. OEM rack dimensions must not be substituted.",
+            "port_capability_notes": "Factory NVLink uses rear blind-mate passive copper cartridges between compute trays and NVLink switch trays. Each switch tray contains 2 NVSwitch ASICs, 72 NVLink ports per ASIC. Exact cartridge port-to-port wiring is not published in these guides. Management TOR serves compute BMC, BlueField BMC and switch-tray management ports; no TOR port numbering or exact pairings asserted.",
+            "power_profiles": [
+              {
+                "basis": "approximate",
+                "condition": "DGX GB rack guide approximate rack consumption; not a measured or guaranteed maximum",
+                "power_w": 120000
+              }
+            ],
+            "power_redundancy": "N+N",
+            "power_shelf_count": 8,
+            "power_shelf_rated_output_w": 33000,
+            "power_shelf_supply_count": 6,
+            "power_supply_count": 48,
+            "power_supply_rated_output_w": 5500
+          },
+          "infrastructure": {
+            "category": "rack_scale_system",
+            "compute_platform": "gb300",
+            "schema_version": "cmdb.infrastructure.v1"
+          }
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "9a0bd277-f837-5e1e-af9b-83adb754df40"
+      },
+      "verification": {
+        "exact_get_state": "published",
+        "catalog_latest_matches": true,
+        "port_count": 19,
+        "unique_member_owner_for_every_port": true,
+        "interface_physical_path_exists": true,
+        "psu_count": 48,
+        "specification_unchanged": true,
+        "assembly_templates_unchanged": true,
+        "removed_duplicate_port_paths": [
+          "compute-tray/management/BlueField1-BMC",
+          "compute-tray/management/BlueField2-BMC",
+          "switch-tray/management/BMC",
+          "switch-tray/management/COMe0",
+          "switch-tray/management/COMe1"
+        ],
+        "preview": {
+          "issues": [],
+          "has_more": false,
+          "fact_state": "expected",
+          "all_items_pin_exact_revision": true,
+          "template_kind_counts": {
+            "port": 19,
+            "interface": 10,
+            "component": 8
+          },
+          "psu_quantity": 48
+        }
+      }
+    },
+    {
+      "model_name": "NVIDIA DGX GB300 NVL72",
+      "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+      "configuration": {
+        "assembly_templates": [
+          {
+            "asset_type": "compute_tray",
+            "external_network_purposes": [
+              "compute",
+              "storage"
+            ],
+            "port_template_prefix": "compute-tray",
+            "quantity": 18,
+            "template_path": "compute-trays",
+            "u_height": 1
+          },
+          {
+            "asset_type": "switch",
+            "external_network_purposes": [],
+            "port_template_prefix": "management-tor",
+            "quantity": 2,
+            "template_path": "management-tor"
+          },
+          {
+            "asset_type": "power_shelf",
+            "external_network_purposes": [],
+            "port_template_prefix": "power-shelf",
+            "quantity": 8,
+            "template_path": "power-shelves"
+          },
+          {
+            "asset_type": "switch_tray",
+            "external_network_purposes": [],
+            "port_template_prefix": "nvlink-switch",
+            "quantity": 9,
+            "template_path": "switch-trays",
+            "u_height": 1
+          }
+        ],
+        "based_on_revision_id": "77a63a65-123b-4d20-9335-8a20f12f5b94",
+        "catalog_scope": "global",
+        "component_templates": [
+          {
+            "component_type": "cpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "cpu/Grace"
+          },
+          {
+            "component_type": "gpu",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "gpu/Blackwell"
+          },
+          {
+            "component_type": "dpu",
+            "model_revision_id": null,
+            "quantity": 36,
+            "slot_template_ref": null,
+            "template_path": "network/BlueField-3"
+          },
+          {
+            "component_type": "nic",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "network/ConnectX-8"
+          },
+          {
+            "component_type": "nvswitch",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "network/NVSwitch-ASIC"
+          },
+          {
+            "component_type": "psu",
+            "model_revision_id": null,
+            "quantity": 48,
+            "slot_template_ref": null,
+            "template_path": "power/shelf-PSU"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 18,
+            "slot_template_ref": null,
+            "template_path": "storage/boot-1.92TB-M.2-NVMe"
+          },
+          {
+            "component_type": "drive",
+            "model_revision_id": null,
+            "quantity": 72,
+            "slot_template_ref": null,
+            "template_path": "storage/cache-3.84TB-E1.S-NVMe"
+          }
+        ],
+        "created_at": "2026-11-20T06:12:29.240303Z",
+        "interface_templates": [
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BlueField 1 BMC",
+            "network_purpose": "oob",
+            "template_path": "compute-tray/oob/bf1-bmc/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BlueField 2 BMC",
+            "network_purpose": "oob",
+            "template_path": "compute-tray/oob/bf2-bmc/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp49",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp49/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp50",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp50/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp51",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp51/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "swp52",
+            "network_purpose": "oob",
+            "template_path": "management-tor/oob/swp52/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BMC",
+            "network_purpose": "oob",
+            "template_path": "nvlink-switch/oob/bmc/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "COMe 0",
+            "network_purpose": "oob",
+            "template_path": "nvlink-switch/oob/come0/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "COMe 1",
+            "network_purpose": "oob",
+            "template_path": "nvlink-switch/oob/come1/interface"
+          },
+          {
+            "component_template_ref": null,
+            "interface_kind": "ethernet",
+            "name": "BMC",
+            "network_purpose": "oob",
+            "template_path": "power-shelf/oob/bmc/interface"
+          }
+        ],
+        "model_id": "d37b6f83-8317-4e1b-b8ff-abeff468f980",
+        "model_revision_id": "b797eb8b-91f7-4ec7-8492-e93c3ec2da7f",
+        "port_templates": [
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP1"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 3",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP3"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "OSFP",
+            "name": "Compute tray cluster OSFP 4",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              800000000000
+            ],
+            "template_path": "compute-tray/cluster/OSFP4"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "Compute tray BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/management/BMC"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField 1 BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/oob/bf1-bmc"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BlueField 2 BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "compute-tray/oob/bf2-bmc"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF1-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF1-P2"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P1",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BF2-P2",
+            "port_kind": "physical",
+            "supported_speed_bps": [
+              400000000000
+            ],
+            "template_path": "compute-tray/storage-inband/BF2-P2"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp49",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp49"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp50",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp50"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp51",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp51"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "QSFP28",
+            "name": "swp52",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              100000000000
+            ],
+            "template_path": "management-tor/oob/swp52"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "nvlink-switch/oob/bmc"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe 0",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "nvlink-switch/oob/come0"
+          },
+          {
+            "component_template_ref": null,
+            "connector": "RJ45",
+            "name": "COMe 1",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [
+              1000000000
+            ],
+            "template_path": "nvlink-switch/oob/come1"
+          },
+          {
+            "component_template_ref": null,
+            "name": "BMC",
+            "port_kind": "ethernet",
+            "supported_speed_bps": [],
+            "template_path": "power-shelf/oob/bmc"
+          }
+        ],
+        "revision_label": "rack-scale-association-2026-11-20.1",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.compute-trays",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "assembly_templates.management-tor",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA tor engineering reference",
+            "source_url": "https://docs.nvidia.com/mission-control/docs/rack-bring-up-install/latest/config-for-provisioning/manual-addition-gb200-rack-entries.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.management-tor",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "assembly_templates.power-shelves",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA NVLink switch tray components and port ownership",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "assembly_templates.switch-trays",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.cpu/Grace",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.gpu/Blackwell",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.network/BlueField-3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.network/ConnectX-8",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "component_templates.network/NVSwitch-ASIC",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack: 9 trays, 2 NVSwitch ASICs per tray",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.power/shelf-PSU",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.storage/boot-1.92TB-M.2-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "component_templates.storage/cache-3.84TB-E1.S-NVMe",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "interface_templates.compute-tray/oob/bf1-bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "interface_templates.compute-tray/oob/bf2-bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "interface_templates.management-tor/oob/swp49/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "interface_templates.management-tor/oob/swp50/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "interface_templates.management-tor/oob/swp51/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "interface_templates.management-tor/oob/swp52/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "interface_templates.nvlink-switch/oob/bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "interface_templates.nvlink-switch/oob/come0/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "interface_templates.nvlink-switch/oob/come1/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "interface_templates.power-shelf/oob/bmc/interface",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA power300 engineering reference",
+            "source_url": "https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP1",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP2",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP3",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/cluster/OSFP4",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "port_templates.compute-tray/management/BMC",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "port_templates.compute-tray/oob/bf1-bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "port_templates.compute-tray/oob/bf2-bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA hardware engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF1-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P1",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "port_templates.compute-tray/storage-inband/BF2-P2",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "port_templates.management-tor/oob/swp49",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "port_templates.management-tor/oob/swp50",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "port_templates.management-tor/oob/swp51",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "port_templates.management-tor/oob/swp52",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA switch engineering reference",
+            "source_url": "https://networking-docs.nvidia.com/sn2201hw/specifications",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "port_templates.nvlink-switch/oob/bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "port_templates.nvlink-switch/oob/come0",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "port_templates.nvlink-switch/oob/come1",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA rack engineering reference",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-20T01:24:47.517103Z",
+            "field_path": "port_templates.power-shelf/oob/bmc",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "NVIDIA power300 engineering reference",
+            "source_url": "https://docs.nvidia.com/pdf/dgx-spod-gb300-ra.pdf",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.extensions.cooling",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.interconnect_generation",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.mounting_geometry_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.port_capability_notes",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/networking.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_profiles",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_redundancy",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_shelf_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_count",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T04:11:34.682407Z",
+            "field_path": "specification.extensions.power_supply_rated_output_w",
+            "review_state": "approved",
+            "source_revision": "official public document retrieved 2026-11-16",
+            "source_title": "NVIDIA DGX GB rack hardware/network guide",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / declared capability"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.extensions.power_supply_rating_status",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-16T03:20:51.41343Z",
+            "field_path": "specification.infrastructure.compute_platform",
+            "review_state": "approved",
+            "source_revision": "2026-11-16",
+            "source_title": "NVIDIA exact configuration platform and assembly review",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": "count / template"
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.infrastructure.power_condition",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          },
+          {
+            "applicable_variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478",
+            "captured_at": "2026-11-14T13:39:16.828484Z",
+            "field_path": "specification.power_w",
+            "review_state": "approved",
+            "source_revision": "retrieved-2026-11-14; exact product/section scope; no inferred installed facts",
+            "source_title": "NVIDIA DGX GB300 NVL72 official exact reference facts",
+            "source_url": "https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html",
+            "unit": null
+          }
+        ],
+        "specification": {
+          "extension_schema_id": "79087e0b-6468-491f-bd87-a87bfc0713c7",
+          "extensions": {
+            "cooling": "Liquid-cooled CPU/GPU; air-cooled peripheral components",
+            "interconnect_generation": "NVLink 5",
+            "mounting_geometry_notes": "18 compute trays and 9 switch trays are 1RU. Public DGX sources reviewed do not specify the exact outer footprint or internal U-start schedule for this revision. OEM rack dimensions must not be substituted.",
+            "port_capability_notes": "Factory NVLink uses rear blind-mate passive copper cartridges between compute trays and NVLink switch trays. Each switch tray contains 2 NVSwitch ASICs, 72 NVLink ports per ASIC. Exact cartridge port-to-port wiring is not published in these guides. Management TOR serves compute BMC, BlueField BMC and switch-tray management ports; no TOR port numbering or exact pairings asserted.",
+            "power_profiles": [
+              {
+                "basis": "approximate",
+                "condition": "DGX GB rack guide approximate rack consumption; not a measured or guaranteed maximum",
+                "power_w": 120000
+              }
+            ],
+            "power_redundancy": "N+N",
+            "power_shelf_count": 8,
+            "power_shelf_rated_output_w": 33000,
+            "power_shelf_supply_count": 6,
+            "power_supply_count": 48,
+            "power_supply_rated_output_w": 5500,
+            "power_supply_rating_status": "documented"
+          },
+          "infrastructure": {
+            "category": "rack_scale_system",
+            "compute_platform": "gb300",
+            "power_condition": "DGX GB rack guide: approximately 120 kW for the described rack; not a guaranteed maximum. Do not merge the Enterprise GB300 142kW configuration into this DGX variant.",
+            "schema_version": "cmdb.infrastructure.v1"
+          },
+          "power_w": 120000
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "d6c7cf97-0582-434a-a338-f1bc46a9f478"
+      },
+      "verification": {
+        "exact_get_state": "published",
+        "catalog_latest_matches": true,
+        "port_count": 19,
+        "unique_member_owner_for_every_port": true,
+        "interface_physical_path_exists": true,
+        "psu_count": 48,
+        "specification_unchanged": true,
+        "assembly_templates_unchanged": true,
+        "removed_duplicate_port_paths": [
+          "compute-tray/management/BlueField1-BMC",
+          "compute-tray/management/BlueField2-BMC",
+          "switch-tray/management/BMC",
+          "switch-tray/management/COMe0",
+          "switch-tray/management/COMe1"
+        ],
+        "preview": {
+          "issues": [],
+          "has_more": false,
+          "fact_state": "expected",
+          "all_items_pin_exact_revision": true,
+          "template_kind_counts": {
+            "port": 19,
+            "interface": 10,
+            "component": 8
+          },
+          "psu_quantity": 48
+        }
+      }
+    }
+  ],
+  "scope": "Three existing exact NVIDIA/generic NVL72 identities; immutable new revisions only. Existing project bindings unchanged. OEM geometry, project 52U, HPE, Supermicro and Enterprise RA not substituted.",
+  "limitations": [
+    "Actual new Skill candidate and downstream imported fact checks require the new parent-run batch.",
+    "Historical published revisions remain immutable."
+  ]
+}
