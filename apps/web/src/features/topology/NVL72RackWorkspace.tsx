@@ -266,7 +266,7 @@ export function NVL72RackWorkspace({
             ? exact
             : null;
   const [search, setSearch] = useState("");
-  const zoom = Math.max(0.6, Math.min(2.5, Number(p.get("rack_zoom")) || 1));
+  const zoom = Math.max(0.15, Math.min(2.5, Number(p.get("rack_zoom")) || 1));
   const setZoom = (v: number | ((n: number) => number)) =>
     set({ rack_zoom: String(typeof v === "function" ? v(zoom) : v) });
   const svg = useRef<SVGSVGElement>(null);
@@ -422,15 +422,6 @@ export function NVL72RackWorkspace({
         </Button>
       </header>
       <div className="flex flex-wrap gap-x-6 gap-y-2 border-b bg-muted/30 px-4 py-2.5 text-xs">
-        <span>
-          <b>{count("compute_tray")}</b> {w("计算托盘", "compute trays")}
-        </span>
-        <span>
-          <b>{count("switch_tray")}</b> {w("交换托盘", "switch trays")}
-        </span>
-        <span>
-          <b>{count("power_shelf")}</b> {w("电源架", "power shelves")}
-        </span>
         <span>
           <b>{expected ?? "—"}</b> {w("预期 GPU", "expected GPUs")}
         </span>
@@ -595,7 +586,9 @@ export function NVL72RackWorkspace({
                 size="icon"
                 className="size-7"
                 aria-label={w("缩小", "Zoom out")}
-                onClick={() => setZoom((z) => Math.max(0.6, z - 0.15))}
+                onClick={() =>
+                  setZoom((z) => Math.min(z, Math.max(0.15, z - 0.15)))
+                }
               >
                 <Minus className="size-3.5" />
               </Button>
@@ -604,7 +597,23 @@ export function NVL72RackWorkspace({
                 size="icon"
                 className="size-7"
                 aria-label={w("适配画布", "Fit canvas")}
-                onClick={() => setZoom(1)}
+                onClick={() => {
+                  const area = scroll.current;
+                  const drawing = svg.current;
+                  if (!area || !drawing) return;
+                  const box = drawing.getBoundingClientRect();
+                  setZoom(
+                    Math.min(
+                      1,
+                      zoom *
+                        Math.min(
+                          area.clientWidth / box.width,
+                          area.clientHeight / box.height,
+                        ),
+                    ),
+                  );
+                  area.scrollTo(0, 0);
+                }}
               >
                 <Maximize className="size-3.5" />
               </Button>

@@ -58,7 +58,7 @@ export function NVL72Scene({
     section = mode === "section";
   const labels: Record<string, [string, string]> = {
     compute_tray: ["计算托盘", "COMPUTE TRAYS"],
-    switch_tray: ["NVLink 交换托盘", "NVLINK SWITCH TRAYS"],
+    switch_tray: ["NVLink 交换托盘", "NVLINK TRAYS"],
     power_shelf: ["电源架", "POWER SHELVES"],
     switch: ["管理交换机", "MANAGEMENT"],
     other: ["其他成员", "OTHER MEMBERS"],
@@ -133,6 +133,38 @@ export function NVL72Scene({
     });
   });
   const rowY = (id: string) => rows.find((r) => r.n.asset.asset_id === id)?.y;
+  const labelsByPosition = sections
+    .flatMap(({ kind }) => {
+      const first = rows.reduce<(typeof rows)[number] | undefined>(
+        (highest, row) =>
+          row.kind === kind &&
+          (row.position || row.markerU != null) &&
+          (!highest || row.y < highest.y)
+            ? row
+            : highest,
+        undefined,
+      );
+      return first
+        ? [{ kind, y: first.y + (first.position ? first.h / 2 : 0) }]
+        : [];
+    })
+    .sort((a, b) => a.y - b.y);
+  const annotationWidth = labelsByPosition.length
+    ? Math.min(112, frameW * 0.44)
+    : 0;
+  const deviceWidth = frameW - annotationWidth;
+  let previousLabelY = top - 12;
+  const categoryLabels = labelsByPosition.map(({ kind, y }, index) => {
+    const labelY = Math.max(
+      previousLabelY + 22,
+      Math.min(
+        y,
+        top + frameH - 12 - (labelsByPosition.length - index - 1) * 22,
+      ),
+    );
+    previousLabelY = labelY;
+    return { kind, y: labelY };
+  });
   const selectedRow = rows.find((r) => r.n.asset.asset_id === selected);
   const memberClass = (n: RackNode, kind: string) =>
     `nvl-member ${kind} ${n.asset.asset_id === selected ? "selected" : ""} ${connection && [connection.asset_a?.asset_id, connection.asset_b?.asset_id].includes(n.asset.asset_id) ? "connected" : ""}`;
@@ -166,7 +198,7 @@ export function NVL72Scene({
       )}
       <text
         x={x + frameW / 2}
-        y={top - (scaled ? 30 : 58)}
+        y={top - 58}
         textAnchor="middle"
         className="nvl-view-label"
       >
@@ -260,8 +292,8 @@ export function NVL72Scene({
           const depth = n.model?.specification.depth_mm;
           const ww =
             section && depth && geo.depth
-              ? Math.min(frameW, (frameW * depth) / geo.depth)
-              : frameW;
+              ? Math.min(deviceWidth, (deviceWidth * depth) / geo.depth)
+              : deviceWidth;
           return (
             <g
               key={n.asset.asset_id}
@@ -290,7 +322,10 @@ export function NVL72Scene({
                 className="nvl-handle"
               />
               <text x={x + 15} y={y + h / 2 + 4} className="nvl-tray-label">
-                {n.asset.display_name.split("/").at(-1)?.slice(0, 27)}
+                {n.asset.display_name
+                  .split("/")
+                  .at(-1)
+                  ?.slice(0, annotationWidth ? (rear ? 11 : 14) : 27)}
                 {knownStart ? ` · U${knownStart}` : ""}
               </text>
               {rear ? (
@@ -330,7 +365,9 @@ export function NVL72Scene({
       {rows
         .filter((row) => row.markerU != null)
         .map(({ n, y, kind, markerU, markerLane }) => {
-          const markerX = x + frameW - 16 - markerLane * 20;
+          const blockWidth = 50;
+          const markerX =
+            x + deviceWidth - 8 - blockWidth - markerLane * (blockWidth + 4);
           const description = `${n.asset.display_name} · U${markerU} · ${w("占高未确认", "Height unconfirmed")}`;
           return (
             <g
@@ -341,11 +378,66 @@ export function NVL72Scene({
               data-planned-u-marker={markerU}
             >
               <title>{description}</title>
-              <circle cx={markerX} cy={y} r="8" className="nvl-tray" />
-              <circle cx={markerX} cy={y} r="2.5" className="nvl-marker" />
+              <rect
+                x={markerX}
+                y={y - 7}
+                width={blockWidth}
+                height="14"
+                rx="2"
+                className="nvl-tray"
+                strokeDasharray="3 2"
+              />
+              {kind === "power_shelf" ? (
+                <path
+                  d={`M${markerX + 27},${y - 5} l-6,6 h5 l-3,4 l8,-6 h-5 z`}
+                  className="nvl-marker"
+                />
+              ) : (
+                <g className="nvl-marker">
+                  <rect
+                    x={markerX + 10}
+                    y={y - 2}
+                    width="11"
+                    height="4"
+                    rx="1"
+                  />
+                  <rect
+                    x={markerX + 24}
+                    y={y - 2}
+                    width="16"
+                    height="4"
+                    rx="1"
+                  />
+                </g>
+              )}
             </g>
           );
         })}
+      {categoryLabels.map(({ kind, y }) => (
+        <g
+          key={kind}
+          className={`nvl-section ${kind}`}
+          data-assembly-category={kind}
+        >
+          <rect
+            x={x + deviceWidth + 2}
+            y={y - 9}
+            width={annotationWidth - 6}
+            height="18"
+            rx="3"
+            className="nvl-section-band"
+          />
+          <text
+            x={x + deviceWidth + annotationWidth / 2 - 1}
+            y={y + 4}
+            textAnchor="middle"
+            className="nvl-group-label"
+            style={{ fontSize: 10 }}
+          >
+            {labels[kind] ? w(...labels[kind]) : kind}
+          </text>
+        </g>
+      ))}
       {members.length === 0 && (
         <text
           x={x + frameW / 2}
@@ -457,49 +549,11 @@ export function NVL72Scene({
       {markerLanes.size > 0 && (
         <text x="28" y="82" className="nvl-scene-note">
           {w(
-            "圆点：已知起始 U 位，占高未确认",
-            "Dot: known starting U, height unconfirmed",
+            "虚线设备：起始 U 位已知，占高未确认",
+            "Dashed devices: known starting U, height unconfirmed",
           )}
         </text>
       )}
-      {scaled &&
-        sections.map(({ kind, members: group }, index) => {
-          const width = Math.min(170, (svgW - 56) / sections.length);
-          return (
-            <g
-              key={kind}
-              className={`nvl-section ${kind}`}
-              transform={`translate(${28 + width * index},92)`}
-              data-assembly-category={kind}
-            >
-              <rect
-                width={width - 6}
-                height="22"
-                rx="3"
-                className="nvl-section-band"
-              />
-              <rect
-                x="7"
-                y="6"
-                width="10"
-                height="10"
-                rx="2"
-                className="nvl-tray"
-              />
-              <text x="23" y="15" className="nvl-group-label">
-                {labels[kind] ? w(...labels[kind]) : kind}
-              </text>
-              <text
-                x={width - 13}
-                y="15"
-                textAnchor="end"
-                className="nvl-group-label"
-              >
-                {group.length}
-              </text>
-            </g>
-          );
-        })}
       {draw(left, back)}
       {dual && draw(right, true)}
       {(back || dual) && selectedRow && (

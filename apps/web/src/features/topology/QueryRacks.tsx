@@ -8,6 +8,18 @@ import { Input } from "@keel/ui/components/input";
 import { Tabs, TabsList, TabsTrigger } from "@keel/ui/components/tabs";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@keel/ui/components/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@keel/ui/components/command";
+import {
   Search,
   Server,
   Network,
@@ -26,6 +38,7 @@ import {
   RotateCcw,
   ArrowUp,
   ArrowDown,
+  ChevronsUpDown,
 } from "lucide-react";
 import { QueryState, Pager } from "./QueryShared";
 import {
@@ -34,7 +47,7 @@ import {
   type S,
   type useTopologySource,
 } from "./query";
-import { type SetView, Choice } from "./shared";
+import type { SetView } from "./shared";
 import { NVL72RackWorkspace } from "./NVL72RackWorkspace";
 import { nvl72Systems } from "./rack-scale";
 import { RackCanvas } from "./RackCanvas";
@@ -95,6 +108,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
     query: searchQuery,
     value: searchQuery,
   });
+  const [rackPickerOpen, setRackPickerOpen] = useState(false);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -472,6 +486,7 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
         a.asset_id.localeCompare(b.asset_id),
     );
   const rackIndex = rackList.findIndex((x) => x.rack_id === id);
+  const rackName = rackList[rackIndex]?.name ?? summary?.name;
   const topMode =
     mode === "gallery" ? "gallery" : mode === "room" ? "room" : "workspace";
   const icon = (d: Device) =>
@@ -528,12 +543,63 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
               />
             </div>
           ) : (
-            <Choice
-              label={t("rack.rack")}
-              value={id}
-              options={rackList.map((x) => ({ id: x.rack_id, label: x.name }))}
-              onChange={openRack}
-            />
+            <Popover
+              open={rackPickerOpen}
+              onOpenChange={(open) => {
+                if (open && id && !p.has("rack")) set({ rack: id });
+                setRackPickerOpen(open);
+              }}
+            >
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={rackPickerOpen}
+                  aria-label={t("rack.rack")}
+                  className="h-9 w-40 justify-between"
+                >
+                  <span className="truncate">{rackName ?? t("rack.rack")}</span>
+                  <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-64 p-0">
+                <Command shouldFilter={false}>
+                  <CommandInput
+                    value={search.value}
+                    onValueChange={changeSearch}
+                    placeholder={t("rack.search")}
+                    aria-label={t("rack.search")}
+                  />
+                  <CommandList>
+                    <CommandEmpty>
+                      {gallery.isFetching
+                        ? t("topo.loading")
+                        : t("rack.noMatch")}
+                    </CommandEmpty>
+                    {rackList.map((rack) => (
+                      <CommandItem
+                        key={rack.rack_id}
+                        value={rack.rack_id}
+                        onSelect={() => {
+                          openRack(rack.rack_id);
+                          setRackPickerOpen(false);
+                        }}
+                      >
+                        {rack.name}
+                      </CommandItem>
+                    ))}
+                  </CommandList>
+                </Command>
+                {gallery.data && (
+                  <Pager
+                    more={gallery.data.has_more}
+                    cursor={gallery.data.next_cursor}
+                    name="rack_cursor"
+                    set={set}
+                  />
+                )}
+              </PopoverContent>
+            </Popover>
           )}
         </div>
       </div>
@@ -553,6 +619,16 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
             <span className="ml-auto">
               {t(mode === "room" ? "rack.room" : "rack.capacityNote")}
             </span>
+            {gallery.data && (
+              <div className="ml-auto">
+                <Pager
+                  more={gallery.data.has_more}
+                  cursor={gallery.data.next_cursor}
+                  name="rack_cursor"
+                  set={set}
+                />
+              </div>
+            )}
           </div>
           {mode === "room" && rackList.length > 0 ? (
             <Suspense fallback={<Skeleton className="h-[600px]" />}>
@@ -700,14 +776,6 @@ export function QueryRacks({ source, set }: { source: Source; set: SetView }) {
             <p className="rounded-xl border bg-surface p-12 text-center text-muted-foreground">
               {t(searchQuery ? "rack.noMatch" : "rack.noRacks")}
             </p>
-          )}
-          {gallery.data && (
-            <Pager
-              more={gallery.data.has_more}
-              cursor={gallery.data.next_cursor}
-              name="rack_cursor"
-              set={set}
-            />
           )}
         </>
       ) : (
