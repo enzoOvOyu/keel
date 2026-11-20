@@ -5,6 +5,8 @@
 - 拓扑补录读取固定差额的完整分页。机柜落位抽屉按设备、柜、起始 U、高度、安装面及逐台结果展示。批量操作只填空缺安装面，保留已确认值。成功项退出选择，失败项可按原提交重试。单台编辑和原始来源在设备详情。
 - Kickoff HTTP 1.18.0 的准备任务接受当前 refresh_readiness_id。刷新沿用该检查的固定成员集合，捕获当前工程事实并生成新 Planning 快照。入库回执仍指向原快照。验收使用 GB300 NVL72 项目的真实 301 条差额，浏览器提交在测试中拦截。 [批量选择](docs/qa/kickoff-placement-batch/selection-1440.png) · [部分成功](docs/qa/kickoff-placement-batch/partial-1920.png)
 
+- 「选择机柜配置与 U 容量」共用完整缺口分页。表格按机柜展示当前型号、U 容量、状态和保存结果。未绑定机柜批量关联用户选定的有 U 容量的已发布型号版本，CMDB 按对象版本校验并返回逐台回执。已有绑定在详情核对精确柜高。成功项退出选择，失败项可重试，刷新沿用当前检查范围。 [机柜配置批量选择](docs/qa/kickoff-rack-configuration-batch/selection-1440.png) · [部分成功](docs/qa/kickoff-rack-configuration-batch/partial-1920.png)
+
 基线日期 2026-11-18，含 Provision 0.3.0 已交付设备批量命令。后续从当前实现和用户的新任务继续。历次实施过程通过 Git 查阅。
 
 ## 环境与权威入口

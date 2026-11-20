@@ -56,7 +56,6 @@ export function TopologyGapTask({
   const groupItems = items.filter((i) => selected.includes(i.entity_ref));
   const bindingChanged = useRef(false);
   const [binding, setBinding] = useState<S["CmdbAsset"][]>();
-  const [chosenRack, setChosenRack] = useState<S["CmdbCatalogEntry"]>();
   const [bindingError, setBindingError] = useState<unknown>();
   const [loadingBinding, setLoadingBinding] = useState(false);
   const [evidence, setEvidence] = useState<string>();
@@ -124,42 +123,12 @@ export function TopologyGapTask({
         }),
       ),
   });
-  const rackTask =
-    context?.asset_type === "rack" &&
-    ["MODEL_REQUIRED", "RACK_GEOMETRY_REQUIRED"].includes(item.rule_id);
-  const rackModels = useQuery({
-    queryKey: ["cmdb", "rack-preparation-models", engineering.data?.project_id],
-    enabled: rackTask,
-    queryFn: async () => {
-      const entries: S["CmdbCatalogEntry"][] = [];
-      let cursor: string | undefined;
-      do {
-        const page = unwrap(
-          await api.GET("/cmdb/catalog", {
-            params: {
-              query: {
-                model_type: "rack",
-                state: "published",
-                limit: 200,
-                cursor,
-              },
-            },
-          }),
-        );
-        entries.push(...page.items);
-        cursor = page.next_cursor || undefined;
-      } while (cursor);
-      return entries;
-    },
-  });
-  const bindGroup = async (entry?: S["CmdbCatalogEntry"]) => {
-    setChosenRack(entry);
+  const bindGroup = async () => {
     setLoadingBinding(true);
     setBindingError(undefined);
     try {
       const selected = groupItems.filter(
         (i) =>
-          rackTask ||
           i.preparation_context?.suggested_values?.model_name === modelName,
       );
       const targets: S["CmdbAsset"][] = [];
@@ -240,11 +209,7 @@ export function TopologyGapTask({
     >
       <SheetContent className="overflow-y-auto sm:max-w-5xl">
         <SheetHeader>
-          <SheetTitle>
-            {rackTask
-              ? w("为机柜选择容量配置", "Choose rack capacity configurations")
-              : text}
-          </SheetTitle>
+          <SheetTitle>{text}</SheetTitle>
           <SheetDescription>
             {w(
               "系统带入已知信息；保存后重新计算，新版本保留本次补录结果。",
@@ -522,47 +487,14 @@ export function TopologyGapTask({
               planning
               onSaved={updated}
             />
-          ) : item.rule_id === "RACK_GEOMETRY_REQUIRED" ? (
-            <div className="rounded-lg border p-4 text-sm text-muted-foreground">
-              {w(
-                "机柜已有型号绑定；原型号缺少柜高，只影响精确立面与容量。核对已绑定型号的规格或通过 CMDB 明确审阅型号变更后重新计算，不通过批量补录替换已有绑定。",
-                "This rack already has a model binding. Missing height affects exact elevation and capacity. Inspect its specifications or explicitly review a model change in CMDB, then recalculate.",
-              )}
-              <Button className="mt-3" variant="outline" asChild>
-                <Link to={`/cmdb/assets/${item.entity_ref}`}>
-                  {w("查看机柜与型号", "Inspect rack and model")}
-                </Link>
-              </Button>
-            </div>
           ) : item.rule_id === "MODEL_REQUIRED" && asset ? (
             <div className="space-y-4 rounded-lg border p-4">
               <p className="text-sm leading-6">
-                {rackTask
-                  ? w(
-                      "这些机柜已有稳定身份和落位记录，只缺用于展示的容量配置。选择实际适用的 48U、52U 或厂商型号，一次关联本组机柜。通用容量模板不会虚构宽深、承重或供电参数。",
-                      "These racks have identities and placements. Choose a 48U, 52U or vendor configuration for this group. Generic capacity templates do not invent dimensions, load ratings or power specifications.",
-                    )
-                  : w(
-                      "为本组同型号设备选择已发布配置，复用其预期结构。",
-                      "Select a published configuration for this device group to reuse expected structures.",
-                    )}
+                {w(
+                  "为本组同型号设备选择已发布配置，复用其预期结构。",
+                  "Select a published configuration for this device group to reuse expected structures.",
+                )}
               </p>
-              {rackTask && (
-                <div className="flex flex-wrap gap-2">
-                  {rackModels.data?.map((entry) => (
-                    <Button
-                      key={entry.model.model_id}
-                      variant="outline"
-                      disabled={loadingBinding || !groupItems.length}
-                      onClick={() => void bindGroup(entry)}
-                    >
-                      {entry.model.model_name} ·{" "}
-                      {entry.revision?.revision_label}
-                    </Button>
-                  ))}
-                </div>
-              )}
-              <ErrorNotice error={rackModels.error} />
               <Button
                 disabled={loadingBinding || !groupItems.length}
                 onClick={() => void bindGroup()}
@@ -590,8 +522,6 @@ export function TopologyGapTask({
           </div>
           {binding?.length ? (
             <ModelBinding
-              initialModel={chosenRack?.model}
-              initialRevision={chosenRack?.revision?.model_revision_id}
               asset={binding[0]}
               assets={binding}
               onUpdated={() => {

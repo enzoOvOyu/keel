@@ -1,6 +1,7 @@
 import { usePreparationTasks } from "./PreparationTasks";
 import { KickoffLayout } from "./Layout";
 import { newPlanningID } from "./interactive-api";
+import { RackConfigurationGroup } from "./RackConfigurationGroup";
 import { AdoptPlacementGroup } from "./AdoptPlacementGroup";
 import { TopologyGapTask } from "./TopologyGapTask";
 import {
@@ -28,6 +29,17 @@ import { Skeleton } from "@keel/ui/components/skeleton";
 import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
 type S = components["schemas"];
+function issueGroup(issue: S["KickoffRuleResult"]) {
+  return issue.rule_id === "RACK_GEOMETRY_REQUIRED" ||
+    (issue.rule_id === "MODEL_REQUIRED" &&
+      issue.preparation_context?.asset_type === "rack")
+    ? "RACK_CONFIGURATION"
+    : issue.rule_id;
+}
+type BatchGroup = "PLACEMENT_REQUIRED" | "RACK_CONFIGURATION";
+function isBatchGroup(group: string): group is BatchGroup {
+  return group === "PLACEMENT_REQUIRED" || group === "RACK_CONFIGURATION";
+}
 const views = [
   ["global", "全局拓扑", "Global topology"],
   ["network_architecture", "网络架构", "Network architecture"],
@@ -60,7 +72,8 @@ export function TopologyPreparation({
   const scope = useEngineering();
   const cache = useQueryClient();
   const [task, setTask] = useState<S["KickoffRuleResult"][]>();
-  const [placementTask, setPlacementTask] = useState<{
+  const [batchTask, setBatchTask] = useState<{
+    group: BatchGroup;
     items: S["KickoffRuleResult"][];
     initialItem?: string;
     readinessId: string;
@@ -167,15 +180,21 @@ export function TopologyPreparation({
       issuePage(readiness.data!.readiness_id, pageParam),
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
-  const openPlacement = useMutation({
-    mutationFn: async (initialItem?: string) => {
+  const openBatch = useMutation({
+    mutationFn: async ({
+      group,
+      initialItem,
+    }: {
+      group: BatchGroup;
+      initialItem?: string;
+    }) => {
       const readinessId = readiness.data!.readiness_id;
       const pages = issues.data?.pages ?? [];
       const items = new Map<string, S["KickoffRuleResult"]>();
       const add = (page: S["KickoffRuleResult"][]) => {
         for (const item of page) {
           if (
-            item.rule_id === "PLACEMENT_REQUIRED" &&
+            issueGroup(item) === group &&
             item.preparation_context?.input_state !== "contract_unavailable"
           )
             items.set(item.entity_ref, item);
@@ -188,9 +207,9 @@ export function TopologyPreparation({
         add(page.items);
         cursor = page.next_cursor;
       }
-      return { items: [...items.values()], initialItem, readinessId };
+      return { group, items: [...items.values()], initialItem, readinessId };
     },
-    onSuccess: setPlacementTask,
+    onSuccess: setBatchTask,
   });
   const markUpdated = () => {
     setChanged(true);
@@ -265,11 +284,7 @@ export function TopologyPreparation({
       unavailable.push(issue);
       continue;
     }
-    const rack =
-      issue.rule_id === "RACK_GEOMETRY_REQUIRED" ||
-      (issue.rule_id === "MODEL_REQUIRED" &&
-        issue.preparation_context?.asset_type === "rack");
-    const code = rack ? "RACK_CONFIGURATION" : issue.rule_id;
+    const code = issueGroup(issue);
     const group = groups.get(code) || [];
     if (!group.some((i) => i.entity_ref === issue.entity_ref))
       group.push(issue);
@@ -324,18 +339,27 @@ export function TopologyPreparation({
         "Reuse engineering facts and model configurations; complete the gaps for your selected topology views.",
       )}
     >
-      {placementTask &&
-        placementTask.readinessId === readiness.data?.readiness_id && (
+      {batchTask &&
+        batchTask.readinessId === readiness.data?.readiness_id &&
+        (batchTask.group === "PLACEMENT_REQUIRED" ? (
           <AdoptPlacementGroup
-            key={placementTask.readinessId}
-            items={placementTask.items}
-            initialItem={placementTask.initialItem}
+            key={batchTask.readinessId}
+            items={batchTask.items}
+            initialItem={batchTask.initialItem}
             sourceReviewPath={navigation?.review}
-            close={() => setPlacementTask(undefined)}
+            close={() => setBatchTask(undefined)}
             updated={markUpdated}
           />
-        )}
-      <ErrorNotice error={openPlacement.error} />
+        ) : (
+          <RackConfigurationGroup
+            key={batchTask.readinessId}
+            items={batchTask.items}
+            initialItem={batchTask.initialItem}
+            close={() => setBatchTask(undefined)}
+            updated={markUpdated}
+          />
+        ))}
+      <ErrorNotice error={openBatch.error} />
       {task && (
         <TopologyGapTask
           sourceReviewPath={navigation?.review}
@@ -662,19 +686,19 @@ export function TopologyPreparation({
               <Button
                 className="mt-3"
                 size="sm"
-                disabled={
-                  code === "PLACEMENT_REQUIRED" && openPlacement.isPending
-                }
+                disabled={isBatchGroup(code) && openBatch.isPending}
                 onClick={() =>
-                  code === "PLACEMENT_REQUIRED"
-                    ? openPlacement.mutate(undefined)
+                  isBatchGroup(code)
+                    ? openBatch.mutate({ group: code })
                     : setTask(items)
                 }
               >
-                {code === "PLACEMENT_REQUIRED"
-                  ? openPlacement.isPending
-                    ? w("正在读取落位缺口…", "Loading placement gaps…")
-                    : w("处理落位", "Complete placements")
+                {isBatchGroup(code)
+                  ? openBatch.isPending
+                    ? w("正在读取缺口…", "Loading gaps…")
+                    : code === "PLACEMENT_REQUIRED"
+                      ? w("处理落位", "Complete placements")
+                      : w("配置机柜", "Configure racks")
                   : `${w("处理这一组", "Complete this group")} · ${items.length}`}
                 <ArrowRight />
               </Button>
@@ -725,13 +749,13 @@ export function TopologyPreparation({
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={
-                          code === "PLACEMENT_REQUIRED" &&
-                          openPlacement.isPending
-                        }
+                        disabled={isBatchGroup(code) && openBatch.isPending}
                         onClick={() =>
-                          code === "PLACEMENT_REQUIRED"
-                            ? openPlacement.mutate(item.entity_ref)
+                          isBatchGroup(code)
+                            ? openBatch.mutate({
+                                group: code,
+                                initialItem: item.entity_ref,
+                              })
                             : setTask([
                                 item,
                                 ...items.filter(
