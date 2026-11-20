@@ -15,6 +15,7 @@ services:
     networks: [keel-v2-dev-net]
   postgres:
     image: postgres:17.6
+    shm_size: 256m
     container_name: keel-v2-dev-postgres
     restart: unless-stopped
     labels: *keel-labels
