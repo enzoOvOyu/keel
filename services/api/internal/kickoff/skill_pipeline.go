@@ -47,6 +47,28 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if err = s.Projects.CheckEngineeringScope(ctx, s.IAM.Pool, principal, j.ProjectID, dep, "kickoff.import.create", true); err != nil {
 		return err
 	}
+	// Clear tabular signatures are already executable extraction plans. Keep AI
+	// for unfamiliar structure and cross-sheet interpretation.
+	if sourceLayoutFor(headers).kind != "" || len(workbookTabs(headers)) > 0 || len(elevationHeaders(headers)) > 0 {
+		tx, err := s.IAM.Pool.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback(ctx)
+		if err = fence(ctx, tx, j); err != nil {
+			return err
+		}
+		if _, err = tx.Exec(ctx, `UPDATE kickoff.section SET metadata=metadata-'engineering_plan'-'engineering_generation' WHERE section_id=$1`, section); err != nil {
+			return err
+		}
+		if err = engineeringCheckpoint(ctx, tx, j, id, generation, "understand", section, "succeeded", map[string]any{"basis": "explicit_headers"}); err != nil {
+			return err
+		}
+		if err = tx.Commit(ctx); err != nil {
+			return err
+		}
+		return jobs.ErrYield
+	}
 	evidence, bounds, omitted, err := s.engineeringSamples(ctx, id, j.ProjectID, source, section)
 	if err != nil {
 		return err
@@ -87,7 +109,7 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	// Structural indexes contain no source values; do not duplicate their full spans in model context.
 	inspection := map[string]any{}
 	for key, value := range metadata {
-		if key != "engineering_structure" && key != "engineering_plan" && key != "engineering_generation" {
+		if key != "engineering_structure" && key != "engineering_plan" && key != "engineering_generation" && key != "merged_ranges" {
 			inspection[key] = value
 		}
 	}
@@ -231,7 +253,7 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 	for _, a := range artifacts {
 		indexes = append(indexes, *a.structure)
 	}
-	chosen, omitted := chooseEngineeringSamples(indexes, 0)
+	chosen, omitted := chooseEngineeringSamples(indexes, 32)
 
 	evidence := []skill.Evidence{}
 	evidenceRows := []map[string]any{}

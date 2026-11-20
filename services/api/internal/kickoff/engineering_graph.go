@@ -21,6 +21,7 @@ import (
 type engineeringNode struct {
 	RackScale  bool           `json:"nvl72_layout_evidence,omitempty"`
 	Name       string         `json:"name"`
+	Role       string         `json:"source_role,omitempty"`
 	Model      string         `json:"model,omitempty"`
 	Category   string         `json:"category,omitempty"`
 	Aliases    []string       `json:"aliases,omitempty"`
@@ -116,6 +117,7 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 			node := get(name)
 			node.Model = textField(attrs, "model_name")
 			node.Category = textField(attrs, "asset_type")
+			node.Role = textField(attrs, "device_role")
 			node.Candidates = append(node.Candidates, candidate)
 			if ref := refs["display_name"]; ref != uuid.Nil {
 				node.Refs = append(node.Refs, ref)
@@ -243,7 +245,7 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	}
 	groups := map[uuid.UUID][]*engineeringNode{}
 	for _, node := range graph.Nodes {
-		if !done[node.Group] && len(node.Refs) > 0 {
+		if !done[node.Group] && len(node.Refs) > 0 && node.Role == "" && !node.RackScale {
 			groups[node.Group] = append(groups[node.Group], node)
 		}
 	}
@@ -411,8 +413,13 @@ func (s *Service) applyEngineeringRoleCategories(ctx context.Context, j jobs.Job
 	if err != nil {
 		return err
 	}
+	var profiles []string
+	if err = s.IAM.Pool.QueryRow(ctx, `SELECT equipment_profiles FROM kickoff.import_job WHERE import_id=$1`, id).Scan(&profiles); err != nil {
+		return err
+	}
+	items, members := sourceRackAssembly(id, inventory, profiles)
 	categories := []map[string]any{}
-	for _, rack := range rackSourceArchitecture(inventory, nil) {
+	for _, rack := range rackSourceArchitecture(inventory, profiles) {
 		for _, member := range inventory[rackSourceKey{rack.Site, rack.Cage, rack.Rack}] {
 			if category := sourceRackCategory(member); category != "" {
 				categories = append(categories, map[string]any{"candidate_id": member.candidate, "category": category})
@@ -441,7 +448,11 @@ func (s *Service) applyEngineeringRoleCategories(ctx context.Context, j jobs.Job
 	if err != nil {
 		return err
 	}
-	if rackTag.RowsAffected()+tag.RowsAffected() > 0 {
+	assembled, err := persistSourceRackAssembly(ctx, tx, id, items, members)
+	if err != nil {
+		return err
+	}
+	if assembled+rackTag.RowsAffected()+tag.RowsAffected() > 0 {
 		if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=-1 WHERE import_id=$1`, id); err != nil {
 			return err
 		}

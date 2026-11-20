@@ -640,7 +640,8 @@ func planningDependency(v reviewCandidate) bool {
 	}
 	a := attributes(v)
 	kind := textField(v.Content, "entity_type")
-	if v.Generation == nil && (kind != "interface" || textField(a, "interface_kind") == "" || textField(a, "network_purpose") == "") {
+	sourceAssembly := kind == "asset_assembly" && a["source_nvl72_assembly"] == true
+	if v.Generation == nil && !sourceAssembly && (kind != "interface" || textField(a, "interface_kind") == "" || textField(a, "network_purpose") == "") {
 		return false
 	}
 	expected := ""

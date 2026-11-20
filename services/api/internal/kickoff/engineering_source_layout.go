@@ -16,8 +16,11 @@ var sourceHeaderPaths = map[string]string{
 	"endpoint_b_device": "endpoint_b.device", "endpoint_b_port": "endpoint_b.port",
 	"本端模块型号": "endpoint_a.module.model", "对端模块型号": "endpoint_b.module.model",
 	"线缆型号": "cable.model", "线缆长度": "cable.length",
+	"cable model": "cable.model", "cable length": "cable.length",
+	"a side device": "endpoint_a.device", "a side port": "endpoint_a.port",
+	"z side device": "endpoint_b.device", "z side port": "endpoint_b.port",
 	"network label name": "device.name", "server label name": "device.name",
-	"device model": "device.model", "model": "device.model", "device type": "device.category",
+	"device model": "device.model", "sn": "device.serial_number", "serial number": "device.serial_number", "安装面": "location.mounting_face", "mounting face": "location.mounting_face", "model": "device.model", "device type": "device.category",
 	"vendor": "device.manufacturer", "asset id": "device.customer_asset_id",
 	"rack no": "location.rack", "机柜": "location.rack", "u位": "location.u_start",
 	"rack unit": "location.u_start", "u posiotion": "location.u_start", "u position": "location.u_start",
@@ -53,8 +56,12 @@ func sourceLayoutFor(headers []string) sourceLayout {
 		if header == "cable type" {
 			layout.speed = i + 1
 		}
-		if path := sourceHeaderPaths[header]; path != "" {
-			layout.bindings = append(layout.bindings, skill.EngineeringBinding{Column: i + 1, Path: path})
+		path, unit := sourceHeaderPaths[header], ""
+		if length := sourceLengthHeader.FindStringSubmatch(normalizedWorkbookHeader(header)); length != nil {
+			path, unit = "cable.length", length[1]
+		}
+		if path != "" {
+			layout.bindings = append(layout.bindings, skill.EngineeringBinding{Column: i + 1, Path: path, Unit: unit})
 			core[path] = true
 		}
 	}
@@ -67,6 +74,7 @@ func sourceLayoutFor(headers []string) sourceLayout {
 }
 
 var sourceLineRate = regexp.MustCompile(`(?i)^([0-9]+(?:\.[0-9]+)?)\s*(g|gbps|mbps)$`)
+var sourceLengthHeader = regexp.MustCompile(`^(?:线缆长度|cablelength)\((mm|cm|m)\)$`)
 
 func sourceValue(row ingestion.Row, column int) string {
 	if column < 1 || column > len(row.Cells) {
@@ -86,6 +94,9 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 	raw := make([]string, len(row.Cells))
 	for i, cell := range row.Cells {
 		raw[i] = cell.Raw
+	}
+	if structural, reference, handled := parsedWorkbookRegions(row, raw, state); handled {
+		return structural, "", reference || len(structural.Regions) == 0
 	}
 	if repeated := sourceLayoutFor(raw); repeated.kind != "" {
 		state["source_headers"] = strings.Join(raw, "\x1f")

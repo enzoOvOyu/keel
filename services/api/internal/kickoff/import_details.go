@@ -1,6 +1,7 @@
 package kickoff
 
 import (
+	"encoding/json"
 	"fmt"
 	"keel/services/api/internal/kickoff/ports"
 )
@@ -10,6 +11,19 @@ func reviewedImportDetails(v reviewCandidate) ports.ReviewedImportDetails {
 	out := ports.ReviewedImportDetails{EntityType: textField(v.Content, "entity_type"), ModelName: textField(a, "model_name"), Manufacturer: textField(a, "manufacturer"), DeviceRole: textField(a, "device_role"), RackName: textField(a, "rack_name"), MountingFace: textField(a, "mounting_face"), Engineering: map[string]string{}, Units: map[string]string{}}
 	out.UStart, _ = a["u_start"].(float64)
 	out.UHeight, _ = a["u_height"].(float64)
+	if out.EntityType == "device" && out.UHeight == 0 && out.UStart > 0 &&
+		textField(a, "asset_type") != "rack_scale_system" && a["source_nvl72_member"] != true {
+		var enrichment struct {
+			Model struct {
+				Specification struct {
+					Height float64 `json:"u_height"`
+				} `json:"specification"`
+			} `json:"model_revision"`
+		}
+		if json.Unmarshal(v.Enrichment, &enrichment) == nil {
+			out.UHeight = enrichment.Model.Specification.Height
+		}
+	}
 	for key, dest := range map[string]map[string]string{"engineering": out.Engineering, "engineering_units": out.Units} {
 		if values, ok := a[key].(map[string]any); ok {
 			for k, v := range values {

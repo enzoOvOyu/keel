@@ -18,6 +18,13 @@ func (s *Service) summarizeEngineering(ctx context.Context, j jobs.Job, id uuid.
 	err = s.IAM.Pool.QueryRow(ctx, `SELECT jsonb_build_object(
  'skill_version',$3::text,
  'recognized_by_type',COALESCE((SELECT jsonb_object_agg(kind,n) FROM(SELECT content->>'entity_type' kind,count(*) n FROM kickoff.candidate WHERE import_id=$1 AND review_state<>'superseded' GROUP BY 1)t),'{}'),
+ 'workbook_engineering_results',COALESCE((
+    SELECT jsonb_object_agg(kind,n) FROM (
+      SELECT content#>>'{attributes,engineering,source.record_kind}' kind,count(*) n
+      FROM kickoff.candidate WHERE import_id=$1 AND review_state NOT IN('superseded','rejected')
+        AND content#>>'{attributes,engineering,source.record_kind}' IS NOT NULL
+      GROUP BY 1
+    ) records),'{}'),
  'retained_engineering_values',(SELECT count(*) FROM kickoff.candidate c CROSS JOIN LATERAL jsonb_object_keys(COALESCE(c.content->'attributes'->'engineering','{}')) k WHERE c.import_id=$1 AND c.review_state<>'superseded'),
  'model_matches',(SELECT count(*) FROM kickoff.candidate WHERE import_id=$1 AND review_state<>'superseded' AND model_revision_id IS NOT NULL),
  'issues',COALESCE((SELECT jsonb_object_agg(issue_type,n) FROM(SELECT issue_type,count(*) n FROM kickoff.candidate WHERE import_id=$1 AND review_state='needs_input' GROUP BY issue_type)t),'{}'),

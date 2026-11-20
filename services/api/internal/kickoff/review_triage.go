@@ -26,7 +26,7 @@ const reviewLaneSQL = `CASE
       AND (c.issue_type<>'INTERFACE_PORT_DEPENDENCY' OR coalesce(btrim(c.content->'attributes'->>'port_name'),'')<>'')
   )
   AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(c.rule_results) r WHERE r->>'rule_id'<>c.issue_type) THEN 'dependency'
- WHEN c.planning_generation_id IS NOT NULL AND c.issue_type='ASSEMBLY_IDENTITIES_REQUIRED' AND c.content->>'entity_type'='asset_assembly' AND coalesce(c.content->'attributes'->>'parent_asset_name','')<>'' THEN 'dependency'
+ WHEN (c.planning_generation_id IS NOT NULL OR c.content->'attributes' @> '{"source_nvl72_assembly":true}') AND c.issue_type='ASSEMBLY_IDENTITIES_REQUIRED' AND c.content->>'entity_type'='asset_assembly' AND coalesce(c.content->'attributes'->>'parent_asset_name','')<>'' THEN 'dependency'
  WHEN EXISTS(SELECT 1 FROM jsonb_array_elements(c.rule_results) r WHERE r->>'rule_id' NOT IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED','CONNECTION_ENDPOINTS_REQUIRED','PLACEMENT_IDENTITIES_REQUIRED','SCENARIO_INPUT_REQUIRED')) THEN 'attention'
  WHEN c.issue_type='SCENARIO_INPUT_REQUIRED' AND c.content->>'entity_type'='material_summary' THEN 'reference'
  WHEN c.issue_type IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED') THEN 'dependency'

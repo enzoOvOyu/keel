@@ -16,7 +16,7 @@ import (
 
 var engineeringTargets = map[string]string{
 	"device.name": "display_name", "device.category": "asset_type", "device.model": "model_name", "device.manufacturer": "manufacturer", "device.serial_number": "serial_number",
-	"location.rack": "rack_name", "location.u_start": "u_start", "location.u_height": "u_height",
+	"location.rack": "rack_name", "location.u_start": "u_start", "location.u_height": "u_height", "location.mounting_face": "mounting_face",
 	"endpoint_a.device": "endpoint_a_device", "endpoint_a.port": "endpoint_a_port", "endpoint_b.device": "endpoint_b_device", "endpoint_b.port": "endpoint_b_port",
 	"cable.media": "cable_type", "cable.length": "length_mm",
 	"interface.name": "interface_name", "interface.kind": "interface_kind", "interface.purpose": "network_purpose",
@@ -161,8 +161,15 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 				}
 			}
 		}
-		if category, ok := attrs["asset_type"].(string); ok {
-			attrs["asset_type"] = strings.ToLower(strings.TrimSpace(category))
+		if region.Kind == "device" {
+			classifyWorkbookDevice(attrs, semantic)
+		}
+		if region.Name == "rack_elevation" {
+			workbookElevationEvidence(row, region.Bindings[0].Column, attrs, semantic, groups)
+		}
+		if region.Kind == "engineering_evidence" || region.Kind == "material_summary" {
+			attrs["source_context"] = true
+			semantic["source.record_kind"] = region.Name
 		}
 		fields := n.Content["field_evidence"].([]map[string]any)
 		for _, binding := range region.Bindings {
