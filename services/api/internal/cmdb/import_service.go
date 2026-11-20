@@ -34,7 +34,7 @@ func (s *Service) LookupImports(ctx context.Context, p iam.Principal, project uu
 	if e != nil {
 		return nil, e
 	}
-	raw, _ := json.Marshal(inputs)
+	raw, _ := json.Marshal(importModelLookupInputs(inputs))
 	// One identity query for the entire chunk. Visibility is identical to CMDB reads;
 	// name suggestions are restricted to this engineering context.
 	rows, e := s.IAM.Pool.Query(ctx, `SELECT i.item_id,`+assetJSON+`, EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.tenant_id=c.tenant_id AND pa.ci_id=c.ci_id AND pa.project_id=$7 AND pa.deployment_id IS NOT DISTINCT FROM $8::uuid AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now()) FROM jsonb_to_recordset($6::jsonb) AS i(item_id text,asset_id uuid,name text,asset_type text,serial text,manufacturer text,planning_key text)
@@ -70,7 +70,7 @@ func (s *Service) LookupImports(ctx context.Context, p iam.Principal, project uu
 	if e != nil {
 		return nil, e
 	}
-	rows, e = s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (i.item_id,mr.variant_id) i.item_id,mr.model_revision_id,m.model_name||' · '||mv.name||' · '||mr.revision_label FROM jsonb_to_recordset($1::jsonb) AS i(item_id text,model_name text,model_revision_id uuid,asset_type text,asset_subtype text,manufacturer text) JOIN cmdb.product_model m ON `+importModelCompatibilitySQL()+` JOIN cmdb.manufacturer mf ON mf.manufacturer_id=m.manufacturer_id JOIN cmdb.model_revision mr ON mr.model_id=m.model_id JOIN cmdb.model_variant mv ON mv.variant_id=mr.variant_id WHERE mr.state='published' AND (mr.tenant_id IS NULL OR (mr.tenant_id=$2 AND $3)) AND ((i.model_revision_id IS NOT NULL AND mr.model_revision_id=i.model_revision_id) OR(i.model_revision_id IS NULL AND (lower(m.model_name)=lower(i.model_name) OR lower(m.model_name)=lower(mf.name||' '||i.model_name) OR lower(i.model_name)=lower(mf.name||' '||m.model_name)) AND (i.manufacturer='' OR lower(mf.name)=lower(i.manufacturer)))) ORDER BY i.item_id,mr.variant_id,mr.published_at DESC,mr.created_at DESC,mr.model_revision_id`, raw, p.TenantID, canRead)
+	rows, e = s.IAM.Pool.Query(ctx, `SELECT DISTINCT ON (i.item_id,mr.variant_id) i.item_id,mr.model_revision_id,m.model_name||' · '||mv.name||' · '||mr.revision_label FROM jsonb_to_recordset($1::jsonb) AS i(item_id text,model_name text,model_revision_id uuid,asset_type text,asset_subtype text,manufacturer text,h3c_model_token text,h3c_ap boolean) JOIN cmdb.product_model m ON `+importModelCompatibilitySQL()+` JOIN cmdb.manufacturer mf ON mf.manufacturer_id=m.manufacturer_id JOIN cmdb.model_revision mr ON mr.model_id=m.model_id JOIN cmdb.model_variant mv ON mv.variant_id=mr.variant_id WHERE mr.state='published' AND (mr.tenant_id IS NULL OR (mr.tenant_id=$2 AND $3)) AND ((i.model_revision_id IS NOT NULL AND mr.model_revision_id=i.model_revision_id) OR(i.model_revision_id IS NULL AND (`+importModelNameMatchSQL+`) AND (i.manufacturer='' OR lower(mf.name)=lower(i.manufacturer)))) ORDER BY i.item_id,mr.variant_id,mr.published_at DESC,mr.created_at DESC,mr.model_revision_id`, raw, p.TenantID, canRead)
 	if e != nil {
 		return nil, e
 	}

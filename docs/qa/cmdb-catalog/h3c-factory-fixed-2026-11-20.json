@@ -1,0 +1,75 @@
+{
+  "verified_at": "2026-11-20T07:01:48.774783+00:00",
+  "published_catalog_readback": [
+    {
+      "item_id": "CPU-MGMT-NODE_R4900G6",
+      "model_name": "H3C UniServer R4900 G6",
+      "name": "Factory fixed rack form",
+      "configuration_key": "factory-fixed",
+      "model_revision_id": "c402ae1f-e211-41a1-85ab-aab665075d23",
+      "revision_label": "factory-fixed-2026-11-20"
+    },
+    {
+      "item_id": "CTRL-CPU_R4900G7AP",
+      "model_name": "H3C UniServer R4900 G7",
+      "name": "AP factory fixed rack form",
+      "configuration_key": "factory-fixed-ap",
+      "model_revision_id": "217a23b4-b19d-43c0-95d2-fc25b9bdab45",
+      "revision_label": "factory-fixed-2026-11-20"
+    },
+    {
+      "item_id": "HDD Storage_R4300G6",
+      "model_name": "H3C UniServer R4300 G6",
+      "name": "Factory fixed rack form",
+      "configuration_key": "factory-fixed",
+      "model_revision_id": "581dd33c-5820-413a-8233-208820975ce1",
+      "revision_label": "factory-fixed-2026-11-20"
+    },
+    {
+      "item_id": "R4900 G7",
+      "model_name": "H3C UniServer R4900 G7",
+      "name": "Factory fixed rack form",
+      "configuration_key": "factory-fixed",
+      "model_revision_id": "6828451c-e936-4cd1-987e-76c3bcfbfdee",
+      "revision_label": "factory-fixed-2026-11-20"
+    },
+    {
+      "item_id": "SSD Storage_R4900G6",
+      "model_name": "H3C UniServer R4900 G6",
+      "name": "Factory fixed rack form",
+      "configuration_key": "factory-fixed",
+      "model_revision_id": "c402ae1f-e211-41a1-85ab-aab665075d23",
+      "revision_label": "factory-fixed-2026-11-20"
+    }
+  ],
+  "matching_sql_readback": {
+    "exact_production_predicate": true,
+    "ap_keeps_future_configured_candidates": true,
+    "generic_excludes_ap": true
+  },
+  "api_verification": {
+    "model_and_revision_writes_via_formal_api": true,
+    "all_four_revisions_published": true,
+    "all_template_arrays_empty": true,
+    "expected_preview_items": 0,
+    "expected_preview_issues": 0
+  },
+  "limitations": [
+    "The running development backend has not been restarted; normalization code requires deployment before a new live Skill run can consume it.",
+    "Owning LookupImports service and exact production matching predicate were exercised against the published catalog; no current project candidates or engineering facts were changed.",
+    "Manufacturer registration has no HTTP write operation; only the H3C reference identity uses the existing catalog seed SQL convention."
+  ],
+  "owning_domain_readback": {
+    "operation": "CMDB Service.LookupImports",
+    "project_id": "7c3a44e3-fc28-4948-a3b6-afae73bf4dfe",
+    "input_asset_type": "server",
+    "four_source_labels_each_return_one_exact_published_revision": true,
+    "project_or_candidate_writes": 0,
+    "result": "passed"
+  },
+  "regressions": {
+    "TestH3CModelLookupTokens": "passed",
+    "TestH3CModelLookupSQL": "passed (PostgreSQL read-only VALUES)",
+    "TestH3CLiveLookupReadbackTask": "passed (temporary live read-only test; removed after verification)"
+  }
+}

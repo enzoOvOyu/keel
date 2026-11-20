@@ -1,0 +1,333 @@
+{
+  "reviewed_at": "2026-11-20T07:00:04.334477+00:00",
+  "models": [
+    {
+      "model_name": "H3C UniServer R4300 G6",
+      "model_id": "edc642a5-6730-4bc0-a075-eab896d56045",
+      "configuration_key": "factory-fixed",
+      "configuration": {
+        "assembly_templates": [],
+        "catalog_scope": "global",
+        "component_templates": [],
+        "created_at": "2026-11-20T07:00:02.887408Z",
+        "interface_templates": [],
+        "model_id": "edc642a5-6730-4bc0-a075-eab896d56045",
+        "model_revision_id": "581dd33c-5820-413a-8233-208820975ce1",
+        "port_templates": [],
+        "revision_label": "factory-fixed-2026-11-20",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "3828d642-f3a6-4ee7-b63b-c156ac351c6a",
+            "captured_at": "2026-11-20T07:00:02.856863Z",
+            "field_path": "specification.height_mm",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4300 G6 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4300_G6/R4300_G6/",
+            "unit": "mm"
+          },
+          {
+            "applicable_variant_id": "3828d642-f3a6-4ee7-b63b-c156ac351c6a",
+            "captured_at": "2026-11-20T07:00:02.856863Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4300 G6 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4300_G6/R4300_G6/",
+            "unit": "classification"
+          },
+          {
+            "applicable_variant_id": "3828d642-f3a6-4ee7-b63b-c156ac351c6a",
+            "captured_at": "2026-11-20T07:00:02.856863Z",
+            "field_path": "specification.u_height",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4300 G6 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4300_G6/R4300_G6/",
+            "unit": "U"
+          },
+          {
+            "applicable_variant_id": "3828d642-f3a6-4ee7-b63b-c156ac351c6a",
+            "captured_at": "2026-11-20T07:00:02.856863Z",
+            "field_path": "specification.width_mm",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4300 G6 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4300_G6/R4300_G6/",
+            "unit": "mm"
+          }
+        ],
+        "specification": {
+          "extensions": {},
+          "height_mm": 174.8,
+          "infrastructure": {
+            "category": "server",
+            "schema_version": "cmdb.infrastructure.v1"
+          },
+          "u_height": 4,
+          "width_mm": 447
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "3828d642-f3a6-4ee7-b63b-c156ac351c6a"
+      },
+      "verification": {
+        "preview_issue_count": 0,
+        "preview_template_item_count": 0,
+        "variable_configuration_fields_absent": true,
+        "depth_omitted_due_to_chassis_and_bezel_options": true
+      }
+    },
+    {
+      "model_name": "H3C UniServer R4900 G6",
+      "model_id": "b574339c-7843-459d-b092-f34c6e207617",
+      "configuration_key": "factory-fixed",
+      "configuration": {
+        "assembly_templates": [],
+        "catalog_scope": "global",
+        "component_templates": [],
+        "created_at": "2026-11-20T07:00:03.366012Z",
+        "interface_templates": [],
+        "model_id": "b574339c-7843-459d-b092-f34c6e207617",
+        "model_revision_id": "c402ae1f-e211-41a1-85ab-aab665075d23",
+        "port_templates": [],
+        "revision_label": "factory-fixed-2026-11-20",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "42f16f5b-9c44-4850-8c50-e55ff5d90240",
+            "captured_at": "2026-11-20T07:00:03.290266Z",
+            "field_path": "specification.height_mm",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G6 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G6/R4900_G6/",
+            "unit": "mm"
+          },
+          {
+            "applicable_variant_id": "42f16f5b-9c44-4850-8c50-e55ff5d90240",
+            "captured_at": "2026-11-20T07:00:03.290266Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G6 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G6/R4900_G6/",
+            "unit": "classification"
+          },
+          {
+            "applicable_variant_id": "42f16f5b-9c44-4850-8c50-e55ff5d90240",
+            "captured_at": "2026-11-20T07:00:03.290266Z",
+            "field_path": "specification.u_height",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G6 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G6/R4900_G6/",
+            "unit": "U"
+          },
+          {
+            "applicable_variant_id": "42f16f5b-9c44-4850-8c50-e55ff5d90240",
+            "captured_at": "2026-11-20T07:00:03.290266Z",
+            "field_path": "specification.width_mm",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G6 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G6/R4900_G6/",
+            "unit": "mm"
+          }
+        ],
+        "specification": {
+          "extensions": {},
+          "height_mm": 87.5,
+          "infrastructure": {
+            "category": "server",
+            "schema_version": "cmdb.infrastructure.v1"
+          },
+          "u_height": 2,
+          "width_mm": 445.4
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "42f16f5b-9c44-4850-8c50-e55ff5d90240"
+      },
+      "verification": {
+        "preview_issue_count": 0,
+        "preview_template_item_count": 0,
+        "variable_configuration_fields_absent": true,
+        "depth_omitted_due_to_chassis_and_bezel_options": true
+      }
+    },
+    {
+      "model_name": "H3C UniServer R4900 G7",
+      "model_id": "2d309804-7c3d-4d87-821d-a64a44e22bbc",
+      "configuration_key": "factory-fixed",
+      "configuration": {
+        "assembly_templates": [],
+        "catalog_scope": "global",
+        "component_templates": [],
+        "created_at": "2026-11-20T07:00:03.707613Z",
+        "interface_templates": [],
+        "model_id": "2d309804-7c3d-4d87-821d-a64a44e22bbc",
+        "model_revision_id": "6828451c-e936-4cd1-987e-76c3bcfbfdee",
+        "port_templates": [],
+        "revision_label": "factory-fixed-2026-11-20",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "d0db192e-be9a-4aa9-abe8-af50e5a6631d",
+            "captured_at": "2026-11-20T07:00:03.692645Z",
+            "field_path": "specification.height_mm",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G7 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G7/R4900_G7/",
+            "unit": "mm"
+          },
+          {
+            "applicable_variant_id": "d0db192e-be9a-4aa9-abe8-af50e5a6631d",
+            "captured_at": "2026-11-20T07:00:03.692645Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G7 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G7/R4900_G7/",
+            "unit": "classification"
+          },
+          {
+            "applicable_variant_id": "d0db192e-be9a-4aa9-abe8-af50e5a6631d",
+            "captured_at": "2026-11-20T07:00:03.692645Z",
+            "field_path": "specification.u_height",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G7 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G7/R4900_G7/",
+            "unit": "U"
+          },
+          {
+            "applicable_variant_id": "d0db192e-be9a-4aa9-abe8-af50e5a6631d",
+            "captured_at": "2026-11-20T07:00:03.692645Z",
+            "field_path": "specification.width_mm",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G7 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G7/R4900_G7/",
+            "unit": "mm"
+          }
+        ],
+        "specification": {
+          "extensions": {},
+          "height_mm": 87.5,
+          "infrastructure": {
+            "category": "server",
+            "schema_version": "cmdb.infrastructure.v1"
+          },
+          "u_height": 2,
+          "width_mm": 445.4
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "d0db192e-be9a-4aa9-abe8-af50e5a6631d"
+      },
+      "verification": {
+        "preview_issue_count": 0,
+        "preview_template_item_count": 0,
+        "variable_configuration_fields_absent": true,
+        "depth_omitted_due_to_chassis_and_bezel_options": true
+      }
+    },
+    {
+      "model_name": "H3C UniServer R4900 G7",
+      "model_id": "2d309804-7c3d-4d87-821d-a64a44e22bbc",
+      "configuration_key": "factory-fixed-ap",
+      "configuration": {
+        "assembly_templates": [],
+        "catalog_scope": "global",
+        "component_templates": [],
+        "created_at": "2026-11-20T07:00:04.043431Z",
+        "interface_templates": [],
+        "model_id": "2d309804-7c3d-4d87-821d-a64a44e22bbc",
+        "model_revision_id": "217a23b4-b19d-43c0-95d2-fc25b9bdab45",
+        "port_templates": [],
+        "revision_label": "factory-fixed-2026-11-20",
+        "slot_templates": [],
+        "source_evidence": [
+          {
+            "applicable_variant_id": "f42f931e-c34c-4b45-b447-10cc81b1b828",
+            "captured_at": "2026-11-20T07:00:03.941492Z",
+            "field_path": "specification.height_mm",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G7 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G7/R4900_G7/",
+            "unit": "mm"
+          },
+          {
+            "applicable_variant_id": "f42f931e-c34c-4b45-b447-10cc81b1b828",
+            "captured_at": "2026-11-20T07:00:03.941492Z",
+            "field_path": "specification.infrastructure.category",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G7 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G7/R4900_G7/",
+            "unit": "classification"
+          },
+          {
+            "applicable_variant_id": "f42f931e-c34c-4b45-b447-10cc81b1b828",
+            "captured_at": "2026-11-20T07:00:03.941492Z",
+            "field_path": "specification.u_height",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G7 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G7/R4900_G7/",
+            "unit": "U"
+          },
+          {
+            "applicable_variant_id": "f42f931e-c34c-4b45-b447-10cc81b1b828",
+            "captured_at": "2026-11-20T07:00:03.941492Z",
+            "field_path": "specification.u_height",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C R4900 G7 AP installation guide; AP platform remains R4900 G7 model",
+            "source_url": "https://www.h3c.com/en/Support/Resource_Center/EN/Severs/Catalog/Rack_Server/R4900_G7/Technical_Documents/Install___Upgrade/Installation_Guides/H3C_UG-32695/202604/2834358_294551_0.htm",
+            "unit": "U"
+          },
+          {
+            "applicable_variant_id": "f42f931e-c34c-4b45-b447-10cc81b1b828",
+            "captured_at": "2026-11-20T07:00:03.941492Z",
+            "field_path": "specification.width_mm",
+            "review_state": "approved",
+            "source_revision": "2026-11-20 readback",
+            "source_title": "H3C UniServer R4900 G7 official product identity and rack chassis dimensions",
+            "source_url": "https://www.h3c.com/en/Products_and_Solutions/Computing/UniServer_Series/Products_With_Picture/2U/R4900_G7/R4900_G7/",
+            "unit": "mm"
+          }
+        ],
+        "specification": {
+          "extensions": {},
+          "height_mm": 87.5,
+          "infrastructure": {
+            "category": "server",
+            "schema_version": "cmdb.infrastructure.v1"
+          },
+          "u_height": 2,
+          "width_mm": 445.4
+        },
+        "state": "published",
+        "tenant_id": null,
+        "variant_id": "f42f931e-c34c-4b45-b447-10cc81b1b828"
+      },
+      "verification": {
+        "preview_issue_count": 0,
+        "preview_template_item_count": 0,
+        "variable_configuration_fields_absent": true,
+        "depth_omitted_due_to_chassis_and_bezel_options": true
+      }
+    }
+  ],
+  "limitations": [
+    "Fixed model identity and rack form only; no configurable components, capabilities, interfaces, power, counts or templates.",
+    "G7 AP is a distinct Variant under the official R4900 G7 Model; no AP/SP substitution.",
+    "Exact depth omitted because chassis/bezel choices differ; source URL /2U/ is not evidence of R4300 G6 height, official specification says 4U.",
+    "No project bindings changed."
+  ]
+}
