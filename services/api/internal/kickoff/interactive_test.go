@@ -252,6 +252,30 @@ func testInteractiveCommitRelease(t *testing.T, workbench bool) {
 		if !bytes.Equal(marsh(calculated["gap_summary"]), marsh(ready["gap_summary"])) {
 			t.Fatal("readiness changed for the same fixed facts", calculated, ready)
 		}
+		{
+			in := map[string]any{"view_scope": []string{"global"}, "refresh_readiness_id": calculated["readiness_id"]}
+			created := call("POST", taskPath, in, "refresh-readiness", 202)
+			deadline := time.Now().Add(15 * time.Second)
+			for {
+				items := call("GET", taskPath, nil, "", 200)["items"].([]any)
+				refreshed := items[0].(map[string]any)
+				if refreshed["task_id"] != created["task_id"] || refreshed["state"] == "failed" || time.Now().After(deadline) {
+					t.Fatal("refreshed preparation did not complete", refreshed)
+				}
+				if refreshed["state"] == "succeeded" {
+					if refreshed["cmdb_revision_id"] == revision || refreshed["total"] != float64(1) {
+						t.Fatal("refresh must capture a new revision of the same member set", refreshed)
+					}
+					break
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+			replayed := call("POST", taskPath, in, "refresh-readiness", 202)
+			if replayed["task_id"] != created["task_id"] {
+				t.Fatal("refresh retry created another task", replayed)
+			}
+			call("POST", taskPath, in, "stale-refresh-readiness", 409)
+		}
 	}
 	if !workbench {
 		return

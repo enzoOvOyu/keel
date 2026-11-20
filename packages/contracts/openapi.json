@@ -12362,6 +12362,11 @@
                   "use_committed_input": {
                     "type": "boolean"
                   },
+                  "refresh_readiness_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Recalculate from current facts for the exact asset scope of the active readiness check. Omit committed input selectors when refreshing."
+                  },
                   "view_scope": {
                     "type": "array",
                     "minItems": 1,

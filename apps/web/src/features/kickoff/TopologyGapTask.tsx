@@ -1,7 +1,6 @@
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { NetworkRoleGroup } from "./TopologyGroupInputs";
 import { AdoptPortGroup } from "./AdoptPortGroup";
-import { AdoptPlacementGroup } from "./AdoptPlacementGroup";
 import { useEngineering } from "../project/context";
 import { useRef, useState } from "react";
 import { Link } from "@/routing";
@@ -25,7 +24,6 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@keel/ui/components/dialog";
-import { PlacementForm } from "../cmdb/Placements";
 import { NetworkEndpoints } from "../cmdb/NetworkEndpoints";
 import { ModelBinding } from "../cmdb/ModelBinding";
 import { ErrorNotice } from "../admin/common";
@@ -56,7 +54,6 @@ export function TopologyGapTask({
     items.map((i) => i.entity_ref),
   );
   const groupItems = items.filter((i) => selected.includes(i.entity_ref));
-  const [finished, setFinished] = useState<string[]>([]);
   const bindingChanged = useRef(false);
   const [binding, setBinding] = useState<S["CmdbAsset"][]>();
   const [chosenRack, setChosenRack] = useState<S["CmdbCatalogEntry"]>();
@@ -117,13 +114,6 @@ export function TopologyGapTask({
   });
   const suggested = context?.suggested_values;
   const modelName = context?.suggested_values?.model_name;
-  const racks = assets.filter(
-    (a) =>
-      a.asset_type === "rack" &&
-      (suggested?.rack_id
-        ? a.asset_id === suggested.rack_id
-        : a.display_name === suggested?.rack_name),
-  );
   const proof = useQuery({
     queryKey: ["kickoff", "gap-evidence", evidence],
     enabled: !!evidence,
@@ -134,14 +124,6 @@ export function TopologyGapTask({
         }),
       ),
   });
-  const done = async () => {
-    setFinished((old) => [...old, item.result_id]);
-    updated();
-    const next = items.findIndex(
-      (x, n) => n > index && !finished.includes(x.result_id),
-    );
-    if (next >= 0) setIndex(next);
-  };
   const rackTask =
     context?.asset_type === "rack" &&
     ["MODEL_REQUIRED", "RACK_GEOMETRY_REQUIRED"].includes(item.rule_id);
@@ -329,7 +311,6 @@ export function TopologyGapTask({
                   assets.find((a) => a.asset_id === x.entity_ref)
                     ?.display_name ||
                   w("工程对象", "Engineering object")}
-                {finished.includes(x.result_id) ? " ✓" : ""}
               </Button>
             ))}
           </div>
@@ -466,9 +447,6 @@ export function TopologyGapTask({
               </div>
             </details>
           ) : null}
-          {canWrite && item.rule_id === "PLACEMENT_REQUIRED" && (
-            <AdoptPlacementGroup items={groupItems} updated={updated} />
-          )}
           {canWrite &&
             item.rule_id === "PORTS_REQUIRED" &&
             !!context?.recognized_ports?.length && (
@@ -490,13 +468,6 @@ export function TopologyGapTask({
             <p role="status" className="text-sm text-muted-foreground">
               {w("正在读取工程对象…", "Loading engineering objects…")}
             </p>
-          ) : finished.includes(item.result_id) ? (
-            <div className="rounded-lg border p-4 text-sm">
-              {w(
-                "本项已保存，完成本组后重新计算差额。",
-                "Saved. Recalculate gaps after completing this group.",
-              )}
-            </div>
           ) : sourceTask ? (
             <div className="space-y-3 rounded-lg border p-4">
               <p className="text-sm leading-6">{item.message}</p>
@@ -531,37 +502,6 @@ export function TopologyGapTask({
                 </Link>
               </Button>
             </div>
-          ) : item.rule_id === "PLACEMENT_REQUIRED" ? (
-            <PlacementForm
-              key={item.result_id}
-              assetId={item.entity_ref}
-              rack={false}
-              initial={{
-                rack_id:
-                  (!context?.conflicting_fields?.includes("rack_id")
-                    ? suggested?.rack_id
-                    : undefined) ??
-                  (!context?.conflicting_fields?.includes("rack_name") &&
-                  racks.length === 1
-                    ? racks[0].asset_id
-                    : undefined),
-                u_start: context?.conflicting_fields?.includes("u_start")
-                  ? undefined
-                  : suggested?.u_start,
-                u_height: context?.conflicting_fields?.includes("u_height")
-                  ? undefined
-                  : (suggested?.u_height ??
-                    context?.model_u_height ??
-                    undefined),
-                mounting_face: context?.conflicting_fields?.includes(
-                  "mounting_face",
-                )
-                  ? undefined
-                  : suggested?.mounting_face,
-                evidence_ref: context?.source_candidates[0]?.evidence_refs[0],
-              }}
-              done={done}
-            />
           ) : item.rule_id === "PORT_SPECIFICATIONS_UNKNOWN" ? (
             <p className="rounded-lg border p-4 text-sm text-muted-foreground">
               {w(

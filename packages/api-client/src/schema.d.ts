@@ -22398,6 +22398,11 @@ export interface operations {
                     /** Format: uuid */
                     generation_id?: string;
                     use_committed_input?: boolean;
+                    /**
+                     * Format: uuid
+                     * @description Recalculate from current facts for the exact asset scope of the active readiness check. Omit committed input selectors when refreshing.
+                     */
+                    refresh_readiness_id?: string;
                     view_scope: ("global" | "network_architecture" | "physical_cabling" | "link_tracing" | "rack_detail")[];
                 };
             };

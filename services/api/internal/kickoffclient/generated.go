@@ -5554,10 +5554,13 @@ type KickoffListPreparationTasksParams struct {
 
 // KickoffCreatePreparationTaskJSONBody defines parameters for KickoffCreatePreparationTask.
 type KickoffCreatePreparationTaskJSONBody struct {
-	GenerationId      *openapi_types.UUID                             `json:"generation_id,omitempty"`
-	ImportId          *openapi_types.UUID                             `json:"import_id,omitempty"`
-	UseCommittedInput *bool                                           `json:"use_committed_input,omitempty"`
-	ViewScope         []KickoffCreatePreparationTaskJSONBodyViewScope `json:"view_scope"`
+	GenerationId *openapi_types.UUID `json:"generation_id,omitempty"`
+	ImportId     *openapi_types.UUID `json:"import_id,omitempty"`
+
+	// RefreshReadinessId Recalculate from current facts for the exact asset scope of the active readiness check. Omit committed input selectors when refreshing.
+	RefreshReadinessId *openapi_types.UUID                             `json:"refresh_readiness_id,omitempty"`
+	UseCommittedInput  *bool                                           `json:"use_committed_input,omitempty"`
+	ViewScope          []KickoffCreatePreparationTaskJSONBodyViewScope `json:"view_scope"`
 }
 
 // KickoffCreatePreparationTaskParams defines parameters for KickoffCreatePreparationTask.

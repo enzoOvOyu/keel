@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.17.0",
+    "version": "1.18.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -5480,6 +5480,11 @@
                   },
                   "use_committed_input": {
                     "type": "boolean"
+                  },
+                  "refresh_readiness_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Recalculate from current facts for the exact asset scope of the active readiness check. Omit committed input selectors when refreshing."
                   },
                   "view_scope": {
                     "type": "array",

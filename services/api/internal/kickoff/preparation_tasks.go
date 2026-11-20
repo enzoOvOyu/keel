@@ -43,7 +43,8 @@ func (s *Service) preparationTasks(w http.ResponseWriter, r *http.Request) error
 	var in struct {
 		Views []string `json:"view_scope"`
 		scenarioInputSelection
-		UseCommittedInput bool `json:"use_committed_input"`
+		UseCommittedInput bool       `json:"use_committed_input"`
+		RefreshReadiness  *uuid.UUID `json:"refresh_readiness_id"`
 	}
 	if iam.Decode(r, &in) != nil || len(in.Views) == 0 {
 		return iam.Invalid
@@ -56,23 +57,41 @@ func (s *Service) preparationTasks(w http.ResponseWriter, r *http.Request) error
 		}
 	}
 	var committedRevision *uuid.UUID
-	if in.UseCommittedInput || in.ImportID != nil || in.GenerationID != nil {
+	if in.RefreshReadiness != nil {
+		if in.UseCommittedInput || in.ImportID != nil || in.GenerationID != nil {
+			return iam.Invalid
+		}
+	} else if in.UseCommittedInput || in.ImportID != nil || in.GenerationID != nil {
 		id, err := s.completedScenarioInput(r, p, d, in.scenarioInputSelection)
 		if err != nil {
 			return err
 		}
 		committedRevision = &id
 	}
-	_, raw, e := s.writeResponse(r, "topology_prepare_task", map[string]any{"project_id": p, "deployment_id": d, "views": in.Views, "committed_revision": committedRevision}, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
+	request := map[string]any{"project_id": p, "deployment_id": d, "views": in.Views, "committed_revision": committedRevision}
+	if in.RefreshReadiness != nil {
+		request["refresh_readiness_id"] = in.RefreshReadiness
+	}
+	_, raw, e := s.writeResponse(r, "topology_prepare_task", request, func(tx pgx.Tx) (uuid.UUID, json.RawMessage, error) {
 		if _, e := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, p.String()+uuidText(d)+":preparation"); e != nil {
 			return uuid.Nil, nil, e
+		}
+		if in.RefreshReadiness != nil {
+			current, err := s.loadTopology(r, p, d, tx)
+			if err != nil {
+				return uuid.Nil, nil, err
+			}
+			if !sameUUID(in.RefreshReadiness, current.Readiness) || current.CMDB == nil {
+				return uuid.Nil, nil, iam.Conflict
+			}
+			committedRevision = current.CMDB
 		}
 		var id uuid.UUID
 		var raw json.RawMessage
 		var activeRevision *uuid.UUID
-		e := tx.QueryRow(r.Context(), `SELECT t.task_id,`+preparationTaskJSON+`,t.cmdb_revision_id FROM kickoff.preparation_task t JOIN kickoff.job j ON j.job_id=t.worker_job_id WHERE t.project_id=$1 AND t.tenant_id=$2 AND t.deployment_id IS NOT DISTINCT FROM $3::uuid AND j.status IN('queued','running') ORDER BY t.task_id DESC LIMIT 1`, p, iam.Current(r).TenantID, d).Scan(&id, &raw, &activeRevision)
+		e := tx.QueryRow(r.Context(), `SELECT t.task_id,`+preparationTaskJSON+`,t.cmdb_revision_id FROM kickoff.preparation_task t JOIN kickoff.job j ON j.job_id=t.worker_job_id WHERE t.project_id=$1 AND t.tenant_id=$2 AND t.deployment_id IS NOT DISTINCT FROM $3::uuid AND t.stage<>'complete' AND j.status IN('queued','running') ORDER BY t.task_id DESC LIMIT 1`, p, iam.Current(r).TenantID, d).Scan(&id, &raw, &activeRevision)
 		if e == nil {
-			if committedRevision != nil && !sameUUID(committedRevision, activeRevision) {
+			if in.RefreshReadiness != nil || committedRevision != nil && !sameUUID(committedRevision, activeRevision) {
 				return id, nil, &iam.Failure{Status: 409, Code: "SCENARIO_INPUT_TASK_ACTIVE", Message: "另一入库版本正在核算，请待其完成后重试。"}
 			}
 			return id, raw, nil
@@ -82,7 +101,7 @@ func (s *Service) preparationTasks(w http.ResponseWriter, r *http.Request) error
 		}
 		id = uuid.Must(uuid.NewV7())
 		job := uuid.New()
-		payload := marsh(map[string]any{"operation": "topology_preparation", "task_id": id})
+		payload := marsh(map[string]any{"operation": "topology_preparation", "task_id": id, "refresh_readiness_id": in.RefreshReadiness})
 		if _, e = tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, p, "topology-preparation:"+id.String(), payload); e != nil {
 			return id, nil, e
 		}
@@ -101,7 +120,8 @@ func (s *Service) preparationTasks(w http.ResponseWriter, r *http.Request) error
 func (s *Service) handleTopologyPreparation(ctx context.Context, j jobs.Job) (err error) {
 	started := time.Now()
 	var input struct {
-		Task uuid.UUID `json:"task_id"`
+		Task             uuid.UUID  `json:"task_id"`
+		RefreshReadiness *uuid.UUID `json:"refresh_readiness_id"`
 	}
 	if err = json.Unmarshal(j.Payload, &input); err != nil {
 		return err
@@ -179,7 +199,7 @@ func (s *Service) handleTopologyPreparation(ctx context.Context, j jobs.Job) (er
 		if revision != nil {
 			// CMDB already authorized these exact Revision members. Register
 			// one scenario version instead of rechecking each page against live assets.
-			err = s.bindTopologySnapshot(r, j, input.Task, dep, ids, views)
+			err = s.bindTopologySnapshot(r, j, input.Task, dep, ids, views, input.RefreshReadiness, adapter)
 			break
 		}
 		err = update(`UPDATE kickoff.preparation_task SET asset_ids=$2,stage='members',failure=NULL,updated_at=now() WHERE task_id=$1`, input.Task, ids)
@@ -282,7 +302,7 @@ func (s *Service) handleTopologyPreparation(ctx context.Context, j jobs.Job) (er
 
 // Bind the draft and worker checkpoint atomically so a retry cannot create a
 // second scenario version after the fixed member set was already saved.
-func (s *Service) bindTopologySnapshot(r *http.Request, j jobs.Job, task uuid.UUID, dep *uuid.UUID, ids []uuid.UUID, views []string) error {
+func (s *Service) bindTopologySnapshot(r *http.Request, j jobs.Job, task uuid.UUID, dep *uuid.UUID, ids []uuid.UUID, views []string, refresh *uuid.UUID, adapter topologyTaskFacts) error {
 	ctx := r.Context()
 	tx, err := s.IAM.Pool.Begin(ctx)
 	if err != nil {
@@ -299,13 +319,29 @@ func (s *Service) bindTopologySnapshot(r *http.Request, j jobs.Job, task uuid.UU
 	if err != nil {
 		return err
 	}
+	if refresh != nil && !sameUUID(refresh, v.Readiness) {
+		return iam.Conflict
+	}
+	base := v.CMDB
 	v.Assets = ids
 	if err = storeTopologyDraft(r, tx, j.ProjectID, dep, &v, views); err != nil {
 		return err
 	}
+	var refreshed *uuid.UUID
+	if refresh != nil {
+		if base == nil {
+			return iam.Conflict
+		}
+		p := *iam.Current(r)
+		id, err := adapter.CaptureTopologyPreparation(ctx, tx, p, j.ProjectID, dep, ids, *base)
+		if err != nil {
+			return err
+		}
+		refreshed = &id
+	}
 	if _, err = tx.Exec(ctx, `UPDATE kickoff.preparation_task
- SET asset_ids=$2,processed=cardinality($2::uuid[]),scenario_revision_id=$3,stage='calculate',failure=NULL,updated_at=now()
- WHERE task_id=$1`, task, ids, v.Version); err != nil {
+ SET asset_ids=$2,processed=cardinality($2::uuid[]),scenario_revision_id=$3,cmdb_revision_id=coalesce($4,cmdb_revision_id),stage='calculate',failure=NULL,updated_at=now()
+ WHERE task_id=$1`, task, ids, v.Version, refreshed); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

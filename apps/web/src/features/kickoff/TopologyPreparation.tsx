@@ -1,5 +1,7 @@
 import { usePreparationTasks } from "./PreparationTasks";
 import { KickoffLayout } from "./Layout";
+import { newPlanningID } from "./interactive-api";
+import { AdoptPlacementGroup } from "./AdoptPlacementGroup";
 import { TopologyGapTask } from "./TopologyGapTask";
 import {
   useCallback,
@@ -58,6 +60,11 @@ export function TopologyPreparation({
   const scope = useEngineering();
   const cache = useQueryClient();
   const [task, setTask] = useState<S["KickoffRuleResult"][]>();
+  const [placementTask, setPlacementTask] = useState<{
+    items: S["KickoffRuleResult"][];
+    initialItem?: string;
+    readinessId: string;
+  }>();
   const [changed, setChanged] = useState(false);
   const [recalculateQueued, setRecalculateQueued] = useState(false);
   const project = scope.data?.project_id;
@@ -138,26 +145,58 @@ export function TopologyPreparation({
   const outdatedCheck =
     !!readiness.data &&
     readiness.data.rule_revision !== "topology-preparation-v5";
+  const issuePage = async (readinessId: string, cursor?: string) =>
+    unwrap(
+      await api.GET("/kickoff/scenarios/{scenarioKey}/readiness/results", {
+        params: {
+          path: { scenarioKey: "topology" },
+          query: {
+            ...query,
+            readiness_id: readinessId,
+            cursor,
+            limit: 200,
+          },
+        },
+      }),
+    );
   const issues = useInfiniteQuery({
     queryKey: [...key, "issues", readiness.data?.readiness_id],
     enabled: !!readiness.data && !outdatedCheck,
     initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) =>
-      unwrap(
-        await api.GET("/kickoff/scenarios/{scenarioKey}/readiness/results", {
-          params: {
-            path: { scenarioKey: "topology" },
-            query: {
-              ...query,
-              readiness_id: readiness.data!.readiness_id,
-              cursor: pageParam,
-              limit: 200,
-            },
-          },
-        }),
-      ),
+    queryFn: ({ pageParam }) =>
+      issuePage(readiness.data!.readiness_id, pageParam),
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
+  const openPlacement = useMutation({
+    mutationFn: async (initialItem?: string) => {
+      const readinessId = readiness.data!.readiness_id;
+      const pages = issues.data?.pages ?? [];
+      const items = new Map<string, S["KickoffRuleResult"]>();
+      const add = (page: S["KickoffRuleResult"][]) => {
+        for (const item of page) {
+          if (
+            item.rule_id === "PLACEMENT_REQUIRED" &&
+            item.preparation_context?.input_state !== "contract_unavailable"
+          )
+            items.set(item.entity_ref, item);
+        }
+      };
+      for (const page of pages) add(page.items);
+      let cursor = pages.at(-1)?.next_cursor;
+      while (cursor) {
+        const page = await issuePage(readinessId, cursor);
+        add(page.items);
+        cursor = page.next_cursor;
+      }
+      return { items: [...items.values()], initialItem, readinessId };
+    },
+    onSuccess: setPlacementTask,
+  });
+  const markUpdated = () => {
+    setChanged(true);
+    void cache.invalidateQueries({ queryKey: ["cmdb"] });
+    void cache.invalidateQueries({ queryKey: [...key, "assets"] });
+  };
   const background = usePreparationTasks();
   const latest = background.data?.pages[0].items[0];
   const active = latest && ["queued", "running"].includes(latest.state);
@@ -177,13 +216,17 @@ export function TopologyPreparation({
             query,
             header: {
               ...csrfHeaders(),
-              "Idempotency-Key": crypto.randomUUID(),
+              "Idempotency-Key": newPlanningID(),
             },
           },
           body: {
             view_scope: chosen as S["KickoffTopologyPreparation"]["view_scope"],
-            ...committedInput,
-            use_committed_input: committedInput ? true : undefined,
+            ...(changed && readiness.data
+              ? { refresh_readiness_id: readiness.data.readiness_id }
+              : {
+                  ...committedInput,
+                  use_committed_input: committedInput ? true : undefined,
+                }),
           },
         }),
       ),
@@ -281,6 +324,18 @@ export function TopologyPreparation({
         "Reuse engineering facts and model configurations; complete the gaps for your selected topology views.",
       )}
     >
+      {placementTask &&
+        placementTask.readinessId === readiness.data?.readiness_id && (
+          <AdoptPlacementGroup
+            key={placementTask.readinessId}
+            items={placementTask.items}
+            initialItem={placementTask.initialItem}
+            sourceReviewPath={navigation?.review}
+            close={() => setPlacementTask(undefined)}
+            updated={markUpdated}
+          />
+        )}
+      <ErrorNotice error={openPlacement.error} />
       {task && (
         <TopologyGapTask
           sourceReviewPath={navigation?.review}
@@ -289,11 +344,7 @@ export function TopologyPreparation({
           assets={assets.data?.pages.flatMap((p) => p.items) || []}
           close={() => setTask(undefined)}
           completed={() => setRecalculateQueued(true)}
-          updated={() => {
-            setChanged(true);
-            void cache.invalidateQueries({ queryKey: ["cmdb"] });
-            void cache.invalidateQueries({ queryKey: [...key, "assets"] });
-          }}
+          updated={markUpdated}
         />
       )}
 
@@ -608,8 +659,23 @@ export function TopologyPreparation({
                         "Reuse known information and complete missing engineering settings.",
                       )}
               </p>
-              <Button className="mt-3" size="sm" onClick={() => setTask(items)}>
-                {w("处理这一组", "Complete this group")} · {items.length}
+              <Button
+                className="mt-3"
+                size="sm"
+                disabled={
+                  code === "PLACEMENT_REQUIRED" && openPlacement.isPending
+                }
+                onClick={() =>
+                  code === "PLACEMENT_REQUIRED"
+                    ? openPlacement.mutate(undefined)
+                    : setTask(items)
+                }
+              >
+                {code === "PLACEMENT_REQUIRED"
+                  ? openPlacement.isPending
+                    ? w("正在读取落位缺口…", "Loading placement gaps…")
+                    : w("处理落位", "Complete placements")
+                  : `${w("处理这一组", "Complete this group")} · ${items.length}`}
                 <ArrowRight />
               </Button>
               <details className="mt-4">
@@ -659,13 +725,19 @@ export function TopologyPreparation({
                       <Button
                         size="sm"
                         variant="outline"
+                        disabled={
+                          code === "PLACEMENT_REQUIRED" &&
+                          openPlacement.isPending
+                        }
                         onClick={() =>
-                          setTask([
-                            item,
-                            ...items.filter(
-                              (x) => x.result_id !== item.result_id,
-                            ),
-                          ])
+                          code === "PLACEMENT_REQUIRED"
+                            ? openPlacement.mutate(item.entity_ref)
+                            : setTask([
+                                item,
+                                ...items.filter(
+                                  (x) => x.result_id !== item.result_id,
+                                ),
+                              ])
                         }
                       >
                         {w("在此处理", "Resolve here")}
