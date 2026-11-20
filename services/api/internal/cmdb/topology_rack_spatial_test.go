@@ -1,6 +1,10 @@
 package cmdb
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/google/uuid"
+)
 
 func TestRackSpatial(t *testing.T) {
 	mm := float32(600)
@@ -25,5 +29,21 @@ func TestRackSpatial(t *testing.T) {
 	delete(in.Engineering, "location.planning_coordinate_basis")
 	if rackSpatial(in).XM != nil {
 		t.Fatal("missing coordinate invented")
+	}
+}
+
+func TestRackSpatialWorkbookGrid(t *testing.T) {
+	grid := &rackWorkbookGrid{SourceRevision: uuid.New(), Engineering: map[string]string{
+		"location.grid_column": "14", "location.grid_row": "10", "location.grid_metres_per_cell": "0.6",
+	}}
+	in := rackSpatialInput{FactState: "planned", NVL72Grid: grid}
+	got := rackSpatial(in)
+	if got.LayoutId == nil || got.XM == nil || got.YM == nil ||
+		*got.XM != 7.8 || *got.YM != 5.4 || got.Facing != nil || got.WidthM != nil {
+		t.Fatalf("wrong workbook projection: %+v", got)
+	}
+	in.FactState = "observed"
+	if rackSpatial(in).LayoutId != nil {
+		t.Fatal("exposed a workbook grid as observed")
 	}
 }

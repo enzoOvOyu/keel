@@ -13,6 +13,12 @@ type rackSpatialInput struct {
 	WidthMM     *float32          `json:"width_mm"`
 	DepthMM     *float32          `json:"depth_mm"`
 	HeightMM    *float32          `json:"height_mm"`
+	NVL72Grid   *rackWorkbookGrid `json:"nvl72_grid"`
+}
+
+type rackWorkbookGrid struct {
+	Engineering    map[string]string `json:"engineering"`
+	SourceRevision uuid.UUID         `json:"source_revision"`
 }
 
 // 空值保留未知；零坐标是有效原点。只解释已定义单位和原点的生产者坐标。
@@ -60,6 +66,23 @@ func rackSpatial(in rackSpatialInput) *api.TopologyRackSpatial {
 				out.Facing = &v
 			}
 		}
+	} else if in.FactState == "planned" && in.NVL72Grid != nil {
+		in.NVL72Grid.apply(out)
 	}
 	return out
+}
+
+func (g rackWorkbookGrid) apply(out *api.TopologyRackSpatial) {
+	col, colErr := strconv.Atoi(g.Engineering["location.grid_column"])
+	row, rowErr := strconv.Atoi(g.Engineering["location.grid_row"])
+	metres, scaleErr := strconv.ParseFloat(g.Engineering["location.grid_metres_per_cell"], 32)
+	if g.SourceRevision == uuid.Nil || colErr != nil || rowErr != nil || scaleErr != nil ||
+		col < 1 || row < 1 || metres <= 0 || math.IsNaN(metres) || math.IsInf(metres, 0) {
+		return
+	}
+	// 工作簿坐标以 A1 为原点；格距只定位机柜所在格，不提供实体外形或朝向。
+	x, y := float32(float64(col-1)*metres), float32(float64(row-1)*metres)
+	basis := api.TopologyRackSpatialCoordinateBasis("kickoff_room_layout")
+	id := uuid.NewSHA1(g.SourceRevision, []byte("kickoff-workbook-rack-grid"))
+	out.CoordinateBasis, out.LayoutId, out.XM, out.YM = &basis, &id, &x, &y
 }
