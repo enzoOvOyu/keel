@@ -2,7 +2,6 @@ import { useId, useState } from "react";
 import { Link } from "@/routing";
 import { ErrorNotice } from "../admin/common";
 import { BulkModelMatch, useModelGroups } from "./BulkModelMatch";
-import { ReferenceCleanup } from "./ReferenceCleanup";
 import {
   ArrowRight,
   Check,
@@ -124,14 +123,6 @@ export function ImportOutcome({
     (issue) => issue.code === "AI_BUDGET_EXCEEDED",
   );
   const attention = groups.filter((g) => g.review_lane === "attention");
-  const dependencies = groups.filter((g) => g.review_lane === "dependency");
-  const connectionDependencyCount = dependencies
-    .filter((g) => g.issue_type === "CONNECTION_ENDPOINTS_REQUIRED")
-    .reduce((total, g) => total + g.count, 0);
-  const onlyConnectionDependencies =
-    !more &&
-    connectionDependencyCount > 0 &&
-    connectionDependencyCount === counts?.dependency;
   const explain = (g: S["KickoffReviewGroup"]) => {
     switch (g.issue_type) {
       case "NAMING_INFERENCE_CONFIRMATION_REQUIRED":
@@ -159,24 +150,13 @@ export function ImportOutcome({
           ),
         ];
       case "CONNECTION_ENDPOINTS_REQUIRED":
-        return g.review_lane === "dependency"
-          ? [
-              w(
-                "端接已识别 · 待入库建立关联",
-                "Connections recognized · association at commit",
-              ),
-              w(
-                "两端设备名与端口已识别。确认候选 → 采用 → 入库后自动建立正式关联；只有真实缺失或歧义需要处理。",
-                "Device names and ports at both ends are recognized. Confirm candidates → adopt → commit to establish canonical associations automatically. Only actual missing information or ambiguity needs attention.",
-              ),
-            ]
-          : [
-              w("设备与端口信息待核对", "Device and port details need review"),
-              w(
-                "查看来源，补齐实际缺失的端点信息或解决歧义。",
-                "Inspect the source to complete missing endpoint information or resolve ambiguity.",
-              ),
-            ];
+        return [
+          w("设备与端口信息待核对", "Device and port details need review"),
+          w(
+            "查看来源，补齐实际缺失的端点信息或解决歧义。",
+            "Inspect the source to complete missing endpoint information or resolve ambiguity.",
+          ),
+        ];
       case "PLACEMENT_IDENTITIES_REQUIRED":
         return [
           w("设备与机柜关联", "Device and rack associations"),
@@ -514,59 +494,6 @@ export function ImportOutcome({
         </section>
       )}
 
-      {!!counts?.dependency && (
-        <details className="rounded-xl border bg-card">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-            {onlyConnectionDependencies
-              ? w(
-                  "入库时自动建立端接关联",
-                  "Endpoint associations created at commit",
-                )
-              : w("入库关联", "Commit associations")}
-            <span className="ml-2 font-normal text-muted-foreground">
-              {counts.dependency.toLocaleString()} {w("条记录", "records")}
-            </span>
-          </summary>
-          <div className="divide-y border-t">
-            {dependencies.map((g) => {
-              const [title, detail] = explain(g);
-              return (
-                <div
-                  key={g.group_id}
-                  className="flex flex-wrap items-center gap-3 px-4 py-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">
-                      {title} · {g.count.toLocaleString()}
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {detail}
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => inspect("dependency", g.group_id)}
-                  >
-                    {w("查看信息", "View records")}
-                    <ArrowRight className="size-3.5" />
-                  </Button>
-                </div>
-              );
-            })}
-            {!dependencies.length && (
-              <Button
-                variant="ghost"
-                className="m-2"
-                onClick={() => inspect("dependency")}
-              >
-                {w("查看关联信息", "View associations")}
-              </Button>
-            )}
-          </div>
-        </details>
-      )}
-
       <section className="rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
@@ -617,37 +544,6 @@ export function ImportOutcome({
         />
       </section>
 
-      {!!counts?.reference && (
-        <details className="rounded-xl border bg-card">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-            {w("辅助与参考资料", "Supporting and reference material")}
-            <span className="ml-2 font-normal text-muted-foreground">
-              {counts.reference.toLocaleString()}
-            </span>
-          </summary>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
-            <p className="text-xs text-muted-foreground">
-              {w(
-                "物料汇总、备注和辅助内容，按需查看或忽略。",
-                "Material summaries, notes and supporting content; inspect or ignore as needed.",
-              )}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => inspect("reference")}
-              >
-                {w("查看资料", "View material")}
-              </Button>
-              <ReferenceCleanup
-                importId={job.import_id}
-                count={counts.reference}
-              />
-            </div>
-          </div>
-        </details>
-      )}
       {more && (
         <p className="text-xs text-muted-foreground">
           {w(

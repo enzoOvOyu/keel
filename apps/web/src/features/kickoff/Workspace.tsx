@@ -4,6 +4,7 @@ import { EquipmentProfiles, useEquipmentProfiles } from "./EquipmentProfiles";
 import { KickoffOverview } from "./Overview";
 import { KickoffLayout } from "./Layout";
 import { ReviewTasks } from "./ReviewTasks";
+import { ReferenceCleanup } from "./ReferenceCleanup";
 import { ImportOutcome, type ReviewLane } from "./ImportOutcome";
 import {
   Tabs,
@@ -1252,21 +1253,6 @@ function ImportDetail({
                 can("kickoff.import.create") && !!files.data && !running
               }
             />
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-sm">
-              <span className="text-muted-foreground">
-                {w(
-                  "入库后，继续按消费场景补齐工程信息。",
-                  "After committing, complete scenario-specific engineering inputs.",
-                )}
-              </span>
-              <Link
-                to={`/kickoff/scenarios?import_id=${id}`}
-                className="inline-flex items-center gap-2 font-medium text-primary"
-              >
-                {w("前往场景准备", "Open scenario preparation")}
-                <ArrowRight className="size-4" />
-              </Link>
-            </div>
           </div>
         </TabsContent>
         <TabsContent value="processing" className="space-y-4">
@@ -1427,6 +1413,19 @@ function ImportDetail({
               <div className="ml-auto">
                 <BulkModelMatch job={data} />
               </div>
+              {lane === "reference" && (
+                <ReferenceCleanup
+                  importId={id}
+                  groupId={group === "all" ? undefined : group}
+                  count={
+                    group === "all"
+                      ? (data.review_summary?.reference ?? 0)
+                      : (groups.data?.items.find(
+                          (item) => item.group_id === group,
+                        )?.count ?? 0)
+                  }
+                />
+              )}
               {filtered && (
                 <Button
                   variant="ghost"
