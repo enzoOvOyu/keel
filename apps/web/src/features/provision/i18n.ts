@@ -18,6 +18,8 @@ const zh = {
   devices: "{{count}} 台设备",
   recentManifest: "最近装机清单",
   noManifest: "暂无装机清单",
+  noBatch: "暂无装机批次",
+  noDelivery: "暂无正式交付",
   inputMissing: "等待开局发布装机输入",
   inputMissingText:
     "从已入库的工程快照选择装机目标和配置，发布后可在这里核对并冻结清单。",
@@ -104,6 +106,8 @@ const en: Record<keyof typeof zh, string> = {
   devices: "{{count}} devices",
   recentManifest: "Recent manifest",
   noManifest: "No installation manifest yet",
+  noBatch: "No installation batches yet",
+  noDelivery: "No published delivery yet",
   inputMissing: "Waiting for Kickoff to publish installation inputs",
   inputMissingText:
     "Select installation targets and a profile from a committed snapshot. Publish the input to review and freeze it here.",

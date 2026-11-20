@@ -64,6 +64,11 @@ import {
 import { DateValue, ErrorNotice } from "../admin/common";
 import { useSession } from "../auth/session";
 import { useEngineering } from "../project/context";
+import {
+  ExecutionWorkspace,
+  useProvisionBatches,
+  useProvisionDeliveries,
+} from "./Execution";
 
 type S = components["schemas"];
 type Release = Extract<
@@ -203,6 +208,8 @@ function ProjectWorkspace(scope: ProjectScope) {
         })
         .then(unwrap),
   });
+  const batches = useProvisionBatches(key, page === "overview");
+  const deliveries = useProvisionDeliveries(key, page === "overview");
   const kickoffLink =
     mode.data?.mode === "interactive_engineering"
       ? "/kickoff/interactive/scenarios?scenario=provisioning"
@@ -211,7 +218,14 @@ function ProjectWorkspace(scope: ProjectScope) {
         : "/kickoff";
   if (!page) return <Navigate to="/provision/overview" replace />;
   if (page === "pxe" || page === "os-gpu" || page === "handover")
-    return <Reserved page={page} />;
+    return (
+      <ExecutionWorkspace
+        key={page}
+        surface={page}
+        scope={scope}
+        cacheKey={key}
+      />
+    );
   const error =
     workspace.error || releases.error || singleRelease.error || scenario.error;
   if (error)
@@ -240,6 +254,8 @@ function ProjectWorkspace(scope: ProjectScope) {
         release={release}
         manifest={workspace.data?.latest_manifest}
         kickoffLink={kickoffLink}
+        batch={batches.data?.pages[0]?.items[0]}
+        delivery={deliveries.data?.pages[0]?.items[0]}
       />
     );
   return (
@@ -272,10 +288,14 @@ function Overview({
   release,
   manifest,
   kickoffLink,
+  batch,
+  delivery,
 }: {
   release?: Release;
   manifest?: Manifest | null;
   kickoffLink: string;
+  batch?: S["ProvisionBatch"];
+  delivery?: S["ProvisionDelivery"];
 }) {
   const { t } = useTranslation();
   const p = (key: string) => t("provisionUI." + key);
@@ -353,7 +373,17 @@ function Overview({
                                 ? "publishedInput"
                                 : "awaitingPlan",
                         )
-                      : p("reserved")}
+                      : page === "handover"
+                        ? delivery
+                          ? t("provisionUI.devices", {
+                              count: delivery.asset_ids.length,
+                            })
+                          : p("noDelivery")
+                        : batch
+                          ? t("provisionUI.devices", {
+                              count: batch.target_count,
+                            })
+                          : p("noBatch")}
                   </p>
                 </div>
               </Link>
@@ -379,35 +409,6 @@ function Overview({
           </Button>
         </section>
       )}
-    </main>
-  );
-}
-
-function Reserved({ page }: { page: "pxe" | "os-gpu" | "handover" }) {
-  const { t } = useTranslation();
-  const Icon =
-    page === "pxe" ? ListChecks : page === "os-gpu" ? Cpu : PackageCheck;
-  return (
-    <main className="mx-auto max-w-7xl space-y-5">
-      <Heading title={t("provisionUI." + page)} />
-      <div className="flex items-start gap-4 rounded-xl border bg-card p-6">
-        <div className="rounded-lg bg-muted p-2.5">
-          <Icon className="size-5 text-muted-foreground" />
-        </div>
-        <div>
-          <h2 className="font-semibold">{t("provisionUI.reserved")}</h2>
-          <p className="mt-1 max-w-lg text-sm text-muted-foreground">
-            {t(
-              "provisionUI." +
-                (page === "pxe"
-                  ? "pxeHint"
-                  : page === "os-gpu"
-                    ? "osHint"
-                    : "handoverHint"),
-            )}
-          </p>
-        </div>
-      </div>
     </main>
   );
 }
