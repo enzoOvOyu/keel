@@ -113,7 +113,7 @@ export function NVL72RackWorkspace({
     [assemblyNodes, system.asset.asset_id],
   );
   const selected =
-    assemblyNodes.find(
+    nodes.find(
       (n) => n.asset.asset_id === requested && n.asset.asset_type !== "rack",
     ) ?? system;
   const ownerChanged =
@@ -184,7 +184,7 @@ export function NVL72RackWorkspace({
         members.some((m) => m.asset.asset_id === id)
           ? id
           : null,
-      rack_tab: back ? "cabling" : "assets",
+      rack_tab: back ? "cabling" : tab,
     });
   const ports = useConnections(
     source,
@@ -743,9 +743,11 @@ export function NVL72RackWorkspace({
                 !memberIds.has(selected.asset.asset_id)
                   ? undefined
                   : {
-                      root,
-                      planning,
-                      heightU: geometry.heightU,
+                      typeLabel: label(selected.asset.asset_type),
+                      systemLabel:
+                        system.asset.display_name +
+                        " · " +
+                        w("整柜组成成员", "Rack-scale assembly member"),
                     }
               }
               rackId={rackNode.asset.asset_id}
