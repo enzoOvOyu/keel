@@ -94,34 +94,47 @@ export function NVL72Scene({
     : [];
   const top = 158;
   const unitHeight = heightU ? Math.max(960 / heightU, 20) : 0;
-  const bands = heightU
-    ? sections
-        .flatMap(({ kind, members: group }) => {
-          const starts = group.flatMap((node) => {
-            const { position, markerU } = placements.get(node.asset.asset_id)!;
-            return position
-              ? [position.u_start + position.u_height - 1]
-              : markerU != null
-                ? [markerU]
-                : [];
-          });
-          if (!starts.length) return [];
-          let boundary = Math.floor(heightU - Math.max(...starts));
-          // A display row belongs between physical U cells and cannot cut a multi-U device.
-          while (
-            boundary > 0 &&
-            [...placements.values()].some(
-              ({ position }) =>
-                position &&
-                heightU - position.u_start - position.u_height + 1 < boundary &&
-                heightU - position.u_start + 1 > boundary,
-            )
-          )
-            boundary--;
-          return [{ kind, boundary, count: group.length }];
+  const positioned = heightU
+    ? members
+        .flatMap((node) => {
+          const { position, markerU } = placements.get(node.asset.asset_id)!;
+          const startU = position?.u_start ?? markerU;
+          if (startU == null) return [];
+          const end = heightU - startU + 1;
+          return [
+            {
+              id: node.asset.asset_id,
+              kind: node.asset.asset_type,
+              start: end - (position?.u_height ?? 1),
+              end,
+            },
+          ];
         })
-        .sort((a, b) => a.boundary - b.boundary)
+        .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id))
     : [];
+  const runs: ((typeof positioned)[number] & { count: number })[] = [];
+  for (const item of positioned) {
+    const previous = runs.at(-1);
+    if (previous?.kind === item.kind && item.start <= previous.end) {
+      previous.end = Math.max(previous.end, item.end);
+      previous.count++;
+    } else {
+      runs.push({ ...item, count: 1 });
+    }
+  }
+  const bands = runs
+    .map(({ id, kind, start, count }) => {
+      let boundary = Math.floor(start);
+      // 标题必须在 U 位分界处，不能切开已有的跨 U 设备。
+      while (
+        boundary > 0 &&
+        positioned.some((item) => item.start < boundary && item.end > boundary)
+      ) {
+        boundary--;
+      }
+      return { id, kind, boundary, count };
+    })
+    .sort((a, b) => a.boundary - b.boundary);
   const yAt = (offset: number) =>
     top +
     (offset + bands.filter((band) => band.boundary <= offset).length) *
@@ -358,13 +371,14 @@ export function NVL72Scene({
           </g>
         );
       })}
-      {bands.map(({ kind, boundary, count }, index) => {
+      {bands.map(({ id, kind, boundary, count }, index) => {
         const y = top + (boundary + index) * unitHeight;
         return (
           <g
-            key={kind}
+            key={id}
             className={`nvl-section ${kind}`}
             data-assembly-category={kind}
+            data-assembly-boundary={boundary}
           >
             <rect
               x={x + 3}
