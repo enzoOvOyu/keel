@@ -70,17 +70,17 @@ export function NVL72RackWorkspace({
     ) ?? systems[0];
   const planning = source.source.stage === "planning";
   const plannedHeightU = planning ? summary?.planned_rack_height_u : undefined;
+  const needsSourcePositions =
+    planning &&
+    (plannedHeightU != null ||
+      summary?.has_recorded_planned_u_positions === true);
   const planningDetails = useQuery({
     queryKey: [
       ...source.key,
       "nvl72-source-positions",
       rackNode.asset.asset_id,
     ],
-    enabled:
-      source.enabled &&
-      planning &&
-      (plannedHeightU != null ||
-        summary?.has_recorded_planned_u_positions === true),
+    enabled: source.enabled && needsSourcePositions,
     retry: false,
     queryFn: async ({ signal }) => {
       const devices: RackNode[] = [];
@@ -106,6 +106,7 @@ export function NVL72RackWorkspace({
       } while (cursor);
       return devices;
     },
+    staleTime: Infinity,
   });
   const assemblyNodes = planningDetails.data ?? nodes;
   const members = useMemo(
@@ -155,9 +156,16 @@ export function NVL72RackWorkspace({
     staleTime: Infinity,
   });
   // 只读取该资产已绑定的精确版本；完整模板只用于这一整柜，不升级为latest。
+  const capturedSystem =
+    assemblyNodes.find(
+      (node) => node.asset.asset_id === system.asset.asset_id,
+    ) ?? system;
   const root: RackNode = model.data
-    ? { ...system, model: { ...system.model!, ...model.data.data } }
-    : system;
+    ? { ...capturedSystem, model: { ...system.model!, ...model.data.data } }
+    : capturedSystem;
+  const canvasReady =
+    (!needsSourcePositions || planningDetails.data != null) &&
+    (!system.model || !model.isPending);
   const geometry = assemblyGeometry(root, members, plannedHeightU, planning),
     sections = assemblySections(members),
     mode = p.get("mode") ?? "spatial";
@@ -281,7 +289,7 @@ export function NVL72RackWorkspace({
       item = target.getBoundingClientRect();
     if (item.top < frame.top || item.bottom > frame.bottom)
       area.scrollTop += item.top - frame.top - (frame.height - item.height) / 2;
-  }, [selected.asset.asset_id, mode]);
+  }, [selected.asset.asset_id, mode, canvasReady]);
   const labels: Record<string, [string, string]> = {
     compute_tray: ["计算托盘", "Compute trays"],
     switch_tray: ["NVLink 交换托盘", "NVLink switch trays"],
@@ -638,73 +646,86 @@ export function NVL72RackWorkspace({
             data-nvl-scroll
             ref={scroll}
           >
-            <NVL72Scene
-              root={root}
-              plannedHeightU={plannedHeightU}
-              planning={planning}
-              members={members}
-              selected={selected.asset.asset_id}
-              mode={mode}
-              zoom={zoom}
-              ports={drawingPorts}
-              selectedPort={requestedPort}
-              portTotal={ports.data?.coverage.total}
-              connection={connection}
-              svgRef={svg}
-              onSelect={select}
-              onPort={(port) =>
-                set({
-                  selected: port.port_id,
-                  selected_kind: "port",
-                  owner: port.owner_asset_id,
-                  port: port.port_id,
-                  rack_tab: "cabling",
-                  member_cursor: null,
-                  port_cursor: null,
-                })
-              }
-              onEndpoint={(asset, port, rack) =>
-                set({
-                  view: rack ? "racks" : "cabling",
-                  rack: rack ?? null,
-                  mode: rack ? "rear" : "panel",
-                  selected: port ?? asset,
-                  selected_kind: port ? "port" : "asset",
-                  owner: asset,
-                  port: port ?? null,
-                  rack_tab: "cabling",
-                  member_cursor: null,
-                  port_cursor: null,
-                  mapping_cursor: null,
-                })
-              }
-              zh={zh}
-            />
+            {canvasReady ? (
+              <NVL72Scene
+                root={root}
+                plannedHeightU={plannedHeightU}
+                planning={planning}
+                members={members}
+                selected={selected.asset.asset_id}
+                mode={mode}
+                zoom={zoom}
+                ports={drawingPorts}
+                selectedPort={requestedPort}
+                portTotal={ports.data?.coverage.total}
+                connection={connection}
+                svgRef={svg}
+                onSelect={select}
+                onPort={(port) =>
+                  set({
+                    selected: port.port_id,
+                    selected_kind: "port",
+                    owner: port.owner_asset_id,
+                    port: port.port_id,
+                    rack_tab: "cabling",
+                    member_cursor: null,
+                    port_cursor: null,
+                  })
+                }
+                onEndpoint={(asset, port, rack) =>
+                  set({
+                    view: rack ? "racks" : "cabling",
+                    rack: rack ?? null,
+                    mode: rack ? "rear" : "panel",
+                    selected: port ?? asset,
+                    selected_kind: port ? "port" : "asset",
+                    owner: asset,
+                    port: port ?? null,
+                    rack_tab: "cabling",
+                    member_cursor: null,
+                    port_cursor: null,
+                    mapping_cursor: null,
+                  })
+                }
+                zh={zh}
+              />
+            ) : (
+              !canvasError && (
+                <div
+                  role="status"
+                  className="grid h-full min-h-32 place-items-center text-sm text-muted-foreground"
+                >
+                  {w("正在加载整柜落位…", "Loading rack placements…")}
+                </div>
+              )
+            )}
           </div>
           <footer className="flex items-center gap-2 border-t bg-surface px-3 py-2 text-xs text-muted-foreground">
             <span className="mr-auto">
-              {geometry.partialScale
-                ? w(
-                    "已知规划 U 位 · 柜高待确认",
-                    "Recorded planned U positions · cabinet height unconfirmed",
-                  )
-                : geometry.plannedScale
+              {canvasReady &&
+                (geometry.partialScale
                   ? w(
-                      "源资料规划刻度 · 非实装占用",
-                      "Source planning scale · not installed occupancy",
+                      "已知规划 U 位 · 柜高待确认",
+                      "Recorded planned U positions · cabinet height unconfirmed",
                     )
-                  : geometry.heightU
-                    ? w("按登记 U 位绘制", "Registered U placement")
-                    : w(
-                        "组成示意 · 不代表内部 U 位",
-                        "Assembly diagram · internal U positions not asserted",
-                      )}
+                  : geometry.plannedScale
+                    ? w(
+                        "源资料规划刻度 · 非实装占用",
+                        "Source planning scale · not installed occupancy",
+                      )
+                    : geometry.heightU
+                      ? w("按登记 U 位绘制", "Registered U placement")
+                      : w(
+                          "组成示意 · 不代表内部 U 位",
+                          "Assembly diagram · internal U positions not asserted",
+                        ))}
             </span>
             <Button
               size="icon"
               variant="ghost"
               className="size-7"
               aria-label={w("导出整柜图", "Export assembly SVG")}
+              disabled={!canvasReady}
               onClick={exportSVG}
             >
               <Download className="size-4" />
