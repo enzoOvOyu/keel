@@ -151,6 +151,10 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		height, _ := a["u_height"].(float64)
 		relationInputs = append(relationInputs, ports.ImportRelationQuery{ItemID: v.ID.String(), Kind: entity, AssetName: textField(a, "display_name"), AssetID: idField(a, "asset_id"), RackName: textField(a, "rack_name"), RackID: idField(a, "rack_id"), UStart: start, UHeight: height, MountingFace: textField(a, "mounting_face"), EndpointA: textField(a, "endpoint_a"), EndpointB: textField(a, "endpoint_b")})
 		q := &relationInputs[len(relationInputs)-1]
+		if entity == "physical_connection" && v.Generation == nil {
+			q.EndpointAScope = sourceEndpointScope(v, "endpoint_a")
+			q.EndpointBScope = sourceEndpointScope(v, "endpoint_b")
+		}
 		q.Action = textField(a, "relationship_action")
 		q.ParentName = textField(a, "parent_asset_name")
 		q.AssemblyTemplatePath = textField(a, "assembly_template_path")

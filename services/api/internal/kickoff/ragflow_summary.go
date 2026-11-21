@@ -13,9 +13,10 @@ func (s *Service) recognitionKnowledgeSummary(ctx context.Context, id uuid.UUID,
 	var summary map[string]any
 	err := s.IAM.Pool.QueryRow(ctx, `WITH runs AS MATERIALIZED (
  SELECT k AS v FROM kickoff.engineering_checkpoint e
- CROSS JOIN LATERAL (VALUES
-   (CASE WHEN step='understand_range' THEN result#>'{result,knowledge}' ELSE result->'knowledge' END),
-   (CASE WHEN step='understand_range' THEN result#>'{followup,knowledge}' END)
+ CROSS JOIN LATERAL (
+   SELECT CASE WHEN step='understand_range' THEN result#>'{result,knowledge}' ELSE result->'knowledge' END
+   UNION ALL SELECT result#>'{followup,knowledge}' WHERE step='understand_range'
+   UNION ALL SELECT f->'knowledge' FROM jsonb_array_elements(COALESCE(result->'followups','[]'::jsonb)) f WHERE step='understand_range'
  ) p(k)
  WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step IN ('understand_range','roles')
    AND jsonb_typeof(k)='object'

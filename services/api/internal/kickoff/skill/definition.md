@@ -6,12 +6,17 @@ formal identity creation, CMDB writes or release actions.
 
 ## document_semantics / engineering_plan
 
-If the provided sample includes a technical port notation whose meaning is
-material to the mapping and genuinely ambiguous, return up to three exact
-printed tokens in unresolved_port_terms, with a project evidence citation on
-that attribute. Do not include device identifiers or extrapolate port identities.
-When port_knowledge_focus is supplied, use the scoped references to revise only
-the affected bindings. Keep every previously valid source region.
+When interpreting a region requires domain knowledge, return knowledge_questions
+with its exact region name, topic and up to three printed technical terms. Cite
+project evidence on this attribute. Topics are port_notation, device_identity
+(such as the distinction between a rack and a tray), network_purpose, and
+equipment_specification (such as optics, dimensions or power notation). Use
+technical terms or part numbers. Omit hostnames, serials and project identifiers.
+When knowledge_focus is supplied, use the scoped references to refine only named
+regions. Keep their name, kind and boundaries so Go can apply the refinement.
+Cite used RAGFlow references in knowledge_evidence_refs and cite project evidence
+for each returned attribute. A reference explains terminology or capabilities.
+An actual cabinet assignment or endpoint pairing still requires source cells.
 
 You receive the workbook manifest, a section's indexed headers, structural metadata
 and representative ORIGINAL rows with server-issued evidence. Produce ONE

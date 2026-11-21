@@ -477,13 +477,13 @@ func (s *Service) finishImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if e := s.applyEngineeringPlans(ctx, j, id); e != nil {
 		return e
 	}
+	if e := s.mergeWorkbookEvidence(ctx, j, id); e != nil {
+		return e
+	}
 	if e := s.inferEngineeringRoles(ctx, j, id); e != nil {
 		return e
 	}
 	if e := s.applyEngineeringRoleCategories(ctx, j, id); e != nil {
-		return e
-	}
-	if e := s.mergeWorkbookEvidence(ctx, j, id); e != nil {
 		return e
 	}
 	if e := s.prepareCommitGroups(ctx, j, id); e != nil {

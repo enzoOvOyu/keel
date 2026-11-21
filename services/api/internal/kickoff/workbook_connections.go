@@ -17,7 +17,7 @@ type workbookConnection struct {
 	document  uuid.UUID
 	candidate string
 	pair      workbookPair
-	signature string
+	signature [8]string
 }
 
 func (b *workbookSources) connectionEndpoint(r workbookRecord, p workbookPatch, side string) workbookEndpoint {
@@ -54,11 +54,18 @@ func (b *workbookSources) connection(r workbookRecord, p workbookPatch) (workboo
 	}
 	// Separate labels that describe the entire cable from labels printed at an
 	// endpoint. The latter can legitimately differ in a reversed worksheet.
-	signature := string(marsh([]any{
+	signature := [8]string{
 		r.value("cable.reference"), r.value("cable.identifier"), r.value("cable.model"),
 		r.value("cable.media"), r.value("cable.speed"), r.value("cable.fiber_core_count"),
-		r.value("network.plane_label"), r.attrs["length_mm"],
-	}))
+		r.value("network.plane_label"), "",
+	}
+	length := r.attrs["length_mm"]
+	if length == nil {
+		length = p.Attrs["length_mm"]
+	}
+	if length != nil {
+		signature[7] = string(marsh(length))
+	}
 	return workbookConnection{r.document, r.id.String(), workbookPair{a, z}, signature}, true
 }
 
@@ -103,10 +110,36 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 		}
 	}
 	for key, group := range groups {
+		// Prefer a source record that contains every explicit detail. Missing
+		// values in a second copy do not turn one cable into a conflict.
+		primary := group[0]
+		populated := func(link workbookConnection) int {
+			count := 0
+			for _, value := range link.signature {
+				if value != "" {
+					count++
+				}
+			}
+			return count
+		}
+		most := populated(primary.link)
+		for _, item := range group[1:] {
+			if count := populated(item.link); count > most {
+				primary, most = item, count
+			}
+		}
+		subsumed := func(link workbookConnection) bool {
+			for i, value := range link.signature {
+				if value != "" && value != primary.link.signature[i] {
+					return false
+				}
+			}
+			return true
+		}
 		state := ""
 		if collisions[scopedPort{key.document, key.pair.a}] || collisions[scopedPort{key.document, key.pair.b}] {
 			state = "multiple_peers"
-		} else if len(group) > 1 && slices.ContainsFunc(group[1:], func(item occurrence) bool { return item.link.signature != group[0].link.signature }) {
+		} else if slices.ContainsFunc(group, func(item occurrence) bool { return !subsumed(item.link) }) {
 			state = "different_cable_details"
 		}
 		if state != "" {
@@ -136,13 +169,15 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 		if len(group) < 2 {
 			continue
 		}
-		primary := patches[group[0].row].Engineering
 		duplicates := make([]string, 0, len(group)-1)
-		for _, item := range group[1:] {
-			patches[item.row].Engineering["connection.duplicate_of"] = group[0].link.candidate
+		for _, item := range group {
+			if item.row == primary.row {
+				continue
+			}
+			patches[item.row].Engineering["connection.duplicate_of"] = primary.link.candidate
 			duplicates = append(duplicates, item.link.candidate)
 		}
-		primary["connection.repeated_sources"] = duplicates
+		patches[primary.row].Engineering["connection.repeated_sources"] = duplicates
 	}
 }
 

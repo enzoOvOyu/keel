@@ -112,7 +112,7 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	}
 	input.Context["inspection"] = inspection
 	if localOnly {
-		input.Context["recognition_focus"] = "Analyze only the sampled secondary rows not covered by the known native header. Do not reinterpret any clear primary endpoint."
+		input.Context["recognition_focus"] = "Analyze secondary tables and partial rows, including separate column bands beside the primary table. Preserve explicit primary endpoint mappings."
 	}
 	// Previous derived metadata is not evidence for a new interpretation.
 	delete(metadata, "engineering_plan")
@@ -250,6 +250,7 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 		}
 	}
 	indexes := make([]engineeringStructure, 0, len(artifacts))
+	anchorCount := 0
 	for _, a := range artifacts {
 		index := *a.structure
 		if localOnly {
@@ -258,16 +259,28 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 				numbers[row] = true
 			}
 			index.Samples = nil
+			index.Anchors = nil
 			index.Bounds = skill.SourceBounds{}
 			for _, sample := range a.structure.Samples {
 				if numbers[sample.Row] {
 					index.Samples = append(index.Samples, sample)
 				}
 			}
+			for _, row := range a.structure.Anchors {
+				if numbers[row] {
+					index.Anchors = append(index.Anchors, row)
+				}
+			}
 		}
+		anchorCount += len(index.Anchors)
 		indexes = append(indexes, index)
 	}
-	chosen, omitted := chooseEngineeringSamples(indexes, 32)
+	if localOnly {
+		// The executable native plan already owns primary columns. An AI plan
+		// for a second table is not required to account for those cells again.
+		bounds.Spans = nil
+	}
+	chosen, omitted := chooseEngineeringSamples(indexes, max(32, min(128, anchorCount)))
 
 	evidence := []skill.Evidence{}
 	evidenceRows := []map[string]any{}

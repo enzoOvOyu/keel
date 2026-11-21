@@ -461,6 +461,9 @@ func (s *Service) mergeWorkbookEvidence(ctx context.Context, j jobs.Job, id uuid
 	if err != nil || done {
 		return err
 	}
+	if err = s.applySourceRackCategories(ctx, j, id); err != nil {
+		return err
+	}
 	rows, err := s.IAM.Pool.Query(ctx, `SELECT candidate_id,source_document_id,content->>'entity_type',
  (content->'attributes')-'engineering'-'inference_proposals',content->'attributes'->'engineering',
  CASE content->>'entity_type'

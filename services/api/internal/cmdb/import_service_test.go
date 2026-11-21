@@ -261,6 +261,21 @@ func TestImportDomainTransaction(t *testing.T) {
 			t.Fatal("connection origin", source, e)
 		}
 
+		t.Run("source slot and breakout keep homonymous ports distinct", func(t *testing.T) {
+			q := ports.ImportRelationQuery{ItemID: "scoped-link", Kind: "physical_connection", EndpointA: "server-a/eth1", EndpointB: "server-b/eth1",
+				EndpointAScope: ports.EndpointScope{Slot: "slot-1"}, EndpointBScope: ports.EndpointScope{Channel: "1"}}
+			first := applyRelation(q)
+			q.EndpointAScope.Slot = "slot-2"
+			q.EndpointBScope.Channel = "2"
+			second := applyRelation(q)
+			if first.CIID == second.CIID || first.CIID == link.CIID || second.CIID == link.CIID {
+				t.Fatal("scoped source endpoints collapsed into an existing connection")
+			}
+			if reused := applyRelation(q); reused.CIID != second.CIID {
+				t.Fatal("qualified endpoint pair was not reused")
+			}
+		})
+
 		t.Run("generic physical planning ports preserve unknown technology", func(t *testing.T) {
 			for _, owner := range []struct {
 				id   uuid.UUID

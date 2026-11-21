@@ -74,16 +74,33 @@ func recognitionRetrieval(in Input) (ragflow.Query, bool) {
 		add(&devices, deviceTerm, structure)
 		add(&networks, networkTerm, structure)
 	}
-	if len(platforms)+len(devices)+len(networks)+len(in.PortKnowledgeFocus) == 0 {
+	if len(platforms)+len(devices)+len(networks) == 0 && in.RecognitionFocus == nil {
 		return ragflow.Query{}, false
 	}
 	slices.Sort(platforms)
 	slices.Sort(devices)
 	slices.Sort(networks)
 	q := ragflow.Query{Limit: 5, Profiles: platforms}
-	if len(in.PortKnowledgeFocus) > 0 {
-		q.Domains = []string{"network-infrastructure", "engineering-standards", "device-specifications"}
-		q.Question = strings.Join(platforms, " ") + " " + strings.Join(in.PortKnowledgeFocus, " ") + " " + strings.Join(devices, " ") + " physical port naming slot breakout channel interpretation"
+	if focus := in.RecognitionFocus; focus != nil {
+		var meaning string
+		switch focus.Topic {
+		case "port_notation":
+			q.Domains = []string{"network-infrastructure", "engineering-standards", "device-specifications"}
+			meaning = "physical port naming, slot and breakout channel notation"
+		case "device_identity":
+			q.Domains = []string{"gpu-platform", "device-specifications", "network-infrastructure"}
+			meaning = "equipment architecture, rack and tray component hierarchy, device versus component identity"
+		case "network_purpose":
+			q.Domains = []string{"network-infrastructure", "gpu-platform", "engineering-standards"}
+			meaning = "network plane role, compute fabric, storage, in-band and out-of-band management, BMC interface purpose"
+		case "equipment_specification":
+			q.Domains = []string{"device-specifications", "engineering-standards", "network-infrastructure"}
+			meaning = "vendor specifications, cable and optic compatibility, rack dimensions and power rating terminology"
+		default:
+			return ragflow.Query{}, false
+		}
+		q.Limit = 4
+		q.Question = strings.Join(focus.Terms, " ") + " " + strings.Join(platforms, " ") + " " + meaning
 		return q, true
 	}
 	if len(platforms) > 0 {
@@ -147,10 +164,15 @@ func (r EngineeringSkillRunner) addRecognitionKnowledge(ctx context.Context, in 
 			break
 		}
 		// Reserve a conservative budget for multilingual text. The Gateway measures the full context separately.
-		original := []rune(redact(chunk.Text))
-		length := min(maxTokens, len(original), 600)
-		text := string(original[:length])
+		original := redact(chunk.Text)
+		var terms []string
+		if in.RecognitionFocus != nil {
+			terms = in.RecognitionFocus.Terms
+		}
+		text := recognitionExcerpt(original, min(maxTokens, 600), terms)
+		length := utf8.RuneCountInString(text)
 		maxTokens -= length
+		truncated := len(text) < len(original)
 		digest := sha256.Sum256([]byte(chunk.Text))
 		ref := retrievalReference(result.ID, chunk)
 		if seen[ref] {
@@ -159,9 +181,9 @@ func (r EngineeringSkillRunner) addRecognitionKnowledge(ctx context.Context, in 
 		seen[ref] = true
 		locator := map[string]any{"origin": "ragflow", "retrieval_id": result.ID, "dataset_id": chunk.DatasetID,
 			"document_id": chunk.DocumentID, "chunk_id": chunk.ID, "title": chunk.Title, "knowledge_version": result.KnowledgeVersion,
-			"metadata": chunk.Metadata, "content_hash": digest, "positions": chunk.Positions, "excerpt": length < len(original)}
+			"metadata": chunk.Metadata, "content_hash": digest, "positions": chunk.Positions, "excerpt": truncated}
 		in.Evidence = append(in.Evidence, Evidence{ID: ref, Kind: "knowledge_pack", Approved: true, Text: text, Locator: locator, externalKnowledge: true})
-		audit.Injected = append(audit.Injected, KnowledgeInjection{Ref: ref, ChunkID: chunk.ID, Text: text, EstimatedTokens: utf8.RuneCountInString(text), Truncated: length < len(original)})
+		audit.Injected = append(audit.Injected, KnowledgeInjection{Ref: ref, ChunkID: chunk.ID, Text: text, EstimatedTokens: length, Truncated: truncated})
 	}
 	if len(audit.Injected) > 0 {
 		audit.Status = "retrieved"
@@ -169,6 +191,21 @@ func (r EngineeringSkillRunner) addRecognitionKnowledge(ctx context.Context, in 
 	slog.Info("kickoff_recognition_retrieval", "import_id", in.ImportID, "task", in.Task, "profiles", in.EquipmentProfiles, "status", audit.Status,
 		"version", result.Version, "retrieval_id", result.ID, "dataset_ids", result.Datasets, "hits", len(result.Chunks), "duration_ms", result.Millis, "attempts", result.Attempts, "reason", audit.Error)
 	return audit
+}
+
+func recognitionExcerpt(text string, limit int, terms []string) string {
+	runes := []rune(text)
+	if len(runes) <= limit {
+		return text
+	}
+	for _, term := range terms {
+		if _, start, hit := strings.Cut(strings.ToLower(text), term); hit {
+			at := len(runes) - utf8.RuneCountInString(start) - utf8.RuneCountInString(term)
+			from := min(max(0, at-limit/3), len(runes)-limit)
+			return string(runes[from : from+limit])
+		}
+	}
+	return string(runes[:limit])
 }
 
 // RegionKnowledge records sources used to interpret a table's fields. Project

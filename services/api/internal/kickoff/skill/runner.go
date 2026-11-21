@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const Version = "engineering-skill-v4"
+const Version = "engineering-skill-v5"
 const PromptVersion = "engineering-evidence-v7"
 
 //go:embed definition.md
@@ -51,11 +51,11 @@ type Input struct {
 	PackRevision                                     *uuid.UUID
 	Task                                             string
 	// Exact applicability is supplied by an authorized task adapter, never an LLM URL.
-	AuthorizedSources  []uuid.UUID
-	EquipmentProfiles  []string
-	PortKnowledgeFocus []string
-	KnowledgeQuery     string
-	KnowledgeFilter    knowledge.Filter
+	AuthorizedSources []uuid.UUID
+	EquipmentProfiles []string
+	RecognitionFocus  *RecognitionKnowledgeFocus
+	KnowledgeQuery    string
+	KnowledgeFilter   knowledge.Filter
 
 	// These are backend policy decisions, never browser/model inputs.
 	Authorized, AIAllowed, RequiresKnowledge bool
@@ -116,6 +116,9 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 	}
 	if len(in.Evidence) <= 640 {
 		result.Knowledge = r.addRecognitionKnowledge(ctx, &in)
+	}
+	if in.RecognitionFocus != nil && (result.Knowledge == nil || result.Knowledge.Status != "retrieved") {
+		return result, nil
 	}
 
 	if in.ImportID == uuid.Nil || in.ProjectID == uuid.Nil || in.SourceID == uuid.Nil || len(in.Evidence) == 0 || len(in.Evidence) > 640 || len(in.Attributes) == 0 || len(in.EntityTypes) == 0 {
@@ -277,6 +280,97 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 			continue
 		}
 		v := value.(map[string]any)
+		if err := func() error {
+			for _, raw := range v["candidates"].([]any) {
+				c := raw.(map[string]any)
+				attrs := c["attributes"].(map[string]any)
+				// Mapping attributes describe one column interpretation, so one cited
+				// cell may support that entire proposal. Expand before the usual
+				// per-field provenance checks; this does not accept uncited facts.
+				if c["entity_type"] == "field_mapping" || c["entity_type"] == "engineering_role" {
+					refs := []any{}
+					for _, rawEv := range c["field_evidence"].([]any) {
+						field := rawEv.(map[string]any)
+						if field["field_path"] != "attributes" {
+							refs = append(refs, field)
+							continue
+						}
+						for name := range attrs {
+							copy := map[string]any{}
+							for key, value := range field {
+								copy[key] = value
+							}
+							copy["field_path"] = "attributes." + name
+							refs = append(refs, copy)
+						}
+					}
+					c["field_evidence"] = refs
+				}
+				covered := map[string]bool{}
+				hasProjectEvidence := false
+				for _, rawEv := range c["field_evidence"].([]any) {
+					field := rawEv.(map[string]any)
+					path := field["field_path"].(string)
+					name := strings.TrimPrefix(path, "attributes.")
+					if _, ok := attrs[name]; !ok {
+						return ErrEvidence
+					}
+					kind := field["source_kind"].(string)
+					refKey := "project_evidence_ref"
+					if kind == "knowledge_pack" {
+						refKey = "knowledge_evidence_ref"
+					}
+					id, ok := field[refKey].(string)
+					ev, exists := evidence[id]
+					if !ok || !exists || ev.Kind != kind {
+						return ErrEvidence
+					}
+					// Knowledge can describe expected templates, never prove a project's actual identity/state.
+					if kind == "knowledge_pack" && (name == "serial_number" || name == "display_name" || name == "address" || name == "mac") {
+						return ErrEvidence
+					}
+					hasProjectEvidence = hasProjectEvidence || kind == "project_file"
+					field["resolved_locator"] = ev.Locator
+					field["raw_value"] = ev.Raw
+					if ev.Raw == nil {
+						field["raw_value"] = ev.Text
+					}
+					field["normalized_value"] = attrs[name]
+					field["resolution_rule_ref"] = nil
+					field["decision_ref"] = nil
+					covered[name] = true
+				}
+				if result.Knowledge != nil && result.Knowledge.Status == "retrieved" && !hasProjectEvidence {
+					return ErrEvidence
+				}
+				for name := range attrs {
+					if !covered[name] {
+						return ErrEvidence
+					}
+				}
+				if refs, ok := c["knowledge_evidence_refs"].([]any); ok {
+					for _, rawRef := range refs {
+						ev, ok := evidence[fmt.Sprint(rawRef)]
+						if !ok || ev.Kind != "knowledge_pack" {
+							return ErrEvidence
+						}
+					}
+				}
+				c["candidate_id"] = uuid.NewString()
+				c["warnings"] = append(c["warnings"].([]any), "DETERMINISTIC_RESOLUTION_AND_HUMAN_REVIEW_REQUIRED")
+			}
+			return nil
+		}(); err != nil {
+			if attempt == 2 || in.promptVersion != DocumentPromptVersion {
+				return result, err
+			}
+			req.Repair = true
+			var contextValue map[string]any
+			_ = json.Unmarshal(req.Context, &contextValue)
+			contextValue["plan_repair"] = "A candidate cited an unknown reference or omitted evidence for an attribute. Cite only the supplied project and knowledge references."
+			req.Context = marshal(contextValue)
+			continue
+		}
 		if in.validateOutput != nil {
 			if err := in.validateOutput(v, attempt == 2); err != nil {
 				req.Repair = true
@@ -290,84 +384,14 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 				}
 				continue
 			}
-		}
-		for _, raw := range v["candidates"].([]any) {
-			c := raw.(map[string]any)
-			attrs := c["attributes"].(map[string]any)
-			// Mapping attributes describe one column interpretation, so one cited
-			// cell may support that entire proposal. Expand before the usual
-			// per-field provenance checks; this does not accept uncited facts.
-			if c["entity_type"] == "field_mapping" || c["entity_type"] == "engineering_role" {
-				refs := []any{}
-				for _, rawEv := range c["field_evidence"].([]any) {
-					field := rawEv.(map[string]any)
-					if field["field_path"] != "attributes" {
-						refs = append(refs, field)
-						continue
-					}
-					for name := range attrs {
-						copy := map[string]any{}
-						for key, value := range field {
-							copy[key] = value
-						}
-						copy["field_path"] = "attributes." + name
-						refs = append(refs, copy)
-					}
-				}
-				c["field_evidence"] = refs
-			}
-			covered := map[string]bool{}
-			hasProjectEvidence := false
-			for _, rawEv := range c["field_evidence"].([]any) {
-				field := rawEv.(map[string]any)
-				path := field["field_path"].(string)
-				name := strings.TrimPrefix(path, "attributes.")
-				if _, ok := attrs[name]; !ok {
-					return result, ErrEvidence
-				}
-				kind := field["source_kind"].(string)
-				refKey := "project_evidence_ref"
-				if kind == "knowledge_pack" {
-					refKey = "knowledge_evidence_ref"
-				}
-				id, ok := field[refKey].(string)
-				ev, exists := evidence[id]
-				if !ok || !exists || ev.Kind != kind {
-					return result, ErrEvidence
-				}
-				// Knowledge can describe expected templates, never prove a project's actual identity/state.
-				if kind == "knowledge_pack" && (name == "serial_number" || name == "display_name" || name == "address" || name == "mac") {
-					return result, ErrEvidence
-				}
-				hasProjectEvidence = hasProjectEvidence || kind == "project_file"
-				field["resolved_locator"] = ev.Locator
-				field["raw_value"] = ev.Raw
-				if ev.Raw == nil {
-					field["raw_value"] = ev.Text
-				}
-				field["normalized_value"] = attrs[name]
-				field["resolution_rule_ref"] = nil
-				field["decision_ref"] = nil
-				covered[name] = true
-			}
-			if result.Knowledge != nil && result.Knowledge.Status == "retrieved" && !hasProjectEvidence {
-				return result, ErrEvidence
-			}
-			for name := range attrs {
-				if !covered[name] {
-					return result, ErrEvidence
+			for _, raw := range v["candidates"].([]any) {
+				candidate := raw.(map[string]any)
+				attrs := candidate["attributes"].(map[string]any)
+				for _, value := range candidate["field_evidence"].([]any) {
+					field := value.(map[string]any)
+					field["normalized_value"] = attrs[strings.TrimPrefix(field["field_path"].(string), "attributes.")]
 				}
 			}
-			if refs, ok := c["knowledge_evidence_refs"].([]any); ok {
-				for _, rawRef := range refs {
-					ev, ok := evidence[fmt.Sprint(rawRef)]
-					if !ok || ev.Kind != "knowledge_pack" {
-						return result, ErrEvidence
-					}
-				}
-			}
-			c["candidate_id"] = uuid.NewString()
-			c["warnings"] = append(c["warnings"].([]any), "DETERMINISTIC_RESOLUTION_AND_HUMAN_REVIEW_REQUIRED")
 		}
 		v["schema_version"] = "1.0.0"
 		v["project_id"] = in.ProjectID.String()

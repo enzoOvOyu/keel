@@ -39,6 +39,7 @@
 
 ## Kickoff 两种开局
 
+- 资料识别 Skill v5 优先采样分区边界与并排次表。文档理解按原表技术术语触发 RAGFlow 局部补查，覆盖设备归属、网络用途、端口记法和设备规格。跨表身份与确定性端接归并先于角色推断。入库关系解析保留原表明示槽位与 Breakout 分支，已有精确端口优先复用，未知硬件归属保留为带限定名称的规划端接。全量样本及现场复测等待用户指令。
 - 资料识别复测修复明确 A/Z 表头及序列号落位回退，备线号和到货记录归参考。厂商缺失时保留来源 SN，明确的规划设备仍可采用。批量采用真实写入按依赖先排序再取 200 组。真实切片和独立项目采用入库的结果见 [复测与入库修复](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md#复测发现与入库修复)。
 - RAGFlow v1.0.0 在独立 Compose 项目 `keel-ragflow` 运行。Keel 使用专用账号的已配置 Embedding，通过 `gpu-platform`、`network-infrastructure`、`device-specifications` 消费固定知识版本 `keel-kickoff-pilot-20261121.1`。六份已审核资料完成索引，共 480 个片段。检索按命中文档核对审批、版本与设备系列，识别检查点保留实际发送的摘录，原始 Excel 单元格仍是工程事实证据。[实施与验收](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md) · [部署与配置](infra/ragflow/README.md)
 - 资料全表复跑的直读分支保留解析错误与分片暂停信号。旧分片没有可靠的全表完成证明，首次复跑重新读取原文件，后续沿 `keel-stream.2` 复用同项目、同源的成功分片。

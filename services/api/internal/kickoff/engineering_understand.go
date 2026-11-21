@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -16,18 +17,18 @@ import (
 )
 
 type sourceUnderstanding struct {
-	Start    int                    `json:"start_row"`
-	End      int                    `json:"end_row"`
-	Samples  int                    `json:"sample_rows"`
-	Plan     *skill.EngineeringPlan `json:"plan,omitempty"`
-	Result   skill.Result           `json:"result"`
-	Failure  string                 `json:"failure_code,omitempty"`
-	Followup *skill.Result          `json:"followup,omitempty"`
+	Start     int                    `json:"start_row"`
+	End       int                    `json:"end_row"`
+	Samples   int                    `json:"sample_rows"`
+	Plan      *skill.EngineeringPlan `json:"plan,omitempty"`
+	Result    skill.Result           `json:"result"`
+	Failure   string                 `json:"failure_code,omitempty"`
+	Followups []skill.Result         `json:"followups,omitempty"`
 }
 
 func (s *Service) understandSourceRange(ctx context.Context, j jobs.Job, id uuid.UUID, generation int64, section uuid.UUID, input skill.Input) (sourceUnderstanding, error) {
-	var understand func(skill.Input) (sourceUnderstanding, error)
-	understand = func(in skill.Input) (sourceUnderstanding, error) {
+	var understand func(skill.Input, bool) (sourceUnderstanding, error)
+	understand = func(in skill.Input, recoverEvidence bool) (sourceUnderstanding, error) {
 		bounds := in.SourceBounds
 		subject := uuid.NewSHA1(section, []byte(fmt.Sprintf("%d:%d", bounds.Start, bounds.End)))
 		out := sourceUnderstanding{Start: bounds.Start, End: bounds.End, Samples: len(in.Evidence)}
@@ -57,24 +58,33 @@ func (s *Service) understandSourceRange(ctx context.Context, j jobs.Job, id uuid
 			return tx.Commit(ctx)
 		}
 
-		split := state == "split" || len(in.Evidence) > 512
+		split := state == "split" || len(in.Evidence) > 32
+		evidenceFailure := out.Failure == skill.ErrEvidence.Error()
 		if !split {
 			var err error
 			out.Result, out.Plan, err = s.Skill.Understand(ctx, in)
 			if err == nil && out.Plan != nil && s.Skill.Retriever != nil {
-				focus := skill.PortKnowledgeFocus(in, out.Plan.UnresolvedPortTerms)
-				if len(focus) > 0 {
+				focuses := skill.RecognitionKnowledgeQuestions(in, out.Plan)
+				if len(focuses) == 0 {
+					if terms := skill.PortKnowledgeFocus(in, out.Plan.UnresolvedPortTerms); len(terms) > 0 {
+						focuses = append(focuses, skill.RecognitionKnowledgeFocus{Topic: "port_notation", Terms: terms})
+					}
+				}
+				for _, focus := range focuses {
 					refinement := in
-					refinement.PortKnowledgeFocus = focus
+					refinement.RecognitionFocus = &focus
 					refinement.Context = maps.Clone(in.Context)
-					refinement.Context["port_knowledge_focus"] = focus
+					focusedBounds := *in.SourceBounds
+					focusedBounds.Spans = nil
+					refinement.SourceBounds = &focusedBounds
+					refinement.Context["knowledge_focus"] = map[string]any{"topic": focus.Topic, "terms": focus.Terms, "regions": focus.Regions}
 					refinement.Context["current_regions"] = out.Plan.Regions
-					local, cancel := context.WithTimeout(ctx, 16*time.Second)
+					local, cancel := context.WithTimeout(ctx, 25*time.Second)
 					result, revised, followupErr := s.Skill.Understand(local, refinement)
 					cancel()
-					out.Followup = &result
+					out.Followups = append(out.Followups, result)
 					if followupErr == nil && revised != nil && result.Knowledge != nil && result.Knowledge.Status == "retrieved" {
-						applyPortRefinement(out.Plan, revised)
+						applyKnowledgeRefinement(out.Plan, revised, focus.Regions)
 					}
 				}
 			}
@@ -90,7 +100,8 @@ func (s *Service) understandSourceRange(ctx context.Context, j jobs.Job, id uuid
 					"start_row", bounds.Start, "end_row", bounds.End, "sample_rows", len(in.Evidence),
 					"estimated_input_tokens", limit.Estimated, "available_input_tokens", limit.Available)
 			}
-			split = errors.Is(err, aigateway.ErrContext) && len(in.Evidence) > 1
+			evidenceFailure = errors.Is(err, skill.ErrEvidence)
+			split = len(in.Evidence) > 1 && (errors.Is(err, aigateway.ErrContext) || recoverEvidence && evidenceFailure)
 		}
 		if !split {
 			state = "succeeded"
@@ -108,17 +119,17 @@ func (s *Service) understandSourceRange(ctx context.Context, j jobs.Job, id uuid
 			}
 		}
 		left, right := splitUnderstandingInput(in)
-		first, err := understand(left)
+		first, err := understand(left, recoverEvidence && !evidenceFailure)
 		if err != nil {
 			return out, err
 		}
-		second, err := understand(right)
+		second, err := understand(right, recoverEvidence && !evidenceFailure)
 		if err != nil {
 			return out, err
 		}
 		return mergeUnderstanding(first, second), nil
 	}
-	return understand(input)
+	return understand(input, true)
 }
 
 func splitUnderstandingInput(in skill.Input) (skill.Input, skill.Input) {
@@ -190,13 +201,26 @@ func mergeUnderstanding(first, second sourceUnderstanding) sourceUnderstanding {
 
 // Local knowledge can refine the interpretation of a known region. Adding or
 // deleting an unrelated region would require a separate structure pass.
-func applyPortRefinement(plan, revised *skill.EngineeringPlan) {
+func applyKnowledgeRefinement(plan, revised *skill.EngineeringPlan, targets []string) {
 	for i, base := range plan.Regions {
+		if len(targets) > 0 && !slices.Contains(targets, base.Name) {
+			continue
+		}
 		for _, candidate := range revised.Regions {
-			if base.Name == candidate.Name && base.Kind == candidate.Kind && base.Start == candidate.Start && base.End == candidate.End {
-				plan.Regions[i] = candidate
-				break
+			if base.Name != candidate.Name || base.Kind != candidate.Kind || base.Start != candidate.Start || base.End != candidate.End || len(candidate.Knowledge) == 0 {
+				continue
 			}
+			for _, binding := range candidate.Bindings {
+				column := slices.IndexFunc(base.Bindings, func(b skill.EngineeringBinding) bool { return b.Column == binding.Column })
+				if column >= 0 {
+					base.Bindings[column] = binding
+				} else {
+					base.Bindings = append(base.Bindings, binding)
+				}
+			}
+			base.Knowledge = append(base.Knowledge, candidate.Knowledge...)
+			plan.Regions[i] = base
+			break
 		}
 	}
 }

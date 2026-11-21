@@ -8,14 +8,15 @@ import (
 	"github.com/google/uuid"
 )
 
-const DocumentPromptVersion = "engineering-document-v11"
+const DocumentPromptVersion = "engineering-document-v12"
 
 // EngineeringPlan interprets source structure, never grants permission to write facts.
 // Paths describe source semantics; they are not CMDB column names.
 type EngineeringPlan struct {
-	Regions             []EngineeringRegion `json:"regions"`
-	Warnings            []string            `json:"warnings"`
-	UnresolvedPortTerms []string            `json:"unresolved_port_terms,omitempty"`
+	Regions             []EngineeringRegion            `json:"regions"`
+	Warnings            []string                       `json:"warnings"`
+	UnresolvedPortTerms []string                       `json:"unresolved_port_terms,omitempty"`
+	KnowledgeQuestions  []RecognitionKnowledgeQuestion `json:"knowledge_questions,omitempty"`
 }
 type NamingRule struct {
 	Column      int    `json:"source_column"`
@@ -57,6 +58,12 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 	in.Attributes = map[string]any{
 		"regions":               map[string]any{"type": "array", "items": region, "minItems": 1},
 		"unresolved_port_terms": map[string]any{"type": "array", "maxItems": 3, "items": map[string]any{"type": "string", "maxLength": 40}},
+		"knowledge_questions": map[string]any{"type": "array", "maxItems": 4, "items": map[string]any{
+			"type": "object", "additionalProperties": false, "required": []string{"region", "topic", "terms"},
+			"properties": map[string]any{"region": map[string]any{"type": "string"},
+				"topic": map[string]any{"type": "string", "enum": []string{"port_notation", "device_identity", "network_purpose", "equipment_specification"}},
+				"terms": map[string]any{"type": "array", "minItems": 1, "maxItems": 3, "items": map[string]any{"type": "string", "maxLength": 40}}},
+		}},
 	}
 	var retained []EngineeringRegion
 	if in.Context == nil {
@@ -105,7 +112,7 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 		return nil
 	}
 	result, err := r.Run(ctx, in)
-	if err != nil {
+	if err != nil || len(result.Envelope) == 0 {
 		return result, nil, err
 	}
 	var out struct {

@@ -72,6 +72,19 @@ func TestEngineeringCoverageKeepsSideBySideAndMissingCellsVisible(t *testing.T) 
 	}
 }
 
+func TestNativeEndpointRowsCanContainAnotherTable(t *testing.T) {
+	headers := []string{"A设备名", "A设备端口", "B设备名", "B设备端口", "", "", ""}
+	rows := []ingestion.Row{
+		{Number: 25, Headers: headers, Cells: []ingestion.Cell{{Raw: "leaf1"}, {Raw: "swp1"}, {Raw: "gpu1"}, {Raw: "eth1"}, {}, {Raw: "Asset Tag"}, {Raw: "柜位"}}},
+		{Number: 26, Headers: headers, Cells: []ingestion.Cell{{Raw: "leaf2"}, {Raw: "swp2"}, {Raw: "gpu2"}, {Raw: "eth2"}, {}, {Raw: "DC-42"}, {Raw: "A06"}}},
+	}
+	index := indexEngineeringRows(rows)
+	chosen, omitted := chooseEngineeringSamples([]engineeringStructure{index}, 2)
+	if len(index.Uncovered) != 2 || !chosen[25] || !chosen[26] || omitted != 0 {
+		t.Fatal(index, chosen, omitted)
+	}
+}
+
 func TestEngineeringSamplesCollapseUniqueCableIdentifiers(t *testing.T) {
 	var rows []ingestion.Row
 	for i := 2; i <= 257; i++ {

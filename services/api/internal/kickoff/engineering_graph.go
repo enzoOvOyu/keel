@@ -153,6 +153,12 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 			if a == "" || b == "" {
 				continue
 			}
+			semantic, _ := attrs["engineering"].(map[string]any)
+			if textField(semantic, "connection.duplicate_of") != "" || textField(semantic, "connection.validation") != "" ||
+				semantic["endpoint_a.identity_conflict"] == true || semantic["endpoint_b.identity_conflict"] == true ||
+				textField(attrs, "endpoint_a_port") == "" || textField(attrs, "endpoint_b_port") == "" {
+				continue
+			}
 			na, nb := get(a), get(b)
 			na.Neighbors[nb.Name]++
 			nb.Neighbors[na.Name]++
@@ -253,7 +259,20 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	for group := range groups {
 		ids = append(ids, group)
 	}
-	sort.Slice(ids, func(a, b int) bool { return ids[a].String() < ids[b].String() })
+	priority := map[uuid.UUID]int{}
+	for group, members := range groups {
+		for _, node := range members {
+			if node.Category == "" || node.Category == "unknown" || node.Category == "unresolved" {
+				priority[group]++
+			}
+		}
+	}
+	sort.Slice(ids, func(a, b int) bool {
+		if priority[ids[a]] != priority[ids[b]] {
+			return priority[ids[a]] > priority[ids[b]]
+		}
+		return ids[a].String() < ids[b].String()
+	})
 	if len(ids) == 0 {
 		return nil
 	}
@@ -412,7 +431,7 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 
 // A supported role interpretation may fill a missing candidate category. It never
 // replaces an explicit category or commits the inferred result as a formal asset.
-func (s *Service) applyEngineeringRoleCategories(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+func (s *Service) applySourceRackCategories(ctx context.Context, j jobs.Job, id uuid.UUID) error {
 	inventory, err := s.sourceRackInventory(ctx, id)
 	if err != nil {
 		return err
@@ -447,16 +466,33 @@ func (s *Service) applyEngineeringRoleCategories(ctx context.Context, j jobs.Job
 	if err != nil {
 		return err
 	}
+	assembled, err := persistSourceRackAssembly(ctx, tx, id, items, members)
+	if err != nil {
+		return err
+	}
+	if assembled+rackTag.RowsAffected() > 0 {
+		if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=-1 WHERE import_id=$1`, id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+func (s *Service) applyEngineeringRoleCategories(ctx context.Context, j jobs.Job, id uuid.UUID) error {
+	tx, err := s.IAM.Pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err = fence(ctx, tx, j); err != nil {
+		return err
+	}
 	tag, err := tx.Exec(ctx, `UPDATE kickoff.candidate c SET content=jsonb_set(jsonb_set(content,'{attributes,asset_type}',content->'attributes'->'engineering_roles'->'device_category'),'{field_evidence}',(content->'field_evidence')||COALESCE((SELECT jsonb_agg(jsonb_set(jsonb_set(e,'{field_path}','"asset_type"'),'{resolution_rule_ref}','"engineering-role-inference-v3"')) FROM jsonb_array_elements(content->'attributes'->'engineering_roles'->'field_evidence') e WHERE e->>'field_path' IN('device_category','attributes.device_category')),'[]')),revision=revision+1
  WHERE import_id=$1 AND review_state<>'superseded' AND content->>'entity_type'='device' AND COALESCE(content->'attributes'->>'asset_type','')='' AND COALESCE(content->'attributes'->'engineering_roles'->>'device_category','') NOT IN('','unknown','unresolved') AND committed_at IS NULL AND decision_id IS NULL`, id)
 	if err != nil {
 		return err
 	}
-	assembled, err := persistSourceRackAssembly(ctx, tx, id, items, members)
-	if err != nil {
-		return err
-	}
-	if assembled+rackTag.RowsAffected()+tag.RowsAffected() > 0 {
+	if tag.RowsAffected() > 0 {
 		if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=-1 WHERE import_id=$1`, id); err != nil {
 			return err
 		}

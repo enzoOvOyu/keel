@@ -316,14 +316,20 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 		if previous.Kind != layout.kind || row.Number < previous.Start || row.Number > previous.End {
 			continue
 		}
-		region.Name, region.NamingRules = previous.Name, previous.NamingRules
-		region.Knowledge = previous.Knowledge
 		columns := make(map[int]int, len(layout.bindings))
 		paths := make(map[string]bool, len(layout.bindings))
 		for k, explicit := range layout.bindings {
 			columns[explicit.Column] = k
 			paths[explicit.Path] = true
 		}
+		if layout.endpoints != nil && !slices.ContainsFunc(previous.Bindings, func(b skill.EngineeringBinding) bool {
+			_, overlaps := columns[b.Column]
+			return overlaps && strings.HasPrefix(b.Path, "endpoint_")
+		}) {
+			continue
+		}
+		region.Name, region.NamingRules = previous.Name, previous.NamingRules
+		region.Knowledge = previous.Knowledge
 		for _, binding := range previous.Bindings {
 			if layout.endpoints != nil && (binding.Path == "endpoint_a.device" || binding.Path == "endpoint_a.port" || binding.Path == "endpoint_b.device" || binding.Path == "endpoint_b.port") {
 				// A qualified header owns this field even when its row is blank

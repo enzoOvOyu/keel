@@ -8,6 +8,16 @@ import (
 	"strings"
 )
 
+func sourceEndpointScope(v reviewCandidate, side string) ports.EndpointScope {
+	a := attributes(v)
+	owner, name := textField(a, side+"_device"), textField(a, side+"_port")
+	if owner == "" || name == "" || textField(a, side) != owner+"/"+name {
+		return ports.EndpointScope{}
+	}
+	data, _ := a["engineering"].(map[string]any)
+	return ports.EndpointScope{Slot: textField(data, side+".slot"), Channel: textField(data, side+".breakout_channel")}
+}
+
 // Reuse source aliases only after inventory has a canonical, committed identity.
 // Ambiguous aliases stay unresolved and are never converted by fuzzy matching.
 func (s *Service) resolveSourceEndpointAliases(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, inputs []ports.ImportRelationQuery, candidates []reviewCandidate) error {

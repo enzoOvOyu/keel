@@ -20,12 +20,13 @@ type engineeringSample struct {
 	Shape string `json:"shape"`
 }
 
-const engineeringStructureVersion = 3
+const engineeringStructureVersion = 4
 
 type engineeringStructure struct {
 	Version   int                 `json:"version"`
 	Bounds    skill.SourceBounds  `json:"bounds"`
 	Samples   []engineeringSample `json:"samples"`
+	Anchors   []int               `json:"region_anchors,omitempty"`
 	Uncovered []int               `json:"uncovered_native_rows,omitempty"`
 }
 
@@ -64,22 +65,29 @@ func outsideNativeLayout(row ingestion.Row, layout sourceLayout) bool {
 	if layout.kind != "physical_connection" {
 		return false
 	}
-	count := 0
-	for _, cell := range row.Cells {
-		if sourceCellValue(cell) != "" {
-			count++
-		}
-	}
-	if count < 4 {
-		return false
-	}
+	primary, first, last := false, len(row.Cells)+1, 0
 	for _, binding := range layout.rowBindings(row, row.Headers) {
+		first, last = min(first, binding.Column), max(last, binding.Column)
 		if strings.HasPrefix(binding.Path, "endpoint_") &&
 			sourceBindingValue(sourceEndpointCell(row, binding), binding.Path) != "" {
-			return false
+			primary = true
 		}
 	}
-	return true
+	count, left, right := 0, 0, 0
+	for i, cell := range row.Cells {
+		if sourceCellValue(cell) == "" {
+			continue
+		}
+		count++
+		if i+1 < first-1 {
+			left++
+		}
+		if i+1 > last+1 {
+			right++
+		}
+	}
+	// A separate column band can contain a second table even on complete A/Z rows.
+	return !primary && count >= 3 || left >= 2 || right >= 2
 }
 
 func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
@@ -111,11 +119,25 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 	if len(rows) > 0 {
 		layout = sourceLayoutFor(rows[0].Headers)
 	}
+	anchor := func(i int) {
+		for j := i; j < min(i+2, len(rows)); j++ {
+			add(j)
+			out.Anchors = append(out.Anchors, rows[j].Number)
+		}
+	}
+	priorUncovered := false
+	rowIndexes := map[int]int{}
 	for i, row := range rows {
-		if outsideNativeLayout(row, layout) {
+		rowIndexes[row.Number] = i
+		uncovered := outsideNativeLayout(row, layout)
+		if uncovered {
 			out.Uncovered = append(out.Uncovered, row.Number)
 			add(i)
 		}
+		if uncovered && !priorUncovered {
+			anchor(i)
+		}
+		priorUncovered = uncovered
 		cols := []int{}
 		for j, cell := range row.Cells {
 			if strings.TrimSpace(cell.Raw) != "" || cell.Formula != "" {
@@ -131,6 +153,9 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 		out.Bounds.End = row.Number
 		out.Bounds.Columns = max(out.Bounds.Columns, len(row.Cells))
 		n := len(out.Bounds.Spans)
+		if n == 0 || out.Bounds.Spans[n-1].End+1 < row.Number {
+			anchor(i)
+		}
 		if n > 0 && out.Bounds.Spans[n-1].End+1 == row.Number && out.Bounds.Spans[n-1].Width == len(row.Cells) && slices.Equal(out.Bounds.Spans[n-1].Columns, cols) {
 			out.Bounds.Spans[n-1].End = row.Number
 		} else {
@@ -142,6 +167,15 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 			add(i - 1)
 			add(i)
 			add(i + 1)
+		}
+	}
+	for i := 1; i < len(out.Bounds.Spans); i++ {
+		previous, current := out.Bounds.Spans[i-1], out.Bounds.Spans[i]
+		if current.End > current.Start && len(current.Columns) >= 3 &&
+			(current.Columns[0] != previous.Columns[0] || current.Width != previous.Width) {
+			// Retain the boundary row and its first representative together.
+			anchor(max(0, rowIndexes[current.Start]-1))
+			anchor(rowIndexes[current.Start])
 		}
 	}
 	add(0)
@@ -156,7 +190,12 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 func chooseEngineeringSamples(indexes []engineeringStructure, budget int) (map[int]bool, int) {
 	seen := map[string]bool{}
 	rows := map[int]bool{}
+	anchors := map[int]bool{}
 	for _, index := range indexes {
+		for _, row := range index.Anchors {
+			anchors[row] = true
+			rows[row] = true
+		}
 		for i, sample := range index.Samples {
 			if seen[sample.Shape] {
 				continue
@@ -171,22 +210,30 @@ func chooseEngineeringSamples(indexes []engineeringStructure, budget int) (map[i
 			rows[index.Bounds.End] = true
 		}
 	}
-	ordered := make([]int, 0, len(rows))
-	for row := range rows {
-		ordered = append(ordered, row)
-	}
-	sort.Ints(ordered)
 	chosen := map[int]bool{}
-	n := len(ordered)
-	if budget > 0 {
-		n = min(budget, n)
+	if budget <= 0 {
+		budget = len(rows)
 	}
-	for i := 0; i < n; i++ {
-		at := i
-		if len(ordered) > n && n > 1 {
-			at = i * (len(ordered) - 1) / (n - 1)
+	spread := func(ordered []int) {
+		sort.Ints(ordered)
+		n := min(len(ordered), budget-len(chosen))
+		for i := 0; i < n; i++ {
+			at := i
+			if len(ordered) > n && n > 1 {
+				at = i * (len(ordered) - 1) / (n - 1)
+			}
+			chosen[ordered[at]] = true
 		}
-		chosen[ordered[at]] = true
 	}
-	return chosen, len(ordered) - len(chosen)
+	priority, ordered := []int{}, []int{}
+	for row := range rows {
+		if anchors[row] {
+			priority = append(priority, row)
+		} else {
+			ordered = append(ordered, row)
+		}
+	}
+	spread(priority)
+	spread(ordered)
+	return chosen, len(rows) - len(chosen)
 }

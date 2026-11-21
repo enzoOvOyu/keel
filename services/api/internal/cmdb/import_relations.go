@@ -18,6 +18,16 @@ import (
 
 type importEvidenceKey struct{}
 
+func qualifiedSourcePort(reference string, scope ports.EndpointScope) string {
+	if slot := strings.TrimSpace(scope.Slot); slot != "" {
+		reference += fmt.Sprintf(" [slot=%q]", slot)
+	}
+	if channel := strings.TrimSpace(scope.Channel); channel != "" {
+		reference += fmt.Sprintf(" [channel=%q]", channel)
+	}
+	return reference
+}
+
 func domainProvenance(r *http.Request, now time.Time, ref string) []byte {
 	if source, ok := r.Context().Value(networkDiscoveryKey{}).(networkDiscoverySource); ok {
 		v := source.Provenance
@@ -119,19 +129,36 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 		speeds                                  []int
 		mac                                     *string
 		physicalPort                            *uuid.UUID
+		slot                                    string
 	}
 	endpoints := map[string][]endpoint{}
 	eps := []string{}
 	for _, q := range inputs {
 		eps = append(eps, q.EndpointA, q.EndpointB, q.AssetName+"/"+q.EndpointName)
+		if q.EndpointAScope != (ports.EndpointScope{}) {
+			eps = append(eps, qualifiedSourcePort(q.EndpointA, q.EndpointAScope))
+		}
+		if q.EndpointBScope != (ports.EndpointScope{}) {
+			eps = append(eps, qualifiedSourcePort(q.EndpointB, q.EndpointBScope))
+		}
 	}
-	rows, e = s.IAM.Pool.Query(ctx, `SELECT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,(SELECT root_asset_id FROM cmdb.hardware_component_period h WHERE h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND h.valid_to IS NULL)) LEFT JOIN cmdb.network_port_period np ON np.tenant_id=ep.tenant_id AND np.ci_id=ep.ci_id AND np.recorded_to IS NULL AND tstzrange(np.valid_from,np.valid_to,'[)') @> now() LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now() JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||ci.display_name=ANY($4::text[]) OR owner.ci_id::text||'/'||ci.display_name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
+	rows, e = s.IAM.Pool.Query(ctx, `SELECT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id,coalesce(hs.slot_name,'')
+ FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id
+ LEFT JOIN cmdb.hardware_component_period h ON h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND tstzrange(h.valid_from,h.valid_to,'[)') @> now()
+ LEFT JOIN cmdb.hardware_slot hs ON hs.tenant_id=h.tenant_id AND hs.ci_id=h.slot_id
+ JOIN cmdb.ci owner ON owner.ci_id=coalesce(ep.asset_id,h.root_asset_id)
+ LEFT JOIN cmdb.network_port_period np ON np.tenant_id=ep.tenant_id AND np.ci_id=ep.ci_id AND np.recorded_to IS NULL AND tstzrange(np.valid_from,np.valid_to,'[)') @> now()
+ LEFT JOIN cmdb.network_interface_period ni ON ni.tenant_id=ep.tenant_id AND ni.ci_id=ep.ci_id AND ni.recorded_to IS NULL AND tstzrange(ni.valid_from,ni.valid_to,'[)') @> now()
+ JOIN cmdb.project_ci_assignment a ON a.tenant_id=owner.tenant_id AND a.ci_id=owner.ci_id
+ WHERE ep.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now()
+ AND ci.lifecycle_state<>'retired' AND (np.ci_id IS NOT NULL OR ni.ci_id IS NOT NULL)
+ AND (ep.ci_id::text=ANY($4::text[]) OR owner.display_name||'/'||ci.display_name=ANY($4::text[]) OR owner.ci_id::text||'/'||ci.display_name=ANY($4::text[]))`, p.TenantID, project, dep, eps)
 	if e != nil {
 		return nil, e
 	}
 	for rows.Next() {
 		var v endpoint
-		if e = rows.Scan(&v.id, &v.owner, &v.revision, &v.ownerRevision, &v.name, &v.kind, &v.specification, &v.purpose, &v.factState, &v.speeds, &v.mac, &v.physicalPort); e != nil {
+		if e = rows.Scan(&v.id, &v.owner, &v.revision, &v.ownerRevision, &v.name, &v.kind, &v.specification, &v.purpose, &v.factState, &v.speeds, &v.mac, &v.physicalPort, &v.slot); e != nil {
 			rows.Close()
 			return nil, e
 		}
@@ -391,7 +418,21 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				plan.Summary = "Review the old endpoint pair for removal, then add the new pair"
 				break
 			}
-			a, b := endpoints[q.EndpointA], endpoints[q.EndpointB]
+			lookupPhysical := func(reference string, scope ports.EndpointScope) []endpoint {
+				if scope == (ports.EndpointScope{}) {
+					return endpoints[reference]
+				}
+				matches := slices.Clone(endpoints[qualifiedSourcePort(reference, scope)])
+				if scope.Channel == "" && scope.Slot != "" {
+					for _, port := range endpoints[reference] {
+						if port.kind == "port" && port.slot == scope.Slot {
+							matches = append(matches, port)
+						}
+					}
+				}
+				return matches
+			}
+			a, b := lookupPhysical(q.EndpointA, q.EndpointAScope), lookupPhysical(q.EndpointB, q.EndpointBScope)
 			samePhysical := func(matches []endpoint) []endpoint {
 				if len(matches) == 2 {
 					for i, ep := range matches {
@@ -411,13 +452,23 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 			}
 			if (len(a) == 0 || len(b) == 0) && q.Action != "remove" {
 				source := []ports.SourceEndpoint{}
-				for _, name := range []string{q.EndpointA, q.EndpointB} {
+				for _, side := range []struct {
+					ref     string
+					scope   ports.EndpointScope
+					matches []endpoint
+				}{{q.EndpointA, q.EndpointAScope, a}, {q.EndpointB, q.EndpointBScope, b}} {
+					name := side.ref
+					if len(side.matches) == 1 && side.matches[0].kind == "port" {
+						ep := side.matches[0]
+						source = append(source, ports.SourceEndpoint{AssetID: ep.owner, Name: ep.name, PortID: &ep.id})
+						continue
+					}
 					ownerName, portName, ok := strings.Cut(name, "/")
 					owner, found := lookup(ownerName, nil)
 					if !ok || !found || strings.TrimSpace(portName) == "" {
 						break
 					}
-					source = append(source, ports.SourceEndpoint{AssetID: owner.id, Name: portName})
+					source = append(source, ports.SourceEndpoint{AssetID: owner.id, Name: qualifiedSourcePort(portName, side.scope)})
 				}
 				if len(source) == 2 && source[0] != source[1] {
 					plan.SourceEndpoints = source
