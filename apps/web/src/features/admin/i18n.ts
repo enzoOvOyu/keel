@@ -6,8 +6,8 @@ const words: Record<string, [string, string]> = {
     "Document recognition · Embedding",
   ],
   ragEmbeddingHelp: [
-    "复用模型服务的连接配置，供 RAGFlow 建立和查询知识索引。",
-    "Reuse an AI Provider connection for RAGFlow knowledge indexing and retrieval.",
+    "RAGFlow 使用所选模型服务已保存的 API 地址和密钥建立、查询知识索引。",
+    "RAGFlow uses the selected provider’s saved API URL and key for indexing and retrieval.",
   ],
   ragEmbeddingStatus_not_connected: ["RAGFlow 未接入", "RAGFlow not connected"],
   ragEmbeddingStatus_awaiting_model: [
@@ -49,6 +49,10 @@ const words: Record<string, [string, string]> = {
   ragEmbeddingModelError: [
     "RAGFlow 未取得有效向量。请检查 API 地址、密钥和 Embedding 模型名。",
     "RAGFlow could not obtain a vector. Check the endpoint, key, and embedding model name.",
+  ],
+  ragEmbeddingModelDenied: [
+    "所选模型服务拒绝了此向量模型（403 model_not_allowed）。请选择该 API 密钥已获授权的模型，或到模型服务更换密钥。",
+    "The selected provider rejected this embedding model (403 model_not_allowed). Choose a model authorized for the API key or update the provider credential.",
   ],
   conflict: [
     "数据已更新，请刷新后比较再保存。",

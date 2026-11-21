@@ -67,15 +67,14 @@ func RegisterRAGFlowEmbedding(m *http.ServeMux, identity *iam.Service, client *r
 		signature := sha256.Sum256([]byte(fmt.Sprintf("%s/%d/%d/%s", in.ProviderId, revision, tokens, name)))
 		ctx, cancel := context.WithTimeout(r.Context(), 35*time.Second)
 		defer cancel()
-		dimensions, err := client.ConfigureEmbedding(ctx, fmt.Sprintf("keel-%x", signature[:12]), endpoint, name, key, tokens)
-		if err != nil {
+		if err := client.ConfigureEmbedding(ctx, fmt.Sprintf("keel-%x", signature[:12]), endpoint, name, key, tokens); err != nil {
 			return ragflowEmbeddingError(err)
 		}
-		iam.Audit(r, nil, map[string]any{"provider_id": in.ProviderId.String(), "provider_revision": revision, "model_name": name, "dimensions": dimensions})
+		iam.Audit(r, nil, map[string]any{"provider_id": in.ProviderId.String(), "provider_revision": revision, "model_name": name})
 		if err := identity.Transaction(r, "ai.ragflow.embedding.configure", in.ProviderId.String(), func(pgx.Tx) error { return nil }); err != nil {
 			return err
 		}
-		iam.JSON(w, http.StatusOK, map[string]any{"status": "configured", "version": ragflow.Version, "model_name": name, "dimensions": dimensions})
+		iam.JSON(w, http.StatusOK, map[string]any{"status": "configured", "version": ragflow.Version, "model_name": name})
 		return nil
 	})
 }
@@ -86,6 +85,8 @@ func ragflowEmbeddingError(err error) error {
 		return &iam.Failure{Status: 503, Code: err.Error(), Message: "RAGFlow rejected the Keel service credential"}
 	case errors.Is(err, ragflow.ErrRequest):
 		return &iam.Failure{Status: 422, Code: err.Error(), Message: "RAGFlow rejected the provider or embedding model settings"}
+	case errors.Is(err, ragflow.ErrEmbeddingModelDenied):
+		return &iam.Failure{Status: 422, Code: err.Error(), Message: "The selected AI Provider credential is not authorized to use this embedding model (403 model_not_allowed)"}
 	case errors.Is(err, ragflow.ErrEmbedding):
 		return &iam.Failure{Status: 422, Code: err.Error(), Message: "RAGFlow could not obtain a vector. Check the provider endpoint, credentials and exact embedding model name"}
 	default:

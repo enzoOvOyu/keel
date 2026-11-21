@@ -108,8 +108,9 @@ func newClient(cfg Config, timeout time.Duration) (*Client, error) {
 }
 
 type response struct {
-	Code int             `json:"code"`
-	Data json.RawMessage `json:"data"`
+	Code    int             `json:"code"`
+	Message string          `json:"message"`
+	Data    json.RawMessage `json:"data"`
 }
 
 // A GET of the configured datasets checks connectivity, bearer authentication and scope.
@@ -236,6 +237,14 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, value
 	var envelope response
 	if json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&envelope) != nil {
 		return ErrUnavailable
+	}
+	// RAGFlow wraps the upstream model failure in its own error envelope.
+	// Return a stable code, never the raw upstream response or credentials.
+	if path == verifyEmbeddingPath && envelope.Code == 500 {
+		if strings.Contains(envelope.Message, `"model_not_allowed"`) {
+			return ErrEmbeddingModelDenied
+		}
+		return ErrEmbedding
 	}
 	switch envelope.Code {
 	case 0:

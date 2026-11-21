@@ -108,6 +108,7 @@ export function ErrorNotice({
     RAGFLOW_REQUEST_REJECTED: "ragEmbeddingRequestError",
     RAGFLOW_EMBEDDING_ENDPOINT_INVALID: "ragEmbeddingEndpointError",
     RAGFLOW_EMBEDDING_UNAVAILABLE: "ragEmbeddingModelError",
+    RAGFLOW_EMBEDDING_MODEL_NOT_ALLOWED: "ragEmbeddingModelDenied",
   };
   return (
     <Alert variant="destructive">
