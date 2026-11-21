@@ -57,12 +57,19 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 	}
 	plan, caption, reference := sourceRowPlan(row, plan, groups)
 	if reference {
-		return []normalized{sourceContextCandidate(row, id, caption)}
+		record := sourceContextCandidate(row, id, caption)
+		if caption == groups["source_connection_group"] {
+			saveGroupProof(groups, "source_connection_group", caption, record)
+		}
+		return []normalized{record}
 	}
 	return extractEngineeringRegions(row, id, plan, groups)
 }
 
 func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.EngineeringPlan, groups map[string]string) []normalized {
+	if !meaningfulSourceRow(row) {
+		return []normalized{sourceContextCandidate(row, id, "")}
+	}
 	output := []normalized{}
 	for index, region := range plan.Regions {
 		if row.Number < region.Start || row.Number > region.End {
@@ -72,7 +79,7 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			if column < 1 || column > len(row.Cells) {
 				return ""
 			}
-			return strings.TrimSpace(row.Cells[column-1].Raw)
+			return sourceCellValue(row.Cells[column-1])
 		}
 		present := 0
 		for _, column := range region.Required {
@@ -82,7 +89,7 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 		}
 		meaningful := false
 		for _, binding := range region.Bindings {
-			if value(binding.Column) != "" && value(binding.Column) != "-" && !strings.HasPrefix(binding.Path, "source.") && !strings.HasSuffix(binding.Path, ".dedup_key") && !strings.HasSuffix(binding.Path, ".first_occurrence") {
+			if sourceBindingValue(sourceEndpointCell(row, binding), binding.Path) != "" && !strings.HasPrefix(binding.Path, "source.") && !strings.HasSuffix(binding.Path, ".dedup_key") && !strings.HasSuffix(binding.Path, ".first_occurrence") {
 				meaningful = true
 				break
 			}
@@ -100,7 +107,10 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			}
 			if len(parts) > 0 {
 				groups[region.Name] = strings.Join(parts, " ")
-				output = append(output, sourceContextCandidate(row, candidateID, groups[region.Name]))
+				delete(groups, region.Name+".proof")
+				record := sourceContextCandidate(row, candidateID, groups[region.Name])
+				saveGroupProof(groups, region.Name, groups[region.Name], record)
+				output = append(output, record)
 			}
 			continue
 		}
@@ -129,9 +139,8 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			}
 			covered[binding.Column] = true
 			cell := sourceEndpointCell(row, binding)
-			raw := sourceCellValue(cell)
+			raw := sourceBindingValue(cell, binding.Path)
 			if raw == "" {
-				positional.Cells[binding.Column-1].Raw = ""
 				continue
 			}
 			positional.Cells[binding.Column-1] = cell
@@ -178,10 +187,11 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			}
 			n.Content["knowledge_evidence_refs"] = refs
 		}
-		group := groups[region.Name]
+		groupKey := region.Name
 		if region.Kind == "physical_connection" && groups["source_connection_group"] != "" {
-			group = groups["source_connection_group"]
+			groupKey = "source_connection_group"
 		}
+		group := groups[groupKey]
 		if group != "" {
 			attrs["source_group"] = group
 			semantic["source.group"] = group
@@ -244,13 +254,13 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 		if region.Kind == "physical_connection" {
 			fields = completePrintedEndpointPorts(attrs, semantic, fields)
 		}
-		n.Content["field_evidence"] = fields
+		n.Content["field_evidence"] = addGroupProof(fields, groups, groupKey, group)
 		unresolved := []string{}
 		for _, column := range region.Groups {
 			covered[column] = true
 		}
 		for col, cell := range row.Cells {
-			if !covered[col+1] && strings.TrimSpace(cell.Raw) != "" {
+			if !covered[col+1] && sourceCellValue(cell) != "" {
 				unresolved = append(unresolved, fmt.Sprintf("source.column_%d", col+1))
 			}
 		}

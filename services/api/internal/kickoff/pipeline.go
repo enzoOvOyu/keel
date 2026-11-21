@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"reflect"
 	"time"
@@ -61,11 +62,11 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 	if input.Operation == "commit" {
 		return s.handleCommit(ctx, j)
 	}
-	var dep *uuid.UUID
+	var dep, previousImport *uuid.UUID
 	var versions c.KickoffVersions
 	var generationNumber int64
 	var requestedIntents []c.KickoffIntent
-	if e := s.IAM.Pool.QueryRow(ctx, `SELECT deployment_id,versions,normalization_generation,requested_intents FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 AND project_id=$3 AND worker_job_id=$4`, input.ImportID, j.TenantID, j.ProjectID, j.ID).Scan(&dep, &versions, &generationNumber, &requestedIntents); e != nil {
+	if e := s.IAM.Pool.QueryRow(ctx, `SELECT deployment_id,versions,normalization_generation,requested_intents,reprocess_of_import_id FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 AND project_id=$3 AND worker_job_id=$4`, input.ImportID, j.TenantID, j.ProjectID, j.ID).Scan(&dep, &versions, &generationNumber, &requestedIntents, &previousImport); e != nil {
 		return e
 	}
 	principal := &iam.Principal{UserID: input.ActorID, TenantID: &j.TenantID}
@@ -105,65 +106,7 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 		}
 		return tx.Commit(ctx)
 	}
-	if scan != "scan_passed" {
-		if e = stage("scanning"); e != nil {
-			return e
-		}
-	}
-	store, e := s.Store(ctx)
-	if e != nil {
-		return s.pipelineFailure(ctx, j, input.ImportID, file, "STORAGE_UNAVAILABLE", true)
-	}
-	body, e := store.Get(ctx, key)
-	if e != nil {
-		return s.pipelineFailure(ctx, j, input.ImportID, file, "SOURCE_UNAVAILABLE", true)
-	}
-	temp, e := os.CreateTemp("", "keel-ingest-*")
-	if e != nil {
-		body.Close()
-		return e
-	}
-	defer os.Remove(temp.Name())
-	defer temp.Close()
-	hash := sha256.New()
-	_, e = io.Copy(io.MultiWriter(temp, hash), io.LimitReader(body, 64<<20+1))
-	body.Close()
-	if e != nil {
-		return s.pipelineFailure(ctx, j, input.ImportID, file, "SOURCE_READ_FAILED", true)
-	}
-	if hex.EncodeToString(hash.Sum(nil)) != checksum {
-		return s.pipelineFailure(ctx, j, input.ImportID, file, "SOURCE_CHECKSUM_MISMATCH", false)
-	}
-	if scan != "scan_passed" {
-		temp.Seek(0, 0)
-		e = s.Scanner.Scan(ctx, temp)
-		if e != nil {
-			code := "SCANNER_UNAVAILABLE"
-			retry := true
-			if errors.Is(e, ingestion.ErrInfected) {
-				code = "FILE_QUARANTINED"
-				retry = false
-			}
-			return s.pipelineFailure(ctx, j, input.ImportID, file, code, retry)
-		}
-		tx, e := s.IAM.Pool.Begin(ctx)
-		if e != nil {
-			return e
-		}
-		defer tx.Rollback(ctx)
-		if e = fence(ctx, tx, j); e != nil {
-			return e
-		}
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.source_document SET scan_state='scan_passed',revision=revision+1,failure=NULL WHERE source_document_id=$1`, file); e != nil {
-			return e
-		}
-		if e = tx.Commit(ctx); e != nil {
-			return e
-		}
-	}
-	if e = stage("extracting"); e != nil {
-		return e
-	}
+
 	maps := []c.KickoffMappingProfile{}
 	if len(requestedIntents) == 1 {
 		maps = append(maps, c.KickoffMappingProfile{Intent: requestedIntents[0], Fields: []c.KickoffMappingField{}})
@@ -230,7 +173,7 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 			regions = append(regions, *profile.SourceRegion)
 		}
 	}
-	e = ingestion.ParseRegions(ctx, temp.Name(), name, regions, func(row ingestion.Row) error {
+	emit := func(row ingestion.Row) error {
 		if len(batch) > 0 && (batch[0].Section != row.Section || !reflect.DeepEqual(batch[0].Headers, row.Headers)) {
 			if e := flush(); e != nil {
 				return e
@@ -245,7 +188,88 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 			return flush()
 		}
 		return nil
-	})
+	}
+	var replay []parsedReplay
+	if previousImport != nil && scan == "scan_passed" && len(regions) == 0 && ingestion.ParserRevision(name) != "" {
+		replay, e = s.replaySource(ctx, file, *previousImport, ingestion.ParserRevision(name))
+		if e != nil {
+			return e
+		}
+	}
+	if len(replay) > 0 {
+		if resume.Rows == 0 {
+			slog.Info("kickoff_source_replay", "import_id", input.ImportID, "source_document_id", file, "previous_import_id", previousImport, "artifacts", len(replay))
+		}
+		if e = stage("extracting"); e != nil {
+			return e
+		}
+		e = s.emitReplayedRows(ctx, replay, resume.Rows, &count, emit)
+		if e != nil && !errors.Is(e, jobs.ErrYield) && persistenceError == nil {
+			return e
+		}
+	} else {
+		if scan != "scan_passed" {
+			if e = stage("scanning"); e != nil {
+				return e
+			}
+		}
+		store, e := s.Store(ctx)
+		if e != nil {
+			return s.pipelineFailure(ctx, j, input.ImportID, file, "STORAGE_UNAVAILABLE", true)
+		}
+		body, e := store.Get(ctx, key)
+		if e != nil {
+			return s.pipelineFailure(ctx, j, input.ImportID, file, "SOURCE_UNAVAILABLE", true)
+		}
+		temp, e := os.CreateTemp("", "keel-ingest-*")
+		if e != nil {
+			body.Close()
+			return e
+		}
+		defer os.Remove(temp.Name())
+		defer temp.Close()
+		hash := sha256.New()
+		_, e = io.Copy(io.MultiWriter(temp, hash), io.LimitReader(body, 64<<20+1))
+		body.Close()
+		if e != nil {
+			return s.pipelineFailure(ctx, j, input.ImportID, file, "SOURCE_READ_FAILED", true)
+		}
+		if hex.EncodeToString(hash.Sum(nil)) != checksum {
+			return s.pipelineFailure(ctx, j, input.ImportID, file, "SOURCE_CHECKSUM_MISMATCH", false)
+		}
+		if scan != "scan_passed" {
+			temp.Seek(0, 0)
+			e = s.Scanner.Scan(ctx, temp)
+			if e != nil {
+				code := "SCANNER_UNAVAILABLE"
+				retry := true
+				if errors.Is(e, ingestion.ErrInfected) {
+					code = "FILE_QUARANTINED"
+					retry = false
+				}
+				return s.pipelineFailure(ctx, j, input.ImportID, file, code, retry)
+			}
+			tx, e := s.IAM.Pool.Begin(ctx)
+			if e != nil {
+				return e
+			}
+			defer tx.Rollback(ctx)
+			if e = fence(ctx, tx, j); e != nil {
+				return e
+			}
+			if _, e = tx.Exec(ctx, `UPDATE kickoff.source_document SET scan_state='scan_passed',revision=revision+1,failure=NULL WHERE source_document_id=$1`, file); e != nil {
+				return e
+			}
+			if e = tx.Commit(ctx); e != nil {
+				return e
+			}
+		}
+		if e = stage("extracting"); e != nil {
+			return e
+		}
+		e = ingestion.ParseRegions(ctx, temp.Name(), name, regions, emit)
+	}
+
 	if e == nil {
 		e = flush()
 	}

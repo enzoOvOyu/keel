@@ -10,6 +10,10 @@ func auxiliaryContext(v reviewCandidate) bool {
 	if textField(v.Content, "entity_type") != "physical_connection" {
 		return false
 	}
+	data, _ := a["engineering"].(map[string]any)
+	if textField(data, "connection.duplicate_of") != "" {
+		return true
+	}
 	for _, key := range []string{"endpoint_a", "endpoint_b", "endpoint_a_device", "endpoint_b_device", "endpoint_a_port", "endpoint_b_port"} {
 		if textField(a, key) != "" && textField(a, key) != "-" {
 			return false

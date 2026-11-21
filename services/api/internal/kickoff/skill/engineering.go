@@ -8,13 +8,14 @@ import (
 	"github.com/google/uuid"
 )
 
-const DocumentPromptVersion = "engineering-document-v10"
+const DocumentPromptVersion = "engineering-document-v11"
 
 // EngineeringPlan interprets source structure, never grants permission to write facts.
 // Paths describe source semantics; they are not CMDB column names.
 type EngineeringPlan struct {
-	Regions  []EngineeringRegion `json:"regions"`
-	Warnings []string            `json:"warnings"`
+	Regions             []EngineeringRegion `json:"regions"`
+	Warnings            []string            `json:"warnings"`
+	UnresolvedPortTerms []string            `json:"unresolved_port_terms,omitempty"`
 }
 type NamingRule struct {
 	Column      int    `json:"source_column"`
@@ -53,7 +54,10 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 		"name": map[string]any{"type": "string"}, "kind": map[string]any{"type": "string", "enum": []string{"device", "physical_connection", "rack_placement", "component", "interface", "material_summary", "engineering_evidence"}},
 		"naming_rules": map[string]any{"type": "array", "items": naming}, "start_row": integer, "end_row": integer, "required_columns": indexes, "group_columns": indexes, "bindings": map[string]any{"type": "array", "items": binding, "minItems": 1},
 	}}
-	in.Attributes = map[string]any{"regions": map[string]any{"type": "array", "items": region, "minItems": 1}}
+	in.Attributes = map[string]any{
+		"regions":               map[string]any{"type": "array", "items": region, "minItems": 1},
+		"unresolved_port_terms": map[string]any{"type": "array", "maxItems": 3, "items": map[string]any{"type": "string", "maxLength": 40}},
+	}
 	var retained []EngineeringRegion
 	if in.Context == nil {
 		in.Context = map[string]any{}

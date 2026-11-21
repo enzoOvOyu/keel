@@ -39,6 +39,21 @@ type Emit func(Row) error
 
 var ErrUnsupported = errors.New("UNSUPPORTED_FORMAT")
 
+func ParserRevision(filename string) string {
+	switch strings.ToLower(filepath.Ext(filename)) {
+	case ".xlsx":
+		return "excelize/2.10.1"
+	case ".csv", ".json":
+		return "go/" + runtime.Version()
+	case ".yaml", ".yml":
+		return "yaml.v3/3.0.1"
+	case ".pdf":
+		return "poppler/25.04.0"
+	default:
+		return ""
+	}
+}
+
 // Stream Rows 到持久化分块；只缓存一行。PDF 仅提供页级证据，不猜表格边界。
 func Parse(ctx context.Context, path, filename string, emit Emit) (err error) {
 	// 第三方解析器对畸形文档的 panic 仅隔离当前文件，不让 worker 退出。
@@ -47,8 +62,7 @@ func Parse(ctx context.Context, path, filename string, emit Emit) (err error) {
 			err = errors.New("MALFORMED_DOCUMENT")
 		}
 	}()
-	format := strings.ToLower(filepath.Ext(filename))
-	version := map[string]string{".xlsx": "excelize/2.10.1", ".csv": "go/" + runtime.Version(), ".json": "go/" + runtime.Version(), ".yaml": "yaml.v3/3.0.1", ".yml": "yaml.v3/3.0.1", ".pdf": "poppler/25.04.0"}[format]
+	version := ParserRevision(filename)
 	originalEmit := emit
 	emit = func(row Row) error {
 		if row.Metadata == nil {

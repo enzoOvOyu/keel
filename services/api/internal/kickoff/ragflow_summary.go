@@ -13,7 +13,10 @@ func (s *Service) recognitionKnowledgeSummary(ctx context.Context, id uuid.UUID,
 	var summary map[string]any
 	err := s.IAM.Pool.QueryRow(ctx, `WITH runs AS MATERIALIZED (
  SELECT k AS v FROM kickoff.engineering_checkpoint e
- CROSS JOIN LATERAL (SELECT CASE WHEN step='understand_range' THEN result#>'{result,knowledge}' ELSE result->'knowledge' END k) p
+ CROSS JOIN LATERAL (VALUES
+   (CASE WHEN step='understand_range' THEN result#>'{result,knowledge}' ELSE result->'knowledge' END),
+   (CASE WHEN step='understand_range' THEN result#>'{followup,knowledge}' END)
+ ) p(k)
  WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step IN ('understand_range','roles')
    AND jsonb_typeof(k)='object'
 ), chunks AS (
@@ -36,6 +39,11 @@ SELECT jsonb_build_object(
  'provider_tokens',COALESCE(sum((v->>'provider_tokens')::bigint),0),
  'context_limited',count(*) FILTER(WHERE (v->>'provider_status'='context_limit' OR v->>'status'='context_limit')),
  'gaps',COALESCE(jsonb_agg(DISTINCT v->>'error') FILTER(WHERE NULLIF(v->>'error','') IS NOT NULL),'[]'),
+ 'official_references',(SELECT COALESCE(jsonb_agg(ref),'[]') FROM (
+    SELECT DISTINCT ON (ref->>'url') ref
+    FROM runs CROSS JOIN LATERAL jsonb_array_elements(COALESCE(NULLIF(v->'official_references','null'),'[]')) ref
+    ORDER BY ref->>'url' LIMIT 6
+ ) candidates),
  'truncated',EXISTS(SELECT 1 FROM runs CROSS JOIN LATERAL jsonb_array_elements(COALESCE(NULLIF(v->'injected','null'),'[]')) i WHERE i->>'truncated'='true'))
 FROM runs`, id, generation, skill.Version).Scan(&summary)
 	return summary, err

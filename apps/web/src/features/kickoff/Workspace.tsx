@@ -1761,7 +1761,13 @@ function Evidence({
               {x}
             </p>
           ))}
-          {candidate && <RecognitionReference candidate={candidate} w={w} />}
+          {candidate && (
+            <RecognitionReference candidate={candidate} w={w} inspect={(next) => {
+              setEvidence(undefined);
+              setReference(undefined);
+              onChange(next);
+            }} />
+          )}
           <details className="rounded-lg border">
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
               {w("逐字段来源证据", "Field-level source evidence")}

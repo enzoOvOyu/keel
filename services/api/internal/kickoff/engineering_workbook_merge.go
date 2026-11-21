@@ -2,6 +2,7 @@ package kickoff
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -62,6 +63,7 @@ func (r workbookRecord) value(path string) string {
 }
 
 type workbookSources struct {
+	identities                                                                                        sourceDeviceIndex
 	lengths, heights, rackScales, position, positionStart, positionSpan, power, grids, equipmentPower workbookEvidence
 	devicesAtSlot                                                                                     workbookEvidence
 	namedDevices, devicesByNumber, unnamedAtSlot                                                      workbookEvidence
@@ -73,7 +75,8 @@ type workbookSources struct {
 
 func newWorkbookSources() *workbookSources {
 	return &workbookSources{
-		lengths: workbookEvidence{}, heights: workbookEvidence{}, rackScales: workbookEvidence{}, position: workbookEvidence{},
+		identities: sourceDeviceIndex{},
+		lengths:    workbookEvidence{}, heights: workbookEvidence{}, rackScales: workbookEvidence{}, position: workbookEvidence{},
 		positionStart: workbookEvidence{}, positionSpan: workbookEvidence{}, power: workbookEvidence{}, grids: workbookEvidence{}, equipmentPower: workbookEvidence{},
 		devicesAtSlot: workbookEvidence{},
 		namedDevices:  workbookEvidence{}, devicesByNumber: workbookEvidence{}, unnamedAtSlot: workbookEvidence{},
@@ -175,8 +178,22 @@ func (b *workbookSources) collect(r workbookRecord) {
 		slot := workbookDeviceSlot(r.value("location.rack"), r.value("location.u_start"))
 		name := textField(r.attrs, "display_name")
 		nameEvidence := r.evidence("device.name")
+		identifiers := map[string]string{"manufacturer": engineeringName(textField(r.attrs, "manufacturer"))}
+		aliases := []string{engineeringName(r.value("device.alias")), engineeringName(r.value("location.original_label"))}
+		for _, kind := range sourceIdentityKinds {
+			identifiers[kind.device] = r.value("device." + kind.device)
+		}
+		for _, kind := range sourceIdentityKinds {
+			path := "device." + kind.device
+			proof := nameEvidence
+			if proof == nil {
+				proof = r.evidence(path)
+			}
+			b.identities.add(kind.device, r.value(path), sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, proof}, identifiers: identifiers, aliases: aliases})
+		}
 		b.devicesAtSlot.add(slot, name, nameEvidence)
 		b.namedDevices.add(engineeringName(name), name, nameEvidence)
+		b.identities.add("name", engineeringName(name), sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, nameEvidence}})
 		b.devicesByNumber.add(engineeringName(r.value("device.source_number")), name, nameEvidence)
 		if name == "" && slot != "" && r.value("device.model") != "" {
 			b.unnamedAtSlot.add(slot, r.id.String(), r.evidence("location.u_start"))
@@ -269,13 +286,31 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 		for _, side := range []string{"endpoint_a", "endpoint_b"} {
 			port := textField(r.attrs, side+"_port")
 			reference := r.value(side + ".device_reference")
-			if port == "" || reference == "" || textField(r.attrs, side+"_device") != "" {
+			explicit := textField(r.attrs, side+"_device")
+			owner, conflict := b.identities.owner(r, side)
+			if conflict {
+				p.Engineering[side+".identity_conflict"] = true
 				continue
 			}
-			matched := b.devicesByNumber[engineeringName(reference)]
+			if owner.candidate != "" {
+				path := side + ".device_candidate_id"
+				p.Engineering[path] = owner.candidate
+				p.link("engineering."+path, owner.candidate, owner.proof)
+			}
+			if port == "" || explicit != "" {
+				continue
+			}
+			matched := owner.proof
+			if owner.candidate == "" {
+				if reference == "" {
+					continue
+				}
+				matched = b.devicesByNumber[engineeringName(reference)]
+			}
+
 			// A printed label can corroborate an existing inventory name, but
 			// a concatenated cable label is never split into a guessed name.
-			if matched.value == "" {
+			if owner.candidate == "" && matched.value == "" {
 				for path, raw := range r.data {
 					if path == side+".label" || strings.HasPrefix(path, side+".label.column_") {
 						if label, ok := raw.(string); ok {
@@ -292,7 +327,7 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 				}
 			}
 			rack := r.value(side + ".rack")
-			if matched.value == "" && !b.ambiguousRacks[workbookRackKey(rack)] {
+			if owner.candidate == "" && matched.value == "" && !b.ambiguousRacks[workbookRackKey(rack)] {
 				slot := workbookDeviceSlot(rack, r.value(side+".u_start"))
 				named, hasNamed := b.devicesAtSlot[slot]
 				planned, hasPlanned := b.unnamedAtSlot[slot]
@@ -414,7 +449,8 @@ func (s *Service) mergeWorkbookEvidence(ctx context.Context, j jobs.Job, id uuid
 	var done bool
 	var actor uuid.UUID
 	var deployment *uuid.UUID
-	err = s.IAM.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='workbook_evidence' AND subject_id=$1 AND state='succeeded'),created_by,deployment_id FROM kickoff.import_job WHERE import_id=$1`, id, generation, skill.Version).Scan(&done, &actor, &deployment)
+	var profiles []string
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='workbook_evidence' AND subject_id=$1 AND state='succeeded'),created_by,deployment_id,equipment_profiles FROM kickoff.import_job WHERE import_id=$1`, id, generation, skill.Version).Scan(&done, &actor, &deployment, &profiles)
 	if err != nil || done {
 		return err
 	}
@@ -422,7 +458,7 @@ func (s *Service) mergeWorkbookEvidence(ctx context.Context, j jobs.Job, id uuid
  (content->'attributes')-'engineering'-'inference_proposals',content->'attributes'->'engineering',
  CASE content->>'entity_type'
  WHEN 'device' THEN (SELECT COALESCE(jsonb_agg(f),'[]'::jsonb) FROM jsonb_array_elements(content->'field_evidence') f
-   WHERE f->>'field_path' IN ('engineering.device.name','engineering.location.u_start'))
+   WHERE f->>'field_path' IN ('engineering.device.name','engineering.location.u_start','engineering.device.customer_asset_id','engineering.device.serial_number','engineering.device.guid'))
  WHEN 'physical_connection' THEN '[]'::jsonb
  ELSE content->'field_evidence' END
  FROM kickoff.candidate WHERE import_id=$1 AND review_state IN('suggested','needs_input') AND decision_id IS NULL
@@ -454,11 +490,17 @@ func (s *Service) mergeWorkbookEvidence(ctx context.Context, j jobs.Job, id uuid
 	requests := map[ports.ImportMaterialSpec]struct{}{}
 	for _, r := range records {
 		patch, _ := sources[r.document].merge(r)
+		if r.kind == "device" && len(profiles) > 0 {
+			if profile := sourceGPUProfile(r.value("device.model")); profile != "" && !slices.Contains(profiles, profile) {
+				patch.Engineering["device.profile_difference"] = map[string]any{"source_profile": profile, "selected_profiles": profiles}
+			}
+		}
 		for _, spec := range workbookMaterials(r, patch) {
 			requests[spec] = struct{}{}
 		}
 		patches = append(patches, patch)
 	}
+	reconcileWorkbookConnections(records, patches, sources)
 	models := map[ports.ImportMaterialSpec]uuid.UUID{}
 	if catalogue, ok := s.CMDB.(workbookMaterialCatalog); ok && len(requests) > 0 {
 		specs := make([]ports.ImportMaterialSpec, 0, len(requests))

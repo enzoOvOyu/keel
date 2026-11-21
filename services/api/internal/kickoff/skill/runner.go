@@ -51,10 +51,11 @@ type Input struct {
 	PackRevision                                     *uuid.UUID
 	Task                                             string
 	// Exact applicability is supplied by an authorized task adapter, never an LLM URL.
-	AuthorizedSources []uuid.UUID
-	EquipmentProfiles []string
-	KnowledgeQuery    string
-	KnowledgeFilter   knowledge.Filter
+	AuthorizedSources  []uuid.UUID
+	EquipmentProfiles  []string
+	PortKnowledgeFocus []string
+	KnowledgeQuery     string
+	KnowledgeFilter    knowledge.Filter
 
 	// These are backend policy decisions, never browser/model inputs.
 	Authorized, AIAllowed, RequiresKnowledge bool
@@ -78,10 +79,11 @@ type Result struct {
 
 // EngineeringSkillRunner is an ordinary application service, never an autonomous agent.
 type EngineeringSkillRunner struct {
-	Gateway   Gateway
-	Knowledge *knowledge.Service
-	Retriever ragflow.Retriever
-	Timeout   time.Duration
+	Gateway            Gateway
+	Knowledge          *knowledge.Service
+	Retriever          ragflow.Retriever
+	OfficialReferences *ragflow.OfficialFinder
+	Timeout            time.Duration
 }
 
 var secret = regexp.MustCompile(`(?im)["']?(password|passwd|api[_ -]?key|secret|token|authorization)["']?\s*[:=]\s*[^\r\n]+`)

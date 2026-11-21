@@ -24,19 +24,21 @@ type KnowledgeInjection struct {
 }
 
 type RetrievalEvidence struct {
-	Profiles       []string             `json:"equipment_profiles"`
-	Result         ragflow.Result       `json:"retrieval"`
-	Injected       []KnowledgeInjection `json:"injected"`
-	Status         string               `json:"status"`
-	Error          string               `json:"error,omitempty"`
-	ProviderMillis int64                `json:"provider_duration_ms"`
-	ProviderTokens int                  `json:"provider_tokens"`
-	ProviderCalls  int                  `json:"provider_calls"`
-	ProviderStatus string               `json:"provider_status,omitempty"`
+	Profiles              []string                    `json:"equipment_profiles"`
+	Result                ragflow.Result              `json:"retrieval"`
+	Injected              []KnowledgeInjection        `json:"injected"`
+	Status                string                      `json:"status"`
+	Error                 string                      `json:"error,omitempty"`
+	ProviderMillis        int64                       `json:"provider_duration_ms"`
+	ProviderTokens        int                         `json:"provider_tokens"`
+	ProviderCalls         int                         `json:"provider_calls"`
+	ProviderStatus        string                      `json:"provider_status,omitempty"`
+	OfficialReferences    []ragflow.OfficialReference `json:"official_references,omitempty"`
+	OfficialSearchFailure string                      `json:"official_search_failure,omitempty"`
 }
 
-var deviceTerm = regexp.MustCompile(`(?i)\b(?:SN[0-9]{4}|QM[0-9]{4}|CX[- ]?[4-9]|ConnectX[- ]?[4-9]|BlueField[- ]?[23]|M(?:MS|FP|MA|AM|FM)[A-Z0-9-]{5,}|NVL72)\b`)
-var networkTerm = regexp.MustCompile(`(?i)\b(?:RoCEv?[12]?|InfiniBand|Ethernet|NVLink|NVSwitch|OOB|BMC|MPO(?:12|16)?|breakout)\b`)
+var deviceTerm = regexp.MustCompile(`(?i)\b(?:SN[0-9]{4}|QM[0-9]{4}|CX[- ]?[4-9]|ConnectX[- ]?[4-9]|BlueField[- ]?[23]|R4[0-9]{3}G[0-9]|M(?:MS|FP|MA|AM|FM)[A-Z0-9-]{5,}|NVL72)\b`)
+var networkTerm = regexp.MustCompile(`(?i)\b(?:RoCEv?[12]?|InfiniBand|Ethernet|NVLink|NVSwitch|OOB|BMC|MPO(?:12|16)?|breakout)\b|带外|管理网|存储网|无损网络`)
 
 func recognitionRetrieval(in Input) (ragflow.Query, bool) {
 	if len(in.EntityTypes) != 1 {
@@ -71,13 +73,18 @@ func recognitionRetrieval(in Input) (ragflow.Query, bool) {
 		add(&devices, deviceTerm, structure)
 		add(&networks, networkTerm, structure)
 	}
-	if len(platforms)+len(devices)+len(networks) == 0 {
+	if len(platforms)+len(devices)+len(networks)+len(in.PortKnowledgeFocus) == 0 {
 		return ragflow.Query{}, false
 	}
 	slices.Sort(platforms)
 	slices.Sort(devices)
 	slices.Sort(networks)
 	q := ragflow.Query{Limit: 5}
+	if len(in.PortKnowledgeFocus) > 0 {
+		q.Domains = []string{"network-infrastructure", "engineering-standards", "device-specifications"}
+		q.Question = strings.Join(in.PortKnowledgeFocus, " ") + " " + strings.Join(devices, " ") + " physical port naming slot breakout channel interpretation"
+		return q, true
+	}
 	if len(platforms) > 0 {
 		q.Domains = append(q.Domains, "gpu-platform")
 	}
@@ -122,6 +129,14 @@ func (r EngineeringSkillRunner) addRecognitionKnowledge(ctx context.Context, in 
 			audit.Error = ragflow.ErrRequest.Error()
 		default:
 			audit.Error = ragflow.ErrUnavailable.Error()
+		}
+	}
+	localKnowledge := slices.ContainsFunc(in.Evidence, func(e Evidence) bool { return e.Kind == "knowledge_pack" })
+	if r.OfficialReferences != nil && !localKnowledge && (err == nil && len(result.Chunks) == 0 || errors.Is(err, ragflow.ErrKnowledgeVersion)) {
+		refs, searchErr := r.OfficialReferences.Find(ctx, query.Question)
+		audit.OfficialReferences = refs
+		if searchErr != nil {
+			audit.OfficialSearchFailure = searchErr.Error()
 		}
 	}
 	maxTokens := 1200

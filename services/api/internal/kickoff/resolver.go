@@ -206,6 +206,10 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 			return e
 		}
 	}
+	activeSourceConflicts, err := s.activeSourceConnectionConflicts(ctx, vs)
+	if err != nil {
+		return err
+	}
 	for i := range vs {
 		v := &vs[i]
 		a := attributes(*v)
@@ -236,6 +240,15 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 			v.Issue = "SOURCE_CONTEXT_REFERENCE"
 			v.Rules = []map[string]any{}
 			continue
+		}
+		if entity == "physical_connection" {
+			if code, message := workbookConnectionIssue(*v, activeSourceConflicts); code != "" {
+				v.Plan = nil
+				v.Kind = "conflict"
+				v.Risk = "high"
+				v.issue(code, message, "relationships")
+				continue
+			}
 		}
 		if plan, ok := relationPlans[v.ID.String()]; ok {
 			v.Plan = &plan

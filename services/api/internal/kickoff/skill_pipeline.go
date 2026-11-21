@@ -49,7 +49,9 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	}
 	// Clear tabular signatures are already executable extraction plans. Keep AI
 	// for unfamiliar structure and cross-sheet interpretation.
-	if sourceLayoutFor(headers).kind != "" || len(workbookTabs(headers)) > 0 || len(elevationHeaders(headers)) > 0 {
+	native := sourceLayoutFor(headers).kind != "" || len(workbookTabs(headers)) > 0 || len(elevationHeaders(headers)) > 0
+	localOnly := native && hasUncoveredNativeRows(metadata)
+	if native && !localOnly {
 		tx, err := s.IAM.Pool.Begin(ctx)
 		if err != nil {
 			return err
@@ -69,7 +71,7 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 		}
 		return jobs.ErrYield
 	}
-	evidence, bounds, omitted, err := s.engineeringSamples(ctx, id, j.ProjectID, source, section)
+	evidence, bounds, omitted, err := s.engineeringSamples(ctx, id, j.ProjectID, source, section, localOnly)
 	if err != nil {
 		return err
 	}
@@ -109,6 +111,9 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 		inspection["embedded_picture_count"] = len(pictureCells)
 	}
 	input.Context["inspection"] = inspection
+	if localOnly {
+		input.Context["recognition_focus"] = "Analyze only the sampled secondary rows not covered by the known native header. Do not reinterpret any clear primary endpoint."
+	}
 	// Previous derived metadata is not evidence for a new interpretation.
 	delete(metadata, "engineering_plan")
 	delete(metadata, "engineering_generation")
@@ -185,7 +190,7 @@ func (s *Service) engineeringRows(ctx context.Context, key, hash string) ([]inge
 	err = json.Unmarshal(raw, &rows)
 	return rows, err
 }
-func (s *Service) engineeringSamples(ctx context.Context, id, project, source, section uuid.UUID) ([]skill.Evidence, skill.SourceBounds, int, error) {
+func (s *Service) engineeringSamples(ctx context.Context, id, project, source, section uuid.UUID, localOnly bool) ([]skill.Evidence, skill.SourceBounds, int, error) {
 	bounds := skill.SourceBounds{}
 	_, revision, err := s.engineeringRevision(ctx, id)
 	if err != nil {
@@ -246,7 +251,21 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 	}
 	indexes := make([]engineeringStructure, 0, len(artifacts))
 	for _, a := range artifacts {
-		indexes = append(indexes, *a.structure)
+		index := *a.structure
+		if localOnly {
+			numbers := make(map[int]bool, len(index.Uncovered))
+			for _, row := range index.Uncovered {
+				numbers[row] = true
+			}
+			index.Samples = nil
+			index.Bounds = skill.SourceBounds{}
+			for _, sample := range a.structure.Samples {
+				if numbers[sample.Row] {
+					index.Samples = append(index.Samples, sample)
+				}
+			}
+		}
+		indexes = append(indexes, index)
 	}
 	chosen, omitted := chooseEngineeringSamples(indexes, 32)
 
@@ -313,4 +332,16 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 		}
 	}
 	return evidence, bounds, omitted, nil
+}
+
+func hasUncoveredNativeRows(metadata map[string]any) bool {
+	indexes, _ := metadata["engineering_structure"].(map[string]any)
+	for _, value := range indexes {
+		index, _ := value.(map[string]any)
+		rows, _ := index["uncovered_native_rows"].([]any)
+		if len(rows) > 0 {
+			return true
+		}
+	}
+	return false
 }

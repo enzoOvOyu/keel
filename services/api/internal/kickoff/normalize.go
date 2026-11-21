@@ -81,7 +81,7 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 			}
 		}
 		out.Headers = append(out.Headers, map[string]any{"source_column": source, "target_field_path": target, "sample": cell.Raw})
-		if strings.TrimSpace(cell.Raw) == "" && cell.Formula == "" {
+		if sourceBindingValue(cell, target) == "" {
 			continue
 		}
 		if target == "_ignore" {
@@ -260,6 +260,12 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 	if len(warnings) > 0 {
 		out.State = "needs_input"
 		out.Issue = "source_review"
+	}
+	if !meaningfulSourceRow(row) {
+		kind, out.State, out.Issue = "engineering_evidence", "needs_input", "SOURCE_CONTEXT_REFERENCE"
+		attrs["source_context"] = true
+		attrs["engineering"] = map[string]any{"source.record_kind": "non_engineering_source"}
+		unresolved = []string{}
 	}
 	out.Content = map[string]any{"candidate_id": candidate, "entity_type": kind, "attributes": attrs, "identity_candidates": ids, "relationships": []any{}, "field_evidence": evidence, "knowledge_evidence_refs": []any{}, "unresolved_fields": unresolved, "warnings": warnings}
 	return out

@@ -18,6 +18,8 @@ func (s *Service) recognitionLinkSummary(ctx context.Context, id uuid.UUID) (map
    NULLIF(btrim(d.endpoint_a_port),'') port_a, NULLIF(btrim(d.endpoint_b_port),'') port_b,
    NULLIF(lower(btrim(d.engineering->>'endpoint_a.slot')),'') slot_a,
    NULLIF(lower(btrim(d.engineering->>'endpoint_b.slot')),'') slot_b,
+   NULLIF(btrim(d.engineering->>'endpoint_a.breakout_channel'),'') channel_a,
+   NULLIF(btrim(d.engineering->>'endpoint_b.breakout_channel'),'') channel_b,
    NULLIF(lower(btrim(d.engineering->>'network.plane_label')),'') plane
  FROM kickoff.candidate c
  CROSS JOIN LATERAL jsonb_to_record(c.content->'attributes') d(
@@ -25,7 +27,7 @@ func (s *Service) recognitionLinkSummary(ctx context.Context, id uuid.UUID) (map
  WHERE c.import_id=$1 AND c.review_state NOT IN ('superseded','rejected')
    AND c.content->>'entity_type'='physical_connection'
 ), pairs AS MATERIALIZED (
- SELECT source_document_id, plane, jsonb_build_array(owner_a,slot_a,port_a) a, jsonb_build_array(owner_b,slot_b,port_b) b
+ SELECT source_document_id, plane, jsonb_build_array(owner_a,slot_a,port_a,channel_a) a, jsonb_build_array(owner_b,slot_b,port_b,channel_b) b
  FROM source WHERE endpoint_a IS NOT NULL AND endpoint_b IS NOT NULL
  AND owner_a IS NOT NULL AND owner_b IS NOT NULL AND port_a IS NOT NULL AND port_b IS NOT NULL
 ), repeated AS (

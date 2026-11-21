@@ -6,6 +6,13 @@ formal identity creation, CMDB writes or release actions.
 
 ## document_semantics / engineering_plan
 
+If the provided sample includes a technical port notation whose meaning is
+material to the mapping and genuinely ambiguous, return up to three exact
+printed tokens in unresolved_port_terms, with a project evidence citation on
+that attribute. Do not include device identifiers or extrapolate port identities.
+When port_knowledge_focus is supplied, use the scoped references to revise only
+the affected bindings. Keep every previously valid source region.
+
 You receive the workbook manifest, a section's indexed headers, structural metadata
 and representative ORIGINAL rows with server-issued evidence. Produce ONE
 engineering_plan candidate whose attributes.regions cover the meaningful tables.

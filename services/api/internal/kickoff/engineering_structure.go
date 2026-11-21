@@ -20,12 +20,13 @@ type engineeringSample struct {
 	Shape string `json:"shape"`
 }
 
-const engineeringStructureVersion = 2
+const engineeringStructureVersion = 3
 
 type engineeringStructure struct {
-	Version int                 `json:"version"`
-	Bounds  skill.SourceBounds  `json:"bounds"`
-	Samples []engineeringSample `json:"samples"`
+	Version   int                 `json:"version"`
+	Bounds    skill.SourceBounds  `json:"bounds"`
+	Samples   []engineeringSample `json:"samples"`
+	Uncovered []int               `json:"uncovered_native_rows,omitempty"`
 }
 
 var sourceDigits = regexp.MustCompile(`[0-9]+`)
@@ -57,6 +58,30 @@ func engineeringRowShape(row ingestion.Row, repeatedParts []map[string]int) stri
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(parts, ","))))
 }
 
+// A primary native header cannot confirm coverage of another table in the
+// same sheet. Multi-cell rows outside its endpoint columns need interpretation.
+func outsideNativeLayout(row ingestion.Row, layout sourceLayout) bool {
+	if layout.kind != "physical_connection" {
+		return false
+	}
+	count := 0
+	for _, cell := range row.Cells {
+		if sourceCellValue(cell) != "" {
+			count++
+		}
+	}
+	if count < 4 {
+		return false
+	}
+	for _, binding := range layout.rowBindings(row, row.Headers) {
+		if strings.HasPrefix(binding.Path, "endpoint_") &&
+			sourceBindingValue(sourceEndpointCell(row, binding), binding.Path) != "" {
+			return false
+		}
+	}
+	return true
+}
+
 func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 	out := engineeringStructure{Version: engineeringStructureVersion}
 	// A repeated part-like value can mark a configuration change. Single-use
@@ -82,7 +107,15 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 		selected[rows[i].Number] = true
 		out.Samples = append(out.Samples, engineeringSample{rows[i].Number, engineeringRowShape(rows[i], repeatedParts)})
 	}
+	var layout sourceLayout
+	if len(rows) > 0 {
+		layout = sourceLayoutFor(rows[0].Headers)
+	}
 	for i, row := range rows {
+		if outsideNativeLayout(row, layout) {
+			out.Uncovered = append(out.Uncovered, row.Number)
+			add(i)
+		}
 		cols := []int{}
 		for j, cell := range row.Cells {
 			if strings.TrimSpace(cell.Raw) != "" || cell.Formula != "" {

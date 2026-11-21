@@ -103,6 +103,12 @@ func classifyEndpointHeader(raw string) (side, priority int, field string) {
 	switch h {
 	case "device", "device name", "hostname", "设备名称", "设备名", "设备":
 		return side, 3, "device"
+	case "asset id", "asset no", "asset number", "asset code", "资产编号", "资产编码":
+		return side, 3, "asset_number"
+	case "sn", "serial", "serial number", "device sn", "序列号":
+		return side, 3, "serial_number"
+	case "guid", "device guid", "system guid":
+		return side, 3, "guid"
 	case "device no", "device number", "设备编号":
 		return side, 1, "device"
 	case "name":
@@ -121,6 +127,8 @@ func classifyEndpointHeader(raw string) (side, priority int, field string) {
 		return side, 3, "module.model"
 	case "server label name", "server side label name":
 		return 0, 3, "server_label"
+	case "breakout channel", "breakout lane", "channel number", "通道编号", "分拆通道":
+		return side, 3, "breakout_channel"
 	case "slot", "slot no", "slot number", "槽位", "槽位号":
 		return side, 3, "slot"
 	case "cage", "cage no", "cage number":
@@ -168,12 +176,18 @@ func endpointColumnBindings(headers []string) map[string][]skill.EngineeringBind
 			}
 		}
 	}
-	if device[0].column == 0 || device[1].column == 0 {
-		return nil
-	}
-	byPath := map[string][]endpointColumn{
-		"endpoint_a.device": {device[0]},
-		"endpoint_b.device": {device[1]},
+	byPath := map[string][]endpointColumn{}
+	for i, side := range []string{"endpoint_a.", "endpoint_b."} {
+		if device[i].column != 0 {
+			byPath[side+"device"] = []endpointColumn{device[i]}
+			continue
+		}
+		identity := slices.ContainsFunc(columns, func(c endpointColumn) bool {
+			return c.side == i+1 && (c.field == "asset_number" || c.field == "serial_number" || c.field == "guid")
+		})
+		if !identity {
+			return nil
+		}
 	}
 	for _, c := range columns {
 		if c.field == "device" {
@@ -189,7 +203,7 @@ func endpointColumnBindings(headers []string) map[string][]skill.EngineeringBind
 		} else if side == 0 {
 			best := 0
 			for i, d := range device {
-				if d.column < c.column && d.column > best {
+				if d.column != 0 && d.column < c.column && d.column > best {
 					side, best = i+1, d.column
 				}
 			}

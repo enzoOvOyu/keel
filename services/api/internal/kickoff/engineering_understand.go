@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -15,12 +16,13 @@ import (
 )
 
 type sourceUnderstanding struct {
-	Start   int                    `json:"start_row"`
-	End     int                    `json:"end_row"`
-	Samples int                    `json:"sample_rows"`
-	Plan    *skill.EngineeringPlan `json:"plan,omitempty"`
-	Result  skill.Result           `json:"result"`
-	Failure string                 `json:"failure_code,omitempty"`
+	Start    int                    `json:"start_row"`
+	End      int                    `json:"end_row"`
+	Samples  int                    `json:"sample_rows"`
+	Plan     *skill.EngineeringPlan `json:"plan,omitempty"`
+	Result   skill.Result           `json:"result"`
+	Failure  string                 `json:"failure_code,omitempty"`
+	Followup *skill.Result          `json:"followup,omitempty"`
 }
 
 func (s *Service) understandSourceRange(ctx context.Context, j jobs.Job, id uuid.UUID, generation int64, section uuid.UUID, input skill.Input) (sourceUnderstanding, error) {
@@ -59,6 +61,23 @@ func (s *Service) understandSourceRange(ctx context.Context, j jobs.Job, id uuid
 		if !split {
 			var err error
 			out.Result, out.Plan, err = s.Skill.Understand(ctx, in)
+			if err == nil && out.Plan != nil && s.Skill.Retriever != nil {
+				focus := skill.PortKnowledgeFocus(in, out.Plan.UnresolvedPortTerms)
+				if len(focus) > 0 {
+					refinement := in
+					refinement.PortKnowledgeFocus = focus
+					refinement.Context = maps.Clone(in.Context)
+					refinement.Context["port_knowledge_focus"] = focus
+					refinement.Context["current_regions"] = out.Plan.Regions
+					local, cancel := context.WithTimeout(ctx, 16*time.Second)
+					result, revised, followupErr := s.Skill.Understand(local, refinement)
+					cancel()
+					out.Followup = &result
+					if followupErr == nil && revised != nil && result.Knowledge != nil && result.Knowledge.Status == "retrieved" {
+						applyPortRefinement(out.Plan, revised)
+					}
+				}
+			}
 			if ctx.Err() != nil {
 				return out, ctx.Err()
 			}
@@ -167,4 +186,17 @@ func mergeUnderstanding(first, second sourceUnderstanding) sourceUnderstanding {
 	// Each range keeps its own provider envelope in its checkpoint.
 	out.Result.Envelope = marsh(map[string]any{"plan": out.Plan})
 	return out
+}
+
+// Local knowledge can refine the interpretation of a known region. Adding or
+// deleting an unrelated region would require a separate structure pass.
+func applyPortRefinement(plan, revised *skill.EngineeringPlan) {
+	for i, base := range plan.Regions {
+		for _, candidate := range revised.Regions {
+			if base.Name == candidate.Name && base.Kind == candidate.Kind && base.Start == candidate.Start && base.End == candidate.End {
+				plan.Regions[i] = candidate
+				break
+			}
+		}
+	}
 }

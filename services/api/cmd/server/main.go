@@ -195,6 +195,8 @@ func run() error {
 		}
 		if rag != nil {
 			kickoffService.Skill.Retriever = rag
+			kickoffService.Skill.OfficialReferences = ragflow.NewOfficialFinder(os.Getenv("KEEL_KICKOFF_OFFICIAL_SEARCH_KEY"),
+				strings.Split(os.Getenv("KEEL_KICKOFF_OFFICIAL_SEARCH_HOSTS"), ","))
 		}
 	}
 	worker.Handlers["knowledge_ingest"] = knowledgeService.Ingest
