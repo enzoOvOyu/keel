@@ -39,14 +39,14 @@
 
 ## Kickoff 两种开局
 
-- RAGFlow v1.0.0 在独立 Compose 项目 `keel-ragflow` 运行。Keel 使用专用账号的已配置 Embedding，通过 `gpu-platform`、`network-infrastructure`、`device-specifications` 消费固定知识版本 `keel-kickoff-pilot-20261121.1`。检索按命中文档核对审批、版本与设备系列，识别检查点保留实际发送的摘录，原始 Excel 单元格仍是工程事实证据。[实施与验收](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md) · [部署与配置](infra/ragflow/README.md)
+- RAGFlow v1.0.0 在独立 Compose 项目 `keel-ragflow` 运行。Keel 使用专用账号的已配置 Embedding，通过 `gpu-platform`、`network-infrastructure`、`device-specifications` 消费固定知识版本 `keel-kickoff-pilot-20261121.1`。六份已审核资料完成索引，共 480 个片段。检索按命中文档核对审批、版本与设备系列，识别检查点保留实际发送的摘录，原始 Excel 单元格仍是工程事实证据。[实施与验收](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md) · [部署与配置](infra/ragflow/README.md)
 - 资料全表复跑的直读分支保留解析错误与分片暂停信号。旧分片没有可靠的全表完成证明，首次复跑重新读取原文件，后续沿 `keel-stream.2` 复用同项目、同源的成功分片。
 - 新建 AI Provider 可仅保存连接。初始推理模型选填，详情页「配置向量模型」带当前 Provider 进入 RAGFlow 向量验证。推理测试继续使用 Chat Completions 或 Responses；向量模型由 RAGFlow 调用 Embedding 接口。
 
-- 智能资料识别 RAGFlow 接入（2026-11-21）：目标 v1.0.0，沿已有 GPU 参数、SkillRunner、Knowledge Pack 和工程证据。Kickoff HTTP 1.19.0 新增管理员诊断；识别检查点保留检索与实际注入内容；服务故障或上下文超限走原识别路径。CMDB／Topology HTTP 契约不变。增强默认关闭，真实服务和 A/B 验收边界见 [接入审查](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md)，部署见 [RAGFlow](infra/ragflow/README.md)。第二轮补齐同源解析切片复用、次表局部识别、资产编号／SN／GUID 归属、反向重复与逐条端接冲突核查，以及活动包原件发布与定向官方补查。
+- 智能资料识别复用 GPU 参数、SkillRunner、Knowledge Pack 和工程证据。Kickoff HTTP 1.19.0 提供管理员诊断。服务故障或上下文超限沿原识别路径继续，保留原表候选。结构能力包括同源解析切片复用、次表识别、资产编号／SN／GUID 归属、反向重复及逐端接冲突核查。识别页将已读出双端和冲突分别展示，等待设备绑定由原采用流程处理。CMDB／Topology HTTP 契约保持冻结。[真实工作簿与正式效果验收边界](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md)
 
 - 真实端接资料识别回归（2026-11-20）：复用现有智能资料识别链路。XLSX 空白尾列不计入有效列宽，真实公式和物理坐标保留。双端字段由明确表头和列段识别，合并设备字段追溯到锚点。只有同源证据能唯一关联时才绑定设备候选，无正式名称的规划设备仍待核对。线缆长度原文 `5M`、`10M` 分别表示 5 米、10 米。逐字段证据用米展示已确认单位的长度，接口 `length_mm` 按既有契约用毫米传递。估算长度独立保存。同一任务和识别版本的终态工程汇总复用检查点，实时审核计数仍由候选计算。CA4 真实 API 从 41 条提升为 159 条端接候选，154 条有规范长度，89 条关联到尚无正式名称的设备候选。CA1–CA4 原表经过解析与端接提取回归。NVL72 原样例仍识别 18 整柜、324 计算托盘和 216 条已对账带外端接。验收均止于识别，未采用或入库。
-- CA2 本地服务回归批次 `01a1f913-5afe-7b34-be85-5319a7b22c2b` 已到待审核，解析 32 张有数据的表、22,107 行。旧版在全角空白尾列处中断后漏读的 `SPX`、`ETH-2k` 和八张 `GPU-2k` 分表，共 9,370 条端接按原行核对了两端设备和端口。四张非标准布局、路径汇总与辅助表仍记录模型暂不可用。
+- CA1–CA4 的真实增强回归均到待审核。CA2 修复后批次 `01a1fcff-112d-7186-b60d-280f827f7b78` 完整读取 32 张表、22,107 行并生成 15,093 条端接候选。此前漏读的 `SPX`、`ETH-2k` 和八张 `GPU-2k` 分表共 9,370 条明文端接，与原行的两端设备和端口逐一核对一致。隔离库验证了原采用与入库、固定 Revision 捕获和 Topology 准备。真实工作簿验收在待审核结束。正式准确率量化仍需任务书原表对应和人工标注。
 
 - Kickoff HTTP 1.15.0。资料确认冻结候选，用户再确认入库。正式写入和终止性审核共用批次结算。迁移 00086 结算已有成功写入、待处理和失败均为零的历史批次。
 - 从已入库批次进入场景准备时，三个场景共享该批次的 CMDB Revision。新批次收口时在同一事务中捕获快照并保存 Revision。工程时间取最后一次成功写入时间，记录时间固定在收口，使用最后一次成功 CMDB 写入的操作者校验快照范围。旧批次如果已有固定版本则直接复用，尚无版本的旧批次在首次取用时补固定。用户分别发起 Topology、Fabric、Provision 核算。Fabric 缺项报告与同一批次快照绑定，刷新可恢复。
