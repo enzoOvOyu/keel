@@ -27,8 +27,7 @@ export function RecognitionKnowledge({ job, w }: { job: Import; w: Words }) {
   const links = job.engineering_summary?.recognition_connections as
     | {
         candidates: number;
-        validated: number;
-        needs_review: number;
+        source_complete: number;
         conflicting: number;
         repeated_source_pairs: number;
         source_ports_with_multiple_peers: number;
@@ -90,8 +89,8 @@ export function RecognitionKnowledge({ job, w }: { job: Import; w: Words }) {
         <details className="w-full">
           <summary className="cursor-pointer text-muted-foreground">
             {w(
-              `${links.candidates} 条候选端接 · ${links.validated} 条通过校验 · ${links.needs_review} 条待核查`,
-              `${links.candidates} connection candidates · ${links.validated} validated · ${links.needs_review} to review`,
+              `${links.candidates} 条端接候选 · ${links.source_complete} 条已读出双端`,
+              `${links.candidates} connection candidates · ${links.source_complete} with both endpoints read`,
             )}
           </summary>
           <p className="mt-1 text-muted-foreground">
