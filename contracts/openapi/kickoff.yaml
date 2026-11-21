@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.18.0
+  version: 1.19.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -15,6 +15,34 @@ tags:
   - name: kickoff
     description: 工程开局 / Engineering preparation
 paths:
+  /admin/ai/kickoff-ragflow/diagnostics:
+    post:
+      operationId: diagnoseKickoffRAGFlow
+      summary: 验证识别知识检索 / Diagnose recognition knowledge retrieval
+      tags: [kickoff]
+      security:
+        - sessionCookie: []
+      x-permission: platform.ai.knowledge.manage
+      x-implementation-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KickoffRAGFlowDiagnosticRequest'
+      responses:
+        '200':
+          description: 检索诊断 / Retrieval diagnostic
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KickoffRAGFlowDiagnostic'
+        '400':
+          $ref: ./platform.yaml#/components/responses/Error
+        '401':
+          $ref: ./platform.yaml#/components/responses/Error
+        '403':
+          $ref: ./platform.yaml#/components/responses/Error
   /kickoff/interactive/patterns:
     get:
       operationId: kickoffEngineeringPatterns
@@ -4398,6 +4426,37 @@ components:
       in: cookie
       name: keel_session
   schemas:
+    KickoffRAGFlowDiagnosticRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        gpu_model: {type: string, maxLength: 60}
+        question: {type: string, maxLength: 400}
+    KickoffRAGFlowDiagnostic:
+      type: object
+      required: [status, version]
+      properties:
+        status: {type: string, enum: [not_configured, ready, no_match, failed]}
+        version: {type: string}
+        error_code: {type: string}
+        dataset_chunks:
+          description: 每个配置领域的索引片段计数；-1 表示 Dataset 未找到 / Indexed chunks per configured domain; -1 means the dataset was not found
+          type: object
+          additionalProperties: {type: integer}
+        retrieval_id: {type: string, format: uuid}
+        duration_ms: {type: integer}
+        hits:
+          type: array
+          items:
+            type: object
+            required: [dataset_id, document_id, chunk_id, title, text]
+            properties:
+              dataset_id: {type: string}
+              document_id: {type: string}
+              chunk_id: {type: string}
+              title: {type: string}
+              text: {type: string}
+              similarity: {type: number}
     KickoffProjectModeValue:
       type: string
       enum: [source_import, interactive_engineering]

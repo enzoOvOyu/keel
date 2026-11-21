@@ -176,6 +176,8 @@ paths:
     $ref: ./topology.yaml#/paths/~1topology~1trace
   /kickoff/scenarios/{scenarioKey}/preparation:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}~1preparation
+  /admin/ai/kickoff-ragflow/diagnostics:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1kickoff-ragflow~1diagnostics
   /admin/ai/knowledge-sources/{source_id}/chunks:
     $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-sources~1{source_id}~1chunks
   /kickoff/mode:

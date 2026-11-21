@@ -1,3 +1,4 @@
+import { RecognitionKnowledge } from "./RecognitionKnowledge";
 import { useId, useState } from "react";
 import { Link } from "@/routing";
 import { ErrorNotice } from "../admin/common";
@@ -302,6 +303,7 @@ export function ImportOutcome({
             <ArrowRight className="size-3.5" />
           </Button>
         </div>
+        <RecognitionKnowledge job={job} w={w} />
         {showRackScale && (
           <div className="mt-3 rounded-lg bg-muted/40 px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

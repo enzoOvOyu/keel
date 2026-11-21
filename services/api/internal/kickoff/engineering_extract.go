@@ -170,6 +170,14 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 		attrs["engineering"] = semantic
 		attrs["engineering_units"] = units
 		attrs["source_region"] = region.Name
+		if len(region.Knowledge) > 0 {
+			attrs["region_knowledge"] = region.Knowledge
+			refs := make([]uuid.UUID, 0, len(region.Knowledge))
+			for _, source := range region.Knowledge {
+				refs = append(refs, source.Ref)
+			}
+			n.Content["knowledge_evidence_refs"] = refs
+		}
 		group := groups[region.Name]
 		if region.Kind == "physical_connection" && groups["source_connection_group"] != "" {
 			group = groups["source_connection_group"]

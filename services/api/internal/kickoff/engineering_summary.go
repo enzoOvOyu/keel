@@ -62,6 +62,14 @@ SELECT jsonb_build_object(
 		return err
 	}
 	summary["source_nvl72_racks"] = rackSourceArchitecture(inventory, profiles)
+	summary["recognition_knowledge"], err = s.recognitionKnowledgeSummary(ctx, id, generation)
+	if err != nil {
+		return err
+	}
+	summary["recognition_connections"], err = s.recognitionLinkSummary(ctx, id)
+	if err != nil {
+		return err
+	}
 	tx, err := s.IAM.Pool.Begin(ctx)
 	if err != nil {
 		return err

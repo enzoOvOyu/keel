@@ -132,6 +132,7 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 	}
 	defer f.Close()
 	for _, sheet := range f.GetSheetList() {
+		pictureCells, pictureErr := f.GetPictureCells(sheet)
 		rows, e := f.Rows(sheet)
 		if e != nil {
 			return e
@@ -207,7 +208,7 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 				}
 				headerRow = n
 			}
-			row := Row{Section: sheet, Number: n, Headers: headers, Metadata: map[string]any{"merged_ranges": ranges, "sheet_hidden": !visible, "header_row": headerRow, "header_values": headers}}
+			row := Row{Section: sheet, Number: n, Headers: headers, Metadata: map[string]any{"merged_ranges": ranges, "sheet_hidden": !visible, "header_row": headerRow, "header_values": headers, "embedded_picture_cells": pictureCells, "embedded_picture_inspection_failed": pictureErr != nil}}
 			rv, _ := f.GetRowVisible(sheet, n)
 			for i, v := range vals {
 				axis, _ := excelize.CoordinatesToCellName(i+1, n)

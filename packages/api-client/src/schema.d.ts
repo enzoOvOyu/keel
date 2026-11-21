@@ -1191,6 +1191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/ai/kickoff-ragflow/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 验证识别知识检索 / Diagnose recognition knowledge retrieval */
+        post: operations["diagnoseKickoffRAGFlow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/ai/knowledge-sources/{source_id}/chunks": {
         parameters: {
             query?: never;
@@ -10172,6 +10189,31 @@ export interface components {
             items: components["schemas"]["KickoffPreparation"][];
             next_cursor: string | null;
             has_more: boolean;
+        };
+        KickoffRAGFlowDiagnosticRequest: {
+            gpu_model?: string;
+            question?: string;
+        };
+        KickoffRAGFlowDiagnostic: {
+            /** @enum {string} */
+            status: "not_configured" | "ready" | "no_match" | "failed";
+            version: string;
+            error_code?: string;
+            /** @description 每个配置领域的索引片段计数；-1 表示 Dataset 未找到 / Indexed chunks per configured domain; -1 means the dataset was not found */
+            dataset_chunks?: {
+                [key: string]: number;
+            };
+            /** Format: uuid */
+            retrieval_id?: string;
+            duration_ms?: number;
+            hits?: {
+                dataset_id: string;
+                document_id: string;
+                chunk_id: string;
+                title: string;
+                text: string;
+                similarity?: number;
+            }[];
         };
         KickoffKnowledgeChunk: {
             /** Format: uuid */
@@ -21219,6 +21261,33 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    diagnoseKickoffRAGFlow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffRAGFlowDiagnosticRequest"];
+            };
+        };
+        responses: {
+            /** @description 检索诊断 / Retrieval diagnostic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffRAGFlowDiagnostic"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     kickoffListKnowledgeChunks: {

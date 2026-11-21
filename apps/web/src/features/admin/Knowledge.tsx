@@ -26,6 +26,7 @@ import {
 } from "@keel/ui/components/sheet";
 import { useCan } from "../auth/session";
 import { ErrorNotice, Field, DateValue } from "./common";
+import { RAGFlowDiagnostics } from "./RAGFlowDiagnostics";
 type Source = components["schemas"]["KickoffKnowledgeSource"];
 const labels: Record<string, [string, string]> = {
   uploaded: ["待扫描", "Awaiting scan"],
@@ -169,8 +170,8 @@ export function KnowledgeSources() {
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {tr(
-              "上传官方资料，扫描并审核原文后发布知识包。项目资料始终留在项目内，外部 AI 当前关闭。",
-              "Upload official references, scan and review their contents, then publish a knowledge pack. Project evidence stays private. External AI is disabled.",
+              "上传官方资料，扫描并审核原文后发布知识包。项目资料按项目管理。",
+              "Upload official references, scan and review their contents, then publish a knowledge pack. Project evidence is managed within the project.",
             )}
           </p>
         </div>
@@ -186,6 +187,7 @@ export function KnowledgeSources() {
           </Button>
         )}
       </div>
+      {manage && <RAGFlowDiagnostics />}
       {mutate.isError && <ErrorNotice error={mutate.error} />}
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0">

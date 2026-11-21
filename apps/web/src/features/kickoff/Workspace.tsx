@@ -1,3 +1,4 @@
+import { RecognitionReference } from "./RecognitionKnowledge";
 import { BulkModelMatch } from "./BulkModelMatch";
 import type { RowSelectionState } from "@tanstack/react-table";
 import { EquipmentProfiles, useEquipmentProfiles } from "./EquipmentProfiles";
@@ -1760,6 +1761,7 @@ function Evidence({
               {x}
             </p>
           ))}
+          {candidate && <RecognitionReference candidate={candidate} w={w} />}
           <details className="rounded-lg border">
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
               {w("逐字段来源证据", "Field-level source evidence")}

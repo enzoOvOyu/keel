@@ -7411,6 +7411,30 @@ func (e KickoffProvisionPreparationScenarioKey) Valid() bool {
 	}
 }
 
+// Defines values for KickoffRAGFlowDiagnosticStatus.
+const (
+	KickoffRAGFlowDiagnosticStatusFailed        KickoffRAGFlowDiagnosticStatus = "failed"
+	KickoffRAGFlowDiagnosticStatusNoMatch       KickoffRAGFlowDiagnosticStatus = "no_match"
+	KickoffRAGFlowDiagnosticStatusNotConfigured KickoffRAGFlowDiagnosticStatus = "not_configured"
+	KickoffRAGFlowDiagnosticStatusReady         KickoffRAGFlowDiagnosticStatus = "ready"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRAGFlowDiagnosticStatus enum.
+func (e KickoffRAGFlowDiagnosticStatus) Valid() bool {
+	switch e {
+	case KickoffRAGFlowDiagnosticStatusFailed:
+		return true
+	case KickoffRAGFlowDiagnosticStatusNoMatch:
+		return true
+	case KickoffRAGFlowDiagnosticStatusNotConfigured:
+		return true
+	case KickoffRAGFlowDiagnosticStatusReady:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffReleaseStatusFreshness.
 const (
 	KickoffReleaseStatusFreshnessCurrent KickoffReleaseStatusFreshness = "current"
@@ -18772,6 +18796,34 @@ type KickoffPublish struct {
 	ScenarioRevisionId     openapi_types.UUID   `json:"scenario_revision_id"`
 }
 
+// KickoffRAGFlowDiagnostic defines model for KickoffRAGFlowDiagnostic.
+type KickoffRAGFlowDiagnostic struct {
+	// DatasetChunks 每个配置领域的索引片段计数；-1 表示 Dataset 未找到 / Indexed chunks per configured domain; -1 means the dataset was not found
+	DatasetChunks *map[string]int `json:"dataset_chunks,omitempty"`
+	DurationMs    *int            `json:"duration_ms,omitempty"`
+	ErrorCode     *string         `json:"error_code,omitempty"`
+	Hits          *[]struct {
+		ChunkId    string   `json:"chunk_id"`
+		DatasetId  string   `json:"dataset_id"`
+		DocumentId string   `json:"document_id"`
+		Similarity *float32 `json:"similarity,omitempty"`
+		Text       string   `json:"text"`
+		Title      string   `json:"title"`
+	} `json:"hits,omitempty"`
+	RetrievalId *openapi_types.UUID            `json:"retrieval_id,omitempty"`
+	Status      KickoffRAGFlowDiagnosticStatus `json:"status"`
+	Version     string                         `json:"version"`
+}
+
+// KickoffRAGFlowDiagnosticStatus defines model for KickoffRAGFlowDiagnostic.Status.
+type KickoffRAGFlowDiagnosticStatus string
+
+// KickoffRAGFlowDiagnosticRequest defines model for KickoffRAGFlowDiagnosticRequest.
+type KickoffRAGFlowDiagnosticRequest struct {
+	GpuModel *string `json:"gpu_model,omitempty"`
+	Question *string `json:"question,omitempty"`
+}
+
 // KickoffReadiness defines model for KickoffReadiness.
 type KickoffReadiness struct {
 	BlockingCount        int                  `json:"blocking_count"`
@@ -25173,6 +25225,9 @@ type TopologyTraceParamsStage string
 // TopologyTraceJSONBodyMode defines parameters for TopologyTrace.
 type TopologyTraceJSONBodyMode string
 
+// DiagnoseKickoffRAGFlowJSONRequestBody defines body for DiagnoseKickoffRAGFlow for application/json ContentType.
+type DiagnoseKickoffRAGFlowJSONRequestBody = KickoffRAGFlowDiagnosticRequest
+
 // KickoffCreateKnowledgePackJSONRequestBody defines body for KickoffCreateKnowledgePack for application/json ContentType.
 type KickoffCreateKnowledgePackJSONRequestBody = KickoffKnowledgePackCreate
 
@@ -28191,6 +28246,9 @@ func (t *ScriptBatchScript) UnmarshalJSON(b []byte) error {
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// DiagnoseKickoffRAGFlow 验证识别知识检索 / Diagnose recognition knowledge retrieval
+	// (POST /admin/ai/kickoff-ragflow/diagnostics)
+	DiagnoseKickoffRAGFlow(w http.ResponseWriter, r *http.Request)
 	// KickoffListKnowledgePacks kickoffListKnowledgePacks / 查询
 	// (GET /admin/ai/knowledge-packs)
 	KickoffListKnowledgePacks(w http.ResponseWriter, r *http.Request, params KickoffListKnowledgePacksParams)
@@ -29533,6 +29591,20 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// DiagnoseKickoffRAGFlow operation middleware
+func (siw *ServerInterfaceWrapper) DiagnoseKickoffRAGFlow(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DiagnoseKickoffRAGFlow(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // KickoffListKnowledgePacks operation middleware
 func (siw *ServerInterfaceWrapper) KickoffListKnowledgePacks(w http.ResponseWriter, r *http.Request) {
@@ -61529,6 +61601,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/kickoff-ragflow/diagnostics", wrapper.DiagnoseKickoffRAGFlow)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/knowledge-packs", wrapper.KickoffListKnowledgePacks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/knowledge-packs", wrapper.KickoffCreateKnowledgePack)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/knowledge-packs/active", wrapper.KickoffGetActiveKnowledgePack)

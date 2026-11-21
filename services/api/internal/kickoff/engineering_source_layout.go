@@ -240,6 +240,7 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 			continue
 		}
 		region.Name, region.NamingRules = previous.Name, previous.NamingRules
+		region.Knowledge = previous.Knowledge
 		columns := make(map[int]int, len(layout.bindings))
 		paths := make(map[string]bool, len(layout.bindings))
 		for k, explicit := range layout.bindings {

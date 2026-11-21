@@ -1,0 +1,186 @@
+package skill
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"log/slog"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"keel/services/api/internal/platform/ragflow"
+)
+
+type KnowledgeInjection struct {
+	Ref             uuid.UUID `json:"reference_id"`
+	ChunkID         string    `json:"chunk_id"`
+	Text            string    `json:"injected_text"`
+	EstimatedTokens int       `json:"estimated_tokens"`
+	Truncated       bool      `json:"truncated"`
+}
+
+type RetrievalEvidence struct {
+	Profiles       []string             `json:"equipment_profiles"`
+	Result         ragflow.Result       `json:"retrieval"`
+	Injected       []KnowledgeInjection `json:"injected"`
+	Status         string               `json:"status"`
+	Error          string               `json:"error,omitempty"`
+	ProviderMillis int64                `json:"provider_duration_ms"`
+	ProviderTokens int                  `json:"provider_tokens"`
+	ProviderCalls  int                  `json:"provider_calls"`
+	ProviderStatus string               `json:"provider_status,omitempty"`
+}
+
+var deviceTerm = regexp.MustCompile(`(?i)\b(?:SN[0-9]{4}|QM[0-9]{4}|CX[- ]?[4-9]|ConnectX[- ]?[4-9]|BlueField[- ]?[23]|M(?:MS|FP|MA|AM|FM)[A-Z0-9-]{5,}|NVL72)\b`)
+var networkTerm = regexp.MustCompile(`(?i)\b(?:RoCEv?[12]?|InfiniBand|Ethernet|NVLink|NVSwitch|OOB|BMC|MPO(?:12|16)?|breakout)\b`)
+
+func recognitionRetrieval(in Input) (ragflow.Query, bool) {
+	if len(in.EntityTypes) != 1 {
+		return ragflow.Query{}, false
+	}
+	role := in.Task == "cross_file_resolution" && in.EntityTypes[0] == "engineering_role"
+	if !role && !(in.Task == "document_semantics" && in.EntityTypes[0] == "engineering_plan") {
+		return ragflow.Query{}, false
+	}
+	platforms := slices.Clone(in.EquipmentProfiles)
+	devices := []string{}
+	networks := []string{}
+	add := func(dst *[]string, pattern *regexp.Regexp, value string) {
+		for _, term := range pattern.FindAllString(value, 8) {
+			term = strings.ToUpper(term)
+			if len(*dst) < 8 && !slices.Contains(*dst, term) {
+				*dst = append(*dst, term)
+			}
+		}
+	}
+	for _, e := range in.Evidence {
+		if e.Kind != "project_file" {
+			continue
+		}
+		add(&platforms, engineeringFamilyTerm, e.Text)
+		add(&devices, deviceTerm, e.Text)
+		add(&networks, networkTerm, e.Text)
+	}
+	if role {
+		// Use only recognized technical terms, not project identifiers or full workbook contents.
+		structure := string(marshal(in.Context["groups"]))
+		add(&devices, deviceTerm, structure)
+		add(&networks, networkTerm, structure)
+	}
+	if len(platforms)+len(devices)+len(networks) == 0 {
+		return ragflow.Query{}, false
+	}
+	slices.Sort(platforms)
+	slices.Sort(devices)
+	slices.Sort(networks)
+	q := ragflow.Query{Limit: 5}
+	if len(platforms) > 0 {
+		q.Domains = append(q.Domains, "gpu-platform")
+	}
+	if len(devices) > 0 {
+		q.Domains = append(q.Domains, "device-specifications")
+	}
+	if len(networks) > 0 || role {
+		q.Domains = append(q.Domains, "network-infrastructure", "engineering-standards")
+	}
+	q.Question = strings.Join(append(append(platforms, devices...), networks...), " ")
+	if role {
+		q.Question += " device role network plane physical port breakout and cable termination"
+	} else {
+		q.Question += " engineering layout equipment identity and A/Z port mapping terminology"
+	}
+	return q, true
+}
+
+func (r EngineeringSkillRunner) addRecognitionKnowledge(ctx context.Context, in *Input) *RetrievalEvidence {
+	query, ok := recognitionRetrieval(*in)
+	if !ok {
+		return nil
+	}
+	audit := &RetrievalEvidence{Profiles: in.EquipmentProfiles, Status: "disabled"}
+	if r.Retriever == nil {
+		return audit
+	}
+	// The worker deadline applies to both replay and retrieval. Private identifiers, workbook rows and evidence never go to RAGFlow.
+	ctx, cancel := context.WithTimeout(ctx, 7*time.Second)
+	defer cancel()
+	result, err := r.Retriever.Retrieve(ctx, query)
+	audit.Result = result
+	audit.Status = "no_match"
+	if err != nil {
+		audit.Status = "degraded"
+		switch {
+		case errors.Is(err, ragflow.ErrAuthentication):
+			audit.Error = ragflow.ErrAuthentication.Error()
+		case errors.Is(err, ragflow.ErrKnowledgeVersion):
+			audit.Error = ragflow.ErrKnowledgeVersion.Error()
+		case errors.Is(err, ragflow.ErrRequest):
+			audit.Error = ragflow.ErrRequest.Error()
+		default:
+			audit.Error = ragflow.ErrUnavailable.Error()
+		}
+	}
+	maxTokens := 1200
+	seen := map[uuid.UUID]bool{}
+	for _, chunk := range result.Chunks {
+		if err != nil || maxTokens <= 0 || len(in.Evidence) >= 640 {
+			break
+		}
+		// Reserve a conservative budget for multilingual text. The Gateway measures the full context separately.
+		original := []rune(redact(chunk.Text))
+		length := min(maxTokens, len(original), 600)
+		text := string(original[:length])
+		maxTokens -= length
+		digest := sha256.Sum256([]byte(chunk.Text))
+		ref := uuid.NewSHA1(result.ID, []byte(chunk.DatasetID+"/"+chunk.DocumentID+"/"+chunk.ID))
+		if seen[ref] {
+			continue
+		}
+		seen[ref] = true
+		locator := map[string]any{"origin": "ragflow", "retrieval_id": result.ID, "dataset_id": chunk.DatasetID,
+			"document_id": chunk.DocumentID, "chunk_id": chunk.ID, "title": chunk.Title, "knowledge_version": result.KnowledgeVersion,
+			"metadata": chunk.Metadata, "content_hash": digest, "positions": chunk.Positions, "excerpt": length < len(original)}
+		in.Evidence = append(in.Evidence, Evidence{ID: ref, Kind: "knowledge_pack", Approved: true, Text: text, Locator: locator, externalKnowledge: true})
+		audit.Injected = append(audit.Injected, KnowledgeInjection{Ref: ref, ChunkID: chunk.ID, Text: text, EstimatedTokens: utf8.RuneCountInString(text), Truncated: length < len(original)})
+	}
+	if len(audit.Injected) > 0 {
+		audit.Status = "retrieved"
+	}
+	slog.Info("kickoff_recognition_retrieval", "import_id", in.ImportID, "task", in.Task, "profiles", in.EquipmentProfiles, "status", audit.Status,
+		"version", result.Version, "retrieval_id", result.ID, "dataset_ids", result.Datasets, "hits", len(result.Chunks), "duration_ms", result.Millis, "attempts", result.Attempts, "reason", audit.Error)
+	return audit
+}
+
+// RegionKnowledge records sources used to interpret a table's fields. Project
+// observations and connection endpoints retain their separate cell evidence.
+type RegionKnowledge struct {
+	Ref        uuid.UUID `json:"reference_id"`
+	DatasetID  string    `json:"dataset_id"`
+	DocumentID string    `json:"document_id"`
+	ChunkID    string    `json:"chunk_id"`
+	Title      string    `json:"title"`
+	Version    string    `json:"knowledge_version"`
+}
+
+func (e *RetrievalEvidence) references(refs []uuid.UUID) []RegionKnowledge {
+	if e == nil || e.Status != "retrieved" {
+		return nil
+	}
+	matches := []RegionKnowledge{}
+	for _, injection := range e.Injected {
+		if !slices.Contains(refs, injection.Ref) {
+			continue
+		}
+		for _, chunk := range e.Result.Chunks {
+			if chunk.ID == injection.ChunkID {
+				matches = append(matches, RegionKnowledge{injection.Ref, chunk.DatasetID, chunk.DocumentID, chunk.ID, chunk.Title, e.Result.KnowledgeVersion})
+				break
+			}
+		}
+	}
+	return matches
+}

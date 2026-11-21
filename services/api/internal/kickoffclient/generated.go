@@ -1714,6 +1714,30 @@ func (e KickoffProvisionPreparationScenarioKey) Valid() bool {
 	}
 }
 
+// Defines values for KickoffRAGFlowDiagnosticStatus.
+const (
+	KickoffRAGFlowDiagnosticStatusFailed        KickoffRAGFlowDiagnosticStatus = "failed"
+	KickoffRAGFlowDiagnosticStatusNoMatch       KickoffRAGFlowDiagnosticStatus = "no_match"
+	KickoffRAGFlowDiagnosticStatusNotConfigured KickoffRAGFlowDiagnosticStatus = "not_configured"
+	KickoffRAGFlowDiagnosticStatusReady         KickoffRAGFlowDiagnosticStatus = "ready"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRAGFlowDiagnosticStatus enum.
+func (e KickoffRAGFlowDiagnosticStatus) Valid() bool {
+	switch e {
+	case KickoffRAGFlowDiagnosticStatusFailed:
+		return true
+	case KickoffRAGFlowDiagnosticStatusNoMatch:
+		return true
+	case KickoffRAGFlowDiagnosticStatusNotConfigured:
+		return true
+	case KickoffRAGFlowDiagnosticStatusReady:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffReleaseStatusFreshness.
 const (
 	KickoffReleaseStatusFreshnessCurrent KickoffReleaseStatusFreshness = "current"
@@ -4327,6 +4351,34 @@ type KickoffPublish struct {
 	ScenarioRevisionId     openapi_types.UUID   `json:"scenario_revision_id"`
 }
 
+// KickoffRAGFlowDiagnostic defines model for KickoffRAGFlowDiagnostic.
+type KickoffRAGFlowDiagnostic struct {
+	// DatasetChunks 每个配置领域的索引片段计数；-1 表示 Dataset 未找到 / Indexed chunks per configured domain; -1 means the dataset was not found
+	DatasetChunks *map[string]int `json:"dataset_chunks,omitempty"`
+	DurationMs    *int            `json:"duration_ms,omitempty"`
+	ErrorCode     *string         `json:"error_code,omitempty"`
+	Hits          *[]struct {
+		ChunkId    string   `json:"chunk_id"`
+		DatasetId  string   `json:"dataset_id"`
+		DocumentId string   `json:"document_id"`
+		Similarity *float32 `json:"similarity,omitempty"`
+		Text       string   `json:"text"`
+		Title      string   `json:"title"`
+	} `json:"hits,omitempty"`
+	RetrievalId *openapi_types.UUID            `json:"retrieval_id,omitempty"`
+	Status      KickoffRAGFlowDiagnosticStatus `json:"status"`
+	Version     string                         `json:"version"`
+}
+
+// KickoffRAGFlowDiagnosticStatus defines model for KickoffRAGFlowDiagnostic.Status.
+type KickoffRAGFlowDiagnosticStatus string
+
+// KickoffRAGFlowDiagnosticRequest defines model for KickoffRAGFlowDiagnosticRequest.
+type KickoffRAGFlowDiagnosticRequest struct {
+	GpuModel *string `json:"gpu_model,omitempty"`
+	Question *string `json:"question,omitempty"`
+}
+
 // KickoffReadiness defines model for KickoffReadiness.
 type KickoffReadiness struct {
 	BlockingCount        int                  `json:"blocking_count"`
@@ -5617,6 +5669,9 @@ type KickoffValidateScenarioParams struct {
 	IdempotencyKey string              `json:"Idempotency-Key"`
 }
 
+// DiagnoseKickoffRAGFlowJSONRequestBody defines body for DiagnoseKickoffRAGFlow for application/json ContentType.
+type DiagnoseKickoffRAGFlowJSONRequestBody = KickoffRAGFlowDiagnosticRequest
+
 // KickoffCreateKnowledgePackJSONRequestBody defines body for KickoffCreateKnowledgePack for application/json ContentType.
 type KickoffCreateKnowledgePackJSONRequestBody = KickoffKnowledgePackCreate
 
@@ -6217,6 +6272,20 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+
+	// DiagnoseKickoffRAGFlowWithBody 验证识别知识检索 / Diagnose recognition knowledge retrieval
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
+	DiagnoseKickoffRAGFlowWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DiagnoseKickoffRAGFlow 验证识别知识检索 / Diagnose recognition knowledge retrieval
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
+	DiagnoseKickoffRAGFlow(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffListKnowledgePacks kickoffListKnowledgePacks / 查询
 	//
@@ -7180,6 +7249,40 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/scenarios/{scenarioKey}/validate (the `KickoffValidateScenario` operationId).
 	KickoffValidateScenario(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffValidateScenarioParams, body KickoffValidateScenarioJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// DiagnoseKickoffRAGFlowWithBody 验证识别知识检索 / Diagnose recognition knowledge retrieval
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
+func (c *Client) DiagnoseKickoffRAGFlowWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDiagnoseKickoffRAGFlowRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DiagnoseKickoffRAGFlow 验证识别知识检索 / Diagnose recognition knowledge retrieval
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
+func (c *Client) DiagnoseKickoffRAGFlow(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDiagnoseKickoffRAGFlowRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // KickoffListKnowledgePacks kickoffListKnowledgePacks / 查询
@@ -9333,6 +9436,46 @@ func (c *Client) KickoffValidateScenario(ctx context.Context, scenarioKey Kickof
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewDiagnoseKickoffRAGFlowRequest calls the generic DiagnoseKickoffRAGFlow builder with application/json body
+func NewDiagnoseKickoffRAGFlowRequest(server string, body DiagnoseKickoffRAGFlowJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDiagnoseKickoffRAGFlowRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewDiagnoseKickoffRAGFlowRequestWithBody constructs an http.Request for the DiagnoseKickoffRAGFlow method, with any body, and a specified content type
+func NewDiagnoseKickoffRAGFlowRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/ai/kickoff-ragflow/diagnostics")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
 }
 
 // NewKickoffListKnowledgePacksRequest constructs an http.Request for the KickoffListKnowledgePacks method
@@ -15084,6 +15227,20 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// DiagnoseKickoffRAGFlowWithBodyWithResponse 验证识别知识检索 / Diagnose recognition knowledge retrieval
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
+	DiagnoseKickoffRAGFlowWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error)
+
+	// DiagnoseKickoffRAGFlowWithResponse 验证识别知识检索 / Diagnose recognition knowledge retrieval
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
+	DiagnoseKickoffRAGFlowWithResponse(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error)
+
 	// KickoffListKnowledgePacksWithResponse kickoffListKnowledgePacks / 查询
 	//
 	// 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -16126,6 +16283,68 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/scenarios/{scenarioKey}/validate (the `KickoffValidateScenario` operationId).
 	KickoffValidateScenarioWithResponse(ctx context.Context, scenarioKey KickoffScenarioKey, params *KickoffValidateScenarioParams, body KickoffValidateScenarioJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffValidateScenarioResponse, error)
+}
+
+type DiagnoseKickoffRAGFlowResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffRAGFlowDiagnostic
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DiagnoseKickoffRAGFlowResponse) GetJSON200() *KickoffRAGFlowDiagnostic {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DiagnoseKickoffRAGFlowResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DiagnoseKickoffRAGFlowResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DiagnoseKickoffRAGFlowResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r DiagnoseKickoffRAGFlowResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DiagnoseKickoffRAGFlowResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DiagnoseKickoffRAGFlowResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DiagnoseKickoffRAGFlowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type KickoffListKnowledgePacksResponse struct {
@@ -23201,6 +23420,32 @@ func (r KickoffValidateScenarioResponse) ContentType() string {
 	return ""
 }
 
+// DiagnoseKickoffRAGFlowWithBodyWithResponse 验证识别知识检索 / Diagnose recognition knowledge retrieval
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
+func (c *ClientWithResponses) DiagnoseKickoffRAGFlowWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error) {
+	rsp, err := c.DiagnoseKickoffRAGFlowWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDiagnoseKickoffRAGFlowResponse(rsp)
+}
+
+// DiagnoseKickoffRAGFlowWithResponse 验证识别知识检索 / Diagnose recognition knowledge retrieval
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
+func (c *ClientWithResponses) DiagnoseKickoffRAGFlowWithResponse(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error) {
+	rsp, err := c.DiagnoseKickoffRAGFlow(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDiagnoseKickoffRAGFlowResponse(rsp)
+}
+
 // KickoffListKnowledgePacksWithResponse kickoffListKnowledgePacks / 查询
 //
 // 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -24956,6 +25201,53 @@ func (c *ClientWithResponses) KickoffValidateScenarioWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseKickoffValidateScenarioResponse(rsp)
+}
+
+// ParseDiagnoseKickoffRAGFlowResponse parses an HTTP response from a DiagnoseKickoffRAGFlowWithResponse call
+func ParseDiagnoseKickoffRAGFlowResponse(rsp *http.Response) (*DiagnoseKickoffRAGFlowResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DiagnoseKickoffRAGFlowResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffRAGFlowDiagnostic
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseKickoffListKnowledgePacksResponse parses an HTTP response from a KickoffListKnowledgePacksWithResponse call

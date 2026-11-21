@@ -387,7 +387,11 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	if _, err = tx.Exec(ctx, `UPDATE kickoff.candidate c SET content=jsonb_set(content,'{attributes}',(content->'attributes')||x.attributes),revision=revision+1 FROM jsonb_to_recordset($2::jsonb) AS x(candidate_id uuid,attributes jsonb) WHERE c.import_id=$1 AND c.candidate_id=x.candidate_id AND c.committed_at IS NULL AND c.decision_id IS NULL`, id, marsh(updates)); err != nil {
 		return err
 	}
-	for _, group := range ids {
+	for index, group := range ids {
+		var knowledge *skill.RetrievalEvidence
+		if index == 0 {
+			knowledge = result.Knowledge
+		}
 		state, code := "succeeded", ""
 		if runErr != nil {
 			state = "unavailable"
@@ -396,7 +400,7 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 		if proposals[group] == nil && runErr == nil {
 			code = "ROLE_REQUIRES_REVIEW"
 		}
-		if err = engineeringCheckpoint(ctx, tx, j, id, generation, "roles", group, state, map[string]any{"proposal": proposals[group], "failure_code": code, "envelope": result.Envelope, "provider_id": result.ProviderID, "model_id": result.ModelID}); err != nil {
+		if err = engineeringCheckpoint(ctx, tx, j, id, generation, "roles", group, state, map[string]any{"proposal": proposals[group], "failure_code": code, "envelope": result.Envelope, "provider_id": result.ProviderID, "model_id": result.ModelID, "knowledge": knowledge}); err != nil {
 			return err
 		}
 	}

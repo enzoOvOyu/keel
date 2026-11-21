@@ -101,9 +101,12 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	// Structural indexes contain no source values; do not duplicate their full spans in model context.
 	inspection := map[string]any{}
 	for key, value := range metadata {
-		if key != "engineering_structure" && key != "engineering_plan" && key != "engineering_generation" && key != "merged_ranges" && key != "header_values" {
+		if key != "engineering_structure" && key != "engineering_plan" && key != "engineering_generation" && key != "merged_ranges" && key != "header_values" && key != "embedded_picture_cells" {
 			inspection[key] = value
 		}
+	}
+	if pictureCells, ok := metadata["embedded_picture_cells"].([]any); ok {
+		inspection["embedded_picture_count"] = len(pictureCells)
 	}
 	input.Context["inspection"] = inspection
 	// Previous derived metadata is not evidence for a new interpretation.
@@ -137,7 +140,7 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 			return err
 		}
 	}
-	payload := map[string]any{"plan": plan, "failure_code": code, "envelope": result.Envelope, "provider_id": result.ProviderID, "model_id": result.ModelID}
+	payload := map[string]any{"plan": plan, "failure_code": code, "envelope": result.Envelope, "provider_id": result.ProviderID, "model_id": result.ModelID, "knowledge": result.Knowledge}
 	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "understand", section, state, payload); err != nil {
 		return err
 	}

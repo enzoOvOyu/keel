@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+
+	"github.com/google/uuid"
 )
 
-const DocumentPromptVersion = "engineering-document-v8"
+const DocumentPromptVersion = "engineering-document-v10"
 
 // EngineeringPlan interprets source structure, never grants permission to write facts.
 // Paths describe source semantics; they are not CMDB column names.
@@ -28,6 +30,7 @@ type EngineeringRegion struct {
 	Required    []int                `json:"required_columns"`
 	Groups      []int                `json:"group_columns"`
 	Bindings    []EngineeringBinding `json:"bindings"`
+	Knowledge   []RegionKnowledge    `json:"knowledge,omitempty"`
 }
 type EngineeringBinding struct {
 	Column int    `json:"column"`
@@ -104,6 +107,10 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 	var out struct {
 		Candidates []struct {
 			Attributes EngineeringPlan `json:"attributes"`
+			References []uuid.UUID     `json:"knowledge_evidence_refs"`
+			Fields     []struct {
+				Ref *uuid.UUID `json:"knowledge_evidence_ref"`
+			} `json:"field_evidence"`
 		} `json:"candidates"`
 		Warnings []string `json:"warnings"`
 	}
@@ -115,5 +122,14 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 	}
 	plan := out.Candidates[0].Attributes
 	plan.Warnings = out.Warnings
+	refs := out.Candidates[0].References
+	for _, field := range out.Candidates[0].Fields {
+		if field.Ref != nil {
+			refs = append(refs, *field.Ref)
+		}
+	}
+	for i := range plan.Regions {
+		plan.Regions[i].Knowledge = result.Knowledge.references(refs)
+	}
 	return result, &plan, nil
 }

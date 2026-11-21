@@ -21,6 +21,7 @@ import (
 	"keel/services/api/internal/platform/database"
 	"keel/services/api/internal/platform/egress"
 	"keel/services/api/internal/platform/httpapi"
+	"keel/services/api/internal/platform/ragflow"
 	"keel/services/api/internal/platform/secretstore"
 	"keel/services/api/internal/platform/storage"
 	"keel/services/api/internal/platform/telemetry"
@@ -181,6 +182,21 @@ func run() error {
 	kickoffService.SkillEnabled = os.Getenv("KEEL_AI_ENABLED") == "true"
 	gateway := &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: os.Getenv("KEEL_AI_ENABLED") == "true"}
 	kickoffService.Skill = &skill.Runner{Knowledge: knowledgeService, Gateway: gateway}
+	var rag *ragflow.Client
+	if os.Getenv("KEEL_KICKOFF_RAGFLOW_ENABLED") == "true" {
+		var datasets map[string]string
+		configErr := json.Unmarshal([]byte(os.Getenv("KEEL_RAGFLOW_DATASETS")), &datasets)
+		if configErr == nil {
+			rag, configErr = ragflow.New(ragflow.Config{URL: os.Getenv("KEEL_RAGFLOW_URL"), Key: os.Getenv("KEEL_RAGFLOW_API_KEY"),
+				KnowledgeVersion: os.Getenv("KEEL_RAGFLOW_KNOWLEDGE_VERSION"), Reranker: os.Getenv("KEEL_RAGFLOW_RERANKER"), Datasets: datasets})
+		}
+		if configErr != nil {
+			logger.Warn("kickoff_ragflow_configuration_invalid", "error_code", ragflow.ErrConfiguration.Error())
+		}
+		if rag != nil {
+			kickoffService.Skill.Retriever = rag
+		}
+	}
 	worker.Handlers["knowledge_ingest"] = knowledgeService.Ingest
 	worker.Handlers["knowledge_pack"] = knowledgeService.Build
 	worker.Handlers["import"] = kickoffService.HandleImport
@@ -271,6 +287,7 @@ func run() error {
 		flowService.Register(mux)
 		configuration.Register(mux)
 		knowledgeService.Register(mux)
+		kickoff.RegisterRAGFlowDiagnostics(mux, identity, rag)
 		oidc.Register(mux)
 		projects.Register(mux)
 		kickoffService.Register(mux)
