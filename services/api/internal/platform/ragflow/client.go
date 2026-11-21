@@ -80,17 +80,29 @@ type Client struct {
 	mu       sync.Mutex
 	cache    map[string]cachedResult
 	requests singleflight.Group
+	models   sync.Mutex
 }
 
 func New(cfg Config) (*Client, error) {
+	if cfg.KnowledgeVersion == "" || len(cfg.Datasets) == 0 {
+		return nil, ErrConfiguration
+	}
+	return newClient(cfg, 3*time.Second)
+}
+
+func NewManagement(baseURL, key string) (*Client, error) {
+	return newClient(Config{URL: baseURL, Key: key}, 20*time.Second)
+}
+
+func newClient(cfg Config, timeout time.Duration) (*Client, error) {
 	base, err := url.Parse(strings.TrimSpace(cfg.URL))
 	if err != nil || base.Host == "" || (base.Scheme != "http" && base.Scheme != "https") ||
 		base.User != nil || base.RawQuery != "" || base.Fragment != "" ||
-		cfg.Key == "" || cfg.KnowledgeVersion == "" || len(cfg.Datasets) == 0 {
+		cfg.Key == "" {
 		return nil, ErrConfiguration
 	}
 	cfg.URL = strings.TrimRight(base.String(), "/")
-	return &Client{cfg: cfg, http: &http.Client{Timeout: 3 * time.Second,
+	return &Client{cfg: cfg, http: &http.Client{Timeout: timeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		cache: make(map[string]cachedResult)}, nil
 }
@@ -222,12 +234,12 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte, value
 		return ErrRequest
 	}
 	var envelope response
-	if json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&envelope) != nil || envelope.Data == nil && envelope.Code == 0 {
+	if json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&envelope) != nil {
 		return ErrUnavailable
 	}
 	switch envelope.Code {
 	case 0:
-		if json.Unmarshal(envelope.Data, value) != nil {
+		if value != nil && json.Unmarshal(envelope.Data, value) != nil {
 			return ErrUnavailable
 		}
 		return nil

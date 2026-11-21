@@ -1208,6 +1208,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/ai/kickoff-ragflow/embedding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查看 RAGFlow 向量模型 / Read RAGFlow embedding model */
+        get: operations["getKickoffRAGFlowEmbedding"];
+        /**
+         * 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
+         * @description 复用 AI Provider 的连接和密钥；验证只使用合成文本。设为 RAGFlow 默认模型，不修改已有 Dataset 或索引。
+         */
+        put: operations["setKickoffRAGFlowEmbedding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/ai/knowledge-sources/{source_id}/chunks": {
         parameters: {
             query?: never;
@@ -10196,7 +10217,7 @@ export interface components {
         };
         KickoffRAGFlowDiagnostic: {
             /** @enum {string} */
-            status: "not_configured" | "ready" | "no_match" | "failed";
+            status: "not_configured" | "connected" | "ready" | "no_match" | "failed";
             version: string;
             error_code?: string;
             /** @description 每个配置领域的索引片段计数；-1 表示 Dataset 未找到 / Indexed chunks per configured domain; -1 means the dataset was not found */
@@ -10214,6 +10235,19 @@ export interface components {
                 text: string;
                 similarity?: number;
             }[];
+        };
+        KickoffRAGFlowEmbedding: {
+            /** @enum {string} */
+            status: "not_connected" | "awaiting_model" | "configured";
+            version: string;
+            model_name?: string;
+            dimensions?: number;
+        };
+        KickoffRAGFlowEmbeddingRequest: {
+            /** Format: uuid */
+            provider_id: string;
+            model_name: string;
+            max_input_tokens?: number;
         };
         KickoffKnowledgeChunk: {
             /** Format: uuid */
@@ -21288,6 +21322,59 @@ export interface operations {
             400: components["responses"]["Error"];
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
+        };
+    };
+    getKickoffRAGFlowEmbedding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description RAGFlow 向量模型配置 / Embedding configuration */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffRAGFlowEmbedding"];
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    setKickoffRAGFlowEmbedding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffRAGFlowEmbeddingRequest"];
+            };
+        };
+        responses: {
+            /** @description 已验证并保存 / Verified and saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffRAGFlowEmbedding"];
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     kickoffListKnowledgeChunks: {

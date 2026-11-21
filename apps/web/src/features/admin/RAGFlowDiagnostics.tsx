@@ -26,6 +26,10 @@ export function RAGFlowDiagnostics() {
   const state = check.data;
   const status = {
     not_configured: w("未启用", "Not configured"),
+    connected: w(
+      "已连接 · 尚无启用的知识索引",
+      "Connected · No enabled knowledge index",
+    ),
     ready: w("已连接", "Connected"),
     no_match: w("没有命中已审核文档", "No approved documents matched"),
     failed: w("连接或检索失败", "Connection or retrieval failed"),

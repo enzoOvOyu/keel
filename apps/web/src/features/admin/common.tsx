@@ -103,6 +103,11 @@ export function ErrorNotice({
     VALIDATION_ERROR: "formError",
     LOGIN_METHOD_REQUIRED: "loginMethod",
     TEST_REQUIRED: "testFirst",
+    RAGFLOW_UNAVAILABLE: "ragEmbeddingServiceError",
+    RAGFLOW_AUTHENTICATION_FAILED: "ragEmbeddingAuthError",
+    RAGFLOW_REQUEST_REJECTED: "ragEmbeddingRequestError",
+    RAGFLOW_EMBEDDING_ENDPOINT_INVALID: "ragEmbeddingEndpointError",
+    RAGFLOW_EMBEDDING_UNAVAILABLE: "ragEmbeddingModelError",
   };
   return (
     <Alert variant="destructive">

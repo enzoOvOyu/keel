@@ -1,5 +1,55 @@
 import i18n from "../../i18n";
 const words: Record<string, [string, string]> = {
+  ragEmbeddingTab: ["RAGFlow 向量模型", "RAGFlow Embedding"],
+  ragEmbeddingTitle: [
+    "资料识别 · 向量模型",
+    "Document recognition · Embedding",
+  ],
+  ragEmbeddingHelp: [
+    "复用模型服务的连接配置，供 RAGFlow 建立和查询知识索引。",
+    "Reuse an AI Provider connection for RAGFlow knowledge indexing and retrieval.",
+  ],
+  ragEmbeddingStatus_not_connected: ["RAGFlow 未接入", "RAGFlow not connected"],
+  ragEmbeddingStatus_awaiting_model: [
+    "已连接 · 待配置模型",
+    "Connected · Model required",
+  ],
+  ragEmbeddingStatus_configured: ["已配置默认模型", "Default model configured"],
+  ragEmbeddingCurrent: ["当前默认模型", "Current default model"],
+  ragEmbeddingDimensions: ["{{count}} 维", "{{count}} dimensions"],
+  ragEmbeddingProvider: ["模型服务", "AI Provider"],
+  ragEmbeddingSelectProvider: [
+    "选择已配置的服务",
+    "Select a configured provider",
+  ],
+  ragEmbeddingCreateProvider: ["新建模型服务", "Create AI Provider"],
+  ragEmbeddingModel: ["Embedding API 模型名", "Embedding API model name"],
+  ragEmbeddingTokens: [
+    "最大输入 Token（选填）",
+    "Maximum input tokens (optional)",
+  ],
+  ragEmbeddingSave: ["验证并保存", "Verify and save"],
+  ragEmbeddingSaving: ["正在验证向量模型…", "Verifying embedding model…"],
+  ragEmbeddingServiceError: [
+    "RAGFlow 服务暂不可用，请检查部署连接后重试。",
+    "RAGFlow is unavailable. Check the deployment connection and retry.",
+  ],
+  ragEmbeddingAuthError: [
+    "RAGFlow 拒绝了 Keel 的服务凭据。",
+    "RAGFlow rejected the Keel service credential.",
+  ],
+  ragEmbeddingRequestError: [
+    "RAGFlow 拒绝了模型配置，请检查填写内容。",
+    "RAGFlow rejected the embedding settings. Check the supplied values.",
+  ],
+  ragEmbeddingEndpointError: [
+    "模型服务的 API 地址无效，请检查连接配置。",
+    "The AI Provider endpoint is invalid. Check the connection settings.",
+  ],
+  ragEmbeddingModelError: [
+    "RAGFlow 未取得有效向量。请检查 API 地址、密钥和 Embedding 模型名。",
+    "RAGFlow could not obtain a vector. Check the endpoint, key, and embedding model name.",
+  ],
   conflict: [
     "数据已更新，请刷新后比较再保存。",
     "This record changed. Refresh and review before saving.",

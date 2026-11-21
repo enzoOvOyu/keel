@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.19.0",
+    "version": "1.20.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -22,6 +22,94 @@
     }
   ],
   "paths": {
+    "/admin/ai/kickoff-ragflow/embedding": {
+      "get": {
+        "operationId": "getKickoffRAGFlowEmbedding",
+        "summary": "查看 RAGFlow 向量模型 / Read RAGFlow embedding model",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "platform.ai.providers.manage",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "RAGFlow 向量模型配置 / Embedding configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffRAGFlowEmbedding"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setKickoffRAGFlowEmbedding",
+        "summary": "验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model",
+        "description": "复用 AI Provider 的连接和密钥；验证只使用合成文本。设为 RAGFlow 默认模型，不修改已有 Dataset 或索引。",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "x-permission": "platform.ai.providers.manage",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffRAGFlowEmbeddingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已验证并保存 / Verified and saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffRAGFlowEmbedding"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/admin/ai/kickoff-ragflow/diagnostics": {
       "post": {
         "operationId": "diagnoseKickoffRAGFlow",
@@ -6771,6 +6859,48 @@
       }
     },
     "schemas": {
+      "KickoffRAGFlowEmbeddingRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provider_id", "model_name"],
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "max_input_tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          }
+        }
+      },
+      "KickoffRAGFlowEmbedding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "version"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["not_connected", "awaiting_model", "configured"]
+          },
+          "version": {
+            "type": "string"
+          },
+          "model_name": {
+            "type": "string"
+          },
+          "dimensions": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
       "KickoffRAGFlowDiagnosticRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -6791,7 +6921,13 @@
         "properties": {
           "status": {
             "type": "string",
-            "enum": ["not_configured", "ready", "no_match", "failed"]
+            "enum": [
+              "not_configured",
+              "connected",
+              "ready",
+              "no_match",
+              "failed"
+            ]
           },
           "version": {
             "type": "string"

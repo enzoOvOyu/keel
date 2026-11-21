@@ -1,0 +1,58 @@
+services:
+  ragflow-cpu:
+    depends_on:
+      es01: {condition: service_healthy}
+      kvrocks: {condition: service_healthy}
+      minio: {condition: service_healthy}
+      nats: {condition: service_healthy}
+    ports: !override
+      - "127.0.0.1:18091:80"
+    env_file:
+      - ${KEEL_RAGFLOW_LOCAL_ENV:?}
+    environment:
+      RAGFLOW_INGESTOR_CONCURRENT_WORKERS: "1"
+      GOMEMLIMIT: "1400MiB"
+      THREAD_POOL_MAX_WORKERS: "4"
+    mem_limit: 2560m
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/api/v1/system/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    networks:
+      ragflow: {}
+      keel-v2-dev-net:
+        aliases: [keel-ragflow]
+  es01:
+    ports: !reset []
+    mem_limit: 1536m
+    environment:
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+  mysql:
+    ports: !reset []
+    mem_limit: 768m
+    command:
+      - --max_connections=64
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+      - --init-file=/data/application/init.sql
+      - --innodb-buffer-pool-size=256M
+      - --innodb-redo-log-capacity=128M
+  minio:
+    ports: !reset []
+    mem_limit: 384m
+  kvrocks:
+    ports: !reset []
+    mem_limit: 512m
+    env_file:
+      - ${KEEL_RAGFLOW_LOCAL_ENV:?}
+  nats:
+    ports: !reset []
+    mem_limit: 160m
+
+networks:
+  keel-v2-dev-net:
+    external: true

@@ -2,21 +2,21 @@
 
 固定 RAGFlow **v1.0.0**，发行提交 db1cd5929a7885a3074547791f5ecc4d2f891739，镜像 infiniflow/ragflow:v1.0.0。独立 Compose 项目名为 keel-ragflow。官方部署起点为 4 核、16 GB RAM、50 GB 可用磁盘。[发行说明](https://github.com/infiniflow/ragflow/releases/tag/v1.0.0) · [API](https://ragflow.io/docs/http_api_reference) · [Compose](https://github.com/infiniflow/ragflow/tree/v1.0.0/docker)
 
-1. 在目标机执行 `infra/ragflow/manage.sh check` 和 `infra/ragflow/manage.sh prepare`。在独立安装目录的 docker/.env 配置端口和服务凭据，给 Keel 后端提供可访问地址。执行 `infra/ragflow/manage.sh up`，用 ps 和 logs 核查运行状态。
-2. 在 RAGFlow 原生 UI 独立配置 Embedding 与 Reranker。参与同一次检索的 Dataset 使用同一 Embedding 模型和维度。实际验证至少一份文档的解析、索引、召回和重排序。原 Keel Provider 继续负责结构化推理。
+1. 在 Keel 开发网络已启动的主机执行 `infra/ragflow/manage.sh prepare` 和 `infra/ragflow/manage.sh up`。本地覆盖使用官方 CPU Compose、独立数据卷及单个索引工作线程。凭据在安装目录的 `local.env` 中首次生成；原生 UI 与健康端点仅发布到 `127.0.0.1:18091`，Keel 后端通过 `http://keel-ragflow` 连接。用 `manage.sh ps` 和 `GET /api/v1/system/healthz` 核对全部依赖。
+2. 为 Keel 在 RAGFlow 建立专用普通账号和 API Token。在本地 `.keys/ragflow.env` 写入 `KEEL_RAGFLOW_LOCAL_API_KEY`，仅重建 Keel 后端加载配置。管理员进入「模型服务 → RAGFlow 向量模型」，选择已配置的 Provider，填写准确的 OpenAI 兼容 Embedding API 模型名，按需填写最大输入 Token。保存时 RAGFlow 用一段固定测试文本获取向量，再设为该账号的默认 Embedding。更换默认值保留现有 Dataset 与索引；参与同一次检索的 Dataset 使用同一模型和维度。原 Keel Provider 继续负责结构化推理，Reranker 仍可在 RAGFlow 配置。
 3. 在 gpu-platform、network-infrastructure、device-specifications、engineering-standards、engineering-cases 中按需建立共享 Dataset。先复用已审核来源并去重。设置 approval_status=approved 和 effective_version，并尽量记录厂商、型号、主题、文档版本、来源 URL。技术手册按章节解析，端口表、线缆规格及案例保留原表或规格组。项目上传文件继续由 Keel 解析并留在项目对象存储。
 4. 无命中或版本冲突时可启用定向官方搜索，由维护人员审核后发布。
 
 | Keel 后端变量 | 用途 |
 | --- | --- |
 | KEEL_KICKOFF_RAGFLOW_ENABLED | 真实验收后设为 true，默认关闭 |
-| KEEL_RAGFLOW_URL | 服务基址，省略 /api/v1 |
-| KEEL_RAGFLOW_API_KEY | Bearer Key，注入后端受控环境 |
+| KEEL_RAGFLOW_URL | 服务基址，省略 /api/v1；开发 Compose 默认 http://keel-ragflow |
+| KEEL_RAGFLOW_API_KEY | Bearer Key，注入后端受控环境；本地可由 KEEL_RAGFLOW_LOCAL_API_KEY 提供 |
 | KEEL_RAGFLOW_DATASETS | 领域名到 Dataset ID 的 JSON 映射，例如 {"gpu-platform":"<id>","network-infrastructure":"<id>"} |
 | KEEL_RAGFLOW_KNOWLEDGE_VERSION | 与发布文档 effective_version 完全一致 |
 | KEEL_RAGFLOW_RERANKER | 经验证的重排序模型 ID |
 
-管理员在「模型服务 → 知识来源」检查连接、索引量，并输入 GPU 型号和技术问题查看命中项。识别任务按 GPU、实际型号和技术词查询，Knowledge Evidence Pack 保存在原检查点。切换知识版本时同步切换环境配置；缓存按版本、Dataset、查询和重排序参数隔离。将增强开关设为 false 并重载后端配置即可回到原路径。
+管理员在「模型服务 → 知识来源」检查连接、索引量，并输入 GPU 型号和技术问题查看命中项。只有已发布的 Dataset 和匹配的知识版本进入 SkillRunner；服务已连通或 Embedding 已配置期间，原识别链路仍可用。启用增强前验证至少一份文档的索引、检索及适用的重排序。识别任务按 GPU、实际型号和技术词查询，Knowledge Evidence Pack 保存在原检查点。缓存按版本、Dataset、查询和重排序参数隔离。将增强开关设为 false 并重载后端配置即可回到原路径。
 
 ## 发布已审核原件
 

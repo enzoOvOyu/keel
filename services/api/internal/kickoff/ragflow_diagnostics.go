@@ -12,7 +12,7 @@ import (
 	"keel/services/api/internal/platform/ragflow"
 )
 
-func RegisterRAGFlowDiagnostics(m *http.ServeMux, identity *iam.Service, client *ragflow.Client) {
+func RegisterRAGFlowDiagnostics(m *http.ServeMux, identity *iam.Service, client, management *ragflow.Client) {
 	identity.Route(m, "POST /api/v1/admin/ai/kickoff-ragflow/diagnostics", "platform.ai.knowledge.manage", func(w http.ResponseWriter, r *http.Request) error {
 		var in kickoffclient.KickoffRAGFlowDiagnosticRequest
 		if err := iam.Decode(r, &in); err != nil {
@@ -29,12 +29,19 @@ func RegisterRAGFlowDiagnostics(m *http.ServeMux, identity *iam.Service, client 
 			return iam.Invalid
 		}
 		out := map[string]any{"status": "not_configured", "version": ragflow.Version}
+		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+		defer cancel()
 		if client == nil {
+			if management != nil {
+				if _, err := management.DefaultEmbedding(ctx); err != nil {
+					out["status"], out["error_code"] = "failed", err.Error()
+				} else {
+					out["status"] = "connected"
+				}
+			}
 			iam.JSON(w, http.StatusOK, out)
 			return nil
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
-		defer cancel()
 		datasets, err := client.Check(ctx)
 		if err == nil {
 			out["status"], out["dataset_chunks"] = "ready", datasets

@@ -1,10 +1,5 @@
 import { useState } from "react";
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "@/routing";
+import { Link, useNavigate, useParams, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -41,6 +36,7 @@ import {
 } from "./common";
 import { ProviderModels } from "./ProviderModels";
 import { KnowledgeSources } from "./Knowledge";
+import { RAGFlowEmbedding } from "./RAGFlowEmbedding";
 import { Tabs, TabsList, TabsTrigger } from "@keel/ui/components/tabs";
 import { Choice } from "./Choice";
 type Schemas = components["schemas"];
@@ -89,6 +85,8 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
     !oidc &&
     search.get("tab") === "knowledge" &&
     can("platform.ai.knowledge.read");
+  const embeddingAllowed = !oidc && can("platform.ai.providers.manage");
+  const embedding = embeddingAllowed && search.get("tab") === "embedding";
   const filter = useList();
   const navigate = useNavigate();
   const base = oidc ? "/admin/auth/providers" : "/admin/ai/providers";
@@ -97,7 +95,7 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
     : "platform.ai.providers.manage";
   const query = useQuery({
     queryKey: ["admin", "provider-list", oidc, filter.q, filter.cursor],
-    enabled: !knowledge,
+    enabled: !knowledge && !embedding,
     queryFn: async () => {
       const params = { query: { q: filter.q, cursor: filter.cursor } };
       return oidc
@@ -112,6 +110,7 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
         description={t(oidc ? "p1.ssoHelp" : "p1.providersHelp")}
         action={
           !knowledge &&
+          !embedding &&
           can(permission) && (
             <Button asChild>
               <Link to={base + "/new"}>
@@ -122,23 +121,34 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
           )
         }
       />
-      {!oidc && can("platform.ai.knowledge.read") && (
+      {!oidc && (can("platform.ai.knowledge.read") || embeddingAllowed) && (
         <Tabs
-          value={knowledge ? "knowledge" : "providers"}
-          onValueChange={(v) => setSearch(v === "knowledge" ? { tab: v } : {})}
+          value={
+            embedding ? "embedding" : knowledge ? "knowledge" : "providers"
+          }
+          onValueChange={(v) => setSearch(v === "providers" ? {} : { tab: v })}
           className="mb-6"
         >
           <TabsList>
             <TabsTrigger value="providers">{t("p1.providers")}</TabsTrigger>
-            <TabsTrigger value="knowledge">
-              {i18n.language.startsWith("zh")
-                ? "知识来源"
-                : "Knowledge Sources"}
-            </TabsTrigger>
+            {can("platform.ai.knowledge.read") && (
+              <TabsTrigger value="knowledge">
+                {i18n.language.startsWith("zh")
+                  ? "知识来源"
+                  : "Knowledge Sources"}
+              </TabsTrigger>
+            )}
+            {embeddingAllowed && (
+              <TabsTrigger value="embedding">
+                {t("p1.ragEmbeddingTab")}
+              </TabsTrigger>
+            )}
           </TabsList>
         </Tabs>
       )}
-      {knowledge ? (
+      {embedding ? (
+        <RAGFlowEmbedding />
+      ) : knowledge ? (
         <KnowledgeSources />
       ) : (
         <>

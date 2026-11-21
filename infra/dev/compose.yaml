@@ -75,6 +75,8 @@ services:
         required: false
       - path: ../../.keys/flows-script-batches.env
         required: false
+      - path: ../../.keys/ragflow.env
+        required: false
     image: keel-v2-dev-backend:development
     build:
       context: ../..
@@ -97,7 +99,7 @@ services:
       KESTRA_URL: ${KESTRA_URL:-}
       KEEL_AI_ENABLED: ${KEEL_AI_ENABLED:-false}
       KEEL_KICKOFF_RAGFLOW_ENABLED: ${KEEL_KICKOFF_RAGFLOW_ENABLED:-false}
-      KEEL_RAGFLOW_URL: ${KEEL_RAGFLOW_URL:-}
+      KEEL_RAGFLOW_URL: ${KEEL_RAGFLOW_URL:-http://keel-ragflow}
       KEEL_RAGFLOW_API_KEY: ${KEEL_RAGFLOW_API_KEY:-}
       KEEL_RAGFLOW_DATASETS: ${KEEL_RAGFLOW_DATASETS:-}
       KEEL_RAGFLOW_KNOWLEDGE_VERSION: ${KEEL_RAGFLOW_KNOWLEDGE_VERSION:-}

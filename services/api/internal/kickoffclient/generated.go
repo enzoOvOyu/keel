@@ -1716,6 +1716,7 @@ func (e KickoffProvisionPreparationScenarioKey) Valid() bool {
 
 // Defines values for KickoffRAGFlowDiagnosticStatus.
 const (
+	KickoffRAGFlowDiagnosticStatusConnected     KickoffRAGFlowDiagnosticStatus = "connected"
 	KickoffRAGFlowDiagnosticStatusFailed        KickoffRAGFlowDiagnosticStatus = "failed"
 	KickoffRAGFlowDiagnosticStatusNoMatch       KickoffRAGFlowDiagnosticStatus = "no_match"
 	KickoffRAGFlowDiagnosticStatusNotConfigured KickoffRAGFlowDiagnosticStatus = "not_configured"
@@ -1725,6 +1726,8 @@ const (
 // Valid indicates whether the value is a known member of the KickoffRAGFlowDiagnosticStatus enum.
 func (e KickoffRAGFlowDiagnosticStatus) Valid() bool {
 	switch e {
+	case KickoffRAGFlowDiagnosticStatusConnected:
+		return true
 	case KickoffRAGFlowDiagnosticStatusFailed:
 		return true
 	case KickoffRAGFlowDiagnosticStatusNoMatch:
@@ -1732,6 +1735,27 @@ func (e KickoffRAGFlowDiagnosticStatus) Valid() bool {
 	case KickoffRAGFlowDiagnosticStatusNotConfigured:
 		return true
 	case KickoffRAGFlowDiagnosticStatusReady:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRAGFlowEmbeddingStatus.
+const (
+	AwaitingModel KickoffRAGFlowEmbeddingStatus = "awaiting_model"
+	Configured    KickoffRAGFlowEmbeddingStatus = "configured"
+	NotConnected  KickoffRAGFlowEmbeddingStatus = "not_connected"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRAGFlowEmbeddingStatus enum.
+func (e KickoffRAGFlowEmbeddingStatus) Valid() bool {
+	switch e {
+	case AwaitingModel:
+		return true
+	case Configured:
+		return true
+	case NotConnected:
 		return true
 	default:
 		return false
@@ -4379,6 +4403,24 @@ type KickoffRAGFlowDiagnosticRequest struct {
 	Question *string `json:"question,omitempty"`
 }
 
+// KickoffRAGFlowEmbedding defines model for KickoffRAGFlowEmbedding.
+type KickoffRAGFlowEmbedding struct {
+	Dimensions *int                          `json:"dimensions,omitempty"`
+	ModelName  *string                       `json:"model_name,omitempty"`
+	Status     KickoffRAGFlowEmbeddingStatus `json:"status"`
+	Version    string                        `json:"version"`
+}
+
+// KickoffRAGFlowEmbeddingStatus defines model for KickoffRAGFlowEmbedding.Status.
+type KickoffRAGFlowEmbeddingStatus string
+
+// KickoffRAGFlowEmbeddingRequest defines model for KickoffRAGFlowEmbeddingRequest.
+type KickoffRAGFlowEmbeddingRequest struct {
+	MaxInputTokens *int               `json:"max_input_tokens,omitempty"`
+	ModelName      string             `json:"model_name"`
+	ProviderId     openapi_types.UUID `json:"provider_id"`
+}
+
 // KickoffReadiness defines model for KickoffReadiness.
 type KickoffReadiness struct {
 	BlockingCount        int                  `json:"blocking_count"`
@@ -5672,6 +5714,9 @@ type KickoffValidateScenarioParams struct {
 // DiagnoseKickoffRAGFlowJSONRequestBody defines body for DiagnoseKickoffRAGFlow for application/json ContentType.
 type DiagnoseKickoffRAGFlowJSONRequestBody = KickoffRAGFlowDiagnosticRequest
 
+// SetKickoffRAGFlowEmbeddingJSONRequestBody defines body for SetKickoffRAGFlowEmbedding for application/json ContentType.
+type SetKickoffRAGFlowEmbeddingJSONRequestBody = KickoffRAGFlowEmbeddingRequest
+
 // KickoffCreateKnowledgePackJSONRequestBody defines body for KickoffCreateKnowledgePack for application/json ContentType.
 type KickoffCreateKnowledgePackJSONRequestBody = KickoffKnowledgePackCreate
 
@@ -6286,6 +6331,29 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
 	DiagnoseKickoffRAGFlow(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetKickoffRAGFlowEmbedding 查看 RAGFlow 向量模型 / Read RAGFlow embedding model
+	//
+	// Corresponds with GET /admin/ai/kickoff-ragflow/embedding (the `GetKickoffRAGFlowEmbedding` operationId).
+	GetKickoffRAGFlowEmbedding(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetKickoffRAGFlowEmbeddingWithBody 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
+	//
+	// 复用 AI Provider 的连接和密钥；验证只使用合成文本。设为 RAGFlow 默认模型，不修改已有 Dataset 或索引。.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
+	SetKickoffRAGFlowEmbeddingWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetKickoffRAGFlowEmbedding 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
+	//
+	// 复用 AI Provider 的连接和密钥；验证只使用合成文本。设为 RAGFlow 默认模型，不修改已有 Dataset 或索引。.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
+	SetKickoffRAGFlowEmbedding(ctx context.Context, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffListKnowledgePacks kickoffListKnowledgePacks / 查询
 	//
@@ -7275,6 +7343,59 @@ func (c *Client) DiagnoseKickoffRAGFlowWithBody(ctx context.Context, contentType
 // Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
 func (c *Client) DiagnoseKickoffRAGFlow(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDiagnoseKickoffRAGFlowRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetKickoffRAGFlowEmbedding 查看 RAGFlow 向量模型 / Read RAGFlow embedding model
+//
+// Corresponds with GET /admin/ai/kickoff-ragflow/embedding (the `GetKickoffRAGFlowEmbedding` operationId).
+func (c *Client) GetKickoffRAGFlowEmbedding(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetKickoffRAGFlowEmbeddingRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetKickoffRAGFlowEmbeddingWithBody 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
+//
+// 复用 AI Provider 的连接和密钥；验证只使用合成文本。设为 RAGFlow 默认模型，不修改已有 Dataset 或索引。.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
+func (c *Client) SetKickoffRAGFlowEmbeddingWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetKickoffRAGFlowEmbeddingRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetKickoffRAGFlowEmbedding 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
+//
+// 复用 AI Provider 的连接和密钥；验证只使用合成文本。设为 RAGFlow 默认模型，不修改已有 Dataset 或索引。.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
+func (c *Client) SetKickoffRAGFlowEmbedding(ctx context.Context, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetKickoffRAGFlowEmbeddingRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9469,6 +9590,73 @@ func NewDiagnoseKickoffRAGFlowRequestWithBody(server string, contentType string,
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetKickoffRAGFlowEmbeddingRequest constructs an http.Request for the GetKickoffRAGFlowEmbedding method
+func NewGetKickoffRAGFlowEmbeddingRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/ai/kickoff-ragflow/embedding")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetKickoffRAGFlowEmbeddingRequest calls the generic SetKickoffRAGFlowEmbedding builder with application/json body
+func NewSetKickoffRAGFlowEmbeddingRequest(server string, body SetKickoffRAGFlowEmbeddingJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetKickoffRAGFlowEmbeddingRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSetKickoffRAGFlowEmbeddingRequestWithBody constructs an http.Request for the SetKickoffRAGFlowEmbedding method, with any body, and a specified content type
+func NewSetKickoffRAGFlowEmbeddingRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/ai/kickoff-ragflow/embedding")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -15241,6 +15429,31 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /admin/ai/kickoff-ragflow/diagnostics (the `DiagnoseKickoffRAGFlow` operationId).
 	DiagnoseKickoffRAGFlowWithResponse(ctx context.Context, body DiagnoseKickoffRAGFlowJSONRequestBody, reqEditors ...RequestEditorFn) (*DiagnoseKickoffRAGFlowResponse, error)
 
+	// GetKickoffRAGFlowEmbeddingWithResponse 查看 RAGFlow 向量模型 / Read RAGFlow embedding model
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/ai/kickoff-ragflow/embedding (the `GetKickoffRAGFlowEmbedding` operationId).
+	GetKickoffRAGFlowEmbeddingWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetKickoffRAGFlowEmbeddingResponse, error)
+
+	// SetKickoffRAGFlowEmbeddingWithBodyWithResponse 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
+	//
+	// 复用 AI Provider 的连接和密钥；验证只使用合成文本。设为 RAGFlow 默认模型，不修改已有 Dataset 或索引。.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
+	SetKickoffRAGFlowEmbeddingWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error)
+
+	// SetKickoffRAGFlowEmbeddingWithResponse 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
+	//
+	// 复用 AI Provider 的连接和密钥；验证只使用合成文本。设为 RAGFlow 默认模型，不修改已有 Dataset 或索引。.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
+	SetKickoffRAGFlowEmbeddingWithResponse(ctx context.Context, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error)
+
 	// KickoffListKnowledgePacksWithResponse kickoffListKnowledgePacks / 查询
 	//
 	// 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -16341,6 +16554,151 @@ func (r DiagnoseKickoffRAGFlowResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DiagnoseKickoffRAGFlowResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetKickoffRAGFlowEmbeddingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffRAGFlowEmbedding
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetKickoffRAGFlowEmbeddingResponse) GetJSON200() *KickoffRAGFlowEmbedding {
+	return r.JSON200
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetKickoffRAGFlowEmbeddingResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetKickoffRAGFlowEmbeddingResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetKickoffRAGFlowEmbeddingResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetKickoffRAGFlowEmbeddingResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetKickoffRAGFlowEmbeddingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetKickoffRAGFlowEmbeddingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetKickoffRAGFlowEmbeddingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetKickoffRAGFlowEmbeddingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffRAGFlowEmbedding
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetKickoffRAGFlowEmbeddingResponse) GetJSON200() *KickoffRAGFlowEmbedding {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetKickoffRAGFlowEmbeddingResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetKickoffRAGFlowEmbeddingResponse) GetJSON401() *Error {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetKickoffRAGFlowEmbeddingResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetKickoffRAGFlowEmbeddingResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SetKickoffRAGFlowEmbeddingResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SetKickoffRAGFlowEmbeddingResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SetKickoffRAGFlowEmbeddingResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetKickoffRAGFlowEmbeddingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetKickoffRAGFlowEmbeddingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetKickoffRAGFlowEmbeddingResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23446,6 +23804,49 @@ func (c *ClientWithResponses) DiagnoseKickoffRAGFlowWithResponse(ctx context.Con
 	return ParseDiagnoseKickoffRAGFlowResponse(rsp)
 }
 
+// GetKickoffRAGFlowEmbeddingWithResponse 查看 RAGFlow 向量模型 / Read RAGFlow embedding model
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/ai/kickoff-ragflow/embedding (the `GetKickoffRAGFlowEmbedding` operationId).
+func (c *ClientWithResponses) GetKickoffRAGFlowEmbeddingWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetKickoffRAGFlowEmbeddingResponse, error) {
+	rsp, err := c.GetKickoffRAGFlowEmbedding(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetKickoffRAGFlowEmbeddingResponse(rsp)
+}
+
+// SetKickoffRAGFlowEmbeddingWithBodyWithResponse 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
+//
+// 复用 AI Provider 的连接和密钥；验证只使用合成文本。设为 RAGFlow 默认模型，不修改已有 Dataset 或索引。.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
+func (c *ClientWithResponses) SetKickoffRAGFlowEmbeddingWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error) {
+	rsp, err := c.SetKickoffRAGFlowEmbeddingWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetKickoffRAGFlowEmbeddingResponse(rsp)
+}
+
+// SetKickoffRAGFlowEmbeddingWithResponse 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
+//
+// 复用 AI Provider 的连接和密钥；验证只使用合成文本。设为 RAGFlow 默认模型，不修改已有 Dataset 或索引。.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /admin/ai/kickoff-ragflow/embedding (the `SetKickoffRAGFlowEmbedding` operationId).
+func (c *ClientWithResponses) SetKickoffRAGFlowEmbeddingWithResponse(ctx context.Context, body SetKickoffRAGFlowEmbeddingJSONRequestBody, reqEditors ...RequestEditorFn) (*SetKickoffRAGFlowEmbeddingResponse, error) {
+	rsp, err := c.SetKickoffRAGFlowEmbedding(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetKickoffRAGFlowEmbeddingResponse(rsp)
+}
+
 // KickoffListKnowledgePacksWithResponse kickoffListKnowledgePacks / 查询
 //
 // 读取授权范围的版本化数据 / Read authorized versioned data.
@@ -25244,6 +25645,121 @@ func ParseDiagnoseKickoffRAGFlowResponse(rsp *http.Response) (*DiagnoseKickoffRA
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetKickoffRAGFlowEmbeddingResponse parses an HTTP response from a GetKickoffRAGFlowEmbeddingWithResponse call
+func ParseGetKickoffRAGFlowEmbeddingResponse(rsp *http.Response) (*GetKickoffRAGFlowEmbeddingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetKickoffRAGFlowEmbeddingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffRAGFlowEmbedding
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetKickoffRAGFlowEmbeddingResponse parses an HTTP response from a SetKickoffRAGFlowEmbeddingWithResponse call
+func ParseSetKickoffRAGFlowEmbeddingResponse(rsp *http.Response) (*SetKickoffRAGFlowEmbeddingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetKickoffRAGFlowEmbeddingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffRAGFlowEmbedding
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
 
 	}
 

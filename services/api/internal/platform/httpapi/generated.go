@@ -7413,6 +7413,7 @@ func (e KickoffProvisionPreparationScenarioKey) Valid() bool {
 
 // Defines values for KickoffRAGFlowDiagnosticStatus.
 const (
+	KickoffRAGFlowDiagnosticStatusConnected     KickoffRAGFlowDiagnosticStatus = "connected"
 	KickoffRAGFlowDiagnosticStatusFailed        KickoffRAGFlowDiagnosticStatus = "failed"
 	KickoffRAGFlowDiagnosticStatusNoMatch       KickoffRAGFlowDiagnosticStatus = "no_match"
 	KickoffRAGFlowDiagnosticStatusNotConfigured KickoffRAGFlowDiagnosticStatus = "not_configured"
@@ -7422,6 +7423,8 @@ const (
 // Valid indicates whether the value is a known member of the KickoffRAGFlowDiagnosticStatus enum.
 func (e KickoffRAGFlowDiagnosticStatus) Valid() bool {
 	switch e {
+	case KickoffRAGFlowDiagnosticStatusConnected:
+		return true
 	case KickoffRAGFlowDiagnosticStatusFailed:
 		return true
 	case KickoffRAGFlowDiagnosticStatusNoMatch:
@@ -7429,6 +7432,27 @@ func (e KickoffRAGFlowDiagnosticStatus) Valid() bool {
 	case KickoffRAGFlowDiagnosticStatusNotConfigured:
 		return true
 	case KickoffRAGFlowDiagnosticStatusReady:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRAGFlowEmbeddingStatus.
+const (
+	AwaitingModel KickoffRAGFlowEmbeddingStatus = "awaiting_model"
+	Configured    KickoffRAGFlowEmbeddingStatus = "configured"
+	NotConnected  KickoffRAGFlowEmbeddingStatus = "not_connected"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRAGFlowEmbeddingStatus enum.
+func (e KickoffRAGFlowEmbeddingStatus) Valid() bool {
+	switch e {
+	case AwaitingModel:
+		return true
+	case Configured:
+		return true
+	case NotConnected:
 		return true
 	default:
 		return false
@@ -18824,6 +18848,24 @@ type KickoffRAGFlowDiagnosticRequest struct {
 	Question *string `json:"question,omitempty"`
 }
 
+// KickoffRAGFlowEmbedding defines model for KickoffRAGFlowEmbedding.
+type KickoffRAGFlowEmbedding struct {
+	Dimensions *int                          `json:"dimensions,omitempty"`
+	ModelName  *string                       `json:"model_name,omitempty"`
+	Status     KickoffRAGFlowEmbeddingStatus `json:"status"`
+	Version    string                        `json:"version"`
+}
+
+// KickoffRAGFlowEmbeddingStatus defines model for KickoffRAGFlowEmbedding.Status.
+type KickoffRAGFlowEmbeddingStatus string
+
+// KickoffRAGFlowEmbeddingRequest defines model for KickoffRAGFlowEmbeddingRequest.
+type KickoffRAGFlowEmbeddingRequest struct {
+	MaxInputTokens *int               `json:"max_input_tokens,omitempty"`
+	ModelName      string             `json:"model_name"`
+	ProviderId     openapi_types.UUID `json:"provider_id"`
+}
+
 // KickoffReadiness defines model for KickoffReadiness.
 type KickoffReadiness struct {
 	BlockingCount        int                  `json:"blocking_count"`
@@ -25228,6 +25270,9 @@ type TopologyTraceJSONBodyMode string
 // DiagnoseKickoffRAGFlowJSONRequestBody defines body for DiagnoseKickoffRAGFlow for application/json ContentType.
 type DiagnoseKickoffRAGFlowJSONRequestBody = KickoffRAGFlowDiagnosticRequest
 
+// SetKickoffRAGFlowEmbeddingJSONRequestBody defines body for SetKickoffRAGFlowEmbedding for application/json ContentType.
+type SetKickoffRAGFlowEmbeddingJSONRequestBody = KickoffRAGFlowEmbeddingRequest
+
 // KickoffCreateKnowledgePackJSONRequestBody defines body for KickoffCreateKnowledgePack for application/json ContentType.
 type KickoffCreateKnowledgePackJSONRequestBody = KickoffKnowledgePackCreate
 
@@ -28249,6 +28294,12 @@ type ServerInterface interface {
 	// DiagnoseKickoffRAGFlow 验证识别知识检索 / Diagnose recognition knowledge retrieval
 	// (POST /admin/ai/kickoff-ragflow/diagnostics)
 	DiagnoseKickoffRAGFlow(w http.ResponseWriter, r *http.Request)
+	// GetKickoffRAGFlowEmbedding 查看 RAGFlow 向量模型 / Read RAGFlow embedding model
+	// (GET /admin/ai/kickoff-ragflow/embedding)
+	GetKickoffRAGFlowEmbedding(w http.ResponseWriter, r *http.Request)
+	// SetKickoffRAGFlowEmbedding 验证并保存 RAGFlow 向量模型 / Verify and save RAGFlow embedding model
+	// (PUT /admin/ai/kickoff-ragflow/embedding)
+	SetKickoffRAGFlowEmbedding(w http.ResponseWriter, r *http.Request)
 	// KickoffListKnowledgePacks kickoffListKnowledgePacks / 查询
 	// (GET /admin/ai/knowledge-packs)
 	KickoffListKnowledgePacks(w http.ResponseWriter, r *http.Request, params KickoffListKnowledgePacksParams)
@@ -29597,6 +29648,34 @@ func (siw *ServerInterfaceWrapper) DiagnoseKickoffRAGFlow(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DiagnoseKickoffRAGFlow(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetKickoffRAGFlowEmbedding operation middleware
+func (siw *ServerInterfaceWrapper) GetKickoffRAGFlowEmbedding(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetKickoffRAGFlowEmbedding(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetKickoffRAGFlowEmbedding operation middleware
+func (siw *ServerInterfaceWrapper) SetKickoffRAGFlowEmbedding(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetKickoffRAGFlowEmbedding(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -61602,6 +61681,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/kickoff-ragflow/diagnostics", wrapper.DiagnoseKickoffRAGFlow)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/kickoff-ragflow/embedding", wrapper.GetKickoffRAGFlowEmbedding)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/admin/ai/kickoff-ragflow/embedding", wrapper.SetKickoffRAGFlowEmbedding)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/knowledge-packs", wrapper.KickoffListKnowledgePacks)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/ai/knowledge-packs", wrapper.KickoffCreateKnowledgePack)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/ai/knowledge-packs/active", wrapper.KickoffGetActiveKnowledgePack)

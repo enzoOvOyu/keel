@@ -178,6 +178,8 @@ paths:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1scenarios~1{scenarioKey}~1preparation
   /admin/ai/kickoff-ragflow/diagnostics:
     $ref: ./kickoff.yaml#/paths/~1admin~1ai~1kickoff-ragflow~1diagnostics
+  /admin/ai/kickoff-ragflow/embedding:
+    $ref: ./kickoff.yaml#/paths/~1admin~1ai~1kickoff-ragflow~1embedding
   /admin/ai/knowledge-sources/{source_id}/chunks:
     $ref: ./kickoff.yaml#/paths/~1admin~1ai~1knowledge-sources~1{source_id}~1chunks
   /kickoff/mode:

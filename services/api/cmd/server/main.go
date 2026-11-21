@@ -182,12 +182,18 @@ func run() error {
 	kickoffService.SkillEnabled = os.Getenv("KEEL_AI_ENABLED") == "true"
 	gateway := &aigateway.Service{IAM: identity, Secrets: secrets, Policy: policy, Enabled: os.Getenv("KEEL_AI_ENABLED") == "true"}
 	kickoffService.Skill = &skill.Runner{Knowledge: knowledgeService, Gateway: gateway}
+	ragURL := os.Getenv("KEEL_RAGFLOW_URL")
+	ragKey := os.Getenv("KEEL_RAGFLOW_API_KEY")
+	if ragKey == "" {
+		ragKey = os.Getenv("KEEL_RAGFLOW_LOCAL_API_KEY")
+	}
+	ragManagement, _ := ragflow.NewManagement(ragURL, ragKey)
 	var rag *ragflow.Client
 	if os.Getenv("KEEL_KICKOFF_RAGFLOW_ENABLED") == "true" {
 		var datasets map[string]string
 		configErr := json.Unmarshal([]byte(os.Getenv("KEEL_RAGFLOW_DATASETS")), &datasets)
 		if configErr == nil {
-			rag, configErr = ragflow.New(ragflow.Config{URL: os.Getenv("KEEL_RAGFLOW_URL"), Key: os.Getenv("KEEL_RAGFLOW_API_KEY"),
+			rag, configErr = ragflow.New(ragflow.Config{URL: ragURL, Key: ragKey,
 				KnowledgeVersion: os.Getenv("KEEL_RAGFLOW_KNOWLEDGE_VERSION"), Reranker: os.Getenv("KEEL_RAGFLOW_RERANKER"), Datasets: datasets})
 		}
 		if configErr != nil {
@@ -289,7 +295,8 @@ func run() error {
 		flowService.Register(mux)
 		configuration.Register(mux)
 		knowledgeService.Register(mux)
-		kickoff.RegisterRAGFlowDiagnostics(mux, identity, rag)
+		kickoff.RegisterRAGFlowDiagnostics(mux, identity, rag, ragManagement)
+		kickoff.RegisterRAGFlowEmbedding(mux, identity, ragManagement, gateway)
 		oidc.Register(mux)
 		projects.Register(mux)
 		kickoffService.Register(mux)

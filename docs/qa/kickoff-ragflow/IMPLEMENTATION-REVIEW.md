@@ -1,5 +1,11 @@
 # Kickoff RAGFlow 接入审查与验收
 
+## 本地部署与模型配置
+
+- RAGFlow v1.0.0 的应用及五个依赖容器已健康运行。Keel 后端网络探活返回 DB、缓存、文档索引、对象存储和消息队列均正常。
+- 专用 API Token 已验证模型和 Dataset 读取。管理员通过真实 8999 API 与 1440×900 浏览器核对向量模型页，当前返回 `awaiting_model`。[配置页](embedding-1440.png)
+- Go 测试覆盖原生模型配置步骤和向量失败时保留原默认值。真实模型、知识索引与 CA1–CA4 增强效果等待配置后验收。
+
 依据 Keel-Kickoff-RAGFlow-Integration-Taskbook.md §§1–14、Kickoff Ingestion / Skill / UX、API Contract Governance 与 CMDB／Topology 冻结契约。本次范围为智能资料识别。
 
 ## 审查与复用
