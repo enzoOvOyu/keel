@@ -155,6 +155,7 @@ export function RecognitionReference({
         title: string;
         chunk_id: string;
         knowledge_version: string;
+        source_url?: string;
       }[]
     | undefined;
   const engineering = candidate.content.attributes.engineering as
@@ -276,7 +277,20 @@ export function RecognitionReference({
           <ul className="divide-y border-t">
             {references.map((ref) => (
               <li key={ref.reference_id} className="space-y-1 px-4 py-3">
-                <p className="text-sm font-medium">{ref.title}</p>
+                <p className="text-sm font-medium">
+                  {ref.source_url ? (
+                    <a
+                      href={ref.source_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline underline-offset-2"
+                    >
+                      {ref.title}
+                    </a>
+                  ) : (
+                    ref.title
+                  )}
+                </p>
                 <p className="break-all font-mono text-xs text-muted-foreground">
                   {ref.knowledge_version} · {ref.chunk_id}
                 </p>

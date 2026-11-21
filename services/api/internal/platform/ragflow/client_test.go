@@ -23,6 +23,13 @@ func TestRAGFlowRetrievalContract(t *testing.T) {
 			fmt.Fprint(w, `{"code":0,"data":[{"id":"kb1","chunk_count":12}]}`)
 			return
 		}
+		if r.URL.Path == "/api/v1/datasets/kb1/documents" {
+			if r.URL.Query().Get("ids") != "d1" {
+				t.Error("source metadata must use the exact matched document IDs")
+			}
+			fmt.Fprint(w, `{"code":0,"data":{"docs":[{"id":"d1","meta_fields":{"title":"B300 approved manual","approval_status":"approved","effective_version":"2026-11","source_url":"https://example.com/manual"}}]}}`)
+			return
+		}
 		var request struct {
 			Question string          `json:"question"`
 			Datasets []string        `json:"dataset_ids"`
@@ -78,7 +85,14 @@ func TestRAGFlowRetrievalContract(t *testing.T) {
 		}
 	}
 	cached, err := query("retry")
-	if err != nil || !cached.Cached || cached.Chunks[0].RerankScore != nil || cached.Chunks[0].Similarity == nil {
+	if err != nil || !cached.Cached || cached.Chunks[0].RerankScore != nil || cached.Chunks[0].Similarity == nil ||
+		cached.Chunks[0].Title != "B300 approved manual" || cached.Chunks[0].Metadata["source_url"] != "https://example.com/manual" {
 		t.Fatalf("unexpected cached result %+v %v", cached, err)
+	}
+	for profile, want := range map[string]int{"h100": 0, "b300": 1} {
+		got, err := client.Retrieve(ctx, Query{Question: "placement", Domains: []string{"gpu-platform"}, Profiles: []string{profile}, Limit: 4})
+		if err != nil || len(got.Chunks) != want {
+			t.Fatalf("%s: got %+v, %v", profile, got.Chunks, err)
+		}
 	}
 }

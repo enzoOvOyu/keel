@@ -16,12 +16,12 @@
 | KEEL_RAGFLOW_KNOWLEDGE_VERSION | 与发布文档 effective_version 完全一致 |
 | KEEL_RAGFLOW_RERANKER | 经验证的重排序模型 ID |
 
-管理员在「模型服务 → 知识来源」检查连接、索引量，并输入 GPU 型号和技术问题查看命中项。只有已发布的 Dataset 和匹配的知识版本进入 SkillRunner；服务已连通或 Embedding 已配置期间，原识别链路仍可用。启用增强前验证至少一份文档的索引、检索及适用的重排序。识别任务按 GPU、实际型号和技术词查询，Knowledge Evidence Pack 保存在原检查点。缓存按版本、Dataset、查询和重排序参数隔离。将增强开关设为 false 并重载后端配置即可回到原路径。
+管理员在「模型服务 → 知识来源」检查连接、索引量，并输入 GPU 型号和技术问题查看命中项。识别任务按 GPU、实际型号和技术词查询。RAGFlow 1.0 的检索响应只包含片段，Keel 按命中 ID 批量读取文档元数据，核对批准状态、固定版本和 GPU 适用范围。Knowledge Evidence Pack 保留原文标题、链接、片段 ID 和实际发送的摘录。缓存按版本、Dataset、设备系列、查询和重排序参数隔离。检索不可用时继续原识别流程。
 
 ## 发布已审核原件
 
 选择活动 Knowledge Pack 中几条明确的源文档 Revision，使用现有只读数据库与 S3 凭据执行 `go run ./cmd/export-kickoff-knowledge -out <new-directory> -domain <dataset-domain> <source-revision> ...`。工作目录为 services/api。导出的源文件由 SHA-256 核对，项目 Excel 不在导出查询范围内。
 
-在管理环境安装 requests 后执行 `python3 infra/ragflow/seed.py <directory>/manifest.json --version <effective-version> --embedding <RAGFlow 配置的 Embedding 标识>`。工具复用已有 Dataset，通过内容与版本幂等键复用已有文档，保留来源及批准元数据，将待处理文档交给 RAGFlow 原生解析队列。检索前用诊断确认已经建立可用索引。不要把命令的提交回执当成索引完成。
+在管理环境安装 requests 后执行 `python3 infra/ragflow/seed.py <directory>/manifest.json --version <effective-version> --embedding '<model>@<instance>@<provider>'`。模型引用可从 RAGFlow `GET /api/v1/models/default` 的 Embedding 项取得。工具复用已有 Dataset 和同内容、同版本文档。元数据一致时保留当前索引，解析失败或尚未开始的文档进入 RAGFlow 原生队列。检索前用诊断核实索引量和真实命中。
 
 当 RAGFlow 与原 Knowledge Pack 均无有效参考时，可通过后端变量 KEEL_KICKOFF_OFFICIAL_SEARCH_KEY 启用定向搜索。KEEL_KICKOFF_OFFICIAL_SEARCH_HOSTS 可追加经过确认的厂商文档域名。搜索只使用抽取出的技术术语；返回的标题、URL 和访问日期单独进入核查提示，后续经既有知识发布流程才用于模型。未提供密钥时，页面只展示本地检索结果。[搜索接口](https://api-dashboard.search.brave.com/app/documentation/web-search)

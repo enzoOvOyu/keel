@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -36,6 +37,7 @@ type Config struct {
 type Query struct {
 	Question string   `json:"question"`
 	Domains  []string `json:"domains,omitempty"`
+	Profiles []string `json:"equipment_profiles,omitempty"`
 	Limit    int      `json:"limit,omitempty"`
 }
 
@@ -149,8 +151,12 @@ func (c *Client) Retrieve(ctx context.Context, q Query) (Result, error) {
 		return Result{}, ErrRequest
 	}
 	limit := min(max(q.Limit, 1), 10)
+	pageSize := limit
+	if len(q.Profiles) > 0 {
+		pageSize = min(2*limit, 10)
+	}
 	payload := map[string]any{
-		"question": q.Question, "dataset_ids": ids, "page": 1, "page_size": limit, "keyword": true,
+		"question": q.Question, "dataset_ids": ids, "page": 1, "page_size": pageSize, "keyword": true,
 		"rerank_id": c.cfg.Reranker, "include_knowledge_compilation": false,
 		"metadata_condition": map[string]any{"logic": "and", "conditions": []map[string]string{
 			{"name": "approval_status", "comparison_operator": "=", "value": "approved"},
@@ -158,7 +164,7 @@ func (c *Client) Retrieve(ctx context.Context, q Query) (Result, error) {
 		}},
 	}
 	body, _ := json.Marshal(payload)
-	key := string(body)
+	key := string(body) + "\n" + strings.Join(q.Profiles, ",") + "\n" + strconv.Itoa(limit)
 	c.mu.Lock()
 	cached, found := c.cache[key]
 	c.mu.Unlock()
@@ -181,19 +187,11 @@ func (c *Client) Retrieve(ctx context.Context, q Query) (Result, error) {
 				break
 			}
 		}
-		result.Millis = time.Since(start).Milliseconds()
-		for _, chunk := range data.Chunks {
-			if version, ok := chunk.Metadata["effective_version"].(string); ok && version != c.cfg.KnowledgeVersion {
-				err = ErrKnowledgeVersion
-				break
-			}
-			if state, ok := chunk.Metadata["approval_status"].(string); ok && state != "approved" {
-				continue
-			}
-			if chunk.ID != "" && chunk.DocumentID != "" && chunk.Title != "" && strings.TrimSpace(chunk.Text) != "" && slices.Contains(ids, chunk.DatasetID) {
-				result.Chunks = append(result.Chunks, chunk)
-			}
+		if err == nil {
+			result.Chunks, err = c.approvedChunks(retrievalCtx, ids, q.Profiles, data.Chunks)
+			result.Chunks = result.Chunks[:min(limit, len(result.Chunks))]
 		}
+		result.Millis = time.Since(start).Milliseconds()
 		if err == nil {
 			c.mu.Lock()
 			if len(c.cache) >= 128 {

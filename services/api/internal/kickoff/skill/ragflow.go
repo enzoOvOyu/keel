@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"log/slog"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -79,10 +80,10 @@ func recognitionRetrieval(in Input) (ragflow.Query, bool) {
 	slices.Sort(platforms)
 	slices.Sort(devices)
 	slices.Sort(networks)
-	q := ragflow.Query{Limit: 5}
+	q := ragflow.Query{Limit: 5, Profiles: platforms}
 	if len(in.PortKnowledgeFocus) > 0 {
 		q.Domains = []string{"network-infrastructure", "engineering-standards", "device-specifications"}
-		q.Question = strings.Join(in.PortKnowledgeFocus, " ") + " " + strings.Join(devices, " ") + " physical port naming slot breakout channel interpretation"
+		q.Question = strings.Join(platforms, " ") + " " + strings.Join(in.PortKnowledgeFocus, " ") + " " + strings.Join(devices, " ") + " physical port naming slot breakout channel interpretation"
 		return q, true
 	}
 	if len(platforms) > 0 {
@@ -91,7 +92,7 @@ func recognitionRetrieval(in Input) (ragflow.Query, bool) {
 	if len(devices) > 0 {
 		q.Domains = append(q.Domains, "device-specifications")
 	}
-	if len(networks) > 0 || role {
+	if len(platforms) > 0 || len(networks) > 0 || role {
 		q.Domains = append(q.Domains, "network-infrastructure", "engineering-standards")
 	}
 	q.Question = strings.Join(append(append(platforms, devices...), networks...), " ")
@@ -151,7 +152,7 @@ func (r EngineeringSkillRunner) addRecognitionKnowledge(ctx context.Context, in 
 		text := string(original[:length])
 		maxTokens -= length
 		digest := sha256.Sum256([]byte(chunk.Text))
-		ref := uuid.NewSHA1(result.ID, []byte(chunk.DatasetID+"/"+chunk.DocumentID+"/"+chunk.ID))
+		ref := retrievalReference(result.ID, chunk)
 		if seen[ref] {
 			continue
 		}
@@ -179,6 +180,11 @@ type RegionKnowledge struct {
 	ChunkID    string    `json:"chunk_id"`
 	Title      string    `json:"title"`
 	Version    string    `json:"knowledge_version"`
+	SourceURL  string    `json:"source_url,omitempty"`
+}
+
+func retrievalReference(id uuid.UUID, chunk ragflow.Chunk) uuid.UUID {
+	return uuid.NewSHA1(id, []byte(chunk.DatasetID+"/"+chunk.DocumentID+"/"+chunk.ID))
 }
 
 func (e *RetrievalEvidence) references(refs []uuid.UUID) []RegionKnowledge {
@@ -191,8 +197,18 @@ func (e *RetrievalEvidence) references(refs []uuid.UUID) []RegionKnowledge {
 			continue
 		}
 		for _, chunk := range e.Result.Chunks {
-			if chunk.ID == injection.ChunkID {
-				matches = append(matches, RegionKnowledge{injection.Ref, chunk.DatasetID, chunk.DocumentID, chunk.ID, chunk.Title, e.Result.KnowledgeVersion})
+			if retrievalReference(e.Result.ID, chunk) == injection.Ref {
+				ref := RegionKnowledge{
+					Ref: injection.Ref, DatasetID: chunk.DatasetID, DocumentID: chunk.DocumentID, ChunkID: chunk.ID,
+					Title: chunk.Title, Version: e.Result.KnowledgeVersion,
+				}
+				if raw, ok := chunk.Metadata["source_url"].(string); ok {
+					if source, err := url.Parse(raw); err == nil && source.Hostname() != "" && source.User == nil &&
+						(source.Scheme == "https" || source.Scheme == "http") {
+						ref.SourceURL = source.String()
+					}
+				}
+				matches = append(matches, ref)
 				break
 			}
 		}

@@ -47,7 +47,7 @@ func RegisterRAGFlowDiagnostics(m *http.ServeMux, identity *iam.Service, client,
 			out["status"], out["dataset_chunks"] = "ready", datasets
 		}
 		if err == nil && question != "" {
-			result, searchErr := client.Retrieve(ctx, ragflow.Query{Question: strings.TrimSpace(profile + " " + question),
+			result, searchErr := client.Retrieve(ctx, ragflow.Query{Question: strings.TrimSpace(profile + " " + question), Profiles: strings.Fields(profile),
 				Domains: []string{"gpu-platform", "network-infrastructure", "device-specifications", "engineering-standards", "engineering-cases"}, Limit: 5})
 			err = searchErr
 			if searchErr == nil {

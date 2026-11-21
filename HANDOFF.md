@@ -39,8 +39,7 @@
 
 ## Kickoff 两种开局
 
-- RAGFlow v1.0.0 已部署至本地独立 Compose 项目 `keel-ragflow`，Keel 后端走开发网络。Kickoff HTTP 1.20.0 增加「模型服务 → RAGFlow 向量模型」管理接口，复用已有 Provider、SecretStore 和权限，使用 RAGFlow 原生模型配置及短文本向量验证。默认模型切换保留已有索引；当前等待管理员配置 Embedding，知识发布、固定版本检索和真实文件增强验收随后沿原流程执行。[部署与配置](infra/ragflow/README.md)
-- Embedding 导入用 RAGFlow 原生 Provider 验证接口读取该实例已保存的 URL 与密钥，沿模型默认维度测试。原通用向量命令要求显式维度，缺维度时尚未调用上游。当前用户选用的 `text-embedding-ada-002` 经原生验证返回上游 `403 model_not_allowed`，页面显示权限原因，默认模型仍待配置。
+- RAGFlow v1.0.0 在独立 Compose 项目 `keel-ragflow` 运行。Keel 使用专用账号的已配置 Embedding，通过 `gpu-platform`、`network-infrastructure`、`device-specifications` 消费固定知识版本 `keel-kickoff-pilot-20261121.1`。检索按命中文档核对审批、版本与设备系列，识别检查点保留实际发送的摘录，原始 Excel 单元格仍是工程事实证据。[实施与验收](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md) · [部署与配置](infra/ragflow/README.md)
 - 新建 AI Provider 可仅保存连接。初始推理模型选填，详情页「配置向量模型」带当前 Provider 进入 RAGFlow 向量验证。推理测试继续使用 Chat Completions 或 Responses；向量模型由 RAGFlow 调用 Embedding 接口。
 
 - 智能资料识别 RAGFlow 接入（2026-11-21）：目标 v1.0.0，沿已有 GPU 参数、SkillRunner、Knowledge Pack 和工程证据。Kickoff HTTP 1.19.0 新增管理员诊断；识别检查点保留检索与实际注入内容；服务故障或上下文超限走原识别路径。CMDB／Topology HTTP 契约不变。增强默认关闭，真实服务和 A/B 验收边界见 [接入审查](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md)，部署见 [RAGFlow](infra/ragflow/README.md)。第二轮补齐同源解析切片复用、次表局部识别、资产编号／SN／GUID 归属、反向重复与逐条端接冲突核查，以及活动包原件发布与定向官方补查。

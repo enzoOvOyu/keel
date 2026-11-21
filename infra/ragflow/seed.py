@@ -70,7 +70,9 @@ def publish(args):
         version_key = hashlib.sha256(args.version.encode()).hexdigest()[:12]
         title = re.sub(r"[^\w .-]+", "_", metadata.get("title", "Reference"))[:64].strip(" .")
         indexed_name = f"{title or 'Reference'}--{digest}-{version_key}{path.suffix}"
-        documents = call("GET", endpoint + "/documents", params={"name": indexed_name})["docs"]
+        # In RAGFlow 1.0, `name` means an exact existing document and
+        # produces an ownership error before the first upload.
+        documents = call("GET", endpoint + "/documents", params={"keywords": indexed_name})["docs"]
         documents = [item for item in documents if item["name"] == indexed_name]
         if len(documents) > 1:
             raise ValueError(f"document name is ambiguous: {indexed_name}")
@@ -81,11 +83,14 @@ def publish(args):
                 [document] = call("POST", endpoint + "/documents", params={"type": "local"},
                                   files={"file": (indexed_name, source)})
         document_id = document["id"]
-        call("PATCH", endpoint + "/documents/" + document_id,
-             json={"meta_fields": {**metadata, "effective_version": args.version,
-                                   "content_hash": digest, "keel_source_revision_id": entry["source_revision_id"]}})
-        state = str(document.get("run", "UNSTART")).upper()
-        if state in {"UNSTART", "0", "FAIL", "4", "CANCEL", "2"}:
+        desired_metadata = {**metadata, "effective_version": args.version,
+                            "content_hash": digest, "keel_source_revision_id": entry["source_revision_id"]}
+        current_metadata = document.get("meta_fields") or {}
+        if any(current_metadata.get(field) != value for field, value in desired_metadata.items()):
+            call("PATCH", endpoint + "/documents/" + document_id,
+                 json={"meta_fields": {**current_metadata, **desired_metadata}})
+        state = str(document.get("ingestion_status") or document.get("run") or "UNSTART").upper()
+        if state in {"UNSTART", "0", "FAIL", "FAILED", "4", "STOPPED", "CANCEL", "CANCELLED", "2"}:
             call("POST", endpoint + "/chunks", json={"document_ids": [document_id]})
         print(json.dumps({"domain": domain, "dataset_id": datasets[domain], "document_id": document_id,
                           "previous_parse_state": state, "source_revision_id": entry["source_revision_id"]}))
