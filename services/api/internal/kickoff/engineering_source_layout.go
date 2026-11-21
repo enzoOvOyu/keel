@@ -48,6 +48,8 @@ var sourceHeaderPaths = map[string]string{
 	"customer rack name": "location.rack_alias", "rack number": "location.source_rack_identifier",
 	"fiber core count": "cable.fiber_core_count", "cable id": "cable.identifier", "cable tag": "cable.identifier", "线缆编号": "cable.identifier", "线缆标签": "cable.identifier", "vendor name": "cable.manufacturer",
 	"cabling vendor": "installation.contractor", "cabling time": "installation.time",
+	"connection status": "source.connection_usage", "connection usage": "source.connection_usage",
+	"端接状态": "source.connection_usage", "线路用途状态": "source.connection_usage",
 	"a side lable name": "endpoint_a.label", "z side lable name": "endpoint_b.label",
 	"a端模块key(去重)": "endpoint_a.module.dedup_key", "z端模块key(去重)": "endpoint_b.module.dedup_key",
 	"a端首现标记": "endpoint_a.module.first_occurrence", "z端首现标记": "endpoint_b.module.first_occurrence",
@@ -236,8 +238,26 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 	for i, cell := range row.Cells {
 		raw[i] = cell.Raw
 	}
-	if structural, reference, handled := parsedWorkbookRegions(row, raw, state); handled {
-		return structural, "", reference || len(structural.Regions) == 0
+	structural, headerRow, hasWorkbookLayout := parsedWorkbookRegions(row, raw, state)
+	if headerRow {
+		return structural, "", true
+	}
+	if hasWorkbookLayout && len(plan.Regions) > 0 {
+		headers := row.Headers
+		if saved := state["workbook_headers"]; saved != "" {
+			headers = strings.Split(saved, "\x1f")
+		}
+		owned := nativeSourceColumns(headers)
+		for _, region := range plan.Regions {
+			if row.Number < region.Start || row.Number > region.End ||
+				slices.ContainsFunc(region.Bindings, func(b skill.EngineeringBinding) bool { return owned[b.Column] }) {
+				continue
+			}
+			structural.Regions = append(structural.Regions, region)
+		}
+	}
+	if hasWorkbookLayout {
+		plan = structural
 	}
 	if repeated := sourceLayoutFor(raw); repeated.kind != "" {
 		state["source_headers"] = strings.Join(raw, "\x1f")
@@ -251,7 +271,7 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 	}
 	layout := sourceLayoutFor(headers)
 	if layout.kind == "" {
-		return plan, "", false
+		return plan, "", hasWorkbookLayout && len(plan.Regions) == 0
 	}
 	layout.bindings = layout.rowBindings(row, headers)
 	for i := range layout.bindings {

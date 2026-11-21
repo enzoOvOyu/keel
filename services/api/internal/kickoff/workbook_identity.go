@@ -39,7 +39,7 @@ func (index sourceDeviceIndex) add(kind, value string, owner sourceIdentity) {
 	}
 	key := identityKey(kind, value)
 	if previous, found := index[key]; found {
-		if previous.candidate != owner.candidate && (kind == "name" || !sameExplicitSourceDevice(previous, owner)) {
+		if previous.candidate != owner.candidate && !sameExplicitSourceDevice(previous, owner) {
 			index[key] = sourceIdentity{}
 		}
 		return

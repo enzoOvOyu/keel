@@ -4,11 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-
 	"github.com/google/uuid"
 )
 
-const DocumentPromptVersion = "engineering-document-v12"
+const DocumentPromptVersion = "engineering-document-v13"
 
 // EngineeringPlan interprets source structure, never grants permission to write facts.
 // Paths describe source semantics; they are not CMDB column names.
@@ -24,15 +23,17 @@ type NamingRule struct {
 	Description string `json:"description"`
 }
 type EngineeringRegion struct {
-	NamingRules []NamingRule         `json:"naming_rules,omitempty"`
-	Name        string               `json:"name"`
-	Kind        string               `json:"kind"`
-	Start       int                  `json:"start_row"`
-	End         int                  `json:"end_row"`
-	Required    []int                `json:"required_columns"`
-	Groups      []int                `json:"group_columns"`
-	Bindings    []EngineeringBinding `json:"bindings"`
-	Knowledge   []RegionKnowledge    `json:"knowledge,omitempty"`
+	NamingRules   []NamingRule         `json:"naming_rules,omitempty"`
+	Name          string               `json:"name"`
+	Kind          string               `json:"kind"`
+	Start         int                  `json:"start_row"`
+	End           int                  `json:"end_row"`
+	Required      []int                `json:"required_columns"`
+	Groups        []int                `json:"group_columns"`
+	Bindings      []EngineeringBinding `json:"bindings"`
+	Knowledge     []RegionKnowledge    `json:"knowledge,omitempty"`
+	ProjectRefs   []uuid.UUID          `json:"project_evidence_refs,omitempty"`
+	KnowledgeRefs []uuid.UUID          `json:"knowledge_evidence_refs,omitempty"`
 }
 type EngineeringBinding struct {
 	Column int    `json:"column"`
@@ -47,12 +48,14 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 	in.MaxCandidates = 1
 	integer := map[string]any{"type": "integer", "minimum": 1}
 	indexes := map[string]any{"type": "array", "items": integer}
+	references := map[string]any{"type": "array", "maxItems": 8, "items": map[string]any{"type": "string", "format": "uuid"}}
 	binding := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"column", "path"}, "properties": map[string]any{
 		"column": integer, "path": map[string]any{"type": "string", "pattern": `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`}, "unit": map[string]any{"type": "string"},
 	}}
 	naming := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"source_column", "pattern", "description"}, "properties": map[string]any{"source_column": integer, "pattern": map[string]any{"type": "string"}, "description": map[string]any{"type": "string"}}}
 	region := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"name", "kind", "start_row", "end_row", "required_columns", "group_columns", "bindings"}, "properties": map[string]any{
 		"name": map[string]any{"type": "string"}, "kind": map[string]any{"type": "string", "enum": []string{"device", "physical_connection", "rack_placement", "component", "interface", "material_summary", "engineering_evidence"}},
+		"project_evidence_refs": references, "knowledge_evidence_refs": references,
 		"naming_rules": map[string]any{"type": "array", "items": naming}, "start_row": integer, "end_row": integer, "required_columns": indexes, "group_columns": indexes, "bindings": map[string]any{"type": "array", "items": binding, "minItems": 1},
 	}}
 	in.Attributes = map[string]any{
@@ -140,7 +143,14 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 		}
 	}
 	for i := range plan.Regions {
-		plan.Regions[i].Knowledge = result.Knowledge.references(refs)
+		region := &plan.Regions[i]
+		// Only attach chunks actually cited for this region. Legacy responses
+		// can supply a plan-level citation for a single first-pass region.
+		cited := region.KnowledgeRefs
+		if len(cited) == 0 && in.RecognitionFocus == nil && len(plan.Regions) == 1 {
+			cited = refs
+		}
+		region.Knowledge = result.Knowledge.references(cited)
 	}
 	return result, &plan, nil
 }

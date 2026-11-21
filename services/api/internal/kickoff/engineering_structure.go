@@ -20,7 +20,7 @@ type engineeringSample struct {
 	Shape string `json:"shape"`
 }
 
-const engineeringStructureVersion = 4
+const engineeringStructureVersion = 5
 
 type engineeringStructure struct {
 	Version   int                 `json:"version"`
@@ -59,35 +59,70 @@ func engineeringRowShape(row ingestion.Row, repeatedParts []map[string]int) stri
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(parts, ","))))
 }
 
-// A primary native header cannot confirm coverage of another table in the
-// same sheet. Multi-cell rows outside its endpoint columns need interpretation.
-func outsideNativeLayout(row ingestion.Row, layout sourceLayout) bool {
-	if layout.kind != "physical_connection" {
+// A recognized table owns its mapped columns, not the whole sheet.
+func outsideNativeLayout(row ingestion.Row, native map[int]bool) bool {
+	if len(native) == 0 {
 		return false
 	}
-	primary, first, last := false, len(row.Cells)+1, 0
-	for _, binding := range layout.rowBindings(row, row.Headers) {
-		first, last = min(first, binding.Column), max(last, binding.Column)
-		if strings.HasPrefix(binding.Path, "endpoint_") &&
-			sourceBindingValue(sourceEndpointCell(row, binding), binding.Path) != "" {
-			primary = true
-		}
+	first, last := len(row.Cells)+1, 0
+	for col := range native {
+		first, last = min(first, col), max(last, col)
 	}
-	count, left, right := 0, 0, 0
+	count, left, right, run := 0, 0, 0, 0
+	nativeValue := false
 	for i, cell := range row.Cells {
-		if sourceCellValue(cell) == "" {
+		if sourceCellValue(cell) == "" && cell.Formula == "" {
+			run = 0
+			continue
+		}
+		col := i + 1
+		if native[col] {
+			nativeValue = true
+			run = 0
 			continue
 		}
 		count++
-		if i+1 < first-1 {
+		run++
+		if run >= 3 {
+			return true
+		}
+		if col < first-1 {
 			left++
 		}
-		if i+1 > last+1 {
+		if col > last+1 {
 			right++
 		}
 	}
-	// A separate column band can contain a second table even on complete A/Z rows.
-	return !primary && count >= 3 || left >= 2 || right >= 2
+	return !nativeValue && count >= 3 || left >= 2 || right >= 2
+}
+
+func nativeSourceColumns(headers []string) map[int]bool {
+	owned := map[int]bool{}
+	layout := sourceLayoutFor(headers)
+	if layout.kind != "" {
+		for _, binding := range layout.bindings {
+			owned[binding.Column] = true
+		}
+		for _, choices := range layout.endpoints {
+			for _, binding := range choices {
+				owned[binding.Column] = true
+			}
+		}
+		if layout.sequence > 0 {
+			owned[layout.sequence] = true
+		}
+	}
+	for _, table := range workbookTabs(headers) {
+		for _, binding := range table.bindings {
+			owned[binding.Column] = true
+		}
+	}
+	for col := range elevationHeaders(headers) {
+		for c := col - 2; c <= col+2; c++ {
+			owned[c] = true
+		}
+	}
+	return owned
 }
 
 func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
@@ -115,9 +150,9 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 		selected[rows[i].Number] = true
 		out.Samples = append(out.Samples, engineeringSample{rows[i].Number, engineeringRowShape(rows[i], repeatedParts)})
 	}
-	var layout sourceLayout
+	var native map[int]bool
 	if len(rows) > 0 {
-		layout = sourceLayoutFor(rows[0].Headers)
+		native = nativeSourceColumns(rows[0].Headers)
 	}
 	anchor := func(i int) {
 		for j := i; j < min(i+2, len(rows)); j++ {
@@ -129,10 +164,9 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 	rowIndexes := map[int]int{}
 	for i, row := range rows {
 		rowIndexes[row.Number] = i
-		uncovered := outsideNativeLayout(row, layout)
+		uncovered := outsideNativeLayout(row, native)
 		if uncovered {
 			out.Uncovered = append(out.Uncovered, row.Number)
-			add(i)
 		}
 		if uncovered && !priorUncovered {
 			anchor(i)
@@ -140,7 +174,7 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 		priorUncovered = uncovered
 		cols := []int{}
 		for j, cell := range row.Cells {
-			if strings.TrimSpace(cell.Raw) != "" || cell.Formula != "" {
+			if sourceCellValue(cell) != "" {
 				cols = append(cols, j+1)
 			}
 		}

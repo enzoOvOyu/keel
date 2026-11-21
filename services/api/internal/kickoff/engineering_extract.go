@@ -135,6 +135,9 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			for _, binding := range other.Bindings {
 				covered[binding.Column] = true
 			}
+			for _, column := range other.Groups {
+				covered[column] = true
+			}
 		}
 		for _, binding := range region.Bindings {
 			if binding.Column < 1 || binding.Column > len(row.Cells) {
@@ -284,20 +287,23 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			fields = completePrintedEndpointPorts(attrs, semantic, fields)
 		}
 		n.Content["field_evidence"] = addGroupProof(fields, groups, groupKey, group)
-		unresolved := []string{}
-		for _, column := range region.Groups {
-			covered[column] = true
-		}
-		for col, cell := range row.Cells {
-			if !covered[col+1] && sourceCellValue(cell) != "" {
-				unresolved = append(unresolved, fmt.Sprintf("source.column_%d", col+1))
-			}
-		}
+		// Unbound annotations remain in raw evidence. Only a missing endpoint
+		// makes an extracted connection incomplete here.
+		unresolved := make([]string, 0)
 		if region.Kind == "physical_connection" {
 			for _, side := range []string{"endpoint_a", "endpoint_b"} {
 				if attrs[side] == nil {
 					unresolved = append(unresolved, side)
 				}
+			}
+			if referenceConnectionUsage(textField(semantic, "source.connection_usage")) || !hasSourceEndpoint(attrs, semantic) {
+				n.Content["entity_type"] = "engineering_evidence"
+				attrs["source_context"] = true
+				semantic["source.record_kind"] = "connection_reference"
+				n.Content["unresolved_fields"] = []string{}
+				n.State, n.Issue = "needs_input", "SOURCE_CONTEXT_REFERENCE"
+				output = append(output, n)
+				continue
 			}
 		}
 		inferNamedLocation(&n, row, candidateID, region)
@@ -309,6 +315,28 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 		output = append(output, n)
 	}
 	return output
+}
+
+func hasSourceEndpoint(attrs, semantic map[string]any) bool {
+	for _, side := range []string{"endpoint_a", "endpoint_b"} {
+		if textField(attrs, side) != "" || textField(attrs, side+"_device") != "" || textField(attrs, side+"_port") != "" {
+			return true
+		}
+		for _, field := range []string{"device_reference", "asset_number", "serial_number", "guid", "label"} {
+			if textField(semantic, side+"."+field) != "" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func referenceConnectionUsage(value string) bool {
+	switch engineeringName(value) {
+	case "spare", "spare cable", "alternative only", "reference only", "备线", "备用线", "仅供参考", "备选方案":
+		return true
+	}
+	return false
 }
 
 func sourceContextCandidate(row ingestion.Row, id uuid.UUID, caption string) normalized {
@@ -454,7 +482,7 @@ func engineeringRowCoverage(row ingestion.Row, plan skill.EngineeringPlan) (bool
 	}
 	missing := 0
 	for i, cell := range row.Cells {
-		if (strings.TrimSpace(cell.Raw) != "" || cell.Formula != "") && !columns[i+1] {
+		if sourceCellValue(cell) != "" && !columns[i+1] {
 			missing++
 		}
 	}

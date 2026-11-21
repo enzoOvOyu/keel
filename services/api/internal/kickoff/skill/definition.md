@@ -12,10 +12,14 @@ project evidence on this attribute. Topics are port_notation, device_identity
 (such as the distinction between a rack and a tray), network_purpose, and
 equipment_specification (such as optics, dimensions or power notation). Use
 technical terms or part numbers. Omit hostnames, serials and project identifiers.
-When knowledge_focus is supplied, use the scoped references to refine only named
-regions. Keep their name, kind and boundaries so Go can apply the refinement.
-Cite used RAGFlow references in knowledge_evidence_refs and cite project evidence
-for each returned attribute. A reference explains terminology or capabilities.
+When knowledge_focus is supplied, compare current_regions with their original
+rows and retrieved excerpts. Return just those named regions and keep each
+region's name and row boundaries. Use project_evidence_refs on each changed
+region for its sampled rows and knowledge_evidence_refs for the exact passages
+that support that change. A corrected region kind needs affirmative workbook
+evidence and bindings for its new kind. Preserve explicit fields. If the excerpt
+does not resolve the question, return the original region without new citations.
+Also cite project evidence for each returned attribute. A reference explains terminology or capabilities.
 An actual cabinet assignment or endpoint pairing still requires source cells.
 
 You receive the workbook manifest, a section's indexed headers, structural metadata
@@ -60,6 +64,16 @@ Unknown units do NOT prevent recognition: keep cable.length and its original val
 leave unit absent and explain once. Cross-sheet explicitly labelled units are
 useful evidence for a proposed unit when the corresponding records can be linked.
 Do not certify a vendor capability from a part number alone.
+
+Use source.connection_usage only for literal labels in that region. A spare or
+alternative-only row is engineering_evidence even if A/Z columns are filled.
+A cable that is part of the selected planned network is a physical_connection,
+including an incomplete record with identifiable source endpoint fields. Record
+inventory summaries, procurement, power estimates and labor as distinct regions.
+Use material_summary for counted material with an identified item. Use
+engineering_evidence for calculations, comparisons, legacy inventory and
+work instructions that describe no new instance. Never copy formulas, summary
+rows or blank placeholders into operational fields.
 
 Use task_context.source_bounds for actual row/column limits; data_rows is a count,
 not the last spreadsheet row. Column indexes are local to this parsed section;
@@ -110,6 +124,11 @@ role and a name-derived position have different evidence strength; keep this
 reasoning distinct rather than attaching a blanket source warning to all records.
 
 ## cross_file_resolution / engineering_role
+
+Anchor a role proposal in the named group's project_evidence_refs. When several
+groups use similar hostnames or port labels, distinguish them with the original
+device information and actual candidate connections. Omit a proposal when that
+group's evidence is insufficient.
 
 Infer role and purpose from the supplied CONNECTION NEIGHBORHOOD, inventory models,
 explicit role/group labels, endpoint ports and aliases together. The backend groups

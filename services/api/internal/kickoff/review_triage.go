@@ -46,7 +46,15 @@ const reviewLaneSQL = `CASE
   AND COALESCE(btrim(c.content->'attributes'->>'rack_name'),'')<>'' THEN 'dependency'
  ELSE 'attention' END`
 
-const reviewSubjectSQL = `CASE WHEN c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED' THEN coalesce(c.content->'attributes'->'inference_proposals'->0->>'rule_ref','') WHEN c.issue_type IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED') THEN concat_ws(' · ',nullif(c.content->'attributes'->>'asset_type',''),nullif(c.content->'attributes'->>'manufacturer',''),nullif(c.content->'attributes'->>'model_name','')) ELSE '' END`
+const reviewSubjectSQL = `CASE
+ WHEN c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED' THEN coalesce(c.content->'attributes'->'inference_proposals'->0->>'rule_ref','')
+ WHEN c.issue_type IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED') THEN concat_ws(' · ',nullif(c.content->'attributes'->>'asset_type',''),nullif(c.content->'attributes'->>'manufacturer',''),nullif(c.content->'attributes'->>'model_name',''))
+ WHEN c.issue_type='CONNECTION_ENDPOINTS_REQUIRED' THEN concat_ws(',',
+   CASE WHEN coalesce(c.content#>>'{attributes,endpoint_a}','')='' AND coalesce(c.content#>>'{attributes,endpoint_a_device}','')='' AND coalesce(c.content#>>'{attributes,engineering,endpoint_a.device_reference}','')='' THEN 'endpoint_a_device' END,
+   CASE WHEN coalesce(c.content#>>'{attributes,endpoint_a}','')='' AND coalesce(c.content#>>'{attributes,endpoint_a_port}','')='' THEN 'endpoint_a_port' END,
+   CASE WHEN coalesce(c.content#>>'{attributes,endpoint_b}','')='' AND coalesce(c.content#>>'{attributes,endpoint_b_device}','')='' AND coalesce(c.content#>>'{attributes,engineering,endpoint_b.device_reference}','')='' THEN 'endpoint_b_device' END,
+   CASE WHEN coalesce(c.content#>>'{attributes,endpoint_b}','')='' AND coalesce(c.content#>>'{attributes,endpoint_b_port}','')='' THEN 'endpoint_b_port' END)
+ ELSE '' END`
 const reviewGroupSQL = `c.import_id::text||':'||c.issue_type||':'||(` + reviewLaneSQL + `)||':'||md5(` + reviewSubjectSQL + `)`
 const reviewSummarySQL = `(SELECT coalesce(jsonb_object_agg(lane,n),'{}'::jsonb) FROM (SELECT ` + reviewLaneSQL + ` lane,count(*) n FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded' GROUP BY 1) triage)`
 

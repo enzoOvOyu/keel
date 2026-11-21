@@ -259,17 +259,30 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	for group := range groups {
 		ids = append(ids, group)
 	}
-	priority := map[uuid.UUID]int{}
+	type rolePriority struct{ connected, unknown, total int }
+	priority := map[uuid.UUID]rolePriority{}
 	for group, members := range groups {
+		p := rolePriority{total: len(members)}
 		for _, node := range members {
-			if node.Category == "" || node.Category == "unknown" || node.Category == "unresolved" {
-				priority[group]++
+			if roleCategoryUnknown(node.Category) {
+				p.unknown++
+				if len(node.Neighbors) > 0 {
+					p.connected++
+				}
 			}
 		}
+		priority[group] = p
 	}
 	sort.Slice(ids, func(a, b int) bool {
-		if priority[ids[a]] != priority[ids[b]] {
-			return priority[ids[a]] > priority[ids[b]]
+		x, y := priority[ids[a]], priority[ids[b]]
+		if x.connected != y.connected {
+			return x.connected > y.connected
+		}
+		if x.unknown != y.unknown {
+			return x.unknown > y.unknown
+		}
+		if x.total != y.total {
+			return x.total > y.total
 		}
 		return ids[a].String() < ids[b].String()
 	})
@@ -281,10 +294,17 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	}
 	summaries := []any{}
 	refs := []uuid.UUID{}
+	groupEvidence := map[uuid.UUID]map[uuid.UUID]bool{}
 	enum := []string{}
 	for _, group := range ids {
 		members := groups[group]
-		sort.Slice(members, func(a, b int) bool { return members[a].Name < members[b].Name })
+		sort.Slice(members, func(a, b int) bool {
+			x, y := members[a], members[b]
+			if len(x.Neighbors) != len(y.Neighbors) {
+				return len(x.Neighbors) > len(y.Neighbors)
+			}
+			return x.Name < y.Name
+		})
 		examples := []any{}
 		neighbors := map[string]int{}
 		minDegree, maxDegree := int(^uint(0)>>1), 0
@@ -296,10 +316,20 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 				neighbors[engineeringPattern(peer)] += n
 			}
 		}
+		proof := map[uuid.UUID]bool{}
 		for _, node := range members[:min(2, len(members))] {
 			examples = append(examples, map[string]any{"name": node.Name, "model": node.Model, "category": node.Category, "aliases": node.Aliases, "labels": node.Labels, "nvl72_layout_evidence": node.RackScale})
-			refs = append(refs, node.Refs[:min(2, len(node.Refs))]...)
+			for _, ref := range node.Refs[:min(2, len(node.Refs))] {
+				proof[ref] = true
+			}
 		}
+		groupEvidence[group] = proof
+		proofIDs := make([]uuid.UUID, 0, len(proof))
+		for ref := range proof {
+			proofIDs = append(proofIDs, ref)
+		}
+		slices.SortFunc(proofIDs, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+		refs = append(refs, proofIDs...)
 		type neighbor struct {
 			Pattern     string `json:"pattern"`
 			Connections int    `json:"connections"`
@@ -312,7 +342,7 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 		if len(peers) > 10 {
 			peers = peers[:10]
 		}
-		summaries = append(summaries, map[string]any{"group_ref": group, "members": len(members), "examples": examples, "distinct_neighbors_min": minDegree, "distinct_neighbors_max": maxDegree, "neighbor_groups": peers})
+		summaries = append(summaries, map[string]any{"group_ref": group, "members": len(members), "examples": examples, "distinct_neighbors_min": minDegree, "distinct_neighbors_max": maxDegree, "neighbor_groups": peers, "project_evidence_refs": proofIDs})
 		enum = append(enum, group.String())
 	}
 	var actor uuid.UUID
@@ -326,7 +356,7 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 		return err
 	}
 	input.Attributes = map[string]any{"group_ref": map[string]any{"type": "string", "enum": enum}, "device_category": map[string]any{"type": "string"}, "roles": texts, "network_purposes": texts, "rationale": map[string]any{"type": "string"}}
-	rows, err = s.IAM.Pool.Query(ctx, `SELECT evidence_id,source_document_id,raw_value,locator FROM kickoff.evidence WHERE import_id=$1 AND evidence_id=ANY($2)`, id, refs)
+	rows, err = s.IAM.Pool.Query(ctx, `SELECT evidence_id,source_document_id,raw_value,locator FROM kickoff.evidence WHERE import_id=$1 AND evidence_id=ANY($2) ORDER BY evidence_id`, id, refs)
 	if err != nil {
 		return err
 	}
@@ -363,7 +393,11 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	}
 	proposals := map[uuid.UUID]map[string]any{}
 	for _, candidate := range envelope.Candidates {
-		if group := idField(candidate.Attributes, "group_ref"); group != nil {
+		if group := idField(candidate.Attributes, "group_ref"); group != nil &&
+			slices.ContainsFunc(candidate.Evidence, func(field map[string]any) bool {
+				ref := idField(field, "project_evidence_ref")
+				return ref != nil && groupEvidence[*group][*ref]
+			}) {
 			candidate.Attributes["basis"] = "inferred_from_project_connectivity"
 			candidate.Attributes["field_evidence"] = candidate.Evidence
 			proposals[*group] = candidate.Attributes
@@ -427,6 +461,10 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 		return err
 	}
 	return jobs.ErrYield
+}
+
+func roleCategoryUnknown(category string) bool {
+	return category == "" || category == "unknown" || category == "unresolved"
 }
 
 // A supported role interpretation may fill a missing candidate category. It never

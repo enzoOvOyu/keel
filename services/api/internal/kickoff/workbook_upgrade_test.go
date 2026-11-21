@@ -59,7 +59,7 @@ func TestSecondaryTableUnderNativeHeadersIsStillInterpreted(t *testing.T) {
 	for _, value := range []string{"", "", "", "", "server-a", "p1", "switch-a", "swp1"} {
 		row.Cells = append(row.Cells, ingestion.Cell{Raw: value})
 	}
-	if !outsideNativeLayout(row, sourceLayoutFor(headers)) {
+	if !outsideNativeLayout(row, nativeSourceColumns(headers)) {
 		t.Fatal("secondary row was skipped")
 	}
 	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{{Name: "secondary", Kind: "physical_connection", Start: 22, End: 22, Bindings: []skill.EngineeringBinding{

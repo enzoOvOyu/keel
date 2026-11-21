@@ -7,10 +7,12 @@ import (
 	"log/slog"
 	"maps"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/jobs"
 	"keel/services/api/internal/kickoff/skill"
 	"keel/services/api/internal/platform/aigateway"
@@ -71,21 +73,46 @@ func (s *Service) understandSourceRange(ctx context.Context, j jobs.Job, id uuid
 					}
 				}
 				for _, focus := range focuses {
+					targets := make([]skill.EngineeringRegion, 0, len(out.Plan.Regions))
+					for _, region := range out.Plan.Regions {
+						if len(focus.Regions) == 0 || slices.Contains(focus.Regions, region.Name) {
+							targets = append(targets, region)
+						}
+					}
+					if len(targets) == 0 {
+						continue
+					}
 					refinement := in
 					refinement.RecognitionFocus = &focus
 					refinement.Context = maps.Clone(in.Context)
 					focusedBounds := *in.SourceBounds
 					focusedBounds.Spans = nil
 					refinement.SourceBounds = &focusedBounds
+					refinement.Evidence = slices.DeleteFunc(slices.Clone(in.Evidence), func(e skill.Evidence) bool {
+						row, ok := e.Locator["row"].(int)
+						return !ok || !slices.ContainsFunc(targets, func(region skill.EngineeringRegion) bool {
+							return row >= region.Start-2 && row <= region.End
+						})
+					})
+					if len(refinement.Evidence) == 0 {
+						continue
+					}
 					refinement.Context["knowledge_focus"] = map[string]any{"topic": focus.Topic, "terms": focus.Terms, "regions": focus.Regions}
-					refinement.Context["current_regions"] = out.Plan.Regions
+					refinement.Context["current_regions"] = targets
 					local, cancel := context.WithTimeout(ctx, 25*time.Second)
 					result, revised, followupErr := s.Skill.Understand(local, refinement)
 					cancel()
-					out.Followups = append(out.Followups, result)
-					if followupErr == nil && revised != nil && result.Knowledge != nil && result.Knowledge.Status == "retrieved" {
-						applyKnowledgeRefinement(out.Plan, revised, focus.Regions)
+					if audit := result.Knowledge; audit != nil && audit.Status == "retrieved" {
+						audit.RefinementStatus = "model_output_unavailable"
+						if followupErr == nil && revised != nil {
+							audit.AppliedRegions = applyKnowledgeRefinement(out.Plan, revised, refinement)
+							audit.RefinementStatus = "no_supported_change"
+							if len(audit.AppliedRegions) > 0 {
+								audit.RefinementStatus = "applied"
+							}
+						}
 					}
+					out.Followups = append(out.Followups, result)
 				}
 			}
 			if ctx.Err() != nil {
@@ -199,28 +226,100 @@ func mergeUnderstanding(first, second sourceUnderstanding) sourceUnderstanding {
 	return out
 }
 
-// Local knowledge can refine the interpretation of a known region. Adding or
-// deleting an unrelated region would require a separate structure pass.
-func applyKnowledgeRefinement(plan, revised *skill.EngineeringPlan, targets []string) {
+func applyKnowledgeRefinement(plan, revised *skill.EngineeringPlan, input skill.Input) []string {
+	headers, _ := input.Context["headers"].([]string)
+	native := nativeSourceColumns(headers)
+	evidence := make(map[uuid.UUID]skill.Evidence, len(input.Evidence))
+	for _, e := range input.Evidence {
+		if e.Kind == "project_file" {
+			evidence[e.ID] = e
+		}
+	}
+	var applied []string
 	for i, base := range plan.Regions {
+		targets := input.RecognitionFocus.Regions
 		if len(targets) > 0 && !slices.Contains(targets, base.Name) {
 			continue
 		}
 		for _, candidate := range revised.Regions {
-			if base.Name != candidate.Name || base.Kind != candidate.Kind || base.Start != candidate.Start || base.End != candidate.End || len(candidate.Knowledge) == 0 {
+			if base.Name != candidate.Name || base.Start != candidate.Start || base.End != candidate.End ||
+				len(candidate.Knowledge) == 0 || len(candidate.Knowledge) != len(candidate.KnowledgeRefs) ||
+				!supportsRegionRefinement(candidate, evidence) {
 				continue
 			}
+			if base.Kind != candidate.Kind {
+				if slices.ContainsFunc(append(slices.Clone(base.Bindings), candidate.Bindings...), func(b skill.EngineeringBinding) bool { return native[b.Column] }) {
+					continue
+				}
+				plan.Regions[i] = candidate
+				applied = append(applied, base.Name)
+				break
+			}
+			changed := false
 			for _, binding := range candidate.Bindings {
 				column := slices.IndexFunc(base.Bindings, func(b skill.EngineeringBinding) bool { return b.Column == binding.Column })
-				if column >= 0 {
-					base.Bindings[column] = binding
-				} else {
+				if column < 0 && !native[binding.Column] {
 					base.Bindings = append(base.Bindings, binding)
+					changed = true
+				} else if column >= 0 && base.Bindings[column] != binding &&
+					(!native[binding.Column] || base.Bindings[column].Path == binding.Path && base.Bindings[column].Unit == "") {
+					base.Bindings[column] = binding
+					changed = true
 				}
 			}
+			if !changed {
+				continue
+			}
 			base.Knowledge = append(base.Knowledge, candidate.Knowledge...)
+			base.ProjectRefs = candidate.ProjectRefs
 			plan.Regions[i] = base
+			applied = append(applied, base.Name)
 			break
 		}
 	}
+	return applied
+}
+
+// An official excerpt can explain a field. An in-range source row must still
+// contain the minimum engineering fields for a changed interpretation.
+func supportsRegionRefinement(region skill.EngineeringRegion, evidence map[uuid.UUID]skill.Evidence) bool {
+	if len(region.ProjectRefs) == 0 {
+		return false
+	}
+	supported := false
+	for _, ref := range region.ProjectRefs {
+		ev, found := evidence[ref]
+		row, _ := ev.Locator["row"].(int)
+		if !found || row < region.Start-2 || row > region.End {
+			return false
+		}
+		if row < region.Start {
+			continue // A nearby header may support the interpretation, alongside a data row.
+		}
+		raw, _ := ev.Raw.(map[string]any)
+		cells, _ := raw["cells"].(map[string]any)
+		present := map[string]bool{}
+		for _, binding := range region.Bindings {
+			value, _ := cells[strconv.Itoa(binding.Column)].(string)
+			if sourceBindingValue(ingestion.Cell{Raw: value}, binding.Path) != "" {
+				present[binding.Path] = true
+			}
+		}
+		switch region.Kind {
+		case "physical_connection":
+			supported = supported || (present["endpoint_a.device"] || present["endpoint_a.device_reference"]) && present["endpoint_a.port"] ||
+				(present["endpoint_b.device"] || present["endpoint_b.device_reference"]) && present["endpoint_b.port"]
+		case "device":
+			supported = supported || present["device.name"] && (present["device.model"] || present["device.category"] || present["device.serial_number"])
+		case "rack_placement":
+			supported = supported || present["location.rack"] && present["location.u_start"] && (present["device.name"] || present["device.serial_number"])
+		case "material_summary":
+			supported = supported || present["material.model"] && (present["material.quantity"] || present["material.quantity_with_spares"])
+		case "interface":
+			supported = supported || present["device.name"] && present["interface.name"]
+		default:
+			supported = supported || len(present) > 0
+		}
+	}
+	return supported
 }

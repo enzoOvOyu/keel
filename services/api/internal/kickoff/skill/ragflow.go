@@ -36,6 +36,8 @@ type RetrievalEvidence struct {
 	ProviderStatus        string                      `json:"provider_status,omitempty"`
 	OfficialReferences    []ragflow.OfficialReference `json:"official_references,omitempty"`
 	OfficialSearchFailure string                      `json:"official_search_failure,omitempty"`
+	RefinementStatus      string                      `json:"refinement_status,omitempty"`
+	AppliedRegions        []string                    `json:"applied_regions,omitempty"`
 }
 
 var deviceTerm = regexp.MustCompile(`(?i)\b(?:SN[0-9]{4}|QM[0-9]{4}|CX[- ]?[4-9]|ConnectX[- ]?[4-9]|BlueField[- ]?[23]|R4[0-9]{3}G[0-9]|M(?:MS|FP|MA|AM|FM)[A-Z0-9-]{5,}|NVL72)\b`)

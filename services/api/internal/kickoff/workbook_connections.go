@@ -20,6 +20,20 @@ type workbookConnection struct {
 	signature [8]string
 }
 
+func conflictEndpointLabel(record workbookRecord, patch workbookPatch, side string) string {
+	var fields []string
+	device := textField(patch.Attrs, side+"_device")
+	if device == "" {
+		device = textField(record.attrs, side+"_device")
+	}
+	for _, value := range []string{device, record.value(side + ".slot"), textField(record.attrs, side+"_port"), record.value(side + ".breakout_channel")} {
+		if value != "" {
+			fields = append(fields, value)
+		}
+	}
+	return strings.Join(fields, " · ")
+}
+
 func (b *workbookSources) connectionEndpoint(r workbookRecord, p workbookPatch, side string) workbookEndpoint {
 	read := func(key string) string {
 		if v := textField(p.Engineering, key); v != "" {
@@ -163,6 +177,18 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 				slices.Sort(refs)
 				patches[item.row].Engineering["connection.validation"] = state
 				patches[item.row].Engineering["connection.conflict_members"] = slices.Compact(refs)
+				if state == "multiple_peers" {
+					r, p := records[item.row], patches[item.row]
+					var labels []string
+					for _, side := range []string{"endpoint_a", "endpoint_b"} {
+						endpoint := sources[r.document].connectionEndpoint(r, p, side)
+						if collisions[scopedPort{r.document, endpoint}] {
+							labels = append(labels, conflictEndpointLabel(r, p, side))
+						}
+					}
+					slices.Sort(labels)
+					patches[item.row].Engineering["connection.conflict_subject"] = strings.Join(labels, " ↔ ")
+				}
 			}
 			continue
 		}
@@ -210,7 +236,11 @@ func workbookConnectionIssue(v reviewCandidate, active map[uuid.UUID]bool) (stri
 	case "same_endpoint":
 		return "SOURCE_CONNECTION_SAME_ENDPOINT", "Both sides refer to the same device, slot and port. Confirm both endpoints."
 	case "multiple_peers":
-		return "SOURCE_PORT_MULTIPLE_PEERS", "A physical port appears with more than one peer. Confirm both endpoints or exclude the conflicting record."
+		message := "A physical port appears with more than one peer. Confirm both endpoints or exclude the conflicting record."
+		if port := textField(data, "connection.conflict_subject"); port != "" {
+			message = port + " — " + message
+		}
+		return "SOURCE_PORT_MULTIPLE_PEERS", message
 	case "different_cable_details":
 		return "SOURCE_CONNECTION_CABLE_CONFLICT", "The same physical endpoints have different cable details. Confirm the correct record."
 	default:

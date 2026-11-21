@@ -196,14 +196,65 @@ export function ImportOutcome({
             "Use a model template for expected components; BOM rows are not observed hardware.",
           ),
         ];
-      case "CONNECTION_ENDPOINTS_REQUIRED":
+      case "CONNECTION_ENDPOINTS_REQUIRED": {
+        const fields: Record<string, string> = {
+          endpoint_a_device: w("A 端设备", "A-side device"),
+          endpoint_a_port: w("A 端端口", "A-side port"),
+          endpoint_b_device: w("Z 端设备", "Z-side device"),
+          endpoint_b_port: w("Z 端端口", "Z-side port"),
+        };
+        const missing = (g.subject_label ?? "")
+          .split(",")
+          .map((field) => fields[field])
+          .filter(Boolean)
+          .join(w("、", ", "));
         return [
-          w("设备与端口信息待核对", "Device and port details need review"),
+          missing
+            ? w(`缺少${missing}`, `Missing ${missing}`)
+            : w("设备与端口信息待核对", "Device and port details need review"),
           w(
-            "查看来源，补齐实际缺失的端点信息或解决歧义。",
-            "Inspect the source to complete missing endpoint information or resolve ambiguity.",
+            "已识别的一端及原表证据已保留。核对缺失字段后补齐。",
+            "The identified endpoint and original evidence are available. Review and fill the missing fields.",
           ),
         ];
+      }
+      case "SOURCE_ENDPOINT_IDENTITY_CONFLICT":
+        return [
+          w("设备标识指向不同对象", "Conflicting device identifiers"),
+          w(
+            "对照原表的设备名、资产编号或序列号，确认正确的端点对象。",
+            "Compare the source device name, asset number, or serial number to select the endpoint.",
+          ),
+        ];
+      case "SOURCE_PORT_MULTIPLE_PEERS":
+        return [
+          w("同一物理端口对应多个对端", "One physical port has multiple peers"),
+          w(
+            "对照涉事端口的槽位、分支和原表记录，补齐限定信息或排除多余端接。",
+            "Compare slot, breakout, and source records. Specify the intended port or exclude the extra connection.",
+          ),
+        ];
+      case "SOURCE_CONNECTION_CABLE_CONFLICT":
+      case "SOURCE_CONNECTION_SAME_ENDPOINT": {
+        const sameEndpoint = g.issue_type === "SOURCE_CONNECTION_SAME_ENDPOINT";
+        return [
+          sameEndpoint
+            ? w("两端指向同一个端口", "Both ends name the same port")
+            : w(
+                "同一端接的线缆信息不一致",
+                "Cable details conflict for the same connection",
+              ),
+          sameEndpoint
+            ? w(
+                "查看端接原文，确认并更正对应端口。",
+                "Check the original row and correct the endpoint.",
+              )
+            : w(
+                "对照各条来源，确认要采用的线缆记录。",
+                "Compare the sources and select the cable record to use.",
+              ),
+        ];
+      }
       case "PLACEMENT_IDENTITIES_REQUIRED":
         return [
           w("设备与机柜关联", "Device and rack associations"),

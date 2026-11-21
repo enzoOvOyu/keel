@@ -38,6 +38,10 @@ SELECT jsonb_build_object(
  'knowledge_version',max(NULLIF(v#>>'{retrieval,knowledge_version}','')),
  'ragflow_version',max(NULLIF(v#>>'{retrieval,version}','')),
  'provider_tokens',COALESCE(sum((v->>'provider_tokens')::bigint),0),
+ 'retrieval_hits',count(*) FILTER(WHERE v->>'status'='retrieved'),
+ 'provider_received',count(*) FILTER(WHERE v->>'provider_status'='received' AND v->>'status'='retrieved'),
+ 'refinements_applied',count(*) FILTER(WHERE v->>'refinement_status'='applied'),
+ 'refinements_without_supported_change',count(*) FILTER(WHERE v->>'refinement_status'='no_supported_change'),
  'context_limited',count(*) FILTER(WHERE (v->>'provider_status'='context_limit' OR v->>'status'='context_limit')),
  'gaps',COALESCE(jsonb_agg(DISTINCT v->>'error') FILTER(WHERE NULLIF(v->>'error','') IS NOT NULL),'[]'),
  'official_references',(SELECT COALESCE(jsonb_agg(ref),'[]') FROM (

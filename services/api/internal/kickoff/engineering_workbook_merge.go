@@ -193,7 +193,11 @@ func (b *workbookSources) collect(r workbookRecord) {
 		}
 		b.devicesAtSlot.add(slot, name, nameEvidence)
 		b.namedDevices.add(engineeringName(name), name, nameEvidence)
-		b.identities.add("name", engineeringName(name), sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, nameEvidence}})
+		identity := sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, nameEvidence}, identifiers: identifiers, aliases: aliases}
+		b.identities.add("name", engineeringName(name), identity)
+		for _, alias := range aliases {
+			b.identities.add("name", alias, identity)
+		}
 		b.devicesByNumber.add(engineeringName(r.value("device.source_number")), name, nameEvidence)
 		if name == "" && slot != "" && r.value("device.model") != "" {
 			b.unnamedAtSlot.add(slot, r.id.String(), r.evidence("location.u_start"))
@@ -312,7 +316,20 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 				if reference == "" {
 					continue
 				}
-				matched = b.devicesByNumber[engineeringName(reference)]
+				match, exists := b.identities[identityKey("name", engineeringName(reference))]
+				number := b.devicesByNumber[engineeringName(reference)]
+				if exists {
+					if match.candidate == "" || (number.value != "" && engineeringName(number.value) != engineeringName(match.name)) {
+						p.Engineering[side+".identity_conflict"] = true
+						continue
+					}
+					matched = match.proof
+					path := side + ".device_candidate_id"
+					p.Engineering[path] = match.candidate
+					p.link("engineering."+path, match.candidate, match.proof)
+				} else {
+					matched = number
+				}
 			}
 
 			// A printed label can corroborate an existing inventory name, but
