@@ -196,6 +196,7 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 			return e
 		}
 	}
+	var parseErr error
 	if len(replay) > 0 {
 		if resume.Rows == 0 {
 			slog.Info("kickoff_source_replay", "import_id", input.ImportID, "source_document_id", file, "previous_import_id", previousImport, "artifacts", len(replay))
@@ -203,9 +204,9 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 		if e = stage("extracting"); e != nil {
 			return e
 		}
-		e = s.emitReplayedRows(ctx, replay, resume.Rows, &count, emit)
-		if e != nil && !errors.Is(e, jobs.ErrYield) && persistenceError == nil {
-			return e
+		parseErr = s.emitReplayedRows(ctx, replay, resume.Rows, &count, emit)
+		if parseErr != nil && !errors.Is(parseErr, jobs.ErrYield) && persistenceError == nil {
+			return parseErr
 		}
 	} else {
 		if scan != "scan_passed" {
@@ -267,27 +268,27 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 		if e = stage("extracting"); e != nil {
 			return e
 		}
-		e = ingestion.ParseRegions(ctx, temp.Name(), name, regions, emit)
+		parseErr = ingestion.ParseRegions(ctx, temp.Name(), name, regions, emit)
 	}
 
-	if e == nil {
-		e = flush()
+	if parseErr == nil {
+		parseErr = flush()
 	}
-	if e != nil {
-		if errors.Is(e, jobs.ErrYield) {
+	if parseErr != nil {
+		if errors.Is(parseErr, jobs.ErrYield) {
 			return jobs.ErrYield
 		}
 		if persistenceError != nil {
 			return persistenceError
 		}
-		if errors.Is(e, jobs.ErrLeaseLost) || errors.Is(e, context.Canceled) || errors.Is(e, context.DeadlineExceeded) {
-			return e
+		if errors.Is(parseErr, jobs.ErrLeaseLost) || errors.Is(parseErr, context.Canceled) || errors.Is(parseErr, context.DeadlineExceeded) {
+			return parseErr
 		}
 		code := "PARSE_FAILED"
-		if errors.Is(e, ingestion.ErrUnsupported) {
+		if errors.Is(parseErr, ingestion.ErrUnsupported) {
 			code = "UNSUPPORTED_FORMAT"
 		}
-		return s.pipelineFailure(ctx, j, input.ImportID, file, code, false, ingestion.ErrorSummary(e))
+		return s.pipelineFailure(ctx, j, input.ImportID, file, code, false, ingestion.ErrorSummary(parseErr))
 	}
 	if count == 0 {
 		return s.pipelineFailure(ctx, j, input.ImportID, file, "EMPTY_DOCUMENT", false)

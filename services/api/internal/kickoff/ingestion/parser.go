@@ -40,15 +40,18 @@ type Emit func(Row) error
 var ErrUnsupported = errors.New("UNSUPPORTED_FORMAT")
 
 func ParserRevision(filename string) string {
+	// Older stream producers could report a completed prefix after a yield.
+	// A reprocess rereads those sources once before reusing their slices.
+	const streamRevision = "+keel-stream.2"
 	switch strings.ToLower(filepath.Ext(filename)) {
 	case ".xlsx":
-		return "excelize/2.10.1"
+		return "excelize/2.10.1" + streamRevision
 	case ".csv", ".json":
-		return "go/" + runtime.Version()
+		return "go/" + runtime.Version() + streamRevision
 	case ".yaml", ".yml":
-		return "yaml.v3/3.0.1"
+		return "yaml.v3/3.0.1" + streamRevision
 	case ".pdf":
-		return "poppler/25.04.0"
+		return "poppler/25.04.0" + streamRevision
 	default:
 		return ""
 	}
