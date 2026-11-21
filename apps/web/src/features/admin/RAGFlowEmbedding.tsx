@@ -29,7 +29,7 @@ const fields = z.object({
     .refine((value) => value === "" || Number(value) <= 1048576),
 });
 
-export function RAGFlowEmbedding() {
+export function RAGFlowEmbedding({ providerId = "" }: { providerId?: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const settings = useQuery({
@@ -57,7 +57,11 @@ export function RAGFlowEmbedding() {
   });
   const form = useForm<z.infer<typeof fields>>({
     resolver: zodResolver(fields),
-    defaultValues: { provider_id: "", model_name: "", max_input_tokens: "" },
+    defaultValues: {
+      provider_id: z.uuid().safeParse(providerId).success ? providerId : "",
+      model_name: "",
+      max_input_tokens: "",
+    },
   });
   const save = useMutation({
     mutationFn: async (data: z.infer<typeof fields>) =>

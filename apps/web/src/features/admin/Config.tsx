@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "@/routing";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
@@ -87,6 +87,7 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
     can("platform.ai.knowledge.read");
   const embeddingAllowed = !oidc && can("platform.ai.providers.manage");
   const embedding = embeddingAllowed && search.get("tab") === "embedding";
+  const embeddingProvider = search.get("provider_id") ?? "";
   const filter = useList();
   const navigate = useNavigate();
   const base = oidc ? "/admin/auth/providers" : "/admin/ai/providers";
@@ -147,7 +148,10 @@ export function Providers({ oidc = false }: { oidc?: boolean }) {
         </Tabs>
       )}
       {embedding ? (
-        <RAGFlowEmbedding />
+        <RAGFlowEmbedding
+          key={embeddingProvider}
+          providerId={embeddingProvider}
+        />
       ) : knowledge ? (
         <KnowledgeSources />
       ) : (
@@ -295,6 +299,7 @@ function ProviderForm({
       client_id: current && "client_id" in current ? current.client_id : "",
     },
   });
+  const initialModel = useWatch({ control: form.control, name: "model_name" });
   const [tenants, setTenants] = useState<{ id: string; name: string }[]>(
     (current?.allowed_tenants || []).map((id) => ({ id, name: "" })),
   );
@@ -540,33 +545,44 @@ function ProviderForm({
             )}
             {!oidc && !current && (
               <Section>
-                <Field label={t("p1.modelName")}>
+                <Field
+                  label={t("p1.initialInferenceModel")}
+                  help={t("p1.initialInferenceModelHelp")}
+                >
                   <Input
-                    required
-                    {...form.register("model_name")}
+                    {...form.register("model_name", {
+                      onChange: (event) => {
+                        if (!event.target.value.trim()) {
+                          form.resetField("context_limit");
+                          form.resetField("output_limit");
+                        }
+                      },
+                    })}
                     placeholder="provider-model-id"
                   />
                 </Field>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label={t("p1.contextBudget")}>
-                    <Input
-                      type="number"
-                      min={256}
-                      {...form.register("context_limit", {
-                        valueAsNumber: true,
-                      })}
-                    />
-                  </Field>
-                  <Field label={t("p1.outputBudget")}>
-                    <Input
-                      type="number"
-                      min={16}
-                      {...form.register("output_limit", {
-                        valueAsNumber: true,
-                      })}
-                    />
-                  </Field>
-                </div>
+                {initialModel.trim() && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label={t("p1.contextBudget")}>
+                      <Input
+                        type="number"
+                        min={256}
+                        {...form.register("context_limit", {
+                          valueAsNumber: true,
+                        })}
+                      />
+                    </Field>
+                    <Field label={t("p1.outputBudget")}>
+                      <Input
+                        type="number"
+                        min={16}
+                        {...form.register("output_limit", {
+                          valueAsNumber: true,
+                        })}
+                      />
+                    </Field>
+                  </div>
+                )}
               </Section>
             )}
             {!oidc && !current && (

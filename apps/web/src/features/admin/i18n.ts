@@ -351,6 +351,14 @@ const words: Record<string, [string, string]> = {
   testDiscovery: ["测试发现文档", "Test discovery"],
   modelConfiguration: ["模型配置", "Models"],
   modelName: ["模型名称（API 标识）", "Model name (API identifier)"],
+  initialInferenceModel: [
+    "初始推理模型（选填）",
+    "Initial inference model (optional)",
+  ],
+  initialInferenceModelHelp: [
+    "用于 Chat Completions 或 Responses。只接入向量模型时可留空，保存后进入「配置向量模型」。",
+    "For Chat Completions or Responses. For embedding setup, save the connection with this field blank, then open Configure embedding.",
+  ],
   contextBudget: ["请求上下文上限（tokens）", "Context budget (tokens)"],
   outputBudget: ["输出上限（tokens）", "Output limit (tokens)"],
   testingConnection: ["正在测试…", "Testing…"],

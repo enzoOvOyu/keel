@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
+import { Link } from "@/routing";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Badge } from "@keel/ui/components/badge";
@@ -152,16 +153,27 @@ export function ProviderModels({ providerId }: { providerId: string }) {
   };
   return (
     <div className="border-t py-6">
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">
-          {w("模型与模块接入", "Models and module integrations")}
+          {w("推理模型与模块接入", "Inference models and module integrations")}
         </h2>
-        {can("platform.ai.models.manage") && (
-          <Button variant="outline" onClick={() => open("new")}>
-            <Plus />
-            {w("添加模型", "Add model")}
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {can("platform.ai.providers.manage") && (
+            <Button variant="outline" asChild>
+              <Link
+                to={`/admin/ai/providers?tab=embedding&provider_id=${providerId}`}
+              >
+                {w("配置向量模型", "Configure embedding")}
+              </Link>
+            </Button>
+          )}
+          {can("platform.ai.models.manage") && (
+            <Button variant="outline" onClick={() => open("new")}>
+              <Plus />
+              {w("添加推理模型", "Add inference model")}
+            </Button>
+          )}
+        </div>
       </div>
       <ErrorNotice
         error={
@@ -210,7 +222,7 @@ export function ProviderModels({ providerId }: { providerId: string }) {
                     test.variables?.model_id === model.model_id ? (
                       <Loader2 className="animate-spin" />
                     ) : null}
-                    {w("测试模型", "Test model")}
+                    {w("测试推理", "Test inference")}
                   </Button>
                   <Button
                     variant="outline"
