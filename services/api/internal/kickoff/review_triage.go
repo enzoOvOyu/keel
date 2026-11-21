@@ -6,6 +6,12 @@ package kickoff
 const reviewLaneSQL = `CASE
  WHEN c.committed_at IS NOT NULL OR c.review_state IN ('accepted','rejected','superseded') THEN 'closed'
  WHEN c.issue_type='SOURCE_CONTEXT_REFERENCE' OR c.content->>'entity_type'='engineering_evidence' THEN 'reference'
+ WHEN c.issue_type='ASSET_FIELDS_REQUIRED' AND c.content->>'entity_type'='device'
+  AND coalesce(btrim(c.content#>>'{attributes,asset_type}'),'')=''
+  AND coalesce(btrim(c.content#>>'{attributes,display_name}'),'')=''
+  AND NOT (NULLIF(btrim(c.content#>>'{attributes,model_name}'),'') IS NOT NULL
+       AND NULLIF(btrim(c.content#>>'{attributes,rack_name}'),'') IS NOT NULL
+       AND c.content#>>'{attributes,u_start}' IS NOT NULL) THEN 'reference'
  WHEN c.content->>'entity_type'='physical_connection'
   AND (coalesce(c.content->'attributes'->'engineering'->>'source.group','')<>''
    OR (coalesce(c.content->'attributes'->'engineering'->>'source.sequence','') NOT IN ('','-') AND c.content->'attributes'->'engineering'->>'source.sequence' !~ '^[+-]?[0-9]+([.][0-9]+)?$'))

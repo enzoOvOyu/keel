@@ -24,7 +24,7 @@ var engineeringTargets = map[string]string{
 	"interface.name": "interface_name", "interface.kind": "interface_kind", "interface.purpose": "network_purpose",
 	"interface.port": "port_name", "interface.mac": "mac", "interface.address": "address",
 }
-var rackPosition = regexp.MustCompile(`(?i)^\s*([0-9]+(?:\.[0-9]+)?)\s*u?-?\s*$`)
+var rackPosition = regexp.MustCompile(`(?i)^\s*(?:u\s*)?([0-9]+(?:\.[0-9]+)?)\s*u?-?\s*$`)
 var cableLengthValue = regexp.MustCompile(`(?i)^([0-9]+(?:\.[0-9]+)?)\s*(mm|cm|m|毫米|厘米|米)?_*$`)
 
 func cableLengthMillimetres(raw, declared string) (float64, string, bool) {
@@ -112,6 +112,9 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 				saveGroupProof(groups, region.Name, groups[region.Name], record)
 				output = append(output, record)
 			}
+			continue
+		}
+		if !meaningful {
 			continue
 		}
 		mappings := []c.KickoffMappingField{}
@@ -203,8 +206,31 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 				}
 			}
 		}
+		var categoryHeaderColumn int
 		if region.Kind == "device" {
 			classifyWorkbookDevice(attrs, semantic)
+			if textField(attrs, "asset_type") == "" {
+				headers := row.Headers
+				if saved := groups["source_headers"]; saved != "" {
+					headers = strings.Split(saved, "\x1f")
+				}
+				for _, binding := range region.Bindings {
+					if binding.Path != "device.name" || binding.Column < 1 || binding.Column > len(headers) || sourceValue(row, binding.Column) == "" {
+						continue
+					}
+					if category := sourceHeaderDeviceCategory(headers[binding.Column-1]); category != "" {
+						attrs["asset_type"], categoryHeaderColumn = category, binding.Column
+						break
+					}
+				}
+			}
+			// Anonymous stock or descriptive rows are source context. Rows with
+			// a usable name and a genuinely ambiguous category stay reviewable.
+			unnamedPlacement := textField(attrs, "model_name") != "" && textField(attrs, "rack_name") != "" && attrs["u_start"] != nil
+			if textField(attrs, "display_name") == "" && textField(attrs, "asset_type") == "" && !unnamedPlacement {
+				output = append(output, sourceContextCandidate(row, candidateID, ""))
+				continue
+			}
 		}
 		if region.Name == "rack_elevation" {
 			workbookElevationEvidence(row, region.Bindings[0].Column, attrs, semantic, groups)
@@ -247,6 +273,9 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			}
 			n.Evidence = append(n.Evidence, evidenceValue{ref, cell.Locator, raw, cell.Raw})
 			fields = append(fields, map[string]any{"field_path": "engineering." + binding.Path, "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": cell.Raw, "resolution_rule_ref": skill.Version})
+			if binding.Column == categoryHeaderColumn && binding.Path == "device.name" {
+				fields = append(fields, map[string]any{"field_path": "asset_type", "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": attrs["asset_type"], "resolution_rule_ref": "kickoff.typed-device-header-v1"})
+			}
 			if binding.Path == "cable.length" && binding.Column == lengthColumn {
 				fields = append(fields, map[string]any{"field_path": "length_mm", "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": lengthMM, "resolution_rule_ref": "kickoff.cable-length-mm-v1"})
 			}

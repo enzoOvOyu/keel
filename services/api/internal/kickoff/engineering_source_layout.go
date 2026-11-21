@@ -28,8 +28,10 @@ var sourceHeaderPaths = map[string]string{
 	"z side device": "endpoint_b.device", "z side port": "endpoint_b.port",
 	"network label name": "device.name", "server label name": "device.name",
 	"设备名称": "device.name", "设备名": "device.name", "device name": "device.name", "hostname": "device.name",
-	"device model": "device.model", "sn": "device.serial_number", "serial number": "device.serial_number", "安装面": "location.mounting_face", "mounting face": "location.mounting_face", "model": "device.model", "device type": "device.category",
-	"设备型号": "device.model", "设备类型": "device.category", "设备u数": "location.u_height",
+	"device model": "device.model", "sn": "device.serial_number", "设备sn": "device.serial_number", "serial number": "device.serial_number", "安装面": "location.mounting_face", "mounting face": "location.mounting_face", "model": "device.model", "device type": "device.category",
+	"设备型号": "device.model", "设备类型": "device.category", "设备u数": "location.u_height", "u数": "location.u_height", "上架u位": "location.u_start",
+	"机架位全称": "location.original_label",
+	"服务器名称": "device.name", "server name": "device.name", "交换机名称": "device.name", "switch name": "device.name",
 	"序列号": "device.serial_number", "厂商编号": "device.manufacturer_reference", "上架正反": "location.mounting_face",
 	"vendor": "device.manufacturer", "asset id": "device.customer_asset_id", "asset code": "device.customer_asset_id",
 	"asset number": "device.customer_asset_id", "资产编码": "device.customer_asset_id",
@@ -55,6 +57,7 @@ type sourceLayout struct {
 	bindings  []skill.EngineeringBinding
 	endpoints map[string][]skill.EngineeringBinding
 	kind      string
+	typedName bool
 	sequence  int
 	speed     int
 }
@@ -62,6 +65,7 @@ type sourceLayout struct {
 func sourceLayoutFor(headers []string) sourceLayout {
 	layout := sourceLayout{}
 	core := map[string]bool{}
+	rackSlotColumn := 0
 	for i, raw := range headers {
 		header := strings.ToLower(strings.TrimSpace(raw))
 		if (header == "" && i == 0) || header == "序号" || header == "no" || header == "no." || header == "group" {
@@ -73,6 +77,12 @@ func sourceLayoutFor(headers []string) sourceLayout {
 			layout.speed = i + 1
 		}
 		path, unit := sourceHeaderPaths[header], ""
+		if sourceHeaderDeviceCategory(header) != "" {
+			layout.typedName = true
+		}
+		if header == "槽位" {
+			rackSlotColumn = i + 1
+		}
 		if side, _, field := classifyEndpointHeader(raw); side != 0 {
 			switch field {
 			case "asset_number", "serial_number", "guid", "slot", "breakout_channel":
@@ -87,6 +97,10 @@ func sourceLayoutFor(headers []string) sourceLayout {
 			core[path] = true
 		}
 	}
+	if rackSlotColumn > 0 && core["location.rack"] && core["location.u_height"] && !core["location.u_start"] {
+		layout.bindings = append(layout.bindings, skill.EngineeringBinding{Column: rackSlotColumn, Path: "location.u_start", Unit: "U"})
+		core["location.u_start"] = true
+	}
 	if core["endpoint_a.device"] && core["endpoint_a.port"] && core["endpoint_b.device"] && core["endpoint_b.port"] {
 		layout.kind = "physical_connection"
 	} else if layout.endpoints = endpointColumnBindings(headers); layout.endpoints != nil {
@@ -100,10 +114,23 @@ func sourceLayoutFor(headers []string) sourceLayout {
 		layout.bindings = slices.DeleteFunc(layout.bindings, func(binding skill.EngineeringBinding) bool {
 			return assigned[binding.Column] || binding.Path == "device.source_number"
 		})
-	} else if core["device.name"] && core["device.model"] && core["location.rack"] {
+	} else if core["device.name"] && (core["device.model"] && core["location.rack"] ||
+		layout.typedName && (core["device.model"] || core["device.serial_number"])) {
 		layout.kind = "device"
+	} else if core["location.rack"] && core["location.u_start"] && (core["device.serial_number"] || core["device.name"]) {
+		layout.kind = "rack_placement"
 	}
 	return layout
+}
+
+func sourceHeaderDeviceCategory(header string) string {
+	switch strings.ToLower(strings.TrimSpace(header)) {
+	case "server label name", "server name", "服务器名称":
+		return "server"
+	case "switch name", "交换机名称":
+		return "switch"
+	}
+	return ""
 }
 
 var sourceLineRate = regexp.MustCompile(`(?i)^([0-9]+(?:\.[0-9]+)?)\s*(g|gbps|mbps)\s*[-_]?$`)
@@ -235,7 +262,7 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 			}
 		}
 	}
-	var hasEndpoint, hasName, hasModel, hasRack bool
+	var hasEndpoint, hasName, hasModel, hasRack, hasSerial bool
 	for _, binding := range layout.bindings {
 		if sourceBindingValue(sourceEndpointCell(row, binding), binding.Path) == "" {
 			continue
@@ -248,6 +275,8 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 			hasName = true
 		case "device.model":
 			hasModel = true
+		case "device.serial_number":
+			hasSerial = true
 		case "location.rack":
 			hasRack = true
 		}
@@ -268,8 +297,12 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 		}
 		return plan, group, true
 	}
-	if layout.kind == "device" && !(hasModel && hasRack && (hasName || sourcePlannedLocation(row, layout.bindings))) {
+	if layout.kind == "device" && !(hasModel && hasRack && (hasName || sourcePlannedLocation(row, layout.bindings)) ||
+		layout.typedName && hasName && (hasModel || hasSerial)) {
 		return plan, "", false
+	}
+	if layout.kind == "rack_placement" && !(hasRack && (hasName || hasSerial) && sourcePlannedLocation(row, layout.bindings)) {
+		return plan, "", true
 	}
 	if rate := sourceLineRate.FindStringSubmatch(sourceValue(row, layout.speed)); rate != nil {
 		layout.bindings = append(layout.bindings, skill.EngineeringBinding{Column: layout.speed, Path: "cable.speed", Unit: strings.ToLower(rate[2])})

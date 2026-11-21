@@ -529,7 +529,17 @@ func (s *Service) queueTaskCommit(r *http.Request, tx pgx.Tx, task, id, project 
 	if len(retry) > 0 && retry[0] {
 		states = append(states, "failed")
 	}
-	rows, e := tx.Query(r.Context(), `SELECT k.chunk_id,EXISTS(SELECT 1 FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.committed_at IS NULL AND c.review_state NOT IN('rejected','superseded') AND NOT EXISTS(SELECT 1 FROM kickoff.review_task_item i WHERE i.task_id=$2 AND i.candidate_id=c.candidate_id AND i.state='done')) FROM kickoff.chunk_run k WHERE k.import_id=$1 AND k.commit_state=ANY($3::text[]) AND EXISTS(SELECT 1 FROM kickoff.candidate c JOIN kickoff.review_task_item i USING(candidate_id) WHERE i.task_id=$2 AND i.state='done' AND c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL) ORDER BY k.chunk_id LIMIT 200`, id, task, states)
+	// Apply dependency order before the 200-group window, so the first window
+	// cannot try cables whose selected owner is waiting in a later window.
+	rows, e := tx.Query(r.Context(), `WITH selected AS (
+ SELECT c.chunk_id,min(`+commitCandidatePrioritySQL+`) AS priority
+ FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id)
+ WHERE i.task_id=$2 AND i.state='done' AND c.review_state='accepted' AND c.committed_at IS NULL
+ GROUP BY c.chunk_id
+)
+SELECT k.chunk_id,EXISTS(SELECT 1 FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.committed_at IS NULL AND c.review_state NOT IN('rejected','superseded') AND NOT EXISTS(SELECT 1 FROM kickoff.review_task_item i WHERE i.task_id=$2 AND i.candidate_id=c.candidate_id AND i.state='done'))
+FROM selected s JOIN kickoff.chunk_run k USING(chunk_id) WHERE k.import_id=$1 AND k.commit_state=ANY($3::text[])
+ORDER BY s.priority,k.row_start,k.chunk_id LIMIT 200`, id, task, states)
 	if e != nil {
 		return false, e
 	}
@@ -641,7 +651,9 @@ func planningDependency(v reviewCandidate) bool {
 	a := attributes(v)
 	kind := textField(v.Content, "entity_type")
 	sourceAssembly := kind == "asset_assembly" && a["source_nvl72_assembly"] == true
-	if v.Generation == nil && !sourceAssembly && (kind != "interface" || textField(a, "interface_kind") == "" || textField(a, "network_purpose") == "") {
+	face := textField(a, "mounting_face")
+	sourcePlacement := kind == "rack_placement" && (face == "front" || face == "rear" || face == "both")
+	if v.Generation == nil && !sourceAssembly && !sourcePlacement && (kind != "interface" || textField(a, "interface_kind") == "" || textField(a, "network_purpose") == "") {
 		return false
 	}
 	expected := ""

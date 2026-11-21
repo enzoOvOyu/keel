@@ -30,6 +30,16 @@ func kwField(header, path string) workbookColumn     { return workbookColumn{hea
 // A signature describes an engineering record, independently of sheet name or
 // column ordering. Required fields also keep totals and notes out of data rows.
 var workbookRegions = []workbookRegion{
+	{"spare_cable", "engineering_evidence", []string{"备线号", "设备名称", "接口类型"}, []workbookColumn{
+		field("设备名称", "endpoint_a.device_label"), field("备线号", "endpoint_a.spare_line_number"),
+		field("接口类型", "endpoint_a.connector_description"), field("设备名称", "endpoint_b.device_label"),
+		field("备线号", "endpoint_b.spare_line_number"), field("接口类型", "endpoint_b.connector_description"),
+		field("线缆长度", "cable.length"),
+	}},
+	{"arrival_inventory", "engineering_evidence", []string{"sn", "etadate", "stocksn"}, []workbookColumn{
+		field("sn", "device.serial_number"), field("etadate", "arrival.date"), field("batch", "arrival.batch"),
+		field("config", "device.configuration"), field("stocksn", "arrival.stock_serial"),
+	}},
 	{"cable_plan", "material_summary", []string{"a端点位", "z端点位", "标准线长", "线缆型号"}, []workbookColumn{
 		field("网络", "network.plane_label"), field("链路类别", "network.link_class"),
 		field("a端点位", "route.from"), field("z端点位", "route.to"), field("估算", "route.estimated_length"),
@@ -98,6 +108,9 @@ func workbookTabs(headers []string) []workbookTab {
 		for _, key := range region.required {
 			available = available && len(cols[key]) > 0
 		}
+		if region.name == "spare_cable" {
+			available = available && len(cols["备线号"]) == 2 && len(cols["设备名称"]) == 2 && len(cols["接口类型"]) == 2
+		}
 		if !available {
 			continue
 		}
@@ -108,6 +121,9 @@ func workbookTabs(headers []string) []workbookTab {
 				continue
 			}
 			columnIndex := positions[0]
+			if region.name == "spare_cable" && strings.HasPrefix(column.path, "endpoint_b.") {
+				columnIndex = positions[1]
+			}
 			// The two side-by-side workload tables each own their quantity.
 			if region.name == "route_estimate" && (column.path == "route.estimated_length" || column.path == "route.waypoints") {
 				for _, pos := range positions {
@@ -248,6 +264,11 @@ func workbookDataRow(row ingestion.Row, tab workbookTab) bool {
 		return err == nil
 	}
 	switch tab.region.name {
+	case "spare_cable":
+		return (vals["endpoint_a.device_label"] != "" && vals["endpoint_a.spare_line_number"] != "") ||
+			(vals["endpoint_b.device_label"] != "" && vals["endpoint_b.spare_line_number"] != "")
+	case "arrival_inventory":
+		return vals["device.serial_number"] != "" || vals["arrival.stock_serial"] != ""
 	case "rack_grid":
 		return vals["location.rack"] != "" && hasNumber("location.grid_row") && hasNumber("location.grid_column")
 	case "grid_parameter":

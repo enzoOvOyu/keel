@@ -19,6 +19,8 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
+const commitCandidatePrioritySQL = `CASE c.content->>'entity_type' WHEN 'device' THEN 0 WHEN 'port' THEN 1 WHEN 'interface' THEN CASE WHEN c.planning_generation_id IS NULL THEN 6 ELSE 2 END WHEN 'asset_assembly' THEN 3 WHEN 'rack_placement' THEN 4 ELSE 5 END`
+
 func (s *Service) commitImport(w http.ResponseWriter, r *http.Request) error {
 	var in c.KickoffCommit
 	if iam.Decode(r, &in) != nil {
@@ -128,7 +130,7 @@ func (s *Service) handleCommit(ctx context.Context, j jobs.Job) error {
 		return e
 	}
 	var chunk uuid.UUID
-	e := s.IAM.Pool.QueryRow(ctx, `SELECT k.chunk_id FROM kickoff.chunk_run k WHERE import_id=$1 AND commit_state='queued' ORDER BY (SELECT min(CASE c.content->>'entity_type' WHEN 'device' THEN 0 WHEN 'port' THEN 1 WHEN 'interface' THEN CASE WHEN c.planning_generation_id IS NULL THEN 6 ELSE 2 END WHEN 'asset_assembly' THEN 3 WHEN 'rack_placement' THEN 4 ELSE 5 END) FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL),row_start,k.chunk_id LIMIT 1`, input.ImportID).Scan(&chunk)
+	e := s.IAM.Pool.QueryRow(ctx, `SELECT k.chunk_id FROM kickoff.chunk_run k WHERE import_id=$1 AND commit_state='queued' ORDER BY (SELECT min(`+commitCandidatePrioritySQL+`) FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL),row_start,k.chunk_id LIMIT 1`, input.ImportID).Scan(&chunk)
 	if e == pgx.ErrNoRows {
 		e = s.finishCommit(ctx, j, input.ImportID)
 		if e == nil {
@@ -228,7 +230,7 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 	pending := []reviewCandidate{}
 	positions := []int{}
 	for i, v := range vs {
-		if v.Plan != nil && (v.Plan.Issue == "ASSEMBLY_IDENTITIES_REQUIRED" || v.Plan.Issue == "CONNECTION_ENDPOINTS_REQUIRED" || (textField(v.Content, "entity_type") == "interface" && (v.Plan.Issue == "ENDPOINT_OWNER_REQUIRED" || v.Plan.Issue == "INTERFACE_PORT_DEPENDENCY")) || (v.Generation != nil && (v.Plan.Issue == "ENDPOINT_OWNER_REQUIRED" || v.Plan.Issue == "PLACEMENT_IDENTITIES_REQUIRED"))) {
+		if v.Plan != nil && (v.Plan.Issue == "ASSEMBLY_IDENTITIES_REQUIRED" || v.Plan.Issue == "CONNECTION_ENDPOINTS_REQUIRED" || v.Plan.Issue == "PLACEMENT_IDENTITIES_REQUIRED" || (textField(v.Content, "entity_type") == "interface" && (v.Plan.Issue == "ENDPOINT_OWNER_REQUIRED" || v.Plan.Issue == "INTERFACE_PORT_DEPENDENCY")) || (v.Generation != nil && v.Plan.Issue == "ENDPOINT_OWNER_REQUIRED")) {
 			pending = append(pending, v)
 			positions = append(positions, i)
 		}

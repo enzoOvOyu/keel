@@ -282,6 +282,13 @@ func (b *workbookSources) mergeDevicePosition(r workbookRecord, p *workbookPatch
 
 func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 	p := workbookPatch{r.id, map[string]any{}, map[string]any{}, map[string]string{}, nil}
+	if r.kind == "rack_placement" && textField(r.attrs, "display_name") == "" && r.evidence("device.serial_number") != nil {
+		owner := b.identities[identityKey("serial_number", r.value("device.serial_number"))]
+		if owner.name != "" {
+			p.Attrs["display_name"] = owner.name
+			p.link("display_name", owner.name, owner.proof)
+		}
+	}
 	if r.kind == "physical_connection" {
 		for _, side := range []string{"endpoint_a", "endpoint_b"} {
 			port := textField(r.attrs, side+"_port")

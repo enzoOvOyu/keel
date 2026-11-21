@@ -362,10 +362,12 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 
 		v.Identity = nil
 		if sn := textField(a, "serial_number"); sn != "" {
-			v.Risk = "high"
 			if match.ManufacturerID == nil {
-				v.issue("MANUFACTURER_SCOPE_REQUIRED", "Choose the manufacturer's canonical name before proposing a serial identity", "manufacturer")
+				// The planned name can be adopted independently. An unscoped SN
+				// remains source evidence until its manufacturer is established.
+				v.Rules = append(v.Rules, map[string]any{"result_id": uuid.NewSHA1(v.ID, []byte("SOURCE_SERIAL_UNSCOPED")), "rule_id": "SOURCE_SERIAL_UNSCOPED", "rule_revision": "kickoff-resolve-v1", "entity_ref": v.ID.String(), "field_path": "serial_number", "status": "unknown", "severity": "info", "message": "已保留来源序列号。补齐厂商后可验证正式序列号身份。", "evidence_refs": candidateEvidence(*v), "blocks_scenarios": []string{}, "conflict_refs": []string{}})
 			} else {
+				v.Risk = "high"
 				v.Identity = &cm.CmdbIdentityKey{Provider: "kickoff", EntityFamily: textField(a, "asset_type"), IdentifierType: "serial_number", IdentifierValue: sn, ManufacturerId: match.ManufacturerID}
 				v.Diff = append(v.Diff, map[string]any{"field_path": "identity.serial_number.candidate", "old_value": nil, "proposed_value": sn, "fact_state": "planned", "evidence_refs": candidateEvidence(*v)})
 			}

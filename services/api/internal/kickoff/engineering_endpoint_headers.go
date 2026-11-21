@@ -80,6 +80,19 @@ func classifyEndpointHeader(raw string) (side, priority int, field string) {
 		}
 	}
 	if side == 0 {
+		// Compact bilingual headers commonly write A设备名/B设备端口.
+		if len(h) > 1 && strings.ContainsRune("abz", rune(h[0])) {
+			switch suffix := strings.TrimSpace(h[1:]); suffix {
+			case "设备", "设备名", "设备名称", "端口", "端口号", "端口名称", "设备端口", "设备端口号", "设备端口名称":
+				side = 2
+				if h[0] == 'a' {
+					side = 1
+				}
+				h = suffix
+			}
+		}
+	}
+	if side == 0 {
 		// Some exported headers prepend a label to an otherwise qualified
 		// field, such as "switch Z side port name".
 		for _, qualifier := range []struct {
@@ -117,9 +130,9 @@ func classifyEndpointHeader(raw string) (side, priority int, field string) {
 		}
 	case "physical port", "switch port name", "物理端口":
 		return side, 5, "port"
-	case "port name", "端口名称", "端口名":
+	case "port name", "端口名称", "端口名", "设备端口名称":
 		return side, 4, "port"
-	case "port", "port no", "port number", "端口", "端口号":
+	case "port", "port no", "port number", "端口", "端口号", "设备端口", "设备端口号":
 		return side, 3, "port"
 	case "port identifier", "total port number", "端口编号", "接口编号":
 		return side, 2, "port"
