@@ -1765,37 +1765,40 @@ function Evidence({
               {w("逐字段来源证据", "Field-level source evidence")}
             </summary>
             <div className="divide-y">
-              {candidate?.content.field_evidence.map((field, i) => (
-                <button
-                  key={i}
-                  className="block w-full px-4 py-3 text-left hover:bg-muted/40"
-                  onClick={() => {
-                    setEvidence(field.project_evidence_ref || undefined);
-                    setReference(
-                      field.source_kind === "knowledge_pack"
-                        ? field
-                        : undefined,
-                    );
-                  }}
-                >
-                  <span className="text-xs text-muted-foreground">
-                    {fieldLabel(field.field_path, w)}
-                  </span>
-                  <p className="mt-1 break-words text-sm">
-                    {typeof (
-                      field.normalized_value ??
-                      field.raw_value ??
-                      "—"
-                    ) === "object"
-                      ? JSON.stringify(
-                          field.normalized_value ?? field.raw_value,
-                        )
-                      : String(
-                          field.normalized_value ?? field.raw_value ?? "—",
-                        )}
-                  </p>
-                </button>
-              ))}
+              {candidate?.content.field_evidence.map((field, i) => {
+                const length =
+                  field.field_path === "length_mm" &&
+                  typeof field.normalized_value === "number"
+                    ? `${field.normalized_value / 1000} m`
+                    : null;
+                const value =
+                  length ?? field.normalized_value ?? field.raw_value ?? "—";
+                return (
+                  <button
+                    key={i}
+                    className="block w-full px-4 py-3 text-left hover:bg-muted/40"
+                    onClick={() => {
+                      setEvidence(field.project_evidence_ref || undefined);
+                      setReference(
+                        field.source_kind === "knowledge_pack"
+                          ? field
+                          : undefined,
+                      );
+                    }}
+                  >
+                    <span className="text-xs text-muted-foreground">
+                      {length === null
+                        ? fieldLabel(field.field_path, w)
+                        : w("线缆长度", "Cable length")}
+                    </span>
+                    <p className="mt-1 break-words text-sm">
+                      {typeof value === "object"
+                        ? JSON.stringify(value)
+                        : String(value)}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </details>
           {reference && (
