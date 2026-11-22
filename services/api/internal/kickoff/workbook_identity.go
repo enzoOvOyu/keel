@@ -25,6 +25,16 @@ var sourceIdentityKinds = [...]struct{ device, endpoint string }{
 	{"guid", "guid"},
 }
 
+func workbookDeviceIdentity(r workbookRecord) sourceIdentity {
+	name := textField(r.attrs, "display_name")
+	identifiers := map[string]string{"manufacturer": engineeringName(textField(r.attrs, "manufacturer"))}
+	for _, kind := range sourceIdentityKinds {
+		identifiers[kind.device] = r.value("device." + kind.device)
+	}
+	return sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, workbookDeviceNameEvidence(r)}, identifiers: identifiers,
+		aliases: []string{engineeringName(r.value("device.alias")), engineeringName(r.value("location.original_label"))}}
+}
+
 func identityKey(kind, label string) sourceIdentityKey {
 	label = strings.TrimSpace(label)
 	if kind == "guid" {

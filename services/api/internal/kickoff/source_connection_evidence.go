@@ -3,7 +3,9 @@ package kickoff
 import (
 	"context"
 	"regexp"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -21,6 +23,54 @@ func sourceLocationKey(room, rack, unit string) string {
 		return room + "|" + slot
 	}
 	return ""
+}
+
+// A formatter can change separators in a full device label. Require the
+// independently recorded rack and U to agree before using that label as an alias.
+func sourcePlacementLabelKey(label, rack, unit string) string {
+	match := rackPosition.FindStringSubmatch(unit)
+	if len(match) == 0 {
+		return ""
+	}
+	u, err := strconv.ParseFloat(match[1], 64)
+	if err != nil || u <= 0 {
+		return ""
+	}
+	normalize := func(value string) string {
+		return strings.Join(strings.FieldsFunc(engineeringName(value), func(r rune) bool {
+			return unicode.IsSpace(r) || strings.ContainsRune("-_.", r)
+		}), "")
+	}
+	label, rack = normalize(label), normalize(rack)
+	if label == "" || rack == "" {
+		return ""
+	}
+	return label + "\x00" + rack + "\x00" + strconv.FormatFloat(u, 'f', -1, 64)
+}
+
+func indexWorkbookDevicePlacement(index sourceDeviceIndex, r workbookRecord) {
+	name := textField(r.attrs, "display_name")
+	proof := workbookDeviceNameEvidence(r)
+	if name == "" || proof == nil || textField(r.attrs, "asset_type") == "" {
+		return
+	}
+	unit := r.value("location.u_start")
+	unitEvidence := r.evidence("location.u_start")
+	if unit == "" || unitEvidence == nil {
+		unit = r.value("location.u_label")
+		unitEvidence = r.evidence("location.u_label")
+	}
+	if unitEvidence == nil {
+		return
+	}
+	for _, path := range []string{"location.rack", "location.rack_alias", "location.source_rack_identifier"} {
+		if r.evidence(path) == nil {
+			continue
+		}
+		if key := sourcePlacementLabelKey(name, r.value(path), unit); key != "" {
+			index.add("placement_label", key, sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, proof}})
+		}
+	}
 }
 
 func sourceConnectionCategory(raw string) string {
@@ -56,25 +106,30 @@ type sourceDeviceProposal struct {
 
 // Build the workbook-wide relation index once, after source and role enrichment.
 // It is also reusable for previously recognized imports through reconcile.
-func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUID) (bool, error) {
 	rows, err := tx.Query(ctx, `SELECT c.candidate_id,c.source_document_id,c.chunk_id,c.content->>'entity_type',
  (c.content->'attributes')-'engineering',coalesce(c.content#>'{attributes,engineering}','{}'),
- jsonb_path_query_array(c.content,'$.field_evidence[*] ? (@.field_path == "display_name" || @.field_path == "engineering.device.name" || @.field_path == "engineering.device.customer_asset_id" || @.field_path == "engineering.device.serial_number" || @.field_path == "engineering.device.guid" || @.field_path == "engineering.location.room_code" || @.field_path == "engineering.location.u_label" || @.field_path == "engineering.location.u_start" || @.field_path == "endpoint_a_device" || @.field_path == "endpoint_b_device" || @.field_path == "engineering.endpoint_a.device_category" || @.field_path == "engineering.endpoint_b.device_category")')
+ jsonb_path_query_array(c.content,'$.field_evidence[*] ? (@.field_path == "display_name" || @.field_path == "asset_type" || @.field_path starts with "engineering.device." || @.field_path starts with "engineering.location." || @.field_path starts with "engineering.network." || @.field_path == "endpoint_a_device" || @.field_path == "endpoint_b_device" || @.field_path == "engineering.endpoint_a.device_category" || @.field_path == "engineering.endpoint_b.device_category")'),
+ (c.committed_at IS NULL AND c.decision_id IS NULL AND c.review_state IN('suggested','needs_input')
+  AND c.resolution='{}' AND NOT jsonb_path_exists(c.content,'$.field_evidence[*] ? (@.resolution_rule_ref == "human-review-v1")'))
  FROM kickoff.candidate c WHERE c.import_id=$1 AND c.planning_generation_id IS NULL AND c.review_state NOT IN('superseded','rejected')
  AND c.content->>'entity_type' IN('device','physical_connection') ORDER BY c.candidate_id`, id)
 	if err != nil {
-		return err
+		return false, err
 	}
 	sources := map[uuid.UUID]*workbookSources{}
 	slots := sourceDeviceIndex{}
-	connections, chunks := []workbookRecord{}, []uuid.UUID{}
+	var devices, connections []workbookRecord
+	var chunks []uuid.UUID
+	editableDevices := map[uuid.UUID]bool{}
 	knownDevices := map[string]bool{}
 	for rows.Next() {
 		var r workbookRecord
 		var chunk uuid.UUID
-		if err = rows.Scan(&r.id, &r.document, &chunk, &r.kind, &r.attrs, &r.data, &r.fields); err != nil {
+		var editable bool
+		if err = rows.Scan(&r.id, &r.document, &chunk, &r.kind, &r.attrs, &r.data, &r.fields, &editable); err != nil {
 			rows.Close()
-			return err
+			return false, err
 		}
 		if sources[r.document] == nil {
 			sources[r.document] = newWorkbookSources()
@@ -83,9 +138,24 @@ func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			connections, chunks = append(connections, r), append(chunks, chunk)
 			continue
 		}
+		devices = append(devices, r)
+		editableDevices[r.id] = editable
+	}
+	if err = rows.Err(); err != nil {
+		return false, err
+	}
+	links, devicePatches := workbookDeviceReferences(devices, editableDevices)
+	if err = persistWorkbookDeviceReferences(ctx, tx, id, links, devicePatches); err != nil {
+		return false, err
+	}
+	for _, r := range devices {
+		if _, linked := links[r.id]; linked {
+			continue
+		}
 		sources[r.document].collect(r)
+		indexWorkbookDevicePlacement(sources[r.document].identities, r)
 		name := textField(r.attrs, "display_name")
-		for _, label := range []string{name, r.value("device.alias"), r.value("location.original_label")} {
+		for _, label := range workbookDeviceLabels(r) {
 			if sourceValuePresent(label) {
 				knownDevices[engineeringName(label)] = true
 			}
@@ -103,27 +173,24 @@ func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			slots.add("position", key, sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, proof}})
 		}
 	}
-	if err = rows.Err(); err != nil {
-		return err
-	}
 	if len(connections) == 0 {
-		return nil
+		return len(links) > 0, nil
 	}
-	patches, proposals := prepareWorkbookConnectionPatches(id, connections, chunks, sources, slots, knownDevices)
+	patches, proposals := prepareWorkbookConnectionPatches(id, connections, chunks, sources, slots, knownDevices, links)
 	if len(proposals) > 0 {
 		if _, err = tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count)
  SELECT x.chunk,k.import_id,k.source_document_id,k.section_id,'commit','succeeded','source-connection-owners:'||k.chunk_id::text,k.row_start,count(*)
  FROM jsonb_to_recordset($1::jsonb) x(chunk uuid,origin uuid) JOIN kickoff.chunk_run k ON k.chunk_id=x.origin
  GROUP BY x.chunk,k.chunk_id ON CONFLICT(chunk_id) DO NOTHING`, marsh(proposals)); err != nil {
-			return err
+			return false, err
 		}
 		if _, err = tx.Exec(ctx, `INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,content,review_state,issue_type)
  SELECT x.id,$1,x.source,x.chunk,x.content,'suggested','engineering_extracted'
  FROM jsonb_to_recordset($2::jsonb) x(id uuid,source uuid,chunk uuid,content jsonb) ON CONFLICT(candidate_id) DO NOTHING`, id, marsh(proposals)); err != nil {
-			return err
+			return false, err
 		}
 	}
-	_, err = tx.Exec(ctx, `UPDATE kickoff.candidate c
+	tag, err := tx.Exec(ctx, `UPDATE kickoff.candidate c
  SET content=jsonb_set(jsonb_set(c.content,'{attributes}',(c.content->'attributes')||x.attrs||jsonb_build_object(
     'engineering',(coalesce(c.content#>'{attributes,engineering}','{}')-ARRAY['connection.validation','connection.conflict_members','connection.conflict_subject','connection.duplicate_of','connection.repeated_sources'])||x.engineering),true),
     '{field_evidence}',coalesce(c.content->'field_evidence','[]')||x.evidence,true),revision=c.revision+1
@@ -131,10 +198,10 @@ func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUI
  WHERE c.import_id=$1 AND c.candidate_id=x.id AND c.committed_at IS NULL AND c.decision_id IS NULL
  AND (x.attrs<>'{}' OR x.evidence<>'[]' OR coalesce(c.content#>'{attributes,engineering}','{}') IS DISTINCT FROM
     (coalesce(c.content#>'{attributes,engineering}','{}')-ARRAY['connection.validation','connection.conflict_members','connection.conflict_subject','connection.duplicate_of','connection.repeated_sources'])||x.engineering)`, id, marsh(patches))
-	return err
+	return len(links)+len(proposals) > 0 || tag.RowsAffected() > 0, err
 }
 
-func prepareWorkbookConnectionPatches(id uuid.UUID, records []workbookRecord, chunks []uuid.UUID, sources map[uuid.UUID]*workbookSources, slots sourceDeviceIndex, knownDevices map[string]bool) ([]workbookPatch, []sourceDeviceProposal) {
+func prepareWorkbookConnectionPatches(id uuid.UUID, records []workbookRecord, chunks []uuid.UUID, sources map[uuid.UUID]*workbookSources, slots sourceDeviceIndex, knownDevices map[string]bool, links map[uuid.UUID]sourceIdentity) ([]workbookPatch, []sourceDeviceProposal) {
 	type deviceEvidence struct {
 		record, side int
 		category     string
@@ -151,7 +218,8 @@ func prepareWorkbookConnectionPatches(id uuid.UUID, records []workbookRecord, ch
 			if !sourceValuePresent(name) || !sourceValuePresent(textField(r.attrs, side+"_port")) || r.data[side+".identity_conflict"] == true {
 				continue
 			}
-			if r.value(side+".device_candidate_id") == "" {
+			path := side + ".device_candidate_id"
+			if previous := r.value(path); previous == "" {
 				match, conflict := sources[r.document].identities.owner(r, side)
 				if conflict {
 					patches[i].Engineering[side+".identity_conflict"] = true
@@ -161,17 +229,26 @@ func prepareWorkbookConnectionPatches(id uuid.UUID, records []workbookRecord, ch
 					match = sources[r.document].identities[identityKey("name", engineeringName(name))]
 				}
 				if match.candidate == "" {
+					key := sourcePlacementLabelKey(name, r.value(side+".rack"), r.value(side+".u_start"))
+					match = sources[r.document].identities[identityKey("placement_label", key)]
+				}
+				if match.candidate == "" {
 					if parts := explicitSlotLabel.FindStringSubmatch(name); len(parts) == 4 {
 						match = slots[identityKey("position", sourceLocationKey(parts[1], parts[2], parts[3]))]
 					}
 				}
 				if match.candidate != "" {
-					path := side + ".device_candidate_id"
 					patches[i].Engineering[path] = match.candidate
 					patches[i].link("engineering."+path, match.candidate, match.proof)
 					continue
 				}
 			} else {
+				if ref, e := uuid.Parse(previous); e == nil {
+					if match, linked := links[ref]; linked {
+						patches[i].Engineering[path] = match.candidate
+						patches[i].link("engineering."+path, match.candidate, match.proof)
+					}
+				}
 				continue
 			}
 			key := engineeringName(name)
@@ -254,7 +331,7 @@ func (s *Service) indexSourceConnections(ctx context.Context, j jobs.Job, id uui
 	if err = fence(ctx, tx, j); err != nil {
 		return err
 	}
-	if err = prepareSourceConnectionEvidence(ctx, tx, id); err != nil {
+	if _, err = prepareSourceConnectionEvidence(ctx, tx, id); err != nil {
 		return err
 	}
 	if err = engineeringCheckpoint(ctx, tx, j, id, generation, step, id, "succeeded", map[string]any{}); err != nil {

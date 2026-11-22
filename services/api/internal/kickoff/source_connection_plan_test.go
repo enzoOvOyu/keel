@@ -79,7 +79,7 @@ func TestWorkbookEndpointOwnerProposalUsesTypedEvidenceOnce(t *testing.T) {
 		return r
 	}
 	rows := []workbookRecord{makeRecord("p1", "q1", true), makeRecord("p2", "q2", false)}
-	patches, devices := prepareWorkbookConnectionPatches(importID, rows, []uuid.UUID{chunk, chunk}, map[uuid.UUID]*workbookSources{doc: newWorkbookSources()}, nil, nil)
+	patches, devices := prepareWorkbookConnectionPatches(importID, rows, []uuid.UUID{chunk, chunk}, map[uuid.UUID]*workbookSources{doc: newWorkbookSources()}, nil, nil, nil)
 	if len(devices) != 1 || devices[0].Source != doc || devices[0].Chunk == chunk {
 		t.Fatalf("expected one evidence-backed device in a device commit group: %+v", devices)
 	}
@@ -87,5 +87,59 @@ func TestWorkbookEndpointOwnerProposalUsesTypedEvidenceOnce(t *testing.T) {
 		if p.Engineering["endpoint_a.device_candidate_id"] != devices[0].ID.String() || p.Engineering["endpoint_b.device_candidate_id"] != nil {
 			t.Fatalf("typed evidence was lost or manufactured an unknown device: %+v", p)
 		}
+	}
+}
+
+func TestWorkbookDeviceReferenceUsesIndependentOwner(t *testing.T) {
+	field := func(path string) map[string]any {
+		return map[string]any{"field_path": path, "project_evidence_ref": uuid.NewString()}
+	}
+	owner := workbookRecord{id: uuid.New(), attrs: map[string]any{"display_name": "edge-1", "asset_type": "switch"},
+		data:   map[string]any{"device.customer_asset_id": "S-01", "network.management_ip": "192.0.2.1"},
+		fields: []map[string]any{field("display_name"), field("engineering.device.customer_asset_id")}}
+	address := field("engineering.network.loopback_ip")
+	ref := workbookRecord{id: uuid.New(), attrs: map[string]any{"display_name": " Edge-1 "},
+		data:   map[string]any{"network.loopback_ip": "192.0.2.10", "network.management_ip": "192.0.2.2"},
+		fields: []map[string]any{field("engineering.device.name"), address, field("engineering.network.management_ip")}}
+	editable := map[uuid.UUID]bool{owner.id: true, ref.id: true}
+	links, patches := workbookDeviceReferences([]workbookRecord{ref, owner}, editable)
+	if len(links) != 1 || links[ref.id].candidate != owner.id.String() || len(patches) != 1 ||
+		patches[0].Engineering["network.loopback_ip"] != "192.0.2.10" || patches[0].Engineering["network.management_ip"] != nil ||
+		patches[0].Evidence[0]["project_evidence_ref"] != address["project_evidence_ref"] {
+		t.Fatal("network reference lost its owner or evidence, or overwrote existing facts", links, patches)
+	}
+	delete(editable, owner.id)
+	if links, patches := workbookDeviceReferences([]workbookRecord{owner, ref}, editable); len(links) != 1 || len(patches) != 0 {
+		t.Fatal("frozen device must retain its evidence and values", links, patches)
+	}
+	other := owner
+	other.id = uuid.New()
+	other.data = map[string]any{"device.customer_asset_id": "S-02"}
+	if links, _ := workbookDeviceReferences([]workbookRecord{owner, ref, other}, editable); len(links) != 0 {
+		t.Fatal("two independent same-name devices must remain ambiguous", links)
+	}
+	ref.data["device.customer_asset_id"] = "S-01"
+	ref.fields = append(ref.fields, field("engineering.device.customer_asset_id"))
+	if links, _ := workbookDeviceReferences([]workbookRecord{owner, ref, other}, editable); links[ref.id].candidate != owner.id.String() {
+		t.Fatal("explicit asset number should resolve the shared name", links)
+	}
+}
+
+func TestWorkbookEndpointResolvesEquivalentPlacementLabel(t *testing.T) {
+	device := workbookRecord{id: uuid.New(), attrs: map[string]any{"display_name": "site_A-05-14U-3", "asset_type": "server"},
+		data:   map[string]any{"location.rack": "Site_A-05", "location.u_start": "14U-"},
+		fields: []map[string]any{{"field_path": "display_name"}, {"field_path": "engineering.location.rack"}, {"field_path": "engineering.location.u_start"}}}
+	doc := uuid.New()
+	sources := map[uuid.UUID]*workbookSources{doc: newWorkbookSources()}
+	indexWorkbookDevicePlacement(sources[doc].identities, device)
+	mk := func(unit string) workbookRecord {
+		return workbookRecord{id: uuid.New(), document: doc, kind: "physical_connection",
+			attrs: map[string]any{"endpoint_a_device": "SITE-A05-14U-3-", "endpoint_a_port": "eth0"},
+			data:  map[string]any{"endpoint_a.rack": "SITE-A05", "endpoint_a.u_start": unit}}
+	}
+	patches, proposals := prepareWorkbookConnectionPatches(uuid.New(), []workbookRecord{mk("U14"), mk("15")}, nil, sources, nil, nil, nil)
+	if len(proposals) != 0 || patches[0].Engineering["endpoint_a.device_candidate_id"] != device.id.String() ||
+		patches[1].Engineering["endpoint_a.device_candidate_id"] != nil {
+		t.Fatal("equivalent location labels require the same independently recorded rack and U", patches, proposals)
 	}
 }

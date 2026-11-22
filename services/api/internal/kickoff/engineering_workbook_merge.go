@@ -176,26 +176,20 @@ func (b *workbookSources) collect(r workbookRecord) {
 	}
 	if r.kind == "device" {
 		slot := workbookDeviceSlot(r.value("location.rack"), r.value("location.u_start"))
-		name := textField(r.attrs, "display_name")
-		nameEvidence := r.evidence("device.name")
-		identifiers := map[string]string{"manufacturer": engineeringName(textField(r.attrs, "manufacturer"))}
-		aliases := []string{engineeringName(r.value("device.alias")), engineeringName(r.value("location.original_label"))}
-		for _, kind := range sourceIdentityKinds {
-			identifiers[kind.device] = r.value("device." + kind.device)
-		}
+		identity := workbookDeviceIdentity(r)
+		name, nameEvidence := identity.name, identity.proof.evidence
 		for _, kind := range sourceIdentityKinds {
 			path := "device." + kind.device
-			proof := nameEvidence
-			if proof == nil {
-				proof = r.evidence(path)
+			identified := identity
+			if identified.proof.evidence == nil {
+				identified.proof.evidence = r.evidence(path)
 			}
-			b.identities.add(kind.device, r.value(path), sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, proof}, identifiers: identifiers, aliases: aliases})
+			b.identities.add(kind.device, r.value(path), identified)
 		}
 		b.devicesAtSlot.add(slot, name, nameEvidence)
 		b.namedDevices.add(engineeringName(name), name, nameEvidence)
-		identity := sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, nameEvidence}, identifiers: identifiers, aliases: aliases}
 		b.identities.add("name", engineeringName(name), identity)
-		for _, alias := range aliases {
+		for _, alias := range identity.aliases {
 			b.identities.add("name", alias, identity)
 		}
 		b.devicesByNumber.add(engineeringName(r.value("device.source_number")), name, nameEvidence)

@@ -351,24 +351,38 @@ func TestReviewCommitTransaction(t *testing.T) {
 		return id
 	}
 	device := addRow([]string{"name", "asset_type"}, []string{"mixed-node", "server"})
+	settings := addRow([]string{"name"}, []string{"mixed-node"})
+	addressProof := uuid.New()
+	exec(`INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalized_value,normalization_rule_revision)
+ VALUES($1,$2,$3,'{"kind":"csv","row":3,"column":"B"}','"192.0.2.15"','"192.0.2.15"','fixture-address')`, addressProof, importID, source)
+	exec(`UPDATE kickoff.candidate SET content=jsonb_set(jsonb_set(jsonb_set(content,'{entity_type}','"device"'),
+ '{attributes,engineering}','{"network.loopback_ip":"192.0.2.15"}',true),'{field_evidence}',(content->'field_evidence')||$2::jsonb) WHERE candidate_id=$1`, settings,
+		marsh([]map[string]any{{"field_path": "engineering.network.loopback_ip", "project_evidence_ref": addressProof, "source_kind": "project_file", "raw_value": "192.0.2.15", "normalized_value": "192.0.2.15", "resolved_locator": map[string]any{"kind": "csv", "row": 3, "column": "B"}, "resolution_rule_ref": "fixture-address"}}))
 	port1 := addRow([]string{"name", "port_name", "port_kind", "supported_speed_bps"}, []string{"mixed-node", "eth1", "ethernet", "[100000000000]"})
 	port2 := addRow([]string{"name", "port_name", "port_kind", "supported_speed_bps"}, []string{"mixed-node", "eth2", "ethernet", "[100000000000]"})
 	linkID := addRow([]string{"endpoint_a", "endpoint_b"}, []string{"mixed-node/eth1", "mixed-node/eth2"})
 	j := jobs.Job{ID: uuid.New(), Token: uuid.New(), TenantID: tenant, ProjectID: projectID}
 	exec(`INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload,status,lease_token,lease_until) VALUES($1::uuid,$2,$3,'import',$1::text,'{}','running',$4,now()+interval '10 minutes')`, j.ID, tenant, projectID, j.Token)
-	if e = svc.prepareCommitGroups(ctx, j, importID); e != nil {
-		t.Fatal(e)
-	}
 	indexTx, err := pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer indexTx.Rollback(ctx)
-	if err = prepareSourceConnectionEvidence(ctx, indexTx, importID); err != nil {
+	if _, err = prepareSourceConnectionEvidence(ctx, indexTx, importID); err != nil {
 		t.Fatal(err)
 	}
 	if err = indexTx.Commit(ctx); err != nil {
 		t.Fatal(err)
+	}
+	var kind, issue, ownerRef, plannedAddress string
+	if err = pool.QueryRow(ctx, `SELECT s.content->>'entity_type',s.issue_type,s.content#>>'{attributes,engineering,device.owner_candidate_id}',
+ d.content#>>'{attributes,engineering,network.loopback_ip}' FROM kickoff.candidate s CROSS JOIN kickoff.candidate d
+ WHERE s.candidate_id=$1 AND d.candidate_id=$2`, settings, device).Scan(&kind, &issue, &ownerRef, &plannedAddress); err != nil ||
+		kind != "engineering_evidence" || issue != "SOURCE_CONTEXT_REFERENCE" || ownerRef != device.String() || plannedAddress != "192.0.2.15" {
+		t.Fatal("cross-sheet network planning was not grouped with the device", kind, issue, ownerRef, plannedAddress, err)
+	}
+	if e = svc.prepareCommitGroups(ctx, j, importID); e != nil {
+		t.Fatal(e)
 	}
 	for {
 		e = svc.resolveImport(ctx, j, importID, false)
@@ -636,7 +650,7 @@ func TestReviewCommitTransaction(t *testing.T) {
 				}
 				if task["state"] == "succeeded" {
 					v := call("GET", "/kickoff/candidates/"+ref.String(), nil, "", 200)
-					if v["review_state"] != "rejected" || v["committed_at"] != nil || task["processed"] != float64(1) {
+					if v["review_state"] != "rejected" || v["committed_at"] != nil || task["processed"] != float64(2) {
 						t.Fatal("ignore did not preserve candidate", v, task)
 					}
 					var factsAfter int

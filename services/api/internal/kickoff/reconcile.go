@@ -62,8 +62,9 @@ func (s *Service) reconcileImport(w http.ResponseWriter, r *http.Request) error 
 		if revision != in.ExpectedReviewRevision {
 			return command, nil, iam.Conflict
 		}
+		refreshed := false
 		if after == "" {
-			if e = prepareSourceConnectionEvidence(r.Context(), tx, id); e != nil {
+			if refreshed, e = prepareSourceConnectionEvidence(r.Context(), tx, id); e != nil {
 				return command, nil, e
 			}
 		}
@@ -115,7 +116,7 @@ func (s *Service) reconcileImport(w http.ResponseWriter, r *http.Request) error 
 				ready++
 			}
 		}
-		if len(vs) > 0 {
+		if refreshed || len(vs) > 0 {
 			if e = tx.QueryRow(r.Context(), `UPDATE kickoff.import_job SET review_revision=review_revision+1,revision=revision+1,updated_at=now() WHERE import_id=$1 RETURNING review_revision`, id).Scan(&revision); e != nil {
 				return command, nil, e
 			}
