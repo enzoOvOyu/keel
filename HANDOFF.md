@@ -11,7 +11,7 @@
 
 ## 环境与权威入口
 
-- 主开发环境使用 `keel-v2-dev-frontend`（8999）、`keel-v2-dev-backend`（8082）、主开发库 `keel_dev` 和 Kestra OSS 2.0.7。当前迁移至 `00085`。环境入口见 [infra/dev/README.md](infra/dev/README.md)。功能验收中的隔离库、设备容器和预览端口仅供对应验证。
+- 主开发环境使用 `keel-v2-dev-frontend`（8999）、`keel-v2-dev-backend`（8082）、主开发库 `keel_dev` 和 Kestra OSS 2.0.7。当前迁移至 `00087`。环境入口见 [infra/dev/README.md](infra/dev/README.md)。功能验收中的隔离库、设备容器和预览端口仅供对应验证。
 - 开发前端热更新跟随浏览器主机名及对外端口。反向代理使用不同端口时按环境说明配置 `KEEL_VITE_CLIENT_PORT` 并转发 WebSocket。
 - 开发遵循 [AGENTS.md](AGENTS.md)、[文档权威索引](keel-v2-master-spec/00-master/DOCUMENT-INDEX-AND-AUTHORITY.md) 和 [阶段验收](keel-v2-master-spec/00-master/PHASE-EXECUTION-AND-ACCEPTANCE.md)。专业页面使用模块设计、全局 Design System 和 Component Stack。
 - 正式契约从 [contracts/README.md](contracts/README.md) 定位，HTTP 版本以各 [OpenAPI 源文件](contracts/openapi/) 的 `info.version` 为准，由 [聚合入口](contracts/openapi/openapi.yaml) 生成 Go 和 TypeScript。CMDB `cmdb.yaml` 是兼容入口，正文为 `cmdb-facts.yaml`。契约示例、候选接口与既往验收报告各自按其版本适用。
@@ -39,7 +39,7 @@
 
 ## Kickoff 两种开局
 
-- 智能资料识别当前代码是 Skill v9，Kickoff HTTP 1.23.0 在端点设备搜索结果中增补原表序列号、落位和单元格位置。自动和区域重读共用合并格与公式读取。保留公式缓存，本工作簿的直接引用或有原始键值证据的精确查找可恢复值并记录引用坐标。缺引用或冲突的公式保留为缺值。来源范围及强身份优先参与设备关联，互补端接资料按物理端口合并，人工改端点只重算相关连接。成功区域的检查点在重试中复用，提取任务续跑跳过已解析前缀。RAGFlow 和批准知识包均可解释来源映射，正式端接仍由 CMDB 领域规则写入。六表完整验收以[识别交付记录](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md)为准。
+- 智能资料识别当前为 Skill v9。Kickoff HTTP 1.23.0 在端点设备搜索中增补源表序列号、落位和坐标。自动和区域重读共用合并格、公式缓存及同工作簿精确引用。按来源范围和强身份关联设备，按物理端口合并互补证据，人工修正只重算相关端接。重试复用成功区域检查点。确认采用冻结成员，分组写入按固定依赖顺序，序列号冲突隔离到单台设备。六份原表的 24,696 条明文双端独立核对均一致。识别效果、真实入库及场景边界见[验收记录](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md#skill-v9-六份原表与正式写入验收2026-11-22)。
 - 资料识别 Skill v8 在归并设备并建立稳定端点索引后执行 AI 角色分析。工程分类使用已登记用途、角色、型号及关联设备 ID。首轮略过的结构区域可按原表术语发起 RAGFlow 局部复判，适用补充需有原表单元格和知识引用。缺少角色提案与实际处理失败分别记录。审核按端点设备身份、物理端口冲突及原文映射区域组织，搜索和分页沿同一项目及导入批次。Kickoff HTTP 1.22.0 扩展既有 review-queues、candidate-selection 和 reconcile。一次人工决策可将同组引用关联至已识别设备，或保留冲突端口的正确记录。Go 重查受影响端接，采用与正式提交仍走现有流程。[验收记录](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md#skill-v8-工程归并与审核验收2026-11-22)
 - 智能资料识别和重新关联共用设备归并。按明确资产标识和唯一来源名称归属地址规划，原行作为设备引用证据保留。分隔符不同的来源标签需机柜和 U 位同时印证后才解析为同一设备。六份原表在空项目复跑保持 36,683 条完整双端，可采用端接从 19,801 增至 25,821。CA2 逐对核对的 4,506 条全部恢复，抽验一条及两端设备真实入库并在 Topology 固定版本读回。[交付验收](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md#跨表设备归并交付验收2026-11-22)
 - `8235c54` 在六个无 CI 独立项目全量复跑，六份原件的 36,683 条完整双端与 v7 逐对一致，19,801 条通过端接规则。CA2 新批次为 2,522 条，历史候选重算为 6,996 条。同名的缺类型候选导致 113 个真实设备名称发生误歧义，影响 4,506 条原可采用端接。具体分表、核对结果和运行批次见[六份原表全量复跑](docs/qa/kickoff-ragflow/IMPLEMENTATION-REVIEW.md#端接整改后六份原表全量复跑2026-11-22)。
