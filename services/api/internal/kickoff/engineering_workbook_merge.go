@@ -86,7 +86,11 @@ func newWorkbookSources() *workbookSources {
 
 func workbookDeviceSlot(rack, unit string) string {
 	rack = engineeringName(rack)
-	u, ok := workbookNumber(strings.Trim(engineeringName(unit), "u"))
+	match := rackPosition.FindStringSubmatch(unit)
+	if len(match) == 0 {
+		return ""
+	}
+	u, ok := workbookNumber(match[1])
 	if rack == "" || !ok || !(u > 0) {
 		return ""
 	}

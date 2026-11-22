@@ -42,7 +42,7 @@ var sourceHeaderPaths = map[string]string{
 	"device no": "device.source_number", "device number": "device.source_number", "设备编号": "device.source_number",
 	"rack no": "location.rack", "机柜": "location.rack", "u位": "location.u_start",
 	"机柜编号": "location.rack", "机柜u位": "location.u_start",
-	"rack unit": "location.u_start", "u posiotion": "location.u_start", "u position": "location.u_start",
+	"rack unit": "location.u_start", "rack unitu": "location.u_start", "u posiotion": "location.u_start", "u position": "location.u_start",
 	"dc name": "location.site", "cage no": "location.cage",
 	"device role": "device.role", "device role code": "device.role_code", "角色": "device.role",
 	"configuration combo": "device.configuration", "cust combo name": "device.customer_configuration",
@@ -316,7 +316,7 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 			hasModel = true
 		case "device.serial_number":
 			hasSerial = true
-		case "location.rack":
+		case "location.rack", "location.rack_alias", "location.source_rack_identifier":
 			hasRack = true
 		}
 	}
@@ -336,8 +336,9 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 		}
 		return plan, group, true
 	}
-	if layout.kind == "device" && !(hasModel && hasRack && (hasName || sourcePlannedLocation(row, layout.bindings)) ||
-		layout.typedName && hasName && (hasModel || hasSerial)) {
+	placed := hasRack && sourcePlannedLocation(row, layout.bindings)
+	if layout.kind == "device" && !(hasModel && hasRack && (hasName || placed) ||
+		layout.typedName && hasName && (hasModel || hasSerial || placed)) {
 		return plan, "", false
 	}
 	if layout.kind == "rack_placement" && !(hasRack && (hasName || hasSerial) && sourcePlannedLocation(row, layout.bindings)) {

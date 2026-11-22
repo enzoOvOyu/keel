@@ -102,3 +102,16 @@ func TestWorkbookPortNumberSurvivesAnAdjacentConnectorCode(t *testing.T) {
 		t.Fatalf("connector code replaced a printed port number: %+v", result)
 	}
 }
+
+func TestTypedInventoryRetainsPlannedDevicesWithoutAProcuredModel(t *testing.T) {
+	row := ingestion.Row{Number: 2, Headers: []string{"Asset ID", "SN", "Model", "Server Label Name", "Rack Number", "Customer Rack Name", "Rack UnitU"},
+		Cells: []ingestion.Cell{{}, {}, {}, {Raw: "compute-01"}, {Raw: "DC-A01"}, {Raw: "DC-A01-1"}, {Raw: "14U-"}}}
+	result := extractEngineering(row, uuid.New(), skill.EngineeringPlan{}, nil)
+	if len(result) != 1 {
+		t.Fatalf("expected one source device, got %+v", result)
+	}
+	a := result[0].Content["attributes"].(map[string]any)
+	if result[0].Content["entity_type"] != "device" || a["asset_type"] != "server" || a["display_name"] != "compute-01" || a["model_name"] != nil || a["u_start"] != float64(14) {
+		t.Fatalf("lost qualified source facts: %+v", a)
+	}
+}
