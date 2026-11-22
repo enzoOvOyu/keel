@@ -63,6 +63,41 @@ func TestReviewTaskLifecycle(t *testing.T) {
 	identity.RegisterExtra = func(m *http.ServeMux) { svc.Projects.Register(m); svc.Register(m) }
 	mux := http.NewServeMux()
 	identity.Register(mux)
+	t.Run("isolated commit failure preserves source region", func(t *testing.T) {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx)
+		write := func(query string, args ...any) {
+			t.Helper()
+			if _, err := tx.Exec(ctx, query, args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+		id, source, section, chunk, rejected := uuid.New(), uuid.New(), uuid.New(), uuid.New(), uuid.New()
+		write(`INSERT INTO kickoff.source_document(source_document_id,tenant_id,project_id,created_by,filename,mime_type,size_bytes,checksum,object_key,scan_state)
+ VALUES($1::uuid,$2,$3,$4,'audit.csv','text/csv',1,'audit',$1::text,'scan_passed')`, source, tenant, pr, user)
+		write(`INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,created_by,display_name,mode,state,versions)
+ VALUES($1,$2,$3,$4,'audit','initial','committing','{}')`, id, tenant, pr, user)
+		write(`INSERT INTO kickoff.section(section_id,import_id,source_document_id,name,headers) VALUES($1,$2,$3,'Inventory','[]')`, section, id, source)
+		write(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count,commit_state)
+ VALUES($1,$2,$3,$4,'commit','succeeded','commit:origin:device',12,2,'queued')`, chunk, id, source, section)
+		write(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type)
+ VALUES($1,$2,$3,$4,'accepted','{}','ready_to_create')`, rejected, id, source, chunk)
+		if err := splitCommitFailures(ctx, tx, jobs.Job{ID: uuid.New()}, chunk, []uuid.UUID{rejected}, 1, "SERIAL_IDENTITY_CONFLICT", "conflict"); err != nil {
+			t.Fatal(err)
+		}
+		var originalCount int
+		var keptCoordinates bool
+		err = tx.QueryRow(ctx, `SELECT origin.row_count,failed.section_id=origin.section_id AND failed.row_start=origin.row_start
+ AND failed.commit_failure->>'code'='SERIAL_IDENTITY_CONFLICT' AND failed.normalization_revision<>origin.normalization_revision
+ FROM kickoff.candidate c JOIN kickoff.chunk_run failed USING(chunk_id)
+ JOIN kickoff.chunk_run origin ON origin.chunk_id=$2 WHERE c.candidate_id=$1`, rejected, chunk).Scan(&originalCount, &keptCoordinates)
+		if err != nil || originalCount != 1 || !keptCoordinates {
+			t.Fatalf("invalid split source grouping: count=%d coordinates=%v err=%v", originalCount, keptCoordinates, err)
+		}
+	})
 	call := func(task uuid.UUID, action string, status int) map[string]any {
 		t.Helper()
 		req := httptest.NewRequest("POST", "http://keel.test/api/v1/kickoff/review-tasks/"+task.String()+"/run", bytes.NewReader(marsh(map[string]any{"action": action, "reason": "lifecycle regression"})))

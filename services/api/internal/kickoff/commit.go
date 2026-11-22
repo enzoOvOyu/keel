@@ -439,7 +439,8 @@ func splitCommitFailures(ctx context.Context, tx pgx.Tx, j jobs.Job, chunk uuid.
 	blocked := uuid.New()
 	detail["chunk_id"] = blocked
 	if _, err := tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count,commit_state,commit_failure)
- SELECT $2,import_id,source_document_id,section_id,stage,'succeeded',normalization_revision,row_start,$3,'failed',$4 FROM kickoff.chunk_run WHERE chunk_id=$1`, chunk, blocked, len(failed), marsh(detail)); err != nil {
+ SELECT $2,import_id,source_document_id,section_id,stage,'succeeded',normalization_revision||':failed:'||$2::uuid::text,row_start,$3,'failed',$4
+ FROM kickoff.chunk_run WHERE chunk_id=$1`, chunk, blocked, len(failed), marsh(detail)); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE kickoff.candidate SET chunk_id=$2 WHERE candidate_id=ANY($1::uuid[])`, failed, blocked); err != nil {
