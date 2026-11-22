@@ -15,7 +15,7 @@ func (s *Service) enqueue(r *http.Request, tx pgx.Tx, id, p uuid.UUID, revision 
 	job := uuid.New()
 	payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID})
 	if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload,checkpoint)
- SELECT $1,$2,$3,'import',$4,$5,coalesce((SELECT w.checkpoint FROM kickoff.job w JOIN kickoff.import_job i ON i.worker_job_id=w.job_id
+ SELECT $1,$2,$3,'import',$4,$5,coalesce((SELECT w.checkpoint-'resolution' FROM kickoff.job w JOIN kickoff.import_job i ON i.worker_job_id=w.job_id
  WHERE i.import_id=$6 AND $7 AND NOT (w.payload ? 'operation')),'{}'::jsonb)`, job, iam.Current(r).TenantID, p, id.String()+":"+string(marsh(revision)), payload, id, resume); e != nil {
 		return e
 	}
