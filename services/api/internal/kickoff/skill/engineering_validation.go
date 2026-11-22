@@ -141,7 +141,13 @@ func engineeringPlanDiagnostic(issues []string) string {
 	return "ENGINEERING_PLAN_COVERAGE: " + strings.Join(issues, "; ")
 }
 
-var rateOnly = regexp.MustCompile(`(?i)^\d+(?:\.\d+)?\s*(?:[gmk]bps|g|m|bps)$`)
+var rateOnly = regexp.MustCompile(`(?i)^\d+(?:\.\d+)?\s*(?:[gmk]bps|g|m|bps)\s*[-_]?$`)
+var connectorOnly = regexp.MustCompile(`(?i)^(?:rj[- ]?45|lc(?:[-/ ]lc)?|sc(?:[-/ ]sc)?|mpo(?:[- ]?(?:8|12|16|24))?|mtp(?:[- ]?(?:8|12|16|24))?|qsfp(?:[+]|28|56|112|[- ]?dd)?|sfp(?:[+]|28|56)?|osfp)$`)
+
+func IsPortDescriptor(value string) bool {
+	value = strings.TrimSpace(value)
+	return rateOnly.MatchString(value) || connectorOnly.MatchString(value)
+}
 
 func invalidTypedBindings(plan EngineeringPlan, in Input) (EngineeringPlan, []string) {
 	var issues []string
@@ -186,7 +192,7 @@ func invalidTypedBindings(plan EngineeringPlan, in Input) (EngineeringPlan, []st
 func typedSampleValidator(path string) func(string) bool {
 	switch path {
 	case "endpoint_a.port", "endpoint_b.port", "interface.port":
-		return func(value string) bool { return !rateOnly.MatchString(value) }
+		return func(value string) bool { return !IsPortDescriptor(value) }
 	case "interface.mac":
 		return func(value string) bool { _, err := net.ParseMAC(value); return err == nil }
 	case "interface.address", "network.management_ip", "network.loopback_ip":

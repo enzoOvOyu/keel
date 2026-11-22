@@ -33,7 +33,7 @@ func completePrintedEndpointPorts(attrs, values map[string]any, fields []map[str
 				continue
 			}
 			tail = strings.TrimLeft(tail, "-_ /:")
-			if !printedPort.MatchString(tail) || sourceLineRate.MatchString(tail) {
+			if !printedPort.MatchString(tail) || skill.IsPortDescriptor(tail) {
 				continue
 			}
 			if port != "" && tail != port {

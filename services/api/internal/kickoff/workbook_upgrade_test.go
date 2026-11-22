@@ -93,3 +93,12 @@ func TestWorkbookRepeatedCableCombinesComplementaryEvidence(t *testing.T) {
 		t.Fatalf("complementary details did not merge: %+v", patches)
 	}
 }
+
+func TestWorkbookPortNumberSurvivesAnAdjacentConnectorCode(t *testing.T) {
+	row := ingestion.Row{Number: 2, Headers: []string{"设备名称", "端口号", "设备名称", "端口", "端口编号"},
+		Cells: []ingestion.Cell{{Raw: "leaf-01"}, {Raw: "M0/0/0"}, {Raw: "oob-01"}, {Raw: "47"}, {Raw: "RJ45"}}}
+	result := extractEngineering(row, uuid.New(), skill.EngineeringPlan{}, nil)
+	if len(result) != 1 || result[0].Content["attributes"].(map[string]any)["endpoint_b"] != "oob-01/47" {
+		t.Fatalf("connector code replaced a printed port number: %+v", result)
+	}
+}

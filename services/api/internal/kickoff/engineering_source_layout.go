@@ -169,7 +169,7 @@ func meaningfulSourceRow(row ingestion.Row) bool {
 func sourceBindingValue(cell ingestion.Cell, path string) string {
 	value := sourceCellValue(cell)
 	if (path == "endpoint_a.port" || path == "endpoint_b.port" || path == "endpoint_a_port" || path == "endpoint_b_port") &&
-		sourceLineRate.MatchString(value) {
+		skill.IsPortDescriptor(value) {
 		return ""
 	}
 	return value
