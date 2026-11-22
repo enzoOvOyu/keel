@@ -16,10 +16,11 @@ type SourceSpan struct {
 	Width   int   `json:"width,omitempty"`
 }
 type SourceBounds struct {
-	Start   int          `json:"start_row"`
-	End     int          `json:"end_row"`
-	Columns int          `json:"columns"`
-	Spans   []SourceSpan `json:"spans,omitempty"`
+	Start        int          `json:"start_row"`
+	End          int          `json:"end_row"`
+	Columns      int          `json:"columns"`
+	Spans        []SourceSpan `json:"spans,omitempty"`
+	LayoutRanges []string     `json:"layout_ranges,omitempty"`
 }
 
 func validateEngineeringPlan(plan EngineeringPlan, bounds *SourceBounds) (EngineeringPlan, []string) {

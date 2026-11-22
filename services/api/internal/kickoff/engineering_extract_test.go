@@ -41,6 +41,38 @@ func TestEngineeringExtractionRetainsMeaningAndSeparatesGroupRows(t *testing.T) 
 	}
 }
 
+func TestWorkbookPlaceholdersStayInSourceEvidence(t *testing.T) {
+	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{{
+		Name: "links", Kind: "physical_connection", Class: "gpu", Start: 2, End: 4,
+		Required: []int{1, 2, 3, 4},
+		Bindings: []skill.EngineeringBinding{
+			{Column: 1, Path: "endpoint_a.device"}, {Column: 2, Path: "endpoint_a.port"},
+			{Column: 3, Path: "endpoint_b.device"}, {Column: 4, Path: "endpoint_b.port"},
+		},
+	}}}
+	id := uuid.New()
+	noise := ingestion.Row{Number: 2, Cells: []ingestion.Cell{{Raw: "——"}, {Raw: "#REF!"}, {Raw: "�"}, {Raw: "－"}}}
+	reference := extractEngineering(noise, id, plan, nil)
+	if len(reference) != 1 || reference[0].Issue != filteredAuxiliaryIssue || len(reference[0].Evidence) != 4 {
+		t.Fatalf("expected source references with the original values: %+v", reference)
+	}
+	row := ingestion.Row{Number: 3, Cells: []ingestion.Cell{{Raw: "gpu-a"}, {Raw: "swp9"}, {Raw: "leaf-b"}, {Raw: "400G"}, {Raw: "——"}}}
+	out := extractEngineering(row, id, plan, nil)
+	if len(out) != 1 {
+		t.Fatal(out)
+	}
+	a := out[0].Content["attributes"].(map[string]any)
+	if a["endpoint_a"] != "gpu-a/swp9" || a["endpoint_b_device"] != "leaf-b" ||
+		a["endpoint_b_port"] != nil || a["engineering_class_proposal"] != "gpu" {
+		t.Fatalf("valid engineering fields or classification lost: %v", a)
+	}
+	for _, field := range out[0].Content["unresolved_fields"].([]string) {
+		if field == "source.column_5" {
+			t.Fatal("placeholder created a manual field review")
+		}
+	}
+}
+
 func TestSideBySideMaterialRegionsAreNotAssets(t *testing.T) {
 	row := ingestion.Row{Number: 2, Headers: []string{"Material", "Quantity", "", "Device", "Quantity"}, Cells: []ingestion.Cell{{Raw: "cable"}, {Raw: "100"}, {}, {Raw: "switch"}, {Raw: "20"}}}
 	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{

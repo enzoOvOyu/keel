@@ -6,8 +6,11 @@ import { KickoffOverview } from "./Overview";
 import { KickoffLayout } from "./Layout";
 import { ReviewTasks } from "./ReviewTasks";
 import { ReferenceCleanup } from "./ReferenceCleanup";
+import { FilteredSourceRecords } from "./FilteredSourceRecords";
 import {
   ImportOutcome,
+  engineeringGroups,
+  type EngineeringClasses,
   sourceEndpointGroup,
   type ReviewLane,
 } from "./ImportOutcome";
@@ -1042,6 +1045,11 @@ function ImportDetail({
     review_state: view === "all" ? undefined : view,
     issue_group_id: group === "all" ? undefined : group,
   };
+  const selectedClass = engineeringGroups.find(
+    ([key]) => group === `engineering:${key}`,
+  )?.[0];
+  const engineeringClasses = data.engineering_summary?.engineering_classes as
+    EngineeringClasses | undefined;
   const filtered = lane !== "all" || group !== "all" || view !== "all";
   const laneLabels: [ReviewLane | "all", string][] = [
     ["all", w("全部识别信息", "All extracted data")],
@@ -1266,6 +1274,14 @@ function ImportDetail({
           </div>
         </TabsContent>
         <TabsContent value="processing" className="space-y-4">
+          <FilteredSourceRecords
+            key={id}
+            importId={id}
+            count={Number(data.engineering_summary?.filtered_sources || 0)}
+            reviewRevision={data.review_revision}
+            queryKey={queryKey}
+            inspect={setCandidate}
+          />
           {files.isPending && <Skeleton className="h-20 rounded-xl" />}
           {files.data?.items.length === 0 && (
             <p className="rounded-xl border px-5 py-8 text-center text-sm text-muted-foreground">
@@ -1350,7 +1366,12 @@ function ImportDetail({
             <div className="flex flex-wrap items-center gap-2 border-b bg-muted/15 px-4 py-3">
               <Select
                 value={lane}
-                onValueChange={(v) => setFilters({ lane: v, group: "all" })}
+                onValueChange={(v) =>
+                  setFilters({
+                    lane: v,
+                    group: group.startsWith("engineering:") ? group : "all",
+                  })
+                }
               >
                 <SelectTrigger
                   className="w-44"
@@ -1375,14 +1396,22 @@ function ImportDetail({
               >
                 <SelectTrigger
                   className="w-64"
-                  aria-label={w("问题分组", "Issue group")}
+                  aria-label={w(
+                    "工程与问题分组",
+                    "Engineering and issue groups",
+                  )}
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">
-                    {w("全部问题分组", "All issue groups")}
+                    {w("全部分组", "All groups")}
                   </SelectItem>
+                  {engineeringGroups.map(([key, zh, en]) => (
+                    <SelectItem value={`engineering:${key}`} key={key}>
+                      {w(zh, en)}
+                    </SelectItem>
+                  ))}
                   {(endpointReviewCount > 0 || group === sourceEndpointGroup) &&
                     (lane === "all" || lane === "attention") && (
                       <SelectItem value={sourceEndpointGroup}>
@@ -1445,9 +1474,12 @@ function ImportDetail({
                   count={
                     group === "all"
                       ? (data.review_summary?.reference ?? 0)
-                      : (groups.data?.items.find(
-                          (item) => item.group_id === group,
-                        )?.count ?? 0)
+                      : selectedClass
+                        ? (engineeringClasses?.[selectedClass]
+                            ?.source_reference ?? 0)
+                        : (groups.data?.items.find(
+                            (item) => item.group_id === group,
+                          )?.count ?? 0)
                   }
                 />
               )}

@@ -16,6 +16,7 @@ export const candidateModelRevisionId = (c: Candidate) =>
 
 export function candidateName(candidate: Candidate) {
   const a = candidate.content.attributes;
+  const engineering = a.engineering as Record<string, unknown> | undefined;
   return (
     scalar(a.display_name) ||
     scalar(a.serial_number) ||
@@ -23,11 +24,11 @@ export function candidateName(candidate: Candidate) {
       ? `${a.endpoint_a} ↔ ${a.endpoint_b}`
       : undefined) ||
     scalar(a.source_note) ||
-    scalar(
-      (a.engineering as Record<string, unknown> | undefined)?.[
-        "material.model"
-      ],
-    ) ||
+    scalar(engineering?.["power.device_name"]) ||
+    scalar(engineering?.["power.device_asset_number"]) ||
+    scalar(engineering?.["location.rack"]) ||
+    scalar(engineering?.["location.layout_grid_label"]) ||
+    scalar(engineering?.["material.model"]) ||
     "—"
   );
 }
@@ -35,6 +36,15 @@ export function candidateName(candidate: Candidate) {
 export function candidateType(candidate: Candidate, w: Words) {
   const a = candidate.content.attributes;
   const labels: Record<string, [string, string]> = {
+    power_wiring: ["供电接线规划", "Power wiring plan"],
+    rack_power: ["机柜供电", "Rack power"],
+    equipment_power: ["设备功率", "Equipment power"],
+    power_summary: ["电力汇总", "Power summary"],
+    rack_layout: ["机柜布局", "Rack layout"],
+    rack_grid: ["机柜点位", "Rack grid position"],
+    rack_elevation: ["机柜立面", "Rack elevation"],
+    spare_cable: ["备线", "Spare cabling"],
+    connection_reference: ["端接方案参考", "Connection reference"],
     server: ["服务器", "Server"],
     switch: ["交换机", "Switch"],
     rack: ["机柜", "Rack"],
@@ -56,7 +66,14 @@ export function candidateType(candidate: Candidate, w: Words) {
     engineering_evidence: ["工程参考", "Engineering reference"],
     device: ["设备", "Device"],
   };
-  const key = String(a.asset_type || candidate.content.entity_type);
+  const declared = (a.engineering as Record<string, unknown> | undefined)?.[
+    "source.record_kind"
+  ];
+  const key = String(
+    (declared && labels[String(declared)] ? declared : undefined) ||
+      a.asset_type ||
+      candidate.content.entity_type,
+  );
   return labels[key] ? w(...labels[key]) : key;
 }
 
@@ -148,6 +165,7 @@ export function CandidateFields({
   const field = (zh: string, en: string, ...keys: string[]) =>
     fields.push([w(zh, en), read(...keys)]);
   const entity = c.content.entity_type;
+  const sourceKind = String(engineering["source.record_kind"] || "");
   if (entity === "physical_connection") {
     field(
       "线缆型号",
@@ -224,6 +242,49 @@ export function CandidateFields({
           .join(" / "),
       ]);
     }
+  } else if (sourceKind === "power_wiring") {
+    field("机柜", "Rack", "location.rack");
+    field("起始 U", "Start U", "location.u_start");
+    field("电源槽位", "PSU slot", "power.psu_slot");
+    field("配电单元", "PDU", "power.pdu");
+    field("插孔", "Outlet", "power.outlet");
+    field("回路", "Circuit", "power.circuit");
+    field("相位", "Phase", "power.phase");
+  } else if (
+    ["rack_power", "equipment_power", "power_summary"].includes(sourceKind)
+  ) {
+    field("机柜", "Rack", "location.rack");
+    field("设备型号", "Equipment model", "device.model");
+    field("规划负载（kW）", "Planned load (kW)", "power.planned_load");
+    field("容量（kW）", "Capacity (kW)", "power.capacity");
+    field("余量（kW）", "Headroom (kW)", "power.headroom");
+    field("统计项", "Metric", "power.metric");
+    field("统计值（kW）", "Value (kW)", "power.value");
+  } else if (
+    ["rack_layout", "rack_grid", "rack_elevation"].includes(sourceKind)
+  ) {
+    field("机柜", "Rack", "location.rack");
+    field("图中位置", "Grid position", "location.layout_grid_label");
+    field("图上设备", "Equipment label", "location.layout_device_label");
+    field("图上行", "Grid row", "location.grid_row");
+    field("图上列", "Grid column", "location.grid_column");
+    field("U 位标记", "U position label", "location.layout_u_anchor");
+  } else if (["spare_cable", "connection_reference"].includes(sourceKind)) {
+    field(
+      "A 端设备",
+      "A-side device",
+      "endpoint_a.device_label",
+      "endpoint_a.device",
+    );
+    field(
+      "Z 端设备",
+      "Z-side device",
+      "endpoint_b.device_label",
+      "endpoint_b.device",
+    );
+    field("A 端备线号", "A-side spare ID", "endpoint_a.spare_line_number");
+    field("Z 端备线号", "Z-side spare ID", "endpoint_b.spare_line_number");
+    field("线长（原文）", "Length (source)", "cable.length");
   } else {
     field("内容", "Content", "source_note", "description");
     field("物料型号", "Material model", "material.model", "model_name");

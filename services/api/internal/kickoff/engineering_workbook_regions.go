@@ -30,6 +30,15 @@ func kwField(header, path string) workbookColumn     { return workbookColumn{hea
 // A signature describes an engineering record, independently of sheet name or
 // column ordering. Required fields also keep totals and notes out of data rows.
 var workbookRegions = []workbookRegion{
+	{"power_wiring", "engineering_evidence", []string{"psuslot", "pdu", "port"}, []workbookColumn{
+		field("资产编号", "power.device_asset_number"), field("assetnumber", "power.device_asset_number"),
+		field("assetid", "power.device_asset_number"), field("hostname", "power.device_name"),
+		field("设备名称", "power.device_name"), field("configurationcombo", "device.configuration"),
+		field("racknumber", "location.rack"), field("机柜", "location.rack"), field("rackunit", "location.u_start"),
+		field("psuslot", "power.psu_slot"), field("pdu", "power.pdu"),
+		field("phase", "power.phase"), field("circuit", "power.circuit"), field("port", "power.outlet"),
+		field("label-firstline", "power.label_first"), field("label-secline", "power.label_second"),
+	}},
 	{"spare_cable", "engineering_evidence", []string{"备线号", "设备名称", "接口类型"}, []workbookColumn{
 		field("设备名称", "endpoint_a.device_label"), field("备线号", "endpoint_a.spare_line_number"),
 		field("接口类型", "endpoint_a.connector_description"), field("设备名称", "endpoint_b.device_label"),
@@ -97,6 +106,16 @@ func workbookTabs(headers []string) []workbookTab {
 		}
 		// Equivalences describe the field, not a particular workbook layout.
 		switch label {
+		case "psu", "psu槽位", "电源槽位":
+			label = "psuslot"
+		case "配电单元", "pdu名称":
+			label = "pdu"
+		case "pdu端口", "pduport", "outlet", "pduoutlet", "插孔":
+			label = "port"
+		case "相位":
+			label = "phase"
+		case "回路", "回路编号":
+			label = "circuit"
 		case "推荐长度(m)", "最终距离(m)", "推荐距离(m)", "综合估算(m)", "最短距离(m)", "估算距离(m)", "最终估算(m)", "路径距离(m)", "估算距离", "估算(m)", "最终估算", "估算":
 			label = "布线路径长度(m)"
 		}
@@ -264,6 +283,8 @@ func workbookDataRow(row ingestion.Row, tab workbookTab) bool {
 		return err == nil
 	}
 	switch tab.region.name {
+	case "power_wiring":
+		return vals["power.psu_slot"] != "" && vals["power.pdu"] != "" && vals["power.outlet"] != ""
 	case "spare_cable":
 		return (vals["endpoint_a.device_label"] != "" && vals["endpoint_a.spare_line_number"] != "") ||
 			(vals["endpoint_b.device_label"] != "" && vals["endpoint_b.spare_line_number"] != "")

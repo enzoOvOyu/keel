@@ -299,6 +299,13 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 			reference := r.value(side + ".device_reference")
 			explicit := textField(r.attrs, side+"_device")
 			owner, conflict := b.identities.owner(r, side)
+			if owner.candidate == "" && !conflict && explicit != "" {
+				match := b.identities[identityKey("name", engineeringName(explicit))]
+				if match.name != "" && slices.Contains(match.aliases, engineeringName(explicit)) &&
+					engineeringName(match.name) != engineeringName(explicit) {
+					owner = match
+				}
+			}
 			if conflict {
 				p.Engineering[side+".identity_conflict"] = true
 				continue

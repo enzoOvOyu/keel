@@ -1803,11 +1803,12 @@ func (e KickoffResolutionChoiceKind) Valid() bool {
 
 // Defines values for KickoffResolveAction.
 const (
-	KickoffResolveActionApplyMapping   KickoffResolveAction = "apply_mapping"
-	KickoffResolveActionCorrect        KickoffResolveAction = "correct"
-	KickoffResolveActionCreatePlanned  KickoffResolveAction = "create_planned"
-	KickoffResolveActionDefer          KickoffResolveAction = "defer"
-	KickoffResolveActionSelectExisting KickoffResolveAction = "select_existing"
+	KickoffResolveActionApplyMapping     KickoffResolveAction = "apply_mapping"
+	KickoffResolveActionCorrect          KickoffResolveAction = "correct"
+	KickoffResolveActionCreatePlanned    KickoffResolveAction = "create_planned"
+	KickoffResolveActionDefer            KickoffResolveAction = "defer"
+	KickoffResolveActionRestoreReference KickoffResolveAction = "restore_reference"
+	KickoffResolveActionSelectExisting   KickoffResolveAction = "select_existing"
 )
 
 // Valid indicates whether the value is a known member of the KickoffResolveAction enum.
@@ -1820,6 +1821,8 @@ func (e KickoffResolveAction) Valid() bool {
 	case KickoffResolveActionCreatePlanned:
 		return true
 	case KickoffResolveActionDefer:
+		return true
+	case KickoffResolveActionRestoreReference:
 		return true
 	case KickoffResolveActionSelectExisting:
 		return true

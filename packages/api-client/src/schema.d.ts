@@ -10928,7 +10928,7 @@ export interface components {
             /** Format: int64 */
             expected_revision: number;
             /** @enum {string} */
-            action: "select_existing" | "create_planned" | "correct" | "apply_mapping" | "defer";
+            action: "select_existing" | "create_planned" | "correct" | "apply_mapping" | "defer" | "restore_reference";
             /** Format: uuid */
             target_ci_id?: string;
             /** Format: uuid */

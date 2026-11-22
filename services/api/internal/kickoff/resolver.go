@@ -242,6 +242,9 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 			v.State = "needs_input"
 			v.Kind = "no_change"
 			v.Issue = "SOURCE_CONTEXT_REFERENCE"
+			if textField(attributes(*v), "source_filter_reason") != "" {
+				v.Issue = filteredAuxiliaryIssue
+			}
 			v.Rules = []map[string]any{}
 			continue
 		}

@@ -17,6 +17,18 @@ func TestPortKnowledgeFocusRequiresPrintedTechnicalToken(t *testing.T) {
 	}
 }
 
+func TestRecognitionDoesNotRetrieveForAnUnfocusedWorkbook(t *testing.T) {
+	in := Input{Task: "document_semantics", EntityTypes: []string{"engineering_plan"}, EquipmentProfiles: []string{"b300"},
+		Evidence: []Evidence{{Kind: "project_file", Text: "SN5610 RoCE"}}}
+	if _, ok := recognitionRetrieval(in); ok {
+		t.Fatal("initial source interpretation should not retrieve vendor material")
+	}
+	in.Task, in.EntityTypes = "cross_file_resolution", []string{"engineering_role"}
+	if _, ok := recognitionRetrieval(in); ok {
+		t.Fatal("routine role classification should not retrieve vendor material")
+	}
+}
+
 func TestRecognitionKnowledgeUsesRegionalTechnicalTerms(t *testing.T) {
 	in := Input{Task: "document_semantics", EntityTypes: []string{"engineering_plan"}, Evidence: []Evidence{
 		{Kind: "project_file", Text: `{"cells":{"1":"BMC","2":"host-02"}}`, Locator: map[string]any{"row": 15}},

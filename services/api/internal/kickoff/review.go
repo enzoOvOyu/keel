@@ -240,6 +240,16 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 			v.Content["attributes"] = a
 			v.Resolution["source_reviewed"] = true
 		case "defer":
+		case "restore_reference":
+			a := attributes(v)
+			reason := textField(a, "source_filter_reason")
+			if reason == "" || textField(v.Content, "entity_type") != "engineering_evidence" {
+				return id, nil, iam.Conflict
+			}
+			delete(a, "source_filter_reason")
+			v.Resolution["restored_source_filter_reason"] = reason
+			v.Issue = "SOURCE_CONTEXT_REFERENCE"
+			v.State = "needs_input"
 		case "apply_mapping":
 			if in.MappingRevisionId == nil {
 				return id, nil, iam.Invalid
@@ -263,16 +273,22 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 		if in.ModelRevisionId != nil {
 			v.Resolution["model_revision_id"] = in.ModelRevisionId.String()
 		}
-		vs := []reviewCandidate{v}
-		if e = s.resolveCandidates(r.Context(), *iam.Current(r), project, dep, vs); e != nil {
-			return id, nil, e
+		action := string(in.Action)
+		if in.Action == "restore_reference" {
+			// Restoration is a review correction of source classification.
+			action = "correct"
+		} else {
+			vs := []reviewCandidate{v}
+			if e = s.resolveCandidates(r.Context(), *iam.Current(r), project, dep, vs); e != nil {
+				return id, nil, e
+			}
+			v = vs[0]
 		}
-		v = vs[0]
 		if in.Action == "defer" {
 			v.State = "needs_input"
 			v.Issue = "deferred"
 		}
-		decision, e := recordDecision(r, tx, v, string(in.Action), in.Reason)
+		decision, e := recordDecision(r, tx, v, action, in.Reason)
 		if e != nil {
 			return id, nil, e
 		}

@@ -5,9 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/google/uuid"
+	"slices"
 )
 
-const DocumentPromptVersion = "engineering-document-v13"
+const DocumentPromptVersion = "engineering-document-v14"
+
+func EngineeringClassSchema() map[string]any {
+	return map[string]any{"type": "string", "enum": []string{"gpu", "infrastructure", "other"}}
+}
 
 // EngineeringPlan interprets source structure, never grants permission to write facts.
 // Paths describe source semantics; they are not CMDB column names.
@@ -26,6 +31,7 @@ type EngineeringRegion struct {
 	NamingRules   []NamingRule         `json:"naming_rules,omitempty"`
 	Name          string               `json:"name"`
 	Kind          string               `json:"kind"`
+	Class         string               `json:"engineering_class,omitempty"`
 	Start         int                  `json:"start_row"`
 	End           int                  `json:"end_row"`
 	Required      []int                `json:"required_columns"`
@@ -55,6 +61,7 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 	naming := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"source_column", "pattern", "description"}, "properties": map[string]any{"source_column": integer, "pattern": map[string]any{"type": "string"}, "description": map[string]any{"type": "string"}}}
 	region := map[string]any{"type": "object", "additionalProperties": false, "required": []string{"name", "kind", "start_row", "end_row", "required_columns", "group_columns", "bindings"}, "properties": map[string]any{
 		"name": map[string]any{"type": "string"}, "kind": map[string]any{"type": "string", "enum": []string{"device", "physical_connection", "rack_placement", "component", "interface", "material_summary", "engineering_evidence"}},
+		"engineering_class":     EngineeringClassSchema(),
 		"project_evidence_refs": references, "knowledge_evidence_refs": references,
 		"naming_rules": map[string]any{"type": "array", "items": naming}, "start_row": integer, "end_row": integer, "required_columns": indexes, "group_columns": indexes, "bindings": map[string]any{"type": "array", "items": binding, "minItems": 1},
 	}}
@@ -144,6 +151,15 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 	}
 	for i := range plan.Regions {
 		region := &plan.Regions[i]
+		region.ProjectRefs = slices.DeleteFunc(region.ProjectRefs, func(ref uuid.UUID) bool {
+			for _, e := range in.Evidence {
+				if e.ID == ref && e.Kind == "project_file" {
+					row, ok := e.Locator["row"].(int)
+					return !ok || row < region.Start-2 || row > region.End
+				}
+			}
+			return true
+		})
 		// Only attach chunks actually cited for this region. Legacy responses
 		// can supply a plan-level citation for a single first-pass region.
 		cited := region.KnowledgeRefs

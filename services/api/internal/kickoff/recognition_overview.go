@@ -34,31 +34,43 @@ const sourceEndpointReviewCTE = `recognition_inventory AS MATERIALIZED (
 
 // Only the import detail needs the live outcome and review result. The list,
 // task polling, stored candidate and published contracts remain independent.
-const recognitionOverviewSQL = `WITH ` + sourceEndpointReviewCTE + `,
- facts AS MATERIALIZED (
- SELECT content->>'entity_type' kind,content->'attributes' a,model_revision_id
- FROM kickoff.candidate WHERE import_id=$1 AND review_state NOT IN ('superseded','rejected')
-), devices AS (
+const recognitionOverviewSQL = `WITH ` + sourceEndpointReviewCTE + `,` + recognitionClassCTE + `,
+ devices AS (
  SELECT CASE
-   WHEN a->>'asset_type'='rack_scale_system' THEN 'rack_scale_system'
-   WHEN a @> '{"source_nvl72_member":true}' THEN 'rack_member'
-   WHEN a->>'asset_type' IN ('switch','router','network_device','firewall','load_balancer') THEN 'network_equipment'
-   WHEN a->>'asset_type'='management_server' THEN 'management'
-   WHEN a->>'asset_type' IN ('storage','storage_appliance') THEN 'storage'
-   WHEN a->>'asset_type'='server' THEN 'server'
+   WHEN asset_type='rack_scale_system' THEN 'rack_scale_system'
+   WHEN source_nvl72_member='true' THEN 'rack_member'
+   WHEN asset_type IN ('switch','router','network_device','firewall','load_balancer') THEN 'network_equipment'
+   WHEN asset_type='management_server' THEN 'management'
+   WHEN asset_type IN ('storage','storage_appliance') THEN 'storage'
+   WHEN asset_type='server' THEN 'server'
    ELSE 'other' END kind, count(*) n, count(model_revision_id) matched
- FROM facts WHERE kind='device' GROUP BY 1
+ FROM class_direct WHERE kind='device' GROUP BY 1
 ), workbook AS (
- SELECT a#>>'{engineering,source.record_kind}' kind,count(*) n FROM facts
- WHERE a#>>'{engineering,source.record_kind}' IS NOT NULL GROUP BY 1
+ SELECT workbook_kind kind,count(*) n FROM class_direct WHERE workbook_kind IS NOT NULL GROUP BY 1
 )
 SELECT jsonb_build_object(
+ 'filtered_sources',(SELECT count(*) FROM kickoff.candidate c
+   WHERE c.import_id=$1 AND c.issue_type='` + filteredAuxiliaryIssue + `' AND c.review_state='needs_input'),
+ 'attention_groups',(SELECT count(DISTINCT (` + reviewGroupSQL + `))
+   FROM kickoff.candidate c JOIN recognition_classes rc USING(candidate_id)
+   WHERE c.import_id=$1 AND rc.lane='attention'),
+ 'engineering_classes',COALESCE((SELECT jsonb_object_agg(class,counts) FROM (
+    SELECT class,jsonb_build_object('count',count(*),'devices',count(*) FILTER(WHERE kind='device'),
+       'connections',count(*) FILTER(WHERE kind='physical_connection'),'placements',count(*) FILTER(WHERE kind='rack_placement'),
+       'port_plans',count(*) FILTER(WHERE kind IN ('port','interface')),'materials',count(*) FILTER(WHERE kind='material_summary'),
+       'power',count(*) FILTER(WHERE workbook_kind IN ('power_wiring','rack_power','equipment_power','power_summary')),
+       'layouts',count(*) FILTER(WHERE workbook_kind IN ('rack_grid','rack_elevation','rack_layout','rack_planning_scale')),
+       'spares',count(*) FILTER(WHERE workbook_kind IN ('spare_cable','connection_reference')),
+       'ready',count(*) FILTER(WHERE lane='ready'),'dependency',count(*) FILTER(WHERE lane='dependency'),
+       'attention',count(*) FILTER(WHERE lane='attention'),
+       'source_reference',count(*) FILTER(WHERE lane='reference'),'unresolved',count(*) FILTER(WHERE kind='unresolved')) counts
+    FROM recognition_classes GROUP BY class) g),'{}'),
  'device_groups',COALESCE((SELECT jsonb_object_agg(kind,jsonb_build_object('count',n,'matched',matched)) FROM devices),'{}'),
  'workbook_engineering_results',COALESCE((SELECT jsonb_object_agg(kind,n) FROM workbook),'{}'),
  'connection_results',(SELECT jsonb_build_object(
-   'complete',count(*),'lengths',count(*) FILTER(WHERE a ? 'length_mm'),
-   'cable_models',count(*) FILTER(WHERE a#>>'{engineering,cable.model_revision_id}' IS NOT NULL))
-   FROM facts WHERE kind='physical_connection' AND nullif(a->>'endpoint_a','') IS NOT NULL AND nullif(a->>'endpoint_b','') IS NOT NULL),
+   'complete',count(*),'lengths',count(*) FILTER(WHERE recorded_length),
+   'cable_models',count(*) FILTER(WHERE recorded_cable_model))
+   FROM class_direct WHERE kind='physical_connection' AND complete_connection),
  'source_endpoint_review',jsonb_build_object(
    'count',(SELECT count(DISTINCT candidate_id) FROM source_endpoint_review),
    'names',COALESCE((SELECT jsonb_agg(name ORDER BY name) FROM (SELECT DISTINCT name FROM source_endpoint_review ORDER BY name LIMIT 6) samples),'[]'))

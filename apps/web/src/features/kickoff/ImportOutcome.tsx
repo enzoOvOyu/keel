@@ -12,8 +12,6 @@ import {
   Check,
   CircleAlert,
   Layers3,
-  Network,
-  Server,
   Sparkles,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -25,6 +23,33 @@ import { Skeleton } from "@keel/ui/components/skeleton";
 type S = components["schemas"];
 export type ReviewLane = S["KickoffReviewLane"];
 export const sourceEndpointGroup = "source_endpoint_review";
+export const engineeringGroups = [
+  ["gpu", "GPU 工程", "GPU infrastructure"],
+  ["infrastructure", "管理／存储／CPU 工程", "Management, storage & CPU"],
+  ["other", "其他工程资料", "Other engineering records"],
+] as const;
+
+export type EngineeringClasses = Partial<
+  Record<
+    (typeof engineeringGroups)[number][0],
+    {
+      count: number;
+      devices: number;
+      connections: number;
+      placements: number;
+      port_plans: number;
+      materials: number;
+      power?: number;
+      layouts?: number;
+      spares?: number;
+      ready?: number;
+      dependency?: number;
+      attention?: number;
+      source_reference: number;
+      unresolved: number;
+    }
+  >
+>;
 export function ImportOutcome({
   job,
   groups,
@@ -70,8 +95,6 @@ export function ImportOutcome({
     ? modelRows.reduce((n, g) => n + g.model_unmatched!, 0)
     : undefined;
   const counts = job.review_summary;
-  const recognized = (job.engineering_summary?.recognized_by_type ||
-    {}) as Record<string, number>;
   const rackMatches = (job.engineering_summary?.source_nvl72_racks || []) as {
     platform?: string;
     platform_basis?: "source" | "selected_profile";
@@ -82,6 +105,8 @@ export function ImportOutcome({
     oob_devices?: number;
   }[];
   const summary = job.engineering_summary;
+  const classes = summary?.engineering_classes as
+    EngineeringClasses | undefined;
   const deviceGroups = (summary?.device_groups ?? {}) as Record<
     string,
     { count: number; matched: number }
@@ -90,6 +115,10 @@ export function ImportOutcome({
     { count: number; names: string[] } | undefined;
   const endpointCount = sourceEndpointReview?.count ?? 0;
   const decisionCount = (counts?.attention ?? 0) + endpointCount;
+  const decisionGroups =
+    typeof summary?.attention_groups === "number"
+      ? summary.attention_groups + Number(endpointCount > 0)
+      : undefined;
   const selectedRackPlatforms =
     job.equipment_profiles?.filter(
       (profile) => profile === "gb200" || profile === "gb300",
@@ -404,7 +433,8 @@ export function ImportOutcome({
                 </dl>
               </>
             ) : (
-              summary && rackSystemCount === 0 && (
+              summary &&
+              rackSystemCount === 0 && (
                 <p className="mt-1 text-xs text-muted-foreground">
                   {w(
                     "本批资料暂无可确认的整柜结构。",
@@ -434,46 +464,86 @@ export function ImportOutcome({
             </dl>
           </section>
         )}
-        <div className="mt-4 grid grid-cols-3 gap-4 border-t pt-4">
-          {(
-            [
-              [
-                "device",
-                Server,
-                showRackScale
-                  ? w("全批识别设备", "Devices in this import")
-                  : w("识别设备", "Devices identified"),
-              ],
-              [
-                "physical_connection",
-                Network,
-                showRackScale
-                  ? w("全批识别端接", "Connections in this import")
-                  : w("识别端接", "Connections identified"),
-              ],
-            ] as const
-          ).map(([key, Icon, label]) => (
-            <div key={key} className="flex items-center gap-3">
-              <Icon className="size-4 shrink-0 text-muted-foreground" />
-              <div>
-                <p className="text-2xl font-semibold tabular-nums">
-                  {job.engineering_summary?.recognized_by_type
-                    ? (recognized[key] ?? 0).toLocaleString()
-                    : "—"}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">{label}</p>
-              </div>
-            </div>
-          ))}
-          <div className="border-l pl-4">
-            <p className="text-2xl font-semibold tabular-nums">
-              {job.counts.committed.toLocaleString()}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {w("已入库记录", "Records committed")}
-            </p>
+        {classes && (
+          <div className="mt-4 grid gap-2 border-t pt-4 sm:grid-cols-3">
+            {engineeringGroups.map(([key, zh, en]) => {
+              const totals = classes[key];
+              const metrics = [
+                [totals?.devices, w("设备", "devices")],
+                [totals?.connections, w("端接", "connections")],
+                [totals?.placements, w("独立落位", "placements")],
+                [totals?.port_plans, w("端口与接口", "ports and interfaces")],
+                [totals?.materials, w("物料", "materials")],
+                [totals?.power, w("供电记录", "power records")],
+                [totals?.layouts, w("布局记录", "layout records")],
+                [
+                  totals?.spares,
+                  w("备线与方案参考", "spares and alternatives"),
+                ],
+                [totals?.unresolved, w("待识别", "pending interpretation")],
+              ] as const;
+              return (
+                <div key={key} className="rounded-lg border">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={!totals?.count}
+                    className="h-auto min-h-20 w-full items-start justify-between whitespace-normal px-3 py-3 text-left"
+                    onClick={() => inspect(undefined, `engineering:${key}`)}
+                  >
+                    <span className="grid gap-1.5">
+                      <span className="font-semibold">
+                        {w(zh, en)} · {count(totals?.count ?? 0)}
+                      </span>
+                      {totals?.count ? (
+                        <span className="text-xs font-normal text-muted-foreground">
+                          {metrics
+                            .flatMap(([value, label]) =>
+                              value ? [`${count(value)} ${label}`] : [],
+                            )
+                            .join(" · ")}
+                        </span>
+                      ) : null}
+                    </span>
+                    <ArrowRight className="mt-0.5 size-3.5 shrink-0" />
+                  </Button>
+                  {totals && (
+                    <div className="flex flex-wrap gap-x-2 border-t p-1">
+                      {(
+                        [
+                          ["ready", w("可采用", "Ready")],
+                          [
+                            "dependency",
+                            w("系统待关联", "Pending association"),
+                          ],
+                          ["attention", w("需判断", "Needs decision")],
+                        ] as const
+                      ).map(([lane, label]) =>
+                        totals[lane] ? (
+                          <Button
+                            type="button"
+                            key={lane}
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => inspect(lane, `engineering:${key}`)}
+                          >
+                            {label} · {count(totals[lane] || 0)}
+                          </Button>
+                        ) : null,
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        </div>
+        )}
+        {job.counts.committed > 0 && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            {w("已入库记录", "Records committed")} ·{" "}
+            {count(job.counts.committed)}
+          </p>
+        )}
         {oobGroups.length > 0 && (
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md bg-muted/40 px-4 py-2.5 text-sm">
             <span className="font-medium">
@@ -483,7 +553,10 @@ export function ImportOutcome({
               {count(oobConnectionCount)}
             </span>
             <span className="text-muted-foreground">
-              {w(`${oobGroupCount} 个资料分组`, `${oobGroupCount} source groups`)}
+              {w(
+                `${oobGroupCount} 个资料分组`,
+                `${oobGroupCount} source groups`,
+              )}
             </span>
           </div>
         )}
@@ -606,6 +679,11 @@ export function ImportOutcome({
               {w("需要你判断", "Your decisions")}
             </h3>
             <Badge variant="secondary">
+              {decisionGroups !== undefined && (
+                <>
+                  {count(decisionGroups)} {w("组", "groups")} ·{" "}
+                </>
+              )}
               {count(decisionCount)} {w("条相关记录", "affected records")}
             </Badge>
           </div>

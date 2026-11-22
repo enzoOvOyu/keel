@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"slices"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"io"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/ingestion"
 	"keel/services/api/internal/kickoff/jobs"
@@ -145,6 +147,12 @@ func (s *Service) enrichImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 			return err
 		}
 	}
+	if len(bounds.LayoutRanges) > 0 {
+		if _, err = tx.Exec(ctx, `UPDATE kickoff.section SET metadata=jsonb_set(metadata,'{engineering_layout_ranges}',$2::jsonb) WHERE section_id=$1`,
+			section, marsh(bounds.LayoutRanges)); err != nil {
+			return err
+		}
+	}
 	payload := map[string]any{"plan": plan, "failure_code": code, "envelope": result.Envelope, "provider_id": result.ProviderID, "model_id": result.ModelID, "knowledge": result.Knowledge}
 	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "understand", section, state, payload); err != nil {
 		return err
@@ -242,6 +250,11 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 		bounds.End = max(bounds.End, b.End)
 		bounds.Columns = max(bounds.Columns, b.Columns)
 		bounds.Spans = append(bounds.Spans, b.Spans...)
+		for _, span := range b.LayoutRanges {
+			if !slices.Contains(bounds.LayoutRanges, span) {
+				bounds.LayoutRanges = append(bounds.LayoutRanges, span)
+			}
+		}
 	}
 	if len(newStructures) > 0 {
 		_, err = s.IAM.Pool.Exec(ctx, `UPDATE kickoff.section SET metadata=jsonb_set(metadata,'{engineering_structure}',COALESCE(metadata->'engineering_structure','{}'::jsonb)||$2::jsonb) WHERE section_id=$1`, section, marsh(newStructures))

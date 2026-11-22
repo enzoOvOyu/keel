@@ -20,7 +20,7 @@ type engineeringSample struct {
 	Shape string `json:"shape"`
 }
 
-const engineeringStructureVersion = 5
+const engineeringStructureVersion = 6
 
 type engineeringStructure struct {
 	Version   int                 `json:"version"`
@@ -151,6 +151,7 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 		out.Samples = append(out.Samples, engineeringSample{rows[i].Number, engineeringRowShape(rows[i], repeatedParts)})
 	}
 	var native map[int]bool
+	layoutRanges := map[string]int{}
 	if len(rows) > 0 {
 		native = nativeSourceColumns(rows[0].Headers)
 	}
@@ -174,6 +175,11 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 		priorUncovered = uncovered
 		cols := []int{}
 		for j, cell := range row.Cells {
+			if cell.Formula != "" {
+				if span := layoutLookupRange(cell.Formula); span != "" {
+					layoutRanges[span]++
+				}
+			}
 			if sourceCellValue(cell) != "" {
 				cols = append(cols, j+1)
 			}
@@ -215,6 +221,12 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 	add(0)
 	add(len(rows) / 2)
 	add(len(rows) - 1)
+	for span, count := range layoutRanges {
+		if count > 1 {
+			out.Bounds.LayoutRanges = append(out.Bounds.LayoutRanges, span)
+		}
+	}
+	slices.Sort(out.Bounds.LayoutRanges)
 	sort.Slice(out.Samples, func(i, j int) bool { return out.Samples[i].Row < out.Samples[j].Row })
 	return out
 }

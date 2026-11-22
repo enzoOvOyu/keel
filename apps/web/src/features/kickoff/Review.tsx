@@ -62,6 +62,7 @@ import {
 } from "@keel/ui/components/select";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
+import { sourceFilterLabel } from "./FilteredSourceRecords";
 
 type Candidate = components["schemas"]["KickoffCandidate"];
 type Selection = components["schemas"]["KickoffCandidateSelection"];
@@ -807,6 +808,29 @@ export function CandidateReview({
   const can =
     !!engineering.data?.permissions.includes("kickoff.review.approve") &&
     !candidate.committed_at;
+  const filterReason = String(
+    candidate.content.attributes.source_filter_reason || "",
+  );
+  const restore = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST("/kickoff/candidates/{candidateId}/resolve", {
+          params: {
+            path: { candidateId: candidate.candidate_id },
+            header: headers(key),
+          },
+          body: {
+            expected_revision: candidate.revision,
+            action: "restore_reference",
+            reason: "Restore an automatically filtered source record",
+          },
+        }),
+      ),
+    onSuccess: (c) => {
+      onChange(c);
+      void cache.invalidateQueries({ queryKey });
+    },
+  });
   const mutation = useMutation({
     mutationFn: async () => {
       const refs = [
@@ -904,6 +928,25 @@ export function CandidateReview({
               "Inspect the specific issue and evidence below. Correct only missing or misinterpreted information; do not re-enter valid fields.",
             );
   const touch = () => setKey(crypto.randomUUID());
+  if (filterReason)
+    return (
+      <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
+        <h3 className="text-sm font-semibold">
+          {sourceFilterLabel(filterReason, w)}
+        </h3>
+        <ErrorNotice error={restore.error} />
+        {can && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={restore.isPending}
+            onClick={() => restore.mutate()}
+          >
+            {w("恢复到工程参考", "Restore to engineering references")}
+          </Button>
+        )}
+      </div>
+    );
   if (candidate.review_lane === "processing")
     return (
       <div className="rounded-lg border bg-muted/20 p-4 space-y-2">

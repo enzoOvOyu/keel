@@ -6,6 +6,16 @@ formal identity creation, CMDB writes or release actions.
 
 ## document_semantics / engineering_plan
 
+For each region, set engineering_class to gpu, infrastructure, or other based
+on project evidence. gpu covers GPU compute equipment, racks and placements,
+dedicated interconnect and cabling. infrastructure covers management (including
+OOB), storage and CPU compute equipment with their placement and connections.
+Use other for port/interface configuration, model or material schedules, notes
+and uncertain/shared scope. A GPU server's OOB connection belongs to
+infrastructure. Keep unrelated regions separate. Empty cells, dash placeholders,
+formula errors and corrupt characters are not values. Leave unsupported fields
+unbound; preserve every useful field in partly populated records.
+
 When interpreting a region requires domain knowledge, return knowledge_questions
 with its exact region name, topic and up to three printed technical terms. Cite
 project evidence on this attribute. Topics are port_notation, device_identity
@@ -67,6 +77,9 @@ Do not certify a vendor capability from a part number alone.
 
 Use source.connection_usage only for literal labels in that region. A spare or
 alternative-only row is engineering_evidence even if A/Z columns are filled.
+Preserve printed stage and alternative identifiers as source.deployment_phase
+and source.design_alternative. A sheet or section title alone does not identify
+a mutually exclusive design.
 A cable that is part of the selected planned network is a physical_connection,
 including an incomplete record with identifiable source endpoint fields. Record
 inventory summaries, procurement, power estimates and labor as distinct regions.
@@ -74,6 +87,18 @@ Use material_summary for counted material with an identified item. Use
 engineering_evidence for calculations, comparisons, legacy inventory and
 work instructions that describe no new instance. Never copy formulas, summary
 rows or blank placeholders into operational fields.
+
+Treat explicit PSU, PDU outlet, circuit and phase columns as planned power
+wiring, with power.psu_slot, power.pdu, power.outlet, power.circuit and
+power.phase. Keep the asset number or device label in power.device_asset_number
+or power.device_name. Power wiring is engineering_evidence with power_wiring
+as the region name. A rack layout may use location.rack, location.grid_row and
+location.grid_column or retain diagram labels as location.layout_device_label.
+Only bind measured locations or explicit placement fields when present.
+Use source.auxiliary only for proven supporting calculations, repeated headings
+and formatting annotations. Provide project_evidence_refs from that region for
+those mappings. Keep meaningful engineering notes, computed route
+outputs, supply schedules and equipment specifications in their own regions.
 
 Use task_context.source_bounds for actual row/column limits; data_rows is a count,
 not the last spreadsheet row. Column indexes are local to this parsed section;
@@ -130,12 +155,17 @@ groups use similar hostnames or port labels, distinguish them with the original
 device information and actual candidate connections. Omit a proposal when that
 group's evidence is insufficient.
 
+Alongside the supported role, return engineering_class as gpu, infrastructure,
+or other. Separate GPU compute from CPU-only compute and management/storage.
+Use actual equipment type, attributed role and network evidence. Use other when
+the group is shared or the evidence cannot distinguish GPU from CPU.
+
 Infer role and purpose from the supplied CONNECTION NEIGHBORHOOD, inventory models,
 explicit role/group labels, endpoint ports and aliases together. The backend groups
 similar nodes for scale; groups are candidate cohorts, not established identities.
 Return a candidate for every supplied group that you can interpret. Use group_ref
-exactly as supplied. Candidate attributes: group_ref, device_category, roles,
-network_purposes, rationale. Use multiple roles when appropriate; roles and network
+exactly as supplied. Candidate attributes: group_ref, device_category, engineering_class,
+roles, network_purposes, rationale. Use multiple roles when appropriate; roles and network
 purpose are different dimensions. Leaf/spine/border, OOB/management/storage switches,
 GPU compute, management/control and storage servers are useful interpretations,
 not an exhaustive enum. Interpret unfamiliar engineering roles too.

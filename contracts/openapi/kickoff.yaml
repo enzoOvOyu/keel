@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.20.0
+  version: 1.21.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -5740,12 +5740,14 @@ components:
             - correct
             - apply_mapping
             - defer
+            - restore_reference
           x-enum-varnames:
             - KickoffResolveActionSelectExisting
             - KickoffResolveActionCreatePlanned
             - KickoffResolveActionCorrect
             - KickoffResolveActionApplyMapping
             - KickoffResolveActionDefer
+            - KickoffResolveActionRestoreReference
         target_ci_id:
           type: string
           format: uuid

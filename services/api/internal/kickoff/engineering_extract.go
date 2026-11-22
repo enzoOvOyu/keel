@@ -56,6 +56,22 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 		groups = map[string]string{}
 	}
 	plan, caption, reference := sourceRowPlan(row, plan, groups)
+	return extractSourceRow(row, id, plan, groups, caption, reference, false)
+}
+
+func extractSourceRow(row ingestion.Row, id uuid.UUID, plan skill.EngineeringPlan, groups map[string]string, caption string, reference, mapped bool) []normalized {
+	if !mapped {
+		reason := auxiliarySourceReason(row, plan)
+		if reason == "" && !reference && modelAuxiliaryRow(row, plan) {
+			reason = "source_annotation"
+		}
+		if reason == "" && reference && repeatedSourceHeader(row, groups) {
+			reason = "repeated_header"
+		}
+		if reason != "" {
+			return []normalized{filteredSourceCandidate(row, id, reason)}
+		}
+	}
 	if reference {
 		record := sourceContextCandidate(row, id, caption)
 		if caption == groups["source_connection_group"] {
@@ -64,6 +80,15 @@ func extractEngineering(row ingestion.Row, id uuid.UUID, plan skill.EngineeringP
 		return []normalized{record}
 	}
 	return extractEngineeringRegions(row, id, plan, groups)
+}
+
+func repeatedSourceHeader(row ingestion.Row, groups map[string]string) bool {
+	values := make([]string, len(row.Cells))
+	for i, cell := range row.Cells {
+		values[i] = cell.Raw
+	}
+	key := strings.Join(values, "\x1f")
+	return key != "" && (key == groups["workbook_headers"] || key == groups["source_headers"])
 }
 
 func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.EngineeringPlan, groups map[string]string) []normalized {
@@ -179,6 +204,9 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 		n := normalize(positional, candidateID, mappings, intent)
 		n.Content["entity_type"] = region.Kind
 		attrs := n.Content["attributes"].(map[string]any)
+		if region.Class != "" {
+			attrs["engineering_class_proposal"] = region.Class
+		}
 		if lengthColumn != 0 {
 			attrs["length_mm"] = lengthMM
 		}
@@ -246,6 +274,13 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 		if region.Kind == "engineering_evidence" || region.Kind == "material_summary" {
 			attrs["source_context"] = true
 			semantic["source.record_kind"] = region.Name
+			if textField(semantic, "location.rack") != "" && textField(semantic, "location.grid_row") != "" &&
+				textField(semantic, "location.grid_column") != "" {
+				semantic["source.record_kind"] = "rack_grid"
+			}
+			if textField(semantic, "power.psu_slot") != "" && textField(semantic, "power.outlet") != "" {
+				semantic["source.record_kind"] = "power_wiring"
+			}
 		}
 		fields := n.Content["field_evidence"].([]map[string]any)
 		if mergedRange := textField(attrs, "layout_cell_range"); region.Name == "rack_elevation" && mergedRange != "" {
@@ -358,12 +393,17 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 	var key, hash, planHash string
 	var plan skill.EngineeringPlan
 	var groups map[string]string
+	var layoutRanges []string
 	var mapped bool
-	err = s.IAM.Pool.QueryRow(ctx, `SELECT cr.chunk_id,cr.section_id,cr.source_document_id,a.object_key,a.sha256,CASE WHEN understood.subject_id IS NULL THEN '{}'::jsonb ELSE COALESCE(sec.metadata->'engineering_plan','{}') END,COALESCE(sec.metadata->'engineering_groups','{}'),COALESCE(md5((sec.metadata->'engineering_plan')::text),''),COALESCE((sec.metadata->>'mapping_applied')::boolean,false)
+	err = s.IAM.Pool.QueryRow(ctx, `SELECT cr.chunk_id,cr.section_id,cr.source_document_id,a.object_key,a.sha256,CASE WHEN understood.subject_id IS NULL THEN '{}'::jsonb ELSE COALESCE(sec.metadata->'engineering_plan','{}') END,COALESCE(sec.metadata->'engineering_groups','{}'),COALESCE(md5((sec.metadata->'engineering_plan')::text),''),COALESCE((sec.metadata->>'mapping_applied')::boolean,false),
+ COALESCE(sec.metadata->'engineering_layout_ranges',
+  (SELECT jsonb_agg(DISTINCT span ORDER BY span) FROM jsonb_each(sec.metadata->'engineering_structure') idx
+   CROSS JOIN LATERAL jsonb_array_elements(idx.value#>'{bounds,layout_ranges}') span),
+  '[]'::jsonb)
  FROM kickoff.chunk_run cr JOIN kickoff.parsed_artifact a USING(chunk_id) JOIN kickoff.section sec USING(section_id)
  LEFT JOIN kickoff.engineering_checkpoint understood ON understood.import_id=cr.import_id AND understood.subject_id=sec.section_id AND understood.step='understand' AND understood.state IN ('succeeded','partial') AND understood.normalization_generation=$2 AND understood.skill_version=$4
  WHERE cr.import_id=$1 AND cr.normalization_revision=$3 AND NOT EXISTS(SELECT 1 FROM kickoff.engineering_checkpoint done WHERE done.import_id=$1 AND done.normalization_generation=$2 AND done.skill_version=$4 AND done.step='extract' AND done.subject_id=cr.chunk_id AND done.result->>'plan_hash'=COALESCE(md5((sec.metadata->'engineering_plan')::text),''))
- ORDER BY cr.source_document_id,sec.name,cr.row_start LIMIT 1`, id, generation, revision, skill.Version).Scan(&chunk, &section, &source, &key, &hash, &plan, &groups, &planHash, &mapped)
+ ORDER BY cr.source_document_id,sec.name,cr.row_start LIMIT 1`, id, generation, revision, skill.Version).Scan(&chunk, &section, &source, &key, &hash, &plan, &groups, &planHash, &mapped, &layoutRanges)
 	if err == pgx.ErrNoRows {
 		return nil
 	}
@@ -381,10 +421,14 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 		groups = map[string]string{}
 	}
 	coveredRows, uncoveredCells, contextRows := 0, 0, 0
+	grids := sourceLayoutGrids(layoutRanges)
 	for _, row := range rows {
 		rowPlan, caption, reference := plan, "", false
 		if !mapped {
 			rowPlan, caption, reference = sourceRowPlan(row, plan, groups)
+			if !reference {
+				rowPlan = appendLayoutRegions(rowPlan, row, grids)
+			}
 		}
 		covered, missing := engineeringRowCoverage(row, rowPlan)
 		if reference {
@@ -396,20 +440,10 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 		}
 		uncoveredCells += missing
 		candidate := uuid.NewSHA1(chunk, []byte(fmt.Sprint(row.Number)))
-		var results []normalized
-		if reference {
-			results = []normalized{sourceContextCandidate(row, candidate, caption)}
-		} else {
-			results = extractEngineeringRegions(row, candidate, rowPlan, groups)
-		}
+		results := extractSourceRow(row, candidate, rowPlan, groups, caption, reference, mapped)
 		if len(results) == 0 {
-			for _, region := range plan.Regions {
-				if row.Number >= region.Start && row.Number <= region.End {
-					supersededIDs = append(supersededIDs, candidate)
-					contextRows++
-					break
-				}
-			}
+			// An interpreted range is not proof that every meaningful source row
+			// was handled. Keep the original candidate available for inspection.
 			continue
 		}
 		usesOriginal := false
@@ -450,7 +484,9 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 	if _, err = tx.Exec(ctx, `UPDATE kickoff.candidate SET review_state='superseded',issue_type='source_context',revision=revision+1 WHERE candidate_id=ANY($1) AND committed_at IS NULL AND decision_id IS NULL`, supersededIDs); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, `UPDATE kickoff.section SET metadata=jsonb_set(metadata,'{engineering_groups}',$2::jsonb) WHERE section_id=$1`, section, marsh(groups)); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE kickoff.section SET metadata=metadata||jsonb_build_object(
+ 'engineering_groups',$2::jsonb,'engineering_layout_ranges',COALESCE(NULLIF($3::jsonb,'null'::jsonb),'[]'::jsonb))
+ WHERE section_id=$1`, section, marsh(groups), marsh(layoutRanges)); err != nil {
 		return err
 	}
 	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "extract", chunk, "succeeded", map[string]any{"plan_hash": planHash, "candidates": len(candidates), "context_rows": contextRows, "source_rows": len(rows), "covered_rows": coveredRows, "uncovered_rows": len(rows) - coveredRows, "uncovered_cells": uncoveredCells, "uncovered_action": "original_candidates_and_evidence_retained"}); err != nil {

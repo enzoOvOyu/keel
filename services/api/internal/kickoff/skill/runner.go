@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const Version = "engineering-skill-v6"
+const Version = "engineering-skill-v7"
 const PromptVersion = "engineering-evidence-v7"
 
 //go:embed definition.md

@@ -50,6 +50,8 @@ var sourceHeaderPaths = map[string]string{
 	"cabling vendor": "installation.contractor", "cabling time": "installation.time",
 	"connection status": "source.connection_usage", "connection usage": "source.connection_usage",
 	"端接状态": "source.connection_usage", "线路用途状态": "source.connection_usage",
+	"design alternative": "source.design_alternative", "备选方案编号": "source.design_alternative",
+	"deployment phase": "source.deployment_phase", "实施阶段": "source.deployment_phase",
 	"a side lable name": "endpoint_a.label", "z side lable name": "endpoint_b.label",
 	"a端模块key(去重)": "endpoint_a.module.dedup_key", "z端模块key(去重)": "endpoint_b.module.dedup_key",
 	"a端首现标记": "endpoint_a.module.first_occurrence", "z端首现标记": "endpoint_b.module.first_occurrence",
@@ -348,7 +350,7 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 		}) {
 			continue
 		}
-		region.Name, region.NamingRules = previous.Name, previous.NamingRules
+		region.Name, region.NamingRules, region.Class = previous.Name, previous.NamingRules, previous.Class
 		region.Knowledge = previous.Knowledge
 		for _, binding := range previous.Bindings {
 			if layout.endpoints != nil && (binding.Path == "endpoint_a.device" || binding.Path == "endpoint_a.port" || binding.Path == "endpoint_b.device" || binding.Path == "endpoint_b.port") {

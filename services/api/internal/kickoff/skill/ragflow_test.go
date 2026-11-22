@@ -25,6 +25,7 @@ func TestRecognitionRAGDisclosesActualUseAndFallsBack(t *testing.T) {
 			in := Input{ProjectID: project, SourceID: doc, ImportID: imp, Task: "cross_file_resolution", Authorized: true, AIAllowed: true,
 				EquipmentProfiles: []string{"b300"}, EntityTypes: []string{"engineering_role"},
 				Attributes: map[string]any{"role": map[string]any{"type": "string"}},
+				Context:    map[string]any{"needs_network_identity_knowledge": true},
 				Evidence:   []Evidence{{ProjectID: project, SourceID: doc, ImportID: imp, ID: evidence, Kind: "project_file", Text: "private-host-009 SN5610 RoCE", Locator: map[string]any{"sheet": "Links", "cell_range": "B2"}}}}
 			calls := 0
 			runner := Runner{

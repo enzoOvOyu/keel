@@ -27,6 +27,9 @@ type engineeringNode struct {
 	Aliases    []string       `json:"aliases,omitempty"`
 	Labels     []string       `json:"labels,omitempty"`
 	Refs       []uuid.UUID    `json:"refs"`
+	LinkRefs   []uuid.UUID    `json:"link_refs,omitempty"`
+	LinkLabels []string       `json:"link_labels,omitempty"`
+	Ports      []string       `json:"ports,omitempty"`
 	Candidates []uuid.UUID    `json:"candidates"`
 	Neighbors  map[string]int `json:"neighbors"`
 	Group      uuid.UUID      `json:"group"`
@@ -78,7 +81,7 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 	if err != pgx.ErrNoRows {
 		return graph, err
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT candidate_id,content->>'entity_type',content->'attributes',jsonb_path_query_array(content,'$.field_evidence[*] ? (@.field_path == "display_name" || @.field_path == "endpoint_a_device" || @.field_path == "endpoint_b_device")') FROM kickoff.candidate WHERE import_id=$1 AND review_state<>'superseded' AND content->>'entity_type' IN('device','physical_connection') ORDER BY CASE WHEN content->>'entity_type'='device' THEN 0 ELSE 1 END,candidate_id`, id)
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT candidate_id,content->>'entity_type',content->'attributes',jsonb_path_query_array(content,'$.field_evidence[*] ? (@.field_path == "display_name" || @.field_path == "endpoint_a_device" || @.field_path == "endpoint_b_device" || @.field_path == "engineering.network.plane_label" || @.field_path == "engineering.network.link_class")') FROM kickoff.candidate WHERE import_id=$1 AND review_state<>'superseded' AND content->>'entity_type' IN('device','physical_connection') ORDER BY CASE WHEN content->>'entity_type'='device' THEN 0 ELSE 1 END,candidate_id`, id)
 	if err != nil {
 		return graph, err
 	}
@@ -165,12 +168,25 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 			for _, side := range []struct {
 				node *engineeringNode
 				path string
-			}{{na, "endpoint_a_device"}, {nb, "endpoint_b_device"}} {
+				port string
+			}{{na, "endpoint_a_device", "endpoint_a_port"}, {nb, "endpoint_b_device", "endpoint_b_port"}} {
 				if ref := refs[side.path]; ref != uuid.Nil && len(side.node.Refs) < 4 {
 					side.node.Refs = append(side.node.Refs, ref)
 				}
-				if label := textField(attrs, "source_group"); label != "" && len(side.node.Labels) < 8 && !slices.Contains(side.node.Labels, label) {
-					side.node.Labels = append(side.node.Labels, label)
+				if port := textField(attrs, side.port); port != "" && len(side.node.Ports) < 3 && !slices.Contains(side.node.Ports, port) {
+					side.node.Ports = append(side.node.Ports, port)
+				}
+				for _, key := range []string{"network.plane_label", "network.link_class"} {
+					if label := textField(semantic, key); label != "" && len(side.node.LinkLabels) < 6 && !slices.Contains(side.node.LinkLabels, label) {
+						side.node.LinkLabels = append(side.node.LinkLabels, label)
+						if ref := refs["engineering."+key]; ref != uuid.Nil {
+							side.node.LinkRefs = append(side.node.LinkRefs, ref)
+						}
+					}
+				}
+				if label := textField(attrs, "source_group"); label != "" && !strings.ContainsRune(label, '\x1f') &&
+					len(side.node.LinkLabels) < 6 && !slices.Contains(side.node.LinkLabels, label) {
+					side.node.LinkLabels = append(side.node.LinkLabels, label)
 				}
 			}
 			graph.Edges = append(graph.Edges, engineeringEdge{candidate, engineeringName(na.Name), engineeringName(nb.Name)})
@@ -318,7 +334,7 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 		}
 		proof := map[uuid.UUID]bool{}
 		for _, node := range members[:min(2, len(members))] {
-			examples = append(examples, map[string]any{"name": node.Name, "model": node.Model, "category": node.Category, "aliases": node.Aliases, "labels": node.Labels, "nvl72_layout_evidence": node.RackScale})
+			examples = append(examples, map[string]any{"name": node.Name, "model": node.Model, "category": node.Category, "aliases": node.Aliases, "device_labels": node.Labels, "network_labels": node.LinkLabels, "port_examples": node.Ports, "nvl72_layout_evidence": node.RackScale})
 			for _, ref := range node.Refs[:min(2, len(node.Refs))] {
 				proof[ref] = true
 			}
@@ -350,12 +366,13 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	if err = s.IAM.Pool.QueryRow(ctx, `SELECT created_by,(versions->>'knowledge_pack_revision')::uuid FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 AND project_id=$3`, id, j.TenantID, j.ProjectID).Scan(&actor, &pack); err != nil {
 		return err
 	}
-	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, PackRevision: pack, Task: "cross_file_resolution", Authorized: true, AIAllowed: true, EntityTypes: []string{"engineering_role"}, MaxCandidates: len(ids), Context: map[string]any{"groups": summaries, "graph_nodes": len(graph.Nodes), "graph_connections": len(graph.Edges), "scope": "project candidate connection graph, not installed/verified topology"}}
+	involvesUnidentifiedEndpoints := slices.ContainsFunc(ids, func(group uuid.UUID) bool { return priority[group].connected > 0 })
+	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, PackRevision: pack, Task: "cross_file_resolution", Authorized: true, AIAllowed: true, EntityTypes: []string{"engineering_role"}, MaxCandidates: len(ids), Context: map[string]any{"groups": summaries, "graph_nodes": len(graph.Nodes), "graph_connections": len(graph.Edges), "scope": "project candidate connection graph, not installed/verified topology", "needs_network_identity_knowledge": involvesUnidentifiedEndpoints}}
 	texts := map[string]any{"type": "array", "items": map[string]any{"type": "string"}}
 	if err := s.equipmentContext(ctx, &input); err != nil {
 		return err
 	}
-	input.Attributes = map[string]any{"group_ref": map[string]any{"type": "string", "enum": enum}, "device_category": map[string]any{"type": "string"}, "roles": texts, "network_purposes": texts, "rationale": map[string]any{"type": "string"}}
+	input.Attributes = map[string]any{"group_ref": map[string]any{"type": "string", "enum": enum}, "device_category": map[string]any{"type": "string"}, "engineering_class": skill.EngineeringClassSchema(), "roles": texts, "network_purposes": texts, "rationale": map[string]any{"type": "string"}}
 	rows, err = s.IAM.Pool.Query(ctx, `SELECT evidence_id,source_document_id,raw_value,locator FROM kickoff.evidence WHERE import_id=$1 AND evidence_id=ANY($2) ORDER BY evidence_id`, id, refs)
 	if err != nil {
 		return err

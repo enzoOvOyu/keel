@@ -51,6 +51,12 @@ func recognitionRetrieval(in Input) (ragflow.Query, bool) {
 	if !role && !(in.Task == "document_semantics" && in.EntityTypes[0] == "engineering_plan") {
 		return ragflow.Query{}, false
 	}
+	if in.RecognitionFocus == nil {
+		needsRoleKnowledge, _ := in.Context["needs_network_identity_knowledge"].(bool)
+		if !role || !needsRoleKnowledge {
+			return ragflow.Query{}, false
+		}
+	}
 	platforms := slices.Clone(in.EquipmentProfiles)
 	devices := []string{}
 	networks := []string{}
@@ -76,7 +82,7 @@ func recognitionRetrieval(in Input) (ragflow.Query, bool) {
 		add(&devices, deviceTerm, structure)
 		add(&networks, networkTerm, structure)
 	}
-	if len(platforms)+len(devices)+len(networks) == 0 && in.RecognitionFocus == nil {
+	if len(devices)+len(networks) == 0 && in.RecognitionFocus == nil {
 		return ragflow.Query{}, false
 	}
 	slices.Sort(platforms)

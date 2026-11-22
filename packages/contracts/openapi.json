@@ -57471,14 +57471,16 @@
               "create_planned",
               "correct",
               "apply_mapping",
-              "defer"
+              "defer",
+              "restore_reference"
             ],
             "x-enum-varnames": [
               "KickoffResolveActionSelectExisting",
               "KickoffResolveActionCreatePlanned",
               "KickoffResolveActionCorrect",
               "KickoffResolveActionApplyMapping",
-              "KickoffResolveActionDefer"
+              "KickoffResolveActionDefer",
+              "KickoffResolveActionRestoreReference"
             ]
           },
           "target_ci_id": {

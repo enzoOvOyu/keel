@@ -31,6 +31,8 @@ export function RecognitionKnowledge({ job, w }: { job: Import; w: Words }) {
         conflicting: number;
         repeated_source_pairs: number;
         source_ports_with_multiple_peers: number;
+        source_ports_with_multiple_peers_in_scope?: number;
+        source_ports_with_peers_across_scopes?: number;
         same_source_endpoint: number;
       }
     | undefined;
@@ -99,6 +101,15 @@ export function RecognitionKnowledge({ job, w }: { job: Import; w: Words }) {
               `${links.conflicting} reported conflicts, ${links.repeated_source_pairs} repeated source pairs, ${links.source_ports_with_multiple_peers} ports with multiple source peers, ${links.same_source_endpoint} same-source endpoints`,
             )}
           </p>
+          {links.source_ports_with_multiple_peers_in_scope !== undefined &&
+            links.source_ports_with_multiple_peers > 0 && (
+              <p className="mt-1 text-muted-foreground">
+                {w(
+                  `同一规划范围 ${links.source_ports_with_multiple_peers_in_scope} 个 · 跨范围 ${links.source_ports_with_peers_across_scopes ?? 0} 个`,
+                  `${links.source_ports_with_multiple_peers_in_scope} within a planning scope · ${links.source_ports_with_peers_across_scopes ?? 0} across scopes`,
+                )}
+              </p>
+            )}
         </details>
       )}
       {!!knowledge.official_references?.length && (
