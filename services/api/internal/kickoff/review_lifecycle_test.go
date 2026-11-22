@@ -202,7 +202,10 @@ func TestReviewTaskLifecycle(t *testing.T) {
 				exec(`UPDATE kickoff.job SET status=$2 WHERE job_id=$1`, j.ID, stoppedState)
 				var stored string
 				var visible map[string]any
-				if e = pool.QueryRow(ctx, `SELECT t.state,`+reviewTaskJSON+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`, task).Scan(&stored, &visible); e != nil {
+				if e = pool.QueryRow(ctx, `SELECT state FROM kickoff.review_task WHERE task_id=$1`, task).Scan(&stored); e != nil {
+					t.Fatal(e)
+				}
+				if e = pool.QueryRow(ctx, reviewTaskByIDSQL, task).Scan(&visible); e != nil {
 					t.Fatal(e)
 				}
 				if stored != "committing" || visible["state"] != "frozen" {

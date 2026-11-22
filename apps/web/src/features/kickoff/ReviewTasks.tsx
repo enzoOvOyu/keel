@@ -196,6 +196,22 @@ export function ReviewTasks({
                 {task.ready} · {w("已复用型号", "Model enriched")}{" "}
                 {task.model_matched}
               </span>
+              {task.samples.some(
+                (sample) => sample.entity_type === "device",
+              ) && (
+                <p className="w-full break-words text-xs text-muted-foreground">
+                  {w(
+                    "本次确认包含的设备示例",
+                    "Devices included in this confirmation",
+                  )}
+                  {" · "}
+                  {task.samples
+                    .filter((sample) => sample.entity_type === "device")
+                    .slice(0, 4)
+                    .map((sample) => sample.display_name)
+                    .join(" · ")}
+                </p>
+              )}
               {!!task.inference_count && (
                 <div className="w-full space-y-3 rounded-lg border border-warning/30 bg-warning/5 p-3">
                   <p className="text-sm font-medium">

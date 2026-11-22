@@ -95,6 +95,10 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 	if !meaningfulSourceRow(row) {
 		return []normalized{sourceContextCandidate(row, id, "")}
 	}
+	sourceHeaders := row.Headers
+	if active := groups["source_headers"]; active != "" {
+		sourceHeaders = strings.Split(active, "\x1f")
+	}
 	output := []normalized{}
 	for index, region := range plan.Regions {
 		if row.Number < region.Start || row.Number > region.End {
@@ -283,6 +287,27 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			}
 		}
 		fields := n.Content["field_evidence"].([]map[string]any)
+		// A host inventory can use the compute role as its explicit category.
+		// Retain the original role and the actual model/serial fields separately.
+		roleCategory := ""
+		if region.Kind == "device" && textField(attrs, "asset_type") == "" && textField(attrs, "display_name") != "" &&
+			textField(semantic, "device.customer_asset_id") != "" && textField(attrs, "serial_number") != "" && textField(attrs, "model_name") != "" {
+			roleCategory = sourceConnectionCategory(textField(semantic, "device.role"))
+			switch engineeringName(textField(semantic, "device.role")) {
+			case "gpu", "cpu", "compute":
+				for _, binding := range region.Bindings {
+					if binding.Path == "device.name" && binding.Column <= len(sourceHeaders) {
+						switch engineeringName(sourceHeaders[binding.Column-1]) {
+						case "hostname", "主机名":
+							roleCategory = "server"
+						}
+					}
+				}
+			}
+			if roleCategory != "" {
+				attrs["asset_type"] = roleCategory
+			}
+		}
 		if mergedRange := textField(attrs, "layout_cell_range"); region.Name == "rack_elevation" && mergedRange != "" {
 			column := region.Bindings[0].Column
 			locator := map[string]any{"kind": "spreadsheet", "sheet": row.Section, "cell_range": mergedRange}
@@ -311,6 +336,27 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 			}
 			n.Evidence = append(n.Evidence, evidenceValue{ref, cell.Locator, raw, cell.Raw})
 			fields = append(fields, map[string]any{"field_path": "engineering." + binding.Path, "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": cell.Raw, "resolution_rule_ref": skill.Version})
+			if roleCategory != "" && binding.Path == "device.role" {
+				fields = append(fields, map[string]any{"field_path": "asset_type", "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": roleCategory, "resolution_rule_ref": "kickoff.explicit-inventory-role-v1"})
+			}
+			if region.Kind == "physical_connection" && strings.HasSuffix(binding.Path, ".device") {
+				var header string
+				if binding.Column <= len(sourceHeaders) {
+					header = strings.ToLower(sourceHeaders[binding.Column-1])
+				}
+				_, rank, _ := classifyEndpointHeader(header)
+				if rank == 4 { // A qualified device-name column also gives the category.
+					category := "server"
+					if strings.Contains(header, "switch") || strings.Contains(header, "交换机") {
+						category = "switch"
+					}
+					path := strings.TrimSuffix(binding.Path, ".device") + ".device_category"
+					if semantic[path] == nil {
+						semantic[path] = category
+						fields = append(fields, map[string]any{"field_path": "engineering." + path, "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": category, "resolution_rule_ref": "kickoff.typed-endpoint-header-v1"})
+					}
+				}
+			}
 			if binding.Column == categoryHeaderColumn && binding.Path == "device.name" {
 				fields = append(fields, map[string]any{"field_path": "asset_type", "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": attrs["asset_type"], "resolution_rule_ref": "kickoff.typed-device-header-v1"})
 			}

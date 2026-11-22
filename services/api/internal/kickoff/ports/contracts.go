@@ -113,6 +113,7 @@ type ImportRelationQuery struct {
 	Kind                                                  string
 	AssetName, RackName, EndpointA, EndpointB             string
 	EndpointAScope, EndpointBScope                        EndpointScope
+	SourceEndpointOwners                                  [2]string
 	AssetID, RackID                                       *uuid.UUID
 	UStart, UHeight                                       float64
 	MountingFace                                          string

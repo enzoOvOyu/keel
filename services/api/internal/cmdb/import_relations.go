@@ -69,10 +69,10 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 		if q.RackID != nil {
 			ids = append(ids, *q.RackID)
 		}
-		for _, ep := range []string{q.EndpointA, q.EndpointB} {
+		for i, ep := range []string{q.EndpointA, q.EndpointB} {
 			if id, e := uuid.Parse(ep); e == nil {
 				ids = append(ids, id)
-			} else if a, _, ok := strings.Cut(ep, "/"); ok {
+			} else if a, _, ok := ports.SplitEndpoint(ep, q.SourceEndpointOwners[i]); ok {
 				names = append(names, a)
 				if id, e := uuid.Parse(a); e == nil {
 					ids = append(ids, id)
@@ -87,7 +87,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 	}
 	byName := map[string][]ref{}
 	byID := map[uuid.UUID]ref{}
-	rows, e := s.IAM.Pool.Query(ctx, `SELECT c.ci_id,c.display_name,c.ci_type,c.revision FROM cmdb.ci c JOIN cmdb.project_ci_assignment a USING(tenant_id,ci_id) WHERE c.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (c.display_name=ANY($4::text[]) OR c.ci_id=ANY($5::uuid[]))`, p.TenantID, project, dep, names, ids)
+	rows, e := s.IAM.Pool.Query(ctx, `SELECT DISTINCT c.ci_id,c.display_name,c.ci_type,c.revision FROM cmdb.ci c JOIN cmdb.project_ci_assignment a USING(tenant_id,ci_id) WHERE c.tenant_id=$1 AND a.project_id=$2 AND ($3::uuid IS NULL OR a.deployment_id=$3) AND a.recorded_to IS NULL AND tstzrange(a.valid_from,a.valid_to,'[)') @> now() AND (c.display_name=ANY($4::text[]) OR c.ci_id=ANY($5::uuid[]))`, p.TenantID, project, dep, names, ids)
 	if e != nil {
 		return nil, e
 	}
@@ -142,7 +142,7 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 			eps = append(eps, qualifiedSourcePort(q.EndpointB, q.EndpointBScope))
 		}
 	}
-	rows, e = s.IAM.Pool.Query(ctx, `SELECT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id,coalesce(hs.slot_name,'')
+	rows, e = s.IAM.Pool.Query(ctx, `SELECT DISTINCT ep.ci_id,owner.ci_id,ci.revision,owner.revision,owner.display_name||'/'||ci.display_name,ep.endpoint_kind,coalesce(np.port_kind,ni.interface_kind,''),coalesce(ni.network_purpose,''),coalesce(np.fact_state,ni.fact_state,''),coalesce(np.supported_speed_bps,'{}'::bigint[]),ni.mac_address::text,ni.port_id,coalesce(hs.slot_name,'')
  FROM cmdb.termination_point ep JOIN cmdb.ci ci ON ci.ci_id=ep.ci_id
  LEFT JOIN cmdb.hardware_component_period h ON h.tenant_id=ep.tenant_id AND h.ci_id=ep.component_id AND h.recorded_to IS NULL AND tstzrange(h.valid_from,h.valid_to,'[)') @> now()
  LEFT JOIN cmdb.hardware_slot hs ON hs.tenant_id=h.tenant_id AND hs.ci_id=h.slot_id
@@ -451,27 +451,33 @@ func (s *Service) PlanImportRelations(ctx context.Context, p iam.Principal, proj
 				break
 			}
 			if (len(a) == 0 || len(b) == 0) && q.Action != "remove" {
-				source := []ports.SourceEndpoint{}
-				for _, side := range []struct {
+				source := make([]ports.SourceEndpoint, 2)
+				for i, side := range []struct {
 					ref     string
 					scope   ports.EndpointScope
 					matches []endpoint
 				}{{q.EndpointA, q.EndpointAScope, a}, {q.EndpointB, q.EndpointBScope, b}} {
-					name := side.ref
 					if len(side.matches) == 1 && side.matches[0].kind == "port" {
 						ep := side.matches[0]
-						source = append(source, ports.SourceEndpoint{AssetID: ep.owner, Name: ep.name, PortID: &ep.id})
+						source[i] = ports.SourceEndpoint{AssetID: ep.owner, Name: ep.name, PortID: &ep.id}
 						continue
 					}
-					ownerName, portName, ok := strings.Cut(name, "/")
+					ownerName, portName, ok := ports.SplitEndpoint(side.ref, q.SourceEndpointOwners[i])
 					owner, found := lookup(ownerName, nil)
-					if !ok || !found || strings.TrimSpace(portName) == "" {
+					if ok && len(byName[ownerName]) > 1 {
+						plan.Issue = "CONNECTION_ENDPOINT_AMBIGUOUS"
+						plan.Summary = "More than one project device matches " + ownerName
 						break
 					}
-					source = append(source, ports.SourceEndpoint{AssetID: owner.id, Name: qualifiedSourcePort(portName, side.scope)})
+					if ok && found && portName != "" {
+						source[i] = ports.SourceEndpoint{AssetID: owner.id, Name: qualifiedSourcePort(portName, side.scope)}
+					}
 				}
-				if len(source) == 2 && source[0] != source[1] {
-					plan.SourceEndpoints = source
+				if plan.Issue != "" {
+					break
+				}
+				plan.SourceEndpoints = source
+				if source[0].AssetID != uuid.Nil && source[1].AssetID != uuid.Nil && source[0] != source[1] {
 					plan.Summary = byID[source[0].AssetID].name + "/" + source[0].Name + " ↔ " + byID[source[1].AssetID].name + "/" + source[1].Name
 					break
 				}

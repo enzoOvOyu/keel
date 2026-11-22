@@ -13,8 +13,10 @@ type workbookEndpoint struct {
 
 type workbookPair struct{ a, b workbookEndpoint }
 
+type workbookConnectionScope struct{ phase, alternative string }
+
 type workbookConnection struct {
-	document  uuid.UUID
+	scope     workbookConnectionScope
 	candidate string
 	pair      workbookPair
 	signature [8]string
@@ -56,7 +58,7 @@ func (b *workbookSources) connectionEndpoint(r workbookRecord, p workbookPatch, 
 }
 
 func (b *workbookSources) connection(r workbookRecord, p workbookPatch) (workbookConnection, bool) {
-	if r.kind != "physical_connection" || textField(r.attrs, "relationship_action") == "remove" {
+	if r.kind != "physical_connection" || r.attrs["source_context"] == true || referenceConnectionUsage(r.value("source.connection_usage")) || textField(r.attrs, "relationship_action") == "remove" {
 		return workbookConnection{}, false
 	}
 	a, z := b.connectionEndpoint(r, p, "endpoint_a"), b.connectionEndpoint(r, p, "endpoint_b")
@@ -80,16 +82,17 @@ func (b *workbookSources) connection(r workbookRecord, p workbookPatch) (workboo
 	if length != nil {
 		signature[7] = string(marsh(length))
 	}
-	return workbookConnection{r.document, r.id.String(), workbookPair{a, z}, signature}, true
+	scope := workbookConnectionScope{engineeringName(r.value("source.deployment_phase")), engineeringName(r.value("source.design_alternative"))}
+	return workbookConnection{scope, r.id.String(), workbookPair{a, z}, signature}, true
 }
 
 func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPatch, sources map[uuid.UUID]*workbookSources) {
 	type scopedPair struct {
-		document uuid.UUID
-		pair     workbookPair
+		scope workbookConnectionScope
+		pair  workbookPair
 	}
 	type scopedPort struct {
-		document uuid.UUID
+		scope    workbookConnectionScope
 		endpoint workbookEndpoint
 	}
 	type occurrence struct {
@@ -109,14 +112,16 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 			patches[i].Engineering["connection.validation"] = "same_endpoint"
 			continue
 		}
-		key := scopedPair{link.document, link.pair}
+		key := scopedPair{link.scope, link.pair}
 		if len(groups[key]) == 0 {
-			portPairs[scopedPort{key.document, key.pair.a}] = append(portPairs[scopedPort{key.document, key.pair.a}], key)
-			portPairs[scopedPort{key.document, key.pair.b}] = append(portPairs[scopedPort{key.document, key.pair.b}], key)
+			for _, endpoint := range []workbookEndpoint{key.pair.a, key.pair.b} {
+				port := scopedPort{key.scope, endpoint}
+				portPairs[port] = append(portPairs[port], key)
+			}
 		}
 		groups[key] = append(groups[key], occurrence{i, link})
 		for _, side := range [][2]workbookEndpoint{{link.pair.a, link.pair.b}, {link.pair.b, link.pair.a}} {
-			port := scopedPort{link.document, side[0]}
+			port := scopedPort{link.scope, side[0]}
 			if prior, found := peers[port]; found && prior != side[1] {
 				collisions[port] = true
 			}
@@ -151,7 +156,7 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 			return true
 		}
 		state := ""
-		if collisions[scopedPort{key.document, key.pair.a}] || collisions[scopedPort{key.document, key.pair.b}] {
+		if collisions[scopedPort{key.scope, key.pair.a}] || collisions[scopedPort{key.scope, key.pair.b}] {
 			state = "multiple_peers"
 		} else if slices.ContainsFunc(group, func(item occurrence) bool { return !subsumed(item.link) }) {
 			state = "different_cable_details"
@@ -159,8 +164,8 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 		if state != "" {
 			var partners []scopedPair
 			if state == "multiple_peers" {
-				partners = append(partners, portPairs[scopedPort{key.document, key.pair.a}]...)
-				partners = append(partners, portPairs[scopedPort{key.document, key.pair.b}]...)
+				partners = append(partners, portPairs[scopedPort{key.scope, key.pair.a}]...)
+				partners = append(partners, portPairs[scopedPort{key.scope, key.pair.b}]...)
 			} else {
 				partners = []scopedPair{key}
 			}
@@ -182,7 +187,7 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 					var labels []string
 					for _, side := range []string{"endpoint_a", "endpoint_b"} {
 						endpoint := sources[r.document].connectionEndpoint(r, p, side)
-						if collisions[scopedPort{r.document, endpoint}] {
+						if collisions[scopedPort{key.scope, endpoint}] {
 							labels = append(labels, conflictEndpointLabel(r, p, side))
 						}
 					}

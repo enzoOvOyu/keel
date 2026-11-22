@@ -301,8 +301,7 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 			owner, conflict := b.identities.owner(r, side)
 			if owner.candidate == "" && !conflict && explicit != "" {
 				match := b.identities[identityKey("name", engineeringName(explicit))]
-				if match.name != "" && slices.Contains(match.aliases, engineeringName(explicit)) &&
-					engineeringName(match.name) != engineeringName(explicit) {
+				if match.name != "" {
 					owner = match
 				}
 			}
@@ -534,7 +533,6 @@ func (s *Service) mergeWorkbookEvidence(ctx context.Context, j jobs.Job, id uuid
 		}
 		patches = append(patches, patch)
 	}
-	reconcileWorkbookConnections(records, patches, sources)
 	models := map[ports.ImportMaterialSpec]uuid.UUID{}
 	if catalogue, ok := s.CMDB.(workbookMaterialCatalog); ok && len(requests) > 0 {
 		specs := make([]ports.ImportMaterialSpec, 0, len(requests))

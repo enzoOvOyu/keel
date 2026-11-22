@@ -359,8 +359,28 @@ func TestReviewCommitTransaction(t *testing.T) {
 	if e = svc.prepareCommitGroups(ctx, j, importID); e != nil {
 		t.Fatal(e)
 	}
-	if e = svc.resolveImport(ctx, j, importID); e != nil {
-		t.Fatal(e)
+	indexTx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer indexTx.Rollback(ctx)
+	if err = prepareSourceConnectionEvidence(ctx, indexTx, importID); err != nil {
+		t.Fatal(err)
+	}
+	if err = indexTx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		e = svc.resolveImport(ctx, j, importID, false)
+		if e == nil {
+			break
+		}
+		if e != jobs.ErrYield {
+			t.Fatal(e)
+		}
+		if e = pool.QueryRow(ctx, `SELECT checkpoint FROM kickoff.job WHERE job_id=$1`, j.ID).Scan(&j.Checkpoint); e != nil {
+			t.Fatal(e)
+		}
 	}
 	exec(`UPDATE kickoff.job SET status='succeeded' WHERE job_id=$1`, j.ID)
 	for step, ids := range [][]uuid.UUID{{device}, {port1, port2}, {linkID}} {

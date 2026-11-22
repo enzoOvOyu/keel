@@ -202,12 +202,21 @@ export function ImportOutcome({
   const budgetFailure = skillIssues.some(
     (issue) => issue.code === "AI_BUDGET_EXCEEDED",
   );
-  const attention = groups.filter(
-    (g) =>
-      g.review_lane === "attention" && g.issue_type !== sourceEndpointGroup,
+  const attention = groups.filter((g) => g.review_lane === "attention");
+  const hasEndpointGroups = attention.some(
+    (g) => g.issue_type === sourceEndpointGroup,
   );
   const explain = (g: S["KickoffReviewGroup"]) => {
     switch (g.issue_type) {
+      case sourceEndpointGroup:
+        return [
+          g.subject_label ||
+            w("端点设备待确认", "Endpoint device needs confirmation"),
+          w(
+            "端口已从原表保留。请核对这一组端接所指的设备。",
+            "The source ports are preserved. Confirm the device referenced by these connections.",
+          ),
+        ];
       case "NAMING_INFERENCE_CONFIRMATION_REQUIRED":
         return [
           w("设备名称中的位置规律", "Location inferred from device names"),
@@ -689,11 +698,11 @@ export function ImportOutcome({
             </Badge>
           </div>
           <div className="divide-y overflow-hidden rounded-xl border bg-card">
-            {endpointCount > 0 && (
+            {endpointCount > 0 && !hasEndpointGroups && (
               <div className="flex flex-wrap items-center gap-4 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">
-                    {w("外联对端身份待确认", "Confirm external endpoints")}
+                    {w("端点设备待确认", "Endpoint devices need confirmation")}
                     <span className="ml-2 font-normal text-muted-foreground">
                       {count(endpointCount)} {w("条端接", "connections")}
                     </span>
@@ -703,8 +712,8 @@ export function ImportOutcome({
                       ? `${sourceEndpointReview.names.join(" · ")} · `
                       : ""}
                     {w(
-                      "对端未出现在本批设备清单，现有关系也未能解析。请核对并关联设备与端口。",
-                      "These endpoints are absent from this import’s inventory and could not be resolved. Review the device and port associations.",
+                      "按设备核对影响的端接。",
+                      "Review affected connections by device.",
                     )}
                   </p>
                 </div>
@@ -713,7 +722,7 @@ export function ImportOutcome({
                   size="sm"
                   onClick={() => inspect("attention", sourceEndpointGroup)}
                 >
-                  {w("查看待确认外联", "Review external connections")}
+                  {w("查看待确认端接", "Review affected connections")}
                   <ArrowRight className="size-3.5" />
                 </Button>
               </div>

@@ -486,6 +486,9 @@ func (s *Service) finishImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 	if e := s.applyEngineeringRoleCategories(ctx, j, id); e != nil {
 		return e
 	}
+	if e := s.indexSourceConnections(ctx, j, id); e != nil {
+		return e
+	}
 	if e := s.prepareCommitGroups(ctx, j, id); e != nil {
 		return e
 	}
@@ -494,7 +497,7 @@ func (s *Service) finishImport(ctx context.Context, j jobs.Job, id uuid.UUID) er
 		return e
 	}
 	if needsResolve {
-		if e := s.resolveImport(ctx, j, id); e != nil {
+		if e := s.resolveImport(ctx, j, id, false); e != nil {
 			return e
 		}
 		tx, e := s.IAM.Pool.Begin(ctx)

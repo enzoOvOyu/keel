@@ -85,7 +85,7 @@ func TestResolveImportResumesCommittedBatches(t *testing.T) {
 		return n
 	}
 	reload()
-	if e = svc.resolveImport(ctx, j, id); !errors.Is(e, jobs.ErrYield) {
+	if e = svc.resolveImport(ctx, j, id, false); !errors.Is(e, jobs.ErrYield) {
 		t.Fatalf("first batch: %v", e)
 	}
 	if n := resolved(); n != 200 {
@@ -93,17 +93,17 @@ func TestResolveImportResumesCommittedBatches(t *testing.T) {
 	}
 	before := reload()
 	adapter.fail = true
-	if e = svc.resolveImport(ctx, j, id); e == nil {
+	if e = svc.resolveImport(ctx, j, id, false); e == nil {
 		t.Fatal("expected lookup failure")
 	}
 	if after := reload(); after != before || resolved() != 200 {
 		t.Fatal("failed batch advanced progress")
 	}
-	if e = svc.resolveImport(ctx, j, id); !errors.Is(e, jobs.ErrYield) {
+	if e = svc.resolveImport(ctx, j, id, false); !errors.Is(e, jobs.ErrYield) {
 		t.Fatalf("retry: %v", e)
 	}
 	reload()
-	if e = svc.resolveImport(ctx, j, id); e != nil {
+	if e = svc.resolveImport(ctx, j, id, false); e != nil {
 		t.Fatalf("last batch: %v", e)
 	}
 	if resolved() != 401 || len(adapter.seen) != 401 {
@@ -115,7 +115,7 @@ func TestResolveImportResumesCommittedBatches(t *testing.T) {
 		}
 	}
 	reload()
-	if e = svc.resolveImport(ctx, j, id); e != nil {
+	if e = svc.resolveImport(ctx, j, id, false); e != nil {
 		t.Fatal(e)
 	}
 	var saved struct {
@@ -129,7 +129,7 @@ func TestResolveImportResumesCommittedBatches(t *testing.T) {
 		t.Fatal("file checkpoint lost or incomplete")
 	}
 	exec(`UPDATE kickoff.import_job SET normalization_generation=normalization_generation+1 WHERE import_id=$1`, id)
-	if e = svc.resolveImport(ctx, j, id); !errors.Is(e, jobs.ErrYield) {
+	if e = svc.resolveImport(ctx, j, id, false); !errors.Is(e, jobs.ErrYield) {
 		t.Fatalf("new generation reused old completion: %v", e)
 	}
 }

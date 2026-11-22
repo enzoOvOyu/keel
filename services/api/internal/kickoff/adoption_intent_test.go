@@ -7,6 +7,11 @@ import (
 
 func TestAdoptionIntentDoesNotRequireMaterializedEndpoints(t *testing.T) {
 	v := reviewCandidate{State: "needs_input", Issue: "CONNECTION_ENDPOINTS_REQUIRED", Content: map[string]any{"entity_type": "physical_connection", "attributes": map[string]any{"endpoint_a": "node/A", "endpoint_b": "switch/B"}, "field_evidence": []any{map[string]any{"project_evidence_ref": uuid.New().String()}}}, Rules: []map[string]any{{"rule_id": "CONNECTION_ENDPOINTS_REQUIRED"}}}
+	if adoptableCandidate(v) {
+		t.Fatal("a missing device owner cannot be inferred from two endpoint strings")
+	}
+	generation := uuid.New()
+	v.Generation = &generation
 	if !adoptableCandidate(v) {
 		t.Fatal("complete source intent cannot be frozen")
 	}

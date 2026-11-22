@@ -140,11 +140,11 @@ func (s *Service) reviewQueues(w http.ResponseWriter, r *http.Request) error {
 	const groupsSQL = `WITH review_imports AS (
  SELECT j.import_id FROM kickoff.import_job j WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND ($4::uuid IS NULL OR j.import_id=$4)
 ), ` + sourceEndpointReviewCTE + `, grouped AS (
- SELECT ` + reviewGroupSQL + ` group_id,c.import_id,` + reviewIssueSQL + ` issue_type,` + reviewLaneSQL + ` review_lane,` + reviewSubjectSQL + ` subject_label,count(*) n,
+ SELECT ` + reviewGroupSQL + ` group_id,c.import_id,` + reviewIssueSQL + ` issue_type,` + reviewLaneSQL + ` review_lane,min(` + reviewSubjectSQL + `) subject_label,count(*) n,
  (array_agg(c.candidate_id ORDER BY c.candidate_id))[1:5] samples,bool_and(c.review_state='suggested') ready
  FROM kickoff.candidate c JOIN review_imports USING(import_id)` + reviewEndpointJoin + `
  WHERE c.review_state IN('needs_input','suggested') AND ` + visibleResultSQL + `
- GROUP BY 1,2,3,4,5)
+ GROUP BY 1,2,3,4)
  SELECT jsonb_build_object('group_id',group_id,'import_id',import_id,'issue_type',issue_type,'review_lane',review_lane,'subject_label',subject_label,'severity',CASE WHEN review_lane='attention' THEN 'warning' ELSE 'info' END,'count',n,'affected_scenarios','["topology","fabric","provisioning"]'::jsonb,'sample_candidate_ids',samples,'allowed_actions',CASE WHEN ready THEN '["accept","reject","resolve"]'::jsonb ELSE '["reject","resolve","defer"]'::jsonb END),group_id FROM grouped WHERE ($5='' OR group_id>$5) ORDER BY group_id LIMIT $6`
 	return s.page(w, r, groupsSQL, iam.Current(r).TenantID, p, d, id)
 }

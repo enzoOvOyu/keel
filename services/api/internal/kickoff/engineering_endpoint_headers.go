@@ -116,6 +116,12 @@ func classifyEndpointHeader(raw string) (side, priority int, field string) {
 	switch h {
 	case "device", "device name", "hostname", "设备名称", "设备名", "设备":
 		return side, 3, "device"
+	case "server name", "switch name", "服务器名称", "交换机名称":
+		if side != 0 {
+			return side, 4, "device"
+		}
+	case "device type", "device category", "设备类型":
+		return side, 3, "device_category"
 	case "asset id", "asset no", "asset number", "asset code", "资产编号", "资产编码":
 		return side, 3, "asset_number"
 	case "sn", "serial", "serial number", "device sn", "序列号":

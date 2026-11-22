@@ -71,7 +71,7 @@ func TestSourceEndpointReviewMatchesCandidateFilters(t *testing.T) {
 	const fixture = `WITH test_candidates AS (
  SELECT n candidate_id, import_id::uuid,
    CASE WHEN kind='device' THEN 'suggested' ELSE 'needs_input' END review_state, issue_type,
-   NULL::timestamptz committed_at, NULL::uuid planning_generation_id,
+   NULL::timestamptz committed_at, NULL::uuid planning_generation_id, NULL::jsonb domain_plan,
    jsonb_build_array(jsonb_build_object('rule_id',issue_type)) rule_results,
    jsonb_build_object('entity_type',kind,'field_evidence','["sheet evidence"]'::jsonb,
      'attributes',jsonb_build_object('display_name',name,'endpoint_a',a,'endpoint_b',b)) content

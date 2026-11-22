@@ -154,6 +154,7 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 		if entity == "physical_connection" && v.Generation == nil {
 			q.EndpointAScope = sourceEndpointScope(v, "endpoint_a")
 			q.EndpointBScope = sourceEndpointScope(v, "endpoint_b")
+			q.SourceEndpointOwners = [2]string{textField(a, "endpoint_a_device"), textField(a, "endpoint_b_device")}
 		}
 		q.Action = textField(a, "relationship_action")
 		q.ParentName = textField(a, "parent_asset_name")
@@ -190,20 +191,47 @@ func (s *Service) resolveCandidates(ctx context.Context, p iam.Principal, projec
 	}
 	relationPlans := map[string]ports.ImportRelationPlan{}
 	if len(relationInputs) > 0 {
-		if e = s.resolveSourceEndpointAliases(ctx, p, project, dep, relationInputs, vs); e != nil {
-			return e
-		}
 		adapter, ok := s.CMDB.(ports.CMDBImportRelations)
 		if !ok {
 			return iam.Unavailable
 		}
-		for batch := range slices.Chunk(relationInputs, importResolutionBatchSize) {
+		byCandidate, byName, err := s.sourceConnectionOwners(ctx, vs)
+		if err != nil {
+			return err
+		}
+		queries := map[string]*ports.ImportRelationQuery{}
+		for i := range relationInputs {
+			queries[relationInputs[i].ItemID] = &relationInputs[i]
+		}
+		proposed := map[uuid.UUID][2]ports.SourceEndpoint{}
+		for _, v := range vs {
+			if planSourceConnection(v) {
+				proposed[v.ID] = matchingSourceConnection(v, queries[v.ID.String()], byCandidate, byName)
+			}
+		}
+		lookup := relationInputs[:0]
+		for _, q := range relationInputs {
+			if q.Kind == "physical_connection" && q.EndpointA == "" && q.EndpointB == "" && (q.Action == "" || q.Action == "add") {
+				relationPlans[q.ItemID] = ports.ImportRelationPlan{Action: q.Action, Issue: "CONNECTION_ENDPOINTS_REQUIRED", Summary: "Identify both source endpoints", Revisions: map[string]int64{}}
+				continue
+			}
+			lookup = append(lookup, q)
+		}
+		if e = s.resolveSourceEndpointAliases(ctx, p, project, dep, lookup, vs); e != nil {
+			return e
+		}
+		for batch := range slices.Chunk(lookup, importResolutionBatchSize) {
 			plans, err := adapter.PlanImportRelations(ctx, p, project, dep, batch)
 			if err != nil {
 				return err
 			}
 			for id, plan := range plans {
 				relationPlans[id] = plan
+			}
+		}
+		for _, v := range vs {
+			if endpoints, ok := proposed[v.ID]; ok {
+				relationPlans[v.ID.String()] = combineSourceConnection(v, relationPlans[v.ID.String()], endpoints)
 			}
 		}
 		if e = s.linkPlanningInterfaces(ctx, p, project, dep, vs, relationPlans); e != nil {
@@ -445,13 +473,14 @@ func saveResolution(ctx context.Context, tx pgx.Tx, v reviewCandidate) error {
 // 关联按原有200条批次续跑；候选结果和游标同事务保存，失败不跳过未提交批次。
 // 进度属于当前worker任务和标准化代次，不复用到另一次入库或重新识别。
 type resolutionProgress struct {
-	ImportID   uuid.UUID `json:"import_id"`
-	Generation int64     `json:"generation"`
-	After      uuid.UUID `json:"after"`
-	Complete   bool      `json:"complete"`
+	ImportID      uuid.UUID `json:"import_id"`
+	Generation    int64     `json:"generation"`
+	After         uuid.UUID `json:"after"`
+	Relationships bool      `json:"relationships"`
+	Complete      bool      `json:"complete"`
 }
 
-func (s *Service) resolveImport(ctx context.Context, j jobs.Job, importID uuid.UUID) error {
+func (s *Service) resolveImport(ctx context.Context, j jobs.Job, importID uuid.UUID, afterCommit bool) error {
 	if s.CMDB == nil {
 		return nil
 	}
@@ -477,7 +506,27 @@ func (s *Service) resolveImport(ctx context.Context, j jobs.Job, importID uuid.U
 	if progress.Complete {
 		return nil
 	}
-	rows, e := s.IAM.Pool.Query(ctx, `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE import_id=$1 AND candidate_id>$2 AND review_state IN('suggested','needs_input') AND issue_type<>'deferred' AND committed_at IS NULL ORDER BY candidate_id LIMIT 201`, importID, progress.After)
+	committedOwners, affectedConnections := "", ""
+	if afterCommit {
+		committedOwners = `WITH committed_owners AS MATERIALIZED (
+ SELECT candidate_id::text candidate,result_ci_id::text ci,ARRAY[
+   lower(btrim(content#>>'{attributes,display_name}')),lower(btrim(content#>>'{attributes,engineering,device.alias}')),
+   lower(btrim(content#>>'{attributes,engineering,location.original_label}'))] names
+ FROM kickoff.candidate WHERE import_id=$1 AND committed_at IS NOT NULL AND content->>'entity_type'='device'
+) `
+		// Source connections already have an explicit plan. Only formal owners
+		// that were written by this import can change those source dependencies.
+		affectedConnections = ` AND c.content->>'entity_type' IN('device','asset_assembly','rack_placement','port','interface','physical_connection')
+ AND (c.content->>'entity_type'<>'physical_connection' OR c.planning_generation_id IS NOT NULL
+ OR c.domain_plan IS NULL OR (c.issue_type='CONNECTION_ENDPOINTS_REQUIRED' AND NOT (c.domain_plan ? 'source_endpoints'))
+ OR EXISTS(SELECT 1 FROM jsonb_array_elements(c.domain_plan->'source_endpoints') ep
+   JOIN committed_owners owner ON ep->>'asset_candidate_id'=owner.candidate OR ep->>'asset_id'=owner.ci
+       OR lower(nullif(btrim(ep->>'owner_label'),''))=ANY(owner.names)))`
+	}
+	rows, e := s.IAM.Pool.Query(ctx, committedOwners+`SELECT `+reviewColumns+` FROM kickoff.candidate c
+ WHERE import_id=$1 AND review_state IN('suggested','needs_input') AND issue_type<>'deferred' AND committed_at IS NULL
+ AND ((content->>'entity_type'<>'device'),candidate_id)>($3,$2)`+affectedConnections+`
+ ORDER BY (content->>'entity_type'<>'device'),candidate_id LIMIT 201`, importID, progress.After, progress.Relationships)
 	if e != nil {
 		return e
 	}
@@ -501,6 +550,13 @@ func (s *Service) resolveImport(ctx context.Context, j jobs.Job, importID uuid.U
 	more := len(vs) > 200
 	if more {
 		vs = vs[:200]
+	}
+	// Save device eligibility before validating relations that reference those candidates.
+	if textField(vs[0].Content, "entity_type") == "device" {
+		boundary := slices.IndexFunc(vs, func(v reviewCandidate) bool { return textField(v.Content, "entity_type") != "device" })
+		if boundary > 0 {
+			vs, more = vs[:boundary], true
+		}
 	}
 	if origin != nil {
 		if e = s.inheritReviewedModelSelections(ctx, *origin, vs); e != nil {
@@ -529,6 +585,7 @@ func (s *Service) resolveImport(ctx context.Context, j jobs.Job, importID uuid.U
 		}
 	}
 	progress.After = vs[len(vs)-1].ID
+	progress.Relationships = textField(vs[0].Content, "entity_type") != "device"
 	progress.Complete = !more
 	if _, e = tx.Exec(ctx, `UPDATE kickoff.job SET checkpoint=jsonb_set(checkpoint,'{resolution}',$3::jsonb),updated_at=now() WHERE job_id=$1 AND lease_token=$2`, j.ID, j.Token, marsh(progress)); e != nil {
 		return e

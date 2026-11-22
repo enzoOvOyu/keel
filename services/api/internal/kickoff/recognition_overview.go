@@ -1,11 +1,17 @@
 package kickoff
 
-// Compare unresolved connection owners with the inventory of each authorized import.
+// Project the resolver's recorded owner gaps. The inventory lookup is only for
+// older imports that have not been reconciled with typed endpoint plans yet.
 const reviewImportCTE = `WITH review_imports(import_id) AS (VALUES ($1::uuid)), ` + sourceEndpointReviewCTE
 
-const sourceEndpointReviewCTE = `recognition_inventory AS MATERIALIZED (
+const sourceEndpointReviewCTE = `legacy_endpoint_connections AS MATERIALIZED (
+ SELECT c.* FROM kickoff.candidate c JOIN review_imports USING(import_id)
+ WHERE c.review_state='needs_input' AND c.committed_at IS NULL
+   AND c.content->>'entity_type'='physical_connection' AND c.issue_type='CONNECTION_ENDPOINTS_REQUIRED'
+   AND c.domain_plan->'source_endpoints' IS NULL AND c.planning_generation_id IS NULL
+), recognition_inventory AS MATERIALIZED (
  SELECT DISTINCT c.import_id, lower(btrim(names.name)) AS name
- FROM kickoff.candidate c JOIN review_imports USING(import_id)
+ FROM kickoff.candidate c JOIN (SELECT DISTINCT import_id FROM legacy_endpoint_connections) legacy USING(import_id)
  CROSS JOIN LATERAL unnest(ARRAY[
    c.content#>>'{attributes,display_name}',
    c.content#>>'{attributes,engineering,device.alias}',
@@ -13,9 +19,17 @@ const sourceEndpointReviewCTE = `recognition_inventory AS MATERIALIZED (
  ]) names(name)
  WHERE c.review_state NOT IN ('superseded','rejected')
    AND c.content->>'entity_type'='device' AND nullif(btrim(names.name),'') IS NOT NULL
-), source_endpoint_review AS MATERIALIZED (
- SELECT c.candidate_id, array_agg(DISTINCT btrim(owner.name)) AS names
+), endpoint_owner_gaps AS (
+ SELECT c.candidate_id,btrim(ep->>'owner_label') name
  FROM kickoff.candidate c JOIN review_imports USING(import_id)
+ CROSS JOIN LATERAL jsonb_array_elements(c.domain_plan->'source_endpoints') ep
+ WHERE c.review_state='needs_input' AND c.committed_at IS NULL
+   AND c.issue_type='CONNECTION_ENDPOINTS_REQUIRED' AND c.planning_generation_id IS NULL
+   AND ep->>'asset_id'='00000000-0000-0000-0000-000000000000' AND ep->>'asset_candidate_id' IS NULL
+   AND nullif(btrim(ep->>'owner_label'),'') IS NOT NULL
+ UNION ALL
+ SELECT c.candidate_id,btrim(owner.name) name
+ FROM legacy_endpoint_connections c
  CROSS JOIN LATERAL unnest(ARRAY[
    CASE WHEN c.content#>>'{attributes,endpoint_a}'=(c.content#>>'{attributes,endpoint_a_device}')||'/'||(c.content#>>'{attributes,endpoint_a_port}')
      THEN c.content#>>'{attributes,endpoint_a_device}' ELSE split_part(c.content#>>'{attributes,endpoint_a}','/',1) END,
@@ -31,7 +45,8 @@ const sourceEndpointReviewCTE = `recognition_inventory AS MATERIALIZED (
    AND owner.name !~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
    AND (` + baseReviewLaneSQL + `)='dependency'
    AND EXISTS (SELECT 1 FROM recognition_inventory known WHERE known.import_id=c.import_id)
- GROUP BY c.candidate_id
+), source_endpoint_review AS MATERIALIZED (
+ SELECT candidate_id,array_agg(DISTINCT name ORDER BY name) names FROM endpoint_owner_gaps GROUP BY candidate_id
 )`
 
 // The import detail reuses the review projection in the same database snapshot.
@@ -70,7 +85,9 @@ const recognitionOverviewSelect = `SELECT jsonb_build_object(
  'workbook_engineering_results',COALESCE((SELECT jsonb_object_agg(kind,n) FROM workbook),'{}'),
  'connection_results',(SELECT jsonb_build_object(
    'complete',count(*),'lengths',count(*) FILTER(WHERE recorded_length),
-   'cable_models',count(*) FILTER(WHERE recorded_cable_model))
+   'cable_models',count(*) FILTER(WHERE recorded_cable_model),
+   'ready',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=$1 AND c.review_state='suggested'
+     AND c.issue_type='ready_to_relate' AND c.content->>'entity_type'='physical_connection'))
    FROM class_direct WHERE kind='physical_connection' AND complete_connection),
  'source_endpoint_review',jsonb_build_object(
    'count',(SELECT count(*) FROM source_endpoint_review),

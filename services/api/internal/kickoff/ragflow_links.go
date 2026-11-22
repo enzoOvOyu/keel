@@ -12,7 +12,7 @@ import (
 func (s *Service) recognitionLinkSummary(ctx context.Context, id uuid.UUID) (map[string]any, error) {
 	var out map[string]any
 	err := s.IAM.Pool.QueryRow(ctx, `WITH source AS MATERIALIZED (
- SELECT c.source_document_id, c.review_state, c.issue_type, c.change_kind,
+ SELECT c.source_document_id, c.review_state, c.issue_type, c.change_kind, c.committed_at,
    NULLIF(btrim(d.endpoint_a),'') endpoint_a, NULLIF(btrim(d.endpoint_b),'') endpoint_b,
    NULLIF(lower(btrim(d.endpoint_a_device)),'') owner_a, NULLIF(lower(btrim(d.endpoint_b_device)),'') owner_b,
    NULLIF(btrim(d.endpoint_a_port),'') port_a, NULLIF(btrim(d.endpoint_b_port),'') port_b,
@@ -50,7 +50,7 @@ func (s *Service) recognitionLinkSummary(ctx context.Context, id uuid.UUID) (map
 SELECT jsonb_build_object(
  'candidates',(SELECT count(*) FROM source),
  'source_complete',(SELECT count(*) FROM source WHERE endpoint_a IS NOT NULL AND endpoint_b IS NOT NULL),
- 'validated',(SELECT count(*) FROM source WHERE issue_type='ready_to_relate' OR review_state='accepted'),
+ 'validated',(SELECT count(*) FROM source WHERE issue_type='ready_to_relate' OR committed_at IS NOT NULL),
  'needs_review',(SELECT count(*) FROM source WHERE review_state='needs_input'),
  'conflicting',(SELECT count(*) FROM source WHERE change_kind='conflict'),
  'repeated_source_pairs',(SELECT COALESCE(sum(n-1),0) FROM repeated),

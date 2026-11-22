@@ -243,6 +243,9 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			vs[pos].Plan = pending[i].Plan
 		}
 	}
+	if e = s.materializeSourceConnections(ctx, tx, p, j.ProjectID, dep, vs); e != nil {
+		return e
+	}
 	unresolved := []uuid.UUID{}
 	usable := []reviewCandidate{}
 	examples := []string{}
@@ -513,7 +516,7 @@ WHERE import_id=$1 ORDER BY created_at DESC,change_set_id DESC LIMIT 1`, id).Sca
 }
 
 func (s *Service) finishCommit(ctx context.Context, j jobs.Job, id uuid.UUID) error {
-	if e := s.resolveImport(ctx, j, id); e != nil {
+	if e := s.resolveImport(ctx, j, id, true); e != nil {
 		return e
 	}
 	tx, e := s.IAM.Pool.Begin(ctx)

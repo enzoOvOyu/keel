@@ -46,10 +46,13 @@ const baseReviewLaneSQL = `CASE
   AND COALESCE(btrim(c.content->'attributes'->>'rack_name'),'')<>'' THEN 'dependency'
  ELSE 'attention' END`
 
-const reviewLaneSQL = `CASE WHEN endpoint_review.candidate_id IS NOT NULL THEN 'attention' ELSE (` + baseReviewLaneSQL + `) END`
+const reviewLaneSQL = `CASE WHEN endpoint_review.candidate_id IS NOT NULL OR
+ (c.review_state='needs_input' AND c.issue_type='CONNECTION_ENDPOINTS_REQUIRED' AND c.planning_generation_id IS NULL AND c.domain_plan->'source_endpoints' IS NOT NULL)
+ THEN 'attention' ELSE (` + baseReviewLaneSQL + `) END`
 const reviewEndpointJoin = ` LEFT JOIN source_endpoint_review endpoint_review ON endpoint_review.candidate_id=c.candidate_id`
 
 const reviewSubjectSQL = `CASE
+	WHEN endpoint_review.candidate_id IS NOT NULL THEN array_to_string(endpoint_review.names,' · ')
  WHEN c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED' THEN coalesce(c.content->'attributes'->'inference_proposals'->0->>'rule_ref','')
  WHEN c.issue_type IN ('MODEL_REVISION_REQUIRED','EXPECTED_MODEL_TEMPLATE_REQUIRED') THEN concat_ws(' · ',nullif(c.content->'attributes'->>'asset_type',''),nullif(c.content->'attributes'->>'manufacturer',''),nullif(c.content->'attributes'->>'model_name',''))
  WHEN c.issue_type='CONNECTION_ENDPOINTS_REQUIRED' THEN concat_ws(',',
@@ -59,7 +62,9 @@ const reviewSubjectSQL = `CASE
    CASE WHEN coalesce(c.content#>>'{attributes,endpoint_b}','')='' AND coalesce(c.content#>>'{attributes,endpoint_b_port}','')='' THEN 'endpoint_b_port' END)
  ELSE '' END`
 const reviewIssueSQL = `CASE WHEN endpoint_review.candidate_id IS NOT NULL THEN '` + missingSourceEndpointGroup + `' ELSE c.issue_type END`
-const reviewGroupSQL = `CASE WHEN endpoint_review.candidate_id IS NOT NULL THEN c.import_id::text||':` + missingSourceEndpointGroup + `' ELSE c.import_id::text||':'||c.issue_type||':'||(` + baseReviewLaneSQL + `)||':'||md5(` + reviewSubjectSQL + `) END`
+const reviewGroupSQL = `CASE WHEN endpoint_review.candidate_id IS NOT NULL THEN c.import_id::text||':` + missingSourceEndpointGroup + `' ||
+ CASE WHEN c.domain_plan->'source_endpoints' IS NULL THEN '' ELSE ':'||md5(lower(array_to_string(endpoint_review.names,chr(31)))) END
+ ELSE c.import_id::text||':'||c.issue_type||':'||(` + reviewLaneSQL + `)||':'||md5(` + reviewSubjectSQL + `) END`
 const visibleResultSQL = `c.issue_type<>'` + filteredAuxiliaryIssue + `'`
 const reviewSummarySelect = `SELECT coalesce(jsonb_object_agg(lane,n),'{}'::jsonb) FROM (
    SELECT ` + reviewLaneSQL + ` lane,count(*) n FROM kickoff.candidate c` + reviewEndpointJoin + `

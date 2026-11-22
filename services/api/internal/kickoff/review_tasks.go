@@ -32,7 +32,7 @@ const reviewTaskStateSQL = `CASE WHEN t.state='cancelled' THEN 'cancelled' WHEN 
 
 const reviewTaskBaseJSON = `jsonb_build_object('model_group_id',nullif(w.payload->>'model_group_id',''),'inference_count',t.inference_count,'action',t.action,'task_id',t.task_id,'import_id',t.import_id,'state',` + reviewTaskStateSQL + `,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'worker_queued',w.status='queued','created_at',t.created_at,'updated_at',t.updated_at)`
 
-const reviewTaskJSON = reviewTaskBaseJSON + ` || jsonb_build_object('committed',CASE WHEN t.action='match_models' THEN 0 ELSE (SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND i.state='done' AND i.snapshot IS NOT NULL AND c.committed_at IS NOT NULL) END,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id)` + reviewEndpointJoin + ` WHERE i.task_id=t.task_id ORDER BY (c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED') DESC,c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
+const reviewTaskJSON = reviewTaskBaseJSON + ` || jsonb_build_object('committed',CASE WHEN t.action='match_models' THEN 0 ELSE (SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND i.state='done' AND i.snapshot IS NOT NULL AND c.committed_at IS NOT NULL) END,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id)` + reviewEndpointJoin + ` WHERE i.task_id=t.task_id ORDER BY (c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED') DESC,(c.content->>'entity_type'='device') DESC,c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
 
 const reviewTaskByIDSQL = `WITH review_imports AS (
  SELECT import_id FROM kickoff.review_task WHERE task_id=$1 AND state='ready'
@@ -99,6 +99,11 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 		}
 		if _, e := tx.Exec(r.Context(), query, args...); e != nil {
 			return task, nil, e
+		}
+		if in.Action == "" {
+			if e := addSourceConnectionDependencies(r.Context(), tx, id, task, nil); e != nil {
+				return task, nil, e
+			}
 		}
 		// 独立型号组可同时排队；只排斥候选相交的匹配任务。采用/入库仍占用整批资料。
 		var active bool
@@ -518,6 +523,11 @@ func (s *Service) reviewTaskBatch(ctx context.Context, j jobs.Job) (bool, error)
 		return false, e
 	}
 	if state == "preparing" {
+		if action == "" {
+			if e = addSourceConnectionDependencies(ctx, tx, in.ImportID, in.TaskID, ids); e != nil {
+				return false, e
+			}
+		}
 		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET prepared=prepared+$2,processed=CASE WHEN action='match_models' THEN processed+$2 ELSE processed END,ready=ready+$3,model_matched=model_matched+$4,model_unmatched=model_unmatched+$5,skipped=skipped+$6,inference_count=inference_count+$7,updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), ready, matched, unmatched, skipped, inferenceCount)
 	} else {
 		_, e = tx.Exec(ctx, `UPDATE kickoff.review_task SET processed=processed+$2,accepted=accepted+$3,skipped=skipped+$4,ready=ready+$5,inference_count=greatest(0,inference_count-$6),updated_at=now() WHERE task_id=$1`, in.TaskID, len(ids), accepted, skipped, ready, confirmed)
@@ -630,7 +640,7 @@ func adoptableCandidate(v reviewCandidate) bool {
 	if planningDependency(v) {
 		return true
 	}
-	if textField(v.Content, "entity_type") != "physical_connection" || v.Issue != "CONNECTION_ENDPOINTS_REQUIRED" || len(candidateEvidence(v)) == 0 {
+	if v.Generation == nil || textField(v.Content, "entity_type") != "physical_connection" || v.Issue != "CONNECTION_ENDPOINTS_REQUIRED" || len(candidateEvidence(v)) == 0 {
 		return false
 	}
 	a := attributes(v)

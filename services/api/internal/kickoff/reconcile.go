@@ -4,6 +4,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -36,8 +38,11 @@ func (s *Service) reconcileImport(w http.ResponseWriter, r *http.Request) error 
 		return e
 	}
 	afterID := uuid.Nil
+	relationships := false
 	if after != "" {
-		afterID, e = uuid.Parse(after)
+		var value string
+		value, relationships = strings.CutPrefix(after, "relations:")
+		afterID, e = uuid.Parse(value)
 		if e != nil {
 			return iam.Invalid
 		}
@@ -57,7 +62,15 @@ func (s *Service) reconcileImport(w http.ResponseWriter, r *http.Request) error 
 		if revision != in.ExpectedReviewRevision {
 			return command, nil, iam.Conflict
 		}
-		rows, e := tx.Query(r.Context(), `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE import_id=$1 AND candidate_id>$2 AND review_state IN('suggested','needs_input') AND issue_type<>'deferred' AND committed_at IS NULL AND content->>'entity_type' IN('device','physical_connection','rack_placement','port','interface','component') ORDER BY candidate_id LIMIT 201 FOR UPDATE`, id, afterID)
+		if after == "" {
+			if e = prepareSourceConnectionEvidence(r.Context(), tx, id); e != nil {
+				return command, nil, e
+			}
+		}
+		rows, e := tx.Query(r.Context(), `SELECT `+reviewColumns+` FROM kickoff.candidate WHERE import_id=$1
+ AND ((content->>'entity_type'<>'device'),candidate_id)>($3,$2) AND review_state IN('suggested','needs_input') AND issue_type<>'deferred' AND committed_at IS NULL
+ AND content->>'entity_type' IN('device','physical_connection','rack_placement','port','interface','component')
+ ORDER BY (content->>'entity_type'<>'device'),candidate_id LIMIT 201 FOR UPDATE`, id, afterID, relationships)
 		if e != nil {
 			return command, nil, e
 		}
@@ -78,6 +91,12 @@ func (s *Service) reconcileImport(w http.ResponseWriter, r *http.Request) error 
 		more := len(vs) > 200
 		if more {
 			vs = vs[:200]
+		}
+		if len(vs) > 0 && textField(vs[0].Content, "entity_type") == "device" {
+			boundary := slices.IndexFunc(vs, func(v reviewCandidate) bool { return textField(v.Content, "entity_type") != "device" })
+			if boundary > 0 {
+				vs, more = vs[:boundary], true
+			}
 		}
 		if len(vs) > 0 {
 			if e = s.resolveCandidates(r.Context(), *iam.Current(r), project, dep, vs); e != nil {
@@ -103,7 +122,11 @@ func (s *Service) reconcileImport(w http.ResponseWriter, r *http.Request) error 
 		}
 		var next *string
 		if more {
-			v := base64.RawURLEncoding.EncodeToString([]byte(finger + ":" + vs[len(vs)-1].ID.String()))
+			cursor := vs[len(vs)-1].ID.String()
+			if textField(vs[0].Content, "entity_type") != "device" {
+				cursor = "relations:" + cursor
+			}
+			v := base64.RawURLEncoding.EncodeToString([]byte(finger + ":" + cursor))
 			next = &v
 		}
 		return command, marsh(map[string]any{"command_id": command, "processed": len(vs), "ready": ready, "needs_input": len(vs) - ready, "next_cursor": next, "review_revision": revision}), nil

@@ -2,16 +2,17 @@ package kickoff
 
 import (
 	"context"
+	"strings"
+
 	"github.com/google/uuid"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/ports"
-	"strings"
 )
 
 func sourceEndpointScope(v reviewCandidate, side string) ports.EndpointScope {
 	a := attributes(v)
 	owner, name := textField(a, side+"_device"), textField(a, side+"_port")
-	if owner == "" || name == "" || textField(a, side) != owner+"/"+name {
+	if ref := textField(a, side); name == "" || (ref != "" && ref != owner+"/"+name) {
 		return ports.EndpointScope{}
 	}
 	data, _ := a["engineering"].(map[string]any)
@@ -21,41 +22,48 @@ func sourceEndpointScope(v reviewCandidate, side string) ports.EndpointScope {
 // Reuse source aliases only after inventory has a canonical, committed identity.
 // Ambiguous aliases stay unresolved and are never converted by fuzzy matching.
 func (s *Service) resolveSourceEndpointAliases(ctx context.Context, p iam.Principal, project uuid.UUID, dep *uuid.UUID, inputs []ports.ImportRelationQuery, candidates []reviewCandidate) error {
-	rows, e := s.IAM.Pool.Query(ctx, `SELECT c.content->'attributes'->>'display_name',c.content->'attributes'->'engineering'->>'device.alias',c.content->'attributes'->'engineering'->>'location.original_label',c.result_ci_id FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id) WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND c.committed_at IS NOT NULL AND c.content->>'entity_type'='device'`, p.TenantID, project, dep)
+	needed := map[string]bool{}
+	for _, q := range inputs {
+		a, _, _ := ports.SplitEndpoint(q.EndpointA, q.SourceEndpointOwners[0])
+		b, _, _ := ports.SplitEndpoint(q.EndpointB, q.SourceEndpointOwners[1])
+		for _, label := range []string{q.AssetName, q.RackName, a, b} {
+			if key := engineeringName(label); key != "" {
+				needed[key] = true
+			}
+		}
+	}
+	if len(needed) == 0 {
+		return nil
+	}
+	labels := make([]string, 0, len(needed))
+	for label := range needed {
+		labels = append(labels, label)
+	}
+	rows, e := s.IAM.Pool.Query(ctx, `WITH committed_imports AS MATERIALIZED (
+ SELECT j.import_id FROM kickoff.import_job j
+ WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3)
+ AND EXISTS(SELECT 1 FROM kickoff.change_set x WHERE x.import_id=j.import_id)
+ )
+ SELECT DISTINCT lower(btrim(n.label)),c.result_ci_id
+ FROM committed_imports j JOIN kickoff.candidate c USING(import_id)
+ CROSS JOIN LATERAL unnest(ARRAY[c.content#>>'{attributes,display_name}',c.content#>>'{attributes,engineering,device.alias}',c.content#>>'{attributes,engineering,location.original_label}']) n(label)
+ WHERE c.committed_at IS NOT NULL AND c.result_ci_id IS NOT NULL AND c.content->>'entity_type'='device' AND lower(btrim(n.label))=ANY($4::text[])`, p.TenantID, project, dep, labels)
 	if e != nil {
 		return e
 	}
 	defer rows.Close()
-	type owner struct {
-		id   uuid.UUID
-		name string
-	}
-	aliases := map[string]owner{}
+	aliases := map[string]uuid.UUID{}
 	ambiguous := map[string]bool{}
 	for rows.Next() {
 		var name string
-		var a, b *string
 		var id uuid.UUID
-		if e = rows.Scan(&name, &a, &b, &id); e != nil {
+		if e = rows.Scan(&name, &id); e != nil {
 			return e
 		}
-		names := []string{name}
-		if a != nil {
-			names = append(names, *a)
+		if old, ok := aliases[name]; ok && old != id {
+			ambiguous[name] = true
 		}
-		if b != nil {
-			names = append(names, *b)
-		}
-		for _, v := range names {
-			key := strings.ToLower(strings.TrimSpace(v))
-			if key == "" {
-				continue
-			}
-			if old, ok := aliases[key]; ok && old.id != id {
-				ambiguous[key] = true
-			}
-			aliases[key] = owner{id, name}
-		}
+		aliases[name] = id
 	}
 	if e = rows.Err(); e != nil {
 		return e
@@ -68,29 +76,30 @@ func (s *Service) resolveSourceEndpointAliases(ctx context.Context, p iam.Princi
 		if inputs[i].AssetID == nil {
 			key := strings.ToLower(strings.TrimSpace(inputs[i].AssetName))
 			if v, ok := aliases[key]; ok && !ambiguous[key] {
-				id := v.id
-				inputs[i].AssetID = &id
+				inputs[i].AssetID = &v
 			}
 		}
 		if inputs[i].RackID == nil {
 			key := strings.ToLower(strings.TrimSpace(inputs[i].RackName))
 			if v, ok := aliases[key]; ok && !ambiguous[key] {
-				id := v.id
-				inputs[i].RackID = &id
+				inputs[i].RackID = &v
 			}
 		}
 		for side, field := range map[string]*string{"endpoint_a": &inputs[i].EndpointA, "endpoint_b": &inputs[i].EndpointB} {
+			if *field == "" {
+				continue
+			}
 			name, port, _ := strings.Cut(*field, "/")
 			a := explicit[inputs[i].ItemID]
 			sourceOwner, sourcePort := textField(a, side+"_device"), textField(a, side+"_port")
 			// The parsed columns disambiguate qualified owners and ports
 			// such as cx8-1/1. An operator's correction replaces that pair.
-			if sourceOwner != "" && sourcePort != "" && (*field == "" || *field == sourceOwner+"/"+sourcePort) {
+			if sourceOwner != "" && sourcePort != "" && *field == sourceOwner+"/"+sourcePort {
 				name, port = sourceOwner, sourcePort
 			}
 			key := strings.ToLower(strings.TrimSpace(name))
 			if v, exists := aliases[key]; exists && port != "" && !ambiguous[key] {
-				*field = v.id.String() + "/" + port
+				*field = v.String() + "/" + port
 			}
 		}
 	}
