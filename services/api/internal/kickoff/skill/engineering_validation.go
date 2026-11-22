@@ -2,8 +2,11 @@ package skill
 
 import (
 	"fmt"
+	"net"
+	"net/netip"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -16,11 +19,12 @@ type SourceSpan struct {
 	Width   int   `json:"width,omitempty"`
 }
 type SourceBounds struct {
-	Start        int          `json:"start_row"`
-	End          int          `json:"end_row"`
-	Columns      int          `json:"columns"`
-	Spans        []SourceSpan `json:"spans,omitempty"`
-	LayoutRanges []string     `json:"layout_ranges,omitempty"`
+	Start         int          `json:"start_row"`
+	End           int          `json:"end_row"`
+	Columns       int          `json:"columns"`
+	Spans         []SourceSpan `json:"spans,omitempty"`
+	OptionalSpans []SourceSpan `json:"optional_spans,omitempty"`
+	LayoutRanges  []string     `json:"layout_ranges,omitempty"`
 }
 
 func validateEngineeringPlan(plan EngineeringPlan, bounds *SourceBounds) (EngineeringPlan, []string) {
@@ -135,4 +139,64 @@ func validateEngineeringPlan(plan EngineeringPlan, bounds *SourceBounds) (Engine
 
 func engineeringPlanDiagnostic(issues []string) string {
 	return "ENGINEERING_PLAN_COVERAGE: " + strings.Join(issues, "; ")
+}
+
+var rateOnly = regexp.MustCompile(`(?i)^\d+(?:\.\d+)?\s*(?:[gmk]bps|g|m|bps)$`)
+
+func invalidTypedBindings(plan EngineeringPlan, in Input) (EngineeringPlan, []string) {
+	var issues []string
+	regions := plan.Regions[:0]
+	for _, region := range plan.Regions {
+		bindings := region.Bindings[:0]
+		for _, b := range region.Bindings {
+			valid := typedSampleValidator(b.Path)
+			if valid != nil {
+				populated, compatible := false, false
+				for _, ev := range in.Evidence {
+					row, _ := ev.Locator["row"].(int)
+					if row < region.Start || row > region.End {
+						continue
+					}
+					raw, _ := ev.Raw.(map[string]any)
+					cells, _ := raw["cells"].(map[string]any)
+					value, _ := cells[strconv.Itoa(b.Column)].(string)
+					value = strings.TrimSpace(value)
+					if value == "" || strings.HasPrefix(value, "#") || value == "-" || value == "—" {
+						continue
+					}
+					populated = true
+					compatible = compatible || valid(value)
+				}
+				if populated && !compatible {
+					issues = append(issues, fmt.Sprintf("region %q: column %d values do not support %s", region.Name, b.Column, b.Path))
+					continue
+				}
+			}
+			bindings = append(bindings, b)
+		}
+		if len(bindings) > 0 {
+			region.Bindings = bindings
+			regions = append(regions, region)
+		}
+	}
+	plan.Regions = regions
+	return plan, issues
+}
+
+func typedSampleValidator(path string) func(string) bool {
+	switch path {
+	case "endpoint_a.port", "endpoint_b.port", "interface.port":
+		return func(value string) bool { return !rateOnly.MatchString(value) }
+	case "interface.mac":
+		return func(value string) bool { _, err := net.ParseMAC(value); return err == nil }
+	case "interface.address", "network.management_ip", "network.loopback_ip":
+		return func(value string) bool {
+			if _, err := netip.ParseAddr(value); err == nil {
+				return true
+			}
+			_, err := netip.ParsePrefix(value)
+			return err == nil
+		}
+	}
+	return nil
 }

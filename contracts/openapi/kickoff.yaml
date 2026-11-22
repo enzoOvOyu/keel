@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.22.0
+  version: 1.23.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -7043,6 +7043,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/KickoffNamingInference'
+        owner_context:
+          type: object
+          additionalProperties: false
+          description: Source-backed identity and position details returned only when searching for an endpoint owner.
+          properties:
+            serial_number: { type: string }
+            site: { type: string }
+            cage: { type: string }
+            rack_name: { type: string }
+            u_position: { type: string }
+            sheet: { type: string }
+            cell_range: { type: string }
         candidate_id:
           type: string
           format: uuid

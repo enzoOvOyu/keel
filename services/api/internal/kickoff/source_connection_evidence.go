@@ -3,6 +3,7 @@ package kickoff
 import (
 	"context"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -68,7 +69,7 @@ func indexWorkbookDevicePlacement(index sourceDeviceIndex, r workbookRecord) {
 			continue
 		}
 		if key := sourcePlacementLabelKey(name, r.value(path), unit); key != "" {
-			index.add("placement_label", key, sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, proof}})
+			index.add("placement_label", key, workbookDeviceIdentity(r))
 		}
 	}
 }
@@ -107,13 +108,18 @@ type sourceDeviceProposal struct {
 // Build the workbook-wide relation index once, before AI role interpretation.
 // It is also reusable for previously recognized imports through reconcile.
 func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUID) (bool, error) {
+	return updateSourceConnectionEvidence(ctx, tx, id, nil, nil)
+}
+
+func updateSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUID, readIDs, updateIDs []uuid.UUID) (bool, error) {
 	rows, err := tx.Query(ctx, `SELECT c.candidate_id,c.source_document_id,c.chunk_id,c.content->>'entity_type',
  (c.content->'attributes')-'engineering',coalesce(c.content#>'{attributes,engineering}','{}'),
- jsonb_path_query_array(c.content,'$.field_evidence[*] ? (@.field_path == "display_name" || @.field_path == "asset_type" || @.field_path starts with "engineering.device." || @.field_path starts with "engineering.location." || @.field_path starts with "engineering.network." || @.field_path == "endpoint_a_device" || @.field_path == "endpoint_b_device" || @.field_path == "engineering.endpoint_a.device_category" || @.field_path == "engineering.endpoint_b.device_category")'),
+ jsonb_path_query_array(c.content,'$.field_evidence[*] ? (@.field_path == "display_name" || @.field_path == "asset_type" || @.field_path starts with "engineering.device." || @.field_path starts with "engineering.location." || @.field_path starts with "engineering.network." || @.field_path starts with "engineering.cable." || @.field_path starts with "engineering.endpoint_" || @.field_path starts with "endpoint_" || @.field_path == "length_mm")'),
  (c.committed_at IS NULL AND c.decision_id IS NULL AND c.review_state IN('suggested','needs_input')
   AND c.resolution='{}' AND NOT jsonb_path_exists(c.content,'$.field_evidence[*] ? (@.resolution_rule_ref == "human-review-v1")'))
  FROM kickoff.candidate c WHERE c.import_id=$1 AND c.planning_generation_id IS NULL AND c.review_state NOT IN('superseded','rejected')
- AND c.content->>'entity_type' IN('device','physical_connection') ORDER BY c.candidate_id`, id)
+ AND c.content->>'entity_type' IN('device','physical_connection')
+ AND ($2::uuid[] IS NULL OR c.content->>'entity_type'='device' OR c.candidate_id=ANY($2)) ORDER BY c.candidate_id`, id, readIDs)
 	if err != nil {
 		return false, err
 	}
@@ -145,8 +151,10 @@ func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUI
 		return false, err
 	}
 	links, devicePatches := workbookDeviceReferences(devices, editableDevices)
-	if err = persistWorkbookDeviceReferences(ctx, tx, id, links, devicePatches); err != nil {
-		return false, err
+	if readIDs == nil {
+		if err = persistWorkbookDeviceReferences(ctx, tx, id, links, devicePatches); err != nil {
+			return false, err
+		}
 	}
 	for _, r := range devices {
 		if _, linked := links[r.id]; linked {
@@ -157,7 +165,7 @@ func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUI
 		name := textField(r.attrs, "display_name")
 		for _, label := range workbookDeviceLabels(r) {
 			if sourceValuePresent(label) {
-				knownDevices[engineeringName(label)] = true
+				knownDevices[r.document.String()+"\x00"+engineeringName(label)] = true
 			}
 		}
 		room := r.value("location.room_code")
@@ -170,13 +178,22 @@ func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			if proof == nil {
 				proof = r.evidence("location.room_code")
 			}
-			slots.add("position", key, sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, proof}})
+			owner := workbookDeviceIdentity(r)
+			owner.proof = workbookDatum{name, proof}
+			slots.add("position", key, owner)
 		}
 	}
 	if len(connections) == 0 {
 		return len(links) > 0, nil
 	}
 	patches, proposals := prepareWorkbookConnectionPatches(id, connections, chunks, sources, slots, knownDevices, links)
+	if updateIDs != nil {
+		wanted := make(map[uuid.UUID]bool, len(updateIDs))
+		for _, candidate := range updateIDs {
+			wanted[candidate] = true
+		}
+		patches = slices.DeleteFunc(patches, func(p workbookPatch) bool { return !wanted[p.ID] })
+	}
 	if len(proposals) > 0 {
 		if _, err = tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count)
  SELECT x.chunk,k.import_id,k.source_document_id,k.section_id,'commit','succeeded','source-connection-owners:'||k.chunk_id::text,k.row_start,count(*)
@@ -192,12 +209,14 @@ func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUI
 	}
 	tag, err := tx.Exec(ctx, `UPDATE kickoff.candidate c
  SET content=jsonb_set(jsonb_set(c.content,'{attributes}',(c.content->'attributes')||x.attrs||jsonb_build_object(
-    'engineering',(coalesce(c.content#>'{attributes,engineering}','{}')-ARRAY['connection.validation','connection.conflict_members','connection.conflict_subject','connection.conflict_ports','connection.duplicate_of','connection.repeated_sources'])||x.engineering),true),
+    'engineering',(coalesce(c.content#>'{attributes,engineering}','{}')-ARRAY['connection.validation','connection.conflict_members','connection.conflict_subject','connection.conflict_ports','connection.duplicate_of','connection.repeated_sources','connection.pair_key'])||x.engineering)
+    ||CASE WHEN coalesce(x.units,'{}')<>'{}' AND x.units<>'null' THEN jsonb_build_object('engineering_units',coalesce(c.content#>'{attributes,engineering_units}','{}')||x.units) ELSE '{}' END,true),
     '{field_evidence}',coalesce(c.content->'field_evidence','[]')||x.evidence,true),revision=c.revision+1
- FROM jsonb_to_recordset($2::jsonb) x(id uuid,attrs jsonb,engineering jsonb,evidence jsonb)
- WHERE c.import_id=$1 AND c.candidate_id=x.id AND c.committed_at IS NULL AND c.decision_id IS NULL
+ FROM jsonb_to_recordset($2::jsonb) x(id uuid,attrs jsonb,engineering jsonb,evidence jsonb,units jsonb)
+ WHERE c.import_id=$1 AND c.candidate_id=x.id AND c.committed_at IS NULL AND c.review_state IN('suggested','needs_input')
+ AND (c.decision_id IS NULL OR $3::uuid[] IS NOT NULL)
  AND (x.attrs<>'{}' OR x.evidence<>'[]' OR coalesce(c.content#>'{attributes,engineering}','{}') IS DISTINCT FROM
-    (coalesce(c.content#>'{attributes,engineering}','{}')-ARRAY['connection.validation','connection.conflict_members','connection.conflict_subject','connection.conflict_ports','connection.duplicate_of','connection.repeated_sources'])||x.engineering)`, id, marsh(patches))
+    (coalesce(c.content#>'{attributes,engineering}','{}')-ARRAY['connection.validation','connection.conflict_members','connection.conflict_subject','connection.conflict_ports','connection.duplicate_of','connection.repeated_sources','connection.pair_key'])||x.engineering)`, id, marsh(patches), updateIDs)
 	return len(links)+len(proposals) > 0 || tag.RowsAffected() > 0, err
 }
 
@@ -214,8 +233,11 @@ func prepareWorkbookConnectionPatches(id uuid.UUID, records []workbookRecord, ch
 			continue
 		}
 		for j, side := range sourceConnectionSides {
+			if r.humanEndpoint(side) {
+				continue
+			}
 			name := textField(r.attrs, side+"_device")
-			if !sourceValuePresent(name) || !sourceValuePresent(textField(r.attrs, side+"_port")) || r.data[side+".identity_conflict"] == true {
+			if !sourceValuePresent(name) || !sourceValuePresent(textField(r.attrs, side+"_port")) {
 				continue
 			}
 			path := side + ".device_candidate_id"
@@ -226,7 +248,11 @@ func prepareWorkbookConnectionPatches(id uuid.UUID, records []workbookRecord, ch
 					continue
 				}
 				if match.candidate == "" {
-					match = sources[r.document].identities[identityKey("name", engineeringName(name))]
+					match, conflict = sources[r.document].identities.namedOwner(r, side, name)
+					if conflict {
+						patches[i].Engineering[side+".identity_conflict"] = true
+						continue
+					}
 				}
 				if match.candidate == "" {
 					key := sourcePlacementLabelKey(name, r.value(side+".rack"), r.value(side+".u_start"))
@@ -238,6 +264,13 @@ func prepareWorkbookConnectionPatches(id uuid.UUID, records []workbookRecord, ch
 					}
 				}
 				if match.candidate != "" {
+					if match.contradicts(r, side) {
+						patches[i].Engineering[side+".identity_conflict"] = true
+						continue
+					}
+					if r.data[side+".identity_conflict"] == true {
+						patches[i].Engineering[side+".identity_conflict"] = false
+					}
 					patches[i].Engineering[path] = match.candidate
 					patches[i].link("engineering."+path, match.candidate, match.proof)
 					continue
@@ -251,8 +284,8 @@ func prepareWorkbookConnectionPatches(id uuid.UUID, records []workbookRecord, ch
 				}
 				continue
 			}
-			key := engineeringName(name)
-			if knownDevices[key] {
+			key := sourceEndpointKey(r, side)
+			if knownDevices[r.document.String()+"\x00"+engineeringName(name)] || r.data[side+".identity_conflict"] == true {
 				continue
 			}
 			category := sourceConnectionCategory(r.value(side + ".device_category"))
@@ -289,13 +322,13 @@ func prepareWorkbookConnectionPatches(id uuid.UUID, records []workbookRecord, ch
 			continue
 		}
 		for _, side := range sourceConnectionSides {
-			key := engineeringName(textField(r.attrs, side+"_device"))
+			key := sourceEndpointKey(r, side)
 			path := side + ".device_candidate_id"
 			// Do not replace an explicit or cross-sheet owner with a derived one.
 			if qualified[key].category != "" && r.value(path) == "" && patches[i].Engineering[path] == nil && r.data[side+".identity_conflict"] != true && patches[i].Engineering[side+".identity_conflict"] != true {
 				owner := uuid.NewSHA1(id, []byte("source-endpoint-device:"+key)).String()
 				patches[i].Engineering[path] = owner
-				patches[i].link("engineering."+path, owner, workbookDatum{key, sourceNameEvidence(r, side)})
+				patches[i].link("engineering."+path, owner, workbookDatum{textField(r.attrs, side+"_device"), sourceNameEvidence(r, side)})
 			}
 		}
 	}

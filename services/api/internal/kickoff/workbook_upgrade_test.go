@@ -26,6 +26,13 @@ func TestWorkbookTypedIdentityRetainsProofAndDoesNotGuess(t *testing.T) {
 	if patch.Attrs["endpoint_a"] != nil || patch.Engineering["endpoint_a.identity_conflict"] != true {
 		t.Fatalf("contradicting serial should prevent inference: %+v", patch)
 	}
+	record.attrs["endpoint_a_device"] = "host-01"
+	delete(record.data, "endpoint_a.asset_number")
+	delete(record.data, "endpoint_a.guid")
+	patch, _ = b.merge(record)
+	if patch.Engineering["endpoint_a.identity_conflict"] != true || patch.Engineering["endpoint_a.device_candidate_id"] != nil {
+		t.Fatalf("same name must not override an unmatched serial: %+v", patch)
+	}
 }
 
 func TestWorkbookConnectionCanonicalPairsAndBreakoutChannels(t *testing.T) {
@@ -68,5 +75,21 @@ func TestSecondaryTableUnderNativeHeadersIsStillInterpreted(t *testing.T) {
 	got := extractEngineering(row, uuid.New(), plan, nil)
 	if len(got) != 1 || got[0].Content["entity_type"] != "physical_connection" {
 		t.Fatalf("secondary region not interpreted: %+v", got)
+	}
+}
+
+func TestWorkbookRepeatedCableCombinesComplementaryEvidence(t *testing.T) {
+	doc, left, right := uuid.New(), uuid.NewString(), uuid.NewString()
+	link := func(path, value string) workbookRecord {
+		return workbookRecord{id: uuid.New(), document: doc, kind: "physical_connection", attrs: map[string]any{"endpoint_a_port": "swp1", "endpoint_b_port": "eth1"},
+			data:   map[string]any{"endpoint_a.device_candidate_id": left, "endpoint_b.device_candidate_id": right, path: value},
+			fields: []map[string]any{{"field_path": "engineering." + path, "project_evidence_ref": uuid.NewString()}}}
+	}
+	rows := []workbookRecord{link("cable.model", "AOC-25"), link("cable.speed", "100G")}
+	patches := []workbookPatch{{Engineering: map[string]any{}}, {Engineering: map[string]any{}}}
+	reconcileWorkbookConnections(rows, patches, map[uuid.UUID]*workbookSources{doc: newWorkbookSources()})
+	if patches[0].Engineering["connection.validation"] != nil || patches[0].Engineering["cable.speed"] != "100G" ||
+		len(patches[0].Evidence) != 1 || patches[1].Engineering["connection.duplicate_of"] != rows[0].id.String() {
+		t.Fatalf("complementary details did not merge: %+v", patches)
 	}
 }

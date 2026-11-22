@@ -564,22 +564,24 @@ func (s *Service) prepareCommitGroups(ctx context.Context, j jobs.Job, id uuid.U
 	if e = reconcileRackSummaries(ctx, tx, id); e != nil {
 		return e
 	}
-	rows, e := tx.Query(ctx, `SELECT c.chunk_id,c.source_document_id,c.content->>'entity_type',count(*) FROM kickoff.candidate c JOIN kickoff.chunk_run k USING(chunk_id) WHERE c.import_id=$1 AND k.stage<>'commit' AND c.review_state<>'superseded' GROUP BY c.chunk_id,c.source_document_id,c.content->>'entity_type'`, id)
+	rows, e := tx.Query(ctx, `SELECT c.chunk_id,c.content->>'entity_type',count(*) FROM kickoff.candidate c JOIN kickoff.chunk_run k USING(chunk_id) WHERE c.import_id=$1 AND k.stage<>'commit' AND c.review_state<>'superseded' GROUP BY c.chunk_id,c.content->>'entity_type'`, id)
 	if e != nil {
 		return e
 	}
 	type group struct {
-		chunk, source uuid.UUID
-		kind          string
-		count         int
+		Original uuid.UUID `json:"original"`
+		Chunk    uuid.UUID `json:"chunk"`
+		Kind     string    `json:"kind"`
+		Count    int       `json:"count"`
 	}
 	groups := []group{}
 	for rows.Next() {
 		var g group
-		if e = rows.Scan(&g.chunk, &g.source, &g.kind, &g.count); e != nil {
+		if e = rows.Scan(&g.Original, &g.Kind, &g.Count); e != nil {
 			rows.Close()
 			return e
 		}
+		g.Chunk = uuid.NewSHA1(g.Original, []byte("commit:"+g.Kind))
 		groups = append(groups, g)
 	}
 	e = rows.Err()
@@ -587,12 +589,16 @@ func (s *Service) prepareCommitGroups(ctx context.Context, j jobs.Job, id uuid.U
 	if e != nil {
 		return e
 	}
-	for _, g := range groups {
-		chunk := uuid.NewSHA1(g.chunk, []byte("commit:"+g.kind))
-		if _, e = tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count) SELECT $1,import_id,source_document_id,section_id,'commit','pending','commit:'||$4::uuid::text||':'||$2,row_start,$3 FROM kickoff.chunk_run WHERE chunk_id=$4 ON CONFLICT(chunk_id) DO NOTHING`, chunk, g.kind, g.count, g.chunk); e != nil {
+	if len(groups) > 0 {
+		batch := marsh(groups)
+		if _, e = tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count)
+ SELECT g.chunk,k.import_id,k.source_document_id,k.section_id,'commit','pending','commit:'||g.original::text||':'||g.kind,k.row_start,g.count
+ FROM jsonb_to_recordset($1::jsonb) g(original uuid,chunk uuid,kind text,count int) JOIN kickoff.chunk_run k ON k.chunk_id=g.original
+ ON CONFLICT(chunk_id) DO NOTHING`, batch); e != nil {
 			return e
 		}
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET chunk_id=$2 WHERE chunk_id=$1 AND content->>'entity_type'=$3 AND review_state<>'superseded'`, g.chunk, chunk, g.kind); e != nil {
+		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate c SET chunk_id=g.chunk FROM jsonb_to_recordset($1::jsonb) g(original uuid,chunk uuid,kind text)
+ WHERE c.import_id=$2 AND c.chunk_id=g.original AND c.content->>'entity_type'=g.kind AND c.review_state<>'superseded'`, batch, id); e != nil {
 			return e
 		}
 	}

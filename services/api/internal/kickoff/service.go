@@ -87,7 +87,16 @@ func (s *Service) resource(r *http.Request, table, col, path, permission string)
 }
 
 const fileJSON = `jsonb_build_object('source_kind',f.source_kind,'source_document_id',f.source_document_id,'scope',jsonb_build_object('project_id',f.project_id,'deployment_id',f.deployment_id),'filename',f.filename,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'checksum',f.checksum,'scan_state',f.scan_state,'parse_state',f.parse_state,'revision',f.revision,'failure',f.failure,'created_at',f.created_at)`
-const jobJSONStart = `jsonb_build_object('equipment_profiles',to_jsonb(j.equipment_profiles),'import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,'state',j.state,'revision',j.revision,'review_revision',j.review_revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),'active_stage',j.active_stage,'failure',j.failure,'review_summary',`
+const failedRecognitionWorker = `(j.state IN ('scanning','extracting','normalizing') AND EXISTS(
+ SELECT 1 FROM kickoff.job w WHERE w.job_id=j.worker_job_id AND w.status='failed' AND NOT (w.payload ? 'operation')))`
+
+const jobJSONStart = `jsonb_build_object('equipment_profiles',to_jsonb(j.equipment_profiles),'import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,
+ 'state',CASE WHEN ` + failedRecognitionWorker + ` THEN 'failed' ELSE j.state END,
+ 'revision',j.revision,'review_revision',j.review_revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),
+ 'active_stage',j.active_stage,'failure',CASE WHEN ` + failedRecognitionWorker + ` THEN jsonb_build_object(
+ 'code','RECOGNITION_WORKER_EXHAUSTED','message','Recognition stopped before completion. Retry to resume from saved source rows.',
+ 'retryable',true,'stage',coalesce(j.active_stage,'ingestion'),'chunk_id',NULL,'evidence_refs','[]'::jsonb,'request_id',j.worker_job_id) ELSE j.failure END,
+ 'review_summary',`
 const jobJSONEnd = `,'engineering_summary',(SELECT result FROM kickoff.engineering_checkpoint e WHERE e.import_id=j.import_id AND e.normalization_generation=j.normalization_generation AND e.step='summary' ORDER BY e.updated_at DESC LIMIT 1),'ai_state',CASE WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='unavailable' AND NOT EXISTS(SELECT 1 FROM kickoff.skill_invocation newer WHERE newer.import_id=a.import_id AND newer.section_id=a.section_id AND newer.created_at>a.created_at)) THEN 'unavailable' WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='awaiting_review') THEN 'partial' ELSE 'disabled' END,'created_at',j.created_at,'updated_at',j.updated_at,'counts',(` + importCountsSelect + `))`
 
 const importCountsSelect = `SELECT jsonb_build_object(
@@ -506,9 +515,6 @@ func (s *Service) createImport(w http.ResponseWriter, r *http.Request) error {
 		if in.MappingRevisionIds != nil {
 			maps = *in.MappingRevisionIds
 		}
-		if e := s.checkMappings(r, tx, in.ProjectId, maps); e != nil {
-			return uuid.Nil, e
-		}
 		sums := []string{}
 		for _, f := range in.SourceDocumentIds {
 			var checksum string
@@ -531,13 +537,18 @@ func (s *Service) createImport(w http.ResponseWriter, r *http.Request) error {
 			return existing, nil
 		}
 		if in.ReprocessOfImportId != nil {
-			var ok bool
-			if e := tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 AND project_id=$3 AND source_fingerprint=$4)`, in.ReprocessOfImportId, iam.Current(r).TenantID, in.ProjectId, fingerprint).Scan(&ok); e != nil {
+			var previous c.KickoffVersions
+			if e := tx.QueryRow(r.Context(), `SELECT versions FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 AND project_id=$3 AND source_fingerprint=$4`, in.ReprocessOfImportId, iam.Current(r).TenantID, in.ProjectId, fingerprint).Scan(&previous); e == pgx.ErrNoRows {
+				return uuid.Nil, iam.Missing
+			} else if e != nil {
 				return uuid.Nil, e
 			}
-			if !ok {
-				return uuid.Nil, iam.Missing
+			if in.MappingRevisionIds == nil && len(previous.MappingRevisionIds) > 0 {
+				maps = previous.MappingRevisionIds
 			}
+		}
+		if e := s.checkMappings(r, tx, in.ProjectId, maps); e != nil {
+			return uuid.Nil, e
 		}
 		id, _ := uuid.NewV7()
 		var projectRevision int64

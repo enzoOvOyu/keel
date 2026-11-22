@@ -16,6 +16,14 @@ infrastructure. Keep unrelated regions separate. Empty cells, dash placeholders,
 formula errors and corrupt characters are not values. Leave unsupported fields
 unbound; preserve every useful field in partly populated records.
 
+For vertically merged cells, merge_anchors gives the actual original value
+and coordinate. Shared device, model and location labels may carry across the
+merge. A physical port, cable, quantity or measurement requires its own cell.
+For formulas, use the provided cell result; never create an identity from
+formula syntax. Identify typed fields in additional columns even if all other
+columns already have mappings. Compare their values and source headers before
+treating them as annotations or as engineering facts.
+
 When interpreting a region requires domain knowledge, return knowledge_questions
 with its exact region name, topic and up to three printed technical terms. Cite
 project evidence on this attribute. Topics are port_notation, device_identity

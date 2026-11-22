@@ -119,7 +119,7 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 			if ref := refs["display_name"]; ref != uuid.Nil {
 				identity.proof = workbookDatum{name, map[string]any{"project_evidence_ref": ref}}
 			}
-			aliases.add("name", engineeringName(name), identity)
+			aliases.add("name", document.String()+":"+engineeringName(name), identity)
 			node.Model = textField(attrs, "model_name")
 			node.Category = textField(attrs, "asset_type")
 			node.Role = textField(attrs, "device_role")
@@ -134,7 +134,7 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 				for _, key := range []string{"device.alias", "location.original_label"} {
 					if alias := textField(semantic, key); alias != "" {
 						node.Aliases = append(node.Aliases, alias)
-						aliases.add("name", engineeringName(alias), identity)
+						aliases.add("name", document.String()+":"+engineeringName(alias), identity)
 					}
 				}
 				for _, key := range []string{"device.role", "device.role_code", "device.configuration", "device.customer_configuration"} {
@@ -201,6 +201,14 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 		planes := slices.Clone(node.LinkLabels)
 		slices.Sort(planes)
 		key += "|" + strings.Join(planes, "|")
+		peerKinds := make([]string, 0, 4)
+		for peer := range node.Neighbors {
+			if known := graph.Nodes[peer]; known != nil && !roleCategoryUnknown(known.Category) && !slices.Contains(peerKinds, known.Category) {
+				peerKinds = append(peerKinds, known.Category)
+			}
+		}
+		slices.Sort(peerKinds)
+		key += "|" + strings.Join(peerKinds, ",")
 		if node.RackScale {
 			key += "|nvl72"
 		}
@@ -234,7 +242,7 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 func engineeringEndpointKey(graph engineeringGraph, aliases sourceDeviceIndex, document uuid.UUID, data map[string]any, side, label string) string {
 	if key := textField(data, side+".device_candidate_id"); graph.Nodes[key] != nil {
 		return key
-	} else if owner := aliases[identityKey("name", engineeringName(label))]; key == "" && owner.candidate != "" {
+	} else if owner := aliases[identityKey("name", document.String()+":"+engineeringName(label))]; key == "" && owner.candidate != "" {
 		return owner.candidate
 	}
 	return document.String() + ":" + engineeringName(label)
@@ -349,13 +357,22 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 			}
 		}
 		proof := map[uuid.UUID]bool{}
-		for _, node := range members[:min(2, len(members))] {
+		seenExamples := map[string]bool{}
+		for _, node := range members {
+			key := strings.Join(node.Labels, "\x00") + "|" + strings.Join(node.LinkLabels, "\x00") + "|" + strings.Join(node.Ports, "\x00")
+			if seenExamples[key] {
+				continue
+			}
+			seenExamples[key] = true
 			examples = append(examples, map[string]any{"name": node.Name, "model": node.Model, "category": node.Category, "aliases": node.Aliases, "device_labels": node.Labels, "network_labels": node.LinkLabels, "port_examples": node.Ports, "nvl72_layout_evidence": node.RackScale})
 			for _, ref := range node.Refs[:min(2, len(node.Refs))] {
 				proof[ref] = true
 			}
 			for _, ref := range node.LinkRefs[:min(2, len(node.LinkRefs))] {
 				proof[ref] = true
+			}
+			if len(examples) == 4 {
+				break
 			}
 		}
 		groupEvidence[group] = proof
@@ -561,12 +578,29 @@ func (s *Service) applyEngineeringRoleCategories(ctx context.Context, j jobs.Job
 	if err = fence(ctx, tx, j); err != nil {
 		return err
 	}
-	tag, err := tx.Exec(ctx, `UPDATE kickoff.candidate c SET content=jsonb_set(jsonb_set(content,'{attributes,asset_type}',content->'attributes'->'engineering_roles'->'device_category'),'{field_evidence}',(content->'field_evidence')||COALESCE((SELECT jsonb_agg(jsonb_set(jsonb_set(e,'{field_path}','"asset_type"'),'{resolution_rule_ref}','"engineering-role-inference-v3"')) FROM jsonb_array_elements(content->'attributes'->'engineering_roles'->'field_evidence') e WHERE e->>'field_path' IN('device_category','attributes.device_category')),'[]')),revision=revision+1
- WHERE import_id=$1 AND review_state<>'superseded' AND content->>'entity_type'='device' AND COALESCE(content->'attributes'->>'asset_type','')='' AND COALESCE(content->'attributes'->'engineering_roles'->>'device_category','') NOT IN('','unknown','unresolved') AND committed_at IS NULL AND decision_id IS NULL`, id)
+	rows, err := tx.Query(ctx, `UPDATE kickoff.candidate c SET content=jsonb_set(jsonb_set(content,'{attributes,asset_type}',content->'attributes'->'engineering_roles'->'device_category'),'{field_evidence}',(content->'field_evidence')||COALESCE((SELECT jsonb_agg(jsonb_set(jsonb_set(e,'{field_path}','"asset_type"'),'{resolution_rule_ref}','"engineering-role-inference-v3"')) FROM jsonb_array_elements(content->'attributes'->'engineering_roles'->'field_evidence') e WHERE e->>'field_path' IN('device_category','attributes.device_category')),'[]')),revision=revision+1
+ WHERE import_id=$1 AND review_state<>'superseded' AND content->>'entity_type'='device' AND COALESCE(content->'attributes'->>'asset_type','')='' AND COALESCE(content->'attributes'->'engineering_roles'->>'device_category','') NOT IN('','unknown','unresolved') AND committed_at IS NULL AND decision_id IS NULL RETURNING candidate_id`, id)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() > 0 {
+	owners, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return err
+	}
+	if len(owners) > 0 {
+		affected, err := sourceConnectionNeighborhood(ctx, tx, id, nil, owners)
+		if err != nil {
+			return err
+		}
+		if len(affected) > 0 {
+			read, err := sourceConnectionNeighborhood(ctx, tx, id, affected, nil)
+			if err != nil {
+				return err
+			}
+			if _, err = updateSourceConnectionEvidence(ctx, tx, id, read, affected); err != nil {
+				return err
+			}
+		}
 		if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=-1 WHERE import_id=$1`, id); err != nil {
 			return err
 		}

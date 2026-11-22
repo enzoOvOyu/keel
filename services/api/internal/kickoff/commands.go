@@ -11,10 +11,12 @@ import (
 	"strings"
 )
 
-func (s *Service) enqueue(r *http.Request, tx pgx.Tx, id, p uuid.UUID, revision int64) error {
+func (s *Service) enqueue(r *http.Request, tx pgx.Tx, id, p uuid.UUID, revision int64, resume bool) error {
 	job := uuid.New()
 	payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID})
-	if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, p, id.String()+":"+string(marsh(revision)), payload); e != nil {
+	if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload,checkpoint)
+ SELECT $1,$2,$3,'import',$4,$5,coalesce((SELECT w.checkpoint FROM kickoff.job w JOIN kickoff.import_job i ON i.worker_job_id=w.job_id
+ WHERE i.import_id=$6 AND $7 AND NOT (w.payload ? 'operation')),'{}'::jsonb)`, job, iam.Current(r).TenantID, p, id.String()+":"+string(marsh(revision)), payload, id, resume); e != nil {
 		return e
 	}
 	_, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET state='scanning',active_stage='scan',failure=NULL,worker_job_id=$2,revision=revision+1,updated_at=now() WHERE import_id=$1`, id, job)
@@ -57,7 +59,8 @@ func (s *Service) command(w http.ResponseWriter, r *http.Request) error {
 		var state string
 		var revision int64
 		var worker *uuid.UUID
-		if e := tx.QueryRow(r.Context(), `SELECT state,revision,worker_job_id FROM kickoff.import_job WHERE import_id=$1 FOR UPDATE`, id).Scan(&state, &revision, &worker); e != nil {
+		var exhausted bool
+		if e := tx.QueryRow(r.Context(), `SELECT state,revision,worker_job_id,`+failedRecognitionWorker+` FROM kickoff.import_job j WHERE import_id=$1 FOR UPDATE`, id).Scan(&state, &revision, &worker, &exhausted); e != nil {
 			return id, e
 		}
 		if revision != in.ExpectedRevision {
@@ -84,7 +87,7 @@ func (s *Service) command(w http.ResponseWriter, r *http.Request) error {
 		if action == "start" && state != "uploaded" {
 			return id, failure("IMPORT_ALREADY_STARTED")
 		}
-		if action == "retry" && state != "failed" && state != "cancelled" && state != "quarantined" && state != "awaiting_review" {
+		if action == "retry" && !exhausted && state != "failed" && state != "cancelled" && state != "quarantined" && state != "awaiting_review" {
 			return id, failure("IMPORT_NOT_RETRYABLE")
 		}
 		// 已成功文件与 chunk 不重复处理。此步骤的失败发生在文件解析边界。
@@ -96,7 +99,7 @@ func (s *Service) command(w http.ResponseWriter, r *http.Request) error {
 				return id, e
 			}
 		}
-		return id, s.enqueue(r, tx, id, p, revision)
+		return id, s.enqueue(r, tx, id, p, revision, action == "retry")
 	})
 	if e != nil {
 		return e
@@ -184,5 +187,5 @@ func (s *Service) applyMappingTx(r *http.Request, tx pgx.Tx, id, p uuid.UUID, d 
 	if _, e := tx.Exec(r.Context(), `UPDATE kickoff.import_job SET versions=$2,normalization_generation=normalization_generation+1,review_revision=review_revision+1 WHERE import_id=$1`, id, json.RawMessage(marsh(versions))); e != nil {
 		return id, e
 	}
-	return id, s.enqueue(r, tx, id, p, rev)
+	return id, s.enqueue(r, tx, id, p, rev, false)
 }

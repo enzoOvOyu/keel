@@ -41,3 +41,59 @@ func TestConfirmedRegions(t *testing.T) {
 		t.Fatal("overlapping source scope accepted")
 	}
 }
+
+func TestConfirmedRegionKeepsMergedOwnerAndLocalFormulaProvenance(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "source.xlsx")
+	f := excelize.NewFile()
+	defer f.Close()
+	if _, err := f.NewSheet("Source values"); err != nil {
+		t.Fatal(err)
+	}
+	for cell, value := range map[string]string{"A1": "Device", "B1": "Port", "A2": "leaf-1", "B2": "swp1"} {
+		if err := f.SetCellValue("Sheet1", cell, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := f.SetCellValue("Source values", "D4", "swp2"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.SetCellFormula("Sheet1", "B3", "'Source values'!$D$4"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.MergeCell("Sheet1", "A2", "A3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.SaveAs(path); err != nil {
+		t.Fatal(err)
+	}
+	region := c.KickoffSourceRegion{Sheet: "Sheet1", HeaderStart: 1, HeaderEnd: 1, DataStart: 2, DataEnd: 3, ColumnStart: 1, ColumnEnd: 2}
+	var seen bool
+	err := ParseRegions(context.Background(), path, "source.xlsx", []c.KickoffSourceRegion{region}, func(row Row) error {
+		if row.Number != 3 {
+			return nil
+		}
+		seen = true
+		anchor, result := row.Cells[0].MergeAnchor, row.Cells[1].FormulaResult
+		if anchor == nil || anchor.Raw != "leaf-1" || anchor.Locator["cell_range"] != "A2" || row.Cells[1].Raw != "swp2" ||
+			result == nil || result.Status != "local_reference" || len(result.References) != 1 || result.References[0] != (FormulaReference{"Source values", "D4"}) {
+			t.Fatalf("provenance lost: %+v", row.Cells)
+		}
+		return nil
+	})
+	if err != nil || !seen {
+		t.Fatalf("row was not emitted: %v", err)
+	}
+	seen = false
+	if err := ParseFrom(context.Background(), path, "source.xlsx", 1, func(row Row) error {
+		if row.Section != "Sheet1" {
+			return nil
+		}
+		if row.Number != 3 || row.Cells[0].MergeAnchor == nil || row.Cells[0].MergeAnchor.Locator["cell_range"] != "A2" || row.Cells[1].Raw != "swp2" {
+			t.Fatalf("resume changed the source after the checkpoint: %+v", row)
+		}
+		seen = true
+		return nil
+	}); err != nil || !seen {
+		t.Fatalf("resume omitted the next row: %v", err)
+	}
+}

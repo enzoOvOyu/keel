@@ -188,9 +188,11 @@ func (b *workbookSources) collect(r workbookRecord) {
 		}
 		b.devicesAtSlot.add(slot, name, nameEvidence)
 		b.namedDevices.add(engineeringName(name), name, nameEvidence)
-		b.identities.add("name", engineeringName(name), identity)
-		for _, alias := range identity.aliases {
-			b.identities.add("name", alias, identity)
+		for _, label := range append([]string{name, r.value("device.source_number")}, identity.aliases...) {
+			if label != "" {
+				b.identities.add("name", engineeringName(label), identity)
+				b.identities.add("scoped_name", sourceScopedName(label, identity.placement), identity)
+			}
 		}
 		b.devicesByNumber.add(engineeringName(r.value("device.source_number")), name, nameEvidence)
 		if name == "" && slot != "" && r.value("device.model") != "" {
@@ -294,10 +296,7 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 			explicit := textField(r.attrs, side+"_device")
 			owner, conflict := b.identities.owner(r, side)
 			if owner.candidate == "" && !conflict && explicit != "" {
-				match := b.identities[identityKey("name", engineeringName(explicit))]
-				if match.name != "" {
-					owner = match
-				}
+				owner, conflict = b.identities.namedOwner(r, side, explicit)
 			}
 			if conflict {
 				p.Engineering[side+".identity_conflict"] = true
@@ -316,10 +315,10 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 				if reference == "" {
 					continue
 				}
-				match, exists := b.identities[identityKey("name", engineeringName(reference))]
+				match, conflict := b.identities.namedOwner(r, side, reference)
 				number := b.devicesByNumber[engineeringName(reference)]
-				if exists {
-					if match.candidate == "" || (number.value != "" && engineeringName(number.value) != engineeringName(match.name)) {
+				if conflict || match.candidate != "" {
+					if conflict {
 						p.Engineering[side+".identity_conflict"] = true
 						continue
 					}
@@ -365,6 +364,10 @@ func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 				}
 			}
 			if matched.value == "" {
+				continue
+			}
+			if _, conflict := b.identities.namedOwner(r, side, matched.value); conflict && owner.candidate == "" {
+				p.Engineering[side+".identity_conflict"] = true
 				continue
 			}
 			p.Attrs[side+"_device"] = matched.value

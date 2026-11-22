@@ -26,7 +26,8 @@ type Cell struct {
 	Formula string
 	Hidden  bool
 	// MergeAnchor is source evidence, not an implicit value for this cell.
-	MergeAnchor *Cell `json:",omitempty"`
+	MergeAnchor   *Cell          `json:",omitempty"`
+	FormulaResult *FormulaResult `json:",omitempty"`
 }
 type Row struct {
 	Section  string
@@ -45,7 +46,7 @@ func ParserRevision(filename string) string {
 	const streamRevision = "+keel-stream.2"
 	switch strings.ToLower(filepath.Ext(filename)) {
 	case ".xlsx":
-		return "excelize/2.10.1" + streamRevision
+		return "excelize/2.10.1+keel-sheet.3"
 	case ".csv", ".json":
 		return "go/" + runtime.Version() + streamRevision
 	case ".yaml", ".yml":
@@ -58,7 +59,13 @@ func ParserRevision(filename string) string {
 }
 
 // Stream Rows 到持久化分块；只缓存一行。PDF 仅提供页级证据，不猜表格边界。
-func Parse(ctx context.Context, path, filename string, emit Emit) (err error) {
+func Parse(ctx context.Context, path, filename string, emit Emit) error {
+	return ParseFrom(ctx, path, filename, 0, emit)
+}
+
+// ParseFrom resumes at an emitted row checkpoint across sections, retaining
+// the original header and merge provenance at the resume boundary.
+func ParseFrom(ctx context.Context, path, filename string, processed int, emit Emit) (err error) {
 	// 第三方解析器对畸形文档的 panic 仅隔离当前文件，不让 worker 退出。
 	defer func() {
 		if recover() != nil {
@@ -66,19 +73,24 @@ func Parse(ctx context.Context, path, filename string, emit Emit) (err error) {
 		}
 	}()
 	version := ParserRevision(filename)
+	ext := strings.ToLower(filepath.Ext(filename))
 	originalEmit := emit
 	emit = func(row Row) error {
+		if ext != ".xlsx" && processed > 0 {
+			processed--
+			return nil
+		}
 		if row.Metadata == nil {
 			row.Metadata = map[string]any{}
 		}
 		row.Metadata["parser_revision"] = version
 		return originalEmit(row)
 	}
-	switch strings.ToLower(filepath.Ext(filename)) {
+	switch ext {
 	case ".csv":
 		return parseCSV(ctx, path, emit)
 	case ".xlsx":
-		return parseXLSX(ctx, path, emit)
+		return readXLSX(ctx, path, true, processed, emit)
 	case ".json", ".yaml", ".yml":
 		return parseStructured(ctx, path, strings.ToLower(filepath.Ext(filename)), emit)
 	case ".pdf":
@@ -142,12 +154,13 @@ func parseCSV(ctx context.Context, path string, emit Emit) error {
 		}
 	}
 }
-func parseXLSX(ctx context.Context, path string, emit Emit) error {
+func readXLSX(ctx context.Context, path string, withHeaders bool, processed int, emit Emit) error {
 	f, e := excelize.OpenFile(path, excelize.Options{RawCellValue: true, UnzipSizeLimit: 256 << 20, UnzipXMLSizeLimit: 16 << 20})
 	if e != nil {
 		return e
 	}
 	defer f.Close()
+	formulas := newFormulaResolver(f)
 	for _, sheet := range f.GetSheetList() {
 		pictureCells, pictureErr := f.GetPictureCells(sheet)
 		rows, e := f.Rows(sheet)
@@ -174,7 +187,7 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 			ranges = append(ranges, first+":"+last)
 			x1, y1, _ := excelize.CellNameToCoordinates(first)
 			x2, y2, _ := excelize.CellNameToCoordinates(last)
-			if x1 == x2 && y2 > y1 {
+			if x1 > 0 && x2 >= x1 && y2 > y1 {
 				if starts[y1] == nil {
 					starts[y1] = make(map[int]verticalMerge)
 				}
@@ -182,6 +195,7 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 			}
 		}
 		visible, _ := f.GetSheetVisible(sheet)
+		visibleColumns := map[int]bool{}
 		for rows.Next() {
 			n++
 			if e = ctx.Err(); e != nil {
@@ -211,33 +225,62 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 				}
 				vals = vals[:len(vals)-1]
 			}
-			if len(vals) == 0 {
+			if len(vals) == 0 && withHeaders {
 				continue
+			}
+			// Row iteration omits trailing blank cells. A merged owner can
+			// occupy one of these columns while another column supplies the port.
+			if len(vals) > 0 {
+				width := len(vals)
+				for column, span := range active {
+					if n > span.end {
+						delete(active, column)
+					} else if column <= 200 {
+						width = max(width, column)
+					}
+				}
+				vals = append(vals, make([]string, width-len(vals))...)
 			}
 			if len(vals) > 200 {
 				rows.Close()
 				return errors.New("COLUMN_LIMIT")
 			}
-			isHeader := len(headers) == 0
+			isHeader := withHeaders && len(headers) == 0
 			if isHeader {
 				for _, v := range vals {
 					headers = append(headers, strings.TrimSpace(v))
 				}
 				headerRow = n
 			}
+			skip := !isHeader && processed > 0
+			if skip {
+				processed--
+				if len(starts[n]) == 0 {
+					continue
+				}
+			}
 			row := Row{Section: sheet, Number: n, Headers: headers, Metadata: map[string]any{"merged_ranges": ranges, "sheet_hidden": !visible, "header_row": headerRow, "header_values": headers, "embedded_picture_cells": pictureCells, "embedded_picture_inspection_failed": pictureErr != nil}}
 			rv, _ := f.GetRowVisible(sheet, n)
 			for i, v := range vals {
+				span, startsMerge := starts[n][i+1]
+				if skip && !startsMerge {
+					continue
+				}
 				axis, _ := excelize.CoordinatesToCellName(i+1, n)
 				formula, e := f.GetCellFormula(sheet, axis)
 				if e != nil {
 					rows.Close()
 					return e
 				}
-				col, _ := excelize.ColumnNumberToName(i + 1)
-				cv, _ := f.GetColVisible(sheet, col)
+				cv, known := visibleColumns[i+1]
+				if !known {
+					col, _ := excelize.ColumnNumberToName(i + 1)
+					cv, _ = f.GetColVisible(sheet, col)
+					visibleColumns[i+1] = cv
+				}
 				cell := Cell{Raw: v, Formula: formula, Hidden: !visible || !rv || !cv, Locator: map[string]any{"kind": "spreadsheet", "sheet": sheet, "cell_range": axis}}
-				if span, ok := starts[n][i+1]; ok {
+				formulas.fill(sheet, axis, &cell)
+				if startsMerge {
 					anchor := cell
 					span.anchor = &anchor
 					active[i+1] = span
@@ -247,6 +290,9 @@ func parseXLSX(ctx context.Context, path string, emit Emit) error {
 				row.Cells = append(row.Cells, cell)
 			}
 			delete(starts, n)
+			if skip {
+				continue
+			}
 			if isHeader {
 				// Header text describes columns; it cannot seed an endpoint.
 				clear(active)

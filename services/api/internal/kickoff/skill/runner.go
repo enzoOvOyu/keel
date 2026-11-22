@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const Version = "engineering-skill-v8"
+const Version = "engineering-skill-v9"
 const PromptVersion = "engineering-evidence-v7"
 
 //go:embed definition.md
@@ -117,7 +117,14 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 	if len(in.Evidence) <= 640 {
 		result.Knowledge = r.addRecognitionKnowledge(ctx, &in)
 	}
-	if in.RecognitionFocus != nil && (result.Knowledge == nil || result.Knowledge.Status != "retrieved") {
+	if approved := approvedPackReferences(in); len(approved) > 0 {
+		if result.Knowledge == nil {
+			result.Knowledge = &RetrievalEvidence{Profiles: in.EquipmentProfiles, Status: "approved_pack_only"}
+		}
+		result.Knowledge.ApprovedPack = approved
+	}
+	sourceGap, _ := in.Context["source_gap_followup"].(bool)
+	if !sourceGap && in.RecognitionFocus != nil && (result.Knowledge == nil || result.Knowledge.Status != "retrieved" && len(result.Knowledge.ApprovedPack) == 0) {
 		return result, nil
 	}
 
@@ -340,7 +347,7 @@ func (r EngineeringSkillRunner) Run(ctx context.Context, in Input) (Result, erro
 					field["decision_ref"] = nil
 					covered[name] = true
 				}
-				if result.Knowledge != nil && result.Knowledge.Status == "retrieved" && !hasProjectEvidence {
+				if result.Knowledge != nil && (result.Knowledge.Status == "retrieved" || len(result.Knowledge.ApprovedPack) > 0) && !hasProjectEvidence {
 					return ErrEvidence
 				}
 				for name := range attrs {

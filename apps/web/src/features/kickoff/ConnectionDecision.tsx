@@ -83,7 +83,24 @@ export function ConnectionDecision({
         p.items.map((d) => ({
           id: d.candidate_id,
           title: d.display_name,
-          detail: [d.model_name, d.asset_type].filter(Boolean).join(" · "),
+          detail: [
+            d.model_name,
+            d.owner_context?.serial_number &&
+              `SN ${d.owner_context.serial_number}`,
+            [
+              d.owner_context?.site,
+              d.owner_context?.cage,
+              d.owner_context?.rack_name,
+              d.owner_context?.u_position && `${d.owner_context.u_position}U`,
+            ]
+              .filter(Boolean)
+              .join(" / "),
+            [d.owner_context?.sheet, d.owner_context?.cell_range]
+              .filter(Boolean)
+              .join("!"),
+          ]
+            .filter(Boolean)
+            .join(" · "),
         })),
       ) ?? [])
     : records.map((c) => ({
@@ -94,9 +111,27 @@ export function ConnectionDecision({
         ]
           .filter(Boolean)
           .join(" ↔ "),
-        detail: String(
-          c.content.field_evidence[0]?.resolved_locator?.sheet ?? "",
-        ),
+        detail: Array.from(
+          new Set(
+            c.content.field_evidence
+              .filter((field) =>
+                [
+                  "endpoint_a",
+                  "endpoint_b",
+                  "endpoint_a_device",
+                  "endpoint_b_device",
+                ].includes(field.field_path),
+              )
+              .map(({ resolved_locator }) =>
+                [resolved_locator?.sheet, resolved_locator?.cell_range]
+                  .filter(Boolean)
+                  .join("!"),
+              )
+              .filter(Boolean),
+          ),
+        )
+          .slice(0, 4)
+          .join(" · "),
       }));
   const decision = useMutation({
     mutationFn: async () =>
@@ -203,8 +238,8 @@ export function ConnectionDecision({
                       "Find a device in this import by name, serial number or model.",
                     )
                   : w(
-                      "确认会忽略本组其他记录，并重新检查留下的端接。",
-                      "Confirming ignores the other records in this group and rechecks the retained connection.",
+                      "确认后重新检查所选端接，保留同一对端的重复来源。",
+                      "Confirmation rechecks the selected pair and keeps corroborating source records.",
                     )}
               </DialogDescription>
             </DialogHeader>

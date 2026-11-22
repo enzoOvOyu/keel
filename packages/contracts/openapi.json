@@ -56470,6 +56470,34 @@
               "$ref": "#/components/schemas/KickoffNamingInference"
             }
           },
+          "owner_context": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Source-backed identity and position details returned only when searching for an endpoint owner.",
+            "properties": {
+              "serial_number": {
+                "type": "string"
+              },
+              "site": {
+                "type": "string"
+              },
+              "cage": {
+                "type": "string"
+              },
+              "rack_name": {
+                "type": "string"
+              },
+              "u_position": {
+                "type": "string"
+              },
+              "sheet": {
+                "type": "string"
+              },
+              "cell_range": {
+                "type": "string"
+              }
+            }
+          },
           "candidate_id": {
             "type": "string",
             "format": "uuid"

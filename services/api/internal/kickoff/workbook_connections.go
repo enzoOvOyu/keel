@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"keel/services/api/internal/kickoff/ports"
 )
 
 type workbookEndpoint struct {
@@ -25,7 +26,12 @@ type workbookConnection struct {
 	scope     workbookConnectionScope
 	candidate string
 	pair      workbookPair
-	signature [8]string
+	signature [len(connectionDetailPaths)]string
+}
+
+var connectionDetailPaths = [...]string{
+	"cable.reference", "cable.identifier", "cable.model", "cable.media", "cable.reported_type", "cable.speed",
+	"cable.fiber_core_count", "cable.manufacturer", "network.plane_label", "length_mm",
 }
 
 func conflictEndpointLabel(record workbookRecord, patch workbookPatch, side string) string {
@@ -49,18 +55,34 @@ func (b *workbookSources) connectionEndpoint(r workbookRecord, p workbookPatch, 
 		}
 		return r.value(key)
 	}
-	if p.Engineering[side+".identity_conflict"] == true || r.data[side+".identity_conflict"] == true {
+	conflict, changed := p.Engineering[side+".identity_conflict"]
+	manual := r.humanEndpoint(side)
+	if !manual && (conflict == true || !changed && r.data[side+".identity_conflict"] == true) {
 		return workbookEndpoint{}
 	}
 	port := textField(r.attrs, side+"_port")
+	label := textField(r.attrs, side+"_device")
+	if manual {
+		label, port, _ = ports.SplitEndpoint(textField(r.attrs, side), label)
+	}
 	if port == "" || read(side+".interface_kind") == "logical" {
 		return workbookEndpoint{}
 	}
 	owner := read(side + ".device_candidate_id")
-	if owner == "" {
-		owner = b.identities[identityKey("name", engineeringName(textField(r.attrs, side+"_device")))].candidate
+	if owner == "" || manual {
+		match, conflict := b.identities.namedOwner(r, side, label)
+		if manual && match.candidate == "" && !conflict {
+			return workbookEndpoint{owner: "label:" + engineeringName(label), port: strings.TrimSpace(port)}
+		}
+		owner = match.candidate
 	}
-	return workbookEndpoint{owner, engineeringName(read(side + ".slot")), port, read(side + ".breakout_channel")}
+	return workbookEndpoint{owner, strings.TrimSpace(read(side + ".slot")), strings.TrimSpace(port), strings.TrimSpace(read(side + ".breakout_channel"))}
+}
+
+func (r workbookRecord) humanEndpoint(side string) bool {
+	return slices.ContainsFunc(r.fields, func(field map[string]any) bool {
+		return field["field_path"] == side && field["resolution_rule_ref"] == "human-review-v1"
+	})
 }
 
 func (b *workbookSources) connection(r workbookRecord, p workbookPatch) (workbookConnection, bool) {
@@ -76,17 +98,16 @@ func (b *workbookSources) connection(r workbookRecord, p workbookPatch) (workboo
 	}
 	// Separate labels that describe the entire cable from labels printed at an
 	// endpoint. The latter can legitimately differ in a reversed worksheet.
-	signature := [8]string{
-		r.value("cable.reference"), r.value("cable.identifier"), r.value("cable.model"),
-		r.value("cable.media"), r.value("cable.speed"), r.value("cable.fiber_core_count"),
-		r.value("network.plane_label"), "",
+	var signature [len(connectionDetailPaths)]string
+	for i, path := range connectionDetailPaths[:len(connectionDetailPaths)-1] {
+		signature[i] = r.value(path)
 	}
 	length := r.attrs["length_mm"]
 	if length == nil {
 		length = p.Attrs["length_mm"]
 	}
 	if length != nil {
-		signature[7] = string(marsh(length))
+		signature[len(signature)-1] = string(marsh(length))
 	}
 	scope := workbookConnectionScope{engineeringName(r.value("source.deployment_phase")), engineeringName(r.value("source.design_alternative"))}
 	return workbookConnection{scope, r.id.String(), workbookPair{a, z}, signature}, true
@@ -118,6 +139,8 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 			patches[i].Engineering["connection.validation"] = "same_endpoint"
 			continue
 		}
+		endpointKey := func(ep workbookEndpoint) []string { return []string{ep.owner, ep.slot, ep.port, ep.channel} }
+		patches[i].Engineering["connection.pair_key"] = string(marsh([]any{link.scope.phase, link.scope.alternative, endpointKey(link.pair.a), endpointKey(link.pair.b)}))
 		key := scopedPair{link.scope, link.pair}
 		if len(groups[key]) == 0 {
 			for _, endpoint := range []workbookEndpoint{key.pair.a, key.pair.b} {
@@ -135,8 +158,8 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 		}
 	}
 	for key, group := range groups {
-		// Prefer a source record that contains every explicit detail. Missing
-		// values in a second copy do not turn one cable into a conflict.
+		// One physical pair can be repeated in different tables with complementary
+		// attributes. Only competing populated values are a conflict.
 		primary := group[0]
 		populated := func(link workbookConnection) int {
 			count := 0
@@ -148,23 +171,28 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 			return count
 		}
 		most := populated(primary.link)
+		preferred := func(item occurrence) bool {
+			return records[item.row].humanEndpoint("endpoint_a") || records[item.row].humanEndpoint("endpoint_b")
+		}
+		details := primary.link.signature
+		var conflict bool
 		for _, item := range group[1:] {
-			if count := populated(item.link); count > most {
+			if count := populated(item.link); preferred(item) && !preferred(primary) || preferred(item) == preferred(primary) && count > most {
 				primary, most = item, count
 			}
-		}
-		subsumed := func(link workbookConnection) bool {
-			for i, value := range link.signature {
-				if value != "" && value != primary.link.signature[i] {
-					return false
+			for i, value := range item.link.signature {
+				if value != "" {
+					conflict = conflict || details[i] != "" && distinctConnectionDetail(i, details[i], value)
+					if details[i] == "" {
+						details[i] = value
+					}
 				}
 			}
-			return true
 		}
 		state := ""
 		if collisions[scopedPort{key.scope, key.pair.a}] || collisions[scopedPort{key.scope, key.pair.b}] {
 			state = "multiple_peers"
-		} else if slices.ContainsFunc(group, func(item occurrence) bool { return !subsumed(item.link) }) {
+		} else if conflict {
 			state = "different_cable_details"
 		}
 		if state != "" {
@@ -180,7 +208,7 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 				for _, partner := range partners {
 					for _, other := range groups[partner] {
 						if (state == "multiple_peers" && partner != key) ||
-							(state == "different_cable_details" && item.link.signature != other.link.signature) {
+							(state == "different_cable_details" && item.row != other.row) {
 							refs = append(refs, other.link.candidate)
 						}
 					}
@@ -221,8 +249,49 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 			}
 			patches[item.row].Engineering["connection.duplicate_of"] = primary.link.candidate
 			duplicates = append(duplicates, item.link.candidate)
+			mergeConnectionDetails(records[item.row], item.link, &patches[primary.row], &primary.link)
 		}
 		patches[primary.row].Engineering["connection.repeated_sources"] = duplicates
+	}
+}
+
+func distinctConnectionDetail(index int, a, b string) bool {
+	switch connectionDetailPaths[index] {
+	case "cable.media", "cable.speed", "network.plane_label":
+		return !strings.EqualFold(a, b)
+	}
+	return a != b
+}
+
+func mergeConnectionDetails(source workbookRecord, sourceLink workbookConnection, patch *workbookPatch, target *workbookConnection) {
+	for i, path := range connectionDetailPaths {
+		value := sourceLink.signature[i]
+		if value == "" || target.signature[i] != "" {
+			continue
+		}
+		if path == "length_mm" {
+			for _, field := range source.fields {
+				if field["field_path"] == path && source.attrs[path] != nil {
+					if patch.Attrs == nil {
+						patch.Attrs = map[string]any{}
+					}
+					patch.Attrs[path] = source.attrs[path]
+					patch.link(path, source.attrs[path], workbookDatum{value, field})
+					target.signature[i] = value
+					break
+				}
+			}
+		} else if evidence := source.evidence(path); evidence != nil {
+			patch.Engineering[path] = source.data[path]
+			if units, _ := source.attrs["engineering_units"].(map[string]any); textField(units, path) != "" {
+				if patch.Units == nil {
+					patch.Units = map[string]string{}
+				}
+				patch.Units[path] = textField(units, path)
+			}
+			patch.link("engineering."+path, source.data[path], workbookDatum{value, evidence})
+			target.signature[i] = value
+		}
 	}
 }
 
@@ -241,9 +310,6 @@ func workbookConnectionIssue(v reviewCandidate, active map[uuid.UUID]bool) (stri
 		if data[side+".identity_conflict"] == true && !edited[side] {
 			return "SOURCE_ENDPOINT_IDENTITY_CONFLICT", strings.ToUpper(strings.TrimPrefix(side, "endpoint_")) + " side: the explicit identifiers refer to different devices. Confirm the endpoint."
 		}
-	}
-	if edited["endpoint_a"] || edited["endpoint_b"] {
-		return "", "" // Re-run the CMDB domain validator using the corrected endpoints.
 	}
 	status := textField(data, "connection.validation")
 	if status == "multiple_peers" || status == "different_cable_details" {

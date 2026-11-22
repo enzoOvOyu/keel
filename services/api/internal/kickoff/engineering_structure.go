@@ -20,7 +20,7 @@ type engineeringSample struct {
 	Shape string `json:"shape"`
 }
 
-const engineeringStructureVersion = 6
+const engineeringStructureVersion = 7
 
 type engineeringStructure struct {
 	Version   int                 `json:"version"`
@@ -33,11 +33,16 @@ type engineeringStructure struct {
 var sourceDigits = regexp.MustCompile(`[0-9]+`)
 
 var sourcePartToken = regexp.MustCompile(`^[A-Z]{1,8}[0-9][A-Z0-9-]{1,24}$`)
+var sourceTechnicalHeader = regexp.MustCompile(`(?i)\b(port|interface|mac|vlan|vrf|optic|serial|length|power|subnet|address|height|rail|role|part)\b|端口|接口|光模块|型号|序列号|网段|长度|功率|柜高|安装面|管理地址|平面|轨道|角色`)
 
 func engineeringRowShape(row ingestion.Row, repeatedParts []map[string]int) string {
 	parts := []string{}
 	for i, cell := range row.Cells {
 		v := strings.TrimSpace(cell.Raw)
+		if v == "" && cell.MergeAnchor != nil {
+			parts = append(parts, fmt.Sprintf("%d:merged", i+1))
+			continue
+		}
 		if v == "" && cell.Formula == "" {
 			continue
 		}
@@ -82,6 +87,9 @@ func outsideNativeLayout(row ingestion.Row, native map[int]bool) bool {
 			continue
 		}
 		count++
+		if i < len(row.Headers) && sourceTechnicalHeader.MatchString(row.Headers[i]) && !strings.Contains(row.Headers[i], "去重") {
+			return true
+		}
 		run++
 		if run >= 3 {
 			return true
@@ -180,7 +188,7 @@ func indexEngineeringRows(rows []ingestion.Row) engineeringStructure {
 					layoutRanges[span]++
 				}
 			}
-			if sourceCellValue(cell) != "" {
+			if sourceCellValue(cell) != "" || cell.MergeAnchor != nil {
 				cols = append(cols, j+1)
 			}
 		}

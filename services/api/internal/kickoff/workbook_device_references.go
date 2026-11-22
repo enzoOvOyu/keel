@@ -75,7 +75,8 @@ type workbookDeviceReference struct {
 }
 
 func workbookNetworkReferenceOwner(index sourceDeviceIndex, ref workbookRecord) sourceIdentity {
-	named := index[identityKey("name", engineeringName(textField(ref.attrs, "display_name")))]
+	name := engineeringName(textField(ref.attrs, "display_name"))
+	named := index[identityKey("name", ref.document.String()+"\x00"+name)]
 	var owner sourceIdentity
 	for _, kind := range sourceIdentityKinds {
 		path := "device." + kind.device
@@ -111,7 +112,7 @@ func workbookDeviceReferences(devices []workbookRecord, editable map[uuid.UUID]b
 		owners[identity.candidate] = r
 		for _, label := range workbookDeviceLabels(r) {
 			if sourceValuePresent(label) {
-				index.add("name", engineeringName(label), identity)
+				index.add("name", r.document.String()+"\x00"+engineeringName(label), identity)
 			}
 		}
 		for _, kind := range sourceIdentityKinds {

@@ -330,10 +330,7 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 				continue
 			}
 			ref := uuid.NewSHA1(candidateID, []byte("engineering:"+binding.Path+fmt.Sprint(binding.Column)))
-			raw := any(cell.Raw)
-			if cell.Formula != "" {
-				raw = map[string]any{"cached_value": cell.Raw, "formula": cell.Formula}
-			}
+			raw := originalCellEvidence(cell)
 			n.Evidence = append(n.Evidence, evidenceValue{ref, cell.Locator, raw, cell.Raw})
 			fields = append(fields, map[string]any{"field_path": "engineering." + binding.Path, "source_kind": "project_file", "project_evidence_ref": ref, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": cell.Raw, "resolution_rule_ref": skill.Version})
 			if roleCategory != "" && binding.Path == "device.role" {
@@ -430,6 +427,62 @@ func sourceContextCandidate(row ingestion.Row, id uuid.UUID, caption string) nor
 	return n
 }
 
+// A restored row can reuse an existing typed interpretation of its original
+// parsed cells. Rows without one remain visible as source context for remapping.
+func (s *Service) restoreSourceRow(ctx context.Context, tx pgx.Tx, v *reviewCandidate) (bool, error) {
+	var parsedChunk uuid.UUID
+	var key, hash string
+	var plan skill.EngineeringPlan
+	err := tx.QueryRow(ctx, `SELECT parsed.chunk_id,a.object_key,a.sha256,coalesce(sec.metadata->'engineering_plan','{}')
+ FROM kickoff.chunk_run c JOIN kickoff.section sec USING(section_id)
+ JOIN kickoff.chunk_run parsed ON parsed.chunk_id=CASE
+ WHEN c.stage='commit' AND c.normalization_revision LIKE 'commit:%' THEN split_part(c.normalization_revision,':',2)::uuid ELSE c.chunk_id END
+ JOIN kickoff.parsed_artifact a ON a.chunk_id=parsed.chunk_id WHERE c.chunk_id=$1`, v.ChunkID).Scan(&parsedChunk, &key, &hash, &plan)
+	if err == pgx.ErrNoRows {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	rows, err := s.engineeringRows(ctx, key, hash)
+	if err != nil {
+		return false, err
+	}
+	for _, row := range rows {
+		if uuid.NewSHA1(parsedChunk, []byte(strconv.Itoa(row.Number))) != v.ID {
+			continue
+		}
+		groups := map[string]string{}
+		rowPlan, _, _ := sourceRowPlan(row, plan, groups)
+		var recovered []normalized
+		for _, candidate := range extractEngineeringRegions(row, v.ID, rowPlan, groups) {
+			if attrs, _ := candidate.Content["attributes"].(map[string]any); attrs["source_context"] != true {
+				recovered = append(recovered, candidate)
+			}
+		}
+		if len(recovered) != 1 {
+			return false, nil
+		}
+		n := recovered[0]
+		n.Content["candidate_id"] = v.ID
+		evidence := make([]map[string]any, 0, len(n.Evidence))
+		for _, ev := range n.Evidence {
+			evidence = append(evidence, map[string]any{"evidence_id": ev.ID, "locator": ev.Locator, "raw_value": ev.Raw, "normalized_value": ev.Normalized})
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalized_value,normalization_rule_revision)
+ SELECT evidence_id,$1,$2,locator,raw_value,normalized_value,$4 FROM jsonb_to_recordset($3::jsonb) x(evidence_id uuid,locator jsonb,raw_value jsonb,normalized_value jsonb)
+ ON CONFLICT(evidence_id) DO NOTHING`, v.ImportID, v.SourceID, marsh(evidence), skill.Version); err != nil {
+			return false, err
+		}
+		if err = json.Unmarshal(marsh(n.Content), &v.Content); err != nil {
+			return false, err
+		}
+		v.State, v.Issue = n.State, n.Issue
+		return true, nil
+	}
+	return false, nil
+}
+
 func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid.UUID) error {
 	generation, revision, err := s.engineeringRevision(ctx, id)
 	if err != nil {
@@ -522,7 +575,7 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,content,review_state,issue_type)
  SELECT candidate_id,$1,$2,$3,content,review_state,issue_type FROM jsonb_to_recordset($4::jsonb) AS x(candidate_id uuid,content jsonb,review_state text,issue_type text)
- ON CONFLICT(candidate_id) DO UPDATE SET content=EXCLUDED.content,review_state=EXCLUDED.review_state,issue_type=EXCLUDED.issue_type,revision=kickoff.candidate.revision+1
+ ON CONFLICT(candidate_id) DO UPDATE SET chunk_id=EXCLUDED.chunk_id,content=EXCLUDED.content,review_state=EXCLUDED.review_state,issue_type=EXCLUDED.issue_type,revision=kickoff.candidate.revision+1
  WHERE kickoff.candidate.committed_at IS NULL AND kickoff.candidate.decision_id IS NULL`, id, source, chunk, marsh(candidates))
 	if err != nil {
 		return err
@@ -536,6 +589,12 @@ func (s *Service) applyEngineeringPlans(ctx context.Context, j jobs.Job, id uuid
 		return err
 	}
 	if err = engineeringCheckpoint(ctx, tx, j, id, generation, "extract", chunk, "succeeded", map[string]any{"plan_hash": planHash, "candidates": len(candidates), "context_rows": contextRows, "source_rows": len(rows), "covered_rows": coveredRows, "uncovered_rows": len(rows) - coveredRows, "uncovered_cells": uncoveredCells, "uncovered_action": "original_candidates_and_evidence_retained"}); err != nil {
+		return err
+	}
+	// A resumed region can add owners or endpoints. Rebuild only the shared
+	// index derived from the old extraction, preserving successful role groups.
+	if _, err = tx.Exec(ctx, `DELETE FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3
+ AND step IN ('workbook_evidence','source_connection_index','graph','summary')`, id, generation, skill.Version); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `UPDATE kickoff.import_job SET resolved_generation=-1,active_stage='normalizing' WHERE import_id=$1`, id); err != nil {

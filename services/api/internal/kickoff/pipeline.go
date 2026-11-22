@@ -268,7 +268,12 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 		if e = stage("extracting"); e != nil {
 			return e
 		}
-		parseErr = ingestion.ParseRegions(ctx, temp.Name(), name, regions, emit)
+		if len(regions) == 0 {
+			count = resume.Rows
+			parseErr = ingestion.ParseFrom(ctx, temp.Name(), name, resume.Rows, emit)
+		} else {
+			parseErr = ingestion.ParseRegions(ctx, temp.Name(), name, regions, emit)
+		}
 	}
 
 	if parseErr == nil {

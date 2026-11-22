@@ -54,6 +54,13 @@ func ParseRegions(ctx context.Context, path, filename string, regions []c.Kickof
 				cell := Cell{Locator: map[string]any{}}
 				if column <= len(row.Cells) {
 					cell = row.Cells[column-1]
+					if cell.MergeAnchor != nil {
+						axis, _ := cell.MergeAnchor.Locator["cell_range"].(string)
+						_, anchorRow, _ := excelize.CellNameToCoordinates(axis)
+						if anchorRow < region.DataStart {
+							cell.MergeAnchor = nil
+						}
+					}
 				}
 				selected.Cells = append(selected.Cells, cell)
 			}
@@ -80,62 +87,7 @@ func parseGrid(ctx context.Context, path, filename string, emit Emit) error {
 	if strings.HasSuffix(strings.ToLower(filename), ".csv") {
 		return parseCSVGrid(ctx, path, emit)
 	}
-	f, err := excelize.OpenFile(path, excelize.Options{RawCellValue: true, UnzipSizeLimit: 256 << 20, UnzipXMLSizeLimit: 16 << 20})
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	for _, sheet := range f.GetSheetList() {
-		rows, err := f.Rows(sheet)
-		if err != nil {
-			return err
-		}
-		n := 0
-		for rows.Next() {
-			n++
-			if err = ctx.Err(); err != nil {
-				rows.Close()
-				return err
-			}
-			if n > 100001 {
-				rows.Close()
-				return fmt.Errorf("ROW_LIMIT")
-			}
-			values, err := rows.Columns(excelize.Options{RawCellValue: true})
-			if err != nil {
-				rows.Close()
-				return err
-			}
-			if len(values) > 200 {
-				rows.Close()
-				return fmt.Errorf("COLUMN_LIMIT")
-			}
-			row := Row{Section: sheet, Number: n}
-			visible, _ := f.GetSheetVisible(sheet)
-			rv, _ := f.GetRowVisible(sheet, n)
-			for i, value := range values {
-				axis, _ := excelize.CoordinatesToCellName(i+1, n)
-				formula, err := f.GetCellFormula(sheet, axis)
-				if err != nil {
-					rows.Close()
-					return err
-				}
-				col, _ := excelize.ColumnNumberToName(i + 1)
-				cv, _ := f.GetColVisible(sheet, col)
-				row.Cells = append(row.Cells, Cell{Raw: value, Formula: formula, Hidden: !visible || !rv || !cv, Locator: map[string]any{"kind": "spreadsheet", "sheet": sheet, "cell_range": axis}})
-			}
-			if err = emit(row); err != nil {
-				rows.Close()
-				return err
-			}
-		}
-		err = rows.Error()
-		rows.Close()
-		if err != nil {
-			return err
-		}
-	}
-	return nil
+	return readXLSX(ctx, path, false, 0, emit)
 }
 
 func parseCSVGrid(ctx context.Context, path string, emit Emit) error {

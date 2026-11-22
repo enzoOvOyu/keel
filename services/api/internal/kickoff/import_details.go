@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"keel/services/api/internal/kickoff/ports"
+	"strconv"
+	"strings"
 )
 
 func reviewedImportDetails(v reviewCandidate) ports.ReviewedImportDetails {
@@ -27,11 +29,20 @@ func reviewedImportDetails(v reviewCandidate) ports.ReviewedImportDetails {
 	for key, dest := range map[string]map[string]string{"engineering": out.Engineering, "engineering_units": out.Units} {
 		if values, ok := a[key].(map[string]any); ok {
 			for k, v := range values {
+				if strings.HasPrefix(k, "connection.") || strings.HasSuffix(k, ".device_candidate_id") || strings.HasSuffix(k, ".identity_conflict") {
+					continue
+				}
 				switch v.(type) {
 				case string, float64, bool:
 					dest[k] = fmt.Sprint(v)
 				}
 			}
+		}
+	}
+	if out.EntityType == "physical_connection" {
+		if length, ok := a["length_mm"].(float64); ok && length > 0 {
+			out.Engineering["cable.length"] = strconv.FormatFloat(length, 'f', -1, 64)
+			out.Units["cable.length"] = "mm"
 		}
 	}
 	for _, field := range []string{"management_ip", "management_gateway", "management_interface", "loopback_ip", "loopback_interface", "network_plane"} {

@@ -291,6 +291,20 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 	if localOnly {
 		// The executable native plan already owns primary columns. An AI plan
 		// for a second table is not required to account for those cells again.
+		native := map[int]bool{}
+		for _, a := range artifacts {
+			for _, row := range a.structure.Uncovered {
+				native[row] = true
+			}
+		}
+		for _, span := range bounds.Spans {
+			for row := span.Start; row <= span.End; row++ {
+				if native[row] {
+					bounds.OptionalSpans = append(bounds.OptionalSpans, span)
+					break
+				}
+			}
+		}
 		bounds.Spans = nil
 	}
 	chosen, omitted := chooseEngineeringSamples(indexes, max(32, min(128, anchorCount)))
@@ -321,16 +335,27 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 			safeCells := map[string]any{}
 			formulas := map[string]string{}
 			safeFormulas := map[string]string{}
+			anchors := map[string]any{}
+			safeAnchors := map[string]any{}
+			results := map[string]any{}
 			for k, cell := range row.Cells {
-				cells[fmt.Sprint(k+1)] = cell.Raw
+				column := fmt.Sprint(k + 1)
+				cells[column] = cell.Raw
 				header := ""
 				if k < len(row.Headers) {
 					header = row.Headers[k]
 				}
-				safeCells[fmt.Sprint(k+1)] = skill.RedactSourceValue(header, cell.Raw)
+				safeCells[column] = skill.RedactSourceValue(header, cell.Raw)
 				if cell.Formula != "" {
-					formulas[fmt.Sprint(k+1)] = cell.Formula
-					safeFormulas[fmt.Sprint(k+1)] = skill.RedactSourceValue(header, cell.Formula)
+					formulas[column] = cell.Formula
+					safeFormulas[column] = skill.RedactSourceValue(header, cell.Formula)
+				}
+				if anchor := cell.MergeAnchor; anchor != nil {
+					anchors[column] = map[string]any{"value": anchor.Raw, "locator": anchor.Locator}
+					safeAnchors[column] = map[string]any{"value": skill.RedactSourceValue(header, anchor.Raw), "locator": anchor.Locator}
+				}
+				if cell.FormulaResult != nil {
+					results[column] = cell.FormulaResult
 				}
 			}
 			ref := uuid.NewSHA1(a.id, []byte(fmt.Sprintf("engineering-row:%d", row.Number)))
@@ -345,9 +370,16 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 				locator["cell_range"] = fmt.Sprint(row.Cells[0].Locator["cell_range"]) + ":" + fmt.Sprint(row.Cells[len(row.Cells)-1].Locator["cell_range"])
 			}
 			raw := map[string]any{"row": row.Number, "cells": cells, "formulas": formulas}
+			input := map[string]any{"row": row.Number, "cells": safeCells, "formulas": safeFormulas}
+			if len(anchors) > 0 {
+				raw["merge_anchors"], input["merge_anchors"] = anchors, safeAnchors
+			}
+			if len(results) > 0 {
+				raw["formula_results"] = results
+			}
 			evidenceRows = append(evidenceRows, map[string]any{"evidence_id": ref, "locator": locator, "raw_value": raw})
 
-			evidence = append(evidence, skill.Evidence{ID: ref, ImportID: id, ProjectID: project, SourceID: source, Kind: "project_file", Text: string(marsh(map[string]any{"row": row.Number, "cells": safeCells, "formulas": safeFormulas})), Raw: raw, Locator: locator})
+			evidence = append(evidence, skill.Evidence{ID: ref, ImportID: id, ProjectID: project, SourceID: source, Kind: "project_file", Text: string(marsh(input)), Raw: raw, Locator: locator})
 		}
 	}
 	if len(evidenceRows) > 0 {

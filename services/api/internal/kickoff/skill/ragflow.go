@@ -38,6 +38,7 @@ type RetrievalEvidence struct {
 	OfficialSearchFailure string                      `json:"official_search_failure,omitempty"`
 	RefinementStatus      string                      `json:"refinement_status,omitempty"`
 	AppliedRegions        []string                    `json:"applied_regions,omitempty"`
+	ApprovedPack          []RegionKnowledge           `json:"approved_pack,omitempty"`
 }
 
 var deviceTerm = regexp.MustCompile(`(?i)\b(?:SN[0-9]{4}|QM[0-9]{4}|CX[- ]?[4-9]|ConnectX[- ]?[4-9]|BlueField[- ]?[23]|R4[0-9]{3}G[0-9]|M(?:MS|FP|MA|AM|FM)[A-Z0-9-]{5,}|NVL72)\b`)
@@ -233,10 +234,15 @@ func retrievalReference(id uuid.UUID, chunk ragflow.Chunk) uuid.UUID {
 }
 
 func (e *RetrievalEvidence) references(refs []uuid.UUID) []RegionKnowledge {
-	if e == nil || e.Status != "retrieved" {
+	if e == nil {
 		return nil
 	}
 	matches := []RegionKnowledge{}
+	for _, ref := range e.ApprovedPack {
+		if slices.Contains(refs, ref.Ref) {
+			matches = append(matches, ref)
+		}
+	}
 	for _, injection := range e.Injected {
 		if !slices.Contains(refs, injection.Ref) {
 			continue

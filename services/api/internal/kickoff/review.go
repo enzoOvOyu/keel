@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/ports"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -197,6 +198,7 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 		if v.Revision != in.ExpectedRevision || v.Committed || v.State == "superseded" {
 			return id, nil, iam.Conflict
 		}
+		var editedConnection []uuid.UUID
 		switch in.Action {
 		case "select_existing":
 			if in.TargetCiId == nil || *in.TargetCiId == uuid.Nil {
@@ -226,6 +228,22 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 					return id, nil, failure("EVIDENCE_SCOPE_MISMATCH")
 				}
 				a[field] = correction.Value
+				if v.Generation == nil && textField(v.Content, "entity_type") == "physical_connection" && (field == "endpoint_a" || field == "endpoint_b") {
+					if editedConnection == nil {
+						editedConnection, e = sourceConnectionNeighborhood(r.Context(), tx, importID, []uuid.UUID{id}, nil)
+						if e != nil {
+							return id, nil, e
+						}
+					}
+					owner, port, _ := ports.SplitEndpoint(textField(a, field), textField(a, field+"_device"))
+					if owner != textField(a, field+"_device") || port != textField(a, field+"_port") {
+						data, _ := a["engineering"].(map[string]any)
+						for _, key := range []string{"device_candidate_id", "identity_conflict", "slot", "breakout_channel", "interface_kind", "serial_number", "asset_number", "guid", "site", "cage", "rack", "u_start"} {
+							delete(data, field+"."+key)
+						}
+						a[field+"_device"], a[field+"_port"] = owner, port
+					}
+				}
 				// Preserve source evidence; attach the explicit human correction to
 				// the candidate snapshot instead of rewriting original values.
 				for _, ref := range correction.EvidenceRefs {
@@ -250,6 +268,15 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 			v.Resolution["restored_source_filter_reason"] = reason
 			v.Issue = "SOURCE_CONTEXT_REFERENCE"
 			v.State = "needs_input"
+			if recovered, err := s.restoreSourceRow(r.Context(), tx, &v); err != nil {
+				return id, nil, err
+			} else if recovered {
+				vs := []reviewCandidate{v}
+				if e = s.resolveCandidatesWithInventory(r.Context(), tx, *iam.Current(r), project, dep, vs); e != nil {
+					return id, nil, e
+				}
+				v = vs[0]
+			}
 		case "apply_mapping":
 			if in.MappingRevisionId == nil {
 				return id, nil, iam.Invalid
@@ -277,12 +304,14 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 		if in.Action == "restore_reference" {
 			// Restoration is a review correction of source classification.
 			action = "correct"
-		} else {
+		} else if editedConnection == nil {
 			vs := []reviewCandidate{v}
-			if e = s.resolveCandidates(r.Context(), *iam.Current(r), project, dep, vs); e != nil {
+			if e = s.resolveCandidatesWithInventory(r.Context(), tx, *iam.Current(r), project, dep, vs); e != nil {
 				return id, nil, e
 			}
 			v = vs[0]
+		} else {
+			v.State = "suggested"
 		}
 		if in.Action == "defer" {
 			v.State = "needs_input"
@@ -297,6 +326,19 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 		}
 		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.candidate SET content=$2,resolution=$3,decision_id=$4,semantic_suggestion=NULL,revision=revision+1 WHERE candidate_id=$1`, id, marsh(v.Content), marsh(v.Resolution), decision); e != nil {
 			return id, nil, e
+		}
+		if editedConnection != nil {
+			neighbors, err := sourceConnectionNeighborhood(r.Context(), tx, importID, []uuid.UUID{id}, nil)
+			if err != nil {
+				return id, nil, err
+			}
+			records, err := s.refreshSourceConnectionNeighborhood(r, tx, importID, append(editedConnection, neighbors...))
+			if err != nil {
+				return id, nil, err
+			}
+			if _, err = s.revalidateSourceConnections(r, tx, project, dep, records); err != nil {
+				return id, nil, err
+			}
 		}
 		if v.State == "suggested" && v.Generation == nil && textField(v.Content, "entity_type") == "device" {
 			if e = s.refreshSourceOwnerConnections(r, tx, project, dep, v); e != nil {

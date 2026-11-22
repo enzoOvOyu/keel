@@ -2,7 +2,9 @@ package kickoff
 
 import (
 	"slices"
+	"strconv"
 	"strings"
+	"unicode"
 )
 
 type sourceIdentityKey struct {
@@ -15,6 +17,7 @@ type sourceIdentity struct {
 	proof       workbookDatum
 	identifiers map[string]string
 	aliases     []string
+	placement   [4]string
 }
 
 type sourceDeviceIndex map[sourceIdentityKey]sourceIdentity
@@ -32,7 +35,57 @@ func workbookDeviceIdentity(r workbookRecord) sourceIdentity {
 		identifiers[kind.device] = r.value("device." + kind.device)
 	}
 	return sourceIdentity{candidate: r.id.String(), name: name, proof: workbookDatum{name, workbookDeviceNameEvidence(r)}, identifiers: identifiers,
-		aliases: []string{engineeringName(r.value("device.alias")), engineeringName(r.value("location.original_label"))}}
+		aliases:   []string{engineeringName(r.value("device.alias")), engineeringName(r.value("location.original_label")), engineeringName(r.value("device.source_number"))},
+		placement: sourcePlacement(r, "location")}
+}
+
+func sourcePlacement(r workbookRecord, prefix string) [4]string {
+	unit := r.value(prefix + ".u_start")
+	if match := rackPosition.FindStringSubmatch(unit); len(match) > 0 {
+		if value, err := strconv.ParseFloat(match[1], 64); err == nil {
+			unit = strconv.FormatFloat(value, 'f', -1, 64)
+		}
+	}
+	rack := strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || strings.ContainsRune("-_.|", r) {
+			return -1
+		}
+		return r
+	}, workbookRackKey(r.value(prefix+".rack")))
+	return [4]string{engineeringName(r.value(prefix + ".site")), engineeringName(r.value(prefix + ".cage")),
+		rack, unit}
+}
+
+func sourceScopedName(label string, placement [4]string) string {
+	return strings.Join([]string{engineeringName(label), placement[0], placement[1], placement[2], placement[3]}, "\x00")
+}
+
+func sourceEndpointKey(r workbookRecord, side string) string {
+	return r.document.String() + "\x00" + sourceScopedName(textField(r.attrs, side+"_device"), sourcePlacement(r, side))
+}
+
+func (owner sourceIdentity) contradicts(r workbookRecord, side string) bool {
+	for _, kind := range sourceIdentityKinds {
+		given, known := r.value(side+"."+kind.endpoint), owner.identifiers[kind.device]
+		if given != "" && known != "" && identityKey(kind.device, given) != identityKey(kind.device, known) {
+			return true
+		}
+	}
+	for i, given := range sourcePlacement(r, side) {
+		if known := owner.placement[i]; given != "" && known != "" && given != known {
+			return true
+		}
+	}
+	return false
+}
+
+func (index sourceDeviceIndex) namedOwner(r workbookRecord, side, label string) (sourceIdentity, bool) {
+	qualified := sourcePlacement(r, side)
+	if owner, exists := index[identityKey("scoped_name", sourceScopedName(label, qualified))]; qualified != [4]string{} && exists {
+		return owner, owner.candidate == "" || owner.contradicts(r, side)
+	}
+	owner, exists := index[identityKey("name", engineeringName(label))]
+	return owner, exists && (owner.candidate == "" || owner.contradicts(r, side))
 }
 
 func identityKey(kind, label string) sourceIdentityKey {
@@ -76,14 +129,8 @@ func (index sourceDeviceIndex) owner(r workbookRecord, side string) (match sourc
 		}
 		match = owner
 	}
-	if match.candidate != "" {
-		for _, kind := range sourceIdentityKinds {
-			given := r.value(side + "." + kind.endpoint)
-			known := match.identifiers[kind.device]
-			if given != "" && known != "" && identityKey(kind.device, given) != identityKey(kind.device, known) {
-				return sourceIdentity{}, true
-			}
-		}
+	if match.candidate != "" && match.contradicts(r, side) {
+		return sourceIdentity{}, true
 	}
 	return match, false
 }

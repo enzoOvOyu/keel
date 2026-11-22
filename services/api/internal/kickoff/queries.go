@@ -19,8 +19,14 @@ const candidateFilter = ` FROM kickoff.candidate c` + reviewEndpointJoin + ` WHE
  OR c.candidate_id IN (SELECT m.candidate_id FROM review_decision_members m WHERE m.group_id=$3)
  OR (c.content->>'entity_type'='device' AND c.review_state<>'rejected' AND (` + sourceModelGroupSQL + `)=$3)) AND ($4='' OR (` + reviewLaneSQL + `)=$4)`
 const candidatePage = ` AND ($5='' OR c.candidate_id>nullif($5,'')::uuid) ORDER BY c.candidate_id LIMIT $6`
-const endpointOwnerSelectionSQL = `SELECT ` + candidateSelectionJSON + `,c.candidate_id::text
+const endpointOwnerSelectionSQL = `SELECT ` + candidateSelectionJSON + ` || jsonb_build_object('owner_context',jsonb_strip_nulls(jsonb_build_object(
+  'serial_number',nullif(a.attrs->>'serial_number',''),'site',nullif(a.attrs#>>'{engineering,location.site}',''),
+  'cage',nullif(a.attrs#>>'{engineering,location.cage}',''),'rack_name',nullif(a.attrs->>'rack_name',''),
+  'u_position',a.attrs->>'u_start','sheet',proof.locator->>'sheet','cell_range',proof.locator->>'cell_range'))),c.candidate_id::text
  FROM kickoff.candidate c LEFT JOIN (SELECT NULL::text[] AS names,false AS waiting_on_owner) endpoint_review ON false
+ CROSS JOIN LATERAL (SELECT c.content->'attributes' attrs) a
+ LEFT JOIN LATERAL (SELECT value->'resolved_locator' locator FROM jsonb_array_elements(c.content->'field_evidence')
+   WHERE value->>'field_path'='display_name' LIMIT 1) proof ON true
  WHERE c.import_id=$1 AND ` + endpointOwnerEligibleSQL + `
  AND ($2='' OR strpos(lower(concat_ws(' ',c.content#>>'{attributes,display_name}',c.content#>>'{attributes,serial_number}',
   c.content#>>'{attributes,model_name}',c.content#>>'{attributes,engineering,device.alias}',c.content#>>'{attributes,rack_name}')),lower($2))>0

@@ -32,7 +32,7 @@ SELECT jsonb_build_object(
    WHEN count(*) FILTER(WHERE v->>'status'='degraded' OR (v->>'status'='retrieved' AND v->>'provider_status'='failed'))>0 THEN 'degraded'
    WHEN count(*) FILTER(WHERE (v->>'provider_status'='context_limit' OR v->>'status'='context_limit'))>0 THEN 'context_limit'
    WHEN count(*) FILTER(WHERE v->>'status'='no_match')>0 THEN 'no_match'
-   WHEN count(*)>0 THEN 'disabled' ELSE 'not_requested' END,
+   WHEN count(*) FILTER(WHERE v->>'status'='disabled')>0 THEN 'disabled' ELSE 'not_requested' END,
  'documents',(SELECT count(DISTINCT doc) FROM chunks),
  'datasets',(SELECT COALESCE(jsonb_agg(id ORDER BY id),'[]') FROM catalogs),
  'knowledge_version',max(NULLIF(v#>>'{retrieval,knowledge_version}','')),
@@ -40,7 +40,7 @@ SELECT jsonb_build_object(
  'provider_tokens',COALESCE(sum((v->>'provider_tokens')::bigint),0),
  'retrieval_hits',count(*) FILTER(WHERE v->>'status'='retrieved'),
  'provider_received',count(*) FILTER(WHERE v->>'provider_status'='received' AND v->>'status'='retrieved'),
- 'refinements_applied',count(*) FILTER(WHERE v->>'refinement_status'='applied'),
+ 'refinements_applied',count(*) FILTER(WHERE v->>'refinement_status'='applied' AND v->>'status'='retrieved'),
  'refinements_without_supported_change',count(*) FILTER(WHERE v->>'refinement_status'='no_supported_change'),
  'context_limited',count(*) FILTER(WHERE (v->>'provider_status'='context_limit' OR v->>'status'='context_limit')),
  'gaps',COALESCE(jsonb_agg(DISTINCT v->>'error') FILTER(WHERE NULLIF(v->>'error','') IS NOT NULL),'[]'),

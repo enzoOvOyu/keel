@@ -80,8 +80,13 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 				normalizer = string(selected.Normalizer)
 			}
 		}
+		cell = mergedSourceCell(cell, target)
 		out.Headers = append(out.Headers, map[string]any{"source_column": source, "target_field_path": target, "sample": cell.Raw})
 		if sourceBindingValue(cell, target) == "" {
+			if cell.Formula != "" && target != "" && target != "_ignore" && sourceCellValue(cell) == "" {
+				unresolved = append(unresolved, source)
+				warnings = append(warnings, "FORMULA_RESULT_REQUIRED")
+			}
 			continue
 		}
 		if target == "_ignore" {
@@ -132,9 +137,10 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 			value = v
 		}
 		if cell.Formula != "" {
-			warnings = append(warnings, "FORMULA_CACHED_VALUE")
-			if cell.Raw == "" {
-				unresolved = append(unresolved, source)
+			if cell.FormulaResult != nil {
+				warnings = append(warnings, "FORMULA_LOCAL_REFERENCE")
+			} else {
+				warnings = append(warnings, "FORMULA_CACHED_VALUE")
 			}
 		}
 		if cell.Hidden {
@@ -165,10 +171,7 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 		}
 		attrs[target] = value
 		eid := uuid.NewSHA1(candidate, []byte(source+fmt.Sprint(i)))
-		raw := any(cell.Raw)
-		if cell.Formula != "" {
-			raw = map[string]any{"cached_value": cell.Raw, "formula": cell.Formula}
-		}
+		raw := originalCellEvidence(cell)
 		out.Evidence = append(out.Evidence, evidenceValue{eid, cell.Locator, raw, value})
 		evidence = append(evidence, map[string]any{"field_path": target, "source_kind": "project_file", "project_evidence_ref": eid, "knowledge_evidence_ref": nil, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": value, "resolution_rule_ref": "kickoff-normalize-v1"})
 	}
@@ -179,10 +182,7 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 			source = row.Headers[i]
 		}
 		eid := uuid.NewSHA1(candidate, []byte("raw:"+source+fmt.Sprint(i)))
-		raw := any(cell.Raw)
-		if cell.Formula != "" {
-			raw = map[string]any{"cached_value": cell.Raw, "formula": cell.Formula}
-		}
+		raw := originalCellEvidence(cell)
 		out.Evidence = append(out.Evidence, evidenceValue{eid, cell.Locator, raw, nil})
 		evidence = append(evidence, map[string]any{"field_path": "source." + source, "source_kind": "project_file", "project_evidence_ref": eid, "knowledge_evidence_ref": nil, "resolved_locator": cell.Locator, "raw_value": raw, "normalized_value": nil, "resolution_rule_ref": "kickoff-normalize-v1"})
 	}
@@ -269,6 +269,17 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 	}
 	out.Content = map[string]any{"candidate_id": candidate, "entity_type": kind, "attributes": attrs, "identity_candidates": ids, "relationships": []any{}, "field_evidence": evidence, "knowledge_evidence_refs": []any{}, "unresolved_fields": unresolved, "warnings": warnings}
 	return out
+}
+
+func originalCellEvidence(cell ingestion.Cell) any {
+	if cell.Formula == "" {
+		return cell.Raw
+	}
+	if result := cell.FormulaResult; result != nil {
+		return map[string]any{"formula": cell.Formula, "cached_value": result.Cached,
+			"resolved_value": result.Resolved, "formula_status": result.Status, "referenced_cells": result.References}
+	}
+	return map[string]any{"cached_value": cell.Raw, "formula": cell.Formula}
 }
 func unitFactor(from, to string) (float64, bool) {
 	if from == to {

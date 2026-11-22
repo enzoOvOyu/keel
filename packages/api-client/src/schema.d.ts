@@ -10699,6 +10699,16 @@ export interface components {
         };
         KickoffCandidateSelection: {
             inferences?: components["schemas"]["KickoffNamingInference"][];
+            /** @description Source-backed identity and position details returned only when searching for an endpoint owner. */
+            owner_context?: {
+                serial_number?: string;
+                site?: string;
+                cage?: string;
+                rack_name?: string;
+                u_position?: string;
+                sheet?: string;
+                cell_range?: string;
+            };
             /** Format: uuid */
             candidate_id: string;
             revision: number;

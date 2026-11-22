@@ -3121,6 +3121,17 @@ type KickoffCandidateSelection struct {
 	IssueType   string                              `json:"issue_type"`
 	ModelName   string                              `json:"model_name"`
 
+	// OwnerContext Source-backed identity and position details returned only when searching for an endpoint owner.
+	OwnerContext *struct {
+		Cage         *string `json:"cage,omitempty"`
+		CellRange    *string `json:"cell_range,omitempty"`
+		RackName     *string `json:"rack_name,omitempty"`
+		SerialNumber *string `json:"serial_number,omitempty"`
+		Sheet        *string `json:"sheet,omitempty"`
+		Site         *string `json:"site,omitempty"`
+		UPosition    *string `json:"u_position,omitempty"`
+	} `json:"owner_context,omitempty"`
+
 	// ReviewLane Presentation and triage only; does not change review_state, risk, approval or commit gates. Unknown issues remain attention. Reference means retained scenario material, not release readiness.
 	ReviewLane  KickoffReviewLane  `json:"review_lane"`
 	ReviewState KickoffReviewState `json:"review_state"`

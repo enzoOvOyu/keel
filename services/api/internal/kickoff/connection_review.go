@@ -27,27 +27,11 @@ func (s *Service) applyConnectionReview(r *http.Request, tx pgx.Tx, id, project 
 	if len(affected) == 0 {
 		return out, iam.Conflict
 	}
-	// Reindex the import once. Validate only the edited connections and their
-	// actual peers, including conflicts that appear after an owner is bound.
-	before, err := relatedSourceConnections(ctx, tx, id, affected)
+	affected, err = sourceConnectionNeighborhood(ctx, tx, id, affected, nil)
 	if err != nil {
 		return out, err
 	}
-	if _, err = prepareSourceConnectionEvidence(ctx, tx, id); err != nil {
-		return out, err
-	}
-	affected = append(affected, before...)
-	after, err := relatedSourceConnections(ctx, tx, id, affected)
-	if err != nil {
-		return out, err
-	}
-	rows, err := tx.Query(ctx, `SELECT `+reviewColumns+` FROM kickoff.candidate
- WHERE import_id=$1 AND candidate_id=ANY($2) AND review_state IN ('suggested','needs_input')
- AND committed_at IS NULL AND issue_type<>'deferred' ORDER BY candidate_id FOR UPDATE`, id, append(affected, after...))
-	if err != nil {
-		return out, err
-	}
-	records, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reviewCandidate, error) { return scanReview(row) })
+	records, err := s.refreshSourceConnectionNeighborhood(r, tx, id, affected)
 	if err != nil {
 		return out, err
 	}
@@ -58,6 +42,29 @@ func (s *Service) applyConnectionReview(r *http.Request, tx pgx.Tx, id, project 
 	err = tx.QueryRow(ctx, `UPDATE kickoff.import_job SET review_revision=review_revision+1,revision=revision+1,updated_at=now()
  WHERE import_id=$1 RETURNING review_revision`, id).Scan(&out.ReviewRevision)
 	return out, err
+}
+
+func (s *Service) refreshSourceConnectionNeighborhood(r *http.Request, tx pgx.Tx, id uuid.UUID, affected []uuid.UUID) ([]reviewCandidate, error) {
+	if len(affected) == 0 {
+		return nil, nil
+	}
+	ctx := r.Context()
+	// Read the neighbors of the affected set as comparison context. Records
+	// outside the affected set remain untouched, including frozen candidates.
+	read, err := sourceConnectionNeighborhood(ctx, tx, id, affected, nil)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = updateSourceConnectionEvidence(ctx, tx, id, read, affected); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT `+reviewColumns+` FROM kickoff.candidate
+ WHERE import_id=$1 AND candidate_id=ANY($2) AND review_state IN ('suggested','needs_input')
+ AND committed_at IS NULL AND issue_type<>'deferred' ORDER BY candidate_id FOR UPDATE`, id, affected)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (reviewCandidate, error) { return scanReview(row) })
 }
 
 func (s *Service) revalidateSourceConnections(r *http.Request, tx pgx.Tx, project uuid.UUID, dep *uuid.UUID, records []reviewCandidate) (int, error) {
@@ -86,15 +93,11 @@ func (s *Service) revalidateSourceConnections(r *http.Request, tx pgx.Tx, projec
 }
 
 func (s *Service) refreshSourceOwnerConnections(r *http.Request, tx pgx.Tx, project uuid.UUID, dep *uuid.UUID, v reviewCandidate) error {
-	rows, err := tx.Query(r.Context(), `SELECT `+reviewColumns+` FROM kickoff.candidate
- WHERE import_id=$1 AND committed_at IS NULL AND review_state='needs_input' AND issue_type='CONNECTION_ENDPOINTS_REQUIRED'
- AND ($2=content#>>'{attributes,engineering,endpoint_a.device_candidate_id}'
-   OR $2=content#>>'{attributes,engineering,endpoint_b.device_candidate_id}')
- ORDER BY candidate_id FOR UPDATE`, v.ImportID, v.ID.String())
+	ids, err := sourceConnectionNeighborhood(r.Context(), tx, v.ImportID, nil, []uuid.UUID{v.ID})
 	if err != nil {
 		return err
 	}
-	records, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (reviewCandidate, error) { return scanReview(row) })
+	records, err := s.refreshSourceConnectionNeighborhood(r, tx, v.ImportID, ids)
 	if err != nil {
 		return err
 	}
@@ -146,13 +149,46 @@ func keepSourcePortPeer(r *http.Request, tx pgx.Tx, id uuid.UUID, in c.KickoffPo
  SELECT gen_random_uuid(),import_id,candidate_id,revision,$4,CASE WHEN candidate_id=$3 THEN 'correct' ELSE 'reject' END,'Confirmed physical port peer',
     ARRAY(SELECT DISTINCT (f->>'project_evidence_ref')::uuid FROM jsonb_array_elements(content->'field_evidence') f WHERE f->>'project_evidence_ref' IS NOT NULL),
     jsonb_build_object('content',content,'port_peer_group',$2,'retained_candidate_id',$3)
- FROM selected WHERE EXISTS(SELECT 1 FROM selected WHERE candidate_id=$3)
+ FROM selected WHERE EXISTS(SELECT 1 FROM selected kept WHERE kept.candidate_id=$3 AND
+   (selected.candidate_id=$3 OR selected.content#>>'{attributes,engineering,connection.pair_key}' IS NULL OR
+    selected.content#>>'{attributes,engineering,connection.pair_key}' IS DISTINCT FROM kept.content#>>'{attributes,engineering,connection.pair_key}'))
  RETURNING candidate_id,decision_id,action
 ), rejected AS (
  UPDATE kickoff.candidate c SET review_state='rejected',decision_id=d.decision_id,revision=revision+1
  FROM decisions d WHERE c.candidate_id=d.candidate_id AND d.action='reject' RETURNING c.candidate_id
 )
  SELECT candidate_id FROM decisions`, id, in.GroupId, in.ConnectionCandidateId, iam.Current(r).UserID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+}
+
+func sourceConnectionNeighborhood(ctx context.Context, tx pgx.Tx, id uuid.UUID, seeds, owners []uuid.UUID) ([]uuid.UUID, error) {
+	linked, err := relatedSourceConnections(ctx, tx, id, seeds)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `WITH links AS MATERIALIZED (
+ SELECT c.candidate_id,e.a,e.a->'engineering' d FROM kickoff.candidate c
+ CROSS JOIN LATERAL (SELECT c.content->'attributes' a) e
+ WHERE c.import_id=$1 AND c.planning_generation_id IS NULL AND c.content->>'entity_type'='physical_connection'
+ AND (c.review_state NOT IN('rejected','superseded') OR c.candidate_id=ANY($2::uuid[]))
+ ), endpoints AS MATERIALIZED (
+ SELECT candidate_id,lower(btrim(a->>(side||'_device'))) name,d->>(side||'.device_candidate_id') owner,
+   btrim(a->>(side||'_port')) port,btrim(coalesce(d->>(side||'.slot'),'')) slot,
+   btrim(coalesce(d->>(side||'.breakout_channel'),'')) channel
+ FROM links CROSS JOIN unnest(ARRAY['endpoint_a','endpoint_b']) side
+ ), requested_owners AS (
+ SELECT c.candidate_id::text owner, unnest(ARRAY[lower(btrim(a->>'display_name')),
+   lower(btrim(a#>>'{engineering,device.alias}')),lower(btrim(a#>>'{engineering,location.original_label}'))]) name
+ FROM kickoff.candidate c CROSS JOIN LATERAL (SELECT c.content->'attributes' a) e
+ WHERE c.import_id=$1 AND c.candidate_id=ANY($3::uuid[])
+ ), keys AS (SELECT name,owner,port,slot,channel FROM endpoints WHERE candidate_id=ANY($2::uuid[]) AND port<>'')
+ SELECT candidate_id FROM links WHERE candidate_id=ANY($2::uuid[])
+ UNION SELECT e.candidate_id FROM endpoints e JOIN keys k USING(port,slot,channel)
+   WHERE e.owner=k.owner OR e.name<>'' AND e.name=k.name
+ UNION SELECT e.candidate_id FROM endpoints e JOIN requested_owners o ON e.owner=o.owner OR e.name<>'' AND e.name=o.name`, id, append(seeds, linked...), owners)
 	if err != nil {
 		return nil, err
 	}

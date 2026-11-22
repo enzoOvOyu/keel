@@ -8,7 +8,7 @@ import (
 	"slices"
 )
 
-const DocumentPromptVersion = "engineering-document-v15"
+const DocumentPromptVersion = "engineering-document-v16"
 
 func EngineeringClassSchema() map[string]any {
 	return map[string]any{"type": "string", "enum": []string{"gpu", "infrastructure", "other"}}
@@ -102,7 +102,9 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 				}
 			}
 		}
-		valid, issues := validateEngineeringPlan(plan, in.SourceBounds)
+		typed, semanticIssues := invalidTypedBindings(plan, in)
+		valid, issues := validateEngineeringPlan(typed, in.SourceBounds)
+		issues = append(semanticIssues, issues...)
 		if len(issues) == 0 {
 			c["attributes"].(map[string]any)["regions"] = valid.Regions
 			return nil

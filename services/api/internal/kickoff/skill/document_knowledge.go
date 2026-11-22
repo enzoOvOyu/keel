@@ -19,6 +19,14 @@ func documentKnowledgeNeeds(in Input) []documentKnowledgeNeed {
 	if in.KnowledgeQuery != "" {
 		return []documentKnowledgeNeed{{in.KnowledgeQuery, "explicit"}}
 	}
+	if focus := in.RecognitionFocus; focus != nil {
+		topic := strings.ReplaceAll(focus.Topic, "_", " ")
+		needs := make([]documentKnowledgeNeed, 0, len(focus.Terms))
+		for _, term := range focus.Terms {
+			needs = append(needs, documentKnowledgeNeed{term, topic})
+		}
+		return needs
+	}
 	selected := []string{}
 	parts := []string{}
 	seen := map[string]bool{}
@@ -101,6 +109,21 @@ func documentKnowledgeNeeds(in Input) []documentKnowledgeNeed {
 	}
 
 	return needs
+}
+
+func approvedPackReferences(in Input) []RegionKnowledge {
+	var out []RegionKnowledge
+	for _, ev := range in.Evidence {
+		matched, _ := ev.Locator["topic_match"].(bool)
+		if !matched || ev.Kind != "knowledge_pack" || !ev.Approved || ev.externalKnowledge {
+			continue
+		}
+		source, _ := ev.Locator["source_revision_id"].(uuid.UUID)
+		title, _ := ev.Locator["title"].(string)
+		url, _ := ev.Locator["canonical_url"].(string)
+		out = append(out, RegionKnowledge{Ref: ev.ID, DocumentID: source.String(), ChunkID: ev.ID.String(), Title: title, Version: ev.PackRevision.String(), SourceURL: url})
+	}
+	return out
 }
 
 // Format only the model excerpt. Immutable source bytes/hash and exact chunk ID

@@ -152,7 +152,7 @@ func sourceValue(row ingestion.Row, column int) string {
 func sourceCellValue(cell ingestion.Cell) string {
 	value := strings.TrimSpace(cell.Raw)
 	switch strings.ToUpper(value) {
-	case "", "N/A", "#N/A", "#REF!", "#VALUE!", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!", "#SPILL!", "#CALC!":
+	case "", "N/A", "NULL", "#N/A", "#REF!", "#VALUE!", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!", "#SPILL!", "#CALC!", "#GETTING_DATA":
 		return ""
 	}
 	if strings.ContainsRune(value, unicode.ReplacementChar) ||
@@ -179,11 +179,26 @@ func sourceEndpointCell(row ingestion.Row, binding skill.EngineeringBinding) ing
 	if binding.Column < 1 || binding.Column > len(row.Cells) {
 		return ingestion.Cell{}
 	}
-	cell := row.Cells[binding.Column-1]
-	if cell.MergeAnchor != nil && strings.HasPrefix(binding.Path, "endpoint_") &&
-		(strings.HasSuffix(binding.Path, ".device") || strings.HasSuffix(binding.Path, ".device_reference") || strings.HasSuffix(binding.Path, ".device_label") || strings.HasSuffix(binding.Path, ".asset_number") || strings.HasSuffix(binding.Path, ".serial_number") || strings.HasSuffix(binding.Path, ".guid") ||
-			strings.HasSuffix(binding.Path, ".rack") || strings.HasSuffix(binding.Path, ".u_start")) {
+	return mergedSourceCell(row.Cells[binding.Column-1], binding.Path)
+}
+
+func mergedSourceCell(cell ingestion.Cell, path string) ingestion.Cell {
+	if cell.MergeAnchor == nil || sourceCellValue(*cell.MergeAnchor) == "" {
+		return cell
+	}
+	switch path {
+	case "display_name", "serial_number", "rack_name", "model_name", "manufacturer", "asset_type",
+		"device.name", "device.serial_number", "device.model", "device.manufacturer", "device.customer_asset_id",
+		"device.source_number", "location.rack", "location.site", "location.cage", "network.plane_label",
+		"endpoint_a_device", "endpoint_b_device":
 		return *cell.MergeAnchor
+	}
+	if strings.HasPrefix(path, "endpoint_") {
+		for _, suffix := range []string{".device", ".device_reference", ".device_label", ".asset_number", ".serial_number", ".guid", ".rack", ".u_start"} {
+			if strings.HasSuffix(path, suffix) {
+				return *cell.MergeAnchor
+			}
+		}
 	}
 	return cell
 }

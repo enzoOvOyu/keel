@@ -243,7 +243,7 @@ func (s *Service) resolveCandidatesWithInventory(ctx context.Context, db databas
 			return e
 		}
 	}
-	activeSourceConflicts, err := s.activeSourceConnectionConflicts(ctx, vs)
+	activeSourceConflicts, err := activeSourceConnectionConflicts(ctx, db, vs)
 	if err != nil {
 		return err
 	}
