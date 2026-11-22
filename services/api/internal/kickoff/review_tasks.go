@@ -543,33 +543,45 @@ func (s *Service) queueTaskCommit(r *http.Request, tx pgx.Tx, task, id, project 
 	if len(retry) > 0 && retry[0] {
 		states = append(states, "failed")
 	}
-	// Apply dependency order before the 200-group window, so the first window
-	// cannot try cables whose selected owner is waiting in a later window.
-	rows, e := tx.Query(r.Context(), `WITH selected AS (
- SELECT c.chunk_id,min(`+commitCandidatePrioritySQL+`) AS priority
- FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id)
- WHERE i.task_id=$2 AND i.state='done' AND c.review_state='accepted' AND c.committed_at IS NULL
- GROUP BY c.chunk_id
+	// 先对已冻结成员按依赖分组，再一次核对同窗口的未选候选。
+	rows, e := tx.Query(r.Context(), `WITH frozen AS MATERIALIZED (
+ SELECT candidate_id FROM kickoff.review_task_item WHERE task_id=$2 AND state='done'
+), groups AS MATERIALIZED (
+ SELECT k.chunk_id,k.row_start,min(`+commitCandidatePrioritySQL+`) AS priority,count(*) AS selected_count
+ FROM frozen f JOIN kickoff.candidate c USING(candidate_id) JOIN kickoff.chunk_run k USING(chunk_id)
+ WHERE c.import_id=$1 AND k.import_id=$1 AND k.commit_state=ANY($3::text[])
+ AND c.review_state='accepted' AND c.committed_at IS NULL
+ GROUP BY k.chunk_id
+ ORDER BY priority,k.row_start,k.chunk_id LIMIT 200
+), mixed AS (
+ SELECT DISTINCT c.chunk_id FROM groups g JOIN kickoff.candidate c USING(chunk_id)
+ WHERE c.import_id=$1 AND c.committed_at IS NULL AND c.review_state NOT IN('rejected','superseded')
+ AND NOT EXISTS(SELECT 1 FROM frozen f WHERE f.candidate_id=c.candidate_id)
 )
-SELECT k.chunk_id,EXISTS(SELECT 1 FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.committed_at IS NULL AND c.review_state NOT IN('rejected','superseded') AND NOT EXISTS(SELECT 1 FROM kickoff.review_task_item i WHERE i.task_id=$2 AND i.candidate_id=c.candidate_id AND i.state='done'))
-FROM selected s JOIN kickoff.chunk_run k USING(chunk_id) WHERE k.import_id=$1 AND k.commit_state=ANY($3::text[])
-ORDER BY s.priority,k.row_start,k.chunk_id LIMIT 200`, id, task, states)
+SELECT g.chunk_id,m.chunk_id IS NOT NULL,g.selected_count FROM groups g LEFT JOIN mixed m USING(chunk_id)
+ORDER BY g.priority,g.row_start,g.chunk_id`, id, task, states)
 	if e != nil {
 		return false, e
 	}
 	ids := []uuid.UUID{}
-	split := []map[string]uuid.UUID{}
+	type chunkSplit struct {
+		Origin   uuid.UUID `json:"origin"`
+		Selected uuid.UUID `json:"selected"`
+		RowCount int64     `json:"row_count"`
+	}
+	var split []chunkSplit
 	for rows.Next() {
 		var origin uuid.UUID
 		var mixed bool
-		if e = rows.Scan(&origin, &mixed); e != nil {
+		var rowCount int64
+		if e = rows.Scan(&origin, &mixed, &rowCount); e != nil {
 			rows.Close()
 			return false, e
 		}
 		selected := origin
 		if mixed {
 			selected = uuid.NewSHA1(task, []byte("commit-scope:"+origin.String()))
-			split = append(split, map[string]uuid.UUID{"origin": origin, "selected": selected})
+			split = append(split, chunkSplit{Origin: origin, Selected: selected, RowCount: rowCount})
 		}
 		ids = append(ids, selected)
 	}
@@ -582,15 +594,24 @@ ORDER BY s.priority,k.row_start,k.chunk_id LIMIT 200`, id, task, states)
 	if len(split) > 0 {
 		mapping := marsh(split)
 		if _, e = tx.Exec(r.Context(), `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count)
- SELECT x.selected,k.import_id,k.source_document_id,k.section_id,'commit','succeeded','task:'||$2::uuid::text||':'||k.chunk_id::text,k.row_start,
- (SELECT count(*) FROM kickoff.candidate c JOIN kickoff.review_task_item i USING(candidate_id) WHERE c.chunk_id=k.chunk_id AND i.task_id=$2 AND i.state='done' AND c.review_state='accepted' AND c.committed_at IS NULL)
- FROM jsonb_to_recordset($1::jsonb) x(origin uuid,selected uuid) JOIN kickoff.chunk_run k ON k.chunk_id=x.origin`, mapping, task); e != nil {
+ SELECT x.selected,k.import_id,k.source_document_id,k.section_id,'commit','succeeded','task:'||$2::uuid::text||':'||k.chunk_id::text,k.row_start,x.row_count
+ FROM jsonb_to_recordset($1::jsonb) x(origin uuid,selected uuid,row_count int) JOIN kickoff.chunk_run k ON k.chunk_id=x.origin`, mapping, task); e != nil {
 			return false, e
 		}
-		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.candidate c SET chunk_id=x.selected FROM jsonb_to_recordset($1::jsonb) x(origin uuid,selected uuid) WHERE c.chunk_id=x.origin AND c.review_state='accepted' AND c.committed_at IS NULL AND EXISTS(SELECT 1 FROM kickoff.review_task_item i WHERE i.task_id=$2 AND i.candidate_id=c.candidate_id AND i.state='done')`, mapping, task); e != nil {
+		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.candidate c SET chunk_id=x.selected
+ FROM jsonb_to_recordset($1::jsonb) x(origin uuid,selected uuid),kickoff.review_task_item i
+ WHERE c.import_id=$3 AND c.chunk_id=x.origin AND c.review_state='accepted' AND c.committed_at IS NULL
+ AND i.task_id=$2 AND i.candidate_id=c.candidate_id AND i.state='done'`, mapping, task, id); e != nil {
 			return false, e
 		}
-		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.chunk_run k SET row_count=(SELECT count(*) FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.review_state<>'superseded') FROM jsonb_to_recordset($1::jsonb) x(origin uuid,selected uuid) WHERE k.chunk_id=x.origin`, mapping); e != nil {
+		if _, e = tx.Exec(r.Context(), `WITH origins AS (
+ SELECT origin FROM jsonb_to_recordset($1::jsonb) x(origin uuid)
+), counts AS (
+ SELECT c.chunk_id,count(*) AS remaining FROM kickoff.candidate c JOIN origins o ON o.origin=c.chunk_id
+ WHERE c.import_id=$2 AND c.review_state<>'superseded' GROUP BY c.chunk_id
+)
+ UPDATE kickoff.chunk_run k SET row_count=coalesce(n.remaining,0)
+ FROM origins o LEFT JOIN counts n ON n.chunk_id=o.origin WHERE k.chunk_id=o.origin`, mapping, id); e != nil {
 			return false, e
 		}
 	}

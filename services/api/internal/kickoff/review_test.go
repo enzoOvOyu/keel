@@ -667,13 +667,13 @@ func TestReviewCommitTransaction(t *testing.T) {
 
 	t.Run("commit window queues selected owners before cables", func(t *testing.T) {
 		importID, taskID, jobID := uuid.New(), uuid.New(), uuid.New()
-		ownerChunk := uuid.MustParse("ffffffff-ffff-ffff-ffff-ffffffffffff")
+		ownerChunk := uuid.New()
 		exec(`INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,created_by,display_name,mode,state,versions) VALUES($1,$2,$3,$4,'Commit window','initial','awaiting_review',$5)`,
 			importID, tenant, projectID, user, marsh(versions))
 		exec(`INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload,status) VALUES($1::uuid,$2,$3,'import',$1::text,'{}','succeeded')`, jobID, tenant, projectID)
 		exec(`INSERT INTO kickoff.review_task(task_id,import_id,actor_id,worker_job_id,state,action) VALUES($1,$2,$3,$4,'frozen','accept')`, taskID, importID, user, jobID)
 		exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count)
-SELECT CASE WHEN n=201 THEN $3 ELSE ('00000000-0000-0000-0000-'||lpad(n::text,12,'0'))::uuid END,$1,$2,'commit','succeeded','window',n,1 FROM generate_series(1,201) n`, importID, source, ownerChunk)
+SELECT CASE WHEN n=201 THEN $3 ELSE gen_random_uuid() END,$1,$2,'commit','succeeded','window',n,1 FROM generate_series(1,201) n`, importID, source, ownerChunk)
 		exec(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type)
 SELECT gen_random_uuid(),$1,$2,chunk_id,'accepted',jsonb_build_object('entity_type',CASE WHEN chunk_id=$3 THEN 'device' ELSE 'physical_connection' END),'ready_to_create'
 FROM kickoff.chunk_run WHERE import_id=$1`, importID, source, ownerChunk)
@@ -692,6 +692,12 @@ FROM kickoff.chunk_run WHERE import_id=$1`, importID, source, ownerChunk)
 		var ownerState string
 		if err = tx.QueryRow(ctx, `SELECT commit_state FROM kickoff.chunk_run WHERE chunk_id=$1`, ownerChunk).Scan(&ownerState); err != nil || ownerState != "queued" {
 			t.Fatalf("owner left outside the first commit window: %s, %v", ownerState, err)
+		}
+		var firstChunk uuid.UUID
+		err = tx.QueryRow(ctx, `SELECT (j.payload->'ordered_chunks'->>0)::uuid FROM kickoff.review_task t
+ JOIN kickoff.job j ON j.job_id=t.worker_job_id WHERE t.task_id=$1`, taskID).Scan(&firstChunk)
+		if err != nil || firstChunk != ownerChunk {
+			t.Fatalf("commit job must start with the owner: %s, %v", firstChunk, err)
 		}
 	})
 

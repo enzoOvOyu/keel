@@ -78,12 +78,27 @@ func (s *Service) queueCommit(r *http.Request, tx pgx.Tx, id, project uuid.UUID,
 	if rev != in.ExpectedRevision || review != in.ReviewRevision || !sameUUID(base, in.BaseCmdbRevisionId) {
 		return id, nil, iam.Conflict
 	}
+	rows, err := tx.Query(r.Context(), `WITH priorities AS (
+ SELECT c.chunk_id,min(`+commitCandidatePrioritySQL+`) AS priority
+ FROM kickoff.candidate c WHERE c.import_id=$2 AND c.chunk_id=ANY($1::uuid[])
+ AND c.review_state='accepted' AND c.committed_at IS NULL GROUP BY c.chunk_id
+)
+SELECT k.chunk_id FROM kickoff.chunk_run k JOIN priorities p USING(chunk_id)
+WHERE k.import_id=$2 AND k.commit_state IN('pending','failed')
+ORDER BY p.priority,k.row_start,k.chunk_id FOR UPDATE OF k`, in.ChunkIds, id)
+	if err != nil {
+		return id, nil, err
+	}
+	orderedChunks, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return id, nil, err
+	}
+	requested := make(map[uuid.UUID]struct{}, len(in.ChunkIds))
 	for _, chunk := range in.ChunkIds {
-		var ready bool
-		e := tx.QueryRow(r.Context(), `SELECT commit_state IN('pending','failed') AND EXISTS(SELECT 1 FROM kickoff.candidate WHERE chunk_id=c.chunk_id AND review_state='accepted' AND committed_at IS NULL) FROM kickoff.chunk_run c WHERE chunk_id=$1 AND import_id=$2 FOR UPDATE`, chunk, id).Scan(&ready)
-		if e != nil || !ready {
-			return id, nil, failure("CHUNK_REVIEW_REQUIRED")
-		}
+		requested[chunk] = struct{}{}
+	}
+	if len(orderedChunks) != len(requested) {
+		return id, nil, failure("CHUNK_REVIEW_REQUIRED")
 	}
 	if base == nil {
 		adapter, ok := s.CMDB.(ports.CMDBImportBaseline)
@@ -100,7 +115,7 @@ func (s *Service) queueCommit(r *http.Request, tx pgx.Tx, id, project uuid.UUID,
 		}
 	}
 	job := uuid.New()
-	payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID, "operation": "commit", "review_revision": review, "base_cmdb_revision_id": base})
+	payload := marsh(map[string]any{"import_id": id, "actor_id": iam.Current(r).UserID, "operation": "commit", "review_revision": review, "base_cmdb_revision_id": base, "ordered_chunks": orderedChunks})
 	if _, e := tx.Exec(r.Context(), `INSERT INTO kickoff.job(job_id,tenant_id,project_id,kind,idempotency_key,payload) VALUES($1,$2,$3,'import',$4,$5)`, job, iam.Current(r).TenantID, project, "commit:"+id.String()+":"+fmt.Sprint(review)+":"+r.Header.Get("Idempotency-Key"), payload); e != nil {
 		return id, nil, e
 	}
@@ -117,10 +132,11 @@ func (s *Service) queueCommit(r *http.Request, tx pgx.Tx, id, project uuid.UUID,
 func sameUUID(a, b *uuid.UUID) bool { return a == nil && b == nil || a != nil && b != nil && *a == *b }
 
 type commitPayload struct {
-	ImportID       uuid.UUID  `json:"import_id"`
-	ActorID        uuid.UUID  `json:"actor_id"`
-	ReviewRevision int64      `json:"review_revision"`
-	Base           *uuid.UUID `json:"base_cmdb_revision_id"`
+	ImportID       uuid.UUID   `json:"import_id"`
+	ActorID        uuid.UUID   `json:"actor_id"`
+	ReviewRevision int64       `json:"review_revision"`
+	Base           *uuid.UUID  `json:"base_cmdb_revision_id"`
+	OrderedChunks  []uuid.UUID `json:"ordered_chunks"`
 }
 
 func (s *Service) handleCommit(ctx context.Context, j jobs.Job) error {
@@ -130,7 +146,20 @@ func (s *Service) handleCommit(ctx context.Context, j jobs.Job) error {
 		return e
 	}
 	var chunk uuid.UUID
-	e := s.IAM.Pool.QueryRow(ctx, `SELECT k.chunk_id FROM kickoff.chunk_run k WHERE import_id=$1 AND commit_state='queued' ORDER BY (SELECT min(`+commitCandidatePrioritySQL+`) FROM kickoff.candidate c WHERE c.chunk_id=k.chunk_id AND c.review_state='accepted' AND c.committed_at IS NULL),row_start,k.chunk_id LIMIT 1`, input.ImportID).Scan(&chunk)
+	var e error
+	if len(input.OrderedChunks) > 0 {
+		e = s.IAM.Pool.QueryRow(ctx, `SELECT k.chunk_id
+ FROM unnest($2::uuid[]) WITH ORDINALITY q(chunk_id,position) JOIN kickoff.chunk_run k USING(chunk_id)
+ WHERE k.import_id=$1 AND k.commit_state='queued' ORDER BY q.position LIMIT 1`, input.ImportID, input.OrderedChunks).Scan(&chunk)
+	} else {
+		// 已排队的旧任务继续按同一领域顺序执行。
+		e = s.IAM.Pool.QueryRow(ctx, `SELECT k.chunk_id FROM kickoff.chunk_run k
+ LEFT JOIN kickoff.candidate c ON c.chunk_id=k.chunk_id AND c.import_id=$1
+ AND c.review_state='accepted' AND c.committed_at IS NULL
+ WHERE k.import_id=$1 AND k.commit_state='queued'
+ GROUP BY k.chunk_id,k.row_start
+ ORDER BY min(`+commitCandidatePrioritySQL+`) FILTER (WHERE c.candidate_id IS NOT NULL),k.row_start,k.chunk_id LIMIT 1`, input.ImportID).Scan(&chunk)
+	}
 	if e == pgx.ErrNoRows {
 		e = s.finishCommit(ctx, j, input.ImportID)
 		if e == nil {
