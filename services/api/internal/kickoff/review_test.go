@@ -695,6 +695,103 @@ FROM kickoff.chunk_run WHERE import_id=$1`, importID, source, ownerChunk)
 		}
 	})
 
+	t.Run("decide once per endpoint or conflicted port", func(t *testing.T) {
+		imp, section, batch := uuid.New(), uuid.New(), uuid.New()
+		exec(`INSERT INTO kickoff.import_job(import_id,tenant_id,project_id,created_by,display_name,mode,state,versions)
+ VALUES($1,$2,$3,$4,'Independent endpoint decisions','initial','awaiting_review',$5)`, imp, tenant, projectID, user, marsh(versions))
+		exec(`INSERT INTO kickoff.section(section_id,import_id,source_document_id,name,headers) VALUES($1,$2,$3,'Wiring','[]')`, section, imp, source)
+		exec(`INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count)
+ VALUES($1,$2,$3,$4,'normalize','succeeded','decisions',1,9)`, batch, imp, source, section)
+		add := func(entity string, headers, values []string, attrs map[string]any) uuid.UUID {
+			id := uuid.New()
+			cells := make([]ingestion.Cell, len(values))
+			for i, value := range values {
+				cells[i] = ingestion.Cell{Raw: value, Locator: map[string]any{"kind": "csv", "row": 7, "column": i + 1}}
+			}
+			n := normalize(ingestion.Row{Headers: headers, Cells: cells}, id, nil, "")
+			n.Content["entity_type"] = entity
+			for k, v := range attrs {
+				n.Content["attributes"].(map[string]any)[k] = v
+			}
+			for _, ev := range n.Evidence {
+				exec(`INSERT INTO kickoff.evidence(evidence_id,import_id,source_document_id,locator,raw_value,normalized_value,normalization_rule_revision)
+ VALUES($1,$2,$3,$4,$5,$6,'fixture')`, ev.ID, imp, source, marsh(ev.Locator), marsh(ev.Raw), marsh(ev.Normalized))
+			}
+			exec(`INSERT INTO kickoff.candidate(candidate_id,import_id,source_document_id,chunk_id,review_state,content,issue_type)
+ VALUES($1,$2,$3,$4,'suggested',$5,'normalized')`, id, imp, source, batch, marsh(n.Content))
+			return id
+		}
+		device := func(name string) uuid.UUID {
+			return add("device", []string{"name", "asset_type"}, []string{name, "switch"}, nil)
+		}
+		device("review-leaf")
+		owner := device("canonical-peer")
+		device("alternate-peer")
+		pending := add("device", []string{"name"}, []string{"unknown-type-peer"}, nil)
+		link := func(aPort, b, bPort string) uuid.UUID {
+			return add("physical_connection", []string{"endpoint_a", "endpoint_b"}, []string{"review-leaf/" + aPort, b + "/" + bPort}, map[string]any{
+				"endpoint_a_device": "review-leaf", "endpoint_a_port": aPort, "endpoint_b_device": b, "endpoint_b_port": bPort,
+			})
+		}
+		linked := []uuid.UUID{link("eth1", "as-printed", "eth1"), link("eth2", "as-printed", "eth2")}
+		kept, rejected := link("eth3", "canonical-peer", "eth3"), link("eth3", "alternate-peer", "eth3")
+		waiting := link("eth4", "unknown-type-peer", "eth4")
+		path := "/kickoff/imports/" + imp.String()
+		detail := call("GET", path, nil, "", 200)
+		refresh := call("POST", path+"/reconcile", map[string]any{"expected_review_revision": detail["review_revision"]}, "decision-index", 200)
+		call("POST", path+"/reconcile", map[string]any{"expected_review_revision": refresh["review_revision"], "cursor": refresh["next_cursor"]}, "decision-index-links", 200)
+		list := call("GET", "/kickoff/review-queues?project_id="+projectID.String()+"&import_id="+imp.String()+"&review_lane=attention", nil, "", 200)
+		groups := map[string]string{}
+		for _, raw := range list["items"].([]any) {
+			group := raw.(map[string]any)
+			if group["issue_type"] != "ASSET_FIELDS_REQUIRED" && group["count"] != float64(2) {
+				t.Fatal("unexpected group cardinality", group)
+			}
+			groups[group["issue_type"].(string)] = group["group_id"].(string)
+		}
+		selection := call("GET", path+"/candidate-selection?owner_query=canonical-peer", nil, "", 200)["items"].([]any)
+		if len(selection) != 1 || selection[0].(map[string]any)["candidate_id"] != owner.String() {
+			t.Fatal("endpoint owner search returned a different candidate", selection)
+		}
+		detail = call("GET", path, nil, "", 200)
+		bind := map[string]any{"expected_review_revision": detail["review_revision"],
+			"endpoint_owner": map[string]any{"group_id": groups[missingSourceEndpointGroup], "device_candidate_id": owner}}
+		bound := call("POST", path+"/reconcile", bind, "owner-decision", 200)
+		if bound["processed"] != float64(2) || bound["ready"] != float64(2) {
+			t.Fatal("owner changed without validating both connections", bound)
+		}
+		call("POST", path+"/reconcile", bind, "owner-decision", 200)
+		for _, id := range linked {
+			v := call("GET", "/kickoff/candidates/"+id.String(), nil, "", 200)
+			attrs := v["content"].(map[string]any)["attributes"].(map[string]any)
+			if attrs["endpoint_b_device"] != "as-printed" || v["review_state"] != "suggested" || v["committed_at"] != nil {
+				t.Fatal("raw evidence or review boundary was not preserved", v)
+			}
+		}
+		keep := map[string]any{"expected_review_revision": bound["review_revision"],
+			"keep_connection": map[string]any{"group_id": groups["SOURCE_PORT_MULTIPLE_PEERS"], "connection_candidate_id": kept}}
+		result := call("POST", path+"/reconcile", keep, "keep-peer", 200)
+		if result["ready"] != float64(1) ||
+			call("GET", "/kickoff/candidates/"+rejected.String(), nil, "", 200)["review_state"] != "rejected" {
+			t.Fatal("port choice did not resolve only the alternatives", result)
+		}
+		waitingPath := "/kickoff/candidates/" + waiting.String()
+		if v := call("GET", waitingPath, nil, "", 200); v["review_lane"] != "dependency" {
+			t.Fatal("known owner was shown as an unresolved identity", v)
+		}
+		pendingPath := "/kickoff/candidates/" + pending.String()
+		pendingRow := call("GET", pendingPath, nil, "", 200)
+		fields := pendingRow["content"].(map[string]any)["field_evidence"].([]any)
+		proof := fields[0].(map[string]any)["project_evidence_ref"]
+		call("POST", pendingPath+"/resolve", map[string]any{
+			"expected_revision": pendingRow["revision"], "action": "correct", "reason": "Confirmed category",
+			"corrections": []any{map[string]any{"field_path": "asset_type", "value": "switch", "evidence_refs": []any{proof}}},
+		}, "correct-owner-category", 200)
+		if v := call("GET", waitingPath, nil, "", 200); v["review_state"] != "suggested" || v["committed_at"] != nil {
+			t.Fatal("associated connection was not revalidated after correcting the owner", v)
+		}
+	})
+
 }
 
 func TestReviewTriageSeparatesSystemWork(t *testing.T) {

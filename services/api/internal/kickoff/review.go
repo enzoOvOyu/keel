@@ -298,6 +298,11 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.candidate SET content=$2,resolution=$3,decision_id=$4,semantic_suggestion=NULL,revision=revision+1 WHERE candidate_id=$1`, id, marsh(v.Content), marsh(v.Resolution), decision); e != nil {
 			return id, nil, e
 		}
+		if v.State == "suggested" && v.Generation == nil && textField(v.Content, "entity_type") == "device" {
+			if e = s.refreshSourceOwnerConnections(r, tx, project, dep, v); e != nil {
+				return id, nil, e
+			}
+		}
 		if _, e = tx.Exec(r.Context(), `UPDATE kickoff.import_job SET review_revision=review_revision+1,revision=revision+1,updated_at=now() WHERE import_id=$1`, importID); e != nil {
 			return id, nil, e
 		}

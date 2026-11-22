@@ -65,6 +65,42 @@ func TestWorkbookNativeReferenceTableDoesNotSuppressAdjacentRegion(t *testing.T)
 	}
 }
 
+func TestUnmappedTableRecoveryRequiresOriginalCells(t *testing.T) {
+	projectRef, knowledgeRef := uuid.New(), uuid.New()
+	in := skill.Input{
+		Context: map[string]any{},
+		SourceBounds: &skill.SourceBounds{Start: 10, End: 12, Columns: 6, Spans: []skill.SourceSpan{
+			{Start: 10, End: 12, Columns: []int{1, 2, 3, 4, 5, 6}, Width: 6},
+		}},
+		Evidence: []skill.Evidence{{ID: projectRef, Kind: "project_file", Locator: map[string]any{"row": 10},
+			Raw: map[string]any{"cells": map[string]any{"1": "dgx3", "2": "H200", "3": "r1", "4": "swp7", "5": "q4", "6": "swp1"}},
+		}},
+	}
+	native := skill.EngineeringRegion{Name: "inventory", Kind: "device", Start: 10, End: 12,
+		Bindings: []skill.EngineeringBinding{{Column: 1, Path: "device.name"}, {Column: 2, Path: "device.model"}}}
+	plan := skill.EngineeringPlan{Regions: []skill.EngineeringRegion{native}}
+	local, ok := sourceKnowledgeGap(in, &plan)
+	if !ok || local.RecognitionFocus.Topic != "port_notation" || len(local.Evidence) != 1 {
+		t.Fatalf("expected a local port notation follow-up, got %+v", local.RecognitionFocus)
+	}
+	link := skill.EngineeringRegion{Name: "link", Kind: "physical_connection", Start: 10, End: 12,
+		Bindings: []skill.EngineeringBinding{
+			{Column: 3, Path: "endpoint_a.device"}, {Column: 4, Path: "endpoint_a.port"},
+			{Column: 5, Path: "endpoint_b.device"}, {Column: 6, Path: "endpoint_b.port"},
+		},
+		ProjectRefs: []uuid.UUID{projectRef}, KnowledgeRefs: []uuid.UUID{knowledgeRef}, Knowledge: []skill.RegionKnowledge{{Ref: knowledgeRef}},
+	}
+	overlap := link
+	overlap.Bindings = []skill.EngineeringBinding{{Column: 1, Path: "endpoint_a.device"}, {Column: 4, Path: "endpoint_a.port"}}
+	if got := addGapRegions(&plan, &skill.EngineeringPlan{Regions: []skill.EngineeringRegion{overlap, link}}, local); len(got) != 1 || len(plan.Regions) != 2 {
+		t.Fatalf("only append the independently supported region, got %v", got)
+	}
+	link.ProjectRefs = []uuid.UUID{uuid.New()}
+	if supportsRegionRefinement(link, map[uuid.UUID]skill.Evidence{projectRef: in.Evidence[0]}) {
+		t.Fatal("unsupported project reference accepted")
+	}
+}
+
 func TestWorkbookSeparatesExplicitSpareFromConfirmedConnection(t *testing.T) {
 	row := ingestion.Row{Number: 8, Headers: []string{"A设备名", "A设备端口", "B设备名", "B设备端口", "端接状态", "备注"},
 		Cells: []ingestion.Cell{{Raw: "leaf1"}, {Raw: "swp1"}, {Raw: "gpu1"}, {Raw: "eth1"}, {Raw: "备线"}, {Raw: "等待货期"}}}

@@ -7,15 +7,16 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"io"
-	"keel/services/api/internal/kickoff/jobs"
-	"keel/services/api/internal/kickoff/skill"
 	"regexp"
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"keel/services/api/internal/kickoff/jobs"
+	"keel/services/api/internal/kickoff/skill"
 )
 
 type engineeringNode struct {
@@ -81,28 +82,24 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 	if err != pgx.ErrNoRows {
 		return graph, err
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT candidate_id,content->>'entity_type',content->'attributes',jsonb_path_query_array(content,'$.field_evidence[*] ? (@.field_path == "display_name" || @.field_path == "endpoint_a_device" || @.field_path == "endpoint_b_device" || @.field_path == "engineering.network.plane_label" || @.field_path == "engineering.network.link_class")') FROM kickoff.candidate WHERE import_id=$1 AND review_state<>'superseded' AND content->>'entity_type' IN('device','physical_connection') ORDER BY CASE WHEN content->>'entity_type'='device' THEN 0 ELSE 1 END,candidate_id`, id)
+	rows, err := s.IAM.Pool.Query(ctx, `SELECT candidate_id,source_document_id,content->>'entity_type',content->'attributes',jsonb_path_query_array(content,'$.field_evidence[*] ? (@.field_path == "display_name" || @.field_path == "endpoint_a_device" || @.field_path == "endpoint_b_device" || @.field_path == "engineering.network.plane_label" || @.field_path == "engineering.network.link_class")') FROM kickoff.candidate WHERE import_id=$1 AND review_state NOT IN('superseded','rejected') AND content->>'entity_type' IN('device','physical_connection') ORDER BY CASE WHEN content->>'entity_type'='device' THEN 0 ELSE 1 END,candidate_id`, id)
 	if err != nil {
 		return graph, err
 	}
-	aliases := map[string][]string{}
+	aliases := sourceDeviceIndex{}
 	rackMembers := map[rackSourceKey][]rackSourceMember{}
-	get := func(name string) *engineeringNode {
-		key := engineeringName(name)
-		if targets := aliases[key]; len(targets) == 1 {
-			key = targets[0]
-		}
+	get := func(key, name string) *engineeringNode {
 		if graph.Nodes[key] == nil {
 			graph.Nodes[key] = &engineeringNode{Name: name, Refs: []uuid.UUID{}, Candidates: []uuid.UUID{}, Neighbors: map[string]int{}}
 		}
 		return graph.Nodes[key]
 	}
 	for rows.Next() {
-		var candidate uuid.UUID
+		var candidate, document uuid.UUID
 		var kind string
 		var attrs map[string]any
 		var fields []map[string]any
-		if err = rows.Scan(&candidate, &kind, &attrs, &fields); err != nil {
+		if err = rows.Scan(&candidate, &document, &kind, &attrs, &fields); err != nil {
 			rows.Close()
 			return graph, err
 		}
@@ -117,7 +114,12 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 			if name == "" {
 				continue
 			}
-			node := get(name)
+			node := get(candidate.String(), name)
+			identity := sourceIdentity{candidate: candidate.String()}
+			if ref := refs["display_name"]; ref != uuid.Nil {
+				identity.proof = workbookDatum{name, map[string]any{"project_evidence_ref": ref}}
+			}
+			aliases.add("name", engineeringName(name), identity)
 			node.Model = textField(attrs, "model_name")
 			node.Category = textField(attrs, "asset_type")
 			node.Role = textField(attrs, "device_role")
@@ -127,22 +129,12 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 			}
 			if semantic, ok := attrs["engineering"].(map[string]any); ok {
 				if rack := sourceRackKey(attrs, semantic); rack.rack != "" {
-					rackMembers[rack] = append(rackMembers[rack], rackSourceMember{name: name, model: textField(attrs, "model_name"), role: textField(semantic, "device.assembly_role")})
+					rackMembers[rack] = append(rackMembers[rack], rackSourceMember{name: name, model: node.Model, role: textField(semantic, "device.assembly_role"), candidate: candidate})
 				}
 				for _, key := range []string{"device.alias", "location.original_label"} {
 					if alias := textField(semantic, key); alias != "" {
 						node.Aliases = append(node.Aliases, alias)
-						key, target := engineeringName(alias), engineeringName(name)
-						seen := false
-						for _, existing := range aliases[key] {
-							if existing == target {
-								seen = true
-								break
-							}
-						}
-						if !seen {
-							aliases[key] = append(aliases[key], target)
-						}
+						aliases.add("name", engineeringName(alias), identity)
 					}
 				}
 				for _, key := range []string{"device.role", "device.role_code", "device.configuration", "device.customer_configuration"} {
@@ -153,7 +145,7 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 			}
 		} else {
 			a, b := textField(attrs, "endpoint_a_device"), textField(attrs, "endpoint_b_device")
-			if a == "" || b == "" {
+			if !sourceValuePresent(a) || !sourceValuePresent(b) || attrs["source_context"] == true {
 				continue
 			}
 			semantic, _ := attrs["engineering"].(map[string]any)
@@ -162,9 +154,11 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 				textField(attrs, "endpoint_a_port") == "" || textField(attrs, "endpoint_b_port") == "" {
 				continue
 			}
-			na, nb := get(a), get(b)
-			na.Neighbors[nb.Name]++
-			nb.Neighbors[na.Name]++
+			keyA := engineeringEndpointKey(graph, aliases, document, semantic, "endpoint_a", a)
+			keyB := engineeringEndpointKey(graph, aliases, document, semantic, "endpoint_b", b)
+			na, nb := get(keyA, a), get(keyB, b)
+			na.Neighbors[keyB]++
+			nb.Neighbors[keyA]++
 			for _, side := range []struct {
 				node *engineeringNode
 				path string
@@ -189,7 +183,7 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 					side.node.LinkLabels = append(side.node.LinkLabels, label)
 				}
 			}
-			graph.Edges = append(graph.Edges, engineeringEdge{candidate, engineeringName(na.Name), engineeringName(nb.Name)})
+			graph.Edges = append(graph.Edges, engineeringEdge{candidate, keyA, keyB})
 		}
 	}
 	err = rows.Err()
@@ -199,11 +193,14 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 	}
 	for _, rack := range rackSourceArchitecture(rackMembers, nil) {
 		for _, member := range rackMembers[rackSourceKey{rack.Site, rack.Cage, rack.Rack}] {
-			get(member.name).RackScale = true
+			graph.Nodes[member.candidate.String()].RackScale = true
 		}
 	}
 	for _, node := range graph.Nodes {
 		key := "role:" + engineeringPattern(node.Name) + "|" + node.Model + "|" + node.Category
+		planes := slices.Clone(node.LinkLabels)
+		slices.Sort(planes)
+		key += "|" + strings.Join(planes, "|")
 		if node.RackScale {
 			key += "|nvl72"
 		}
@@ -232,6 +229,23 @@ func (s *Service) engineeringGraph(ctx context.Context, j jobs.Job, id uuid.UUID
 	}
 	err = tx.Commit(ctx)
 	return graph, err
+}
+
+func engineeringEndpointKey(graph engineeringGraph, aliases sourceDeviceIndex, document uuid.UUID, data map[string]any, side, label string) string {
+	if key := textField(data, side+".device_candidate_id"); graph.Nodes[key] != nil {
+		return key
+	} else if owner := aliases[identityKey("name", engineeringName(label))]; key == "" && owner.candidate != "" {
+		return owner.candidate
+	}
+	return document.String() + ":" + engineeringName(label)
+}
+
+func engineeringConnectionCount(node *engineeringNode) int {
+	count := 0
+	for _, n := range node.Neighbors {
+		count += n
+	}
+	return count
 }
 
 func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid.UUID) error {
@@ -275,24 +289,22 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	for group := range groups {
 		ids = append(ids, group)
 	}
-	type rolePriority struct{ connected, unknown, total int }
+	type rolePriority struct{ connections, unknown, total int }
 	priority := map[uuid.UUID]rolePriority{}
 	for group, members := range groups {
 		p := rolePriority{total: len(members)}
 		for _, node := range members {
 			if roleCategoryUnknown(node.Category) {
 				p.unknown++
-				if len(node.Neighbors) > 0 {
-					p.connected++
-				}
+				p.connections += engineeringConnectionCount(node)
 			}
 		}
 		priority[group] = p
 	}
 	sort.Slice(ids, func(a, b int) bool {
 		x, y := priority[ids[a]], priority[ids[b]]
-		if x.connected != y.connected {
-			return x.connected > y.connected
+		if x.connections != y.connections {
+			return x.connections > y.connections
 		}
 		if x.unknown != y.unknown {
 			return x.unknown > y.unknown
@@ -316,8 +328,8 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 		members := groups[group]
 		sort.Slice(members, func(a, b int) bool {
 			x, y := members[a], members[b]
-			if len(x.Neighbors) != len(y.Neighbors) {
-				return len(x.Neighbors) > len(y.Neighbors)
+			if xCount, yCount := engineeringConnectionCount(x), engineeringConnectionCount(y); xCount != yCount {
+				return xCount > yCount
 			}
 			return x.Name < y.Name
 		})
@@ -329,13 +341,20 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 			minDegree = min(minDegree, degree)
 			maxDegree = max(maxDegree, degree)
 			for peer, n := range node.Neighbors {
-				neighbors[engineeringPattern(peer)] += n
+				name := peer
+				if known := graph.Nodes[peer]; known != nil {
+					name = known.Name
+				}
+				neighbors[engineeringPattern(name)] += n
 			}
 		}
 		proof := map[uuid.UUID]bool{}
 		for _, node := range members[:min(2, len(members))] {
 			examples = append(examples, map[string]any{"name": node.Name, "model": node.Model, "category": node.Category, "aliases": node.Aliases, "device_labels": node.Labels, "network_labels": node.LinkLabels, "port_examples": node.Ports, "nvl72_layout_evidence": node.RackScale})
 			for _, ref := range node.Refs[:min(2, len(node.Refs))] {
+				proof[ref] = true
+			}
+			for _, ref := range node.LinkRefs[:min(2, len(node.LinkRefs))] {
 				proof[ref] = true
 			}
 		}
@@ -366,7 +385,7 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	if err = s.IAM.Pool.QueryRow(ctx, `SELECT created_by,(versions->>'knowledge_pack_revision')::uuid FROM kickoff.import_job WHERE import_id=$1 AND tenant_id=$2 AND project_id=$3`, id, j.TenantID, j.ProjectID).Scan(&actor, &pack); err != nil {
 		return err
 	}
-	involvesUnidentifiedEndpoints := slices.ContainsFunc(ids, func(group uuid.UUID) bool { return priority[group].connected > 0 })
+	involvesUnidentifiedEndpoints := slices.ContainsFunc(ids, func(group uuid.UUID) bool { return priority[group].connections > 0 })
 	input := skill.Input{TenantID: j.TenantID, ActorID: actor, ImportID: id, ProjectID: j.ProjectID, PackRevision: pack, Task: "cross_file_resolution", Authorized: true, AIAllowed: true, EntityTypes: []string{"engineering_role"}, MaxCandidates: len(ids), Context: map[string]any{"groups": summaries, "graph_nodes": len(graph.Nodes), "graph_connections": len(graph.Edges), "scope": "project candidate connection graph, not installed/verified topology", "needs_network_identity_knowledge": involvesUnidentifiedEndpoints}}
 	texts := map[string]any{"type": "array", "items": map[string]any{"type": "string"}}
 	if err := s.equipmentContext(ctx, &input); err != nil {
@@ -423,7 +442,7 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	patches := map[uuid.UUID]map[string]any{}
 	for _, node := range graph.Nodes {
 		proposal := proposals[node.Group]
-		if proposal == nil {
+		if proposal == nil || node.Role != "" || node.RackScale {
 			continue
 		}
 		for _, candidate := range node.Candidates {
@@ -432,10 +451,10 @@ func (s *Service) inferEngineeringRoles(ctx context.Context, j jobs.Job, id uuid
 	}
 	for _, edge := range graph.Edges {
 		patch := map[string]any{}
-		if node := graph.Nodes[edge.A]; node != nil && proposals[node.Group] != nil {
+		if node := graph.Nodes[edge.A]; node != nil && node.Role == "" && !node.RackScale && proposals[node.Group] != nil {
 			patch["endpoint_a_role_candidate"] = proposals[node.Group]
 		}
-		if node := graph.Nodes[edge.B]; node != nil && proposals[node.Group] != nil {
+		if node := graph.Nodes[edge.B]; node != nil && node.Role == "" && !node.RackScale && proposals[node.Group] != nil {
 			patch["endpoint_b_role_candidate"] = proposals[node.Group]
 		}
 		if len(patch) > 0 {

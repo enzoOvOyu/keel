@@ -148,6 +148,12 @@ connections just because their source format is nonstandard. A topology-derived
 role and a name-derived position have different evidence strength; keep this
 reasoning distinct rather than attaching a blanket source warning to all records.
 
+If knowledge_focus requests missing populated columns, propose a separate local
+engineering region using the original data and its column positions. Keep the
+current regions as context. Include source-row references and the knowledge
+references that explain the field interpretation. The source still determines
+each device, port, connection and value.
+
 ## cross_file_resolution / engineering_role
 
 Anchor a role proposal in the named group's project_evidence_refs. When several

@@ -2,6 +2,7 @@ package kickoff
 
 import (
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/google/uuid"
@@ -9,6 +10,11 @@ import (
 
 type workbookEndpoint struct {
 	owner, slot, port, channel string
+}
+
+type workbookConflictPort struct {
+	Key  string `json:"key"`
+	Name string `json:"name"`
 }
 
 type workbookPair struct{ a, b workbookEndpoint }
@@ -184,14 +190,22 @@ func reconcileWorkbookConnections(records []workbookRecord, patches []workbookPa
 				patches[item.row].Engineering["connection.conflict_members"] = slices.Compact(refs)
 				if state == "multiple_peers" {
 					r, p := records[item.row], patches[item.row]
-					var labels []string
-					for _, side := range []string{"endpoint_a", "endpoint_b"} {
+					var ports []workbookConflictPort
+					for _, side := range sourceConnectionSides {
 						endpoint := sources[r.document].connectionEndpoint(r, p, side)
 						if collisions[scopedPort{key.scope, endpoint}] {
-							labels = append(labels, conflictEndpointLabel(r, p, side))
+							ports = append(ports, workbookConflictPort{
+								Key:  string(marsh([]string{endpoint.owner, endpoint.slot, endpoint.port, endpoint.channel})),
+								Name: conflictEndpointLabel(r, p, side),
+							})
 						}
 					}
-					slices.Sort(labels)
+					sort.Slice(ports, func(i, j int) bool { return ports[i].Key < ports[j].Key })
+					labels := make([]string, len(ports))
+					for i, port := range ports {
+						labels[i] = port.Name
+					}
+					patches[item.row].Engineering["connection.conflict_ports"] = ports
 					patches[item.row].Engineering["connection.conflict_subject"] = strings.Join(labels, " ↔ ")
 				}
 			}

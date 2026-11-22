@@ -99,20 +99,12 @@ func (s *Service) understandSourceRange(ctx context.Context, j jobs.Job, id uuid
 					}
 					refinement.Context["knowledge_focus"] = map[string]any{"topic": focus.Topic, "terms": focus.Terms, "regions": focus.Regions}
 					refinement.Context["current_regions"] = targets
-					local, cancel := context.WithTimeout(ctx, 25*time.Second)
-					result, revised, followupErr := s.Skill.Understand(local, refinement)
-					cancel()
-					if audit := result.Knowledge; audit != nil && audit.Status == "retrieved" {
-						audit.RefinementStatus = "model_output_unavailable"
-						if followupErr == nil && revised != nil {
-							audit.AppliedRegions = applyKnowledgeRefinement(out.Plan, revised, refinement)
-							audit.RefinementStatus = "no_supported_change"
-							if len(audit.AppliedRegions) > 0 {
-								audit.RefinementStatus = "applied"
-							}
-						}
+					out.Followups = append(out.Followups, s.refineSourcePlan(ctx, out.Plan, refinement, applyKnowledgeRefinement))
+				}
+				if len(focuses) == 0 {
+					if refinement, ok := sourceKnowledgeGap(in, out.Plan); ok {
+						out.Followups = append(out.Followups, s.refineSourcePlan(ctx, out.Plan, refinement, addGapRegions))
 					}
-					out.Followups = append(out.Followups, result)
 				}
 			}
 			if ctx.Err() != nil {
@@ -157,6 +149,109 @@ func (s *Service) understandSourceRange(ctx context.Context, j jobs.Job, id uuid
 		return mergeUnderstanding(first, second), nil
 	}
 	return understand(input, true)
+}
+
+func (s *Service) refineSourcePlan(ctx context.Context, plan *skill.EngineeringPlan, in skill.Input,
+	apply func(*skill.EngineeringPlan, *skill.EngineeringPlan, skill.Input) []string,
+) skill.Result {
+	local, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
+	result, revised, err := s.Skill.Understand(local, in)
+	if audit := result.Knowledge; audit != nil && audit.Status == "retrieved" {
+		audit.RefinementStatus = "model_output_unavailable"
+		if err == nil && revised != nil {
+			audit.AppliedRegions = apply(plan, revised, in)
+			audit.RefinementStatus = "no_supported_change"
+			if len(audit.AppliedRegions) > 0 {
+				audit.RefinementStatus = "applied"
+			}
+		}
+	}
+	return result
+}
+
+func sourceKnowledgeGap(in skill.Input, plan *skill.EngineeringPlan) (skill.Input, bool) {
+	var best skill.Input
+	bestScore := 0
+	for _, span := range in.SourceBounds.Spans {
+		var evidence []skill.Evidence
+		var values []string
+		missing := map[int]bool{}
+		for _, e := range in.Evidence {
+			row, _ := e.Locator["row"].(int)
+			if row < span.Start || row > span.End {
+				continue
+			}
+			raw, _ := e.Raw.(map[string]any)
+			cells, _ := raw["cells"].(map[string]any)
+			if len(cells) < 2 {
+				continue
+			}
+			bound := map[int]bool{}
+			for _, region := range plan.Regions {
+				if row >= region.Start && row <= region.End {
+					for _, b := range region.Bindings {
+						bound[b.Column] = true
+					}
+				}
+			}
+			n := len(values)
+			for _, col := range span.Columns {
+				value, _ := cells[strconv.Itoa(col)].(string)
+				if !bound[col] && sourceValuePresent(value) {
+					values = append(values, value)
+					missing[col] = true
+				}
+			}
+			if len(values) > n {
+				evidence = append(evidence, e)
+			}
+		}
+		if len(missing) < 2 || len(values) <= bestScore {
+			continue
+		}
+		focus, ok := skill.SourceKnowledgeFocus(values)
+		if !ok {
+			continue
+		}
+		bestScore = len(values)
+		best = in
+		best.Evidence = evidence
+		best.Context = maps.Clone(in.Context)
+		best.SourceBounds = &skill.SourceBounds{Start: span.Start, End: span.End, Columns: in.SourceBounds.Columns}
+		best.RecognitionFocus = &focus
+		best.Context["knowledge_focus"] = map[string]any{"topic": focus.Topic, "terms": focus.Terms, "action": "interpret populated source columns missing from the current plan"}
+		best.Context["source_bounds"] = best.SourceBounds
+		best.Context["current_regions"] = slices.DeleteFunc(slices.Clone(plan.Regions), func(region skill.EngineeringRegion) bool {
+			return region.Start > span.End || region.End < span.Start
+		})
+	}
+	return best, bestScore > 0
+}
+
+func addGapRegions(plan, revised *skill.EngineeringPlan, in skill.Input) []string {
+	evidence := make(map[uuid.UUID]skill.Evidence, len(in.Evidence))
+	for _, e := range in.Evidence {
+		evidence[e.ID] = e
+	}
+	var applied []string
+	for _, region := range revised.Regions {
+		if region.Kind == "engineering_evidence" || len(region.Knowledge) == 0 ||
+			len(region.Knowledge) != len(region.KnowledgeRefs) || !supportsRegionRefinement(region, evidence) {
+			continue
+		}
+		overlap := slices.ContainsFunc(plan.Regions, func(current skill.EngineeringRegion) bool {
+			return region.Start <= current.End && current.Start <= region.End &&
+				slices.ContainsFunc(region.Bindings, func(b skill.EngineeringBinding) bool {
+					return slices.ContainsFunc(current.Bindings, func(c skill.EngineeringBinding) bool { return b.Column == c.Column })
+				})
+		})
+		if !overlap {
+			plan.Regions = append(plan.Regions, region)
+			applied = append(applied, region.Name)
+		}
+	}
+	return applied
 }
 
 func splitUnderstandingInput(in skill.Input) (skill.Input, skill.Input) {

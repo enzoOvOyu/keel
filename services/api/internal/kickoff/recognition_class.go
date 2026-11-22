@@ -8,6 +8,7 @@ const infraRecognitionSignal = `'(^|[^[:alnum:]])(cpu|cpu_only|oob|inband|ipmi|b
 const recognitionClassCTE = `
 class_source AS (
  SELECT c.candidate_id,c.source_document_id,x.entity_type kind,(` + reviewLaneSQL + `) lane,
+   c.issue_type,(` + reviewSubjectSQL + `) review_subject,
    lower(btrim(a.display_name)) name,a.asset_type,a.source_nvl72_member,c.model_revision_id,
    a.engineering->>'source.record_kind' workbook_kind,
    nullif(a.endpoint_a,'') IS NOT NULL AND nullif(a.endpoint_b,'') IS NOT NULL complete_connection,
@@ -25,6 +26,8 @@ class_source AS (
    a.endpoint_b_role_candidate->>'engineering_class' proposed_b,
    lower(btrim(coalesce(nullif(a.endpoint_a_device,''),split_part(a.endpoint_a,'/',1)))) endpoint_a,
    lower(btrim(coalesce(nullif(a.endpoint_b_device,''),split_part(a.endpoint_b,'/',1)))) endpoint_b,
+   a.engineering->>'endpoint_a.device_candidate_id' owner_a,
+   a.engineering->>'endpoint_b.device_candidate_id' owner_b,
    lower(btrim(a.parent_asset_name)) parent_name,
    lower(btrim(a.engineering->>'device.alias')) alias,
    lower(btrim(a.engineering->>'location.original_label')) original_label,
@@ -40,9 +43,9 @@ class_source AS (
    endpoint_a text,endpoint_b text,parent_asset_name text,rack_name text)
  WHERE c.import_id=$1 AND c.review_state NOT IN ('superseded','rejected') AND ` + visibleResultSQL + `
 ), class_direct AS MATERIALIZED (
- SELECT s.candidate_id,s.source_document_id,s.kind,s.lane,s.name,s.asset_type,s.engineering_class_proposal,
+ SELECT s.candidate_id,s.source_document_id,s.kind,s.lane,s.issue_type,s.review_subject,s.name,s.asset_type,s.engineering_class_proposal,
    s.source_nvl72_member,s.model_revision_id,s.workbook_kind,s.complete_connection,s.recorded_length,s.recorded_cable_model,
-   s.proposed_a,s.proposed_b,s.endpoint_a,s.endpoint_b,s.parent_name,s.alias,s.original_label,s.rack,s.site,s.cage,
+   s.proposed_a,s.proposed_b,s.endpoint_a,s.endpoint_b,s.owner_a,s.owner_b,s.parent_name,s.alias,s.original_label,s.rack,s.site,s.cage,
    CASE
    WHEN kind IN ('port','interface','material_summary','ip_assignment','engineering_evidence','unresolved') THEN 'other'
    WHEN kind='physical_connection' AND plane ~ ` + infraRecognitionSignal + ` THEN 'infrastructure'
@@ -58,31 +61,43 @@ class_source AS (
  END direct_class
  FROM class_source s
 ), device_names AS MATERIALIZED (
- SELECT n.value alias,min(d.name) name,min(d.direct_class) class
+ SELECT n.value alias,min(d.candidate_id::text) owner_id
  FROM class_direct d CROSS JOIN LATERAL unnest(ARRAY[d.name,d.alias,d.original_label]) n(value)
  WHERE d.kind='device' AND nullif(n.value,'') IS NOT NULL AND d.name IS NOT NULL
- GROUP BY 1 HAVING count(DISTINCT d.name)=1 AND count(DISTINCT d.direct_class)<=1
+ GROUP BY 1 HAVING count(DISTINCT d.candidate_id)=1
+), class_alias_index AS MATERIALIZED (
+ SELECT jsonb_object_agg(alias,owner_id) owners FROM device_names
+), class_device_index AS MATERIALIZED (
+ SELECT jsonb_object_agg(candidate_id::text,direct_class) classes
+ FROM class_direct WHERE kind='device' AND direct_class IS NOT NULL
+), class_endpoints AS MATERIALIZED (
+ SELECT d.*,
+   coalesce(d.owner_a,a.owners->>d.endpoint_a) resolved_a,
+   coalesce(d.owner_b,a.owners->>d.endpoint_b) resolved_b,
+   a.owners->>(CASE d.kind WHEN 'rack_placement' THEN d.name WHEN 'asset_assembly' THEN d.parent_name END) placement_owner
+ FROM class_direct d CROSS JOIN class_alias_index a
 ), class_participation AS MATERIALIZED (
- SELECT n.name,min(d.direct_class) class
- FROM class_direct d CROSS JOIN LATERAL unnest(ARRAY[d.endpoint_a,d.endpoint_b]) side(name)
- JOIN device_names n ON n.alias=side.name
- WHERE d.kind='physical_connection' AND d.complete_connection AND d.direct_class IN ('gpu','infrastructure')
- GROUP BY 1 HAVING count(DISTINCT d.direct_class)=1 AND min(d.direct_class)='gpu'
+ SELECT side.owner_id,min(ce.direct_class) class
+ FROM class_endpoints ce
+ CROSS JOIN LATERAL unnest(ARRAY[ce.resolved_a,ce.resolved_b]) side(owner_id)
+ WHERE ce.kind='physical_connection' AND ce.complete_connection AND ce.direct_class IN ('gpu','infrastructure') AND side.owner_id IS NOT NULL
+ GROUP BY 1 HAVING count(DISTINCT ce.direct_class)=1 AND min(ce.direct_class)='gpu'
+), class_participation_index AS MATERIALIZED (
+ SELECT jsonb_object_agg(owner_id,class) classes FROM class_participation
 ), class_racks AS MATERIALIZED (
- SELECT source_document_id,site,cage,rack,min(direct_class) class
+ SELECT jsonb_build_array(source_document_id,site,cage,rack)::text rack_key,min(direct_class) class
  FROM class_direct WHERE kind='device' AND rack IS NOT NULL AND (site<>'' OR cage<>'')
- GROUP BY 1,2,3,4 HAVING count(DISTINCT direct_class)=1
+ GROUP BY 1 HAVING count(DISTINCT direct_class)=1
+), class_rack_index AS MATERIALIZED (
+ SELECT jsonb_object_agg(rack_key,class) classes FROM class_racks
 ), class_edges AS (
- SELECT d.*,coalesce(ea.class,nullif(d.proposed_a,'other')) a_class,coalesce(eb.class,nullif(d.proposed_b,'other')) b_class,
-   coalesce(owner.class,p.class) owner_class,r.class rack_class,p.class participation_class
- FROM class_direct d
- LEFT JOIN device_names ea ON d.kind='physical_connection' AND ea.alias=d.endpoint_a
- LEFT JOIN device_names eb ON d.kind='physical_connection' AND eb.alias=d.endpoint_b
- LEFT JOIN device_names owner ON d.kind IN ('rack_placement','asset_assembly')
-   AND owner.alias=CASE d.kind WHEN 'asset_assembly' THEN d.parent_name ELSE d.name END
- LEFT JOIN class_racks r USING (source_document_id,site,cage,rack)
- LEFT JOIN class_participation p ON p.name=CASE d.kind
-   WHEN 'device' THEN d.name WHEN 'rack_placement' THEN owner.name WHEN 'asset_assembly' THEN owner.name END
+ SELECT d.*,coalesce(owners.classes->>d.resolved_a,nullif(d.proposed_a,'other')) a_class,
+   coalesce(owners.classes->>d.resolved_b,nullif(d.proposed_b,'other')) b_class,
+   coalesce(owners.classes->>d.placement_owner,peers.classes->>d.placement_owner) owner_class,
+   racks.classes->>(jsonb_build_array(d.source_document_id,d.site,d.cage,d.rack)::text) rack_class,
+   peers.classes->>d.candidate_id::text participation_class
+ FROM class_endpoints d CROSS JOIN class_device_index owners
+ CROSS JOIN class_participation_index peers CROSS JOIN class_rack_index racks
 ), recognition_classes AS (
  SELECT candidate_id,kind,lane,workbook_kind,
    COALESCE(direct_class,CASE

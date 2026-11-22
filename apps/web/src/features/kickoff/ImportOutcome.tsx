@@ -12,11 +12,13 @@ import {
   Check,
   CircleAlert,
   Layers3,
+  Search,
   Sparkles,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
+import { Input } from "@keel/ui/components/input";
 import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
 import {
@@ -58,6 +60,10 @@ export function ImportOutcome({
   groups,
   loading,
   more,
+  loadingMore,
+  loadMore,
+  search,
+  onSearchChange,
   inspect,
   recover,
   recovering,
@@ -67,6 +73,10 @@ export function ImportOutcome({
   groups: S["KickoffReviewGroup"][];
   loading: boolean;
   more: boolean;
+  loadingMore: boolean;
+  loadMore: () => void;
+  search: string;
+  onSearchChange: (value: string) => void;
   inspect: (lane?: ReviewLane, group?: string) => void;
   recover: () => void;
   recovering: boolean;
@@ -172,10 +182,12 @@ export function ImportOutcome({
   const oobGroupCount = new Set(oobGroups.map(({ name }) => name)).size;
   const oobConnectionCount = oobGroups.reduce((n, group) => n + group.count, 0);
   const pending = counts?.processing ?? 0;
-  const skillIssues = (job.engineering_summary?.skill_issues || []) as {
-    step: string;
-    code: string;
-  }[];
+  const skillIssues = (
+    (job.engineering_summary?.skill_issues || []) as {
+      step: string;
+      code: string;
+    }[]
+  ).filter(({ code }) => code !== "ROLE_REQUIRES_REVIEW");
   const incomplete = pending > 0 || skillIssues.length > 0;
   const issueGroups = new Map<
     string,
@@ -215,6 +227,15 @@ export function ImportOutcome({
           w(
             "端口已从原表保留。请核对这一组端接所指的设备。",
             "The source ports are preserved. Confirm the device referenced by these connections.",
+          ),
+        ];
+      case "SOURCE_PORT_MULTIPLE_PEERS":
+        return [
+          g.subject_label ||
+            w("同一端口有多个对端", "Multiple peers on one port"),
+          w(
+            "比较该端口的规划接线，保留正确的一条。",
+            "Compare the planned peers and keep the intended connection.",
           ),
         ];
       case "NAMING_INFERENCE_CONFIRMATION_REQUIRED":
@@ -269,14 +290,6 @@ export function ImportOutcome({
           w(
             "对照原表的设备名、资产编号或序列号，确认正确的端点对象。",
             "Compare the source device name, asset number, or serial number to select the endpoint.",
-          ),
-        ];
-      case "SOURCE_PORT_MULTIPLE_PEERS":
-        return [
-          w("同一物理端口对应多个对端", "One physical port has multiple peers"),
-          w(
-            "对照涉事端口的槽位、分支和原表记录，补齐限定信息或排除多余端接。",
-            "Compare slot, breakout, and source records. Specify the intended port or exclude the extra connection.",
           ),
         ];
       case "SOURCE_CONNECTION_CABLE_CONFLICT":
@@ -588,7 +601,7 @@ export function ImportOutcome({
                 `${skillIssues.length.toLocaleString()} ${w("项系统处理未完成", "unfinished processing items")}`}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
               variant="outline"
@@ -696,9 +709,19 @@ export function ImportOutcome({
               )}
               {count(decisionCount)} {w("条相关记录", "affected records")}
             </Badge>
+            <div className="relative ml-auto min-w-52">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+              <Input
+                className="h-9 pl-8"
+                aria-label={w("搜索待判断事项", "Search decisions")}
+                placeholder={w("设备、端口或来源", "Device, port or source")}
+                value={search}
+                onChange={(event) => onSearchChange(event.target.value)}
+              />
+            </div>
           </div>
           <div className="divide-y overflow-hidden rounded-xl border bg-card">
-            {endpointCount > 0 && !hasEndpointGroups && (
+            {endpointCount > 0 && !hasEndpointGroups && !search.trim() && (
               <div className="flex flex-wrap items-center gap-4 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">
@@ -742,7 +765,7 @@ export function ImportOutcome({
                       </span>
                     </p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {detail}
+                      {[g.source_context, detail].filter(Boolean).join(" · ")}
                     </p>
                   </div>
                   <Button
@@ -756,13 +779,34 @@ export function ImportOutcome({
                 </div>
               );
             })}
-            {!attention.length && (counts?.attention ?? 0) > 0 && (
+            {!attention.length && search.trim() && (
+              <p className="p-4 text-sm text-muted-foreground">
+                {loading
+                  ? w("正在查找…", "Searching…")
+                  : w("没有匹配的待判断事项。", "No matching decisions.")}
+              </p>
+            )}
+            {!attention.length &&
+              !search.trim() &&
+              (counts?.attention ?? 0) > 0 && (
+                <Button
+                  variant="ghost"
+                  className="m-2"
+                  onClick={() => inspect("attention")}
+                >
+                  {w("查看需要判断的信息", "View decisions")}
+                </Button>
+              )}
+            {more && (
               <Button
                 variant="ghost"
                 className="m-2"
-                onClick={() => inspect("attention")}
+                disabled={loadingMore}
+                onClick={loadMore}
               >
-                {w("查看需要判断的信息", "View decisions")}
+                {loadingMore
+                  ? w("正在加载…", "Loading…")
+                  : w("更多待判断事项", "More decisions")}
               </Button>
             )}
           </div>
@@ -834,15 +878,6 @@ export function ImportOutcome({
           retry={() => void modelGroups.refetch()}
         />
       </section>
-
-      {more && (
-        <p className="text-xs text-muted-foreground">
-          {w(
-            "部分问题组未展开，可进入工程数据查看完整分类。",
-            "More groups are available in engineering data.",
-          )}
-        </p>
-      )}
     </div>
   );
 }

@@ -3199,6 +3199,12 @@ type KickoffDeviceDemandCheck struct {
 	Checks []string `json:"checks"`
 }
 
+// KickoffEndpointOwnerDecision Bind the unresolved endpoint label within the current decision group to an eligible device in the same import, preserving the original labels and rechecking affected connections.
+type KickoffEndpointOwnerDecision struct {
+	DeviceCandidateId openapi_types.UUID `json:"device_candidate_id"`
+	GroupId           string             `json:"group_id"`
+}
+
 // KickoffEngineeringCatalog defines model for KickoffEngineeringCatalog.
 type KickoffEngineeringCatalog struct {
 	// ModelCapabilities Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here.
@@ -4302,6 +4308,12 @@ type KickoffPlanningUpload struct {
 	SourceDocumentId openapi_types.UUID     `json:"source_document_id"`
 }
 
+// KickoffPortPeerDecision Retain the selected peer of the conflicted port and reject the alternative records in the same group. The retained connection still requires normal validation, adoption and commit.
+type KickoffPortPeerDecision struct {
+	ConnectionCandidateId openapi_types.UUID `json:"connection_candidate_id"`
+	GroupId               string             `json:"group_id"`
+}
+
 // KickoffPreparation 单批最多 200 个对象，PATCH 按稳定 ID 合并，绝非替换项目全量；重移除需显式命令。/ Bounded upsert by stable ID, never a replacement of the complete project set.
 type KickoffPreparation struct {
 	union json.RawMessage
@@ -4458,8 +4470,14 @@ type KickoffReceiptPage struct {
 // KickoffReconcileRequest defines model for KickoffReconcileRequest.
 type KickoffReconcileRequest struct {
 	// Cursor Opaque continuation returned by this operation.
-	Cursor                 *string `json:"cursor,omitempty"`
-	ExpectedReviewRevision int64   `json:"expected_review_revision"`
+	Cursor *string `json:"cursor,omitempty"`
+
+	// EndpointOwner Bind the unresolved endpoint label within the current decision group to an eligible device in the same import, preserving the original labels and rechecking affected connections.
+	EndpointOwner          *KickoffEndpointOwnerDecision `json:"endpoint_owner,omitempty"`
+	ExpectedReviewRevision int64                         `json:"expected_review_revision"`
+
+	// KeepConnection Retain the selected peer of the conflicted port and reject the alternative records in the same group. The retained connection still requires normal validation, adoption and commit.
+	KeepConnection *KickoffPortPeerDecision `json:"keep_connection,omitempty"`
 }
 
 // KickoffReconcileResult defines model for KickoffReconcileResult.
@@ -4573,10 +4591,13 @@ type KickoffReviewGroup struct {
 	SampleCandidateIds []openapi_types.UUID       `json:"sample_candidate_ids"`
 	Severity           KickoffReviewGroupSeverity `json:"severity"`
 
+	// SourceContext Source document and explicit location or planning scope, if available.
+	SourceContext *string `json:"source_context,omitempty"`
+
 	// SourceModelName Source model name shared by a source_model group; empty when unspecified.
 	SourceModelName *string `json:"source_model_name,omitempty"`
 
-	// SubjectLabel Source model/category label for grouped catalog decisions; never an internal ID.
+	// SubjectLabel Device label, physical port, source region or model label for the shared decision.
 	SubjectLabel *string `json:"subject_label,omitempty"`
 }
 
@@ -5284,6 +5305,9 @@ type KickoffListCandidateSelectionParams struct {
 	ReviewState  *KickoffReviewState `form:"review_state,omitempty" json:"review_state,omitempty"`
 	ReviewLane   *KickoffReviewLane  `form:"review_lane,omitempty" json:"review_lane,omitempty"`
 	IssueGroupId *string             `form:"issue_group_id,omitempty" json:"issue_group_id,omitempty"`
+
+	// OwnerQuery Search eligible device candidates in the same import for an endpoint-owner decision. An empty value lists eligible devices.
+	OwnerQuery *string `form:"owner_query,omitempty" json:"owner_query,omitempty"`
 }
 
 // KickoffListImportCandidatesParams defines parameters for KickoffListImportCandidates.
@@ -5554,6 +5578,15 @@ type KickoffListReviewQueuesParams struct {
 	Cursor       *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit        *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
 	ImportId     *openapi_types.UUID                   `form:"import_id,omitempty" json:"import_id,omitempty"`
+
+	// ReviewLane Filter issue groups by review lane.
+	ReviewLane *KickoffReviewLane `form:"review_lane,omitempty" json:"review_lane,omitempty"`
+
+	// GroupId Read a specific decision group in the authorized import.
+	GroupId *string `form:"group_id,omitempty" json:"group_id,omitempty"`
+
+	// Q Search decision groups by subject or source context.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
 }
 
 // KickoffListReviewQueuesParamsGroupBy defines parameters for KickoffListReviewQueues.
@@ -11003,6 +11036,18 @@ func NewKickoffListCandidateSelectionRequest(server string, importId openapi_typ
 
 		}
 
+		if params.OwnerQuery != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "owner_query", *params.OwnerQuery, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -13967,6 +14012,42 @@ func NewKickoffListReviewQueuesRequest(server string, params *KickoffListReviewQ
 		if params.ImportId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "import_id", *params.ImportId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ReviewLane != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "review_lane", *params.ReviewLane, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.GroupId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group_id", *params.GroupId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

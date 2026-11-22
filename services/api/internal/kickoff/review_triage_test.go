@@ -69,7 +69,8 @@ func TestSourceEndpointReviewMatchesCandidateFilters(t *testing.T) {
 	defer pool.Close()
 	const importID = "00000000-0000-0000-0000-000000000001"
 	const fixture = `WITH test_candidates AS (
- SELECT n candidate_id, import_id::uuid,
+ SELECT n,('00000000-0000-0000-0000-'||lpad(n::text,12,'0'))::uuid candidate_id,
+   import_id::uuid, import_id::uuid source_document_id,NULL::uuid chunk_id,
    CASE WHEN kind='device' THEN 'suggested' ELSE 'needs_input' END review_state, issue_type,
    NULL::timestamptz committed_at, NULL::uuid planning_generation_id, NULL::jsonb domain_plan,
    jsonb_build_array(jsonb_build_object('rule_id',issue_type)) rule_results,
@@ -84,6 +85,16 @@ func TestSourceEndpointReviewMatchesCandidateFilters(t *testing.T) {
    (6,'00000000-0000-0000-0000-000000000001','physical_connection','','peer/E1','isp/E2','CONNECTION_ENDPOINTS_REQUIRED')
  ) inputs(n,import_id,kind,name,a,b,issue_type)
 ), `
+	// Two missing endpoints share one cable without sharing one decision.
+	var groups []string
+	members := strings.ReplaceAll(sourceEndpointReviewCTE, "kickoff.candidate", "test_candidates")
+	if err := pool.QueryRow(ctx, fixture+`review_imports(import_id) AS (VALUES ($1::uuid)), `+members+
+		` SELECT array_agg(DISTINCT group_id ORDER BY group_id) FROM source_owner_members`, importID).Scan(&groups); err != nil {
+		t.Fatal(err)
+	}
+	if len(groups) != 2 {
+		t.Fatalf("got %d independent endpoint groups, want 2", len(groups))
+	}
 	for _, tt := range []struct {
 		group, lane string
 		want        []int32
@@ -95,13 +106,24 @@ func TestSourceEndpointReviewMatchesCandidateFilters(t *testing.T) {
 		{missingSourceEndpointGroup, "dependency", nil},
 	} {
 		prefix, filter := recognitionCandidateFilter(tt.group)
-		query := fixture + strings.ReplaceAll(strings.TrimPrefix(prefix, "WITH ")+`SELECT array_agg(c.candidate_id ORDER BY c.candidate_id)`+filter, "kickoff.candidate", "test_candidates")
+		query := fixture + strings.ReplaceAll(strings.TrimPrefix(prefix, "WITH ")+`SELECT array_agg(c.n ORDER BY c.n)`+filter, "kickoff.candidate", "test_candidates")
 		var got []int32
 		if err := pool.QueryRow(ctx, query, importID, "", tt.group, tt.lane).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
 		if !slices.Equal(got, tt.want) {
 			t.Fatalf("group %q lane %q selected %v, want %v", tt.group, tt.lane, got, tt.want)
+		}
+	}
+	for _, group := range groups {
+		prefix, filter := recognitionCandidateFilter(group)
+		query := fixture + strings.ReplaceAll(strings.TrimPrefix(prefix, "WITH ")+`SELECT array_agg(c.n ORDER BY c.n)`+filter, "kickoff.candidate", "test_candidates")
+		var got []int32
+		if err := pool.QueryRow(ctx, query, importID, "", group, "attention").Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(got, []int32{5, 6}) && !slices.Equal(got, []int32{6}) {
+			t.Fatalf("expected a stable group for isp or peer, got %v", got)
 		}
 	}
 }

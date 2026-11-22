@@ -400,11 +400,11 @@ func extractEngineeringRegions(row ingestion.Row, id uuid.UUID, plan skill.Engin
 
 func hasSourceEndpoint(attrs, semantic map[string]any) bool {
 	for _, side := range []string{"endpoint_a", "endpoint_b"} {
-		if textField(attrs, side) != "" || textField(attrs, side+"_device") != "" || textField(attrs, side+"_port") != "" {
+		if sourceValuePresent(textField(attrs, side)) || sourceValuePresent(textField(attrs, side+"_device")) || sourceValuePresent(textField(attrs, side+"_port")) {
 			return true
 		}
 		for _, field := range []string{"device_reference", "asset_number", "serial_number", "guid", "label"} {
-			if textField(semantic, side+"."+field) != "" {
+			if sourceValuePresent(textField(semantic, side+"."+field)) {
 				return true
 			}
 		}

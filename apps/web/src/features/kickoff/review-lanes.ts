@@ -9,7 +9,7 @@ export function reviewLaneLabels(w: (zh: string, en: string) => string) {
     ready: w("可采用", "Ready to adopt"),
     dependency: w("系统待关联", "Pending association"),
     reference: w("工程参考", "Engineering reference"),
-    processing: w("识别未完成", "Recognition incomplete"),
+    processing: w("原文待映射", "Source needs mapping"),
     closed: w("已处理", "Processed"),
   } satisfies Record<ReviewLane, string>;
 }

@@ -104,7 +104,7 @@ type sourceDeviceProposal struct {
 	Data   map[string]any `json:"content"`
 }
 
-// Build the workbook-wide relation index once, after source and role enrichment.
+// Build the workbook-wide relation index once, before AI role interpretation.
 // It is also reusable for previously recognized imports through reconcile.
 func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUID) (bool, error) {
 	rows, err := tx.Query(ctx, `SELECT c.candidate_id,c.source_document_id,c.chunk_id,c.content->>'entity_type',
@@ -192,12 +192,12 @@ func prepareSourceConnectionEvidence(ctx context.Context, tx pgx.Tx, id uuid.UUI
 	}
 	tag, err := tx.Exec(ctx, `UPDATE kickoff.candidate c
  SET content=jsonb_set(jsonb_set(c.content,'{attributes}',(c.content->'attributes')||x.attrs||jsonb_build_object(
-    'engineering',(coalesce(c.content#>'{attributes,engineering}','{}')-ARRAY['connection.validation','connection.conflict_members','connection.conflict_subject','connection.duplicate_of','connection.repeated_sources'])||x.engineering),true),
+    'engineering',(coalesce(c.content#>'{attributes,engineering}','{}')-ARRAY['connection.validation','connection.conflict_members','connection.conflict_subject','connection.conflict_ports','connection.duplicate_of','connection.repeated_sources'])||x.engineering),true),
     '{field_evidence}',coalesce(c.content->'field_evidence','[]')||x.evidence,true),revision=c.revision+1
  FROM jsonb_to_recordset($2::jsonb) x(id uuid,attrs jsonb,engineering jsonb,evidence jsonb)
  WHERE c.import_id=$1 AND c.candidate_id=x.id AND c.committed_at IS NULL AND c.decision_id IS NULL
  AND (x.attrs<>'{}' OR x.evidence<>'[]' OR coalesce(c.content#>'{attributes,engineering}','{}') IS DISTINCT FROM
-    (coalesce(c.content#>'{attributes,engineering}','{}')-ARRAY['connection.validation','connection.conflict_members','connection.conflict_subject','connection.duplicate_of','connection.repeated_sources'])||x.engineering)`, id, marsh(patches))
+    (coalesce(c.content#>'{attributes,engineering}','{}')-ARRAY['connection.validation','connection.conflict_members','connection.conflict_subject','connection.conflict_ports','connection.duplicate_of','connection.repeated_sources'])||x.engineering)`, id, marsh(patches))
 	return len(links)+len(proposals) > 0 || tag.RowsAffected() > 0, err
 }
 

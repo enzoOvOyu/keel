@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"keel/services/api/internal/iam"
 	"keel/services/api/internal/kickoff/ports"
+	"keel/services/api/internal/platform/database"
 )
 
 var sourceConnectionSides = [2]string{"endpoint_a", "endpoint_b"}
@@ -31,6 +32,18 @@ func sourceConnectionEndpoint(v reviewCandidate, side string) (owner, port strin
 	}
 	// Human edits and mappings with a combined field use the edited reference.
 	owner, port, _ = ports.SplitEndpoint(reference, owner)
+	fields, _ := v.Content["field_evidence"].([]any)
+	for i := len(fields) - 1; i >= 0; i-- {
+		field, _ := fields[i].(map[string]any)
+		path := textField(field, "field_path")
+		rule := textField(field, "resolution_rule_ref")
+		if path == side && rule == "human-review-v1" {
+			break
+		}
+		if path == "engineering."+side+".device_candidate_id" && rule == "human-endpoint-owner-v1" {
+			return owner, port, idField(data, side+".device_candidate_id")
+		}
+	}
 	return owner, port, nil
 }
 
@@ -51,7 +64,7 @@ func planSourceConnection(v reviewCandidate) bool {
 
 // Look up each distinct owner in the current import. Existing CI lookup and
 // project authorization stay in the CMDB adapter.
-func (s *Service) sourceConnectionOwners(ctx context.Context, vs []reviewCandidate) (map[uuid.UUID]sourceConnectionOwner, map[string]sourceConnectionOwner, error) {
+func sourceConnectionOwners(ctx context.Context, db database.DBTX, vs []reviewCandidate) (map[uuid.UUID]sourceConnectionOwner, map[string]sourceConnectionOwner, error) {
 	ids := map[uuid.UUID]bool{}
 	names := map[string]bool{}
 	for _, v := range vs {
@@ -81,7 +94,7 @@ func (s *Service) sourceConnectionOwners(ctx context.Context, vs []reviewCandida
 	for name := range names {
 		wantedNames = append(wantedNames, name)
 	}
-	rows, err := s.IAM.Pool.Query(ctx, `SELECT c.candidate_id,
+	rows, err := db.Query(ctx, `SELECT c.candidate_id,
  CASE WHEN c.committed_at IS NOT NULL THEN c.result_ci_id END,c.target_ci_id,
  coalesce(a->>'display_name',''),coalesce(a#>>'{engineering,device.alias}',''),coalesce(a#>>'{engineering,location.original_label}',''),
  (c.review_state='accepted' OR (c.review_state='suggested' AND c.change_kind IN('create','bind','enrich','update','no_change')))

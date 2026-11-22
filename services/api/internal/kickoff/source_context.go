@@ -14,18 +14,15 @@ func auxiliaryContext(v reviewCandidate) bool {
 	if textField(data, "connection.duplicate_of") != "" {
 		return true
 	}
-	for _, key := range []string{"endpoint_a", "endpoint_b", "endpoint_a_device", "endpoint_b_device", "endpoint_a_port", "endpoint_b_port"} {
-		if textField(a, key) != "" && textField(a, key) != "-" {
-			return false
-		}
+	if hasSourceEndpoint(a, data) {
+		return false
 	}
-	engineering, _ := a["engineering"].(map[string]any)
-	if textField(engineering, "source.group") != "" {
+	if sourceValuePresent(textField(data, "source.group")) {
 		return true
 	}
 	// A textual sequence cell can be a section caption; a numeric row number
 	// alone is not enough to hide an incomplete connection.
-	sequence := textField(engineering, "source.sequence")
+	sequence := textField(data, "source.sequence")
 	_, numeric := strconv.ParseFloat(sequence, 64)
-	return sequence != "" && sequence != "-" && numeric != nil
+	return sourceValuePresent(sequence) && numeric != nil
 }

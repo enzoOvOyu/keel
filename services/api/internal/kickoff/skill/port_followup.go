@@ -74,6 +74,39 @@ func PortKnowledgeFocus(in Input, proposals []string) []string {
 	return printedKnowledgeTerms(in, proposals, portSyntaxTerm.MatchString)
 }
 
+// SourceKnowledgeFocus selects public terminology from the unbound source
+// cells. Cell values and workbook identifiers stay in the original AI context.
+func SourceKnowledgeFocus(values []string) (RecognitionKnowledgeFocus, bool) {
+	focus := RecognitionKnowledgeFocus{}
+	for _, value := range values {
+		term := strings.ToLower(strings.TrimSpace(value))
+		if portSyntaxTerm.MatchString(term) && strings.ContainsAny(term, "0123456789") && !slices.Contains(focus.Terms, term) {
+			focus.Topic = "port_notation"
+			focus.Terms = append(focus.Terms, term)
+		}
+	}
+	if focus.Topic == "" {
+		for _, value := range values {
+			term := strings.ToLower(strings.TrimSpace(value))
+			topic := ""
+			switch {
+			case networkTerm.FindString(term) == term && term != "":
+				topic = "network_purpose"
+			case engineeringKnowledgeTerm.MatchString(term), term != "" && deviceTerm.FindString(term) == term,
+				term != "" && engineeringFamilyTerm.FindString(term) == term:
+				topic = "device_identity"
+			}
+			if topic != "" && (focus.Topic == "" || focus.Topic == topic) && !slices.Contains(focus.Terms, term) {
+				focus.Topic = topic
+				focus.Terms = append(focus.Terms, term)
+			}
+		}
+	}
+	slices.Sort(focus.Terms)
+	focus.Terms = focus.Terms[:min(4, len(focus.Terms))]
+	return focus, focus.Topic != ""
+}
+
 func printedKnowledgeTerms(in Input, proposals []string, allowed func(string) bool) []string {
 	focus := []string{}
 	for _, proposal := range proposals {

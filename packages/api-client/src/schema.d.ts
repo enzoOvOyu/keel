@@ -10722,11 +10722,25 @@ export interface components {
             /** Format: int64 */
             expected_revision: number;
         };
+        /** @description Bind the unresolved endpoint label within the current decision group to an eligible device in the same import, preserving the original labels and rechecking affected connections. */
+        KickoffEndpointOwnerDecision: {
+            group_id: string;
+            /** Format: uuid */
+            device_candidate_id: string;
+        };
+        /** @description Retain the selected peer of the conflicted port and reject the alternative records in the same group. The retained connection still requires normal validation, adoption and commit. */
+        KickoffPortPeerDecision: {
+            group_id: string;
+            /** Format: uuid */
+            connection_candidate_id: string;
+        };
         KickoffReconcileRequest: {
             /** Format: int64 */
             expected_review_revision: number;
             /** @description Opaque continuation returned by this operation. */
             cursor?: string | null;
+            endpoint_owner?: components["schemas"]["KickoffEndpointOwnerDecision"];
+            keep_connection?: components["schemas"]["KickoffPortPeerDecision"];
         };
         KickoffReconcileResult: {
             /** Format: uuid */
@@ -10835,8 +10849,10 @@ export interface components {
             model_unmatched?: number;
             /** @description Effective published configurations represented in this source-model group. */
             matched_models?: components["schemas"]["KickoffMatchedModel"][];
-            /** @description Source model/category label for grouped catalog decisions; never an internal ID. */
+            /** @description Device label, physical port, source region or model label for the shared decision. */
             subject_label?: string;
+            /** @description Source document and explicit location or planning scope, if available. */
+            source_context?: string;
             review_lane?: components["schemas"]["KickoffReviewLane"];
             group_id: string;
             /** Format: uuid */
@@ -21765,6 +21781,8 @@ export interface operations {
                 review_state?: components["schemas"]["KickoffReviewState"];
                 review_lane?: components["schemas"]["KickoffReviewLane"];
                 issue_group_id?: string;
+                /** @description Search eligible device candidates in the same import for an endpoint-owner decision. An empty value lists eligible devices. */
+                owner_query?: string;
             };
             header?: never;
             path: {
@@ -22039,6 +22057,12 @@ export interface operations {
                 cursor?: string;
                 limit?: number;
                 import_id?: string;
+                /** @description Filter issue groups by review lane. */
+                review_lane?: components["schemas"]["KickoffReviewLane"];
+                /** @description Read a specific decision group in the authorized import. */
+                group_id?: string;
+                /** @description Search decision groups by subject or source context. */
+                q?: string;
             };
             header?: never;
             path?: never;

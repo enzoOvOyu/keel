@@ -5,6 +5,7 @@ import { EquipmentProfiles, useEquipmentProfiles } from "./EquipmentProfiles";
 import { KickoffOverview } from "./Overview";
 import { KickoffLayout } from "./Layout";
 import { ReviewTasks } from "./ReviewTasks";
+import { ConnectionDecision, isConnectionDecision } from "./ConnectionDecision";
 import { ReferenceCleanup } from "./ReferenceCleanup";
 import { FilteredSourceRecords } from "./FilteredSourceRecords";
 import {
@@ -23,7 +24,7 @@ import {
   TabsTrigger,
   TabsContent,
 } from "@keel/ui/components/tabs";
-import { useRef, useState, type ReactNode } from "react";
+import { useDeferredValue, useRef, useState, type ReactNode } from "react";
 import { ReviewRows, CandidateReview } from "./Review";
 import {
   Link,
@@ -861,23 +862,77 @@ function ImportDetail({
       ),
     refetchInterval: running ? 2500 : false,
   });
-  const groups = useQuery({
-    queryKey: [...queryKey, id, "review-groups", job.data?.revision],
-    enabled: !!job.data,
-    queryFn: async () =>
+  const queueLane =
+    panel === "outcome" ? "attention" : lane === "all" ? undefined : lane;
+  const [decisionSearch, setDecisionSearch] = useState("");
+  const queueSearch = useDeferredValue(
+    panel === "outcome" ? decisionSearch.trim() : "",
+  );
+  const [decisionResult, setDecisionResult] =
+    useState<Schemas["KickoffReconcileResult"]>();
+  const groups = useInfiniteQuery({
+    queryKey: [
+      ...queryKey,
+      id,
+      "review-groups",
+      job.data?.review_revision,
+      queueLane,
+      queueSearch,
+    ],
+    enabled: !!job.data && !running && panel !== "processing",
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) =>
       unwrap(
         await api.GET("/kickoff/review-queues", {
+          signal,
           params: {
             query: {
               project_id: project,
               deployment_id: job.data?.scope.deployment_id || undefined,
               import_id: id,
-              limit: 200,
+              review_lane: queueLane,
+              q: queueSearch || undefined,
+              cursor: pageParam,
+              limit: 24,
             },
           },
         }),
       ),
+    getNextPageParam: (page) => page.next_cursor || undefined,
   });
+  const groupRows = groups.data?.pages.flatMap((page) => page.items) ?? [];
+  const listedGroup = groupRows.find((row) => row.group_id === group);
+  const selectedGroup = useQuery({
+    queryKey: [
+      ...queryKey,
+      id,
+      "review-group",
+      group,
+      job.data?.review_revision,
+    ],
+    enabled:
+      !!job.data &&
+      !running &&
+      panel === "records" &&
+      group.startsWith(id + ":") &&
+      !listedGroup,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/kickoff/review-queues", {
+          signal,
+          params: {
+            query: {
+              project_id: project,
+              deployment_id: job.data?.scope.deployment_id || undefined,
+              import_id: id,
+              group_id: group,
+              limit: 1,
+            },
+          },
+        }),
+      ).items[0] ?? null,
+  });
+  const currentGroup = listedGroup ?? selectedGroup.data ?? undefined;
   const groupLabel = (code: string) =>
     (
       ({
@@ -915,6 +970,11 @@ function ImportDetail({
           "连接端点待建立",
           "Connection dependencies",
         ),
+        SOURCE_PORT_MULTIPLE_PEERS: w(
+          "同一端口有多个对端",
+          "Multiple peers on one port",
+        ),
+        source_endpoint_review: w("确认端点设备", "Confirm endpoint device"),
         MOUNTING_FACE_REQUIRED: w("安装面待确认", "Mounting face confirmation"),
         DOMAIN_RESOLUTION_REQUIRED: w("领域依赖待确认", "Domain dependencies"),
       }) as Record<string, string>
@@ -1022,6 +1082,13 @@ function ImportDetail({
       </section>
     );
   const data = job.data;
+  const mappingSection = currentGroup?.group_id.startsWith(
+    id + ":unmapped-region:",
+  )
+    ? sections.data?.items.find((section) =>
+        currentGroup.group_id.endsWith(":" + section.section_id),
+      )
+    : undefined;
   const inspect = (nextLane?: ReviewLane, nextGroup?: string) =>
     setFilters(
       { lane: nextLane || "all", group: nextGroup || "all", status: "all" },
@@ -1202,6 +1269,10 @@ function ImportDetail({
           </TabsTrigger>
         </TabsList>
         {panel !== "processing" &&
+          !(
+            panel === "records" &&
+            (isConnectionDecision(currentGroup) || mappingSection)
+          ) &&
           (!running || data.state === "committing") && (
             <div className="sticky top-2 z-20 mb-5 rounded-xl border bg-card px-5 py-4 shadow-sm">
               <ReviewTasks
@@ -1260,9 +1331,13 @@ function ImportDetail({
           <div className="space-y-5">
             <ImportOutcome
               job={data}
-              groups={groups.data?.items || []}
+              groups={groupRows}
               loading={groups.isLoading}
-              more={!!groups.data?.next_cursor}
+              more={groups.hasNextPage}
+              loadingMore={groups.isFetchingNextPage}
+              loadMore={() => void groups.fetchNextPage()}
+              search={decisionSearch}
+              onSearchChange={setDecisionSearch}
               inspect={inspect}
               recover={() => reprocess.mutate()}
               recovering={reprocess.isPending}
@@ -1418,10 +1493,18 @@ function ImportDetail({
                         · {endpointReviewCount}
                       </SelectItem>
                     )}
-                  {groups.data?.items
+                  {!listedGroup && currentGroup && (
+                    <SelectItem value={currentGroup.group_id}>
+                      {currentGroup.subject_label ||
+                        groupLabel(currentGroup.issue_type)}{" "}
+                      · {currentGroup.count}
+                    </SelectItem>
+                  )}
+                  {groupRows
                     .filter(
                       (g) =>
-                        g.issue_type !== sourceEndpointGroup &&
+                        (g.issue_type !== sourceEndpointGroup ||
+                          g.group_id === group) &&
                         (lane === "all" || g.review_lane === lane),
                     )
                     .map((g) => (
@@ -1479,9 +1562,7 @@ function ImportDetail({
                       : selectedClass
                         ? (engineeringClasses?.[selectedClass]
                             ?.source_reference ?? 0)
-                        : (groups.data?.items.find(
-                            (item) => item.group_id === group,
-                          )?.count ?? 0)
+                        : (currentGroup?.count ?? 0)
                   }
                 />
               )}
@@ -1498,6 +1579,76 @@ function ImportDetail({
                 </Button>
               )}
             </div>
+            {mappingSection &&
+              can("kickoff.import.create") &&
+              ["awaiting_review", "failed"].includes(data.state) && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+                  <p className="text-sm font-medium">{mappingSection.name}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setMapping(mappingSection)}
+                  >
+                    {w("映射此区域", "Map this source region")}
+                  </Button>
+                </div>
+              )}
+            {currentGroup && isConnectionDecision(currentGroup) && (
+              <ConnectionDecision
+                key={currentGroup.group_id}
+                group={currentGroup}
+                job={data}
+                canDecide={
+                  can("kickoff.review.approve") &&
+                  ["awaiting_review", "partially_committed"].includes(
+                    data.state,
+                  )
+                }
+                records={candidates.data?.pages.flatMap((p) => p.items) ?? []}
+                queryKey={queryKey}
+                onResolved={(result) => {
+                  setDecisionResult(result);
+                  setFilters({
+                    lane: "attention",
+                    group: "all",
+                    status: "all",
+                  });
+                }}
+              />
+            )}
+            {decisionResult && (
+              <div
+                role="status"
+                className="flex items-center justify-between gap-3 border-b bg-accent px-4 py-2 text-sm"
+              >
+                <span>
+                  {w(
+                    "已重新核对 " +
+                      decisionResult.processed +
+                      " 条端接，" +
+                      decisionResult.ready +
+                      " 条可采用，" +
+                      decisionResult.needs_input +
+                      " 条仍需处理。",
+                    "Rechecked " +
+                      decisionResult.processed +
+                      " connections. " +
+                      decisionResult.ready +
+                      " ready and " +
+                      decisionResult.needs_input +
+                      " still need attention.",
+                  )}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={w("关闭结果提示", "Dismiss result")}
+                  onClick={() => setDecisionResult(undefined)}
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
+            )}
             <ErrorNotice error={groups.error} />
             {candidates.isLoading ? (
               <Skeleton className="m-5 h-36" />

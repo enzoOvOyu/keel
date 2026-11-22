@@ -307,19 +307,35 @@ func (s *Service) getFile(w http.ResponseWriter, r *http.Request) error {
 	}
 	return s.one(w, r, `SELECT `+fileJSON+` FROM kickoff.source_document f WHERE source_document_id=$1`, id)
 }
+
+const importDetailSelect = reviewImportCTE + `,` + recognitionOverviewCTE + `, detail AS MATERIALIZED (
+  SELECT ` + jobJSONStart + `(` + reviewSummarySelect + `)` + jobJSONEnd + ` AS dto
+  FROM kickoff.import_job j WHERE j.import_id=$1
+) SELECT dto, CASE WHEN jsonb_typeof(dto->'engineering_summary')='object'
+  OR (dto->'review_summary'<>'{}' AND dto->>'state' NOT IN ('uploaded','scanning','extracting','normalizing'))
+  THEN (` + recognitionOverviewSelect + `) END FROM detail`
+
+// Overview counts and classification share one compact read per import. Only
+// detailed candidate reads need the full original evidence array.
+var importDetailSQL = `WITH candidate_summary_rows AS MATERIALIZED (
+ SELECT c.candidate_id,c.import_id,c.source_document_id,c.chunk_id,c.review_state,c.issue_type,c.change_kind,
+   c.committed_at,c.model_revision_id,c.planning_generation_id,c.domain_plan,c.rule_results,
+   jsonb_array_length(x.field_evidence)>0 has_evidence,
+   jsonb_build_object('entity_type',x.entity_type,'attributes',x.attributes) content
+ FROM kickoff.candidate c CROSS JOIN LATERAL jsonb_to_record(c.content) x(entity_type text,attributes jsonb,field_evidence jsonb)
+ WHERE c.import_id=$1
+), ` + strings.NewReplacer(
+	"FROM kickoff.candidate c ", "FROM candidate_summary_rows c ",
+	reviewHasEvidenceSQL, "c.has_evidence",
+).Replace(strings.TrimPrefix(importDetailSelect, "WITH "))
+
 func (s *Service) getImport(w http.ResponseWriter, r *http.Request) error {
 	id, _, _, err := s.resource(r, "import_job", "import_id", "importId", "kickoff.import.read")
 	if err != nil {
 		return err
 	}
 	var dto, overview map[string]any
-	const detail = reviewImportCTE + `,` + recognitionOverviewCTE + `, detail AS MATERIALIZED (
-  SELECT ` + jobJSONStart + `(` + reviewSummarySelect + `)` + jobJSONEnd + ` AS dto
-  FROM kickoff.import_job j WHERE j.import_id=$1
-) SELECT dto, CASE WHEN jsonb_typeof(dto->'engineering_summary')='object'
-  OR (dto->'review_summary'<>'{}' AND dto->>'state' NOT IN ('uploaded','scanning','extracting','normalizing'))
-  THEN (` + recognitionOverviewSelect + `) END FROM detail`
-	if err = s.IAM.Pool.QueryRow(r.Context(), detail, id).Scan(&dto, &overview); err != nil {
+	if err = s.IAM.Pool.QueryRow(r.Context(), importDetailSQL, id).Scan(&dto, &overview); err != nil {
 		return err
 	}
 	if overview != nil {

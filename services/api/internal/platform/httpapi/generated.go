@@ -17644,6 +17644,12 @@ type KickoffDeviceDemandCheck struct {
 	Checks []string `json:"checks"`
 }
 
+// KickoffEndpointOwnerDecision Bind the unresolved endpoint label within the current decision group to an eligible device in the same import, preserving the original labels and rechecking affected connections.
+type KickoffEndpointOwnerDecision struct {
+	DeviceCandidateId openapi_types.UUID `json:"device_candidate_id"`
+	GroupId           string             `json:"group_id"`
+}
+
 // KickoffEngineeringCatalog defines model for KickoffEngineeringCatalog.
 type KickoffEngineeringCatalog struct {
 	// ModelCapabilities Read-only pinned CMDB model revisions requested by this project; model data is never re-authored here.
@@ -18747,6 +18753,12 @@ type KickoffPlanningUpload struct {
 	SourceDocumentId openapi_types.UUID     `json:"source_document_id"`
 }
 
+// KickoffPortPeerDecision Retain the selected peer of the conflicted port and reject the alternative records in the same group. The retained connection still requires normal validation, adoption and commit.
+type KickoffPortPeerDecision struct {
+	ConnectionCandidateId openapi_types.UUID `json:"connection_candidate_id"`
+	GroupId               string             `json:"group_id"`
+}
+
 // KickoffPreparation 单批最多 200 个对象，PATCH 按稳定 ID 合并，绝非替换项目全量；重移除需显式命令。/ Bounded upsert by stable ID, never a replacement of the complete project set.
 type KickoffPreparation struct {
 	union json.RawMessage
@@ -18903,8 +18915,14 @@ type KickoffReceiptPage struct {
 // KickoffReconcileRequest defines model for KickoffReconcileRequest.
 type KickoffReconcileRequest struct {
 	// Cursor Opaque continuation returned by this operation.
-	Cursor                 *string `json:"cursor,omitempty"`
-	ExpectedReviewRevision int64   `json:"expected_review_revision"`
+	Cursor *string `json:"cursor,omitempty"`
+
+	// EndpointOwner Bind the unresolved endpoint label within the current decision group to an eligible device in the same import, preserving the original labels and rechecking affected connections.
+	EndpointOwner          *KickoffEndpointOwnerDecision `json:"endpoint_owner,omitempty"`
+	ExpectedReviewRevision int64                         `json:"expected_review_revision"`
+
+	// KeepConnection Retain the selected peer of the conflicted port and reject the alternative records in the same group. The retained connection still requires normal validation, adoption and commit.
+	KeepConnection *KickoffPortPeerDecision `json:"keep_connection,omitempty"`
 }
 
 // KickoffReconcileResult defines model for KickoffReconcileResult.
@@ -19018,10 +19036,13 @@ type KickoffReviewGroup struct {
 	SampleCandidateIds []openapi_types.UUID       `json:"sample_candidate_ids"`
 	Severity           KickoffReviewGroupSeverity `json:"severity"`
 
+	// SourceContext Source document and explicit location or planning scope, if available.
+	SourceContext *string `json:"source_context,omitempty"`
+
 	// SourceModelName Source model name shared by a source_model group; empty when unspecified.
 	SourceModelName *string `json:"source_model_name,omitempty"`
 
-	// SubjectLabel Source model/category label for grouped catalog decisions; never an internal ID.
+	// SubjectLabel Device label, physical port, source region or model label for the shared decision.
 	SubjectLabel *string `json:"subject_label,omitempty"`
 }
 
@@ -24104,6 +24125,9 @@ type KickoffListCandidateSelectionParams struct {
 	ReviewState  *KickoffReviewState `form:"review_state,omitempty" json:"review_state,omitempty"`
 	ReviewLane   *KickoffReviewLane  `form:"review_lane,omitempty" json:"review_lane,omitempty"`
 	IssueGroupId *string             `form:"issue_group_id,omitempty" json:"issue_group_id,omitempty"`
+
+	// OwnerQuery Search eligible device candidates in the same import for an endpoint-owner decision. An empty value lists eligible devices.
+	OwnerQuery *string `form:"owner_query,omitempty" json:"owner_query,omitempty"`
 }
 
 // KickoffListImportCandidatesParams defines parameters for KickoffListImportCandidates.
@@ -24374,6 +24398,15 @@ type KickoffListReviewQueuesParams struct {
 	Cursor       *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit        *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
 	ImportId     *openapi_types.UUID                   `form:"import_id,omitempty" json:"import_id,omitempty"`
+
+	// ReviewLane Filter issue groups by review lane.
+	ReviewLane *KickoffReviewLane `form:"review_lane,omitempty" json:"review_lane,omitempty"`
+
+	// GroupId Read a specific decision group in the authorized import.
+	GroupId *string `form:"group_id,omitempty" json:"group_id,omitempty"`
+
+	// Q Search decision groups by subject or source context.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
 }
 
 // KickoffListReviewQueuesParamsGroupBy defines parameters for KickoffListReviewQueues.
@@ -52064,6 +52097,19 @@ func (siw *ServerInterfaceWrapper) KickoffListCandidateSelection(w http.Response
 		return
 	}
 
+	// ------------- Optional query parameter "owner_query" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "owner_query", r.URL.Query(), &params.OwnerQuery, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "owner_query"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "owner_query", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.KickoffListCandidateSelection(w, r, importId, params)
 	}))
@@ -55097,6 +55143,45 @@ func (siw *ServerInterfaceWrapper) KickoffListReviewQueues(w http.ResponseWriter
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "import_id"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "import_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "review_lane" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "review_lane", r.URL.Query(), &params.ReviewLane, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "review_lane"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "review_lane", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "group_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "group_id", r.URL.Query(), &params.GroupId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "group_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
 		}
 		return
 	}

@@ -13,11 +13,14 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-// Refresh only deterministic plans. Source extraction, model execution and
-// human decisions are independent and are never repeated by this command.
+// Refresh deterministic plans and apply an optional explicit group decision.
 func (s *Service) reconcileImport(w http.ResponseWriter, r *http.Request) error {
 	var in c.KickoffReconcileRequest
 	if iam.Decode(r, &in) != nil || in.ExpectedReviewRevision < 1 {
+		return iam.Invalid
+	}
+	if (in.EndpointOwner != nil && in.KeepConnection != nil) ||
+		(in.Cursor != nil && (in.EndpointOwner != nil || in.KeepConnection != nil)) {
 		return iam.Invalid
 	}
 	id, project, dep, e := s.resource(r, "import_job", "import_id", "importId", "kickoff.review.approve")
@@ -61,6 +64,10 @@ func (s *Service) reconcileImport(w http.ResponseWriter, r *http.Request) error 
 		}
 		if revision != in.ExpectedReviewRevision {
 			return command, nil, iam.Conflict
+		}
+		if in.EndpointOwner != nil || in.KeepConnection != nil {
+			result, e := s.applyConnectionReview(r, tx, id, project, dep, command, in)
+			return command, marsh(result), e
 		}
 		refreshed := false
 		if after == "" {

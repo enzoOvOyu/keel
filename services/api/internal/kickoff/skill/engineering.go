@@ -8,7 +8,7 @@ import (
 	"slices"
 )
 
-const DocumentPromptVersion = "engineering-document-v14"
+const DocumentPromptVersion = "engineering-document-v15"
 
 func EngineeringClassSchema() map[string]any {
 	return map[string]any{"type": "string", "enum": []string{"gpu", "infrastructure", "other"}}

@@ -10568,6 +10568,15 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          {
+            "name": "owner_query",
+            "in": "query",
+            "description": "Search eligible device candidates in the same import for an endpoint-owner decision. An empty value lists eligible devices.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
           }
         ],
         "responses": {
@@ -11246,6 +11255,31 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "review_lane",
+            "in": "query",
+            "description": "Filter issue groups by review lane.",
+            "schema": {
+              "$ref": "#/components/schemas/KickoffReviewLane"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "query",
+            "description": "Read a specific decision group in the authorized import.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search decision groups by subject or source context.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
             }
           }
         ],
@@ -56525,6 +56559,44 @@
           "expected_revision"
         ]
       },
+      "KickoffEndpointOwnerDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group_id",
+          "device_candidate_id"
+        ],
+        "description": "Bind the unresolved endpoint label within the current decision group to an eligible device in the same import, preserving the original labels and rechecking affected connections.",
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "device_candidate_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "KickoffPortPeerDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group_id",
+          "connection_candidate_id"
+        ],
+        "description": "Retain the selected peer of the conflicted port and reject the alternative records in the same group. The retained connection still requires normal validation, adoption and commit.",
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "connection_candidate_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "KickoffReconcileRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -56543,6 +56615,12 @@
               "null"
             ],
             "description": "Opaque continuation returned by this operation."
+          },
+          "endpoint_owner": {
+            "$ref": "#/components/schemas/KickoffEndpointOwnerDecision"
+          },
+          "keep_connection": {
+            "$ref": "#/components/schemas/KickoffPortPeerDecision"
           }
         }
       },
@@ -57076,7 +57154,11 @@
           },
           "subject_label": {
             "type": "string",
-            "description": "Source model/category label for grouped catalog decisions; never an internal ID."
+            "description": "Device label, physical port, source region or model label for the shared decision."
+          },
+          "source_context": {
+            "type": "string",
+            "description": "Source document and explicit location or planning scope, if available."
           },
           "review_lane": {
             "$ref": "#/components/schemas/KickoffReviewLane"

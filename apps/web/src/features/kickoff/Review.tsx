@@ -948,14 +948,14 @@ export function CandidateReview({
       <div className="rounded-lg border bg-muted/20 p-4 space-y-2">
         <h3 className="text-sm font-semibold">
           {w(
-            "原文已保留，等待系统识别",
-            "Source retained, awaiting recognition",
+            "这片区域尚未建立字段映射",
+            "This region has no field mapping yet",
           )}
         </h3>
         <p className="text-sm text-muted-foreground">
           {w(
-            "这条记录尚未完成语义识别，不是需要你判断的工程冲突。可以查看原文和来源位置；在识别概览恢复处理后，系统会重新提取并关联，不需要逐条填写。",
-            "This record has not been semantically interpreted; it is not an engineering conflict for you to decide. Inspect the source and its location here, then rerun recognition from the overview to extract and associate the data.",
+            "查看来源和表头，确认这一片原文包含哪些工程字段。整片资料可以统一映射，已有工程结果仍可继续采用。",
+            "Review the source and headers to identify the engineering fields. Map the region together and continue adopting the recognized engineering data.",
           )}
         </p>
       </div>

@@ -45,7 +45,8 @@ SELECT jsonb_build_object(
  'model_matches',(SELECT count(*) FROM recognized WHERE model_revision_id IS NOT NULL),
  'issues',COALESCE((SELECT jsonb_object_agg(issue_type,n) FROM(SELECT issue_type,count(*) n FROM recognized WHERE review_state='needs_input' GROUP BY issue_type)t),'{}'),
  'role_groups_recognized',(SELECT count(*) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='roles' AND result->'proposal'<>'null'::jsonb),
- 'skill_issues',COALESCE((SELECT jsonb_agg(jsonb_build_object('step',step,'subject_id',subject_id,'code',result->>'failure_code')) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND COALESCE(result->>'failure_code','')<>''),'[]'),
+ 'role_groups_without_proposal',(SELECT count(*) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='roles' AND result->>'failure_code'='ROLE_REQUIRES_REVIEW'),
+ 'skill_issues',COALESCE((SELECT jsonb_agg(jsonb_build_object('step',step,'subject_id',subject_id,'code',result->>'failure_code')) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND COALESCE(result->>'failure_code','') NOT IN ('','ROLE_REQUIRES_REVIEW')),'[]'),
  'source_context_rows',(SELECT COALESCE(sum((result->>'context_rows')::int),0) FROM kickoff.engineering_checkpoint WHERE import_id=$1 AND normalization_generation=$2 AND skill_version=$3 AND step='extract'),
   'source_connection_groups',COALESCE((SELECT jsonb_agg(jsonb_build_object('name',name,'speed',speed,'count',n) ORDER BY name,speed) FROM(
     SELECT source_group name,speed,count(*) n
