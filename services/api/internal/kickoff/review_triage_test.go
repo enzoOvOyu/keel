@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"os"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -44,7 +46,7 @@ func TestReviewTriage(t *testing.T) {
 			row := map[string]any{"review_state": "needs_input", "issue_type": tt.issue, "rule_results": rules, "content": map[string]any{"entity_type": tt.entity, "attributes": map[string]string{"endpoint_a": tt.a, "endpoint_b": tt.b}, "field_evidence": []string{"evidence"}}}
 			raw, _ := json.Marshal(row)
 			var got string
-			err := pool.QueryRow(ctx, `SELECT `+reviewLaneSQL+` FROM jsonb_to_record($1::jsonb) AS c(planning_generation_id uuid,committed_at timestamptz,review_state text,issue_type text,rule_results jsonb,content jsonb)`, raw).Scan(&got)
+			err := pool.QueryRow(ctx, `SELECT `+baseReviewLaneSQL+` FROM jsonb_to_record($1::jsonb) AS c(planning_generation_id uuid,committed_at timestamptz,review_state text,issue_type text,rule_results jsonb,content jsonb)`, raw).Scan(&got)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -52,5 +54,54 @@ func TestReviewTriage(t *testing.T) {
 				t.Fatalf("got %s, want %s", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestSourceEndpointReviewMatchesCandidateFilters(t *testing.T) {
+	if os.Getenv("INTEGRATION") != "1" {
+		t.Skip("PostgreSQL required")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	const importID = "00000000-0000-0000-0000-000000000001"
+	const fixture = `WITH test_candidates AS (
+ SELECT n candidate_id, import_id::uuid,
+   CASE WHEN kind='device' THEN 'suggested' ELSE 'needs_input' END review_state, issue_type,
+   NULL::timestamptz committed_at, NULL::uuid planning_generation_id,
+   jsonb_build_array(jsonb_build_object('rule_id',issue_type)) rule_results,
+   jsonb_build_object('entity_type',kind,'field_evidence','["sheet evidence"]'::jsonb,
+     'attributes',jsonb_build_object('display_name',name,'endpoint_a',a,'endpoint_b',b)) content
+ FROM (VALUES
+   (1,'00000000-0000-0000-0000-000000000001','device','leaf','','',''),
+   (2,'00000000-0000-0000-0000-000000000001','device','spine','','',''),
+   (3,'00000000-0000-0000-0000-000000000002','device','isp','','',''),
+   (4,'00000000-0000-0000-0000-000000000001','physical_connection','','leaf/E1','spine/E1','CONNECTION_ENDPOINTS_REQUIRED'),
+   (5,'00000000-0000-0000-0000-000000000001','physical_connection','','leaf/E2','isp/E1','CONNECTION_ENDPOINTS_REQUIRED'),
+   (6,'00000000-0000-0000-0000-000000000001','physical_connection','','peer/E1','isp/E2','CONNECTION_ENDPOINTS_REQUIRED')
+ ) inputs(n,import_id,kind,name,a,b,issue_type)
+), `
+	for _, tt := range []struct {
+		group, lane string
+		want        []int32
+	}{
+		{"", "dependency", []int32{4}},
+		{"", "attention", []int32{5, 6}},
+		{missingSourceEndpointGroup, "attention", []int32{5, 6}},
+		{importID + ":" + missingSourceEndpointGroup, "attention", []int32{5, 6}},
+		{missingSourceEndpointGroup, "dependency", nil},
+	} {
+		prefix, filter := recognitionCandidateFilter(tt.group)
+		query := fixture + strings.ReplaceAll(strings.TrimPrefix(prefix, "WITH ")+`SELECT array_agg(c.candidate_id ORDER BY c.candidate_id)`+filter, "kickoff.candidate", "test_candidates")
+		var got []int32
+		if err := pool.QueryRow(ctx, query, importID, "", tt.group, tt.lane).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(got, tt.want) {
+			t.Fatalf("group %q lane %q selected %v, want %v", tt.group, tt.lane, got, tt.want)
+		}
 	}
 }

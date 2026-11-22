@@ -11,9 +11,12 @@ import {
   ImportOutcome,
   engineeringGroups,
   type EngineeringClasses,
+} from "./ImportOutcome";
+import {
+  reviewLaneLabels,
   sourceEndpointGroup,
   type ReviewLane,
-} from "./ImportOutcome";
+} from "./review-lanes";
 import {
   Tabs,
   TabsList,
@@ -803,7 +806,6 @@ function ImportDetail({
       "rejected",
       "blocked",
       "unresolved",
-      "superseded",
     ].includes(requestedState)
       ? requestedState
       : "all"
@@ -1051,15 +1053,12 @@ function ImportDetail({
   const engineeringClasses = data.engineering_summary?.engineering_classes as
     EngineeringClasses | undefined;
   const filtered = lane !== "all" || group !== "all" || view !== "all";
-  const laneLabels: [ReviewLane | "all", string][] = [
+  const laneLabels = [
     ["all", w("全部识别信息", "All extracted data")],
-    ["attention", w("需要判断", "Decisions needed")],
-    ["ready", w("关联已就绪", "Associations ready")],
-    ["dependency", w("待建立关联", "Pending associations")],
-    ["reference", w("辅助参考", "Reference material")],
-    ["processing", w("识别未完成", "Recognition incomplete")],
-    ["closed", w("已处理", "Processed")],
-  ];
+    ...Object.entries(reviewLaneLabels(w)),
+  ] as [ReviewLane | "all", string][];
+  const laneCounts =
+    group === "all" && view === "all" ? data.review_summary : undefined;
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1383,8 +1382,8 @@ function ImportDetail({
                   {laneLabels.map(([key, label]) => (
                     <SelectItem key={key} value={key}>
                       {label}
-                      {key !== "all" && data.review_summary
-                        ? ` · ${data.review_summary[key] ?? 0}`
+                      {key !== "all" && laneCounts
+                        ? ` · ${laneCounts[key] ?? 0}`
                         : ""}
                     </SelectItem>
                   ))}
@@ -1420,7 +1419,11 @@ function ImportDetail({
                       </SelectItem>
                     )}
                   {groups.data?.items
-                    .filter((g) => lane === "all" || g.review_lane === lane)
+                    .filter(
+                      (g) =>
+                        g.issue_type !== sourceEndpointGroup &&
+                        (lane === "all" || g.review_lane === lane),
+                    )
                     .map((g) => (
                       <SelectItem value={g.group_id} key={g.group_id}>
                         {g.subject_label || groupLabel(g.issue_type)} ·{" "}
@@ -1443,12 +1446,11 @@ function ImportDetail({
                   {[
                     ["all", w("全部处理状态", "All statuses")],
                     ["suggested", w("未采用候选", "Unadopted candidates")],
-                    ["needs_input", w("待补充判断", "Input needed")],
+                    ["needs_input", w("待处理", "Pending action")],
                     ["accepted", w("已采用", "Adopted")],
                     ["rejected", w("已忽略", "Ignored")],
                     ["blocked", w("存在冲突", "Blocked")],
                     ["unresolved", w("尚未确定", "Unresolved")],
-                    ["superseded", w("已替代", "Superseded")],
                   ].map(([key, label]) => (
                     <SelectItem value={key} key={key}>
                       {label}
@@ -1794,11 +1796,15 @@ function Evidence({
             </p>
           ))}
           {candidate && (
-            <RecognitionReference candidate={candidate} w={w} inspect={(next) => {
-              setEvidence(undefined);
-              setReference(undefined);
-              onChange(next);
-            }} />
+            <RecognitionReference
+              candidate={candidate}
+              w={w}
+              inspect={(next) => {
+                setEvidence(undefined);
+                setReference(undefined);
+                onChange(next);
+              }}
+            />
           )}
           <details className="rounded-lg border">
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium">

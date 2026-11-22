@@ -31,7 +31,7 @@ class_source AS (
    nullif(lower(btrim(a.rack_name)),'') rack,
    lower(coalesce(a.engineering->>'location.site','')) site,
    lower(coalesce(a.engineering->>'location.cage','')) cage
- FROM kickoff.candidate c
+ FROM kickoff.candidate c` + reviewEndpointJoin + `
  CROSS JOIN LATERAL jsonb_to_record(c.content) x(entity_type text,attributes jsonb)
  CROSS JOIN LATERAL jsonb_to_record(coalesce(x.attributes,'{}')) a(
    display_name text,asset_type text,source_nvl72_member text,network_purpose text,source_group text,

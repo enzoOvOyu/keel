@@ -63,6 +63,7 @@ import {
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
 import { sourceFilterLabel } from "./FilteredSourceRecords";
+import { reviewLaneLabels } from "./review-lanes";
 
 type Candidate = components["schemas"]["KickoffCandidate"];
 type Selection = components["schemas"]["KickoffCandidateSelection"];
@@ -144,6 +145,7 @@ export function ReviewRows({
   const [reason, setReason] = useState("");
   const [batchModel, setBatchModel] = useState("");
   const [key, setKey] = useState("");
+  const laneLabels = reviewLaneLabels(w);
   const stateName = (c: Candidate) =>
     c.committed_at
       ? w("已入库", "Committed")
@@ -153,13 +155,7 @@ export function ReviewRows({
           ? w("已忽略", "Ignored")
           : c.review_state === "superseded"
             ? w("已替代", "Superseded")
-            : c.review_lane === "processing"
-              ? w("识别未完成", "Recognition incomplete")
-              : c.review_lane === "reference"
-                ? w("仅作参考", "Reference only")
-                : c.review_lane === "attention"
-                  ? w("需要判断", "Decision needed")
-                  : w("待采用", "Pending adoption");
+            : laneLabels[c.review_lane ?? "attention"];
   const kindName = (c: Pick<Candidate, "change_kind">) =>
     ({
       create: w("新增规划记录", "Create planned record"),

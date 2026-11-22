@@ -19,10 +19,13 @@ import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
+import {
+  reviewLaneLabels,
+  sourceEndpointGroup,
+  type ReviewLane,
+} from "./review-lanes";
 
 type S = components["schemas"];
-export type ReviewLane = S["KickoffReviewLane"];
-export const sourceEndpointGroup = "source_endpoint_review";
 export const engineeringGroups = [
   ["gpu", "GPU 工程", "GPU infrastructure"],
   ["infrastructure", "管理／存储／CPU 工程", "Management, storage & CPU"],
@@ -114,10 +117,11 @@ export function ImportOutcome({
   const sourceEndpointReview = summary?.source_endpoint_review as
     { count: number; names: string[] } | undefined;
   const endpointCount = sourceEndpointReview?.count ?? 0;
-  const decisionCount = (counts?.attention ?? 0) + endpointCount;
+  const laneLabels = reviewLaneLabels(w);
+  const decisionCount = counts?.attention ?? 0;
   const decisionGroups =
     typeof summary?.attention_groups === "number"
-      ? summary.attention_groups + Number(endpointCount > 0)
+      ? summary.attention_groups
       : undefined;
   const selectedRackPlatforms =
     job.equipment_profiles?.filter(
@@ -198,7 +202,10 @@ export function ImportOutcome({
   const budgetFailure = skillIssues.some(
     (issue) => issue.code === "AI_BUDGET_EXCEEDED",
   );
-  const attention = groups.filter((g) => g.review_lane === "attention");
+  const attention = groups.filter(
+    (g) =>
+      g.review_lane === "attention" && g.issue_type !== sourceEndpointGroup,
+  );
   const explain = (g: S["KickoffReviewGroup"]) => {
     switch (g.issue_type) {
       case "NAMING_INFERENCE_CONFIRMATION_REQUIRED":
@@ -509,27 +516,21 @@ export function ImportOutcome({
                   </Button>
                   {totals && (
                     <div className="flex flex-wrap gap-x-2 border-t p-1">
-                      {(
-                        [
-                          ["ready", w("可采用", "Ready")],
-                          [
-                            "dependency",
-                            w("系统待关联", "Pending association"),
-                          ],
-                          ["attention", w("需判断", "Needs decision")],
-                        ] as const
-                      ).map(([lane, label]) =>
-                        totals[lane] ? (
-                          <Button
-                            type="button"
-                            key={lane}
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => inspect(lane, `engineering:${key}`)}
-                          >
-                            {label} · {count(totals[lane] || 0)}
-                          </Button>
-                        ) : null,
+                      {(["ready", "dependency", "attention"] as const).map(
+                        (lane) =>
+                          totals[lane] ? (
+                            <Button
+                              type="button"
+                              key={lane}
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                inspect(lane, `engineering:${key}`)
+                              }
+                            >
+                              {laneLabels[lane]} · {count(totals[lane] || 0)}
+                            </Button>
+                          ) : null,
                       )}
                     </div>
                   )}
@@ -710,7 +711,7 @@ export function ImportOutcome({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => inspect(undefined, sourceEndpointGroup)}
+                  onClick={() => inspect("attention", sourceEndpointGroup)}
                 >
                   {w("查看待确认外联", "Review external connections")}
                   <ArrowRight className="size-3.5" />

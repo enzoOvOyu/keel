@@ -32,7 +32,11 @@ const reviewTaskStateSQL = `CASE WHEN t.state='cancelled' THEN 'cancelled' WHEN 
 
 const reviewTaskBaseJSON = `jsonb_build_object('model_group_id',nullif(w.payload->>'model_group_id',''),'inference_count',t.inference_count,'action',t.action,'task_id',t.task_id,'import_id',t.import_id,'state',` + reviewTaskStateSQL + `,'frozen_at',t.frozen_at,'frozen_by',t.frozen_by,'total',t.total,'prepared',t.prepared,'processed',t.processed,'accepted',t.accepted,'skipped',t.skipped,'ready',t.ready,'model_matched',t.model_matched,'model_unmatched',t.model_unmatched,'error_code',w.error_code,'worker_queued',w.status='queued','created_at',t.created_at,'updated_at',t.updated_at)`
 
-const reviewTaskJSON = reviewTaskBaseJSON + ` || jsonb_build_object('committed',CASE WHEN t.action='match_models' THEN 0 ELSE (SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND i.state='done' AND i.snapshot IS NOT NULL AND c.committed_at IS NOT NULL) END,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id ORDER BY (c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED') DESC,c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
+const reviewTaskJSON = reviewTaskBaseJSON + ` || jsonb_build_object('committed',CASE WHEN t.action='match_models' THEN 0 ELSE (SELECT count(*) FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id) WHERE i.task_id=t.task_id AND i.state='done' AND i.snapshot IS NOT NULL AND c.committed_at IS NOT NULL) END,'samples',CASE WHEN t.state='ready' THEN coalesce((SELECT jsonb_agg(sample) FROM (SELECT ` + candidateSelectionJSON + ` sample FROM kickoff.review_task_item i JOIN kickoff.candidate c USING(candidate_id)` + reviewEndpointJoin + ` WHERE i.task_id=t.task_id ORDER BY (c.issue_type='NAMING_INFERENCE_CONFIRMATION_REQUIRED') DESC,c.candidate_id LIMIT 30) x),'[]'::jsonb) ELSE '[]'::jsonb END)`
+
+const reviewTaskByIDSQL = `WITH review_imports AS (
+ SELECT import_id FROM kickoff.review_task WHERE task_id=$1 AND state='ready'
+), ` + sourceEndpointReviewCTE + ` SELECT ` + reviewTaskJSON + ` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`
 
 // 型号组只取任务元信息，不执行采用样例和入库计数的相关子查询。
 const modelMatchingTaskJSON = reviewTaskBaseJSON + ` || jsonb_build_object('committed',0,'samples','[]'::jsonb)`
@@ -46,7 +50,7 @@ func (s *Service) reviewTasks(w http.ResponseWriter, r *http.Request) error {
 	if category != "" && category != "model_matching" && category != "adoption" {
 		return iam.Invalid
 	}
-	return s.page(w, r, `SELECT `+reviewTaskJSON+`,t.task_id::text FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND ($2='' OR ($2='model_matching' AND t.action='match_models') OR ($2='adoption' AND t.action IS DISTINCT FROM 'match_models')) AND ($3='' OR t.task_id<nullif($3,'')::uuid) ORDER BY t.task_id DESC LIMIT $4`, id, category)
+	return s.page(w, r, reviewImportCTE+` SELECT `+reviewTaskJSON+`,t.task_id::text FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.import_id=$1 AND ($2='' OR ($2='model_matching' AND t.action='match_models') OR ($2='adoption' AND t.action IS DISTINCT FROM 'match_models')) AND ($3='' OR t.task_id<nullif($3,'')::uuid) ORDER BY t.task_id DESC LIMIT $4`, id, category)
 }
 func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error {
 	var in reviewTaskInput
@@ -121,7 +125,7 @@ func (s *Service) createReviewTask(w http.ResponseWriter, r *http.Request) error
 			}
 		}
 		var raw json.RawMessage
-		e := tx.QueryRow(r.Context(), `SELECT `+reviewTaskJSON+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`, task).Scan(&raw)
+		e := tx.QueryRow(r.Context(), reviewTaskByIDSQL, task).Scan(&raw)
 		return task, raw, e
 	})
 	if e != nil {
@@ -175,7 +179,7 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 				return task, nil, e
 			}
 			var raw json.RawMessage
-			e := tx.QueryRow(r.Context(), `SELECT `+reviewTaskJSON+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`, task).Scan(&raw)
+			e := tx.QueryRow(r.Context(), reviewTaskByIDSQL, task).Scan(&raw)
 			return task, raw, e
 		}
 		var other bool
@@ -208,7 +212,7 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 				return task, nil, e
 			}
 			var raw json.RawMessage
-			e := tx.QueryRow(r.Context(), `SELECT `+reviewTaskJSON+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`, task).Scan(&raw)
+			e := tx.QueryRow(r.Context(), reviewTaskByIDSQL, task).Scan(&raw)
 			return task, raw, e
 		}
 		if state != "ready" {
@@ -223,7 +227,7 @@ func (s *Service) runReviewTask(w http.ResponseWriter, r *http.Request) error {
 			return task, nil, e
 		}
 		var raw json.RawMessage
-		e := tx.QueryRow(r.Context(), `SELECT `+reviewTaskJSON+` FROM kickoff.review_task t JOIN kickoff.job w ON w.job_id=t.worker_job_id WHERE t.task_id=$1`, task).Scan(&raw)
+		e := tx.QueryRow(r.Context(), reviewTaskByIDSQL, task).Scan(&raw)
 		return task, raw, e
 	})
 	if e != nil {

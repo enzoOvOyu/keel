@@ -1,40 +1,41 @@
 package kickoff
 
-// Compare unresolved connection owners against the recognized inventory once
-// per batch. A source label is a review clue, not an assertion about CMDB.
+// Compare unresolved connection owners with the inventory of each authorized import.
+const reviewImportCTE = `WITH review_imports(import_id) AS (VALUES ($1::uuid)), ` + sourceEndpointReviewCTE
+
 const sourceEndpointReviewCTE = `recognition_inventory AS MATERIALIZED (
- SELECT DISTINCT lower(btrim(names.name)) AS name
- FROM kickoff.candidate c
+ SELECT DISTINCT c.import_id, lower(btrim(names.name)) AS name
+ FROM kickoff.candidate c JOIN review_imports USING(import_id)
  CROSS JOIN LATERAL unnest(ARRAY[
    c.content#>>'{attributes,display_name}',
    c.content#>>'{attributes,engineering,device.alias}',
    c.content#>>'{attributes,engineering,location.original_label}'
  ]) names(name)
- WHERE c.import_id=$1 AND c.review_state NOT IN ('superseded','rejected')
+ WHERE c.review_state NOT IN ('superseded','rejected')
    AND c.content->>'entity_type'='device' AND nullif(btrim(names.name),'') IS NOT NULL
 ), source_endpoint_review AS MATERIALIZED (
- SELECT DISTINCT c.candidate_id, btrim(owner.name) AS name
- FROM kickoff.candidate c
+ SELECT c.candidate_id, array_agg(DISTINCT btrim(owner.name)) AS names
+ FROM kickoff.candidate c JOIN review_imports USING(import_id)
  CROSS JOIN LATERAL unnest(ARRAY[
    CASE WHEN c.content#>>'{attributes,endpoint_a}'=(c.content#>>'{attributes,endpoint_a_device}')||'/'||(c.content#>>'{attributes,endpoint_a_port}')
      THEN c.content#>>'{attributes,endpoint_a_device}' ELSE split_part(c.content#>>'{attributes,endpoint_a}','/',1) END,
    CASE WHEN c.content#>>'{attributes,endpoint_b}'=(c.content#>>'{attributes,endpoint_b_device}')||'/'||(c.content#>>'{attributes,endpoint_b_port}')
      THEN c.content#>>'{attributes,endpoint_b_device}' ELSE split_part(c.content#>>'{attributes,endpoint_b}','/',1) END
  ]) owner(name)
- LEFT JOIN recognition_inventory i ON i.name=lower(btrim(owner.name))
- WHERE c.import_id=$1 AND c.review_state='needs_input' AND c.committed_at IS NULL
+ LEFT JOIN recognition_inventory i ON i.import_id=c.import_id AND i.name=lower(btrim(owner.name))
+ WHERE c.review_state='needs_input' AND c.committed_at IS NULL
    AND c.content->>'entity_type'='physical_connection' AND c.issue_type='CONNECTION_ENDPOINTS_REQUIRED'
    AND nullif(btrim(c.content#>>'{attributes,endpoint_a}'),'') IS NOT NULL
    AND nullif(btrim(c.content#>>'{attributes,endpoint_b}'),'') IS NOT NULL
    AND nullif(btrim(owner.name),'') IS NOT NULL AND i.name IS NULL
    AND owner.name !~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
-   AND (` + reviewLaneSQL + `)='dependency'
-   AND EXISTS (SELECT 1 FROM recognition_inventory)
+   AND (` + baseReviewLaneSQL + `)='dependency'
+   AND EXISTS (SELECT 1 FROM recognition_inventory known WHERE known.import_id=c.import_id)
+ GROUP BY c.candidate_id
 )`
 
-// Only the import detail needs the live outcome and review result. The list,
-// task polling, stored candidate and published contracts remain independent.
-const recognitionOverviewSQL = `WITH ` + sourceEndpointReviewCTE + `,` + recognitionClassCTE + `,
+// The import detail reuses the review projection in the same database snapshot.
+const recognitionOverviewCTE = recognitionClassCTE + `,
  devices AS (
  SELECT CASE
    WHEN asset_type='rack_scale_system' THEN 'rack_scale_system'
@@ -47,12 +48,12 @@ const recognitionOverviewSQL = `WITH ` + sourceEndpointReviewCTE + `,` + recogni
  FROM class_direct WHERE kind='device' GROUP BY 1
 ), workbook AS (
  SELECT workbook_kind kind,count(*) n FROM class_direct WHERE workbook_kind IS NOT NULL GROUP BY 1
-)
-SELECT jsonb_build_object(
+)`
+const recognitionOverviewSelect = `SELECT jsonb_build_object(
  'filtered_sources',(SELECT count(*) FROM kickoff.candidate c
    WHERE c.import_id=$1 AND c.issue_type='` + filteredAuxiliaryIssue + `' AND c.review_state='needs_input'),
  'attention_groups',(SELECT count(DISTINCT (` + reviewGroupSQL + `))
-   FROM kickoff.candidate c JOIN recognition_classes rc USING(candidate_id)
+   FROM kickoff.candidate c JOIN recognition_classes rc USING(candidate_id)` + reviewEndpointJoin + `
    WHERE c.import_id=$1 AND rc.lane='attention'),
  'engineering_classes',COALESCE((SELECT jsonb_object_agg(class,counts) FROM (
     SELECT class,jsonb_build_object('count',count(*),'devices',count(*) FILTER(WHERE kind='device'),
@@ -72,8 +73,10 @@ SELECT jsonb_build_object(
    'cable_models',count(*) FILTER(WHERE recorded_cable_model))
    FROM class_direct WHERE kind='physical_connection' AND complete_connection),
  'source_endpoint_review',jsonb_build_object(
-   'count',(SELECT count(DISTINCT candidate_id) FROM source_endpoint_review),
-   'names',COALESCE((SELECT jsonb_agg(name ORDER BY name) FROM (SELECT DISTINCT name FROM source_endpoint_review ORDER BY name LIMIT 6) samples),'[]'))
+   'count',(SELECT count(*) FROM source_endpoint_review),
+   'names',COALESCE((SELECT jsonb_agg(name ORDER BY name) FROM (
+     SELECT DISTINCT name FROM source_endpoint_review CROSS JOIN LATERAL unnest(names) AS owner(name) ORDER BY name LIMIT 6
+   ) samples),'[]'))
 )`
 
 const missingSourceEndpointGroup = "source_endpoint_review"

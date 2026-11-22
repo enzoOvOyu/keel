@@ -265,7 +265,7 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 				return id, nil, e
 			}
 			var raw json.RawMessage
-			e = tx.QueryRow(r.Context(), `SELECT `+candidateJSON+` FROM kickoff.candidate c WHERE candidate_id=$1`, id).Scan(&raw)
+			e = tx.QueryRow(r.Context(), candidateByIDSQL, id).Scan(&raw)
 			return id, raw, e
 		default:
 			return id, nil, iam.Invalid
@@ -302,7 +302,7 @@ func (s *Service) resolveCandidate(w http.ResponseWriter, r *http.Request) error
 			return id, nil, e
 		}
 		var raw json.RawMessage
-		e = tx.QueryRow(r.Context(), `SELECT `+candidateJSON+` FROM kickoff.candidate c WHERE candidate_id=$1`, id).Scan(&raw)
+		e = tx.QueryRow(r.Context(), candidateByIDSQL, id).Scan(&raw)
 		return id, raw, e
 	})
 	if e != nil {

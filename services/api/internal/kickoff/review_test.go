@@ -683,7 +683,7 @@ func TestReviewTriageSeparatesSystemWork(t *testing.T) {
 		content := marsh(map[string]any{"entity_type": tc.kind, "attributes": map[string]any{"endpoint_a": "leaf/1", "endpoint_b": "spine/1"}, "field_evidence": []any{"source-evidence"}})
 		rules := marsh([]map[string]any{{"rule_id": tc.issue}})
 		var lane string
-		err = pool.QueryRow(ctx, `SELECT `+reviewLaneSQL+` FROM (SELECT NULL::uuid planning_generation_id,NULL::timestamptz committed_at,'needs_input'::text review_state,$1::jsonb content,$2::text issue_type,$3::jsonb rule_results) c`, content, tc.issue, rules).Scan(&lane)
+		err = pool.QueryRow(ctx, `SELECT `+baseReviewLaneSQL+` FROM (SELECT NULL::uuid planning_generation_id,NULL::timestamptz committed_at,'needs_input'::text review_state,$1::jsonb content,$2::text issue_type,$3::jsonb rule_results) c`, content, tc.issue, rules).Scan(&lane)
 		if err != nil || lane != tc.expected {
 			t.Fatalf("%s: got %q want %q: %v", tc.kind, lane, tc.expected, err)
 		}

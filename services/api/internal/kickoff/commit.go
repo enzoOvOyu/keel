@@ -474,7 +474,7 @@ func (s *Service) settleImport(ctx context.Context, tx pgx.Tx, id uuid.UUID, fin
 	err := tx.QueryRow(ctx, `
 WITH totals AS (
  SELECT max(c.committed_at) AS committed_at,
-        count(*) FILTER (WHERE c.committed_at IS NULL AND c.review_state NOT IN ('rejected','superseded') AND (`+reviewLaneSQL+`)<>'reference') AS remaining
+        count(*) FILTER (WHERE c.committed_at IS NULL AND c.review_state NOT IN ('rejected','superseded') AND (`+baseReviewLaneSQL+`)<>'reference') AS remaining
  FROM kickoff.candidate c WHERE c.import_id=$1
 ), result AS (
  SELECT committed_at, committed_at IS NOT NULL AND remaining=0

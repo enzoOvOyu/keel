@@ -87,7 +87,25 @@ func (s *Service) resource(r *http.Request, table, col, path, permission string)
 }
 
 const fileJSON = `jsonb_build_object('source_kind',f.source_kind,'source_document_id',f.source_document_id,'scope',jsonb_build_object('project_id',f.project_id,'deployment_id',f.deployment_id),'filename',f.filename,'mime_type',f.mime_type,'size_bytes',f.size_bytes,'checksum',f.checksum,'scan_state',f.scan_state,'parse_state',f.parse_state,'revision',f.revision,'failure',f.failure,'created_at',f.created_at)`
-const jobJSON = `jsonb_build_object('equipment_profiles',to_jsonb(j.equipment_profiles),'import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,'state',j.state,'revision',j.revision,'review_revision',j.review_revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),'active_stage',j.active_stage,'failure',j.failure,'review_summary',` + reviewSummarySQL + `,'engineering_summary',(SELECT result FROM kickoff.engineering_checkpoint e WHERE e.import_id=j.import_id AND e.normalization_generation=j.normalization_generation AND e.step='summary' ORDER BY e.updated_at DESC LIMIT 1),'ai_state',CASE WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='unavailable' AND NOT EXISTS(SELECT 1 FROM kickoff.skill_invocation newer WHERE newer.import_id=a.import_id AND newer.section_id=a.section_id AND newer.created_at>a.created_at)) THEN 'unavailable' WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='awaiting_review') THEN 'partial' ELSE 'disabled' END,'created_at',j.created_at,'updated_at',j.updated_at,'counts',jsonb_build_object('total',CASE WHEN j.state IN ('uploaded','scanning','extracting','normalizing') THEN NULL ELSE (SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded') END,'processed',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state<>'superseded'),'created',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='create'),'enriched',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='enrich'),'updated',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL AND change_kind='update'),'conflicting',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND change_kind='conflict' AND review_state NOT IN ('rejected','superseded')),'unresolved',(SELECT count(*) FROM kickoff.candidate c WHERE c.import_id=j.import_id AND c.review_state='needs_input' AND (` + reviewLaneSQL + `)<>'reference'),'failed',((SELECT count(*) FROM kickoff.import_file f WHERE f.import_id=j.import_id AND f.state='failed')+(SELECT count(*) FROM kickoff.candidate c JOIN kickoff.chunk_run k USING(chunk_id) WHERE c.import_id=j.import_id AND k.commit_state='failed' AND c.review_state='accepted')),'skipped',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND review_state='rejected'),'committed',(SELECT count(*) FROM kickoff.candidate WHERE import_id=j.import_id AND committed_at IS NOT NULL)))`
+const jobJSONStart = `jsonb_build_object('equipment_profiles',to_jsonb(j.equipment_profiles),'import_id',j.import_id,'scope',jsonb_build_object('project_id',j.project_id,'deployment_id',j.deployment_id),'display_name',j.display_name,'mode',j.mode,'state',j.state,'revision',j.revision,'review_revision',j.review_revision,'versions',j.versions,'stage_runs',coalesce((SELECT jsonb_agg(jsonb_build_object('stage_run_id',stage_run_id,'source_document_id',source_document_id,'stage',stage,'state',state,'attempt',attempt,'output_rows',output_rows,'source_bytes',source_bytes,'started_at',started_at,'finished_at',finished_at,'failure',failure) ORDER BY started_at) FROM kickoff.stage_run WHERE import_id=j.import_id),'[]'::jsonb),'active_stage',j.active_stage,'failure',j.failure,'review_summary',`
+const jobJSONEnd = `,'engineering_summary',(SELECT result FROM kickoff.engineering_checkpoint e WHERE e.import_id=j.import_id AND e.normalization_generation=j.normalization_generation AND e.step='summary' ORDER BY e.updated_at DESC LIMIT 1),'ai_state',CASE WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='unavailable' AND NOT EXISTS(SELECT 1 FROM kickoff.skill_invocation newer WHERE newer.import_id=a.import_id AND newer.section_id=a.section_id AND newer.created_at>a.created_at)) THEN 'unavailable' WHEN EXISTS(SELECT 1 FROM kickoff.skill_invocation a WHERE a.import_id=j.import_id AND a.normalization_generation=j.normalization_generation AND a.state='awaiting_review') THEN 'partial' ELSE 'disabled' END,'created_at',j.created_at,'updated_at',j.updated_at,'counts',(` + importCountsSelect + `))`
+
+const importCountsSelect = `SELECT jsonb_build_object(
+  'total', CASE WHEN j.state IN ('uploaded','scanning','extracting','normalizing') THEN NULL ELSE count(*) FILTER (WHERE c.review_state<>'superseded') END,
+  'processed', count(*) FILTER (WHERE c.review_state<>'superseded'),
+  'created', count(*) FILTER (WHERE c.committed_at IS NOT NULL AND c.change_kind='create'),
+  'enriched', count(*) FILTER (WHERE c.committed_at IS NOT NULL AND c.change_kind='enrich'),
+  'updated', count(*) FILTER (WHERE c.committed_at IS NOT NULL AND c.change_kind='update'),
+  'conflicting', count(*) FILTER (WHERE c.change_kind='conflict' AND c.review_state NOT IN ('rejected','superseded')),
+  'unresolved', count(*) FILTER (WHERE c.review_state='needs_input' AND (` + baseReviewLaneSQL + `)<>'reference'),
+  'failed', (SELECT count(*) FROM kickoff.import_file f WHERE f.import_id=j.import_id AND f.state='failed')
+    + count(*) FILTER (WHERE c.review_state='accepted' AND EXISTS (
+        SELECT 1 FROM kickoff.chunk_run k WHERE k.chunk_id=c.chunk_id AND k.commit_state='failed')),
+  'skipped', count(*) FILTER (WHERE c.review_state='rejected'),
+  'committed', count(*) FILTER (WHERE c.committed_at IS NOT NULL)
+) FROM kickoff.candidate c WHERE c.import_id=j.import_id`
+
+const jobJSON = jobJSONStart + reviewSummarySQL + jobJSONEnd
 
 func (s *Service) one(w http.ResponseWriter, r *http.Request, sql string, args ...any) error {
 	var out json.RawMessage
@@ -294,14 +312,21 @@ func (s *Service) getImport(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	var dto map[string]any
-	if err = s.IAM.Pool.QueryRow(r.Context(), `SELECT `+jobJSON+` FROM kickoff.import_job j WHERE import_id=$1`, id).Scan(&dto); err != nil {
+	var dto, overview map[string]any
+	const detail = reviewImportCTE + `,` + recognitionOverviewCTE + `, detail AS MATERIALIZED (
+  SELECT ` + jobJSONStart + `(` + reviewSummarySelect + `)` + jobJSONEnd + ` AS dto
+  FROM kickoff.import_job j WHERE j.import_id=$1
+) SELECT dto, CASE WHEN jsonb_typeof(dto->'engineering_summary')='object'
+  OR (dto->'review_summary'<>'{}' AND dto->>'state' NOT IN ('uploaded','scanning','extracting','normalizing'))
+  THEN (` + recognitionOverviewSelect + `) END FROM detail`
+	if err = s.IAM.Pool.QueryRow(r.Context(), detail, id).Scan(&dto, &overview); err != nil {
 		return err
 	}
-	if summary, ok := dto["engineering_summary"].(map[string]any); ok {
-		var overview map[string]any
-		if err = s.IAM.Pool.QueryRow(r.Context(), recognitionOverviewSQL, id).Scan(&overview); err != nil {
-			return err
+	if overview != nil {
+		summary, ok := dto["engineering_summary"].(map[string]any)
+		if !ok {
+			summary = map[string]any{}
+			dto["engineering_summary"] = summary
 		}
 		for key, value := range overview {
 			if key == "workbook_engineering_results" && summary[key] != nil {

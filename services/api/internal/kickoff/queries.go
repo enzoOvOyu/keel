@@ -13,25 +13,23 @@ const candidateJSON = `jsonb_build_object('model_enrichment',c.model_enrichment,
 
 // Selection and detail pages share predicates; selection never downloads evidence payloads.
 const candidateSelectionJSON = `jsonb_build_object('inferences',coalesce(c.content->'attributes'->'inference_proposals','[]'::jsonb),'candidate_id',c.candidate_id,'revision',c.revision,'review_state',c.review_state,'review_lane',` + reviewLaneSQL + `,'change_kind',c.change_kind,'display_name',coalesce(nullif(c.content->'attributes'->>'display_name',''),nullif(c.content->'attributes'->>'serial_number',''),nullif(concat_ws(' ↔ ',c.content->'attributes'->>'endpoint_a',c.content->'attributes'->>'endpoint_b'),''),c.content->'attributes'->'engineering'->>'material.model','—'),'entity_type',coalesce(c.content->>'entity_type',''),'asset_type',coalesce(c.content->'attributes'->>'asset_type',''),'model_name',coalesce(c.content->'attributes'->>'model_name',''),'issue_type',c.issue_type,'committed',c.committed_at IS NOT NULL)`
-const candidateFilter = ` FROM kickoff.candidate c WHERE import_id=$1 AND review_state<>'superseded'
+const candidateFilter = ` FROM kickoff.candidate c` + reviewEndpointJoin + ` WHERE c.import_id=$1 AND c.review_state<>'superseded'
  AND (` + visibleResultSQL + ` OR $3='` + filteredAuxiliaryIssue + `')
- AND ($2='' OR review_state=$2) AND ($3='' OR issue_type=$3 OR import_id::text||':'||issue_type=$3 OR (` + reviewGroupSQL + `)=$3 OR (c.content->>'entity_type'='device' AND c.review_state<>'rejected' AND (` + sourceModelGroupSQL + `)=$3)) AND ($4='' OR (` + reviewLaneSQL + `)=$4)`
-const candidatePage = ` AND ($5='' OR candidate_id>nullif($5,'')::uuid) ORDER BY candidate_id LIMIT $6`
+ AND ($2='' OR c.review_state=$2) AND ($3='' OR c.issue_type=$3 OR c.import_id::text||':'||c.issue_type=$3 OR (` + reviewGroupSQL + `)=$3 OR (` + reviewIssueSQL + `)=$3 OR (c.content->>'entity_type'='device' AND c.review_state<>'rejected' AND (` + sourceModelGroupSQL + `)=$3)) AND ($4='' OR (` + reviewLaneSQL + `)=$4)`
+const candidatePage = ` AND ($5='' OR c.candidate_id>nullif($5,'')::uuid) ORDER BY c.candidate_id LIMIT $6`
+const candidateByIDSQL = `WITH review_imports AS (
+ SELECT import_id FROM kickoff.candidate
+ WHERE candidate_id=$1 AND issue_type='CONNECTION_ENDPOINTS_REQUIRED' AND review_state='needs_input' AND committed_at IS NULL
+), ` + sourceEndpointReviewCTE + ` SELECT ` + candidateJSON + ` FROM kickoff.candidate c` + reviewEndpointJoin + ` WHERE c.candidate_id=$1`
 
 func recognitionCandidateFilter(group string) (string, string) {
 	switch group {
 	case "engineering:gpu", "engineering:infrastructure", "engineering:other":
-		return "WITH " + recognitionClassCTE + " ",
-			` FROM kickoff.candidate c JOIN recognition_classes rc USING(candidate_id)
+		return reviewImportCTE + "," + recognitionClassCTE,
+			` FROM kickoff.candidate c JOIN recognition_classes rc USING(candidate_id)` + reviewEndpointJoin + `
 			   WHERE c.import_id=$1 AND ($2='' OR c.review_state=$2) AND ('engineering:'||rc.class)=$3 AND ($4='' OR rc.lane=$4)`
 	}
-	if group != missingSourceEndpointGroup {
-		return "", candidateFilter
-	}
-	return "WITH " + sourceEndpointReviewCTE + " ",
-		` FROM kickoff.candidate c WHERE c.import_id=$1 AND ($2='' OR review_state=$2)
-		   AND $3='source_endpoint_review' AND ($4='' OR $4 IN ('dependency','attention'))
-		   AND c.candidate_id IN (SELECT candidate_id FROM source_endpoint_review)`
+	return reviewImportCTE + " ", candidateFilter
 }
 
 func (s *Service) importCollection(w http.ResponseWriter, r *http.Request) error {
@@ -53,9 +51,6 @@ func (s *Service) importCollection(w http.ResponseWriter, r *http.Request) error
 		}
 		group := r.URL.Query().Get("issue_group_id")
 		prefix, filter := recognitionCandidateFilter(group)
-		if group == missingSourceEndpointGroup {
-			projection = "(" + projection + `)||'{"review_lane":"attention"}'::jsonb`
-		}
 		return s.page(w, r, prefix+`SELECT `+projection+`,c.candidate_id::text`+filter+candidatePage, id, r.URL.Query().Get("review_state"), group, r.URL.Query().Get("review_lane"))
 	}
 }
@@ -79,7 +74,7 @@ func (s *Service) candidate(w http.ResponseWriter, r *http.Request) error {
 	if e != nil {
 		return e
 	}
-	return s.one(w, r, `SELECT `+candidateJSON+` FROM kickoff.candidate c WHERE candidate_id=$1`, id)
+	return s.one(w, r, candidateByIDSQL, id)
 }
 func (s *Service) evidence(w http.ResponseWriter, r *http.Request) error {
 	id, e := s.childScope(r, "evidence", "evidence_id", "evidenceId")
@@ -142,14 +137,16 @@ func (s *Service) reviewQueues(w http.ResponseWriter, r *http.Request) error {
           WHERE t.import_id=g.import_id AND t.action='match_models' AND w.payload->>'model_group_id'=g.group_id ORDER BY t.task_id DESC LIMIT 1
         ) mt ON true ORDER BY g.group_id`, iam.Current(r).TenantID, p, d, id)
 	}
-	return s.page(w, r, `WITH grouped AS (
- SELECT `+reviewGroupSQL+` group_id,c.import_id,c.issue_type,`+reviewLaneSQL+` review_lane,`+reviewSubjectSQL+` subject_label,count(*) n,
- (array_agg(candidate_id ORDER BY candidate_id))[1:5] samples,bool_and(c.review_state='suggested') ready
- FROM kickoff.candidate c JOIN kickoff.import_job j USING(import_id)
- WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND ($4::uuid IS NULL OR j.import_id=$4) AND c.review_state IN('needs_input','suggested') AND `+visibleResultSQL+`
+	const groupsSQL = `WITH review_imports AS (
+ SELECT j.import_id FROM kickoff.import_job j WHERE j.tenant_id=$1 AND j.project_id=$2 AND ($3::uuid IS NULL OR j.deployment_id=$3) AND ($4::uuid IS NULL OR j.import_id=$4)
+), ` + sourceEndpointReviewCTE + `, grouped AS (
+ SELECT ` + reviewGroupSQL + ` group_id,c.import_id,` + reviewIssueSQL + ` issue_type,` + reviewLaneSQL + ` review_lane,` + reviewSubjectSQL + ` subject_label,count(*) n,
+ (array_agg(c.candidate_id ORDER BY c.candidate_id))[1:5] samples,bool_and(c.review_state='suggested') ready
+ FROM kickoff.candidate c JOIN review_imports USING(import_id)` + reviewEndpointJoin + `
+ WHERE c.review_state IN('needs_input','suggested') AND ` + visibleResultSQL + `
  GROUP BY 1,2,3,4,5)
- SELECT jsonb_build_object('group_id',group_id,'import_id',import_id,'issue_type',issue_type,'review_lane',review_lane,'subject_label',subject_label,'severity',CASE WHEN review_lane='attention' THEN 'warning' ELSE 'info' END,'count',n,'affected_scenarios','["topology","fabric","provisioning"]'::jsonb,'sample_candidate_ids',samples,'allowed_actions',CASE WHEN ready THEN '["accept","reject","resolve"]'::jsonb ELSE '["reject","resolve","defer"]'::jsonb END),group_id FROM grouped WHERE ($5='' OR group_id>$5) ORDER BY group_id LIMIT $6`, iam.Current(r).TenantID, p, d, id)
-
+ SELECT jsonb_build_object('group_id',group_id,'import_id',import_id,'issue_type',issue_type,'review_lane',review_lane,'subject_label',subject_label,'severity',CASE WHEN review_lane='attention' THEN 'warning' ELSE 'info' END,'count',n,'affected_scenarios','["topology","fabric","provisioning"]'::jsonb,'sample_candidate_ids',samples,'allowed_actions',CASE WHEN ready THEN '["accept","reject","resolve"]'::jsonb ELSE '["reject","resolve","defer"]'::jsonb END),group_id FROM grouped WHERE ($5='' OR group_id>$5) ORDER BY group_id LIMIT $6`
+	return s.page(w, r, groupsSQL, iam.Current(r).TenantID, p, d, id)
 }
 
 const mappingJSON = `jsonb_strip_nulls(jsonb_build_object('profile_id',p.profile_id,'project_id',p.project_id,'display_name',p.display_name,'revision',m.revision,'mapping_revision_id',m.mapping_revision_id,'intent',m.intent,'fields',m.fields,'source_region',m.source_region,'created_at',m.created_at))`
