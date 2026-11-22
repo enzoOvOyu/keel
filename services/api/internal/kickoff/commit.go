@@ -290,29 +290,16 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		}
 	}
 	if len(unresolved) > 0 {
-		detailFields := map[string]any{"code": "CONNECTION_DEPENDENCY_UNRESOLVED", "message": "部分端接对象尚未关联：" + strings.Join(examples, "；"), "retryable": true, "stage": "commit", "chunk_id": chunk, "evidence_refs": []uuid.UUID{}, "request_id": j.ID}
-		detail := marsh(detailFields)
+		if e = splitCommitFailures(ctx, tx, j, chunk, unresolved, len(usable), "CONNECTION_DEPENDENCY_UNRESOLVED", "部分端接对象尚未关联："+strings.Join(examples, "；")); e != nil {
+			return e
+		}
 		if len(usable) == 0 {
-			if _, e = tx.Exec(ctx, `UPDATE kickoff.chunk_run SET commit_state='failed',commit_failure=$2 WHERE chunk_id=$1`, chunk, detail); e != nil {
-				return e
-			}
 			return tx.Commit(ctx)
-		}
-		blocked := uuid.New()
-		detailFields["chunk_id"] = blocked
-		detail = marsh(detailFields)
-		if _, e = tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,stage,state,normalization_revision,row_start,row_count,commit_state,commit_failure) SELECT $2,import_id,source_document_id,'normalize','succeeded',normalization_revision,0,$3,'failed',$4 FROM kickoff.chunk_run WHERE chunk_id=$1`, chunk, blocked, len(unresolved), detail); e != nil {
-			return e
-		}
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.candidate SET chunk_id=$2 WHERE candidate_id=ANY($1::uuid[])`, unresolved, blocked); e != nil {
-			return e
-		}
-		if _, e = tx.Exec(ctx, `UPDATE kickoff.chunk_run SET row_count=$2 WHERE chunk_id=$1`, chunk, len(usable)); e != nil {
-			return e
 		}
 		vs = usable
 	}
 	result := []map[string]any{}
+	var identityConflicts []uuid.UUID
 	baseline, advanced := map[string]int64{}, map[string]int64{}
 	advance := func(id string, expected int64) (int64, error) {
 		if old, ok := baseline[id]; ok && old != expected {
@@ -372,7 +359,12 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 					}
 				}
 			}
-			applied, e = s.CMDB.ApplyImport(ctx, tx, p, evidence, change)
+			applied, e = s.applyCommitAsset(ctx, tx, p, evidence, change)
+			var conflict *iam.Failure
+			if change.Identity != nil && errors.As(e, &conflict) && conflict.Code == "SERIAL_IDENTITY_CONFLICT" {
+				identityConflicts = append(identityConflicts, v.ID)
+				continue
+			}
 		}
 
 		if e != nil {
@@ -398,6 +390,14 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 			return e
 		}
 	}
+	if len(identityConflicts) > 0 {
+		if e = splitCommitFailures(ctx, tx, j, chunk, identityConflicts, len(result), "SERIAL_IDENTITY_CONFLICT", "部分设备序列号与已登记身份冲突，请核对这些设备。"); e != nil {
+			return e
+		}
+		if len(result) == 0 {
+			return tx.Commit(ctx)
+		}
+	}
 	set := uuid.New()
 	if _, e = tx.Exec(ctx, `INSERT INTO kickoff.change_set(change_set_id,import_id,chunk_id,actor_id,review_revision,base_cmdb_revision_id,results) VALUES($1,$2,$3,$4,$5,$6,$7)`, set, input.ImportID, chunk, p.UserID, review, input.Base, marsh(result)); e != nil {
 		return e
@@ -409,6 +409,44 @@ func (s *Service) commitChunk(ctx context.Context, j jobs.Job, input commitPaylo
 		return e
 	}
 	return tx.Commit(ctx)
+}
+
+func (s *Service) applyCommitAsset(ctx context.Context, tx pgx.Tx, p iam.Principal, evidence ports.ImportEvidence, change ports.ImportChange) (ports.ImportResult, error) {
+	if change.Identity == nil {
+		return s.CMDB.ApplyImport(ctx, tx, p, evidence, change)
+	}
+	// CMDB 在生成 CI 后核对序列号。用保存点撤销有冲突的这一台设备。
+	assetTx, err := tx.Begin(ctx)
+	if err != nil {
+		return ports.ImportResult{}, err
+	}
+	result, err := s.CMDB.ApplyImport(ctx, assetTx, p, evidence, change)
+	if err != nil {
+		if rollbackErr := assetTx.Rollback(ctx); rollbackErr != nil {
+			return ports.ImportResult{}, rollbackErr
+		}
+		return ports.ImportResult{}, err
+	}
+	return result, assetTx.Commit(ctx)
+}
+
+func splitCommitFailures(ctx context.Context, tx pgx.Tx, j jobs.Job, chunk uuid.UUID, failed []uuid.UUID, written int, code, message string) error {
+	detail := map[string]any{"code": code, "message": message, "retryable": true, "stage": "commit", "chunk_id": chunk, "evidence_refs": []uuid.UUID{}, "request_id": j.ID}
+	if written == 0 {
+		_, err := tx.Exec(ctx, `UPDATE kickoff.chunk_run SET commit_state='failed',commit_failure=$2 WHERE chunk_id=$1`, chunk, marsh(detail))
+		return err
+	}
+	blocked := uuid.New()
+	detail["chunk_id"] = blocked
+	if _, err := tx.Exec(ctx, `INSERT INTO kickoff.chunk_run(chunk_id,import_id,source_document_id,section_id,stage,state,normalization_revision,row_start,row_count,commit_state,commit_failure)
+ SELECT $2,import_id,source_document_id,section_id,stage,'succeeded',normalization_revision,row_start,$3,'failed',$4 FROM kickoff.chunk_run WHERE chunk_id=$1`, chunk, blocked, len(failed), marsh(detail)); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE kickoff.candidate SET chunk_id=$2 WHERE candidate_id=ANY($1::uuid[])`, failed, blocked); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `UPDATE kickoff.chunk_run SET row_count=$2 WHERE chunk_id=$1`, chunk, written)
+	return err
 }
 
 // Fetch each referenced row once per chunk while preserving the per-candidate
