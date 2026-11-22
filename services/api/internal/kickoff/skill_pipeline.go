@@ -340,15 +340,19 @@ func (s *Service) engineeringSamples(ctx context.Context, id, project, source, s
 			results := map[string]any{}
 			for k, cell := range row.Cells {
 				column := fmt.Sprint(k + 1)
-				cells[column] = cell.Raw
 				header := ""
 				if k < len(row.Headers) {
 					header = row.Headers[k]
 				}
-				safeCells[column] = skill.RedactSourceValue(header, cell.Raw)
+				if value := sourceCellValue(cell); value != "" {
+					cells[column] = cell.Raw
+					safeCells[column] = skill.RedactSourceValue(header, value)
+				}
 				if cell.Formula != "" {
 					formulas[column] = cell.Formula
-					safeFormulas[column] = skill.RedactSourceValue(header, cell.Formula)
+					if cell.FormulaResult != nil {
+						safeFormulas[column] = cell.FormulaResult.Status
+					}
 				}
 				if anchor := cell.MergeAnchor; anchor != nil {
 					anchors[column] = map[string]any{"value": anchor.Raw, "locator": anchor.Locator}

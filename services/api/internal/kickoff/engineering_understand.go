@@ -60,7 +60,11 @@ func (s *Service) understandSourceRange(ctx context.Context, j jobs.Job, id uuid
 			return tx.Commit(ctx)
 		}
 
-		split := state == "split" || len(in.Evidence) > 32
+		inputBytes := 0
+		for _, evidence := range in.Evidence {
+			inputBytes += len(evidence.Text)
+		}
+		split := len(in.Evidence) > 1 && (state == "split" || inputBytes > 52000)
 		evidenceFailure := out.Failure == skill.ErrEvidence.Error()
 		if !split {
 			var err error

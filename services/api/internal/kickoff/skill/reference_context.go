@@ -15,6 +15,12 @@ func (r EngineeringSkillRunner) addReferenceKnowledge(ctx context.Context, in *I
 	}
 	documentPlan := in.Task == "document_semantics" && len(in.EntityTypes) == 1 && in.EntityTypes[0] == "engineering_plan"
 	sourceRoles := in.Task == "cross_file_resolution" && len(in.EntityTypes) == 1 && in.EntityTypes[0] == "engineering_role"
+	// First establish what the workbook actually says. Use the pinned pack for
+	// typed interpretation questions and role inference, rather than attaching
+	// the same equipment excerpts to every structural range and repair attempt.
+	if documentPlan && in.RecognitionFocus == nil && in.KnowledgeQuery == "" && in.SourceBounds != nil {
+		return nil
+	}
 	if documentPlan || sourceRoles {
 		return addDocumentReferenceKnowledge(ctx, in, r.Knowledge.Search)
 	}
