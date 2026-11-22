@@ -62,6 +62,32 @@ type endpointColumn struct {
 	field                  string
 }
 
+func endpointIdentityField(field string) bool {
+	return field == "asset_number" || field == "serial_number" || field == "guid"
+}
+
+func unscopedEndpointIdentity(c endpointColumn, previous, next, side int, columns []endpointColumn) bool {
+	if !endpointIdentityField(c.field) || next <= c.column {
+		return false
+	}
+	hasPriorPort := false
+	for _, other := range columns {
+		if other.field == c.field && other.side == 0 && other.column > next {
+			// The same identity caption in both blocks can follow each port.
+			return false
+		}
+		if other.field != "port" || other.column <= previous || other.column >= next ||
+			(other.side != 0 && other.side != side) {
+			continue
+		}
+		if other.column > c.column {
+			return false
+		}
+		hasPriorPort = true
+	}
+	return hasPriorPort
+}
+
 var endpointHeaderSpacing = strings.NewReplacer("_", " ", "-", " ", "（", "(", "）", ")", "lable", "label")
 
 // Classify a column by its engineering meaning. A rate, role, cage, slot, and
@@ -202,7 +228,7 @@ func endpointColumnBindings(headers []string) map[string][]skill.EngineeringBind
 			continue
 		}
 		identity := slices.ContainsFunc(columns, func(c endpointColumn) bool {
-			return c.side == i+1 && (c.field == "asset_number" || c.field == "serial_number" || c.field == "guid")
+			return c.side == i+1 && endpointIdentityField(c.field)
 		})
 		if !identity {
 			return nil
@@ -225,6 +251,13 @@ func endpointColumnBindings(headers []string) map[string][]skill.EngineeringBind
 				if d.column != 0 && d.column < c.column && d.column > best {
 					side, best = i+1, d.column
 				}
+			}
+			if side != 0 && unscopedEndpointIdentity(c, best, device[2-side].column, side, columns) {
+				// 夹在前一端端口与后一端设备名之间的孤立标识无法确定归属。
+				// 保存原值和坐标，由独立的设备证据解析两端身份。
+				path := "source.unscoped_" + c.field
+				byPath[path] = append(byPath[path], c)
+				continue
 			}
 		} else {
 			c.priority += 10

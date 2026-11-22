@@ -103,6 +103,33 @@ func TestWorkbookPortNumberSurvivesAnAdjacentConnectorCode(t *testing.T) {
 	}
 }
 
+func TestWorkbookKeepsUnqualifiedIdentityBetweenEndpointBlocksAsEvidence(t *testing.T) {
+	row := ingestion.Row{Number: 2, Headers: []string{"设备名称", "端口号", "资产编码", "设备名称", "端口"},
+		Cells: []ingestion.Cell{{Raw: "leaf-01"}, {Raw: "p1"}, {Raw: "shared-code"}, {Raw: "spine-01"}, {Raw: "p2"}}}
+	result := extractEngineering(row, uuid.New(), skill.EngineeringPlan{}, nil)
+	if len(result) != 1 {
+		t.Fatalf("expected one connection, got %d", len(result))
+	}
+	attrs := result[0].Content["attributes"].(map[string]any)
+	values := attrs["engineering"].(map[string]any)
+	if attrs["endpoint_a"] != "leaf-01/p1" || attrs["endpoint_b"] != "spine-01/p2" ||
+		values["source.unscoped_asset_number"] != "shared-code" || values["endpoint_a.asset_number"] != nil ||
+		values["endpoint_b.asset_number"] != nil {
+		t.Fatalf("incorrect endpoint ownership: %+v", attrs)
+	}
+	row.Headers[2] = "本端资产编码"
+	bindings := endpointColumnBindings(row.Headers)
+	if left := bindings["endpoint_a.asset_number"]; len(left) != 1 || left[0].Column != 3 {
+		t.Fatalf("explicitly qualified identity was lost: %+v", bindings)
+	}
+	row.Headers[2] = "资产编码"
+	row.Headers = append(row.Headers, "资产编码")
+	bindings = endpointColumnBindings(row.Headers)
+	if len(bindings["endpoint_a.asset_number"]) != 1 || len(bindings["endpoint_b.asset_number"]) != 1 {
+		t.Fatalf("paired identity columns were lost: %+v", bindings)
+	}
+}
+
 func TestTypedInventoryRetainsPlannedDevicesWithoutAProcuredModel(t *testing.T) {
 	row := ingestion.Row{Number: 2, Headers: []string{"Asset ID", "SN", "Model", "Server Label Name", "Rack Number", "Customer Rack Name", "Rack UnitU"},
 		Cells: []ingestion.Cell{{}, {}, {}, {Raw: "compute-01"}, {Raw: "DC-A01"}, {Raw: "DC-A01-1"}, {Raw: "14U-"}}}
