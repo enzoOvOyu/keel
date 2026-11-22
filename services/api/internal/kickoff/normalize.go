@@ -137,7 +137,9 @@ func normalize(row ingestion.Row, candidate uuid.UUID, mappings []c.KickoffMappi
 			value = v
 		}
 		if cell.Formula != "" {
-			if cell.FormulaResult != nil {
+			if cell.FormulaResult != nil && cell.FormulaResult.Status == "local_exact_lookup" {
+				warnings = append(warnings, "FORMULA_LOCAL_EXACT_LOOKUP")
+			} else if cell.FormulaResult != nil {
 				warnings = append(warnings, "FORMULA_LOCAL_REFERENCE")
 			} else {
 				warnings = append(warnings, "FORMULA_CACHED_VALUE")

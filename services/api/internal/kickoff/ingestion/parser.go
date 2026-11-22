@@ -46,7 +46,7 @@ func ParserRevision(filename string) string {
 	const streamRevision = "+keel-stream.2"
 	switch strings.ToLower(filepath.Ext(filename)) {
 	case ".xlsx":
-		return "excelize/2.10.1+keel-sheet.3"
+		return "excelize/2.10.1+keel-sheet.4"
 	case ".csv", ".json":
 		return "go/" + runtime.Version() + streamRevision
 	case ".yaml", ".yml":
@@ -160,7 +160,7 @@ func readXLSX(ctx context.Context, path string, withHeaders bool, processed int,
 		return e
 	}
 	defer f.Close()
-	formulas := newFormulaResolver(f)
+	formulas := newFormulaResolver(ctx, f)
 	for _, sheet := range f.GetSheetList() {
 		pictureCells, pictureErr := f.GetPictureCells(sheet)
 		rows, e := f.Rows(sheet)

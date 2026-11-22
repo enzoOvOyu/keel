@@ -97,3 +97,34 @@ func TestConfirmedRegionKeepsMergedOwnerAndLocalFormulaProvenance(t *testing.T) 
 		t.Fatalf("resume omitted the next row: %v", err)
 	}
 }
+
+func TestLocalExactLookupPreservesTheReferencedCells(t *testing.T) {
+	f := excelize.NewFile()
+	defer f.Close()
+	if _, err := f.NewSheet("PDU Index"); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []struct {
+		sheet, axis string
+		value       any
+	}{
+		{"Sheet1", "A2", 7}, {"Sheet1", "A3", "7"}, {"Sheet1", "A4", 8},
+		{"PDU Index", "A2", 7}, {"PDU Index", "B2", "Phase A"}, {"PDU Index", "A3", 8}, {"PDU Index", "B3", "Phase B"},
+		{"PDU Index", "A4", 8}, {"PDU Index", "B4", "Phase C"},
+	} {
+		if err := f.SetCellValue(row.sheet, row.axis, row.value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	resolver := newFormulaResolver(context.Background(), f)
+	for _, test := range []struct{ row, value, status string }{{"2", "Phase A", "local_exact_lookup"}, {"3", "", "missing_result"}, {"4", "", "missing_result"}} {
+		cell := Cell{Formula: "_xlfn.XLOOKUP(A" + test.row + ",'PDU Index'!A:A,'PDU Index'!B:B)"}
+		resolver.fill("Sheet1", "B"+test.row, &cell)
+		if cell.Raw != test.value || cell.FormulaResult == nil || cell.FormulaResult.Status != test.status {
+			t.Fatalf("row %s: unexpected formula result %+v", test.row, cell.FormulaResult)
+		}
+		if test.row == "2" && (len(cell.FormulaResult.References) != 3 || cell.FormulaResult.References[2] != (FormulaReference{"PDU Index", "B2"})) {
+			t.Fatalf("lookup provenance: %+v", cell.FormulaResult)
+		}
+	}
+}
