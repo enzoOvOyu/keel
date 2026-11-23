@@ -16,6 +16,7 @@ import {
 import {
   assemblyExpectedGPUs,
   assemblyPosition,
+  assemblyTemplateFor,
   sourceAssemblyStart,
   type RackNode,
 } from "./rack-scale";
@@ -125,6 +126,7 @@ export function NVL72Details({
   const type = node.asset.asset_type;
   const isRoot = node.asset.asset_id === root.asset.asset_id;
   const planning = source.source.stage === "planning";
+  const template = assemblyTemplateFor(node, root);
   const planningPosition = assemblyPosition(
     node,
     summary?.planned_rack_height_u ?? summary?.rack_height_u,

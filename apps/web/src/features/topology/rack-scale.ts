@@ -80,7 +80,7 @@ export function recordedRackPositions(
   );
 }
 
-function assemblyTemplateFor(node: RackNode, root?: RackNode) {
+export function assemblyTemplateFor(node: RackNode, root?: RackNode) {
   return root?.model?.assembly_templates?.find(
     (t) =>
       t.asset_type === node.asset.asset_type &&
