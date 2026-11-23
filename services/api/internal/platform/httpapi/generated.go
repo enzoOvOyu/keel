@@ -7552,6 +7552,24 @@ func (e KickoffPlanningRecordKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffPlanningRecordProcurement.
+const (
+	KickoffPlanningRecordProcurementExisting KickoffPlanningRecordProcurement = "existing"
+	KickoffPlanningRecordProcurementPurchase KickoffPlanningRecordProcurement = "purchase"
+)
+
+// Valid indicates whether the value is a known member of the KickoffPlanningRecordProcurement enum.
+func (e KickoffPlanningRecordProcurement) Valid() bool {
+	switch e {
+	case KickoffPlanningRecordProcurementExisting:
+		return true
+	case KickoffPlanningRecordProcurementPurchase:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffPlanningRecordProcurementKind.
 const (
 	KickoffPlanningRecordProcurementKindCable                 KickoffPlanningRecordProcurementKind = "cable"
@@ -18096,7 +18114,8 @@ type KickoffDrawingPlacement struct {
 	ResourceKey string            `json:"resource_key"`
 
 	// SourceBox Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
-	SourceBox KickoffDrawingBox `json:"source_box"`
+	SourceBox     KickoffDrawingBox `json:"source_box"`
+	SourceRackKey *string           `json:"source_rack_key,omitempty"`
 }
 
 // KickoffDrawingPoint defines model for KickoffDrawingPoint.
@@ -18507,13 +18526,19 @@ type KickoffInteractiveDeviceGroup struct {
 	Platform *KickoffInteractiveDeviceGroupPlatform `json:"platform,omitempty"`
 
 	// PortModes Explicit alternative from the bound model Revision. Applies to an exact template path across this device group; omitted templates stay native. Expected planning channels, not installed breakout configuration.
-	PortModes     *[]KickoffPlanningPortMode                `json:"port_modes,omitempty"`
-	Procurement   *KickoffInteractiveDeviceGroupProcurement `json:"procurement,omitempty"`
-	Purpose       string                                    `json:"purpose"`
-	Quantity      int                                       `json:"quantity"`
-	Role          *string                                   `json:"role,omitempty"`
-	SameRack      *bool                                     `json:"same_rack,omitempty"`
-	SeparateRacks *bool                                     `json:"separate_racks,omitempty"`
+	PortModes   *[]KickoffPlanningPortMode                `json:"port_modes,omitempty"`
+	Procurement *KickoffInteractiveDeviceGroupProcurement `json:"procurement,omitempty"`
+
+	// PsuFeeds Confirmed local feed keys for this group's PSU connections, one entry per PSU. Repeated keys denote multiple connections to that feed.
+	PsuFeeds      *[]string `json:"psu_feeds,omitempty"`
+	Purpose       string    `json:"purpose"`
+	Quantity      int       `json:"quantity"`
+	Role          *string   `json:"role,omitempty"`
+	SameRack      *bool     `json:"same_rack,omitempty"`
+	SeparateRacks *bool     `json:"separate_racks,omitempty"`
+
+	// StorageBondPorts Explicit expected physical port template paths for a storage bond. Does not configure a live bond.
+	StorageBondPorts *[]string `json:"storage_bond_ports,omitempty"`
 }
 
 // KickoffInteractiveDeviceGroupMountingFace defines model for KickoffInteractiveDeviceGroup.MountingFace.
@@ -18681,9 +18706,14 @@ type KickoffInteractiveRackResource struct {
 	// CableExit Planned cabinet routing exit. Absent means top/bottom alternatives remain a geometric range.
 	CableExit *KickoffInteractiveRackResourceCableExit `json:"cable_exit,omitempty"`
 
+	// DisplayName Human-readable cabinet label, independent of the stable draft rack key.
+	DisplayName *string `json:"display_name,omitempty"`
+
 	// DualFeed Site declaration of A/B feeds. Does not supply per-feed capacities or certify N-1.
-	DualFeed      *bool                  `json:"dual_feed,omitempty"`
-	ExistingLoadW *float32               `json:"existing_load_w,omitempty"`
+	DualFeed      *bool    `json:"dual_feed,omitempty"`
+	ExistingLoadW *float32 `json:"existing_load_w,omitempty"`
+
+	// FailureDomain Confirmed site failure domain for equipment placed in this cabinet.
 	FailureDomain *string                `json:"failure_domain,omitempty"`
 	Feeds         *[]KickoffPlanningFeed `json:"feeds,omitempty"`
 
@@ -19072,6 +19102,7 @@ type KickoffPlanningIntervalFace string
 type KickoffPlanningIssue struct {
 	Code     string                       `json:"code"`
 	Count    int                          `json:"count"`
+	Detail   *KickoffPlanningIssueDetail  `json:"detail,omitempty"`
 	Message  string                       `json:"message"`
 	Scope    KickoffPlanningIssueScope    `json:"scope"`
 	Severity KickoffPlanningIssueSeverity `json:"severity"`
@@ -19083,6 +19114,18 @@ type KickoffPlanningIssueScope string
 
 // KickoffPlanningIssueSeverity defines model for KickoffPlanningIssue.Severity.
 type KickoffPlanningIssueSeverity string
+
+// KickoffPlanningIssueDetail defines model for KickoffPlanningIssueDetail.
+type KickoffPlanningIssueDetail struct {
+	Available       *int                `json:"available,omitempty"`
+	GroupKeys       *[]string           `json:"group_keys,omitempty"`
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	NetworkGroup    *string             `json:"network_group,omitempty"`
+	Plane           *string             `json:"plane,omitempty"`
+	RackKeys        *[]string           `json:"rack_keys,omitempty"`
+	Rails           *[]string           `json:"rails,omitempty"`
+	Required        *int                `json:"required,omitempty"`
+}
 
 // KickoffPlanningMapRequest defines model for KickoffPlanningMapRequest.
 type KickoffPlanningMapRequest struct {
@@ -19102,13 +19145,16 @@ type KickoffPlanningMapped struct {
 
 // KickoffPlanningMetric defines model for KickoffPlanningMetric.
 type KickoffPlanningMetric struct {
-	DeviceCount    int                `json:"device_count"`
-	FeedLoads      map[string]float32 `json:"feed_loads"`
-	PlanningPowerW *float32           `json:"planning_power_w"`
-	PowerBasis     string             `json:"power_basis"`
-	PowerCoverage  string             `json:"power_coverage"`
-	RackKey        string             `json:"rack_key"`
-	UsedU          float32            `json:"used_u"`
+	DeviceCount int `json:"device_count"`
+
+	// FeedFailoverLoads Maximum planned load on each surviving feed under a single declared feed failure.
+	FeedFailoverLoads *map[string]float32 `json:"feed_failover_loads,omitempty"`
+	FeedLoads         map[string]float32  `json:"feed_loads"`
+	PlanningPowerW    *float32            `json:"planning_power_w"`
+	PowerBasis        string              `json:"power_basis"`
+	PowerCoverage     string              `json:"power_coverage"`
+	RackKey           string              `json:"rack_key"`
+	UsedU             float32             `json:"used_u"`
 }
 
 // KickoffPlanningPDU defines model for KickoffPlanningPDU.
@@ -19192,24 +19238,26 @@ type KickoffPlanningRecord struct {
 	LengthBasis    *string                   `json:"length_basis,omitempty"`
 
 	// LengthM Selected catalog SKU nominal length; not a measured installation length.
-	LengthM         *float32            `json:"length_m,omitempty"`
-	LengthMaxM      *float32            `json:"length_max_m,omitempty"`
-	LengthMinM      *float32            `json:"length_min_m,omitempty"`
-	Medium          *string             `json:"medium,omitempty"`
-	Message         *string             `json:"message,omitempty"`
-	ModelLabel      *string             `json:"model_label,omitempty"`
-	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
-	MountingFace    *string             `json:"mounting_face,omitempty"`
-	ParentLabel     *string             `json:"parent_label,omitempty"`
-	PlacedQuantity  *int                `json:"placed_quantity,omitempty"`
-	Plane           *string             `json:"plane,omitempty"`
-	PlanningPowerW  *float32            `json:"planning_power_w,omitempty"`
-	PowerBasis      *string             `json:"power_basis,omitempty"`
+	LengthM         *float32                          `json:"length_m,omitempty"`
+	LengthMaxM      *float32                          `json:"length_max_m,omitempty"`
+	LengthMinM      *float32                          `json:"length_min_m,omitempty"`
+	Medium          *string                           `json:"medium,omitempty"`
+	Message         *string                           `json:"message,omitempty"`
+	ModelLabel      *string                           `json:"model_label,omitempty"`
+	ModelRevisionId *openapi_types.UUID               `json:"model_revision_id,omitempty"`
+	MountingFace    *string                           `json:"mounting_face,omitempty"`
+	ParentLabel     *string                           `json:"parent_label,omitempty"`
+	PlacedQuantity  *int                              `json:"placed_quantity,omitempty"`
+	Plane           *string                           `json:"plane,omitempty"`
+	PlanningPowerW  *float32                          `json:"planning_power_w,omitempty"`
+	PowerBasis      *string                           `json:"power_basis,omitempty"`
+	Procurement     *KickoffPlanningRecordProcurement `json:"procurement,omitempty"`
 
 	// ProcurementKind Optic requirements are an alternative optical assembly's endpoint demand, never additive selected hardware or inferred physical components.
-	ProcurementKind *KickoffPlanningRecordProcurementKind `json:"procurement_kind,omitempty"`
-	Purpose         *string                               `json:"purpose,omitempty"`
-	Quantity        *int                                  `json:"quantity,omitempty"`
+	ProcurementKind  *KickoffPlanningRecordProcurementKind `json:"procurement_kind,omitempty"`
+	PurchaseQuantity *int                                  `json:"purchase_quantity,omitempty"`
+	Purpose          *string                               `json:"purpose,omitempty"`
+	Quantity         *int                                  `json:"quantity,omitempty"`
 
 	// QuantityBasis catalog_sku counts selected SKU units; connection_requirement counts logical pairs; physical_endpoint_requirement counts unique optic cages or branch/twin-port assemblies, not installed hardware.
 	QuantityBasis *KickoffPlanningRecordQuantityBasis `json:"quantity_basis,omitempty"`
@@ -19231,6 +19279,9 @@ type KickoffPlanningRecord struct {
 
 // KickoffPlanningRecordKind defines model for KickoffPlanningRecord.Kind.
 type KickoffPlanningRecordKind string
+
+// KickoffPlanningRecordProcurement defines model for KickoffPlanningRecord.Procurement.
+type KickoffPlanningRecordProcurement string
 
 // KickoffPlanningRecordProcurementKind Optic requirements are an alternative optical assembly's endpoint demand, never additive selected hardware or inferred physical components.
 type KickoffPlanningRecordProcurementKind string
@@ -19298,21 +19349,26 @@ type KickoffPlanningSheet struct {
 
 // KickoffPlanningSolution defines model for KickoffPlanningSolution.
 type KickoffPlanningSolution struct {
-	AlgorithmVersion   string                  `json:"algorithm_version"`
-	CableCount         int                     `json:"cable_count"`
-	ConnectionCount    int                     `json:"connection_count"`
-	CrossRowCount      int                     `json:"cross_row_count"`
-	DeviceCount        int                     `json:"device_count"`
-	Issues             []KickoffPlanningIssue  `json:"issues"`
-	Objective          []float32               `json:"objective"`
-	ProcurementLengthM *float32                `json:"procurement_length_m"`
-	RackCount          int                     `json:"rack_count"`
-	Racks              []KickoffPlanningMetric `json:"racks"`
-	SkuCount           int                     `json:"sku_count"`
-	SlackM             *float32                `json:"slack_m"`
-	SolutionKey        string                  `json:"solution_key"`
-	Title              string                  `json:"title"`
-	UnplacedCount      int                     `json:"unplaced_count"`
+	AlgorithmVersion     string                  `json:"algorithm_version"`
+	CableCount           int                     `json:"cable_count"`
+	ConnectionCount      int                     `json:"connection_count"`
+	CrossRowCount        int                     `json:"cross_row_count"`
+	DeviceCount          int                     `json:"device_count"`
+	EstimatedRoutes      *int                    `json:"estimated_routes,omitempty"`
+	Issues               []KickoffPlanningIssue  `json:"issues"`
+	Objective            []float32               `json:"objective"`
+	PeakRackPowerRatio   *float32                `json:"peak_rack_power_ratio,omitempty"`
+	ProcurementLengthM   *float32                `json:"procurement_length_m"`
+	RackCount            int                     `json:"rack_count"`
+	Racks                []KickoffPlanningMetric `json:"racks"`
+	SkuCount             int                     `json:"sku_count"`
+	SlackM               *float32                `json:"slack_m"`
+	SolutionKey          string                  `json:"solution_key"`
+	Title                string                  `json:"title"`
+	UnconnectedEndpoints *int                    `json:"unconnected_endpoints,omitempty"`
+	UnplacedCount        int                     `json:"unplaced_count"`
+	UnroutedConnections  *int                    `json:"unrouted_connections,omitempty"`
+	UnselectedCables     *int                    `json:"unselected_cables,omitempty"`
 }
 
 // KickoffPlanningUpload defines model for KickoffPlanningUpload.

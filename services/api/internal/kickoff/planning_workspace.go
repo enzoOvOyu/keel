@@ -263,6 +263,7 @@ func (w *planningCapture) Header() http.Header {
 }
 func (w *planningCapture) WriteHeader(n int) { w.status = n }
 func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint func(json.RawMessage) error) (runErr error) {
+	started := time.Now()
 	var payload struct{ ImportID, GenerationID, ActorID uuid.UUID }
 	if e := json.Unmarshal(j.Payload, &payload); e != nil {
 		return e
@@ -460,6 +461,8 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		}
 	}
 	planningCatalog = uniquePlanningModels(planningCatalog)
+	matchingTime := time.Since(started)
+	proposalStarted := time.Now()
 	if e = stage("proposal"); e != nil {
 		return e
 	}
@@ -483,6 +486,7 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if e = json.Unmarshal(pRaw, &proposal); e != nil {
 		return planningError("PROPOSAL_REQUIRED", "请选择参考方案 / Select a reference pattern")
 	}
+	proposalTime := time.Since(proposalStarted)
 	if e = stage("network"); e != nil {
 		return e
 	}
@@ -571,7 +575,11 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 		if e = stage("cables"); e != nil {
 			return e
 		}
-		result = planning.RecalculateCables(input, models, cables, priorSolutions, priorRecords, modelTypes)
+		var rewire []c.KickoffEngineeringProposal
+		if planning.CableRoutingChanged(priorInput, input) {
+			rewire = append(rewire, proposal)
+		}
+		result = planning.RecalculateCables(input, models, cables, priorSolutions, priorRecords, modelTypes, rewire...)
 	} else {
 		result, e = planning.ComputeWithProgress(input, proposal, models, cables, modelTypes, stage)
 		if e != nil {
@@ -595,22 +603,36 @@ func (s *Service) handlePlanning(ctx context.Context, j jobs.Job, checkpoint fun
 	if e = fence(ctx, tx, j); e != nil {
 		return e
 	}
+	ms := func(t time.Duration) float32 { return float32(t.Microseconds()) / 1000 }
+	result.Metrics["matching_ms"] = ms(matchingTime)
+	result.Metrics["proposal_ms"] = ms(proposalTime)
+	persistStarted := time.Now()
 	snapshot := map[string]any{"generation_id": payload.GenerationID, "input_version": req.ExpectedInputVersion, "proposal_revision": proposalRev, "input": input, "proposal": proposal, "algorithm_version": planning.Version, "engineering_catalog": skill.EngineeringCatalog(), "models": models, "cable_model_revisions": cables, "model_types": modelTypes, "solutions": result.Solutions, "records": result.Records, "metrics": result.Metrics}
 	source, e := s.planningSnapshot(r, tx, j.ProjectID, payload.ImportID, snapshot)
 	if e != nil {
 		return e
 	}
-	rows := [][]any{}
-	count := 0
-	for solution, records := range result.Records {
-		for _, record := range records {
-			rows = append(rows, []any{payload.GenerationID, solution, record.RecordKey, string(record.Kind), deref(record.GroupKey), marsh(record)})
-			count++
+	solutionIndex, recordIndex := 0, 0
+	count, e := tx.CopyFrom(ctx, pgx.Identifier{"kickoff", "planning_record"}, []string{"generation_id", "solution_key", "record_key", "kind", "group_key", "record"}, pgx.CopyFromFunc(func() ([]any, error) {
+		for solutionIndex < len(result.Solutions) {
+			key := result.Solutions[solutionIndex].SolutionKey
+			records := result.Records[key]
+			if recordIndex == len(records) {
+				solutionIndex++
+				recordIndex = 0
+				continue
+			}
+			record := records[recordIndex]
+			recordIndex++
+			return []any{payload.GenerationID, key, record.RecordKey, string(record.Kind), deref(record.GroupKey), marsh(record)}, nil
 		}
-	}
-	if _, e = tx.CopyFrom(ctx, pgx.Identifier{"kickoff", "planning_record"}, []string{"generation_id", "solution_key", "record_key", "kind", "group_key", "record"}, pgx.CopyFromRows(rows)); e != nil {
+		return nil, nil
+	}))
+	if e != nil {
 		return e
 	}
+	result.Metrics["persistence_ms"] = ms(time.Since(persistStarted))
+	result.Metrics["elapsed_ms"] = ms(time.Since(started))
 	_, e = tx.Exec(ctx, `UPDATE kickoff.planning_run SET state='succeeded',stage='review',solutions=$2,metrics=$3,proposal=$4,proposal_revision=$5,source_document_id=$6,record_count=$7 WHERE generation_id=$1`, payload.GenerationID, marsh(result.Solutions), marsh(result.Metrics), marsh(proposal), proposalRev, source, count)
 	if e != nil {
 		return e
@@ -662,7 +684,7 @@ func (s *Service) selectPlanning(w http.ResponseWriter, r *http.Request) error {
 		var stagingState *string
 		var stageJob *uuid.UUID
 		var busy bool
-		e := tx.QueryRow(r.Context(), `SELECT p.input_version,g.input_version,g.state,g.staged_solution,g.staging_state,g.stage_job_id,(SELECT count(*) FROM kickoff.planning_record WHERE generation_id=g.generation_id AND solution_key=$3 AND record ? 'item'),EXISTS(SELECT 1 FROM kickoff.planning_run WHERE plan_id=$2 AND staging_state IN('queued','running')) FROM kickoff.planning_run g JOIN kickoff.interactive_plan p USING(plan_id) WHERE g.generation_id=$1 FOR UPDATE OF p,g`, generation, plan, in.SolutionKey).Scan(&version, &runVersion, &state, &staged, &stagingState, &stageJob, &count, &busy)
+		e := tx.QueryRow(r.Context(), `SELECT p.input_version,g.input_version,g.state,g.staged_solution,g.staging_state,g.stage_job_id,(SELECT count(*) FROM kickoff.planning_record WHERE generation_id=g.generation_id AND solution_key=$3 AND record ? 'item' AND record->>'status'<>'assembly_sku'),EXISTS(SELECT 1 FROM kickoff.planning_run WHERE plan_id=$2 AND staging_state IN('queued','running')) FROM kickoff.planning_run g JOIN kickoff.interactive_plan p USING(plan_id) WHERE g.generation_id=$1 FOR UPDATE OF p,g`, generation, plan, in.SolutionKey).Scan(&version, &runVersion, &state, &staged, &stagingState, &stageJob, &count, &busy)
 		if e != nil {
 			return generation, nil, e
 		}
@@ -764,7 +786,7 @@ func (s *Service) handlePlanningStage(ctx context.Context, j jobs.Job) (err erro
 	}
 	until := time.Now().Add(15 * time.Second)
 	for time.Now().Before(until) {
-		rows, e := s.IAM.Pool.Query(ctx, `SELECT record_key,record->'item' FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND record ? 'item' AND record_key>$3 ORDER BY record_key LIMIT 200`, p.GenerationID, solution, after)
+		rows, e := s.IAM.Pool.Query(ctx, `SELECT record_key,record->'item' FROM kickoff.planning_record WHERE generation_id=$1 AND solution_key=$2 AND record ? 'item' AND record->>'status'<>'assembly_sku' AND record_key>$3 ORDER BY record_key LIMIT 200`, p.GenerationID, solution, after)
 		if e != nil {
 			return e
 		}
@@ -852,8 +874,8 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		_, _ = f.NewSheet(name)
 	}
 	headers := [][]any{
-		{"Rack", "Rack CI", "Model Revision", "Site", "Room", "Row", "Row order", "Available U", "Occupied U", "Reserved U", "Available power W", "Feeds (capacity/existing/reserved W)", "PDUs", "Path entry", "Planning X m", "Planning Y m", "Width m", "Depth m", "Facing", "Room layout ID"},
-		{"Planning key", "Group", "Asset type", "Role", "Model description", "Model Revision", "Rack", "U start", "U height", "Mounting face", "Status", "Parent asset", "Assembly member path", "Compute platform"},
+		{"Rack", "Rack CI", "Model Revision", "Site", "Room", "Row", "Row order", "Available U", "Occupied U", "Reserved U", "Available power W", "Feeds (capacity/existing/reserved W)", "PDUs", "Path entry", "Planning X m", "Planning Y m", "Width m", "Depth m", "Facing", "Room layout ID", "Rack display name", "Failure domain"},
+		{"Planning key", "Group", "Asset type", "Role", "Model description", "Model Revision", "Rack", "U start", "U height", "Mounting face", "Status", "Parent asset", "Assembly member path", "Compute platform", "Procurement"},
 		{"Planning key", "Endpoint A device/port", "Endpoint B device/port", "Network purpose", "Technology", "Length min m", "Length max m", "Length basis", "Cable Model Revision", "Procurement length m", "Status", "Planning plane", "Rail", "Scalable unit"},
 		{"Cable SKU / requirement", "Model Revision", "Quantity", "Standard length m", "Status", "Procurement kind", "Quantity basis", "Connector A", "Connector B", "Target speed bps", "Details"},
 	}
@@ -920,7 +942,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 		for _, v := range deref(resource.Pdus) {
 			pdus = append(pdus, v.ResourceKey+" -> "+v.FeedKey+" (model "+excelUUID(v.ModelRevisionId)+")")
 		}
-		if e = put(0, []any{resource.ResourceKey, excelUUID(resource.RackCiId), excelUUID(resource.ModelRevisionId), deref(resource.Site), deref(resource.Room), deref(resource.Row), excelOptional(resource.RowOrder), strings.Join(free, "; "), intervalText(deref(resource.OccupiedU)), intervalText(deref(resource.ReservedU)), excelOptional(resource.AvailablePowerW), strings.Join(feeds, "; "), strings.Join(pdus, "; "), deref(resource.PathNode), excelOptional(deref(record.RackLayout).XM), excelOptional(deref(record.RackLayout).YM), excelOptional(deref(record.RackLayout).WidthM), excelOptional(deref(record.RackLayout).DepthM), deref(record.RackLayout).Facing, excelUUID(record.RoomLayoutId)}); e != nil {
+		if e = put(0, []any{resource.ResourceKey, excelUUID(resource.RackCiId), excelUUID(resource.ModelRevisionId), deref(resource.Site), deref(resource.Room), deref(resource.Row), excelOptional(resource.RowOrder), strings.Join(free, "; "), intervalText(deref(resource.OccupiedU)), intervalText(deref(resource.ReservedU)), excelOptional(resource.AvailablePowerW), strings.Join(feeds, "; "), strings.Join(pdus, "; "), deref(resource.PathNode), excelOptional(deref(record.RackLayout).XM), excelOptional(deref(record.RackLayout).YM), excelOptional(deref(record.RackLayout).WidthM), excelOptional(deref(record.RackLayout).DepthM), deref(record.RackLayout).Facing, excelUUID(record.RoomLayoutId), deref(resource.DisplayName), deref(resource.FailureDomain)}); e != nil {
 			return e
 		}
 	}
@@ -1001,7 +1023,7 @@ func (s *Service) exportPlanning(w http.ResponseWriter, r *http.Request) error {
 				return *p.RackKey
 			}
 			return deref(d.RackKey)
-		}(), excelOptional(p.UStart), excelOptional(p.UHeight), deref(p.MountingFace), d.Status, deref(d.ParentLabel), deref(d.AssemblyTemplatePath), deref(d.ComputePlatform)}); e != nil {
+		}(), excelOptional(p.UStart), excelOptional(p.UHeight), deref(p.MountingFace), d.Status, deref(d.ParentLabel), deref(d.AssemblyTemplatePath), deref(d.ComputePlatform), deref(d.Procurement)}); e != nil {
 			return e
 		}
 	}

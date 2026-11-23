@@ -203,6 +203,16 @@ func (s *Service) mapPlanningResources(w http.ResponseWriter, r *http.Request) e
 					return float32(f)
 				}
 				text := func(name string) string { v, _ := data[name].(string); return v }
+				list := func(name string) *[]string {
+					values := strings.FieldsFunc(text(name), func(r rune) bool { return r == ',' || r == '，' })
+					for i := range values {
+						values[i] = strings.TrimSpace(values[i])
+					}
+					if len(values) == 0 {
+						return nil
+					}
+					return &values
+				}
 				uid := func(name string) *uuid.UUID {
 					v := text(name)
 					if v == "" {
@@ -241,6 +251,15 @@ func (s *Service) mapPlanningResources(w http.ResponseWriter, r *http.Request) e
 					}
 					if x := text("path_node"); x != "" {
 						v.PathNode = &x
+					}
+					if x := text("display_name"); x != "" {
+						v.DisplayName = &x
+					}
+					if x := text("failure_domain"); x != "" {
+						v.FailureDomain = &x
+					}
+					if x := c.KickoffInteractiveRackResourceCableExit(text("cable_exit")); x.Valid() {
+						v.CableExit = &x
 					}
 					if text("row_order") != "" {
 						x := int(numeric("row_order"))
@@ -333,27 +352,60 @@ func (s *Service) mapPlanningResources(w http.ResponseWriter, r *http.Request) e
 					if role := text("role"); role != "" {
 						g.Role = &role
 					}
+					if x := text("network_group"); x != "" {
+						g.NetworkGroup = &x
+					}
+					if x := c.KickoffInteractiveDeviceGroupProcurement(text("procurement")); x.Valid() {
+						g.Procurement = &x
+					}
+					g.PsuFeeds = list("psu_feeds")
+					g.StorageBondPorts = list("storage_bond_ports")
 					out.DeviceGroups = append(out.DeviceGroups, g)
 				case "paths":
-					out.PathSegments = append(out.PathSegments, c.KickoffPlanningPath{SegmentKey: text("segment_key"), FromNode: text("from_node"), ToNode: text("to_node"), LengthM: numeric("length_m")})
+					segment := c.KickoffPlanningPath{SegmentKey: text("segment_key"), FromNode: text("from_node"), ToNode: text("to_node"), LengthM: numeric("length_m"), Media: list("media")}
+					if x := text("kind"); x != "" {
+						segment.Kind = &x
+					}
+					out.PathSegments = append(out.PathSegments, segment)
 				case "feeds", "pdus", "occupancy":
-					rack := byRack[text("resource_key")]
+					key := text("resource_key")
+					rack := byRack[key]
 					if rack == nil {
-						out.Issues = append(out.Issues, resourceIssue("RACK_REFERENCE_MISSING", subject, text("resource_key")))
-						continue
+						if key == "" {
+							out.Issues = append(out.Issues, resourceIssue("RACK_REFERENCE_MISSING", subject, key))
+							continue
+						}
+						rack = &c.KickoffInteractiveRackResource{ResourceKey: key, AvailableU: []struct {
+							Height float32 `json:"height"`
+							Start  float32 `json:"start"`
+						}{}}
+						byRack[key] = rack
+						out.Resources = append(out.Resources, *rack)
 					}
 					if mapping.Dataset == "feeds" {
 						feeds := deref(rack.Feeds)
-						feeds = append(feeds, c.KickoffPlanningFeed{FeedKey: text("feed_key"), CapacityW: numeric("capacity_w"), ExistingLoadW: planningOptionalNumber(text("existing_load_w")), ReservedW: planningOptionalNumber(text("reserved_w"))})
+						feed := c.KickoffPlanningFeed{FeedKey: text("feed_key"), CapacityW: numeric("capacity_w"), ExistingLoadW: planningOptionalNumber(text("existing_load_w")), ReservedW: planningOptionalNumber(text("reserved_w"))}
+						if x := text("failure_domain"); x != "" {
+							feed.FailureDomain = &x
+						}
+						feeds = append(feeds, feed)
 						rack.Feeds = &feeds
 					}
 					if mapping.Dataset == "pdus" {
 						pdus := deref(rack.Pdus)
-						pdus = append(pdus, c.KickoffPlanningPDU{ResourceKey: text("pdu_key"), FeedKey: text("feed_key"), ModelRevisionId: uid("model_revision_id")})
+						pdu := c.KickoffPlanningPDU{ResourceKey: text("pdu_key"), FeedKey: text("feed_key"), ModelRevisionId: uid("model_revision_id")}
+						if text("available_outlets") != "" {
+							x := int(numeric("available_outlets"))
+							pdu.AvailableOutlets = &x
+						}
+						pdus = append(pdus, pdu)
 						rack.Pdus = &pdus
 					}
 					if mapping.Dataset == "occupancy" {
 						v := c.KickoffPlanningInterval{Start: numeric("u_start"), Height: numeric("u_height")}
+						if x := c.KickoffPlanningIntervalFace(text("face")); x.Valid() {
+							v.Face = &x
+						}
 						if text("state") == "reserved" {
 							a := deref(rack.ReservedU)
 							a = append(a, v)

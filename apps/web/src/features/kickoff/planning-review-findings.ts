@@ -108,6 +108,12 @@ const rules: Record<string, Rule> = {
     ],
   },
   PLACEMENT_UNAVAILABLE: room,
+  PLACEMENT_U_CAPACITY_GAP: placement,
+  PLACEMENT_SUPPLY_LIMIT: rack,
+  DEVICE_HEIGHT_UNKNOWN: { ...modelPorts, tab: "room" },
+  DEVICE_DEPTH_EXCEEDS_RACK: { ...modelPorts, tab: "room" },
+  ASSEMBLY_FOOTPRINT_EXCEEDS_POSITION: room,
+  SINGLE_CONNECTED_PSU: rack,
   PLACEMENT_POWER_LIMIT: {
     tab: "room",
     focus: "power-reserve",
@@ -162,6 +168,7 @@ const rules: Record<string, Rule> = {
   },
   COMPUTE_REFERENCE_SCOPE_CONFLICT: sizing,
   STORAGE_TECHNOLOGY_CONFLICT: sizing,
+  STORAGE_BOND_MEMBER_UNKNOWN: modelPorts,
   SWITCH_ROLE_PENDING: {
     ...sizing,
     tab: "devices",
@@ -185,6 +192,22 @@ const rules: Record<string, Rule> = {
     impact: [
       "端接已保留。回到工程输入确认 AOC 或光模块＋APC 光纤方案，生成器会按端口、路径和型号库选型。",
       "Links are retained. Set AOC or transceivers with APC fiber in Engineering Inputs, then regenerate against the ports, routes and catalog.",
+    ],
+  },
+  CABLE_CATALOG_LENGTH_UNAVAILABLE: {
+    tab: "cables",
+    focus: "cabling",
+    impact: [
+      "按路径上限核对可采购的标准长度和介质。",
+      "Check orderable standard lengths and media against the required upper range.",
+    ],
+  },
+  CABLE_ASSEMBLY_DRAFT_ONLY: {
+    tab: "cables",
+    advisory: true,
+    impact: [
+      "采购表按成套型号计数，分支端接详见规划导出。",
+      "The BOM counts physical assemblies. Branch endpoints are available in the planning export.",
     ],
   },
   REFERENCE_SCALE_ADAPTED: {
@@ -217,6 +240,14 @@ const rules: Record<string, Rule> = {
     impact: [
       "已生成的端接仍可核查；现场故障域独立性需在实施中确认。",
       "Generated links are ready for review. Confirm independent failure domains during implementation.",
+    ],
+  },
+  FAILURE_DOMAIN_SHARED: {
+    tab: "connections",
+    focus: "rack",
+    impact: [
+      "核对 A/B 交换机落柜和现场故障域，再生成配线。",
+      "Review A/B switch placement and site failure domains, then regenerate.",
     ],
   },
   REFERENCE_IB_UFM_UNPLANNED: {
@@ -330,6 +361,12 @@ export function reviewFindings(
         ),
       );
       const subject =
+        (rule.focus === "rack" && issue.detail?.rack_keys?.length === 1
+          ? issue.detail.rack_keys[0]
+          : undefined) ||
+        (rule.focus !== "rack" && issue.detail?.group_keys?.length === 1
+          ? issue.detail.group_keys[0]
+          : undefined) ||
         rackKey ||
         exactGroup?.group_key ||
         (switches.length === 1 ? switches[0].group_key : undefined) ||
@@ -337,7 +374,7 @@ export function reviewFindings(
       const target: PlanningInputTarget | undefined = rule.focus
         ? { focus: rule.focus, subject }
         : undefined;
-      const separator = issue.message.lastIndexOf(" / ");
+      const separator = issue.message.indexOf(" / ");
       const reason: Copy =
         separator < 0
           ? [issue.message, issue.message]

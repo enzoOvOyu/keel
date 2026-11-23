@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	c "keel/services/api/internal/kickoffclient"
 	"sort"
 	"strings"
 )
@@ -19,6 +20,7 @@ type cableIndex struct {
 	optics       map[string][]cm.CmdbModelRevision
 	assemblies   map[string][]opticalAssembly
 	requirements map[uuid.UUID]map[string]string
+	models       map[uuid.UUID]cm.CmdbModelRevision
 }
 
 func connectorKey(a, b string) string {
@@ -29,8 +31,9 @@ func connectorKey(a, b string) string {
 	return a + "|" + b
 }
 func makeCableIndex(catalog []cm.CmdbModelRevision, kinds ModelKinds) *cableIndex {
-	index := &cableIndex{direct: map[string][]cm.CmdbModelRevision{}, optics: map[string][]cm.CmdbModelRevision{}, assemblies: map[string][]opticalAssembly{}, requirements: map[uuid.UUID]map[string]string{}}
+	index := &cableIndex{direct: map[string][]cm.CmdbModelRevision{}, optics: map[string][]cm.CmdbModelRevision{}, assemblies: map[string][]opticalAssembly{}, requirements: map[uuid.UUID]map[string]string{}, models: map[uuid.UUID]cm.CmdbModelRevision{}}
 	for _, m := range catalog {
+		index.models[m.ModelRevisionId] = m
 		x := Ext(m)
 		switch modelKind(m, kinds) {
 		case "cable":
@@ -49,6 +52,21 @@ func makeCableIndex(catalog []cm.CmdbModelRevision, kinds ModelKinds) *cableInde
 		})
 	}
 	return index
+}
+
+func directCableFits(e pair, model cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
+	x := Ext(model)
+	return (isManagementPlane(e.plane) || methodAllows(model, in)) &&
+		!isPlannedChannel(e.ap) && !isPlannedChannel(e.bp) && str(x, "cable_topology") != "splitter" &&
+		!strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") &&
+		supportsProtocol(model, e.technology) && number(x, "length_m") > 0 &&
+		int64Number(x, "aggregate_speed_bps") >= int64(commonSpeed(e.ap, e.bp))
+}
+
+func opticalMethodFits(e pair, fiber cm.CmdbModelRevision, in c.KickoffInteractiveInput) bool {
+	x := Ext(fiber)
+	return isManagementPlane(e.plane) || value(in.CablingMethod) != "apc" ||
+		(apcConnector(str(x, "connector_a")) && apcConnector(str(x, "connector_b")))
 }
 func (index *cableIndex) endpointOptics(model cm.CmdbModelRevision, p cm.CmdbPortTemplate, rate int64, technology string) []cm.CmdbModelRevision {
 	count := 1

@@ -135,7 +135,7 @@ func cableMedium(construction string) string {
 func mediumGraph(in c.KickoffInteractiveInput, medium string) map[string][]pathEdge {
 	graph := map[string][]pathEdge{}
 	for _, e := range value(in.PathSegments) {
-		allowed := len(value(e.Media)) == 0
+		allowed := medium == "" || len(value(e.Media)) == 0
 		for _, m := range value(e.Media) {
 			if strings.EqualFold(m, medium) || medium == "fiber" && (strings.EqualFold(m, "optical") || strings.EqualFold(m, "fibre")) {
 				allowed = true

@@ -233,7 +233,7 @@ func retrievalReference(id uuid.UUID, chunk ragflow.Chunk) uuid.UUID {
 	return uuid.NewSHA1(id, []byte(chunk.DatasetID+"/"+chunk.DocumentID+"/"+chunk.ID))
 }
 
-func (e *RetrievalEvidence) references(refs []uuid.UUID) []RegionKnowledge {
+func (e *RetrievalEvidence) References(refs []uuid.UUID) []RegionKnowledge {
 	if e == nil {
 		return nil
 	}

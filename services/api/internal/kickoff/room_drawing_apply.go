@@ -125,7 +125,8 @@ func drawingRoomInput(source uuid.UUID, p c.KickoffDrawingPage, in c.KickoffRoom
 				used[strings.ToUpper(key)] = true
 				resource := c.KickoffInteractiveRackResource{
 					ResourceKey: key, Room: &name, Row: &row.Key, RowOrder: refValue(position + 1),
-					Site: in.Site, ModelRevisionId: in.ModelRevisionId,
+					DisplayName: &key,
+					Site:        in.Site, ModelRevisionId: in.ModelRevisionId,
 					AvailablePowerW: power.wattsFor(cabinet.Key),
 				}
 				resource.AvailableU = []struct {
@@ -143,7 +144,7 @@ func drawingRoomInput(source uuid.UUID, p c.KickoffDrawingPage, in c.KickoffRoom
 				if cabinet.PlanBox != nil {
 					box = *cabinet.PlanBox
 				}
-				spec.Drawing.Placements = append(spec.Drawing.Placements, c.KickoffDrawingPlacement{ResourceKey: key, SourceBox: cabinet.Box, Box: box})
+				spec.Drawing.Placements = append(spec.Drawing.Placements, c.KickoffDrawingPlacement{ResourceKey: key, SourceRackKey: &cabinet.Key, SourceBox: cabinet.Box, Box: box})
 				count++
 			}
 			if count > 0 {

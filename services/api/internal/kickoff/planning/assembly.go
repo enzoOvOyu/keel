@@ -86,6 +86,7 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 			continue
 		}
 		powerBlocked := false
+		geometryBlocked := false
 		for _, r := range rs {
 			if d.rack != "" && d.rack != r.input.ResourceKey {
 				continue
@@ -96,28 +97,15 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 			if !rackAllowed(d.groupInput, r.input) {
 				continue
 			}
-			if d.power != nil {
-				if limit := planningPowerLimit(r.input, p); limit != nil && *d.power > *limit {
-					powerBlocked = true
-					continue
-				}
-				feedDemand := float32(0)
-				if len(r.feedLimits) > 0 {
-					feedDemand = *d.power / float32(len(r.feedLimits))
-					if p.RequireNMinusOne && len(r.feedLimits) == 2 {
-						feedDemand = *d.power
-					}
-				}
-				fits := true
-				for _, limit := range r.feedLimits {
-					if feedDemand > limit {
-						fits = false
-					}
-				}
-				if !fits {
-					powerBlocked = true
-					continue
-				}
+			if r.room != nil && r.room.layout.Drawing != nil &&
+				((r.widthM > 0 && value(d.model.Specification.WidthMm)/1000 > r.widthM+.01) ||
+					(r.depthM > 0 && value(d.model.Specification.DepthMm)/1000 > r.depthM+.01)) {
+				geometryBlocked = true
+				continue
+			}
+			if !r.powerFits(*d, p) {
+				powerBlocked = true
+				continue
 			}
 			d.rack = r.input.ResourceKey
 			d.parent = r.input.ResourceKey
@@ -128,19 +116,19 @@ func reserveAssemblies(ds []device, rs []*rack, p c.KickoffPlanningPolicy) []c.K
 			r.widthM = value(d.model.Specification.WidthMm) / 1000
 			r.depthM = value(d.model.Specification.DepthMm) / 1000
 			r.devices = 1
-			r.power = value(d.power)
-			r.referencePower = d.powerBasis == referencePowerBasis
-			if d.power == nil {
-				r.unknown = 1
-			}
+			r.addDevicePower(*d)
 			// 原资源是待规划位置，不把通用空柜型号误绑定到交付整柜。
 			r.input.ModelRevisionId = nil
 			break
 		}
 		if d.rack == "" {
 			if powerBlocked {
-				msg := fmt.Sprintf("整柜需要 %s kW，可用位置的预留后容量或供电回路不足 / The rack-scale system needs %s kW; available positions lack post-reserve or feed capacity", demandKW(float64(*d.power)), demandKW(float64(*d.power)))
+				msg := fmt.Sprintf("整柜需要 %s kW，可用位置的预留后容量或供电回路不足 / The rack-scale system needs %s kW; available positions lack post-reserve or feed capacity", demandKW(float64(value(d.power))), demandKW(float64(value(d.power))))
 				issues = append(issues, issue("power", "ASSEMBLY_POWER_EXCEEDS_SITE", d.key, msg, 1))
+			} else if geometryBlocked {
+				i := issue("placement", "ASSEMBLY_FOOTPRINT_EXCEEDS_POSITION", d.key, "已登记的柜位占地小于整柜型号尺寸 / The declared position is smaller than the rack-scale model footprint", 1)
+				i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{d.group}), RackKeys: d.groupInput.ExcludedRacks, ModelRevisionId: d.groupInput.ModelRevisionId}
+				issues = append(issues, i)
 			} else {
 				issues = append(issues, issue("placement", "ASSEMBLY_POSITION_REQUIRED", d.key, "需要可容纳整柜的独立规划位置 / Provide a dedicated planned position for the rack-scale system", 1))
 			}

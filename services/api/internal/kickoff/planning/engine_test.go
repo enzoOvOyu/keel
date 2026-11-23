@@ -11,6 +11,26 @@ import (
 	"time"
 )
 
+func TestSinglePoweredDeviceStillUsesTheSurvivingFeed(t *testing.T) {
+	r := &rack{
+		feedLimits:     map[string]float32{"A": 4000, "B": 4000},
+		failoverLimits: map[string]float32{"A": 3000, "B": 3000},
+		feedLoads:      map[string]float32{},
+		failoverLoads:  map[string]float32{},
+		outletsUsed:    map[string]int{},
+	}
+	deviceOn := func(w float32, feeds ...string) device {
+		return device{power: &w, groupInput: c.KickoffInteractiveDeviceGroup{PsuFeeds: &feeds}}
+	}
+	r.addDevicePower(deviceOn(1200, "A"))
+	if r.singleFeedDevices != 1 || r.failoverLoads["A"] != 1200 || r.failoverLoads["B"] != 0 {
+		t.Fatalf("single-feed device has unexpected failover load: %+v", r.failoverLoads)
+	}
+	if r.powerFits(deviceOn(2000, "A", "B"), c.KickoffPlanningPolicy{}) {
+		t.Fatal("normal loads fit, but the surviving A circuit would exceed capacity")
+	}
+}
+
 func fixture(n, racks int) (c.KickoffInteractiveInput, map[uuid.UUID]cm.CmdbModelRevision) {
 	id, rid := uuid.New(), uuid.New()
 	in := c.KickoffInteractiveInput{DisplayName: "planning", DeviceGroups: []c.KickoffInteractiveDeviceGroup{{GroupKey: "GPU", AssetType: "server", Quantity: n, ModelDescription: "exact fixture", ModelRevisionId: &id, Purpose: "training"}}, Resources: []c.KickoffInteractiveRackResource{}, Policy: &c.KickoffPlanningPolicy{PowerBasis: "maximum"}}

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.26.0",
+    "version": "1.27.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -11888,6 +11888,25 @@
           "procurement": {
             "type": "string",
             "enum": ["existing", "purchase"]
+          },
+          "psu_feeds": {
+            "description": "Confirmed local feed keys for this group's PSU connections, one entry per PSU. Repeated keys denote multiple connections to that feed.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "storage_bond_ports": {
+            "description": "Explicit expected physical port template paths for a storage bond. Does not configure a live bond.",
+            "type": "array",
+            "minItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         },
         "required": [
@@ -11903,6 +11922,11 @@
         "additionalProperties": false,
         "properties": {
           "resource_key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "display_name": {
+            "description": "Human-readable cabinet label, independent of the stable draft rack key.",
             "type": "string",
             "minLength": 1
           },
@@ -12027,6 +12051,7 @@
             "type": "boolean"
           },
           "failure_domain": {
+            "description": "Confirmed site failure domain for equipment placed in this cabinet.",
             "type": "string"
           }
         },
@@ -12828,9 +12853,54 @@
               "cable",
               "contract"
             ]
+          },
+          "detail": {
+            "$ref": "#/components/schemas/KickoffPlanningIssueDetail"
           }
         },
         "required": ["code", "subject", "message", "severity", "count", "scope"]
+      },
+      "KickoffPlanningIssueDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "group_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rack_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "network_group": {
+            "type": "string"
+          },
+          "plane": {
+            "type": "string"
+          },
+          "rails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "required": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "available": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       },
       "KickoffPlanningMetric": {
         "type": "object",
@@ -12862,6 +12932,13 @@
           },
           "power_coverage": {
             "type": "string"
+          },
+          "feed_failover_loads": {
+            "description": "Maximum planned load on each surviving feed under a single declared feed failure.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
           }
         },
         "required": [
@@ -12898,6 +12975,26 @@
           },
           "connection_count": {
             "type": "integer",
+            "minimum": 0
+          },
+          "unconnected_endpoints": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unselected_cables": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "estimated_routes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unrouted_connections": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "peak_rack_power_ratio": {
+            "type": "number",
             "minimum": 0
           },
           "cable_count": {
@@ -13135,6 +13232,14 @@
           },
           "compute_platform": {
             "type": "string"
+          },
+          "procurement": {
+            "type": "string",
+            "enum": ["existing", "purchase"]
+          },
+          "purchase_quantity": {
+            "type": "integer",
+            "minimum": 0
           },
           "record_key": {
             "type": "string"
@@ -14057,6 +14162,9 @@
         "required": ["resource_key", "source_box", "box"],
         "properties": {
           "resource_key": {
+            "type": "string"
+          },
+          "source_rack_key": {
             "type": "string"
           },
           "source_box": {

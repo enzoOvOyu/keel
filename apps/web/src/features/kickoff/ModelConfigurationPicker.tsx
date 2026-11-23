@@ -28,11 +28,15 @@ export function ModelConfigurationPicker({
   onChange,
   compact = false,
   onSelect,
+  planningCheck = false,
+  storagePorts,
 }: {
   modelType: string;
   computePlatform?: components["schemas"]["CmdbInfrastructureProfile"]["compute_platform"];
   outOfBand?: boolean;
   compact?: boolean;
+  planningCheck?: boolean;
+  storagePorts?: { value: string[]; change: (paths: string[]) => void };
   onSelect?: (
     revision: string,
     label: string,
@@ -112,6 +116,35 @@ export function ModelConfigurationPicker({
     getNextPageParam: (p) => p.next_cursor || undefined,
   });
   const matching = models.data?.pages.flatMap((p) => p.items) || [];
+  const selectedRevision = revisions.data?.pages
+    .flatMap((p) => p.items)
+    .find((r) => r.model_revision_id === value);
+  const spec = selectedRevision?.specification;
+  const missing =
+    spec && planningCheck
+      ? [
+          modelType === "rack" &&
+            !spec.infrastructure?.rack_height_u &&
+            w("柜高", "rack height"),
+          modelType !== "rack" &&
+            modelType !== "rack_scale_system" &&
+            !spec.u_height &&
+            w("U 高", "U height"),
+          modelType !== "rack" &&
+            !spec.infrastructure?.maximum_power_w &&
+            w("整机最大功耗", "maximum system power"),
+          ["server", "switch", "rack_scale_system", "storage"].includes(
+            modelType,
+          ) &&
+            !selectedRevision?.port_templates?.length &&
+            w("端口模板", "port templates"),
+        ].filter(Boolean)
+      : [];
+  const bondPorts =
+    storagePorts &&
+    selectedRevision?.port_templates?.filter((p) =>
+      /(?:^|\/)storage(?:-inband)?(?:\/|$)/i.test(p.template_path),
+    );
   return (
     <div className={compact ? "space-y-3" : "space-y-3 rounded-lg border p-4"}>
       {!compact && (
@@ -269,6 +302,42 @@ export function ModelConfigurationPicker({
                 ))}
             </SelectContent>
           </Select>
+          {missing.length ? (
+            <p role="status" className="text-xs text-warning">
+              {w("本配置待补", "Configuration gaps")} · {missing.join(" · ")}
+            </p>
+          ) : null}
+          {bondPorts && bondPorts.length > 1 && storagePorts && (
+            <details className="rounded-md border p-3">
+              <summary className="cursor-pointer text-sm">
+                {w("已确认的存储 Bond 成员", "Confirmed storage bond members")}
+              </summary>
+              <div className="mt-2 grid gap-2 text-sm">
+                {bondPorts.map((p) => (
+                  <label
+                    key={p.template_path}
+                    className="flex items-center gap-2"
+                  >
+                    <input
+                      type="checkbox"
+                      className="accent-primary"
+                      checked={storagePorts.value.includes(p.template_path)}
+                      onChange={(e) =>
+                        storagePorts.change(
+                          e.target.checked
+                            ? [...storagePorts.value, p.template_path]
+                            : storagePorts.value.filter(
+                                (path) => path !== p.template_path,
+                              ),
+                        )
+                      }
+                    />
+                    {p.name}
+                  </label>
+                ))}
+              </div>
+            </details>
+          )}
           {!revisions.isLoading && !revisions.data?.pages[0].items.length && (
             <p className="text-xs text-muted-foreground">
               {w(

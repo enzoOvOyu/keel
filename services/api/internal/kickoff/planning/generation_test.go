@@ -47,7 +47,7 @@ func TestGenerationRebindsManagementToNearbySwitch(t *testing.T) {
 	ds := []device{{key: "host", kind: "server", rack: in.Resources[1].ResourceKey, model: cm.CmdbModelRevision{PortTemplates: &hostPorts}},
 		{key: "a-far", kind: "switch", role: "oob_switch", rack: in.Resources[0].ResourceKey, model: cm.CmdbModelRevision{PortTemplates: &switchPorts}},
 		{key: "z-near", kind: "switch", role: "oob_switch", rack: in.Resources[1].ResourceKey, model: cm.CmdbModelRevision{PortTemplates: &switchPorts}}}
-	pairs, _ := network(ds, c.KickoffEngineeringProposal{PatternIds: []string{"oob-fanout"}}, routingForPlacement(rs, in, p))
+	pairs, _ := network(ds, c.KickoffEngineeringProposal{PatternIds: []string{"oob-fanout"}}, routingForPlacement(rs, in, p, makeCableIndex(nil, nil)))
 	if len(pairs) != 1 || pairs[0].b != "z-near" {
 		t.Fatalf("layout ignored: %+v", pairs)
 	}
@@ -467,12 +467,12 @@ func TestHostManagementRejectsSameRateQSFPForCopperLAN(t *testing.T) {
 		{key: "near", kind: "switch", role: ManagementSwitchRole, model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{optical})}},
 		{key: "far", kind: "switch", role: ManagementSwitchRole, model: cm.CmdbModelRevision{PortTemplates: ptr([]cm.CmdbPortTemplate{copper})}},
 	}
-	pairs, issues := network(ds, c.KickoffEngineeringProposal{}, func(a, b device) []float32 {
+	pairs, issues := network(ds, c.KickoffEngineeringProposal{}, placementRouting{score: func(a, b device) []float32 {
 		if b.key == "near" {
 			return []float32{1}
 		}
 		return []float32{2}
-	})
+	}})
 	if len(pairs) != 1 || pairs[0].b != "far" {
 		t.Fatalf("wrong copper pairing: %+v %+v", pairs, issues)
 	}

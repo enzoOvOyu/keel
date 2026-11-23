@@ -8514,6 +8514,8 @@ export interface components {
         };
         KickoffInteractiveRackResource: {
             resource_key: string;
+            /** @description Human-readable cabinet label, independent of the stable draft rack key. */
+            display_name?: string;
             /** Format: uuid */
             rack_ci_id?: string;
             /** Format: uuid */
@@ -8558,6 +8560,7 @@ export interface components {
             existing_load_w?: number;
             reserved_power_w?: number;
             allow_high_power?: boolean;
+            /** @description Confirmed site failure domain for equipment placed in this cabinet. */
             failure_domain?: string;
         };
         KickoffPlanningRackReuseResult: {
@@ -8595,6 +8598,7 @@ export interface components {
         };
         KickoffDrawingPlacement: {
             resource_key: string;
+            source_rack_key?: string;
             source_box: components["schemas"]["KickoffDrawingBox"];
             /** @description Local plan view in drawing points, with rows parallel to X and an origin at the room drawing region. */
             box: components["schemas"]["KickoffDrawingBox"];
@@ -8695,6 +8699,17 @@ export interface components {
             clearance_m?: number;
             y_m?: number;
         };
+        KickoffPlanningIssueDetail: {
+            group_keys?: string[];
+            rack_keys?: string[];
+            /** Format: uuid */
+            model_revision_id?: string;
+            network_group?: string;
+            plane?: string;
+            rails?: string[];
+            required?: number;
+            available?: number;
+        };
         KickoffPlanningIssue: {
             code: string;
             subject: string;
@@ -8704,6 +8719,7 @@ export interface components {
             count: number;
             /** @enum {string} */
             scope: "input" | "model" | "placement" | "power" | "network" | "cable" | "contract";
+            detail?: components["schemas"]["KickoffPlanningIssueDetail"];
         };
         KickoffRoomLayoutPreview: {
             specification: components["schemas"]["KickoffRoomLayoutSpecification"];
@@ -8875,6 +8891,10 @@ export interface components {
             network_group?: string;
             /** @enum {string} */
             procurement?: "existing" | "purchase";
+            /** @description Confirmed local feed keys for this group's PSU connections, one entry per PSU. Repeated keys denote multiple connections to that feed. */
+            psu_feeds?: string[];
+            /** @description Explicit expected physical port template paths for a storage bond. Does not configure a live bond. */
+            storage_bond_ports?: string[];
         };
         KickoffPlanningPath: {
             segment_key: string;
@@ -8912,6 +8932,10 @@ export interface components {
                 [key: string]: number;
             };
             power_coverage: string;
+            /** @description Maximum planned load on each surviving feed under a single declared feed failure. */
+            feed_failover_loads?: {
+                [key: string]: number;
+            };
         };
         KickoffPlanningSolution: {
             solution_key: string;
@@ -8920,6 +8944,11 @@ export interface components {
             device_count: number;
             unplaced_count: number;
             connection_count: number;
+            unconnected_endpoints?: number;
+            unselected_cables?: number;
+            estimated_routes?: number;
+            unrouted_connections?: number;
+            peak_rack_power_ratio?: number;
             cable_count: number;
             procurement_length_m: number | null;
             slack_m: number | null;
@@ -9058,6 +9087,9 @@ export interface components {
             parent_label?: string;
             assembly_template_path?: string;
             compute_platform?: string;
+            /** @enum {string} */
+            procurement?: "existing" | "purchase";
+            purchase_quantity?: number;
             record_key: string;
             /** @enum {string} */
             kind: "assembly" | "resource" | "demand" | "port" | "interface" | "device" | "placement" | "connection" | "connection_group" | "bom" | "issue";

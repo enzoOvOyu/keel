@@ -375,7 +375,7 @@ export function PlanningInputs({
               ...patch,
               ...("model_revision_id" in patch &&
               patch.model_revision_id !== r.model_revision_id
-                ? { port_modes: undefined }
+                ? { port_modes: undefined, storage_bond_ports: undefined }
                 : {}),
             }
           : r,
@@ -403,6 +403,18 @@ export function PlanningInputs({
           const roomSheet = s.headers.some((h) =>
             ["row_counts", "row_count", "racks_per_row"].includes(h),
           );
+          const pathSheet = [
+            "segment_key",
+            "from_node",
+            "to_node",
+            "length_m",
+          ].every((h) => s.headers.includes(h));
+          const feedSheet =
+            s.headers.includes("feed_key") && s.headers.includes("capacity_w");
+          const pduSheet =
+            s.headers.includes("pdu_key") && s.headers.includes("feed_key");
+          const occupancySheet =
+            s.headers.includes("u_height") && s.headers.includes("state");
           const names = [
             "resource_key",
             "u_start",
@@ -416,6 +428,23 @@ export function PlanningInputs({
             "path_node",
             "row_order",
             "cable_exit",
+            "display_name",
+            "failure_domain",
+            "feed_key",
+            "capacity_w",
+            "existing_load_w",
+            "reserved_w",
+            "pdu_key",
+            "available_outlets",
+            "u_height",
+            "state",
+            "face",
+            "segment_key",
+            "from_node",
+            "to_node",
+            "length_m",
+            "kind",
+            "media",
             ...(roomSheet
               ? [
                   "row_counts",
@@ -436,7 +465,17 @@ export function PlanningInputs({
           ];
           return {
             sheet: s.sheet,
-            dataset: roomSheet ? ("rooms" as const) : ("racks" as const),
+            dataset: roomSheet
+              ? "rooms"
+              : pathSheet
+                ? "paths"
+                : feedSheet
+                  ? "feeds"
+                  : pduSheet
+                    ? "pdus"
+                    : occupancySheet
+                      ? "occupancy"
+                      : "racks",
             columns: Object.fromEntries(
               s.headers.filter((h) => names.includes(h)).map((h) => [h, h]),
             ),
@@ -458,9 +497,34 @@ export function PlanningInputs({
         }),
       ),
     onSuccess: (data) => {
+      const appliedDrawing = value.room_layouts?.some((l) => l.drawing);
+      const resourceKeys = new Set(value.resources.map((r) => r.resource_key));
+      const rackIds = new Set(
+        value.resources.flatMap((r) => (r.rack_ci_id ? [r.rack_ci_id] : [])),
+      );
+      const imported = appliedDrawing
+        ? data.resources.filter(
+            (r) =>
+              resourceKeys.has(r.resource_key) ||
+              (!!r.rack_ci_id && rackIds.has(r.rack_ci_id)),
+          )
+        : data.resources;
+      if (appliedDrawing && imported.length !== data.resources.length) {
+        data.issues.push({
+          code: "RACK_REFERENCE_MISSING",
+          severity: "warning",
+          scope: "input",
+          subject: "",
+          count: data.resources.length - imported.length,
+          message: w(
+            "有补充行未匹配机柜，请使用本方案的机柜键或 CI ID。",
+            "Some supplemental rows have no matching rack. Use the current plan's rack key or CI ID.",
+          ),
+        });
+      }
       change({
         ...value,
-        resources: mergeImportedRacks(value.resources, data.resources),
+        resources: mergeImportedRacks(value.resources, imported),
         device_groups: [
           ...new Map(
             [...value.device_groups, ...data.device_groups].map((g) => [
@@ -481,15 +545,17 @@ export function PlanningInputs({
           ...new Map(
             [
               ...(value.room_layouts || []),
-              ...(data.room_layouts || []).map((layout) => ({
-                ...layout,
-                layout_id:
-                  value.room_layouts?.find(
-                    (old) =>
-                      old.room === layout.room &&
-                      (old.site || "") === (layout.site || ""),
-                  )?.layout_id || layout.layout_id,
-              })),
+              ...(!appliedDrawing ? data.room_layouts || [] : []).map(
+                (layout) => ({
+                  ...layout,
+                  layout_id:
+                    value.room_layouts?.find(
+                      (old) =>
+                        old.room === layout.room &&
+                        (old.site || "") === (layout.site || ""),
+                    )?.layout_id || layout.layout_id,
+                }),
+              ),
             ].map((layout) => [
               JSON.stringify([layout.site || "", layout.room]),
               layout,
@@ -527,6 +593,8 @@ export function PlanningInputs({
       "path_node",
       "row_order",
       "cable_exit",
+      "display_name",
+      "failure_domain",
     ],
     devices: [
       "group_key",
@@ -536,6 +604,10 @@ export function PlanningInputs({
       "quantity",
       "purpose",
       "role",
+      "network_group",
+      "procurement",
+      "psu_feeds",
+      "storage_bond_ports",
     ],
     feeds: [
       "resource_key",
@@ -543,6 +615,7 @@ export function PlanningInputs({
       "capacity_w",
       "existing_load_w",
       "reserved_w",
+      "failure_domain",
     ],
     paths: ["segment_key", "from_node", "to_node", "length_m", "kind", "media"],
     rooms: [
@@ -563,8 +636,14 @@ export function PlanningInputs({
       "room_width_m",
       "room_depth_m",
     ],
-    pdus: ["resource_key", "pdu_key", "feed_key", "model_revision_id"],
-    occupancy: ["resource_key", "u_start", "u_height", "state"],
+    pdus: [
+      "resource_key",
+      "pdu_key",
+      "feed_key",
+      "model_revision_id",
+      "available_outlets",
+    ],
+    occupancy: ["resource_key", "u_start", "u_height", "state", "face"],
   };
   const fieldNames: Record<string, string> = {
     row_counts: t("roomLayout.counts"),
@@ -685,7 +764,8 @@ export function PlanningInputs({
               </TabsList>
               <div
                 className={
-                  roomMode === "manual" && !drawingApplied
+                  (roomMode === "manual" && !drawingApplied) ||
+                  (roomMode === "drawing" && drawingApplied)
                     ? "flex flex-wrap gap-2"
                     : "hidden"
                 }
@@ -710,19 +790,23 @@ export function PlanningInputs({
                   onClick={() => setImportOpen(true)}
                 >
                   <Upload className="size-4" />
-                  {tr("importRoomData")}
+                  {drawingApplied
+                    ? w("导入机柜补充数据", "Import rack supplements")
+                    : tr("importRoomData")}
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={disabled}
-                  ref={reuseTriggerRef}
-                  onClick={() => setCatalog(true)}
-                >
-                  <Database className="size-4" />
-                  {tr("reuseProjectRacks")}
-                </Button>
+                {!drawingApplied && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={disabled}
+                    ref={reuseTriggerRef}
+                    onClick={() => setCatalog(true)}
+                  >
+                    <Database className="size-4" />
+                    {tr("reuseProjectRacks")}
+                  </Button>
+                )}
               </div>
             </div>
             <TabsContent
@@ -730,6 +814,17 @@ export function PlanningInputs({
               forceMount
               className={roomMode === "drawing" ? "min-w-0" : "hidden"}
             >
+              {mapped.data?.issues.length ? (
+                <div
+                  role="status"
+                  className="space-y-1 border-b px-5 py-3 text-sm text-warning"
+                >
+                  {mapped.data.issues.map((i, n) => (
+                    <p key={n}>{i.message}</p>
+                  ))}
+                </div>
+              ) : null}
+              <ErrorNotice error={upload.error || mapped.error} />
               <RoomDrawingImport
                 active={roomMode === "drawing"}
                 disabled={disabled}
@@ -750,16 +845,10 @@ export function PlanningInputs({
                       : { ...value, ...(drawingDraft || emptyRoomDraft) },
                     data,
                     t("roomDrawing.sameRoom"),
+                    power,
                   );
                   if (!drawingApplied) setManualDraft(roomDraft(value));
-                  change({
-                    ...next,
-                    resources: next.resources.map((rack) =>
-                      power.has(rack.resource_key)
-                        ? { ...rack, ...power.get(rack.resource_key) }
-                        : rack,
-                    ),
-                  });
+                  change(next);
                 }}
               />
             </TabsContent>
@@ -1505,6 +1594,22 @@ export function PlanningInputs({
               <div className="space-y-5 p-5">
                 {edit.kind !== "constraints" && (
                   <ModelConfigurationPicker
+                    planningCheck
+                    storagePorts={
+                      edit.kind === "group" && value.include_storage
+                        ? {
+                            value:
+                              value.device_groups[edit.index]
+                                .storage_bond_ports || [],
+                            change: (paths) =>
+                              group(edit.index, {
+                                storage_bond_ports: paths.length
+                                  ? paths
+                                  : undefined,
+                              }),
+                          }
+                        : undefined
+                    }
                     key={
                       edit.kind +
                       edit.index +
@@ -1565,6 +1670,31 @@ export function PlanningInputs({
                     }}
                   />
                 )}
+                {edit.kind === "group" &&
+                  (() => {
+                    const g = value.device_groups[edit.index];
+                    return (
+                      <Field label={w("采购口径", "Procurement")}>
+                        <Choice
+                          label={w("采购口径", "Procurement")}
+                          value={g.procurement || "unknown"}
+                          options={[
+                            ["unknown", w("未确认", "Unconfirmed")],
+                            ["existing", w("已有设备", "Existing equipment")],
+                            ["purchase", w("待采购", "To purchase")],
+                          ]}
+                          onChange={(v) =>
+                            group(edit.index, {
+                              procurement:
+                                v === "unknown"
+                                  ? undefined
+                                  : (v as Group["procurement"]),
+                            })
+                          }
+                        />
+                      </Field>
+                    );
+                  })()}
                 {edit.kind === "rack"
                   ? (() => {
                       const r = value.resources[edit.index];
@@ -1625,6 +1755,16 @@ export function PlanningInputs({
                               }
                             />
                           </Field>
+                          <Field label={w("现场故障域", "Site failure domain")}>
+                            <Input
+                              value={r.failure_domain || ""}
+                              onChange={(e) =>
+                                rack(edit.index, {
+                                  failure_domain: e.target.value || undefined,
+                                })
+                              }
+                            />
+                          </Field>
                           <Field label={tr("feedHint")}>
                             <Textarea
                               defaultValue={(r.feeds || [])
@@ -1634,6 +1774,7 @@ export function PlanningInputs({
                                     f.capacity_w,
                                     f.existing_load_w,
                                     f.reserved_w,
+                                    f.failure_domain,
                                   ].join(","),
                                 )
                                 .join("\n")}
@@ -1642,7 +1783,9 @@ export function PlanningInputs({
                                   .split("\n")
                                   .filter(Boolean)
                                   .map((line) => {
-                                    const [feed_key, a, b, c] = line.split(",");
+                                    const [feed_key, a, b, c, domain] = line
+                                      .split(",")
+                                      .map((part) => part.trim());
                                     return {
                                       feed_key,
                                       capacity_w: Number(a),
@@ -1654,9 +1797,49 @@ export function PlanningInputs({
                                         c === undefined || c === ""
                                           ? null
                                           : Number(c),
+                                      failure_domain: domain || undefined,
                                     };
                                   });
                                 rack(edit.index, { feeds });
+                              }}
+                            />
+                          </Field>
+                          <Field
+                            label={w(
+                              "PDU（名称、回路、可用插座数；每行一项）",
+                              "PDUs (name, feed, available outlets; one per line)",
+                            )}
+                          >
+                            <Textarea
+                              defaultValue={(r.pdus || [])
+                                .map((p) =>
+                                  [
+                                    p.resource_key,
+                                    p.feed_key,
+                                    p.available_outlets,
+                                  ].join(","),
+                                )
+                                .join("\n")}
+                              onBlur={(e) => {
+                                const pdus = e.target.value
+                                  .split("\n")
+                                  .map((line) =>
+                                    line
+                                      .split(",")
+                                      .map((value) => value.trim()),
+                                  )
+                                  .filter(([name, feed]) => !!name && !!feed)
+                                  .map(([resource_key, feed_key, outlets]) => ({
+                                    ...r.pdus?.find(
+                                      (p) => p.resource_key === resource_key,
+                                    ),
+                                    resource_key,
+                                    feed_key,
+                                    available_outlets: outlets
+                                      ? Number(outlets)
+                                      : undefined,
+                                  }));
+                                rack(edit.index, { pdus });
                               }}
                             />
                           </Field>
@@ -1700,7 +1883,7 @@ export function PlanningInputs({
                                   ...value.resources.map(
                                     (r): [string, string] => [
                                       r.resource_key,
-                                      r.resource_key,
+                                      r.display_name || r.resource_key,
                                     ],
                                   ),
                                 ]}
@@ -1724,14 +1907,55 @@ export function PlanningInputs({
                                         r.row &&
                                         (!g.fixed_rack ||
                                           r.resource_key === g.fixed_rack)
-                                          ? [r.row]
+                                          ? [
+                                              [
+                                                r.site || "",
+                                                r.room || "",
+                                                r.row,
+                                              ].join("/"),
+                                            ]
                                           : [],
                                       ),
                                     ),
-                                  ].map((row): [string, string] => [row, row]),
+                                  ]
+                                    .concat(g.fixed_row ? [g.fixed_row] : [])
+                                    .filter(
+                                      (row, index, rows) =>
+                                        rows.indexOf(row) === index,
+                                    )
+                                    .map((row): [string, string] => [
+                                      row,
+                                      row
+                                        .split("/")
+                                        .filter(Boolean)
+                                        .join(" · "),
+                                    ]),
                                 ]}
                               />
                             </Field>
+                            {value.resources.some((r) => r.feeds?.length) && (
+                              <Field
+                                label={w(
+                                  "已确认 PSU 接入回路",
+                                  "Confirmed PSU feeds",
+                                )}
+                              >
+                                <Input
+                                  defaultValue={g.psu_feeds?.join(", ") || ""}
+                                  onBlur={(e) => {
+                                    const feeds = e.target.value
+                                      .split(/[,，]/)
+                                      .map((name) => name.trim())
+                                      .filter(Boolean);
+                                    group(edit.index, {
+                                      psu_feeds: feeds.length
+                                        ? feeds
+                                        : undefined,
+                                    });
+                                  }}
+                                />
+                              </Field>
+                            )}
                             {g.asset_type !== "rack_scale_system" && (
                               <>
                                 <Field label={w("机柜分配", "Rack assignment")}>

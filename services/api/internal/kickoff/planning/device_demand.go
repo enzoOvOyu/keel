@@ -2,10 +2,12 @@ package planning
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -46,15 +48,7 @@ func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			servers += group.Quantity
 		case "switch":
 			switches += group.Quantity
-			role := networkRole(value(group.Role))
-			if role == "" || role == "unassigned" {
-				switch group.Purpose {
-				case "management", "oob":
-					role = "oob_switch"
-				case "storage":
-					role = "storage_switch"
-				}
-			}
+			role := switchGroupRole(group)
 			switchRoles[role] += group.Quantity
 		}
 	}
@@ -87,6 +81,18 @@ func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		checks = append(checks, local("存储网络尚缺交换机型号与数量。", "Select a storage switch model and quantity."))
 	}
 	proposal := ApplyNetworkIntent(in, c.KickoffEngineeringProposal{})
+	var references []string
+	if in.ComputePattern != nil {
+		for _, g := range in.DeviceGroups {
+			if candidate := skill.PreferredReference(string(value(g.Platform)), models[value(g.ModelRevisionId)].ModelId); candidate != "" && !slices.Contains(references, candidate) {
+				references = append(references, candidate)
+			}
+		}
+	}
+	if len(references) > 0 {
+		proposal.ReferenceId = references[0]
+		proposal.ReferenceIds = &references
+	}
 	input, modeIssues := ApplyProposalModes(in, proposal, models)
 	for _, item := range modeIssues {
 		checks = append(checks, item.Message)
@@ -108,14 +114,10 @@ func CheckDeviceDemand(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 	for _, item := range suggestions {
 		appendIssue(item)
 	}
-	if value(in.IncludeOob) || switchRoles[ManagementSwitchRole] > 0 {
-		devices, _ := planningDevices(sized, models, Policy(sized))
-		p := c.KickoffEngineeringProposal{}
-		if value(in.IncludeOob) {
-			p.PatternIds = []string{"oob-fanout"}
-		}
-		_, issues := network(devices, p)
-		for _, item := range issues {
+	devices, _ := planningDevices(sized, models, Policy(sized))
+	_, issues := network(devices, proposal)
+	for _, item := range issues {
+		if item.Code != "FAILURE_DOMAIN_UNEVALUATED" && item.Code != "REFERENCE_SCALE_ADAPTED" && item.Code != "REFERENCE_DUAL_PLANE_ADAPTED" {
 			appendIssue(item)
 		}
 	}

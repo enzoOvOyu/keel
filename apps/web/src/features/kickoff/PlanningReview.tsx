@@ -335,6 +335,7 @@ export function PlanningReview({
         `${r.quantity ?? 0} ${r.asset_type === "rack_scale_system" ? w("柜 / 套", "systems") : w("台", "devices")}`,
     ),
     col(w("已落位", "Placed"), (r) => r.placed_quantity),
+    col(w("待采购", "To purchase"), (r) => r.purchase_quantity ?? "—"),
     col(w("待落位", "Unplaced"), (r) => (
       <span
         className={
@@ -562,7 +563,17 @@ export function PlanningReview({
                     !generation.staged_solution ||
                     s.solution_key === generation.staged_solution,
                 )
-                .map((s) => [s.solution_key, name(s.solution_key)])}
+                .map((s) => [
+                  s.solution_key,
+                  [
+                    name(s.solution_key),
+                    `${s.cross_row_count} ${w("跨排", "cross-row")}`,
+                    s.procurement_length_m == null
+                      ? w("采购长度待补", "Length pending")
+                      : `${Math.round(s.procurement_length_m).toLocaleString()} m`,
+                    `${s.sku_count} SKU`,
+                  ].join(" · "),
+                ])}
             />
           )}
         </div>
@@ -581,6 +592,44 @@ export function PlanningReview({
             </div>
           ))}
         </dl>
+        {solution.unconnected_endpoints != null && (
+          <div className="flex flex-wrap gap-x-5 gap-y-1 border-t px-5 py-2.5 text-xs tabular-nums text-muted-foreground">
+            {solution.unconnected_endpoints > 0 && (
+              <span className="text-warning">
+                {w("待配端点", "Unconnected endpoints")}{" "}
+                {solution.unconnected_endpoints}
+              </span>
+            )}
+            {!!solution.unselected_cables && (
+              <span className="text-warning">
+                {w("待选线缆", "Cables to select")} {solution.unselected_cables}
+              </span>
+            )}
+            {!!solution.estimated_routes && (
+              <span>
+                {w("估算路径", "Estimated routes")} {solution.estimated_routes}
+              </span>
+            )}
+            {!!solution.unrouted_connections && (
+              <span className="text-warning">
+                {w("路径待确认", "Routes pending")}{" "}
+                {solution.unrouted_connections}
+              </span>
+            )}
+            {solution.procurement_length_m != null && (
+              <span>
+                {w("采购总长", "Procurement length")}{" "}
+                {Math.round(solution.procurement_length_m).toLocaleString()} m
+              </span>
+            )}
+            {solution.peak_rack_power_ratio != null && (
+              <span>
+                {w("单柜峰值占可用功率", "Peak share of rack power budget")}{" "}
+                {(solution.peak_rack_power_ratio * 100).toFixed(1)}%
+              </span>
+            )}
+          </div>
+        )}
         {quantityConflict && (
           <div className="flex flex-wrap items-start justify-between gap-3 border-t bg-warning/5 px-5 py-4">
             <div className="flex min-w-0 gap-3">

@@ -21,6 +21,23 @@ func networkRole(role string) string {
 	}
 	return role
 }
+
+func switchGroupRole(g c.KickoffInteractiveDeviceGroup) string {
+	role := networkRole(value(g.Role))
+	if role != "" && role != "unassigned" {
+		return role
+	}
+	switch strings.ToLower(g.Purpose) {
+	case "oob":
+		return "oob_switch"
+	case "management":
+		return ManagementSwitchRole
+	case "storage":
+		return "storage_switch"
+	default:
+		return role
+	}
+}
 func networkPort(p cm.CmdbPortTemplate, technology string) bool {
 	return p.PortKind != "infiniband" && technology != "infiniband" || p.PortKind != "ethernet" && technology == "infiniband"
 }
@@ -52,6 +69,16 @@ func planningPatterns(ids []string) ([]string, bool) {
 }
 
 const ManagementSwitchRole = skill.HostManagementRole
+
+func planningSwitchSlots(model cm.CmdbModelRevision, plane string) []cm.CmdbPortTemplate {
+	if plane == "management" || plane == "storage" {
+		return slices.DeleteFunc(Slots(model, "all"), func(p cm.CmdbPortTemplate) bool {
+			return isManagementPath(strings.ToLower(p.TemplatePath)) ||
+				(plane == "management" && p.PortKind == "infiniband")
+		})
+	}
+	return switchSlots(model, plane)
+}
 
 func isCopperAccess(p cm.CmdbPortTemplate) bool { return strings.EqualFold(value(p.Connector), "RJ45") }
 
@@ -159,12 +186,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				target := d.kind == "switch" && (plane == "compute" && role == "leaf" || plane == "oob" && role == "oob_switch" || plane == "storage" && role == "storage_switch" || plane == "management" && role == ManagementSwitchRole)
 				if target {
 					leaves = append(leaves, d)
-					ports[d.key] = switchSlots(d.model, plane)
-					if plane == "management" {
-						ports[d.key] = slices.DeleteFunc(Slots(d.model, "all"), func(p cm.CmdbPortTemplate) bool {
-							return isManagementPath(strings.ToLower(p.TemplatePath)) || p.PortKind == "infiniband"
-						})
-					}
+					ports[d.key] = planningSwitchSlots(d.model, plane)
 					continue
 				}
 				if plane == "compute" && d.kind == "switch" && role == "spine" {
@@ -183,11 +205,17 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 					continue
 				}
 				endpoints = append(endpoints, d)
-				ports[d.key] = endpointSlots(d.model, plane, d.kind == "switch")
+				ports[d.key] = deviceEndpointSlots(d, plane)
+				if plane == "storage" && len(value(d.groupInput.StorageBondPorts)) > len(ports[d.key]) {
+					required, available := len(value(d.groupInput.StorageBondPorts)), len(ports[d.key])
+					i := issue("network", "STORAGE_BOND_MEMBER_UNKNOWN", d.key, "部分存储 Bond 成员不属于此型号的存储端口 / Some storage bond members are absent from this revision", required-available)
+					i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{d.group}), ModelRevisionId: d.groupInput.ModelRevisionId, Plane: ptr(plane), Required: &required, Available: &available}
+					issues = append(issues, i)
+				}
 				if plane == "compute" {
 					rails = max(rails, len(ports[d.key]))
 					platform := string(value(d.groupInput.Platform))
-					rule := skill.ReferenceWiring(p, platform)
+					rule := skill.ReferenceWiringForModel(p, platform, d.model.ModelId)
 					switch {
 					case rule == nil:
 						unmatchedPlatform = unmatchedPlatform || platform != ""
@@ -213,6 +241,9 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				if ib {
 					groupTechnology = "infiniband"
 				}
+			}
+			if dual && len(routes) > 0 && routes[0].domain != nil {
+				orderSwitchesByDomain(leaves, spines, routes[0].domain)
 			}
 			if referenceConflict || reference != nil && unmatchedPlatform {
 				issues = append(issues, issue("network", "COMPUTE_REFERENCE_SCOPE_CONFLICT", group, "计算设备组包含不同参考规则的设备，请按架构划分网络组 / Separate incompatible compute reference rules into network groups", 1))
@@ -248,7 +279,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				if dual && len(reference.PortRails) > 0 {
 					issues = append(issues, issue("network", "REFERENCE_DUAL_PLANE_ADAPTED", group, "每台服务器的 8 条独立计算链路按 4+4 分到两个平面 / Eight independent server links assigned 4+4 to separate planes", referenceNodes))
 				}
-				if reference.SUSize > 0 {
+				if reference.SUSize > 0 && groupTechnology == "infiniband" {
 					issues = append(issues, issue("network", "REFERENCE_IB_UFM_UNPLANNED", group, "已规划计算端接和 SU 上联；UFM 连接需按实际管理节点另行确认 / Compute and SU uplinks planned; UFM needs its actual management endpoints", 1))
 				}
 			} else if plane == "compute" && p.ReferenceId != "" {
@@ -260,7 +291,22 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 					issues = append(issues, issue("network", "HOST_MANAGEMENT_PORT_UNKNOWN", group, "当前网络组无已登记主机管理端口 / No declared host management ports in this network group", 1))
 				}
 			}
-			missing := 0
+			gaps := map[string]*endpointGap{}
+			gap := func(d device, plane, rail string, assigned bool) {
+				if gaps[plane] == nil {
+					gaps[plane] = &endpointGap{groups: map[string]bool{}, rails: map[string]bool{}}
+				}
+				g := gaps[plane]
+				g.required++
+				if assigned {
+					g.available++
+				} else {
+					g.groups[d.group] = true
+					if rail != "" {
+						g.rails[rail] = true
+					}
+				}
+			}
 			unmapped := 0
 			leafLoad := map[string]int64{}
 			availableBandwidth := make(map[string]int64, len(leaves))
@@ -299,7 +345,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 					if plane == "oob" {
 						issues = append(issues, issue("network", "OOB_MANAGEMENT_PORT_UNKNOWN", d.key, "型号未登记可用于带外接入的管理口 / No OOB management port is registered in the model", 1))
 					} else if plane != "management" {
-						missing++
+						gap(d, plane, "", false)
 					}
 					continue
 				}
@@ -307,7 +353,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 					clear(leafStart)
 					scores := make([][]float32, len(leaves))
 					for i, leaf := range leaves {
-						scores[i] = routes[0](d, leaf)
+						scores[i] = routes[0].score(d, leaf)
 					}
 					sort.Slice(order, func(i, j int) bool {
 						a, b := order[i], order[j]
@@ -329,20 +375,35 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 						continue
 					}
 					found := false
-					slot := railAssignment{plane: pn % 2}
-					if structured {
-						var mapped bool
-						slot, mapped = referenceRail(reference, ap, dual)
-						if !mapped || !reference.Supports(string(value(d.groupInput.Platform))) {
-							unmapped++
-							continue
-						}
+					slot, bucket, mapped := computeCohort(reference, ap, pn, rails, unitByDevice[d.key], dual)
+					if !mapped {
+						unmapped++
+						continue
 					}
-					bucket := pn % rails
-					if structured {
-						bucket = (unitByDevice[d.key]*len(reference.RailGroups)+slot.group)*planes + slot.plane
+					planeKey := plane
+					if dual {
+						planeKey = planeLabel(slot.plane)
 					}
 					capacityKey := fmt.Sprintf("%d|%s|%v|%t", bucket, ap.PortKind, ap.SupportedSpeedBps, isCopperAccess(ap))
+					var fallback device
+					var fallbackPort cm.CmdbPortTemplate
+					commit := func(leaf device, bp cm.CmdbPortTemplate) bool {
+						if !add(d, leaf, ap, bp) {
+							return false
+						}
+						if dual {
+							out[len(out)-1].planningPlane = planeKey
+						}
+						if structured {
+							out[len(out)-1].rail = slot.label
+							if reference.SUSize > 0 {
+								out[len(out)-1].planningUnit = strconv.Itoa(unitByDevice[d.key] + 1)
+							}
+						}
+						leafLoad[leaf.key] += int64(commonSpeed(ap, bp))
+						availableBandwidth[leaf.key] -= int64(speed(bp))
+						return true
+					}
 					for oi := leafStart[capacityKey]; oi < len(order); oi++ {
 						li := order[oi]
 						leaf := leaves[li]
@@ -364,28 +425,24 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 						portKey := capacityKey + "|" + leaf.key
 						for pi := portStart[portKey]; pi < len(ports[leaf.key]); pi++ {
 							bp := ports[leaf.key][pi]
-							portStart[portKey] = pi
 							if used[leaf.key+"/"+bp.Name] || !networkPort(bp, groupTechnology) || !compatible(ap, bp) ||
 								isManagementPlane(plane) && isCopperAccess(ap) != isCopperAccess(bp) {
+								if portStart[portKey] == pi {
+									portStart[portKey] = pi + 1
+								}
 								continue
 							}
 							if (rail || dual) && len(spines) > 0 &&
 								availableBandwidth[leaf.key]-int64(speed(bp)) < leafLoad[leaf.key]+int64(commonSpeed(ap, bp)) {
 								continue
 							}
-							if add(d, leaf, ap, bp) {
-								if structured {
-									if dual {
-										out[len(out)-1].planningPlane = planeLabel(slot.plane)
-									}
-									out[len(out)-1].rail = slot.label
-									if reference.SUSize > 0 {
-										out[len(out)-1].planningUnit = strconv.Itoa(unitByDevice[d.key] + 1)
-									}
+							if len(routes) > 0 && routes[0].canPair != nil && !routes[0].canPair(d, leaf, ap, bp, plane, groupTechnology) {
+								if fallback.key == "" {
+									fallback, fallbackPort = leaf, bp
 								}
-								leafLoad[leaf.key] += int64(commonSpeed(ap, bp))
-								availableBandwidth[leaf.key] -= int64(speed(bp))
-								found = true
+								continue
+							}
+							if found = commit(leaf, bp); found {
 								break
 							}
 						}
@@ -394,17 +451,20 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 							break
 						}
 						// For this capability demand, used/reserved capacity only shrinks.
-						leafStart[capacityKey] = oi + 1
+						if fallback.key == "" {
+							leafStart[capacityKey] = oi + 1
+						}
 					}
-					if !found {
-						missing++
+					if !found && fallback.key != "" {
+						found = commit(fallback, fallbackPort)
 					}
+					gap(d, planeKey, slot.label, found)
 				}
 			}
 			if unmapped > 0 {
 				issues = append(issues, issue("network", "REFERENCE_RAIL_PORT_UNMAPPED", group, "部分计算端口缺少参考 Rail 映射或 2×400G 模式；已保留可匹配端接 / Some compute ports lack a reference rail or compatible breakout", unmapped))
 			}
-			if plane == "oob" && oobReference != nil && len(leaves) > 0 && len(oobAggregation) > 0 {
+			if plane == "oob" && len(leaves) > 0 && len(oobAggregation) > 0 {
 				issues = append(issues, connectOOBUplinks(oobReference, leaves, oobAggregation, add)...)
 			}
 			if rail || dual {
@@ -441,7 +501,7 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 								if len(routes) == 0 {
 									return false
 								}
-								return lexLess(routes[0](leaf, spines[order[i]]), routes[0](leaf, spines[order[j]]))
+								return lexLess(routes[0].score(leaf, spines[order[i]]), routes[0].score(leaf, spines[order[j]]))
 							})
 						}
 						for _, si := range order {
@@ -451,10 +511,10 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 							spine := spines[si]
 							for _, bp := range ports[spine.key] {
 								if add(leaf, spine, ap, bp) {
+									if dual {
+										out[len(out)-1].planningPlane = planeLabel(li % 2)
+									}
 									if structured {
-										if dual {
-											out[len(out)-1].planningPlane = planeLabel(li % 2)
-										}
 										if reference.SUSize > 0 {
 											out[len(out)-1].planningUnit = strconv.Itoa(li/len(reference.RailGroups) + 1)
 										}
@@ -479,14 +539,50 @@ func network(ds []device, p c.KickoffEngineeringProposal, routes ...placementRou
 				}
 			}
 			if dual {
-				issues = append(issues, issue("network", "FAILURE_DOMAIN_UNEVALUATED", group, "规划端口已分配到不同交换机；未以序号冒充现场故障域 / Distinct switches do not assert field failure domains", 1))
+				issues = append(issues, planeDomainIssues(group, leaves, spines, routes)...)
 			}
-			if missing > 0 {
-				issues = append(issues, issue("network", "ENDPOINT_CAPACITY_GAP", fmt.Sprintf("%s/%s", plane, group), "端点能力或交换机容量不足；有效配对已保留 / Valid pairs retained; endpoint capacity incomplete", missing))
+			for _, key := range []string{plane, "A", "B"} {
+				g := gaps[key]
+				if g == nil || g.required == g.available {
+					continue
+				}
+				rails := sortedStringKeys(g.rails)
+				message := fmt.Sprintf("%s 平面已配 %d / %d 个端点 / %s plane has %d of %d required endpoints", key, g.available, g.required, key, g.available, g.required)
+				if len(rails) > 0 {
+					message += " · Rail " + strings.Join(rails, ", ")
+				}
+				i := issue("network", "ENDPOINT_CAPACITY_GAP", fmt.Sprintf("%s/%s", key, group), message, g.required-g.available)
+				i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr(sortedStringKeys(g.groups)),
+					NetworkGroup: ptr(group), Plane: ptr(key), Rails: &rails, Required: ptr(g.required), Available: ptr(g.available)}
+				issues = append(issues, i)
 			}
 		}
 	}
 	return out, issues
+}
+
+type endpointGap struct {
+	required, available int
+	groups, rails       map[string]bool
+}
+
+func sortedStringKeys(m map[string]bool) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return naturalPortLess(keys[i], keys[j]) })
+	return keys
+}
+
+func deviceEndpointSlots(d device, plane string) []cm.CmdbPortTemplate {
+	ports := endpointSlots(d.model, plane, d.kind == "switch")
+	if plane == "storage" && len(value(d.groupInput.StorageBondPorts)) > 0 {
+		return slices.DeleteFunc(ports, func(p cm.CmdbPortTemplate) bool {
+			return !slices.Contains(*d.groupInput.StorageBondPorts, p.TemplatePath)
+		})
+	}
+	return ports
 }
 
 // Management, data and storage endpoint scopes are catalog paths, not names

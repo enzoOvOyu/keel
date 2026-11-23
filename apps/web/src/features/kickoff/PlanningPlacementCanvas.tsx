@@ -20,6 +20,7 @@ type RoomDrawing = ComponentProps<typeof RoomDimensionCanvas>["data"];
 type RoomLayouts = NonNullable<
   components["schemas"]["KickoffInteractiveInput"]["room_layouts"]
 >;
+const resourceKey = (r: PlanningRecord) => r.rack_key ?? r.label;
 
 function reviewRoomDrawing(
   members: PlanningRecord[],
@@ -55,7 +56,8 @@ function reviewRoomDrawing(
     const row = rows.get(rowIndex) ?? [];
     const rack = {
       ...layout,
-      resource_key: record.label,
+      resource_key: resourceKey(record),
+      displayLabel: record.resource?.display_name,
       row_index: rowIndex,
       slot_index: oneLayout ? layout!.slot_index : row.length,
       height_u: record.rack_capacity_u ?? layout?.height_u,
@@ -200,17 +202,18 @@ export function PlanningPlacementCanvas({
     solution.solution_key,
     "resource",
     { rack: rackId },
-    !!rackId && !resources.some((r) => r.label === rackId),
+    !!rackId && !resources.some((r) => resourceKey(r) === rackId),
   );
   const requestedRack = targetRack.data?.pages[0]?.items[0];
   const visibleResources = useMemo(
     () =>
-      requestedRack && !resources.some((r) => r.label === requestedRack.label)
+      requestedRack &&
+      !resources.some((r) => resourceKey(r) === resourceKey(requestedRack))
         ? [...resources, requestedRack]
         : resources,
     [requestedRack, resources],
   );
-  const target = visibleResources.find((r) => r.label === rackId);
+  const target = visibleResources.find((r) => resourceKey(r) === rackId);
   const rooms = useMemo(
     () => [
       ...new Map(
@@ -241,18 +244,21 @@ export function PlanningPlacementCanvas({
     [visibleResources, currentRoom],
   );
   const roomMetrics = solution.racks.filter((m) =>
-    members.some((r) => r.label === m.rack_key),
+    members.some((r) => resourceKey(r) === m.rack_key),
   );
   const selected =
-    members.find((r) => r.label === rackId) ||
-    members.find((r) => solution.racks.some((m) => m.rack_key === r.label)) ||
+    members.find((r) => resourceKey(r) === rackId) ||
+    members.find((r) =>
+      solution.racks.some((m) => m.rack_key === resourceKey(r)),
+    ) ||
     members[0];
+  const selectedRack = selected && resourceKey(selected);
   const placements = usePlanningRecords(
     planId,
     runId,
     solution.solution_key,
     "device",
-    { rack: selected?.label },
+    { rack: selectedRack },
     !!selected,
   );
   const placementRows = usePlanningRecords(
@@ -260,7 +266,7 @@ export function PlanningPlacementCanvas({
     runId,
     solution.solution_key,
     "placement",
-    { rack: selected?.label },
+    { rack: selectedRack },
     !!selected,
   );
   const byAsset = new Map(
@@ -270,7 +276,7 @@ export function PlanningPlacementCanvas({
     ...d,
     ...byAsset.get(d.label),
   }));
-  const metric = solution.racks.find((r) => r.rack_key === selected?.label);
+  const metric = solution.racks.find((r) => r.rack_key === selectedRack);
   const drawing = useMemo(
     () => reviewRoomDrawing(members, roomLayouts ?? [], hasMore),
     [members, roomLayouts, hasMore],
@@ -341,7 +347,7 @@ export function PlanningPlacementCanvas({
                   key={r.record_key}
                   size="sm"
                   variant={
-                    r.rack_key === selected?.label ? "secondary" : "outline"
+                    r.rack_key === selectedRack ? "secondary" : "outline"
                   }
                   onClick={() => onRack(r.rack_key!)}
                 >
@@ -375,7 +381,7 @@ export function PlanningPlacementCanvas({
               key={currentRoom}
               data={drawing}
               selection={{
-                active: selected?.label,
+                active: selectedRack,
                 highlighted,
                 counts: rackCounts,
                 select: onRack,
@@ -453,6 +459,33 @@ export function PlanningPlacementCanvas({
                     "Some device power is unavailable; missing is not zero.",
                   )}
                 </p>
+              )}
+              {!!Object.keys(metric?.feed_loads ?? {}).length && (
+                <div className="mb-4 grid gap-1.5 text-xs">
+                  <p className="font-medium text-muted-foreground">
+                    {w("规划回路负载", "Planned load by feed")}
+                    {metric?.power_coverage === "feed_estimate" &&
+                      ` · ${w("估算", "Estimated")}`}
+                  </p>
+                  {Object.entries(metric?.feed_loads ?? {}).map(
+                    ([feed, watts]) => (
+                      <div
+                        key={feed}
+                        className="flex flex-wrap justify-between gap-2 tabular-nums"
+                      >
+                        <span>{feed}</span>
+                        <span>
+                          {power(watts)}
+                          {metric?.feed_failover_loads?.[feed] != null && (
+                            <span className="ml-2 text-muted-foreground">
+                              N−1 {power(metric.feed_failover_loads[feed])}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    ),
+                  )}
+                </div>
               )}
               <div className="flex gap-3">
                 {capacity != null && capacity > 0 && (

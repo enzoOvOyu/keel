@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/kickoff/skill"
 	c "keel/services/api/internal/kickoffclient"
@@ -12,7 +13,7 @@ import (
 
 const OOBUplinkRole = "oob_aggregation"
 
-func referenceForGroups(p c.KickoffEngineeringProposal, groups []c.KickoffInteractiveDeviceGroup) (*skill.WiringProfile, bool) {
+func referenceForGroups(p c.KickoffEngineeringProposal, groups []c.KickoffInteractiveDeviceGroup, models map[uuid.UUID]cm.CmdbModelRevision) (*skill.WiringProfile, bool) {
 	var selected *skill.WiringProfile
 	unmatchedPlatform := false
 	for _, g := range groups {
@@ -20,7 +21,8 @@ func referenceForGroups(p c.KickoffEngineeringProposal, groups []c.KickoffIntera
 			continue
 		}
 		platform := string(value(g.Platform))
-		rule := skill.ReferenceWiring(p, platform)
+		model := models[value(g.ModelRevisionId)]
+		rule := skill.ReferenceWiringForModel(p, platform, model.ModelId)
 		switch {
 		case rule == nil:
 			unmatchedPlatform = unmatchedPlatform || platform != ""
@@ -106,12 +108,27 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 	// The existing input selects aggregation devices, but has no dedicated OOB
 	// redundancy requirement. One supported uplink fulfills that explicit intent.
 	const requiredUplinks = 1
+	rate, target := 0, requiredUplinks
+	if rule != nil {
+		rate, target = rule.OOBRateBps, max(requiredUplinks, rule.OOBUplinks)
+	}
 	available := func(d device) []cm.CmdbPortTemplate {
 		var ports []cm.CmdbPortTemplate
 		for _, p := range Slots(d.model, "all") {
-			if !isManagementPath(strings.ToLower(p.TemplatePath)) && slices.Contains(p.SupportedSpeedBps, rule.OOBRateBps) {
+			if !isManagementPath(strings.ToLower(p.TemplatePath)) && (!isCopperAccess(p) || speed(p) > 1000000000) {
 				ports = append(ports, p)
 			}
+		}
+		if rate > 0 {
+			slices.SortStableFunc(ports, func(a, b cm.CmdbPortTemplate) int {
+				if slices.Contains(a.SupportedSpeedBps, rate) == slices.Contains(b.SupportedSpeedBps, rate) {
+					return 0
+				}
+				if slices.Contains(a.SupportedSpeedBps, rate) {
+					return -1
+				}
+				return 1
+			})
 		}
 		return ports
 	}
@@ -130,7 +147,7 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 				}
 				linked := false
 				for _, bp := range ports[b.key] {
-					if commonSpeed(a, bp) == rule.OOBRateBps && add(leaf, b, a, bp) {
+					if add(leaf, b, a, bp) {
 						peers[b.key] = true
 						linked = true
 						count++
@@ -141,12 +158,14 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 					break
 				}
 			}
-			if count == rule.OOBUplinks {
+			if count >= target {
 				break
 			}
 		}
 		if count < requiredUplinks {
-			issues = append(issues, issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "带外汇聚缺少独立的 100G 端口；已保留可生成上联 / Independent 100G OOB uplink capacity is incomplete", requiredUplinks-count))
+			i := issue("network", "OOB_UPLINK_CAPACITY_GAP", leaf.key, "带外交换机和汇聚设备缺少共同支持的上联端口 / The OOB switch and aggregation lack a compatible uplink", requiredUplinks-count)
+			i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{leaf.group}), ModelRevisionId: leaf.groupInput.ModelRevisionId, Required: ptr(requiredUplinks), Available: ptr(count)}
+			issues = append(issues, i)
 		}
 	}
 	return issues
@@ -155,6 +174,18 @@ func connectOOBUplinks(rule *skill.WiringProfile, access, aggregation []device, 
 type railAssignment struct {
 	group, plane int
 	label        string
+}
+
+func computeCohort(rule *skill.WiringProfile, port cm.CmdbPortTemplate, ordinal, rails, unit int, dual bool) (railAssignment, int, bool) {
+	if rule == nil {
+		return railAssignment{plane: ordinal % 2}, ordinal % rails, true
+	}
+	slot, ok := referenceRail(rule, port, dual)
+	planes := 1
+	if dual {
+		planes = 2
+	}
+	return slot, (unit*len(rule.RailGroups)+slot.group)*planes + slot.plane, ok
 }
 
 // Rail identity comes from reviewed template paths, independent of list order,

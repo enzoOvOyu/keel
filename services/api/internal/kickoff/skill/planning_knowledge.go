@@ -3,20 +3,25 @@ package skill
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"keel/services/api/internal/kickoff/knowledge"
 	c "keel/services/api/internal/kickoffclient"
+	"keel/services/api/internal/platform/ragflow"
 )
 
 type planningKnowledge struct {
-	Catalog c.KickoffEngineeringCatalog
-	Support map[string][]uuid.UUID
-	Missing []string
-	Topics  []string
+	Catalog   c.KickoffEngineeringCatalog
+	Support   map[string][]uuid.UUID
+	Missing   []string
+	Topics    []string
+	Retrieval *RetrievalEvidence
 }
 
 func sameReferenceDocument(reference, source string) bool {
@@ -86,28 +91,54 @@ func planningKnowledgeQueries(in Input, platforms []string, sources []knowledge.
 		state.Topics = append(state.Topics, topic)
 	}
 	sort.Strings(state.Topics)
+	configured, _ := input["preferred_references"].(map[string]string)
+	preferred := maps.Clone(configured)
+	if len(preferred) == 0 {
+		preferred = map[string]string{}
+		if raw, ok := input["preferred_references"].(map[string]any); ok {
+			for platform, value := range raw {
+				if id, ok := value.(string); ok {
+					preferred[platform] = id
+				}
+			}
+		}
+	}
+	compatible := func(ref c.KickoffEngineeringReference) bool {
+		if requested != "" {
+			return contains(ref.PatternIds, requested)
+		}
+		if technology != "infiniband" && technology != "roce" && technology != "ethernet" {
+			return true
+		}
+		for _, pattern := range catalog.Patterns {
+			if pattern.NetworkPlane == "compute" && contains(ref.PatternIds, pattern.PatternId) &&
+				(contains(pattern.Technologies, technology) || (technology == "ethernet" && contains(pattern.Technologies, "roce"))) {
+				return true
+			}
+		}
+		return false
+	}
+	// A named project mode takes precedence over an exact-family preference.
+	for platform, id := range preferred {
+		if !slices.ContainsFunc(catalog.References, func(ref c.KickoffEngineeringReference) bool {
+			return ref.ReferenceId == id && compatible(ref)
+		}) {
+			delete(preferred, platform)
+		}
+	}
 	queries := []knowledge.PlanningQuery{}
 	seen := map[string]bool{}
 	for _, ref := range catalog.References {
 		applicable := false
 		for _, family := range platforms {
-			if contains(ref.Platforms, family) {
+			if contains(ref.Platforms, family) && (preferred[family] == "" || preferred[family] == ref.ReferenceId) {
 				applicable = true
 			}
 		}
 		if !applicable {
 			continue
 		}
-		compatible := requested == "" || contains(ref.PatternIds, requested)
-		if requested == "" && (technology == "infiniband" || technology == "roce" || technology == "ethernet") {
-			compatible = false
-			for _, pattern := range catalog.Patterns {
-				if pattern.NetworkPlane == "compute" && contains(ref.PatternIds, pattern.PatternId) && (contains(pattern.Technologies, technology) || (technology == "ethernet" && contains(pattern.Technologies, "roce"))) {
-					compatible = true
-				}
-			}
-		}
-		if !compatible {
+		if !compatible(ref) {
 			continue
 		}
 		state.Catalog.References = append(state.Catalog.References, ref)
@@ -213,6 +244,7 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 			}
 		}
 	}
+	state.Retrieval = r.addPlanningRAGFlow(ctx, in, platforms, sourceMetadata, &state)
 	// Missing knowledge is a scoped planning gap, not a new adoption/CMDB gate.
 	available := state.Catalog.References[:0]
 	for _, ref := range state.Catalog.References {
@@ -229,6 +261,69 @@ func (r Runner) addPlanningKnowledge(ctx context.Context, in *Input, platforms [
 	in.Context["reference_knowledge_support"] = state.Support
 	in.Context["knowledge_gaps"] = state.Missing
 	return state, nil
+}
+
+func (r Runner) addPlanningRAGFlow(ctx context.Context, in *Input, platforms []string, sources map[uuid.UUID]knowledge.PlanningSource, state *planningKnowledge) *RetrievalEvidence {
+	if r.Retriever == nil || len(state.Catalog.References) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(state.Catalog.References))
+	for _, ref := range state.Catalog.References {
+		names = append(names, strings.ReplaceAll(ref.ReferenceId, "-", " "))
+	}
+	query := ragflow.Query{
+		Profiles: platforms, Domains: []string{"gpu-platform", "network-infrastructure", "device-specifications"},
+		Limit: 8, Question: strings.Join(names, " ") + " " + strings.Join(state.Topics, " ") +
+			" reference architecture scalable unit rails uplink breakout management port and optical compatibility",
+	}
+	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	result, err := r.Retriever.Retrieve(ctx, query)
+	audit := &RetrievalEvidence{Profiles: platforms, Status: "no_match", Result: result}
+	if err != nil {
+		audit.Status = "degraded"
+		audit.Error = "PLANNING_RETRIEVAL_UNAVAILABLE"
+		return audit
+	}
+	seen := map[uuid.UUID]bool{}
+	for _, chunk := range result.Chunks {
+		sourceID, _ := chunk.Metadata["keel_source_revision_id"].(string)
+		id, err := uuid.Parse(sourceID)
+		source, ok := sources[id]
+		if err != nil || !ok {
+			continue
+		}
+		chunkRef := retrievalReference(result.ID, chunk)
+		if seen[chunkRef] {
+			continue
+		}
+		text, _, _ := documentKnowledgeExcerpt(redact(chunk.Text), "", 1000)
+		if text == "" {
+			continue
+		}
+		use := false
+		for _, ref := range state.Catalog.References {
+			if slices.ContainsFunc(ref.SourceUrls, func(v string) bool { return sameReferenceDocument(v, source.URL) }) {
+				state.Support[ref.ReferenceId] = append(state.Support[ref.ReferenceId], chunkRef)
+				use = true
+			}
+		}
+		if !use {
+			continue
+		}
+		seen[chunkRef] = true
+		in.Evidence = append(in.Evidence, Evidence{
+			ID: chunkRef, Kind: "knowledge_pack", PackRevision: *in.PackRevision, Approved: true, Text: text,
+			Locator: map[string]any{"origin": "ragflow", "source_revision_id": id, "canonical_url": source.URL,
+				"title": source.Title, "applicability": source.Applicability, "knowledge_version": result.KnowledgeVersion,
+				"retrieval_id": result.ID, "chunk_id": chunk.ID, "document_id": chunk.DocumentID},
+		})
+		audit.Injected = append(audit.Injected, KnowledgeInjection{Ref: chunkRef, ChunkID: chunk.ID, Text: text})
+	}
+	if len(audit.Injected) > 0 {
+		audit.Status = "retrieved"
+	}
+	return audit
 }
 
 func containsUUID(values []uuid.UUID, id uuid.UUID) bool {

@@ -2,10 +2,12 @@
 package planning
 
 import (
+	"bytes"
 	"container/heap"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"runtime"
 	"slices"
@@ -19,7 +21,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-23.1"
+const Version = "planning-2026-11-23.2"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -75,21 +77,26 @@ type device struct {
 	start                        float32
 }
 type rack struct {
-	assemblyReserved        bool
-	assemblyModelID         *uuid.UUID
-	input                   c.KickoffInteractiveRackResource
-	room                    *roomRack
-	heightU, depthM, widthM float32
-	front, rear             []bool
-	power                   float32
-	unknown                 int
-	referencePower          bool
-	devices                 int
-	used                    float32
-	feedLimits              map[string]float32
-	outletLimits            map[string]int
-	outletsUsed             map[string]int
-	feedBaselineUnknown     bool
+	assemblyReserved         bool
+	assemblyModelID          *uuid.UUID
+	input                    c.KickoffInteractiveRackResource
+	room                     *roomRack
+	heightU, depthM, widthM  float32
+	front, rear              []bool
+	frontDepth, rearDepth    []float32
+	power                    float32
+	unknown                  int
+	referencePower           bool
+	devices                  int
+	used                     float32
+	feedLimits               map[string]float32
+	failoverLimits           map[string]float32
+	feedLoads, failoverLoads map[string]float32
+	outletLimits             map[string]int
+	outletsUsed              map[string]int
+	feedBaselineUnknown      bool
+	feedEstimate             bool
+	singleFeedDevices        int
 }
 type pair struct {
 	a, b, pa, pb, plane, technology, group     string
@@ -337,7 +344,7 @@ func planningDevices(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbM
 			baseIssues = append(baseIssues, issue("network", "SWITCH_ROLE_PENDING", g.GroupKey, switchRolePendingMessage(g.Quantity, "zh")+" / "+switchRolePendingMessage(g.Quantity, "en"), g.Quantity))
 		}
 		if value(g.FixedRack) != "" && value(g.FixedRow) != "" && slices.ContainsFunc(in.Resources, func(r c.KickoffInteractiveRackResource) bool {
-			return r.ResourceKey == *g.FixedRack && value(r.Row) != *g.FixedRow
+			return r.ResourceKey == *g.FixedRack && value(r.Row) != *g.FixedRow && rowScope(r) != *g.FixedRow
 		}) {
 			baseIssues = append(baseIssues, issue("placement", "RACK_ROW_CONFLICT", g.GroupKey, fmt.Sprintf("指定柜 %s 不在 %s 排 / Rack %s is outside row %s", *g.FixedRack, *g.FixedRow, *g.FixedRack, *g.FixedRow), g.Quantity))
 		}
@@ -418,6 +425,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 	baseIssues = append(baseIssues, deviceIssues...)
 	// 初始配对只提供组级邻近性权重；每个落位候选随后按实际位置重排规划端接。
 	demandPairs, _ := network(append([]device{}, devices...), proposal)
+	cableIndex := makeCableIndex(cables, kinds)
 	signatures := map[string]bool{}
 	for _, strategy := range []string{"balanced", "cable_optimized", "power_balanced"} {
 		ds := append([]device(nil), devices...)
@@ -432,10 +440,10 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		allocate(ds, rs, demandPairs, policy, strategy, in)
 		repairPlacement(ds, in, models, policy)
 		rs, _ = rebuildRacks(ds, in, models, policy)
-		pairs, _ := network(ds, proposal, routingForPlacement(rs, in, policy))
+		pairs, _ := network(ds, proposal, routingForPlacement(rs, in, policy, cableIndex))
 		improve(ds, in, models, pairs, policy, strategy)
 		rs, _ = rebuildRacks(ds, in, models, policy)
-		pairs, networkIssues := network(ds, proposal, routingForPlacement(rs, in, policy))
+		pairs, networkIssues := network(ds, proposal, routingForPlacement(rs, in, policy, cableIndex))
 		issues = append(issues, networkIssues...)
 		solution := c.KickoffPlanningSolution{SolutionKey: strategy, Title: strategy, Issues: issues, Racks: []c.KickoffPlanningMetric{}, Objective: []float32{}, AlgorithmVersion: Version}
 		records := []c.KickoffPlanningRecord{}
@@ -443,7 +451,8 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		racksByKey := make(map[string]*rack, len(rs))
 		for _, r := range rs {
 			racksByKey[r.input.ResourceKey] = r
-			attrs := map[string]interface{}{"display_name": r.input.ResourceKey, "asset_type": "rack"}
+			label := rackLabel(r.input)
+			attrs := map[string]interface{}{"display_name": label, "asset_type": "rack"}
 			if r.input.RackCiId != nil {
 				attrs["asset_id"] = r.input.RackCiId
 			}
@@ -451,7 +460,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			if len(eng) > 0 {
 				attrs["engineering"] = eng
 			}
-			rec := c.KickoffPlanningRecord{RecordKey: "00-rack:" + r.input.ResourceKey, Kind: "resource", Resource: ptr(r.input), RackCapacityU: ptr(r.heightU), Label: r.input.ResourceKey, RackKey: ptr(r.input.ResourceKey), Status: "planned", ModelRevisionId: r.input.ModelRevisionId, Item: item("rack:"+r.input.ResourceKey, "device", attrs, r.input.ModelRevisionId)}
+			rec := c.KickoffPlanningRecord{RecordKey: "00-rack:" + r.input.ResourceKey, Kind: "resource", Resource: ptr(r.input), RackCapacityU: ptr(r.heightU), Label: label, RackKey: ptr(r.input.ResourceKey), Status: "planned", ModelRevisionId: r.input.ModelRevisionId, Item: item("rack:"+r.input.ResourceKey, "device", attrs, r.input.ModelRevisionId)}
 			if r.heightU <= 0 {
 				rec.RackCapacityU = nil
 			}
@@ -483,7 +492,7 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 					continue
 				}
 				sitePDUs[name] = true
-				pdAttrs := map[string]interface{}{"display_name": name, "asset_type": "pdu", "rack_name": r.input.ResourceKey, "engineering": map[string]string{"power.feed_reference": pdu.FeedKey}}
+				pdAttrs := map[string]interface{}{"display_name": name, "asset_type": "pdu", "rack_name": label, "engineering": map[string]string{"power.feed_reference": pdu.FeedKey}}
 				if r.input.RackCiId != nil {
 					pdAttrs["rack_id"] = r.input.RackCiId
 				}
@@ -508,17 +517,26 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 				coverage = referencePowerBasis
 			} else if len(r.feedLimits) > 0 {
 				coverage = "feed_loads"
-				if policy.RequireNMinusOne && len(r.feedLimits) == 2 {
+				if r.feedEstimate {
+					coverage = "feed_estimate"
+				} else if len(r.failoverLimits) == 2 && r.singleFeedDevices == 0 {
 					coverage = "n_minus_one_capacity_only"
 				}
 			}
 			feeds := map[string]float32{}
+			var failover *map[string]float32
 			if r.unknown == 0 {
-				for k := range r.feedLimits {
-					feeds[k] = r.power / float32(len(r.feedLimits))
+				feeds = r.feedLoads
+				if len(r.failoverLoads) > 0 && r.singleFeedDevices == 0 {
+					failover = &r.failoverLoads
 				}
 			}
-			solution.Racks = append(solution.Racks, c.KickoffPlanningMetric{RackKey: r.input.ResourceKey, DeviceCount: r.devices, UsedU: r.used, PlanningPowerW: p, FeedLoads: feeds, PowerBasis: powerBasis, PowerCoverage: coverage})
+			solution.Racks = append(solution.Racks, c.KickoffPlanningMetric{RackKey: r.input.ResourceKey, DeviceCount: r.devices, UsedU: r.used, PlanningPowerW: p, FeedLoads: feeds, FeedFailoverLoads: failover, PowerBasis: powerBasis, PowerCoverage: coverage})
+			if r.singleFeedDevices > 0 {
+				i := issue("power", "SINGLE_CONNECTED_PSU", label, "部分设备只接入单路，单路失效后无备用供电 / Some devices have no alternative feed", r.singleFeedDevices)
+				i.Detail = &c.KickoffPlanningIssueDetail{RackKeys: ptr([]string{r.input.ResourceKey})}
+				solution.Issues = append(solution.Issues, i)
+			}
 			if r.feedBaselineUnknown {
 				coverage = "baseline_unknown"
 				if r.unknown == 0 {
@@ -526,8 +544,10 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 				}
 				solution.Issues = append(solution.Issues, issue("power", "FEED_BASELINE_UNKNOWN", r.input.ResourceKey, "Feed已有负载或预留未知，未声称完成供电/N-1核算 / Existing feed load/reservation unknown", 1))
 			}
-			if policy.RequireNMinusOne && len(r.feedLimits) != 2 {
-				solution.Issues = append(solution.Issues, issue("power", "REDUNDANCY_UNEVALUATED", r.input.ResourceKey, "缺少两路独立Feed，未完成N-1核算 / N-1 not evaluated", r.devices))
+			if policy.RequireNMinusOne && len(r.failoverLimits) != 2 {
+				i := issue("power", "REDUNDANCY_UNEVALUATED", r.input.ResourceKey, "两路供电未登记或共用已知故障域，未完成 N−1 核算 / Two feeds are missing or share a declared failure domain; N−1 is unverified", r.devices)
+				i.Detail = &c.KickoffPlanningIssueDetail{RackKeys: ptr([]string{r.input.ResourceKey})}
+				solution.Issues = append(solution.Issues, i)
 			}
 		}
 		missingPower := "型号缺少最大功耗 / Model maximum power is missing"
@@ -535,7 +555,6 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			missingPower = "型号缺少典型功耗 / Model typical power is missing"
 		}
 		powerIssueByModel := map[string]int{}
-		powerLimited := 0
 		for _, d := range ds {
 			if (d.parent == "" || d.kind == "rack_scale_system") && d.power == nil {
 				label := d.groupInput.ModelDescription
@@ -559,20 +578,27 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			if group := value(d.groupInput.NetworkGroup); group != "" {
 				attrs["engineering"] = map[string]string{"network.group": group}
 			}
+			parentName := d.parent
+			if parent := racksByKey[d.parent]; parent != nil {
+				parentName = rackLabel(parent.input)
+			}
 			if d.parent != "" {
-				attrs["parent_asset_name"] = d.parent
+				attrs["parent_asset_name"] = parentName
 				attrs["assembly_template_path"] = d.assemblyPath
 			}
 			model := d.groupInput.ModelRevisionId
 			records = append(records, c.KickoffPlanningRecord{RecordKey: "10-device:" + d.key, Kind: "device", AssetType: ptr(d.kind), DeviceRole: recordedRole, ModelLabel: ptr(d.groupInput.ModelDescription), PlanningPowerW: d.power, PowerBasis: ptr(d.powerBasis), Label: d.key, GroupKey: ptr(d.group), RackKey: ptr(d.rack), Status: "planned", ModelRevisionId: model, Item: item("device:"+d.key, "device", attrs, model)})
 			last := &records[len(records)-1]
+			if d.groupInput.Procurement != nil && (d.parent == "" || d.kind == "rack_scale_system") {
+				last.Procurement = ptr(c.KickoffPlanningRecordProcurement(*d.groupInput.Procurement))
+			}
 			if d.groupInput.Platform != nil {
 				last.ComputePlatform = ptr(string(*d.groupInput.Platform))
 			}
 			if d.parent != "" {
-				last.ParentLabel = ptr(d.parent)
+				last.ParentLabel = ptr(parentName)
 				last.AssemblyTemplatePath = ptr(d.assemblyPath)
-				records = append(records, c.KickoffPlanningRecord{RecordKey: "25-assembly:" + d.key, Kind: "assembly", Label: d.key, ParentLabel: ptr(d.parent), AssemblyTemplatePath: ptr(d.assemblyPath), RackKey: ptr(d.rack), Status: "planned", Item: item("assembly:"+d.key, "asset_assembly", map[string]interface{}{"display_name": d.key, "parent_asset_name": d.parent, "assembly_template_path": d.assemblyPath}, nil)})
+				records = append(records, c.KickoffPlanningRecord{RecordKey: "25-assembly:" + d.key, Kind: "assembly", Label: d.key, ParentLabel: ptr(parentName), AssemblyTemplatePath: ptr(d.assemblyPath), RackKey: ptr(d.rack), Status: "planned", Item: item("assembly:"+d.key, "asset_assembly", map[string]interface{}{"display_name": d.key, "parent_asset_name": parentName, "assembly_template_path": d.assemblyPath}, nil)})
 			}
 			solution.DeviceCount++
 			if d.rack == "" {
@@ -584,9 +610,14 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 					if slot, _ := bestSlot(r, d); slot != 0 && limit != nil && r.power+*d.power > *limit {
 						over := r.power + *d.power - *limit
 						message := fmt.Sprintf("指定机柜 %s 有可用 U 位，但加入设备会超出预留后可用功率 %s kW / Rack %s has space, but adding the device exceeds the reserved power budget by %s kW", r.input.ResourceKey, demandKW(float64(over)), r.input.ResourceKey, demandKW(float64(over)))
-						solution.Issues = append(solution.Issues, issue("power", "PLACEMENT_POWER_LIMIT", d.group, message, 1))
-						powerLimited++
+						i := issue("power", "PLACEMENT_POWER_LIMIT", d.group, message, 1)
+						i.Detail = &c.KickoffPlanningIssueDetail{GroupKeys: ptr([]string{d.group}), RackKeys: ptr([]string{r.input.ResourceKey}), ModelRevisionId: d.groupInput.ModelRevisionId}
+						solution.Issues = append(solution.Issues, i)
+						continue
 					}
+				}
+				if d.parent == "" && d.kind != "rack_scale_system" {
+					solution.Issues = append(solution.Issues, placeIssue(d, rs, policy))
 				}
 				continue
 			}
@@ -594,8 +625,9 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 				continue
 			}
 			attrs = map[string]interface{}{"display_name": d.key, "rack_name": d.rack, "u_start": d.start, "u_height": d.height, "mounting_face": d.face}
-			for _, r := range rs {
-				if r.input.ResourceKey == d.rack && r.input.RackCiId != nil {
+			if r := racksByKey[d.rack]; r != nil {
+				attrs["rack_name"] = rackLabel(r.input)
+				if r.input.RackCiId != nil {
 					attrs["rack_id"] = r.input.RackCiId
 				}
 			}
@@ -611,6 +643,15 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 			}
 			demand := demands[d.group]
 			*demand.Quantity++
+			if d.groupInput.Procurement != nil {
+				demand.Procurement = ptr(c.KickoffPlanningRecordProcurement(*d.groupInput.Procurement))
+				if demand.PurchaseQuantity == nil {
+					demand.PurchaseQuantity = ptr(0)
+				}
+				if *d.groupInput.Procurement == "purchase" {
+					*demand.PurchaseQuantity++
+				}
+			}
 			if d.rack != "" {
 				*demand.PlacedQuantity++
 			} else {
@@ -627,15 +668,12 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		for _, demand := range demands {
 			records = append(records, *demand)
 		}
-		if unresolved := solution.UnplacedCount - powerLimited; unresolved > 0 {
-			solution.Issues = append(solution.Issues, issue("placement", "PLACEMENT_GAP", "devices", "缺型号高度、连续空间或已知电力条件不满足；其余结果保留 / Unplaced devices retained", unresolved))
-		}
 		out.Metrics["allocation_ms"] += float32(time.Since(placeStart).Microseconds()) / 1000
 		if err := notify("cables/" + strategy); err != nil {
 			return out, err
 		}
 		cableStart := time.Now()
-		connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, in, policy, strategy, kinds)
+		connections, bom, cross, procurement, slack, extraIssues := planCables(ds, rs, pairs, cables, in, policy, strategy, kinds, cableIndex)
 		retainOpticSelections(records, connections)
 		records = append(records, connections...)
 		records = append(records, bom...)
@@ -644,12 +682,12 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 		solution.Issues = append(solution.Issues, extraIssues...)
 		out.Metrics["cable_ms"] += float32(time.Since(cableStart).Microseconds()) / 1000
 		solution.Issues = groupIssues(solution.Issues)
+		summarizeCoverage(&solution, records, rs, policy)
 		for n, i := range solution.Issues {
 			records = append(records, c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-issue:%05d", n), Kind: "issue", Label: i.Subject, Status: string(i.Severity), Message: ptr(i.Code + ": " + i.Message), Quantity: ptr(i.Count)})
 		}
 		sort.Slice(records, func(i, j int) bool { return records[i].RecordKey < records[j].RecordKey })
-		signatureRaw, _ := json.Marshal(records)
-		signature := fmt.Sprintf("%x", sha256.Sum256(signatureRaw))
+		signature := solutionSignature(records)
 		if signatures[signature] {
 			continue
 		}
@@ -686,7 +724,11 @@ func makeRacks(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRe
 				maxU = max(maxU, v.Start+v.Height-1)
 			}
 		}
-		rr := &rack{input: r, heightU: geometryHeight, depthM: value(models[value(r.ModelRevisionId)].Specification.DepthMm) / 1000, widthM: value(models[value(r.ModelRevisionId)].Specification.WidthMm) / 1000, front: make([]bool, int((maxU+1)*2)), rear: make([]bool, int((maxU+1)*2)), feedLimits: map[string]float32{}, outletLimits: map[string]int{}, outletsUsed: map[string]int{}}
+		m := models[value(r.ModelRevisionId)]
+		slots := int((maxU + 1) * 2)
+		rr := &rack{input: r, heightU: geometryHeight, depthM: value(m.Specification.DepthMm) / 1000, widthM: value(m.Specification.WidthMm) / 1000,
+			front: make([]bool, slots), rear: make([]bool, slots), frontDepth: make([]float32, slots), rearDepth: make([]float32, slots),
+			feedLimits: map[string]float32{}, failoverLimits: map[string]float32{}, feedLoads: map[string]float32{}, failoverLoads: map[string]float32{}, outletLimits: map[string]int{}, outletsUsed: map[string]int{}}
 		if geometry, ok := rooms[r.ResourceKey]; ok {
 			rr.room = &geometry
 			if geometry.layout.Drawing != nil && geometry.drawing.DepthM != nil && geometry.drawing.WidthM != nil {
@@ -701,7 +743,7 @@ func makeRacks(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRe
 				}
 			}
 		}
-		used := append(value(r.OccupiedU), value(r.ReservedU)...)
+		used := append(append([]c.KickoffPlanningInterval{}, value(r.OccupiedU)...), value(r.ReservedU)...)
 		if p.ReserveU > 0 {
 			used = append(used, c.KickoffPlanningInterval{Start: max(1, maxU-p.ReserveU+1), Height: p.ReserveU})
 		}
@@ -719,23 +761,31 @@ func makeRacks(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRe
 			}
 		}
 		existingTotal := float32(0)
-		for _, f := range value(r.Feeds) {
-			existingTotal += value(f.ExistingLoadW) + value(f.ReservedW)
+		feeds := value(r.Feeds)
+		independent := len(feeds) == 2 && (value(feeds[0].FailureDomain) == "" || value(feeds[0].FailureDomain) != value(feeds[1].FailureDomain))
+		for _, f := range feeds {
+			existingTotal += value(f.ExistingLoadW)
 			if f.ExistingLoadW == nil || f.ReservedW == nil {
 				rr.feedBaselineUnknown = true
 			}
 		}
-		for _, f := range value(r.Feeds) {
+		for _, f := range feeds {
 			remaining := f.CapacityW - value(f.ExistingLoadW) - value(f.ReservedW)
-			if p.RequireNMinusOne && len(value(r.Feeds)) == 2 {
-				remaining = f.CapacityW - existingTotal
-			}
 			rr.feedLimits[f.FeedKey] = max(0, remaining)
+			if p.RequireNMinusOne && independent {
+				rr.failoverLimits[f.FeedKey] = max(0, f.CapacityW-existingTotal-value(f.ReservedW))
+			}
 		}
+		outletsUnknown := map[string]bool{}
 		for _, pdu := range value(r.Pdus) {
 			if pdu.AvailableOutlets != nil {
 				rr.outletLimits[pdu.FeedKey] += *pdu.AvailableOutlets
+			} else {
+				outletsUnknown[pdu.FeedKey] = true
 			}
+		}
+		for feed := range outletsUnknown {
+			delete(rr.outletLimits, feed)
 		}
 
 		out = append(out, rr)
@@ -749,7 +799,22 @@ func bestSlot(r *rack, d device) (float32, int) {
 		return 0, 0
 	}
 	best, waste := 0, math.MaxInt
-	free := func(n int) bool { return (d.face == "rear" || r.front[n]) && (d.face == "front" || r.rear[n]) }
+	depth := value(d.model.Specification.DepthMm) / 1000
+	free := func(n int) bool {
+		if (d.face != "rear" && !r.front[n]) || (d.face != "front" && !r.rear[n]) {
+			return false
+		}
+		if depth <= 0 || r.depthM <= 0 {
+			return true
+		}
+		if d.face == "front" && !r.rear[n] && r.rearDepth[n] > 0 {
+			return depth+r.rearDepth[n] <= r.depthM
+		}
+		if d.face == "rear" && !r.front[n] && r.frontDepth[n] > 0 {
+			return depth+r.frontDepth[n] <= r.depthM
+		}
+		return true
+	}
 	for start := 2; start < len(r.front); {
 		if !free(start) {
 			start++
@@ -779,63 +844,32 @@ func feasible(r *rack, d device, p c.KickoffPlanningPolicy) (float32, int) {
 	if !rackAllowed(d.groupInput, r.input) {
 		return 0, 0
 	}
+	if r.depthM > 0 && value(d.model.Specification.DepthMm) > 1000*r.depthM {
+		return 0, 0
+	}
 	if r.input.AllowHighPower != nil && !*r.input.AllowHighPower && d.power != nil && *d.power > 5000 {
 		return 0, 0
 	}
-	if d.power != nil {
-		load := r.power + *d.power
-		if limit := planningPowerLimit(r.input, p); limit != nil && load > *limit {
-			return 0, 0
-		}
-		if len(r.feedLimits) > 0 {
-			for _, cap := range r.feedLimits {
-				feedLoad := load / float32(len(r.feedLimits))
-				if p.RequireNMinusOne && len(r.feedLimits) == 2 {
-					feedLoad = load
-				}
-				if feedLoad > cap {
-					return 0, 0
-				}
-			}
-		}
-	}
-	psus := int(number(Ext(d.model), "power_supply_count"))
-	for feed, limit := range r.outletLimits {
-		required := psus
-		if len(r.feedLimits) > 0 {
-			required = (psus + len(r.feedLimits) - 1) / len(r.feedLimits)
-		}
-		if r.outletsUsed[feed]+required > limit {
-			return 0, 0
-		}
+	if !r.powerFits(d, p) {
+		return 0, 0
 	}
 	return bestSlot(r, d)
 }
 func occupy(r *rack, d device) {
+	depth := value(d.model.Specification.DepthMm) / 1000
 	for n := int(d.start * 2); n < int((d.start+d.height)*2); n++ {
 		if d.face != "rear" {
 			r.front[n] = false
+			r.frontDepth[n] = depth
 		}
 		if d.face != "front" {
 			r.rear[n] = false
+			r.rearDepth[n] = depth
 		}
-	}
-	psus := int(number(Ext(d.model), "power_supply_count"))
-	for feed := range r.outletLimits {
-		required := psus
-		if len(r.feedLimits) > 0 {
-			required = (psus + len(r.feedLimits) - 1) / len(r.feedLimits)
-		}
-		r.outletsUsed[feed] += required
 	}
 	r.used += d.height
 	r.devices++
-	if d.power == nil {
-		r.unknown++
-	} else {
-		r.power += *d.power
-		r.referencePower = r.referencePower || d.powerBasis == referencePowerBasis
-	}
+	r.addDevicePower(d)
 }
 func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, strategy string, inputs ...c.KickoffInteractiveInput) {
 	rank := func(d device) int {
@@ -880,10 +914,7 @@ func allocate(ds []device, rs []*rack, pairs []pair, p c.KickoffPlanningPolicy, 
 	assignedDevices := map[string]device{}
 	graph := map[string][]pathEdge{}
 	if len(inputs) > 0 {
-		for _, e := range value(inputs[0].PathSegments) {
-			graph[e.FromNode] = append(graph[e.FromNode], pathEdge{e.ToNode, e.LengthM, value(e.Media)})
-			graph[e.ToNode] = append(graph[e.ToNode], pathEdge{e.FromNode, e.LengthM, value(e.Media)})
-		}
+		graph = mediumGraph(inputs[0], preferredMedium(inputs[0]))
 	}
 	// 同一项目的显式路径和布局用于初始落位，后续局部优化复用相同口径。
 	pathCache := map[string]map[string]float32{}
@@ -1073,13 +1104,16 @@ func distances(graph map[string][]pathEdge, source, medium string) map[string]fl
 	}
 	return dist
 }
-func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRevision, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy, strategy string, kinds ModelKinds) ([]c.KickoffPlanningRecord, []c.KickoffPlanningRecord, int, *float32, *float32, []c.KickoffPlanningIssue) {
-	index := makeCableIndex(catalog, kinds)
-	labels := map[uuid.UUID]string{}
-	for _, m := range catalog {
-		labels[m.ModelRevisionId] = cableLabel(catalog, m.ModelRevisionId)
+func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRevision, in c.KickoffInteractiveInput, p c.KickoffPlanningPolicy, strategy string, kinds ModelKinds, prepared ...*cableIndex) ([]c.KickoffPlanningRecord, []c.KickoffPlanningRecord, int, *float32, *float32, []c.KickoffPlanningIssue) {
+	var index *cableIndex
+	if len(prepared) > 0 {
+		index = prepared[0]
+	} else {
+		index = makeCableIndex(catalog, kinds)
 	}
-	labelFor := func(id uuid.UUID) string { return labels[id] }
+	labelFor := func(id uuid.UUID) string {
+		return cableRevisionLabel(index.models[id])
+	}
 	opticRows := map[uuid.UUID]*opticBOM{}
 	opticSeen := map[string]uuid.UUID{}
 	byDevice := map[string]device{}
@@ -1090,11 +1124,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	for _, r := range rs {
 		byRack[r.input.ResourceKey] = r
 	}
-	graph := map[string][]pathEdge{}
-	for _, e := range value(in.PathSegments) {
-		graph[e.FromNode] = append(graph[e.FromNode], pathEdge{e.ToNode, e.LengthM, value(e.Media)})
-		graph[e.ToNode] = append(graph[e.ToNode], pathEdge{e.FromNode, e.LengthM, value(e.Media)})
-	}
+	graph := mediumGraph(in, preferredMedium(in))
 	cache := map[string]map[string]float32{}
 	mediumGraphs := map[string]map[string][]pathEdge{}
 	mediumCaches := map[string]map[string]map[string]float32{}
@@ -1109,6 +1139,8 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	issues := []c.KickoffPlanningIssue{}
 	choicesByRecord := map[string][]cm.CmdbModelRevision{}
 	pending := map[string]*c.KickoffPlanningRecord{}
+	cableGaps := map[string]c.KickoffPlanningIssue{}
+	explicitChoices := map[string]bool{}
 	selectedChoices := map[string]uuid.UUID{}
 	for _, choice := range value(in.CableChoices) {
 		selectedChoices[choice.CompatibilityKey] = choice.ModelRevisionId
@@ -1122,9 +1154,8 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	for _, e := range pairs {
 		a, b := byDevice[e.a], byDevice[e.b]
 		ar, br := byRack[a.rack], byRack[b.rack]
-		key := fmt.Sprintf("link:%s:%s:%s:%s:%s", e.plane, e.a, e.pa, e.b, e.pb)
+		key := plannedConnectionKey(e)
 		label := e.a + "/" + e.pa + " ↔ " + e.b + "/" + e.pb
-		key = fmt.Sprintf("link:%x", sha256.Sum256([]byte(key)))
 		record := c.KickoffPlanningRecord{RecordKey: "40-" + key, Kind: "connection", Label: label, EndpointA: ptr(e.a + "/" + e.pa), EndpointB: ptr(e.b + "/" + e.pb), Plane: ptr(e.plane), Technology: ptr(e.technology), Status: "planned"}
 		purpose := e.purpose
 		if purpose == "" {
@@ -1172,9 +1203,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		management := isManagementPlane(e.plane)
 		if management || (method != "dac" && method != "aoc") {
 			for _, option := range index.optical(e, a.model, b.model) {
-				fiber := Ext(option.fiber)
-				if !management && method == "apc" &&
-					(!apcConnector(str(fiber, "connector_a")) || !apcConnector(str(fiber, "connector_b"))) {
+				if !opticalMethodFits(e, option.fiber, in) {
 					continue
 				}
 				pa, pb := opticPhysicalKey(e.a, e.ap), opticPhysicalKey(e.b, e.bp)
@@ -1195,6 +1224,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			basis     string
 		}
 		mediumRoutes := map[string]routeRange{}
+		lengthUnavailable := false
 		for _, m := range pool {
 			if seenCandidates[m.ModelRevisionId] {
 				continue
@@ -1202,13 +1232,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			seenCandidates[m.ModelRevisionId] = true
 			x := Ext(m)
 			_, optical := opticalByID[m.ModelRevisionId]
-			if !optical && !management && !methodAllows(m, in) {
-				continue
-			}
-			if !optical && (isPlannedChannel(e.ap) || isPlannedChannel(e.bp) || str(x, "cable_topology") == "splitter" || strings.Contains(strings.ToLower(str(x, "signaling_family")), "twin-port") || !supportsProtocol(m, e.technology)) {
-				continue
-			}
-			if !optical && int64Number(x, "aggregate_speed_bps") < int64(commonSpeed(e.ap, e.bp)) {
+			if !optical && !directCableFits(e, m, in) {
 				continue
 			}
 			route := routeRange{minL, maxL, basis}
@@ -1229,12 +1253,20 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				}
 			}
 			if route.basis != "unknown" && number(x, "length_m") < route.high {
+				lengthUnavailable = true
 				continue
 			}
 			candidates = append(candidates, m)
 		}
 
 		sort.Slice(candidates, func(i, j int) bool {
+			qualified := func(m cm.CmdbModelRevision) bool {
+				a, ok := opticalByID[m.ModelRevisionId]
+				return !ok || a.knownA && a.knownB && a.fiberKnown
+			}
+			if qualified(candidates[i]) != qualified(candidates[j]) {
+				return qualified(candidates[i])
+			}
 			a, b := number(Ext(candidates[i]), "length_m"), number(Ext(candidates[j]), "length_m")
 			if a != b {
 				return a < b
@@ -1242,6 +1274,14 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			return candidates[i].ModelRevisionId.String() < candidates[j].ModelRevisionId.String()
 		})
 		compatibilityKey := fmt.Sprintf("%s|%s|%s|%s|%d", e.plane, e.technology, value(e.ap.Connector), value(e.bp.Connector), commonSpeed(e.ap, e.bp))
+		legacyKey := compatibilityKey
+		if len(candidates) > 0 {
+			hash := sha256.New()
+			for _, model := range candidates {
+				hash.Write(model.ModelRevisionId[:])
+			}
+			compatibilityKey = fmt.Sprintf("%s|%x", compatibilityKey, hash.Sum(nil)[:6])
+		}
 		record.CompatibilityKey = ptr(compatibilityKey)
 		record.ConnectorA = e.ap.Connector
 		record.ConnectorB = e.bp.Connector
@@ -1260,7 +1300,11 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 		}
 		record.CableCandidates = &options
 		chosen := -1
-		if id, ok := selectedChoices[compatibilityKey]; ok {
+		id := selectedChoices[compatibilityKey]
+		if id == uuid.Nil {
+			id = selectedChoices[legacyKey]
+		}
+		if id != uuid.Nil {
 			for n, m := range candidates {
 				if m.ModelRevisionId == id {
 					chosen = n
@@ -1277,6 +1321,9 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 			}
 		}
 		if chosen >= 0 {
+			if id != uuid.Nil {
+				explicitChoices[record.RecordKey] = true
+			}
 			choicesByRecord[record.RecordKey] = candidates
 			selected := candidates[chosen]
 			if route, ok := mediumRoutes[cableMedium(str(Ext(selected), "cable_construction"))]; ok && route.basis != "unknown" {
@@ -1339,6 +1386,16 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 				out = append(out, record)
 				continue
 			}
+			if len(candidates) == 0 && lengthUnavailable {
+				gapKey := "CABLE_CATALOG_LENGTH_UNAVAILABLE|" + compatibilityKey
+				gap := cableGaps[gapKey]
+				if gap.Code == "" {
+					gap = issue("cable", "CABLE_CATALOG_LENGTH_UNAVAILABLE", e.group, "目录中兼容型号的标准长度小于规划走线上限 / Compatible catalog lengths are below the planned route envelope", 0)
+					gap.Detail = &c.KickoffPlanningIssueDetail{NetworkGroup: &e.group, Plane: &e.plane}
+				}
+				gap.Count++
+				cableGaps[gapKey] = gap
+			}
 			if pending[pendingKey] == nil {
 				pending[pendingKey] = &c.KickoffPlanningRecord{RecordKey: "50-requirement:" + pendingKey, Kind: "bom", Label: value(e.ap.Connector) + " ↔ " + value(e.bp.Connector), Plane: ptr(e.plane), Technology: ptr(e.technology), ConnectorA: e.ap.Connector, ConnectorB: e.bp.Connector, TargetSpeedBps: record.TargetSpeedBps, CompatibilityKey: ptr(compatibilityKey), Quantity: ptr(0), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisConnectionRequirement), Status: record.Status, CableCandidates: &options, ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("connection_requirement"))}
 			}
@@ -1350,7 +1407,7 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	if strategy == "cable_optimized" {
 		remaining := map[int]bool{}
 		for n, r := range out {
-			if r.Kind == "connection" && r.ModelRevisionId != nil && r.LengthMaxM != nil && selectedChoices[value(r.CompatibilityKey)] == uuid.Nil {
+			if r.Kind == "connection" && r.ModelRevisionId != nil && r.LengthMaxM != nil && !explicitChoices[r.RecordKey] {
 				remaining[n] = true
 			}
 		}
@@ -1432,15 +1489,49 @@ func planCables(ds []device, rs []*rack, pairs []pair, catalog []cm.CmdbModelRev
 	for _, demand := range pending {
 		bom = append(bom, *demand)
 	}
-	bom = append(bom, opticRequirements(pairs, out, catalog, kinds, string(value(in.CablingMethod)))...)
+	for _, key := range slices.Sorted(maps.Keys(cableGaps)) {
+		issues = append(issues, cableGaps[key])
+	}
+	channelBOM, selectedChannels, assemblyMeters, assemblySlack := selectChannelAssemblies(pairs, out, index, in, func(e pair, medium string) (float32, float32, string) {
+		if mediumGraphs[medium] == nil {
+			mediumGraphs[medium] = mediumGraph(in, medium)
+			mediumCaches[medium] = map[string]map[string]float32{}
+		}
+		a, b := byDevice[e.a], byDevice[e.b]
+		lo, hi, basis := cableRouteRange(a, b, byRack[a.rack], byRack[b.rack], mediumGraphs[medium], mediumCaches[medium], p)
+		return lo + p.ServiceSlackM, hi + p.ServiceSlackM, basis
+	})
+	if selectedChannels > 0 {
+		bom = append(bom, channelBOM...)
+		sum += assemblyMeters
+		waste += assemblySlack
+		missing -= selectedChannels
+		issues = append(issues, issue("contract", "CABLE_ASSEMBLY_DRAFT_ONLY", "cables", "分支成套线缆已选型，通道明细保留在规划和采购表 / Multi-ended assembly selected; branch relations remain in the draft", selectedChannels))
+	}
+	channelRecords := map[string]string{}
+	unknown = 0
+	for _, r := range out {
+		if r.Kind == "connection" {
+			channelRecords[r.RecordKey] = r.Status
+			if r.LengthBasis == nil {
+				unknown++
+			}
+		}
+	}
 	unmatched := []pair{}
+	fieldLinks := make([]pair, 0, len(pairs))
 	for _, e := range pairs {
+		if channelRecords["40-"+plannedConnectionKey(e)] == "assembly_sku" {
+			continue
+		}
+		fieldLinks = append(fieldLinks, e)
 		if _, ok := opticSeen[opticPhysicalKey(e.a, e.ap)]; !ok {
 			if _, other := opticSeen[opticPhysicalKey(e.b, e.bp)]; !other {
 				unmatched = append(unmatched, e)
 			}
 		}
 	}
+	bom = append(bom, opticRequirements(fieldLinks, out, catalog, kinds, string(value(in.CablingMethod)))...)
 	bom = append(bom, channelAssemblies(unmatched, catalog, kinds, in)...)
 	for id, row := range opticRows {
 		bom = append(bom, c.KickoffPlanningRecord{RecordKey: "51-optic-sku:" + id.String(), Kind: "bom", Label: row.label, ModelRevisionId: ptr(id), Plane: ptr(row.plane), Quantity: ptr(row.count), QuantityBasis: ptr(c.KickoffPlanningRecordQuantityBasisPhysicalEndpointRequirement), ProcurementKind: ptr(c.KickoffPlanningRecordProcurementKind("optic_requirement")), Status: opticCompatibleStatus(row.known), Message: ptr(qualificationConditions(row.model))})
@@ -1535,11 +1626,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 		groups[key].indices = append(groups[key].indices, i)
 	}
 	sort.Strings(keys)
-	graph := map[string][]pathEdge{}
-	for _, e := range value(in.PathSegments) {
-		graph[e.FromNode] = append(graph[e.FromNode], pathEdge{e.ToNode, e.LengthM, value(e.Media)})
-		graph[e.ToNode] = append(graph[e.ToNode], pathEdge{e.FromNode, e.LengthM, value(e.Media)})
-	}
+	graph := mediumGraph(in, preferredMedium(in))
 	paths := map[string]map[string]float32{}
 	byRack := map[string]c.KickoffInteractiveRackResource{}
 	for _, r := range in.Resources {
@@ -1549,6 +1636,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 		}
 	}
 	geometryRacks, _ := makeRacks(in, models, p)
+	reserveAssemblies(append([]device(nil), ds...), geometryRacks, p)
 	geometryByRack := map[string]*rack{}
 	for _, r := range geometryRacks {
 		geometryByRack[r.input.ResourceKey] = r
@@ -1567,7 +1655,7 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 				loads[d.rack] += *d.power
 			}
 		}
-		cross, dist, peak := float32(0), float32(0), float32(0)
+		cross, dist, peak, unknownPath := float32(0), float32(0), float32(0), float32(0)
 		for _, e := range pairs {
 			a, b := by[e.a], by[e.b]
 			if a.rack == "" || b.rack == "" {
@@ -1581,6 +1669,8 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 			}
 			if _, upper, basis := cableRouteRange(a, b, geometryByRack[a.rack], geometryByRack[b.rack], graph, paths, p); basis != "unknown" {
 				dist += upper
+			} else {
+				unknownPath++
 			}
 
 		}
@@ -1592,9 +1682,9 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 		}
 		// No distance data => no invented cable cost. Ties remain deterministic.
 		if strategy == "power_balanced" {
-			return []float32{unplaced, cross, peak, dist, float32(len(loads))}
+			return []float32{unplaced, unknownPath, cross, peak, dist, float32(len(loads))}
 		}
-		return []float32{unplaced, cross, dist, float32(len(loads)), peak}
+		return []float32{unplaced, unknownPath, cross, dist, float32(len(loads)), peak}
 	}
 	best := score(ds)
 	attempts := 0
@@ -1608,13 +1698,18 @@ func improve(ds []device, in c.KickoffInteractiveInput, models map[uuid.UUID]cm.
 			candidate[i].rack = ""
 			candidate[i].start = 0
 		}
-		rs, ok := rebuildRacks(candidate, in, models, p)
-		if !ok {
-			return false
-		}
 		by := map[string]*rack{}
-		for _, r := range rs {
-			by[r.input.ResourceKey] = r
+		for _, key := range []string{target, other} {
+			if r := geometryByRack[key]; r != nil {
+				by[key] = r.copyOccupancy()
+			}
+		}
+		for _, d := range candidate {
+			r := by[d.rack]
+			if r == nil || d.kind == "rack_scale_system" || d.parent != "" {
+				continue
+			}
+			occupy(r, d)
 		}
 		for _, part := range []struct {
 			indices []int
@@ -1723,7 +1818,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 	groups := append([]c.KickoffInteractiveDeviceGroup{}, in.DeviceGroups...)
 	sort.SliceStable(groups, func(i, j int) bool { return groups[i].GroupKey < groups[j].GroupKey })
 	rails := 1
-	reference, referenceConflict := referenceForGroups(p, groups)
+	reference, referenceConflict := referenceForGroups(p, groups, models)
 	structured := reference != nil
 	patterns := map[string]bool{}
 	for _, id := range p.PatternIds {
@@ -1747,17 +1842,15 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			referenceNodes += g.Quantity
 		}
 		for n, port := range ports {
-			plane := n % 2
+			slot, cohort, mapped := computeCohort(reference, port, n, groupRails, 0, dual)
+			if !mapped {
+				continue
+			}
 			if structured {
-				slot, mapped := referenceRail(reference, port, dual)
-				if !mapped || !reference.Supports(string(value(g.Platform))) {
-					continue
-				}
-				referenceDemand[2*slot.group+slot.plane] += g.Quantity
-				plane = slot.plane
+				referenceDemand[cohort] += g.Quantity
 			}
 			railDemand[n%groupRails] += int64(g.Quantity)
-			planeBandwidth[plane] += int64(g.Quantity) * int64(speed(port))
+			planeBandwidth[slot.plane] += int64(g.Quantity) * int64(speed(port))
 			computeBps += int64(g.Quantity) * int64(speed(port))
 			endpointRate = max(endpointRate, speed(port))
 		}
@@ -1779,20 +1872,11 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			out = append(out, g)
 			continue
 		}
-		if value(g.Role) == "" || value(g.Role) == "unassigned" {
-			purpose := strings.ToLower(g.Purpose)
-			switch purpose {
-			case "oob", "management":
-				g.Role = ptr("oob_switch")
-			case "storage":
-				g.Role = ptr("storage_switch")
-			}
-		}
-		if value(g.Role) == "" || value(g.Role) == "unassigned" {
+		role := switchGroupRole(g)
+		if role == "" || role == "unassigned" {
 			unassigned = append(unassigned, g)
 			continue
 		}
-		role := networkRole(value(g.Role))
 		g.Role = ptr(role)
 		existing[role] += g.Quantity
 		out = append(out, g)
@@ -1821,7 +1905,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		} else {
 			leafDemand = make([]int64, len(reference.RailGroups)*planes)
 			for key, links := range referenceDemand {
-				leafDemand[(key/2)*planes+key%2] += int64(links)
+				leafDemand[key] += int64(links)
 			}
 		}
 	} else if !referenceConflict && computeBps > 0 {
@@ -1845,8 +1929,10 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			plane = "oob"
 		case "storage_switch":
 			plane = "storage"
+		case ManagementSwitchRole:
+			plane = "management"
 		}
-		ports := switchSlots(m, plane)
+		ports := planningSwitchSlots(m, plane)
 		if plane != "compute" {
 			return int64(len(ports))
 		}
@@ -1865,7 +1951,7 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 		return total
 	}
 	var issues []c.KickoffPlanningIssue
-	for _, role := range []string{"leaf", "spine", "oob_switch", "storage_switch"} {
+	for _, role := range []string{"leaf", "spine", "oob_switch", ManagementSwitchRole, "storage_switch"} {
 		demand := leafDemand
 		minimum := 0
 		if dual && role == "leaf" && len(demand) > 0 {
@@ -1881,12 +1967,15 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 					demand = planeBandwidth[:]
 				}
 			}
-		case "oob_switch", "storage_switch":
+		case "oob_switch", ManagementSwitchRole, "storage_switch":
 			plane := "storage"
 			if role == "oob_switch" {
 				plane = "oob"
 			}
-			if !patterns[plane+"-fanout"] {
+			if role == ManagementSwitchRole {
+				plane = "management"
+			}
+			if !patterns[plane+"-fanout"] && (plane != "management" || existing[role] == 0) {
 				continue
 			}
 			var endpoints int64
@@ -1983,7 +2072,12 @@ func assignSwitchGroup(in c.KickoffInteractiveInput, p c.KickoffEngineeringPropo
 			}
 			label := modelPlanningLabel(models[id])
 			message := fmt.Sprintf("建议增加 %d 台 %s（%s），如需采用请在设备需求中添加 / Consider adding %d %s switches (%s) in Device Demand", n, role, label, n, role, label)
-			issues = append(issues, issue("network", "SWITCH_QUANTITY_RECOMMENDED", subject, message, n))
+			item := issue("network", "SWITCH_QUANTITY_RECOMMENDED", subject, message, n)
+			item.Detail = &c.KickoffPlanningIssueDetail{ModelRevisionId: ptr(id), NetworkGroup: ptr(value(groups[0].NetworkGroup))}
+			if recommendation.GroupKey != "" {
+				item.Detail.GroupKeys = ptr([]string{recommendation.GroupKey})
+			}
+			issues = append(issues, item)
 		}
 	}
 	for _, g := range unassigned {
@@ -2015,9 +2109,17 @@ func SamePlacementInputs(a, b c.KickoffInteractiveInput) bool {
 	}
 	return string(normalize(a)) == string(normalize(b))
 }
-func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, catalog []cm.CmdbModelRevision, prior []c.KickoffPlanningSolution, records map[string][]c.KickoffPlanningRecord, kinds ModelKinds) Result {
+
+func CableRoutingChanged(a, b c.KickoffInteractiveInput) bool {
+	as, _ := json.Marshal(value(a.PathSegments))
+	bs, _ := json.Marshal(value(b.PathSegments))
+	return preferredMedium(a) != preferredMedium(b) || !bytes.Equal(as, bs)
+}
+
+func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRevision, catalog []cm.CmdbModelRevision, prior []c.KickoffPlanningSolution, records map[string][]c.KickoffPlanningRecord, kinds ModelKinds, rewire ...c.KickoffEngineeringProposal) Result {
 	result := Result{Solutions: []c.KickoffPlanningSolution{}, Records: map[string][]c.KickoffPlanningRecord{}, Metrics: map[string]float32{}}
 	start := time.Now()
+	index := makeCableIndex(catalog, kinds)
 	groupModels := map[string]cm.CmdbModelRevision{}
 	groupInputs := map[string]c.KickoffInteractiveDeviceGroup{}
 	for _, g := range in.DeviceGroups {
@@ -2027,11 +2129,12 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		}
 	}
 	for _, solution := range prior {
+		policy := Policy(in)
 		roots := []device{}
 		for _, r := range records[solution.SolutionKey] {
 			if r.Kind == "device" && value(r.AssetType) == "rack_scale_system" {
 				g := groupInputs[value(r.GroupKey)]
-				roots = append(roots, device{key: r.Label, group: value(r.GroupKey), kind: "rack_scale_system", model: groupModels[value(r.GroupKey)], groupInput: g, parent: value(r.ParentLabel), rack: value(r.RackKey), assemblyPath: value(r.AssemblyTemplatePath)})
+				roots = append(roots, device{key: r.Label, group: value(r.GroupKey), kind: "rack_scale_system", model: groupModels[value(r.GroupKey)], groupInput: g, parent: value(r.RackKey), rack: value(r.RackKey), assemblyPath: value(r.AssemblyTemplatePath), power: r.PlanningPowerW, powerBasis: value(r.PowerBasis)})
 			}
 		}
 		expanded, _ := expandAssemblyDevices(roots, models)
@@ -2045,7 +2148,7 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		pairs := []pair{}
 		for _, r := range records[solution.SolutionKey] {
 			if r.Kind == "device" {
-				d := device{key: r.Label, kind: value(r.AssetType), rack: value(r.RackKey), parent: value(r.ParentLabel), assemblyPath: value(r.AssemblyTemplatePath), group: value(r.GroupKey), model: models[value(r.ModelRevisionId)], height: value(models[value(r.ModelRevisionId)].Specification.UHeight)}
+				d := device{key: r.Label, kind: value(r.AssetType), role: value(r.DeviceRole), rack: value(r.RackKey), parent: value(r.ParentLabel), assemblyPath: value(r.AssemblyTemplatePath), group: value(r.GroupKey), model: models[value(r.ModelRevisionId)], height: value(models[value(r.ModelRevisionId)].Specification.UHeight), power: r.PlanningPowerW, powerBasis: value(r.PowerBasis)}
 				if model, ok := groupModels[d.group]; ok {
 					d.model = model
 					d.groupInput = groupInputs[d.group]
@@ -2096,8 +2199,13 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 			engineering := value(r.Item.Attributes.Engineering)
 			pairs = append(pairs, pair{a: a, b: b, pa: pa, pb: pb, plane: value(r.Plane), group: value(groupInputs[ds[ai].group].NetworkGroup), technology: value(r.Technology), purpose: engineering["network.purpose"], ap: ap, bp: bp, planningPlane: engineering["network.planning_plane"], planningUnit: engineering["network.planning_unit"], rail: engineering["network.planning_rail"]})
 		}
-		rs, _ := rebuildRacks(ds, in, models, Policy(in))
-		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, Policy(in), solution.SolutionKey, kinds)
+		rs, _ := rebuildRacks(ds, in, models, policy)
+		var wiringIssues []c.KickoffPlanningIssue
+		if len(rewire) > 0 {
+			pairs, wiringIssues = network(ds, ApplyNetworkIntent(in, rewire[0]), routingForPlacement(rs, in, policy, index))
+			solution.ConnectionCount = len(pairs)
+		}
+		connections, bom, cross, procurement, slack, issues := planCables(ds, rs, pairs, catalog, in, policy, solution.SolutionKey, kinds, index)
 		retainOpticSelections(kept, connections)
 		kept = append(kept, connections...)
 		kept = append(kept, bom...)
@@ -2110,14 +2218,18 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 		}
 		remaining := []c.KickoffPlanningIssue{}
 		for _, i := range solution.Issues {
+			if i.Code == "CABLE_ASSEMBLY_DRAFT_ONLY" || (len(rewire) > 0 && i.Scope == "network") {
+				continue
+			}
 			if i.Scope != "cable" && i.Code != "POWER_REFERENCE_ESTIMATE" && !priorModeIssues[issueKey{i.Subject, i.Code + ": " + i.Message}] {
 				remaining = append(remaining, i)
 			}
 		}
-		solution.Issues = append(remaining, issues...)
+		solution.Issues = append(append(remaining, wiringIssues...), issues...)
 		setCableSummary(&solution, bom, cross, procurement, slack)
 		solution.AlgorithmVersion = Version
 		solution.Issues = groupIssues(solution.Issues)
+		summarizeCoverage(&solution, connections, rs, policy)
 		for n, i := range solution.Issues {
 			kept = append(kept, c.KickoffPlanningRecord{RecordKey: fmt.Sprintf("90-issue:%05d", n), Kind: "issue", Label: i.Subject, Status: string(i.Severity), Message: ptr(i.Code + ": " + i.Message), Quantity: ptr(i.Count)})
 		}
@@ -2135,16 +2247,26 @@ func RecalculateCables(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.Cmd
 func cableLabel(catalog []cm.CmdbModelRevision, id uuid.UUID) string {
 	for _, m := range catalog {
 		if m.ModelRevisionId == id {
-			x := Ext(m)
-			if v := str(x, "legacy_opn"); v != "" {
-				return v
-			}
-			if v := str(x, "manufacturer_part_number"); v != "" {
-				return v
-			}
+			return cableRevisionLabel(m)
 		}
 	}
 	return "Catalog configuration"
+}
+
+func cableRevisionLabel(m cm.CmdbModelRevision) string {
+	x := Ext(m)
+	if v := str(x, "legacy_opn"); v != "" {
+		return v
+	}
+	if v := str(x, "manufacturer_part_number"); v != "" {
+		return v
+	}
+	return "Catalog configuration"
+}
+
+func plannedConnectionKey(e pair) string {
+	key := fmt.Sprintf("link:%s:%s:%s:%s:%s", e.plane, e.a, e.pa, e.b, e.pb)
+	return fmt.Sprintf("link:%x", sha256.Sum256([]byte(key)))
 }
 
 func modelPlanningLabel(m cm.CmdbModelRevision) string {
@@ -2164,6 +2286,10 @@ func groupIssues(input []c.KickoffPlanningIssue) []c.KickoffPlanningIssue {
 		key := i.Code + string(i.Scope)
 		if i.Code == "POWER_UNKNOWN" || i.Code == "PLACEMENT_POWER_LIMIT" {
 			key += ":" + i.Subject + ":" + i.Message
+		}
+		if i.Detail != nil {
+			ref, _ := json.Marshal(i.Detail)
+			key += string(ref)
 		}
 		if n, ok := index[key]; ok {
 			out[n].Count += i.Count

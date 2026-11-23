@@ -168,7 +168,7 @@ func (r Runner) Understand(ctx context.Context, in Input) (Result, *EngineeringP
 		if len(cited) == 0 && in.RecognitionFocus == nil && len(plan.Regions) == 1 {
 			cited = refs
 		}
-		region.Knowledge = result.Knowledge.references(cited)
+		region.Knowledge = result.Knowledge.References(cited)
 	}
 	return result, &plan, nil
 }

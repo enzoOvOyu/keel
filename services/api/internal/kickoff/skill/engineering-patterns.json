@@ -1,6 +1,17 @@
 {
-  "version": "2026-11-18.2",
+  "version": "2026-11-23.1",
   "wiring_profiles": [
+    {
+      "reference_id": "dgx-b300-spectrum",
+      "pattern_id": "ethernet-dual-plane",
+      "platform": "b300",
+      "model_ids": ["22d2d008-7f9a-53a9-be9d-9c204bb69193"],
+      "source": "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html#compute-fabric",
+      "rail_groups": [[1], [2], [3], [4], [5], [6], [7], [8]],
+      "rail_port_paths": ["cluster/OSFP1", "cluster/OSFP2", "cluster/OSFP3", "cluster/OSFP4", "cluster/OSFP5", "cluster/OSFP6", "cluster/OSFP7", "cluster/OSFP8"],
+      "reference_sizes": [64, 128, 192, 256, 512],
+      "lane_rate_bps": 400000000000
+    },
     {
       "reference_id": "hgx-b300",
       "pattern_id": "ethernet-dual-plane",
@@ -72,8 +83,7 @@
       ],
       "form_factor": "server",
       "source_urls": [
-        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html",
-        "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html"
+        "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/network-logical-architecture.html"
       ],
       "pattern_ids": [
         "roce-rail-leaf-spine",
@@ -84,6 +94,18 @@
       ],
       "scalable_unit_kind": "server",
       "scalable_unit_size": 4
+    },
+    {
+      "reference_id": "dgx-b300-spectrum",
+      "version": "2026-11-23.1",
+      "platforms": ["b300"],
+      "form_factor": "server",
+      "source_urls": [
+        "https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html"
+      ],
+      "pattern_ids": ["ethernet-dual-plane", "oob-fanout", "host-management-fanout", "storage-fanout"],
+      "scalable_unit_kind": "server",
+      "scalable_unit_size": 64
     },
     {
       "reference_id": "gb300-nvl72",

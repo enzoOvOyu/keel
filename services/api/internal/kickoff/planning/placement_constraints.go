@@ -8,12 +8,17 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
+func rowScope(r c.KickoffInteractiveRackResource) string {
+	return value(r.Site) + "/" + value(r.Room) + "/" + value(r.Row)
+}
+
 func rackAllowed(g c.KickoffInteractiveDeviceGroup, rack c.KickoffInteractiveRackResource) bool {
 	row := value(rack.Row)
 	return (value(g.FixedRack) == "" || *g.FixedRack == rack.ResourceKey) &&
-		(value(g.FixedRow) == "" || *g.FixedRow == row) &&
+		(value(g.FixedRow) == "" || *g.FixedRow == row || *g.FixedRow == rowScope(rack)) &&
 		!slices.Contains(value(g.ExcludedRacks), rack.ResourceKey) &&
-		!slices.Contains(value(g.ExcludedRows), row)
+		!slices.Contains(value(g.ExcludedRows), row) &&
+		!slices.Contains(value(g.ExcludedRows), rowScope(rack))
 }
 
 func ValidUPositions(g c.KickoffInteractiveDeviceGroup) bool {
@@ -52,6 +57,7 @@ func ApplyPlacementConstraints(in c.KickoffInteractiveInput, p c.KickoffEngineer
 	for _, rack := range in.Resources {
 		racks[rack.ResourceKey] = true
 		rows[value(rack.Row)] = true
+		rows[rowScope(rack)] = true
 	}
 	var issues []c.KickoffPlanningIssue
 	applied := map[int]bool{}
@@ -109,6 +115,20 @@ func ApplyPlacementConstraints(in c.KickoffInteractiveInput, p c.KickoffEngineer
 			flag("PLACEMENT_TEXT_APPLIED", g.GroupKey, "落位计算已采用："+in.Constraints[rule.SourceIndex]+" / Placement calculation used: "+in.Constraints[rule.SourceIndex])
 		}
 		applied[rule.SourceIndex] = true
+	}
+	for n, line := range in.Constraints {
+		if applied[n] {
+			continue
+		}
+		lower := strings.ToLower(line)
+		if !(strings.Contains(lower, "机柜") || strings.Contains(lower, "u位") || strings.Contains(lower, "u 位") ||
+			strings.Contains(lower, "rack") || strings.Contains(lower, "u position")) {
+			continue
+		}
+		if strings.Contains(lower, "固定") || strings.Contains(lower, "只能") || strings.Contains(lower, "禁止") ||
+			strings.Contains(lower, "必须") || strings.Contains(lower, "must") || strings.Contains(lower, "fixed") || strings.Contains(lower, "exclude") {
+			flag("PLACEMENT_CONSTRAINT_UNRESOLVED", "工程输入", "尚有落位约束未应用 / Placement input was not applied: "+line)
+		}
 	}
 	return in, issues
 }

@@ -16,8 +16,9 @@ func ApplyProposalModes(in c.KickoffInteractiveInput, p c.KickoffEngineeringProp
 	for i, g := range in.DeviceGroups {
 		groups[g.GroupKey] = i
 		if len(value(g.PortModes)) == 0 && g.ModelRevisionId != nil {
-			rule := skill.ReferenceWiring(p, string(value(g.Platform)))
-			if modes := referenceServerModes(rule, g, models[*g.ModelRevisionId]); len(modes) > 0 {
+			model := models[*g.ModelRevisionId]
+			rule := skill.ReferenceWiringForModel(p, string(value(g.Platform)), model.ModelId)
+			if modes := referenceServerModes(rule, g, model); len(modes) > 0 {
 				in.DeviceGroups[i].PortModes = &modes
 			}
 		}

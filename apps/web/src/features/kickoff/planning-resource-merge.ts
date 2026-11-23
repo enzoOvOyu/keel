@@ -2,9 +2,22 @@ import type { components } from "@keel/api-client/schema";
 type Rack = components["schemas"]["KickoffInteractiveRackResource"];
 type PlanningInput = components["schemas"]["KickoffInteractiveInput"];
 type Mapped = components["schemas"]["KickoffPlanningMapped"];
+type DrawingPlacement = components["schemas"]["KickoffDrawingPlacement"];
+import type { RackPower } from "./RoomPowerSettings";
 
-// Both actions use stable CI identity. Exact unbound resource keys are only
-// matched for explicit file imports; a similar name never binds an existing CI.
+function mergeByKey<T>(
+  current: T[] = [],
+  incoming: T[] = [],
+  key: (value: T) => string,
+) {
+  const items = new Map(current.map((value) => [key(value), value]));
+  for (const value of incoming)
+    items.set(key(value), { ...items.get(key(value)), ...value });
+  return [...items.values()];
+}
+
+// Both actions use stable CI identity. Explicit file imports also accept a
+// matching project resource key when the two rows name no conflicting CI.
 function mergeResources(
   current: Rack[],
   incoming: Rack[],
@@ -16,18 +29,17 @@ function mergeResources(
       r.rack_ci_id ? [[r.rack_ci_id, i] as const] : [],
     ),
   );
-  const unbound = new Map(
-    current.flatMap((r, i) =>
-      !r.rack_ci_id ? [[r.resource_key, i] as const] : [],
-    ),
-  );
+  const byKey = new Map(current.map((r, i) => [r.resource_key, i] as const));
   const names = new Set(current.map((r) => r.resource_key));
   for (const item of incoming) {
-    const index = item.rack_ci_id
-      ? byCI.get(item.rack_ci_id)
-      : importValues
-        ? unbound.get(item.resource_key)
-        : undefined;
+    const keyIndex = byKey.get(item.resource_key);
+    const existingCI =
+      keyIndex === undefined ? undefined : out[keyIndex].rack_ci_id;
+    const keyMatches =
+      !item.rack_ci_id || !existingCI || item.rack_ci_id === existingCI;
+    const index =
+      (item.rack_ci_id ? byCI.get(item.rack_ci_id) : undefined) ??
+      (importValues && keyMatches ? keyIndex : undefined);
     if (index === undefined) {
       let name = item.resource_key,
         suffix = 2;
@@ -36,10 +48,7 @@ function mergeResources(
       const at = out.length;
       out.push({ ...item, resource_key: name });
       if (item.rack_ci_id) byCI.set(item.rack_ci_id, at);
-      else {
-        unbound.set(item.resource_key, at);
-        unbound.set(name, at);
-      }
+      byKey.set(name, at);
       continue;
     }
     const old = out[index];
@@ -53,10 +62,21 @@ function mergeResources(
         ...old,
         ...patch,
         resource_key: old.resource_key,
+        feeds:
+          old.feeds || item.feeds
+            ? mergeByKey(old.feeds, item.feeds, (v) => v.feed_key)
+            : undefined,
+        pdus:
+          old.pdus || item.pdus
+            ? mergeByKey(old.pdus, item.pdus, (v) => v.resource_key)
+            : undefined,
         ...(item.available_u.length
           ? { availability_basis: "site_declared" as const }
           : {}),
       };
+      if (item.rack_ci_id) {
+        byCI.set(item.rack_ci_id, index);
+      }
     } else {
       // Reuse fills missing facts. It does not overwrite a site's confirmed model,
       // capacity, power or reservation with catalog-derived planning defaults.
@@ -87,10 +107,16 @@ export const mergeReusedRacks = (current: Rack[], incoming: Rack[]) =>
 export const mergeImportedRacks = (current: Rack[], incoming: Rack[]) =>
   mergeResources(current, incoming, true);
 
+function placementKey(p: DrawingPlacement) {
+  const { x, y, width, height } = p.source_box;
+  return `${x},${y},${width},${height}`;
+}
+
 export function mergeDrawingRoom(
   input: PlanningInput,
   data: Mapped,
   conflictMessage: string,
+  power?: ReadonlyMap<string, RackPower>,
 ): PlanningInput {
   const layout = data.room_layouts?.[0];
   if (!layout?.drawing) return input;
@@ -113,8 +139,22 @@ export function mergeDrawingRoom(
     (r) => !previousKeys.has(r.resource_key),
   );
   const otherKeys = new Set(other.map((r) => r.resource_key));
-  if (data.resources.some((r) => otherKeys.has(r.resource_key))) {
-    throw new Error(conflictMessage);
+  const slots = new Map<string, string>();
+  for (const p of previous?.drawing?.placements || []) {
+    slots.set(placementKey(p), p.resource_key);
+    if (p.source_rack_key) slots.set(p.source_rack_key, p.resource_key);
+  }
+  const resourceKeys = new Map(
+    layout.drawing.placements.map((p) => [
+      p.resource_key,
+      slots.get(p.source_rack_key || "") ??
+        slots.get(placementKey(p)) ??
+        p.resource_key,
+    ]),
+  );
+  for (const key of resourceKeys.values()) {
+    if (otherKeys.has(key)) throw new Error(conflictMessage);
+    otherKeys.add(key);
   }
   const old = new Map(
     input.resources
@@ -122,31 +162,47 @@ export function mergeDrawingRoom(
       .map((r) => [r.resource_key, r]),
   );
   const drawing = data.resources.map((rack) => {
-    const previousRack = old.get(rack.resource_key);
-    if (!previousRack) return rack;
-    return {
-      ...rack,
-      ...previousRack,
-      room: rack.room,
-      site: rack.site,
-      row: rack.row,
-      row_order: rack.row_order,
-      model_revision_id:
-        previousRack.model_revision_id || rack.model_revision_id,
-      available_power_w:
-        previousRack.available_power_w ?? rack.available_power_w,
-      available_u:
-        previousRack.model_revision_id || previousRack.available_u.length
-          ? previousRack.available_u
-          : rack.available_u,
-    };
+    const resource_key =
+      resourceKeys.get(rack.resource_key) || rack.resource_key;
+    const previousRack = old.get(resource_key);
+    const merged = previousRack
+      ? {
+          ...rack,
+          ...previousRack,
+          resource_key,
+          display_name: rack.display_name || rack.resource_key,
+          room: rack.room,
+          site: rack.site,
+          row: rack.row,
+          row_order: rack.row_order,
+          model_revision_id:
+            previousRack.model_revision_id || rack.model_revision_id,
+          available_power_w:
+            previousRack.available_power_w ?? rack.available_power_w,
+          available_u:
+            previousRack.model_revision_id || previousRack.available_u.length
+              ? previousRack.available_u
+              : rack.available_u,
+        }
+      : { ...rack, resource_key };
+    return { ...merged, ...power?.get(rack.resource_key) };
   });
   return {
     ...input,
     resources: [...other, ...drawing],
     room_layouts: [
       ...layouts.filter((v) => v.layout_id !== layout.layout_id),
-      { ...previous, ...layout },
+      {
+        ...previous,
+        ...layout,
+        drawing: {
+          ...layout.drawing,
+          placements: layout.drawing.placements.map((p) => ({
+            ...p,
+            resource_key: resourceKeys.get(p.resource_key) || p.resource_key,
+          })),
+        },
+      },
     ],
     resource_source_ids: [
       ...new Set([

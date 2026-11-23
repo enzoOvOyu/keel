@@ -275,7 +275,7 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 	for _, f := range input.EquipmentProfiles {
 		families = append(families, string(f))
 	}
-	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": "interactive-plan-v8", "mode": in.Mode}
+	metadata := map[string]any{"input_hash": inputHash, "knowledge_pack_revision": pack, "catalog_version": skill.EngineeringCatalog().Version, "skill_version": skill.Version, "prompt_version": skill.PlanningPromptVersion, "mode": in.Mode}
 	proposal := c.KickoffEngineeringProposal{Assumptions: []string{}, Warnings: []string{}, KnowledgeEvidenceRefs: []uuid.UUID{}, NetworkPlanes: []string{}}
 	if in.Mode == "manual" {
 		if in.ReferenceId == nil || in.PatternIds == nil {
@@ -340,6 +340,14 @@ func (s *Service) proposeInteractive(w http.ResponseWriter, r *http.Request) err
 		metadata["attempts"] = result.Attempts
 		if e != nil {
 			return &iam.Failure{Status: 503, Code: "ENGINEERING_PROPOSAL_UNAVAILABLE", Message: e.Error()}
+		}
+		if retrieval := result.Knowledge; retrieval != nil {
+			metadata["retrieval"] = map[string]any{
+				"status": retrieval.Status, "retrieval_id": retrieval.Result.ID,
+				"knowledge_version": retrieval.Result.KnowledgeVersion,
+				"retrieved":         len(retrieval.Result.Chunks), "used_in_context": len(retrieval.Injected),
+				"citations": retrieval.References(p.KnowledgeEvidenceRefs),
+			}
 		}
 		proposal = *p
 	} else {
