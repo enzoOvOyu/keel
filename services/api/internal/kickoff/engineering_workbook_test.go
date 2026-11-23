@@ -133,3 +133,42 @@ func TestWorkbookCarriesExplicitNVL72RackScale(t *testing.T) {
 		t.Fatalf("ordinary device consumed NVL72 scale: %#v", ordinary)
 	}
 }
+
+func TestWorkbookMergesOnlyEvidencedRackAliases(t *testing.T) {
+	record := func(name, alternate, room string) workbookRecord {
+		proof := func(value string) map[string]any {
+			return map[string]any{"field_path": "engineering.location.rack", "source_kind": "project_file",
+				"raw_value": value, "normalized_value": value, "project_evidence_ref": uuid.NewString()}
+		}
+		r := workbookRecord{kind: "device", attrs: map[string]any{"rack_name": name},
+			data: map[string]any{"location.rack": name, "location.room_code": room}, fields: []map[string]any{proof(name)}}
+		if alternate != "" {
+			r.fields = append(r.fields, proof(alternate))
+		}
+		return r
+	}
+	for _, tc := range []struct {
+		name, input, other, canonical, room string
+		want                                string
+	}{
+		{"same cabinet across worksheets", "a10-", "a10", "A10", "room1", "A10"},
+		{"arbitrary cabinet label", "edge-rack-23-", "edge-rack-23", "EDGE-RACK-23", "room1", "EDGE-RACK-23"},
+		{"different rooms", "a10-", "a10", "A10", "room2", ""},
+		{"no alias evidence", "a10-", "", "A10", "room1", ""},
+		{"different cabinet numbers", "a10-", "a11", "A10", "room1", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b := newWorkbookSources()
+			r := record(tc.input, tc.other, "room1")
+			b.collectRackAliases(record(tc.canonical, "", tc.room))
+			b.collectRackAliases(r)
+			patch, updated := b.merge(r)
+			if got := textField(patch.Attrs, "rack_name"); got != tc.want || updated != (tc.want != "") {
+				t.Fatalf("rack alias = %q, want %q", got, tc.want)
+			}
+			if updated && (patch.Engineering["location.rack"] != tc.want || len(patch.Evidence) != 2 || r.fields[0]["raw_value"] != tc.input) {
+				t.Fatalf("rack evidence lost: %#v", patch)
+			}
+		})
+	}
+}

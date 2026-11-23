@@ -71,6 +71,7 @@ type workbookSources struct {
 	scaleConflict                                                                                     bool
 	rackScopes                                                                                        map[string]string
 	ambiguousRacks                                                                                    map[string]bool
+	rackAliases                                                                                       map[string]*workbookRackAliases
 }
 
 func newWorkbookSources() *workbookSources {
@@ -81,6 +82,7 @@ func newWorkbookSources() *workbookSources {
 		devicesAtSlot: workbookEvidence{},
 		namedDevices:  workbookEvidence{}, devicesByNumber: workbookEvidence{}, unnamedAtSlot: workbookEvidence{},
 		rackScopes: map[string]string{}, ambiguousRacks: map[string]bool{},
+		rackAliases: map[string]*workbookRackAliases{},
 	}
 }
 
@@ -286,6 +288,9 @@ func (b *workbookSources) mergeDevicePosition(r workbookRecord, p *workbookPatch
 
 func (b *workbookSources) merge(r workbookRecord) (workbookPatch, bool) {
 	p := workbookPatch{r.id, map[string]any{}, map[string]any{}, map[string]string{}, nil}
+	if r.kind == "device" || r.kind == "rack_placement" {
+		b.mergeRackAlias(r, &p)
+	}
 	if r.kind == "rack_placement" && textField(r.attrs, "display_name") == "" && r.evidence("device.serial_number") != nil {
 		owner := b.identities[identityKey("serial_number", r.value("device.serial_number"))]
 		if owner.name != "" {
@@ -492,11 +497,13 @@ func (s *Service) mergeWorkbookEvidence(ctx context.Context, j jobs.Job, id uuid
  (content->'attributes')-'engineering'-'inference_proposals',content->'attributes'->'engineering',
  CASE content->>'entity_type'
  WHEN 'device' THEN (SELECT COALESCE(jsonb_agg(f),'[]'::jsonb) FROM jsonb_array_elements(content->'field_evidence') f
-   WHERE f->>'field_path' IN ('engineering.device.name','engineering.location.u_start','engineering.device.customer_asset_id','engineering.device.serial_number','engineering.device.guid'))
+   WHERE f->>'field_path' IN ('engineering.device.name','engineering.location.u_start','engineering.device.customer_asset_id','engineering.device.serial_number','engineering.device.guid','rack_name','engineering.location.rack')
+      OR starts_with(f->>'field_path','engineering.location.rack.column_'))
+ WHEN 'rack_placement' THEN jsonb_path_query_array(content,'$.field_evidence[*] ? (@.field_path == "rack_name" || @.field_path == "engineering.location.rack" || @.field_path starts with "engineering.location.rack.column_")')
  WHEN 'physical_connection' THEN '[]'::jsonb
  ELSE content->'field_evidence' END
  FROM kickoff.candidate WHERE import_id=$1 AND review_state IN('suggested','needs_input') AND decision_id IS NULL
- AND content->>'entity_type' IN('device','physical_connection','engineering_evidence','material_summary') ORDER BY source_document_id,candidate_id`, id)
+ AND content->>'entity_type' IN('device','rack_placement','physical_connection','engineering_evidence','material_summary') ORDER BY source_document_id,candidate_id`, id)
 	if err != nil {
 		return err
 	}
@@ -511,8 +518,13 @@ func (s *Service) mergeWorkbookEvidence(ctx context.Context, j jobs.Job, id uuid
 		if sources[r.document] == nil {
 			sources[r.document] = newWorkbookSources()
 		}
-		sources[r.document].collect(r)
-		if r.kind == "device" || r.kind == "physical_connection" {
+		if r.kind != "rack_placement" {
+			sources[r.document].collect(r)
+		}
+		if r.kind == "device" || r.kind == "rack_placement" {
+			sources[r.document].collectRackAliases(r)
+		}
+		if r.kind == "device" || r.kind == "physical_connection" || r.kind == "rack_placement" {
 			records = append(records, r)
 		}
 	}
