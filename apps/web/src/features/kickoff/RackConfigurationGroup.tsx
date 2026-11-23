@@ -34,11 +34,15 @@ export function RackConfigurationGroup({
   initialItem,
   close,
   updated,
+  refresh,
+  refreshing,
 }: {
   items: S["KickoffRuleResult"][];
   initialItem?: string;
   close: () => void;
   updated: () => void;
+  refresh?: () => void;
+  refreshing: boolean;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
@@ -134,6 +138,10 @@ export function RackConfigurationGroup({
           asset?.display_name || item.preparation_context?.display_name || id,
         model: saved?.model ?? asset?.model_name,
         height: saved?.height ?? existing?.height,
+        snapshotPending:
+          !!asset?.model_revision_id &&
+          asset.model_revision_id !==
+            item.preparation_context?.model_revision_id,
         ready: !!asset && !asset.model_revision_id && !saved,
       };
     })
@@ -165,6 +173,7 @@ export function RackConfigurationGroup({
   });
   const choice = catalog.data?.find((option) => option.id === revision);
   const savedCount = rows.filter((row) => row.saved).length;
+  const needsSnapshot = rows.some((row) => row.snapshotPending);
   const failedCount = rows.filter(
     (row) => row.receipt && "error" in row.receipt,
   ).length;
@@ -331,6 +340,27 @@ export function RackConfigurationGroup({
               `Selected ${selectedRows.length} · Saved ${savedCount} · Failed ${failedCount}`,
             )}
           </p>
+          {refreshing && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {w(
+                "正在更新 Topology 工程快照…",
+                "Updating the Topology engineering snapshot…",
+              )}
+            </p>
+          )}
+          {refresh && needsSnapshot && !refreshing && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={refresh}
+              disabled={save.isPending}
+            >
+              {w(
+                "将已保存型号同步到 Topology",
+                "Sync saved configurations to Topology",
+              )}
+            </Button>
+          )}
           {canWrite && catalog.data?.length === 0 && (
             <p className="text-sm">
               {w(

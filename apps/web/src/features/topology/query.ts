@@ -44,25 +44,25 @@ export function useTopologySource() {
       ),
     retry: false,
   });
-  const revision =
-    params.get("revision") ??
-    params.get("cmdb_revision") ??
-    scenario.data?.cmdb_revision_id ??
-    "";
+  const requestedRevision =
+    params.get("revision") ?? params.get("cmdb_revision");
+  const defaultRevision =
+    scenario.isSuccess && !scenario.isFetching
+      ? scenario.data.cmdb_revision_id
+      : null;
+  const revision = requestedRevision ?? defaultRevision ?? "";
   useEffect(() => {
-    if (
-      !(params.get("revision") || params.get("cmdb_revision")) &&
-      scenario.data?.cmdb_revision_id
-    )
+    if (!requestedRevision && defaultRevision)
       setParams(
         (old) => {
+          if (old.get("revision") || old.get("cmdb_revision")) return old;
           const next = new URLSearchParams(old);
-          next.set("revision", scenario.data.cmdb_revision_id!);
+          next.set("revision", defaultRevision);
           return next;
         },
         { replace: true },
       );
-  }, [params, scenario.data?.cmdb_revision_id, setParams]);
+  }, [requestedRevision, defaultRevision, setParams]);
   const stage =
     (["planning", "network_implementation", "installed"] as const).find(
       (value) => value === params.get("stage"),

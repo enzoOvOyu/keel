@@ -34,7 +34,6 @@ export function TopologyGapTask({
   close,
   updated,
   revisionId,
-  completed,
   refresh,
   sourceReviewPath,
 }: {
@@ -43,7 +42,6 @@ export function TopologyGapTask({
   close: () => void;
   updated: () => void;
   revisionId: string;
-  completed: () => void;
   refresh: () => void;
   sourceReviewPath?: string;
 }) {
@@ -555,13 +553,11 @@ export function TopologyGapTask({
               onCompleted={() => {
                 setBinding(undefined);
                 close();
-                completed();
               }}
               onClose={() => {
                 setBinding(undefined);
                 if (bindingChanged.current) {
                   close();
-                  completed();
                 }
               }}
             />

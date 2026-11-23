@@ -92,18 +92,15 @@ export function TopologyPreparation({
     items: S["KickoffRuleResult"][];
     initialItem?: string;
     readinessId: string;
+    project?: string;
+    deployment?: string;
   }>();
   const [changed, setChanged] = useState(false);
   const [recalculateQueued, setRecalculateQueued] = useState(false);
+  const tenant = scope.data?.tenant_id;
   const project = scope.data?.project_id;
   const deployment = scope.data?.deployment_id || undefined;
-  const key = [
-    "kickoff",
-    "topology-preparation",
-    scope.data?.tenant_id,
-    project,
-    deployment,
-  ];
+  const key = ["kickoff", "topology-preparation", tenant, project, deployment];
   const query = { project_id: project!, deployment_id: deployment };
   const can = !!scope.data?.permissions.includes("kickoff.scenario.prepare");
   const [editedViews, setEditedViews] = useState<string[] | null>(null);
@@ -135,11 +132,11 @@ export function TopologyPreparation({
       ),
   });
   const firstSaved = savedPreparation.data?.items[0];
-  const chosen =
-    editedViews ??
-    (firstSaved && "view_scope" in firstSaved
+  const savedViews =
+    firstSaved && "view_scope" in firstSaved
       ? firstSaved.view_scope
-      : views.map((v) => v[0]));
+      : views.map((v) => v[0]);
+  const chosen = editedViews ?? savedViews;
   const assets = useInfiniteQuery({
     queryKey: [...key, "assets"],
     enabled: !!project,
@@ -222,28 +219,60 @@ export function TopologyPreparation({
         add(page.items);
         cursor = page.next_cursor;
       }
-      return { group, items: [...items.values()], initialItem, readinessId };
+      return {
+        group,
+        items: [...items.values()],
+        initialItem,
+        readinessId,
+        project,
+        deployment,
+      };
     },
     onSuccess: setBatchTask,
   });
-  const markUpdated = () => {
-    setChanged(true);
-    void cache.invalidateQueries({ queryKey: ["cmdb"] });
-    void cache.invalidateQueries({ queryKey: [...key, "assets"] });
-  };
   const background = usePreparationTasks();
   const latest = background.data?.pages[0].items[0];
   const active = latest && ["queued", "running"].includes(latest.state);
   useEffect(() => {
-    if (latest?.state === "succeeded")
-      void cache.invalidateQueries({
-        queryKey: ["kickoff", "topology-preparation"],
-      });
-  }, [latest?.task_id, latest?.state, cache]);
+    if (latest?.state !== "succeeded") return;
+    void cache.invalidateQueries({
+      queryKey: [
+        "kickoff",
+        "topology-preparation",
+        tenant,
+        project,
+        deployment,
+      ],
+    });
+    void cache.invalidateQueries({
+      predicate: ({ queryKey: [kind, , owner, p, d] }) =>
+        kind === "topology-source" &&
+        owner === tenant &&
+        p === project &&
+        (d ?? undefined) === deployment,
+    });
+  }, [latest?.task_id, latest?.state, cache, tenant, project, deployment]);
   const starting = useRef(false);
   const prepare = useMutation({
-    mutationFn: async () =>
-      unwrap(
+    mutationFn: async (action: "calculate" | "refresh") => {
+      const explicitInput =
+        committedInput?.import_id || committedInput?.generation_id;
+      const refresh =
+        action === "refresh" ||
+        changed ||
+        outdatedCheck ||
+        (!explicitInput && !!scenario.data?.readiness_id);
+      const currentReadiness = refresh
+        ? (await scenario.refetch({ throwOnError: true })).data?.readiness_id
+        : undefined;
+      if (refresh && !currentReadiness)
+        throw new Error(
+          w(
+            "当前没有可更新的差额检查，请先计算补充信息。",
+            "Calculate the required inputs before refreshing this snapshot.",
+          ),
+        );
+      return unwrap(
         await api.POST("/kickoff/scenarios/{scenarioKey}/preparation-tasks", {
           params: {
             path: { scenarioKey: "topology" },
@@ -254,16 +283,19 @@ export function TopologyPreparation({
             },
           },
           body: {
-            view_scope: chosen as S["KickoffTopologyPreparation"]["view_scope"],
-            ...((changed || outdatedCheck) && readiness.data
-              ? { refresh_readiness_id: readiness.data.readiness_id }
+            view_scope: (action === "refresh"
+              ? savedViews
+              : chosen) as S["KickoffTopologyPreparation"]["view_scope"],
+            ...(currentReadiness
+              ? { refresh_readiness_id: currentReadiness }
               : {
                   ...committedInput,
                   use_committed_input: committedInput ? true : undefined,
                 }),
           },
         }),
-      ),
+      );
+    },
     onSettled: () => {
       starting.current = false;
     },
@@ -272,18 +304,31 @@ export function TopologyPreparation({
       void background.refetch();
     },
   });
-  const busy = prepare.isPending || !!active;
+  const submitted = prepare.data;
+  const waitingForTask =
+    submitted &&
+    ["queued", "running"].includes(submitted.state) &&
+    (!latest || latest.task_id < submitted.task_id);
+  const busy = prepare.isPending || !!active || !!waitingForTask;
   const startCalculation = prepare.mutate;
-  const calculate = useCallback(() => {
-    if (starting.current || busy) return;
-    starting.current = true;
-    startCalculation();
-  }, [busy, startCalculation]);
+  const calculate = useCallback(
+    (action: "calculate" | "refresh" = "calculate") => {
+      if (starting.current || busy || !can) return false;
+      starting.current = true;
+      startCalculation(action);
+      return true;
+    },
+    [busy, can, startCalculation],
+  );
+  const markUpdated = () => {
+    setChanged(true);
+    void cache.invalidateQueries({ queryKey: ["cmdb"] });
+    void cache.invalidateQueries({ queryKey: [...key, "assets"] });
+    if (can && !calculate("refresh")) setRecalculateQueued(true);
+  };
   useEffect(() => {
-    if (!recalculateQueued || busy) return;
-    setRecalculateQueued(false);
-    calculate();
-  }, [recalculateQueued, busy, calculate]);
+    if (recalculateQueued && calculate("refresh")) setRecalculateQueued(false);
+  }, [recalculateQueued, calculate]);
   const names = new Map(
     assets.data?.pages
       .flatMap((p) => p.items)
@@ -361,7 +406,8 @@ export function TopologyPreparation({
       )}
     >
       {batchTask &&
-        batchTask.readinessId === readiness.data?.readiness_id &&
+        batchTask.project === project &&
+        batchTask.deployment === deployment &&
         (batchTask.group !== "RACK_CONFIGURATION" ? (
           <AdoptPlacementGroup
             key={batchTask.readinessId}
@@ -379,21 +425,25 @@ export function TopologyPreparation({
             initialItem={batchTask.initialItem}
             close={() => setBatchTask(undefined)}
             updated={markUpdated}
+            refresh={
+              can && batchTask.readinessId === readiness.data?.readiness_id
+                ? markUpdated
+                : undefined
+            }
+            refreshing={busy || recalculateQueued}
           />
         ))}
       <ErrorNotice error={openBatch.error} />
-      {task && (
+      {task && readiness.data && (
         <TopologyGapTask
           sourceReviewPath={navigation?.review}
-          revisionId={readiness.data!.cmdb_revision_id}
+          revisionId={readiness.data.cmdb_revision_id}
           items={task}
           assets={assets.data?.pages.flatMap((p) => p.items) || []}
           close={() => setTask(undefined)}
-          completed={() => setRecalculateQueued(true)}
           refresh={() => {
             setTask(undefined);
             markUpdated();
-            setRecalculateQueued(true);
           }}
           updated={markUpdated}
         />
@@ -482,23 +532,25 @@ export function TopologyPreparation({
               "Preparation rules changed. The previous check remains historical; recalculate the current input tasks.",
             )}
           </p>
-          <Button size="sm" disabled={!can || busy} onClick={calculate}>
+          <Button size="sm" disabled={!can || busy} onClick={() => calculate()}>
             {w("按当前规则重新计算", "Recalculate with current rules")}
           </Button>
         </div>
       )}
-      {changed && (
+      {changed && !busy && !recalculateQueued && (
         <div
           role="status"
           className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm"
         >
           {w(
-            "工程信息已更新，重新计算后会从清单中移除已补齐项。",
-            "Engineering information changed. Recalculate to remove resolved inputs.",
+            "补录已保存，更新工程快照后可在 Topology 查看。",
+            "Inputs saved. Refresh the engineering snapshot to see them in Topology.",
           )}
-          <Button size="sm" onClick={calculate} disabled={busy}>
-            {w("更新补录清单", "Refresh remaining inputs")}
-          </Button>
+          {can && (
+            <Button size="sm" onClick={() => calculate("refresh")}>
+              {w("更新拓扑快照", "Refresh Topology snapshot")}
+            </Button>
+          )}
         </div>
       )}
       <section className="rounded-xl border bg-card p-5">
@@ -541,7 +593,7 @@ export function TopologyPreparation({
               busy ||
               !assets.data?.pages[0].items.length
             }
-            onClick={calculate}
+            onClick={() => calculate()}
           >
             {busy ? <Loader2 className="animate-spin" /> : <ScanLine />}
             {busy
