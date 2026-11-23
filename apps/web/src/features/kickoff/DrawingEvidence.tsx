@@ -5,7 +5,6 @@ import type { components } from "@keel/api-client/schema";
 
 type S = components["schemas"];
 type Page = S["KickoffDrawingPage"];
-type Power = S["KickoffDrawingPower"];
 export type DrawingFocus = {
   box: S["KickoffDrawingBox"];
   paths?: S["KickoffDrawingPoint"][][];
@@ -17,35 +16,23 @@ export function DrawingEvidence({
   onLocate,
 }: {
   page: Page;
-  roomKey?: string;
-  onLocate?: (focus: DrawingFocus) => void;
+  roomKey: string;
+  onLocate: (focus: DrawingFocus) => void;
 }) {
   const { t } = useTranslation();
+  const limits = page.power?.filter(
+    (p) => p.kind === "rack_power_limit" && p.room_key === roomKey,
+  );
+  if (!limits?.length) return null;
+
   const annotations = page.annotations || [];
   const title = annotations.find((a) => a.kind === "title");
   const number = annotations.find((a) => a.kind === "drawing_number");
   const revision = annotations.find((a) => a.kind === "revision");
   const references = annotations.filter((a) => a.kind === "drawing_reference");
-  const powers = page.power || [];
-  const groups = new Map<Power["kind"], Power[]>();
-  const evidenceKeys = new Set<string>();
-  for (const power of powers) {
-    if (power.kind !== "rack_power_limit" && power.kind !== "rack_design_load")
-      continue;
-    if (power.room_key && roomKey && power.room_key !== roomKey) continue;
-    const prior = groups.get(power.kind) || [];
-    prior.push(power);
-    groups.set(power.kind, prior);
-    for (const key of power.evidence_keys || []) evidenceKeys.add(key);
-  }
+  const evidenceKeys = new Set(limits.flatMap((p) => p.evidence_keys || []));
   const details = annotations.filter(
     (a) => evidenceKeys.has(a.key) && a.kind !== "capacity",
-  );
-  const limits = (groups.get("rack_power_limit") || []).filter(
-    (v) =>
-      v.room_key === roomKey &&
-      ["specific_rack", "each_rack_in_room"].includes(v.scope || "") &&
-      ["W", "kW", "MW"].includes(v.unit),
   );
   return (
     <section
@@ -56,9 +43,7 @@ export function DrawingEvidence({
         <div>
           <h3 className="text-sm font-medium">{t("roomDrawing.capacity")}</h3>
           <p className="mt-1 text-xs text-muted-foreground">
-            {limits.length
-              ? t("roomDrawing.powerLimitCount", { count: limits.length })
-              : t("roomDrawing.noPowerLimit")}
+            {t("roomDrawing.powerLimitCount", { count: limits.length })}
           </p>
         </div>
         {(number || title) && (
@@ -68,10 +53,9 @@ export function DrawingEvidence({
             variant="ghost"
             className="min-w-0"
             title={title?.text}
-            disabled={!onLocate}
             onClick={() => {
               const mark = number || title;
-              if (mark) onLocate?.(mark);
+              if (mark) onLocate(mark);
             }}
           >
             <LocateFixed />
@@ -84,70 +68,45 @@ export function DrawingEvidence({
           </Button>
         )}
       </div>
-      {groups.size > 0 && (
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {Array.from(groups, ([kind, rows]) => (
-            <details
-              key={kind}
-              open={kind === "rack_power_limit"}
-              className="min-w-0 rounded-lg border text-xs"
+      <ul className="mt-3 max-h-44 divide-y overflow-auto rounded-lg border text-xs">
+        {limits.map((power) => (
+          <li
+            key={power.key}
+            className="flex items-center justify-between gap-1 px-3 py-1.5"
+          >
+            <span className="min-w-0 break-words">
+              <span className="mr-2 font-medium tabular-nums">
+                {power.value} {power.unit}
+              </span>
+              <span className="mr-2 text-muted-foreground">
+                {power.scope === "each_rack_in_room"
+                  ? t("roomDrawing.perRack")
+                  : power.rack_key}
+              </span>
+              <span className="text-muted-foreground">{power.source_text}</span>
+            </span>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              className="shrink-0"
+              aria-label={t("roomDrawing.locateEvidence", {
+                text: power.source_text,
+              })}
+              onClick={() =>
+                onLocate({
+                  box: power.box,
+                  paths: page.associations
+                    ?.filter((a) => a.from_key === power.key && a.path)
+                    .map((a) => a.path!),
+                })
+              }
             >
-              <summary className="cursor-pointer px-3 py-2 text-foreground">
-                {t("roomDrawing." + kind)}
-                <span className="ml-2 tabular-nums text-muted-foreground">
-                  {rows.length}
-                </span>
-              </summary>
-              <ul className="max-h-44 divide-y overflow-auto border-t">
-                {rows.map((power) => (
-                  <li
-                    key={power.key}
-                    className="flex items-center justify-between gap-1 px-3 py-1.5"
-                  >
-                    <span className="min-w-0 break-words">
-                      <span className="mr-2 font-medium tabular-nums">
-                        {power.value} {power.unit}
-                      </span>
-                      <span className="mr-2 text-muted-foreground">
-                        {power.scope === "each_rack_in_room"
-                          ? t("roomDrawing.perRack")
-                          : power.rack_key ||
-                            t("roomDrawing.unverifiedPowerScope")}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {power.source_text}
-                      </span>
-                    </span>
-                    {onLocate && (
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        className="shrink-0"
-                        aria-label={t("roomDrawing.locateEvidence", {
-                          text: power.source_text,
-                        })}
-                        onClick={() =>
-                          onLocate({
-                            box: power.box,
-                            paths: page.associations
-                              ?.filter(
-                                (a) => a.from_key === power.key && a.path,
-                              )
-                              .map((a) => a.path!),
-                          })
-                        }
-                      >
-                        <LocateFixed />
-                      </Button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ))}
-        </div>
-      )}
+              <LocateFixed />
+            </Button>
+          </li>
+        ))}
+      </ul>
       {references.length > 0 && (
         <details className="mt-2 text-xs text-muted-foreground">
           <summary className="cursor-pointer py-1">
@@ -161,8 +120,7 @@ export function DrawingEvidence({
                 variant="ghost"
                 size="sm"
                 className="h-auto whitespace-normal px-2 py-1 text-left text-xs"
-                disabled={!onLocate}
-                onClick={() => onLocate?.(ref)}
+                onClick={() => onLocate(ref)}
               >
                 {ref.text}
               </Button>
@@ -183,9 +141,8 @@ export function DrawingEvidence({
                   size="sm"
                   variant="ghost"
                   className="h-auto w-full justify-start whitespace-normal px-2 py-1 text-left text-xs"
-                  disabled={!onLocate}
                   onClick={() =>
-                    onLocate?.({
+                    onLocate({
                       box: annotation.box,
                       paths: page.associations
                         ?.filter(

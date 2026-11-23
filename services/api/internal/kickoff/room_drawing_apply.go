@@ -94,11 +94,11 @@ func drawingRoomInput(source uuid.UUID, p c.KickoffDrawingPage, in c.KickoffRoom
 		}
 		rowNames := []string{}
 		used := map[string]bool{}
-		power := drawingRackPower(deref(p.Power), room.Key)
+		power := drawingRackPowerLimits(deref(p.Power), room)
 		for _, row := range room.Rows {
 			count := 0
 			for position, cabinet := range row.Racks {
-				if excluded[cabinet.Key] || deref(cabinet.Kind) == "reserved_space" || deref(cabinet.Kind) == "mechanical_equipment" {
+				if excluded[cabinet.Key] || !usableDrawingRack(cabinet) {
 					continue
 				}
 				label, adjusted := labels[cabinet.Key]
@@ -120,7 +120,7 @@ func drawingRoomInput(source uuid.UUID, p c.KickoffDrawingPage, in c.KickoffRoom
 				resource := c.KickoffInteractiveRackResource{
 					ResourceKey: key, Room: &name, Row: &row.Key, RowOrder: refValue(position + 1),
 					Site: in.Site, ModelRevisionId: in.ModelRevisionId,
-					AvailablePowerW: power(cabinet.Key),
+					AvailablePowerW: power.wattsFor(cabinet.Key),
 				}
 				resource.AvailableU = []struct {
 					Height float32 `json:"height"`
@@ -157,21 +157,44 @@ func drawingRoomInput(source uuid.UUID, p c.KickoffDrawingPage, in c.KickoffRoom
 
 func refValue[T any](v T) *T { return &v }
 
-func drawingRackPower(facts []c.KickoffDrawingPower, room string) func(string) *float32 {
-	type limit struct {
-		watts    float32
-		conflict bool
+func usableDrawingRack(rack c.KickoffDrawingRack) bool {
+	kind := deref(rack.Kind)
+	return kind != "reserved_space" && kind != "mechanical_equipment"
+}
+
+type drawingPowerLimit struct {
+	fact     c.KickoffDrawingPower
+	watts    float32
+	conflict bool
+}
+
+type drawingPowerLimits map[string]drawingPowerLimit
+
+func drawingRackPowerLimits(facts []c.KickoffDrawingPower, room c.KickoffDrawingRoom) drawingPowerLimits {
+	if len(facts) == 0 {
+		return nil
 	}
-	limits := map[string]limit{}
+	racks := map[string]bool{}
+	for _, row := range room.Rows {
+		for _, rack := range row.Racks {
+			if usableDrawingRack(rack) {
+				racks[rack.Key] = true
+			}
+		}
+	}
+	if len(racks) == 0 {
+		return nil
+	}
+	limits := drawingPowerLimits{}
 	for _, p := range facts {
-		if p.Kind != "rack_power_limit" || deref(p.RoomKey) != room {
+		if p.Kind != "rack_power_limit" || deref(p.RoomKey) != room.Key {
 			continue
 		}
 		key := ""
 		switch deref(p.Scope) {
 		case "specific_rack":
 			key = deref(p.RackKey)
-			if key == "" {
+			if !racks[key] {
 				continue
 			}
 		case "each_rack_in_room":
@@ -183,17 +206,87 @@ func drawingRackPower(facts []c.KickoffDrawingPower, room string) func(string) *
 			continue
 		}
 		watts := float32(p.Value * multiplier)
-		existing := limits[key]
-		limits[key] = limit{watts, existing.conflict || (existing.watts > 0 && existing.watts != watts)}
-	}
-	return func(key string) *float32 {
-		l, ok := limits[key]
-		if !ok {
-			l = limits[""]
+		if prior, ok := limits[key]; ok {
+			prior.conflict = prior.conflict || prior.watts != watts
+			limits[key] = prior
+		} else {
+			limits[key] = drawingPowerLimit{fact: p, watts: watts}
 		}
-		if l.watts <= 0 || l.conflict {
-			return nil
-		}
-		return &l.watts
 	}
+	return limits
+}
+
+func (limits drawingPowerLimits) forRack(key string) drawingPowerLimit {
+	l, ok := limits[key]
+	if !ok {
+		l = limits[""]
+	}
+	return l
+}
+
+func (limits drawingPowerLimits) wattsFor(key string) *float32 {
+	l := limits.forRack(key)
+	if l.watts <= 0 || l.conflict {
+		return nil
+	}
+	return &l.watts
+}
+
+func drawingPlanningResult(page c.KickoffDrawingPage) c.KickoffDrawingPage {
+	var power []c.KickoffDrawingPower
+	used := map[string]bool{}
+	for _, room := range page.Rooms {
+		limits := drawingRackPowerLimits(deref(page.Power), room)
+		for _, row := range room.Rows {
+			for _, rack := range row.Racks {
+				limit := limits.forRack(rack.Key)
+				if usableDrawingRack(rack) && limit.watts > 0 && !limit.conflict && !used[limit.fact.Key] {
+					power = append(power, limit.fact)
+					used[limit.fact.Key] = true
+				}
+			}
+		}
+	}
+	annotations, associations := deref(page.Annotations), deref(page.Associations)
+	page.Power, page.Annotations, page.Associations = nil, nil, nil
+	if len(power) == 0 {
+		return page
+	}
+
+	// 原始识别证据留在任务产物。规划结果只带可用机柜供电及对应证据。
+	page.Power = &power
+	evidence := map[string]bool{}
+	for _, limit := range power {
+		evidence[limit.Key] = true
+		for _, key := range deref(limit.EvidenceKeys) {
+			evidence[key] = true
+		}
+	}
+	var links []c.KickoffDrawingAssociation
+	for _, link := range associations {
+		if evidence[link.FromKey] {
+			links = append(links, link)
+		}
+	}
+	for _, link := range links {
+		evidence[link.ToKey] = true
+	}
+	var known []c.KickoffDrawingAnnotation
+	for _, annotation := range annotations {
+		switch annotation.Kind {
+		case "title", "drawing_number", "revision", "drawing_reference":
+			known = append(known, annotation)
+		default:
+			if evidence[annotation.Key] {
+				known = append(known, annotation)
+			}
+		}
+	}
+	if len(known) > 0 {
+		page.Annotations = &known
+	}
+	if len(links) > 0 {
+		page.Associations = &links
+	}
+	return page
 }

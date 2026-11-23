@@ -304,7 +304,7 @@ func (s *Service) getRoomDrawing(w http.ResponseWriter, r *http.Request) error {
 			if err != nil {
 				return err
 			}
-			pages = append(pages, page)
+			pages = append(pages, drawingPlanningResult(page))
 		}
 		out.response.Pages, out.response.AiStatus = &pages, &out.state.AIStatus
 	}

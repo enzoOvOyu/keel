@@ -244,16 +244,9 @@ function DrawingReview({
   const selected = rooms.find((r) => r.room.key === active);
   if (!selected) {
     return (
-      <>
-        <p className="px-5 py-10 text-center text-sm text-muted-foreground">
-          {t("roomDrawing.noRacks")}
-        </p>
-        {pages
-          .filter((p) => p.power?.length)
-          .map((p) => (
-            <DrawingEvidence key={p.page} page={p} />
-          ))}
-      </>
+      <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+        {t("roomDrawing.noRacks")}
+      </p>
     );
   }
   return (
