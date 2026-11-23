@@ -6250,6 +6250,42 @@ func (e KickoffChunkState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffDrawingRoomRowAxis.
+const (
+	X KickoffDrawingRoomRowAxis = "x"
+	Y KickoffDrawingRoomRowAxis = "y"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingRoomRowAxis enum.
+func (e KickoffDrawingRoomRowAxis) Valid() bool {
+	switch e {
+	case X:
+		return true
+	case Y:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffDrawingScaleBasis.
+const (
+	KickoffDrawingScaleBasisDimensions KickoffDrawingScaleBasis = "dimensions"
+	KickoffDrawingScaleBasisManual     KickoffDrawingScaleBasis = "manual"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingScaleBasis enum.
+func (e KickoffDrawingScaleBasis) Valid() bool {
+	switch e {
+	case KickoffDrawingScaleBasisDimensions:
+		return true
+	case KickoffDrawingScaleBasisManual:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffEngineeringPatternRule.
 const (
 	DualPlane      KickoffEngineeringPatternRule = "dual_plane"
@@ -7720,6 +7756,54 @@ func (e KickoffReviewTaskCreateAction) Valid() bool {
 	}
 }
 
+// Defines values for KickoffRoomDrawingAiStatus.
+const (
+	KickoffRoomDrawingAiStatusCompleted KickoffRoomDrawingAiStatus = "completed"
+	KickoffRoomDrawingAiStatusLocalOnly KickoffRoomDrawingAiStatus = "local_only"
+	KickoffRoomDrawingAiStatusNotNeeded KickoffRoomDrawingAiStatus = "not_needed"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomDrawingAiStatus enum.
+func (e KickoffRoomDrawingAiStatus) Valid() bool {
+	switch e {
+	case KickoffRoomDrawingAiStatusCompleted:
+		return true
+	case KickoffRoomDrawingAiStatusLocalOnly:
+		return true
+	case KickoffRoomDrawingAiStatusNotNeeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomDrawingStatus.
+const (
+	KickoffRoomDrawingStatusCancelled KickoffRoomDrawingStatus = "cancelled"
+	KickoffRoomDrawingStatusFailed    KickoffRoomDrawingStatus = "failed"
+	KickoffRoomDrawingStatusQueued    KickoffRoomDrawingStatus = "queued"
+	KickoffRoomDrawingStatusRunning   KickoffRoomDrawingStatus = "running"
+	KickoffRoomDrawingStatusSucceeded KickoffRoomDrawingStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomDrawingStatus enum.
+func (e KickoffRoomDrawingStatus) Valid() bool {
+	switch e {
+	case KickoffRoomDrawingStatusCancelled:
+		return true
+	case KickoffRoomDrawingStatusFailed:
+		return true
+	case KickoffRoomDrawingStatusQueued:
+		return true
+	case KickoffRoomDrawingStatusRunning:
+		return true
+	case KickoffRoomDrawingStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffRoomLayoutAisleKind.
 const (
 	KickoffRoomLayoutAisleKindCold    KickoffRoomLayoutAisleKind = "cold"
@@ -7766,6 +7850,7 @@ func (e KickoffRoomLayoutPreviewRoomFit) Valid() bool {
 const (
 	KickoffRoomLayoutRackFacingNegativeY KickoffRoomLayoutRackFacing = "negative_y"
 	KickoffRoomLayoutRackFacingPositiveY KickoffRoomLayoutRackFacing = "positive_y"
+	KickoffRoomLayoutRackFacingUnknown   KickoffRoomLayoutRackFacing = "unknown"
 )
 
 // Valid indicates whether the value is a known member of the KickoffRoomLayoutRackFacing enum.
@@ -7774,6 +7859,8 @@ func (e KickoffRoomLayoutRackFacing) Valid() bool {
 	case KickoffRoomLayoutRackFacingNegativeY:
 		return true
 	case KickoffRoomLayoutRackFacingPositiveY:
+		return true
+	case KickoffRoomLayoutRackFacingUnknown:
 		return true
 	default:
 		return false
@@ -17655,6 +17742,97 @@ type KickoffDeviceDemandCheck struct {
 	Checks []string `json:"checks"`
 }
 
+// KickoffDrawingBox Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+type KickoffDrawingBox struct {
+	Height float64 `json:"height"`
+	Width  float64 `json:"width"`
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+}
+
+// KickoffDrawingCalibration defines model for KickoffDrawingCalibration.
+type KickoffDrawingCalibration struct {
+	A         KickoffDrawingPoint `json:"a"`
+	B         KickoffDrawingPoint `json:"b"`
+	DistanceM float64             `json:"distance_m"`
+}
+
+// KickoffDrawingLayoutSource defines model for KickoffDrawingLayoutSource.
+type KickoffDrawingLayoutSource struct {
+	Page             int                       `json:"page"`
+	Placements       []KickoffDrawingPlacement `json:"placements"`
+	RoomKey          string                    `json:"room_key"`
+	Scale            *KickoffDrawingScale      `json:"scale,omitempty"`
+	SourceDocumentId openapi_types.UUID        `json:"source_document_id"`
+}
+
+// KickoffDrawingPage defines model for KickoffDrawingPage.
+type KickoffDrawingPage struct {
+	Height float64              `json:"height"`
+	Page   int                  `json:"page"`
+	Rooms  []KickoffDrawingRoom `json:"rooms"`
+	Scale  *KickoffDrawingScale `json:"scale,omitempty"`
+	Width  float64              `json:"width"`
+}
+
+// KickoffDrawingPlacement defines model for KickoffDrawingPlacement.
+type KickoffDrawingPlacement struct {
+	// Box Local plan view in drawing points, with rows parallel to X and an origin at the room drawing region.
+	Box         KickoffDrawingBox `json:"box"`
+	ResourceKey string            `json:"resource_key"`
+
+	// SourceBox Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	SourceBox KickoffDrawingBox `json:"source_box"`
+}
+
+// KickoffDrawingPoint defines model for KickoffDrawingPoint.
+type KickoffDrawingPoint struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// KickoffDrawingRack defines model for KickoffDrawingRack.
+type KickoffDrawingRack struct {
+	// Box Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	Box KickoffDrawingBox `json:"box"`
+	Key string            `json:"key"`
+
+	// Label Cabinet marking visible in the drawing, when readable.
+	Label *string `json:"label,omitempty"`
+}
+
+// KickoffDrawingRoom defines model for KickoffDrawingRoom.
+type KickoffDrawingRoom struct {
+	// Box Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	Box  KickoffDrawingBox `json:"box"`
+	Key  string            `json:"key"`
+	Name string            `json:"name"`
+
+	// NeedsReview Drawing region may represent a detail view or different equipment.
+	NeedsReview *bool                     `json:"needs_review,omitempty"`
+	RowAxis     KickoffDrawingRoomRowAxis `json:"row_axis"`
+	Rows        []KickoffDrawingRow       `json:"rows"`
+}
+
+// KickoffDrawingRoomRowAxis defines model for KickoffDrawingRoom.RowAxis.
+type KickoffDrawingRoomRowAxis string
+
+// KickoffDrawingRow defines model for KickoffDrawingRow.
+type KickoffDrawingRow struct {
+	Key   string               `json:"key"`
+	Racks []KickoffDrawingRack `json:"racks"`
+}
+
+// KickoffDrawingScale defines model for KickoffDrawingScale.
+type KickoffDrawingScale struct {
+	Basis          KickoffDrawingScaleBasis   `json:"basis"`
+	Calibration    *KickoffDrawingCalibration `json:"calibration,omitempty"`
+	MetersPerPoint float64                    `json:"meters_per_point"`
+}
+
+// KickoffDrawingScaleBasis defines model for KickoffDrawingScale.Basis.
+type KickoffDrawingScaleBasis string
+
 // KickoffEndpointOwnerDecision Bind the unresolved endpoint label within the current decision group to an eligible device in the same import, preserving the original labels and rechecking affected connections.
 type KickoffEndpointOwnerDecision struct {
 	DeviceCandidateId openapi_types.UUID `json:"device_candidate_id"`
@@ -19153,6 +19331,48 @@ type KickoffRevisionCommand struct {
 	ExpectedRevision int64 `json:"expected_revision"`
 }
 
+// KickoffRoomDrawing defines model for KickoffRoomDrawing.
+type KickoffRoomDrawing struct {
+	AiStatus         *KickoffRoomDrawingAiStatus `json:"ai_status,omitempty"`
+	CreatedAt        *time.Time                  `json:"created_at,omitempty"`
+	DrawingId        openapi_types.UUID          `json:"drawing_id"`
+	FailureCode      *string                     `json:"failure_code,omitempty"`
+	Filename         string                      `json:"filename"`
+	Pages            *[]KickoffDrawingPage       `json:"pages,omitempty"`
+	ProcessedPages   *int                        `json:"processed_pages,omitempty"`
+	SourceDocumentId openapi_types.UUID          `json:"source_document_id"`
+	Status           KickoffRoomDrawingStatus    `json:"status"`
+	TotalPages       *int                        `json:"total_pages,omitempty"`
+	UpdatedAt        *time.Time                  `json:"updated_at,omitempty"`
+}
+
+// KickoffRoomDrawingAiStatus defines model for KickoffRoomDrawing.AiStatus.
+type KickoffRoomDrawingAiStatus string
+
+// KickoffRoomDrawingStatus defines model for KickoffRoomDrawing.Status.
+type KickoffRoomDrawingStatus string
+
+// KickoffRoomDrawingApply defines model for KickoffRoomDrawingApply.
+type KickoffRoomDrawingApply struct {
+	Calibration      *KickoffDrawingCalibration `json:"calibration,omitempty"`
+	ExcludedRackKeys *[]string                  `json:"excluded_rack_keys,omitempty"`
+
+	// ModelRevisionId Optional published cabinet model for new planned empty racks.
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	Page            int                 `json:"page"`
+	RackLabels      *map[string]string  `json:"rack_labels,omitempty"`
+	RoomKey         string              `json:"room_key"`
+	RoomName        string              `json:"room_name"`
+	Site            *string             `json:"site,omitempty"`
+}
+
+// KickoffRoomDrawingList defines model for KickoffRoomDrawingList.
+type KickoffRoomDrawingList struct {
+	HasMore    bool                 `json:"has_more"`
+	Items      []KickoffRoomDrawing `json:"items"`
+	NextCursor *string              `json:"next_cursor"`
+}
+
 // KickoffRoomLayoutAisle defines model for KickoffRoomLayoutAisle.
 type KickoffRoomLayoutAisle struct {
 	ClearanceM *float32                   `json:"clearance_m,omitempty"`
@@ -19183,7 +19403,10 @@ type KickoffRoomLayoutPreviewRoomFit string
 
 // KickoffRoomLayoutRack defines model for KickoffRoomLayoutRack.
 type KickoffRoomLayoutRack struct {
-	DepthM          *float32                    `json:"depth_m,omitempty"`
+	DepthM *float32 `json:"depth_m,omitempty"`
+
+	// DrawingBox Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	DrawingBox      *KickoffDrawingBox          `json:"drawing_box,omitempty"`
 	Facing          KickoffRoomLayoutRackFacing `json:"facing"`
 	HeightU         *int                        `json:"height_u,omitempty"`
 	ModelRevisionId *openapi_types.UUID         `json:"model_revision_id,omitempty"`
@@ -19212,6 +19435,7 @@ type KickoffRoomLayoutSpecification struct {
 	// ColdAisleM Net face-to-face clear width, excluding cabinet depths.
 	ColdAisleM     *float32                                     `json:"cold_aisle_m,omitempty"`
 	CrossRowAt     *KickoffRoomLayoutSpecificationCrossRowAt    `json:"cross_row_at,omitempty"`
+	Drawing        *KickoffDrawingLayoutSource                  `json:"drawing,omitempty"`
 	FirstRowFacing KickoffRoomLayoutSpecificationFirstRowFacing `json:"first_row_facing"`
 
 	// HotAisleM Net rear-to-rear clear width, excluding cabinet depths.
@@ -24325,6 +24549,42 @@ type KickoffUploadPlanningResourcesParams struct {
 	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
+// KickoffListRoomDrawingsParams defines parameters for KickoffListRoomDrawings.
+type KickoffListRoomDrawingsParams struct {
+	Cursor     *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *int               `form:"limit,omitempty" json:"limit,omitempty"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffRecognizeRoomDrawingMultipartBody defines parameters for KickoffRecognizeRoomDrawing.
+type KickoffRecognizeRoomDrawingMultipartBody struct {
+	File openapi_types.File `json:"file"`
+}
+
+// KickoffRecognizeRoomDrawingParams defines parameters for KickoffRecognizeRoomDrawing.
+type KickoffRecognizeRoomDrawingParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffGetRoomDrawingParams defines parameters for KickoffGetRoomDrawing.
+type KickoffGetRoomDrawingParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffUseRoomDrawingParams defines parameters for KickoffUseRoomDrawing.
+type KickoffUseRoomDrawingParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffGetRoomDrawingPageParams defines parameters for KickoffGetRoomDrawingPage.
+type KickoffGetRoomDrawingPageParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
 // KickoffPreviewRoomLayoutParams defines parameters for KickoffPreviewRoomLayout.
 type KickoffPreviewRoomLayoutParams struct {
 	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
@@ -25778,6 +26038,12 @@ type KickoffInteractiveProposalJSONRequestBody = KickoffInteractiveProposalReque
 
 // KickoffUploadPlanningResourcesMultipartRequestBody defines body for KickoffUploadPlanningResources for multipart/form-data ContentType.
 type KickoffUploadPlanningResourcesMultipartRequestBody KickoffUploadPlanningResourcesMultipartBody
+
+// KickoffRecognizeRoomDrawingMultipartRequestBody defines body for KickoffRecognizeRoomDrawing for multipart/form-data ContentType.
+type KickoffRecognizeRoomDrawingMultipartRequestBody KickoffRecognizeRoomDrawingMultipartBody
+
+// KickoffUseRoomDrawingJSONRequestBody defines body for KickoffUseRoomDrawing for application/json ContentType.
+type KickoffUseRoomDrawingJSONRequestBody = KickoffRoomDrawingApply
 
 // KickoffPreviewRoomLayoutJSONRequestBody defines body for KickoffPreviewRoomLayout for application/json ContentType.
 type KickoffPreviewRoomLayoutJSONRequestBody = KickoffRoomLayoutRequest
@@ -29403,6 +29669,21 @@ type ServerInterface interface {
 	// KickoffUploadPlanningResources 导入现场资料 / Upload project resources
 	// (POST /kickoff/interactive/resources)
 	KickoffUploadPlanningResources(w http.ResponseWriter, r *http.Request, params KickoffUploadPlanningResourcesParams)
+	// KickoffListRoomDrawings 施工图识别任务记录 / List room drawing tasks
+	// (GET /kickoff/interactive/resources/drawings)
+	KickoffListRoomDrawings(w http.ResponseWriter, r *http.Request, params KickoffListRoomDrawingsParams)
+	// KickoffRecognizeRoomDrawing 识别机房施工图 / Recognize a room drawing
+	// (POST /kickoff/interactive/resources/drawings)
+	KickoffRecognizeRoomDrawing(w http.ResponseWriter, r *http.Request, params KickoffRecognizeRoomDrawingParams)
+	// KickoffGetRoomDrawing 施工图识别结果 / Room drawing results
+	// (GET /kickoff/interactive/resources/drawings/{drawingId})
+	KickoffGetRoomDrawing(w http.ResponseWriter, r *http.Request, drawingId openapi_types.UUID, params KickoffGetRoomDrawingParams)
+	// KickoffUseRoomDrawing 转为机房规划草稿 / Convert to planning inputs
+	// (POST /kickoff/interactive/resources/drawings/{drawingId}/layout)
+	KickoffUseRoomDrawing(w http.ResponseWriter, r *http.Request, drawingId openapi_types.UUID, params KickoffUseRoomDrawingParams)
+	// KickoffGetRoomDrawingPage 施工图底图 / Room drawing preview
+	// (GET /kickoff/interactive/resources/drawings/{drawingId}/pages/{page})
+	KickoffGetRoomDrawingPage(w http.ResponseWriter, r *http.Request, drawingId openapi_types.UUID, page int, params KickoffGetRoomDrawingPageParams)
 	// KickoffPreviewRoomLayout 预览批量机房布局 / Preview room layout
 	// (POST /kickoff/interactive/resources/layout)
 	KickoffPreviewRoomLayout(w http.ResponseWriter, r *http.Request, params KickoffPreviewRoomLayoutParams)
@@ -54199,6 +54480,385 @@ func (siw *ServerInterfaceWrapper) KickoffUploadPlanningResources(w http.Respons
 	handler.ServeHTTP(w, r)
 }
 
+// KickoffListRoomDrawings operation middleware
+func (siw *ServerInterfaceWrapper) KickoffListRoomDrawings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffListRoomDrawingsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffListRoomDrawings(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffRecognizeRoomDrawing operation middleware
+func (siw *ServerInterfaceWrapper) KickoffRecognizeRoomDrawing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffRecognizeRoomDrawingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffRecognizeRoomDrawing(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetRoomDrawing operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetRoomDrawing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "drawingId" -------------
+	var drawingId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "drawingId", r.PathValue("drawingId"), &drawingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "drawingId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGetRoomDrawingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetRoomDrawing(w, r, drawingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffUseRoomDrawing operation middleware
+func (siw *ServerInterfaceWrapper) KickoffUseRoomDrawing(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "drawingId" -------------
+	var drawingId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "drawingId", r.PathValue("drawingId"), &drawingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "drawingId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffUseRoomDrawingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "X-CSRF-Token" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-CSRF-Token")]; found {
+		var XCSRFToken string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-CSRF-Token", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-CSRF-Token", valueList[0], &XCSRFToken, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-CSRF-Token", Err: err})
+			return
+		}
+
+		params.XCSRFToken = XCSRFToken
+
+	} else {
+		err := fmt.Errorf("Header parameter X-CSRF-Token is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-CSRF-Token", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffUseRoomDrawing(w, r, drawingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KickoffGetRoomDrawingPage operation middleware
+func (siw *ServerInterfaceWrapper) KickoffGetRoomDrawingPage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "drawingId" -------------
+	var drawingId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "drawingId", r.PathValue("drawingId"), &drawingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "drawingId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "page" -------------
+	var page int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "page", r.PathValue("page"), &page, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params KickoffGetRoomDrawingPageParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Project-ID" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Project-ID")]; found {
+		var XProjectID openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Project-ID", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Project-ID", valueList[0], &XProjectID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Project-ID", Err: err})
+			return
+		}
+
+		params.XProjectID = XProjectID
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Project-ID is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Project-ID", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KickoffGetRoomDrawingPage(w, r, drawingId, page, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // KickoffPreviewRoomLayout operation middleware
 func (siw *ServerInterfaceWrapper) KickoffPreviewRoomLayout(w http.ResponseWriter, r *http.Request) {
 
@@ -62134,6 +62794,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/generations/{generationId}/select", wrapper.KickoffSelectPlanningSolution)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/plans/{planId}/proposal", wrapper.KickoffInteractiveProposal)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources", wrapper.KickoffUploadPlanningResources)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/resources/drawings", wrapper.KickoffListRoomDrawings)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/drawings", wrapper.KickoffRecognizeRoomDrawing)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/resources/drawings/{drawingId}", wrapper.KickoffGetRoomDrawing)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/drawings/{drawingId}/layout", wrapper.KickoffUseRoomDrawing)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/kickoff/interactive/resources/drawings/{drawingId}/pages/{page}", wrapper.KickoffGetRoomDrawingPage)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/layout", wrapper.KickoffPreviewRoomLayout)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/map", wrapper.KickoffMapPlanningResources)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/kickoff/interactive/resources/reuse", wrapper.KickoffReuseProjectRacks)

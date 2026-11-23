@@ -44,10 +44,14 @@ export function RoomResourceWorkspace({
   value,
   onChange,
   disabled,
+  active = true,
+  initialLayoutId,
 }: {
   value: InputData;
   onChange: (v: InputData) => void;
   disabled: boolean;
+  active?: boolean;
+  initialLayoutId?: string;
 }) {
   const { t, i18n } = useTranslation();
   const tr = (k: string) => t("roomLayout." + k);
@@ -67,27 +71,36 @@ export function RoomResourceWorkspace({
     }
     return [...map.values()];
   }, [value.resources, value.room_layouts]);
+  const initialLayout = value.room_layouts?.find(
+    (v) => v.layout_id === initialLayoutId,
+  );
+  const firstRoom =
+    rooms.find(
+      ({ target }) =>
+        target.room === initialLayout?.room &&
+        target.site === (initialLayout?.site || ""),
+    ) || rooms[0];
   const [target, setTarget] = useState<Target | null>(
-    () => rooms[0]?.target || null,
+    () => firstRoom?.target || null,
   );
   const [spec, setSpec] = useState<Spec>(() =>
     fromResources(
-      rooms[0]?.members || [],
+      firstRoom?.members || [],
       value.room_layouts?.find(
         (l) =>
-          l.room === rooms[0]?.target.room &&
-          (l.site || "") === rooms[0]?.target.site,
+          l.room === firstRoom?.target.room &&
+          (l.site || "") === firstRoom?.target.site,
       ),
     ),
   );
   const [picker, setPicker] = useState(false);
   const [applied, setApplied] = useState(
     () =>
-      !!rooms[0]?.members.length &&
+      !!firstRoom?.members.length &&
       !!value.room_layouts?.some(
         (l) =>
-          l.room === rooms[0].target.room &&
-          (l.site || "") === rooms[0].target.site,
+          l.room === firstRoom.target.room &&
+          (l.site || "") === firstRoom.target.site,
       ),
   );
   const [applyError, setApplyError] = useState<Error | null>(null);
@@ -133,7 +146,7 @@ export function RoomResourceWorkspace({
       context.data?.deployment_id,
       request,
     ],
-    enabled: !!request && !disabled,
+    enabled: active && !!request && !disabled,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.POST("/kickoff/interactive/resources/layout", {
@@ -320,81 +333,93 @@ export function RoomResourceWorkspace({
             )}
             <p className="text-xs text-muted-foreground">{tr("modelHint")}</p>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={tr("rows")}>
-              <Input
-                type="number"
-                min="1"
-                max="2000"
-                step="1"
-                aria-label={tr("rows")}
-                value={spec.row_counts.length}
-                onChange={(e) => {
-                  const n = Number(e.target.value);
-                  if (n > 0 && n <= 2000) {
-                    patch({
-                      row_counts: Array.from(
-                        { length: n },
-                        (_, i) => spec.row_counts[i] || spec.row_counts[0] || 1,
-                      ),
-                      row_names: undefined,
-                      row_facings: undefined,
-                    });
-                    setCountsText(null);
-                  }
-                }}
+          {spec.drawing ? (
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="secondary">{t("roomDrawing.imported")}</Badge>
+              <Badge variant="outline">
+                {t("roomDrawing.page", { page: spec.drawing.page })}
+              </Badge>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={tr("rows")}>
+                  <Input
+                    type="number"
+                    min="1"
+                    max="2000"
+                    step="1"
+                    aria-label={tr("rows")}
+                    value={spec.row_counts.length}
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      if (n > 0 && n <= 2000) {
+                        patch({
+                          row_counts: Array.from(
+                            { length: n },
+                            (_, i) =>
+                              spec.row_counts[i] || spec.row_counts[0] || 1,
+                          ),
+                          row_names: undefined,
+                          row_facings: undefined,
+                        });
+                        setCountsText(null);
+                      }
+                    }}
+                  />
+                </Field>
+                <Field label={tr("perRow")}>
+                  <Input
+                    type="number"
+                    min="1"
+                    step="1"
+                    aria-label={tr("perRow")}
+                    value={spec.row_counts[0]}
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      if (n > 0) {
+                        patch({ row_counts: spec.row_counts.map(() => n) });
+                        setCountsText(null);
+                      }
+                    }}
+                  />
+                </Field>
+              </div>
+              <Choice
+                label={tr("arrangement")}
+                value={
+                  !spec.alternating
+                    ? "same"
+                    : spec.first_row_facing === "positive_y"
+                      ? "cold"
+                      : "hot"
+                }
+                options={[
+                  ["cold", tr("coldFirst")],
+                  ["hot", tr("hotFirst")],
+                  ["same", tr("sameFacing")],
+                ]}
+                onChange={(v) =>
+                  patch({
+                    alternating: v !== "same",
+                    first_row_facing: v === "hot" ? "negative_y" : "positive_y",
+                    row_facings: undefined,
+                  })
+                }
               />
-            </Field>
-            <Field label={tr("perRow")}>
-              <Input
-                type="number"
-                min="1"
-                step="1"
-                aria-label={tr("perRow")}
-                value={spec.row_counts[0]}
-                onChange={(e) => {
-                  const n = Number(e.target.value);
-                  if (n > 0) {
-                    patch({ row_counts: spec.row_counts.map(() => n) });
-                    setCountsText(null);
-                  }
-                }}
-              />
-            </Field>
-          </div>
-          <Choice
-            label={tr("arrangement")}
-            value={
-              !spec.alternating
-                ? "same"
-                : spec.first_row_facing === "positive_y"
-                  ? "cold"
-                  : "hot"
-            }
-            options={[
-              ["cold", tr("coldFirst")],
-              ["hot", tr("hotFirst")],
-              ["same", tr("sameFacing")],
-            ]}
-            onChange={(v) =>
-              patch({
-                alternating: v !== "same",
-                first_row_facing: v === "hot" ? "negative_y" : "positive_y",
-                row_facings: undefined,
-              })
-            }
-          />
-          <div className="grid grid-cols-2 gap-3">
-            {Math.max(...spec.row_counts) > 1 &&
-              number("rack_gap_m", "rackGap")}
-            {aisleKinds.has("cold") && number("cold_aisle_m", "coldGap")}
-            {aisleKinds.has("hot") && number("hot_aisle_m", "hotGap")}
-            {aisleKinds.has("service") &&
-              number("service_aisle_m", "serviceGap")}
-          </div>
-          <p className="text-xs leading-5 text-muted-foreground">
-            {tr("numberHint")}
-          </p>
+              <div className="grid grid-cols-2 gap-3">
+                {Math.max(...spec.row_counts) > 1 &&
+                  number("rack_gap_m", "rackGap")}
+                {aisleKinds.has("cold") && number("cold_aisle_m", "coldGap")}
+                {aisleKinds.has("hot") && number("hot_aisle_m", "hotGap")}
+                {aisleKinds.has("service") &&
+                  number("service_aisle_m", "serviceGap")}
+              </div>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {tr("numberHint")}
+              </p>
+            </>
+          )}
           <details className="rounded-lg border p-3 text-sm">
             <summary className="cursor-pointer font-medium">
               {tr("boundary")}
@@ -435,52 +460,57 @@ export function RoomResourceWorkspace({
               </Field>
             </div>
           </details>
-          <details className="rounded-lg border p-3 text-sm">
-            <summary className="cursor-pointer font-medium">
-              {tr("details")}
-            </summary>
-            <div className="mt-3 space-y-3">
-              <Field label={tr("counts")}>
-                <Input
-                  aria-label={tr("counts")}
-                  value={countsText ?? spec.row_counts.join(", ")}
-                  onChange={(e) => {
-                    setCountsText(e.target.value);
-                    const ns = e.target.value
-                      .split(/[,，]/)
-                      .map((v) => Number(v.trim()));
-                    if (ns.every((n) => Number.isInteger(n) && n > 0)) {
-                      e.currentTarget.setCustomValidity("");
-                      patch({ row_counts: ns });
-                    } else e.currentTarget.setCustomValidity(tr("countsHint"));
-                  }}
-                />
-                <span className="text-xs font-normal">{tr("countsHint")}</span>
-              </Field>
-              <Field label={tr("rowNames")}>
-                <Input
-                  value={spec.row_names?.join(", ") || ""}
-                  onChange={(e) =>
-                    patch({
-                      row_names: e.target.value
-                        ? e.target.value.split(/[,，]/).map((v) => v.trim())
-                        : undefined,
-                    })
-                  }
-                />
-              </Field>
-              {!target && (
-                <Field label={tr("prefix")}>
+          {!spec.drawing && (
+            <details className="rounded-lg border p-3 text-sm">
+              <summary className="cursor-pointer font-medium">
+                {tr("details")}
+              </summary>
+              <div className="mt-3 space-y-3">
+                <Field label={tr("counts")}>
                   <Input
-                    value={spec.rack_prefix || ""}
+                    aria-label={tr("counts")}
+                    value={countsText ?? spec.row_counts.join(", ")}
+                    onChange={(e) => {
+                      setCountsText(e.target.value);
+                      const ns = e.target.value
+                        .split(/[,，]/)
+                        .map((v) => Number(v.trim()));
+                      if (ns.every((n) => Number.isInteger(n) && n > 0)) {
+                        e.currentTarget.setCustomValidity("");
+                        patch({ row_counts: ns });
+                      } else
+                        e.currentTarget.setCustomValidity(tr("countsHint"));
+                    }}
+                  />
+                  <span className="text-xs font-normal">
+                    {tr("countsHint")}
+                  </span>
+                </Field>
+                <Field label={tr("rowNames")}>
+                  <Input
+                    value={spec.row_names?.join(", ") || ""}
                     onChange={(e) =>
-                      patch({ rack_prefix: e.target.value || undefined })
+                      patch({
+                        row_names: e.target.value
+                          ? e.target.value.split(/[,，]/).map((v) => v.trim())
+                          : undefined,
+                      })
                     }
                   />
                 </Field>
-              )}
-            </div>
-          </details>
+                {!target && (
+                  <Field label={tr("prefix")}>
+                    <Input
+                      value={spec.rack_prefix || ""}
+                      onChange={(e) =>
+                        patch({ rack_prefix: e.target.value || undefined })
+                      }
+                    />
+                  </Field>
+                )}
+              </div>
+            </details>
+          )}
           <RoomPowerSettings
             key={JSON.stringify(target)}
             resources={members}

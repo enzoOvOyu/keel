@@ -18,7 +18,13 @@ import { Loader2, Plus } from "lucide-react";
 import { useCan } from "../auth/session";
 import { ErrorNotice, Field, Section, Status } from "./common";
 type S = components["schemas"];
-export function ProviderModels({ providerId }: { providerId: string }) {
+export function ProviderModels({
+  providerId,
+  providerEnabled,
+}: {
+  providerId: string;
+  providerEnabled: boolean;
+}) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
@@ -260,7 +266,35 @@ export function ProviderModels({ providerId }: { providerId: string }) {
                               "Fabric · 实施失败诊断",
                               "Fabric · Failure diagnosis",
                             )
-                          : profile.task_profile}
+                          : profile.task_profile ===
+                              "kickoff.interactive_engineering_plan"
+                            ? w(
+                                "Kickoff · 交互式工程规划",
+                                "Kickoff · Interactive engineering planning",
+                              )
+                            : profile.task_profile}
+                    {profile.task_profile ===
+                      "kickoff.interactive_engineering_plan" && (
+                      <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        {w(
+                          "共用能力 · 施工图识别",
+                          "Shared capability · Drawing recognition",
+                        )}
+                        <Badge variant="outline" className="font-normal">
+                          {profile.primary_model_id === model.model_id ||
+                          profile.fallback_model_id === model.model_id
+                            ? providerEnabled &&
+                              model.enabled &&
+                              model.test_status === "passed"
+                              ? w("路由已启用", "Route enabled")
+                              : w("当前模型不可用", "Model unavailable")
+                            : profile.primary_model_id ||
+                                profile.fallback_model_id
+                              ? w("使用已绑定模型", "Uses the assigned model")
+                              : w("未配置模型", "No model assigned")}
+                        </Badge>
+                      </span>
+                    )}
                   </span>
                   {profile.primary_model_id === model.model_id ? (
                     <div className="flex items-center gap-2">

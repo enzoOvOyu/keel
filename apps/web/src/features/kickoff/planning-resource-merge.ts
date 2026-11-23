@@ -1,5 +1,7 @@
 import type { components } from "@keel/api-client/schema";
 type Rack = components["schemas"]["KickoffInteractiveRackResource"];
+type PlanningInput = components["schemas"]["KickoffInteractiveInput"];
+type Mapped = components["schemas"]["KickoffPlanningMapped"];
 
 // Both actions use stable CI identity. Exact unbound resource keys are only
 // matched for explicit file imports; a similar name never binds an existing CI.
@@ -84,3 +86,71 @@ export const mergeReusedRacks = (current: Rack[], incoming: Rack[]) =>
   mergeResources(current, incoming, false);
 export const mergeImportedRacks = (current: Rack[], incoming: Rack[]) =>
   mergeResources(current, incoming, true);
+
+export function mergeDrawingRoom(
+  input: PlanningInput,
+  data: Mapped,
+  conflictMessage: string,
+): PlanningInput {
+  const layout = data.room_layouts?.[0];
+  if (!layout?.drawing) return input;
+  const layouts = input.room_layouts || [];
+  const previous = layouts.find((v) => v.layout_id === layout.layout_id);
+  const previousKeys = new Set(
+    previous?.drawing?.placements.map((p) => p.resource_key),
+  );
+  const sameRoom = (r: { room?: string; site?: string }) =>
+    r.room === layout.room && (r.site || "") === (layout.site || "");
+  if (
+    layouts.some((v) => v.layout_id !== layout.layout_id && sameRoom(v)) ||
+    input.resources.some(
+      (r) => !previousKeys.has(r.resource_key) && sameRoom(r),
+    )
+  ) {
+    throw new Error(conflictMessage);
+  }
+  const other = input.resources.filter(
+    (r) => !previousKeys.has(r.resource_key),
+  );
+  const otherKeys = new Set(other.map((r) => r.resource_key));
+  if (data.resources.some((r) => otherKeys.has(r.resource_key))) {
+    throw new Error(conflictMessage);
+  }
+  const old = new Map(
+    input.resources
+      .filter((r) => previousKeys.has(r.resource_key))
+      .map((r) => [r.resource_key, r]),
+  );
+  const drawing = data.resources.map((rack) => {
+    const previousRack = old.get(rack.resource_key);
+    if (!previousRack) return rack;
+    return {
+      ...rack,
+      ...previousRack,
+      room: rack.room,
+      site: rack.site,
+      row: rack.row,
+      row_order: rack.row_order,
+      model_revision_id:
+        previousRack.model_revision_id || rack.model_revision_id,
+      available_u:
+        previousRack.model_revision_id || previousRack.available_u.length
+          ? previousRack.available_u
+          : rack.available_u,
+    };
+  });
+  return {
+    ...input,
+    resources: [...other, ...drawing],
+    room_layouts: [
+      ...layouts.filter((v) => v.layout_id !== layout.layout_id),
+      { ...previous, ...layout },
+    ],
+    resource_source_ids: [
+      ...new Set([
+        ...(input.resource_source_ids || []),
+        data.source_document_id,
+      ]),
+    ],
+  };
+}

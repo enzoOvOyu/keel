@@ -116,6 +116,14 @@ paths:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources~1reuse
   /kickoff/interactive/resources/layout:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources~1layout
+  /kickoff/interactive/resources/drawings:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources~1drawings
+  /kickoff/interactive/resources/drawings/{drawingId}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources~1drawings~1{drawingId}
+  /kickoff/interactive/resources/drawings/{drawingId}/pages/{page}:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources~1drawings~1{drawingId}~1pages~1{page}
+  /kickoff/interactive/resources/drawings/{drawingId}/layout:
+    $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1resources~1drawings~1{drawingId}~1layout
   /kickoff/interactive/plans/{planId}/generations/{generationId}/export:
     $ref: ./kickoff.yaml#/paths/~1kickoff~1interactive~1plans~1{planId}~1generations~1{generationId}~1export
   /kickoff/interactive/plans/{planId}/generations/{generationId}/select:

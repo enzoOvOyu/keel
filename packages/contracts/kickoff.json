@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.23.0",
+    "version": "1.24.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -5794,6 +5794,354 @@
                 "required": ["file"]
               }
             }
+          }
+        }
+      }
+    },
+    "/kickoff/interactive/resources/drawings": {
+      "get": {
+        "operationId": "kickoffListRoomDrawings",
+        "summary": "施工图识别任务记录 / List room drawing tasks",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "x-permission": "kickoff.import.create",
+        "x-permission-code": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "按创建时间倒序的任务摘要 / Task summaries, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffRoomDrawingList"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "kickoffRecognizeRoomDrawing",
+        "summary": "识别机房施工图 / Recognize a room drawing",
+        "description": "Queues project-scoped PDF drawing recognition for interactive kickoff. Results are draft evidence.",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-permission": "kickoff.import.create",
+        "x-permission-code": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已排队 / Queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffRoomDrawing"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/kickoff/interactive/resources/drawings/{drawingId}": {
+      "get": {
+        "operationId": "kickoffGetRoomDrawing",
+        "summary": "施工图识别结果 / Room drawing results",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "drawingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-permission": "kickoff.import.create",
+        "x-permission-code": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "成功 / Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffRoomDrawing"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/kickoff/interactive/resources/drawings/{drawingId}/pages/{page}": {
+      "get": {
+        "operationId": "kickoffGetRoomDrawingPage",
+        "summary": "施工图底图 / Room drawing preview",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "drawingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-permission": "kickoff.import.create",
+        "x-permission-code": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "responses": {
+          "200": {
+            "description": "PNG preview in rotated PDF page coordinates",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/kickoff/interactive/resources/drawings/{drawingId}/layout": {
+      "post": {
+        "operationId": "kickoffUseRoomDrawing",
+        "summary": "转为机房规划草稿 / Convert to planning inputs",
+        "description": "Convert explicitly selected drawing candidates into the existing versioned planning input. Save the resulting draft with the existing plan operation.",
+        "tags": ["kickoff"],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "drawingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Project-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-permission": "kickoff.import.create",
+        "x-permission-code": "kickoff.import.create",
+        "x-implementation-status": "implemented",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KickoffRoomDrawingApply"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "机房草稿 / Room draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KickoffPlanningMapped"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -13174,6 +13522,336 @@
           "source_document_id"
         ]
       },
+      "KickoffDrawingBox": {
+        "description": "Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x", "y", "width", "height"],
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          },
+          "width": {
+            "type": "number",
+            "format": "double",
+            "exclusiveMinimum": 0
+          },
+          "height": {
+            "type": "number",
+            "format": "double",
+            "exclusiveMinimum": 0
+          }
+        }
+      },
+      "KickoffDrawingRack": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "box"],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Cabinet marking visible in the drawing, when readable."
+          },
+          "box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
+          }
+        }
+      },
+      "KickoffDrawingRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "racks"],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "racks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingRack"
+            }
+          }
+        }
+      },
+      "KickoffDrawingRoom": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "name", "box", "row_axis", "rows"],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
+          },
+          "row_axis": {
+            "type": "string",
+            "enum": ["x", "y"]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingRow"
+            }
+          },
+          "needs_review": {
+            "type": "boolean",
+            "description": "Drawing region may represent a detail view or different equipment."
+          }
+        }
+      },
+      "KickoffDrawingPoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x", "y"],
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "KickoffDrawingCalibration": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["a", "b", "distance_m"],
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/KickoffDrawingPoint"
+          },
+          "b": {
+            "$ref": "#/components/schemas/KickoffDrawingPoint"
+          },
+          "distance_m": {
+            "type": "number",
+            "format": "double",
+            "exclusiveMinimum": 0
+          }
+        }
+      },
+      "KickoffDrawingScale": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["meters_per_point", "basis"],
+        "properties": {
+          "meters_per_point": {
+            "type": "number",
+            "format": "double",
+            "exclusiveMinimum": 0
+          },
+          "basis": {
+            "type": "string",
+            "enum": ["dimensions", "manual"]
+          },
+          "calibration": {
+            "$ref": "#/components/schemas/KickoffDrawingCalibration"
+          }
+        }
+      },
+      "KickoffDrawingPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["page", "width", "height", "rooms"],
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "width": {
+            "type": "number",
+            "format": "double"
+          },
+          "height": {
+            "type": "number",
+            "format": "double"
+          },
+          "scale": {
+            "$ref": "#/components/schemas/KickoffDrawingScale"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingRoom"
+            }
+          }
+        }
+      },
+      "KickoffRoomDrawing": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["drawing_id", "source_document_id", "filename", "status"],
+        "properties": {
+          "drawing_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["queued", "running", "succeeded", "failed", "cancelled"]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "processed_pages": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "failure_code": {
+            "type": "string"
+          },
+          "ai_status": {
+            "type": "string",
+            "enum": ["completed", "local_only", "not_needed"]
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingPage"
+            }
+          }
+        }
+      },
+      "KickoffRoomDrawingList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "next_cursor", "has_more"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffRoomDrawing"
+            }
+          },
+          "next_cursor": {
+            "type": ["string", "null"]
+          },
+          "has_more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "KickoffRoomDrawingApply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["page", "room_key", "room_name"],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "room_key": {
+            "type": "string"
+          },
+          "room_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "site": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "model_revision_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional published cabinet model for new planned empty racks."
+          },
+          "calibration": {
+            "$ref": "#/components/schemas/KickoffDrawingCalibration"
+          },
+          "excluded_rack_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rack_labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 60
+            }
+          }
+        }
+      },
+      "KickoffDrawingPlacement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource_key", "source_box", "box"],
+        "properties": {
+          "resource_key": {
+            "type": "string"
+          },
+          "source_box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
+          },
+          "box": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/KickoffDrawingBox"
+              }
+            ],
+            "description": "Local plan view in drawing points, with rows parallel to X and an origin at the room drawing region."
+          }
+        }
+      },
+      "KickoffDrawingLayoutSource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_document_id", "page", "room_key", "placements"],
+        "properties": {
+          "source_document_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "room_key": {
+            "type": "string"
+          },
+          "scale": {
+            "$ref": "#/components/schemas/KickoffDrawingScale"
+          },
+          "placements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingPlacement"
+            }
+          }
+        }
+      },
       "KickoffRoomLayoutSpecification": {
         "type": "object",
         "additionalProperties": false,
@@ -13195,6 +13873,9 @@
           "room": {
             "type": "string",
             "minLength": 1
+          },
+          "drawing": {
+            "$ref": "#/components/schemas/KickoffDrawingLayoutSource"
           },
           "model_revision_id": {
             "type": "string",
@@ -13315,7 +13996,10 @@
           },
           "facing": {
             "type": "string",
-            "enum": ["positive_y", "negative_y"]
+            "enum": ["positive_y", "negative_y", "unknown"]
+          },
+          "drawing_box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
           },
           "x_m": {
             "type": "number"

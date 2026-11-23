@@ -12,6 +12,9 @@ import (
 // BuildRoom plans local floor coordinates from explicit row parameters and exact
 // catalog geometry. It does not write installation coordinates or infer a cable route.
 func BuildRoom(spec c.KickoffRoomLayoutSpecification, existing []c.KickoffInteractiveRackResource, models map[uuid.UUID]cm.CmdbModelRevision) (c.KickoffRoomLayoutPreview, error) {
+	if spec.Drawing != nil {
+		return buildDrawingRoom(spec, existing, models)
+	}
 	out := c.KickoffRoomLayoutPreview{Specification: spec, Resources: []c.KickoffInteractiveRackResource{}, Racks: []c.KickoffRoomLayoutRack{}, Aisles: []c.KickoffRoomLayoutAisle{}, Issues: []c.KickoffPlanningIssue{}, RoomFit: "unknown", GeometryComplete: true}
 	if spec.LayoutId == uuid.Nil || strings.TrimSpace(spec.Room) == "" || len(spec.RowCounts) == 0 {
 		return out, fmt.Errorf("机房名称和排布数量不能为空 / Room and row counts are required")

@@ -71,7 +71,14 @@ function reviewRoomDrawing(
       const facing = before[0].facing;
       const after = rows.get(row + 1);
       const nextFacing = after?.[0].facing;
-      if (!after || !facing || !nextFacing) continue;
+      if (
+        !after ||
+        !facing ||
+        !nextFacing ||
+        facing === "unknown" ||
+        nextFacing === "unknown"
+      )
+        continue;
       const kind =
         facing === nextFacing
           ? "service"

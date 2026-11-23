@@ -58,6 +58,7 @@ import { Field, Choice } from "./InteractiveFields";
 import { NetworkPlanningInputs, hasStorageDemand } from "./InteractiveNetwork";
 import type { PlanningInputTarget } from "./planning-review-findings";
 import { RoomResourceWorkspace } from "./RoomResourceWorkspace";
+import { RoomDrawingImport } from "./RoomDrawingImport";
 export { Field, Choice } from "./InteractiveFields";
 import {
   Tabs,
@@ -69,6 +70,7 @@ import { ProjectRackReuse } from "./ProjectRackReuse";
 import {
   mergeReusedRacks,
   mergeImportedRacks,
+  mergeDrawingRoom,
 } from "./planning-resource-merge";
 type S = components["schemas"];
 export type PlanningInput = S["KickoffInteractiveInput"];
@@ -153,6 +155,16 @@ export function PlanningInputs({
   disabled: boolean;
 }) {
   const { t, i18n } = useTranslation();
+  const [roomMode, setRoomMode] = useState(() =>
+    focus?.focus !== "rack" &&
+    new URLSearchParams(window.location.search).has("room_drawing")
+      ? "drawing"
+      : "manual",
+  );
+  const [importedLayout, setImportedLayout] = useState<{
+    id: string;
+    version: number;
+  }>();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const demandCheck = useMutation({
@@ -640,195 +652,248 @@ export function PlanningInputs({
                 {tr("resourceHint")}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                className="hidden"
-                accept=".xlsx,.csv"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) upload.mutate(f);
-                  e.target.value = "";
+          </div>
+          <Tabs value={roomMode} onValueChange={setRoomMode} className="gap-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
+              <TabsList aria-label={tr("resources")}>
+                <TabsTrigger value="manual">
+                  {t("roomDrawing.manual")}
+                </TabsTrigger>
+                <TabsTrigger value="drawing">
+                  {t("roomDrawing.import")}
+                </TabsTrigger>
+              </TabsList>
+              <div
+                className={
+                  roomMode === "manual" ? "flex flex-wrap gap-2" : "hidden"
+                }
+              >
+                <input
+                  ref={fileRef}
+                  type="file"
+                  className="hidden"
+                  accept=".xlsx,.csv"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) upload.mutate(f);
+                    e.target.value = "";
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={upload.isPending || disabled}
+                  ref={importTriggerRef}
+                  onClick={() => setImportOpen(true)}
+                >
+                  <Upload className="size-4" />
+                  {tr("importRoomData")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled}
+                  ref={reuseTriggerRef}
+                  onClick={() => setCatalog(true)}
+                >
+                  <Database className="size-4" />
+                  {tr("reuseProjectRacks")}
+                </Button>
+              </div>
+            </div>
+            <TabsContent
+              value="drawing"
+              forceMount
+              className={roomMode === "drawing" ? "min-w-0" : "hidden"}
+            >
+              <RoomDrawingImport
+                active={roomMode === "drawing"}
+                disabled={disabled}
+                onManual={() => setRoomMode("manual")}
+                onApply={(data) => {
+                  change(
+                    mergeDrawingRoom(value, data, t("roomDrawing.sameRoom")),
+                  );
+                  if (data.room_layouts?.[0]) {
+                    const id = data.room_layouts[0].layout_id;
+                    setImportedLayout((old) => ({
+                      id,
+                      version: (old?.version || 0) + 1,
+                    }));
+                  }
                 }}
               />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={upload.isPending || disabled}
-                ref={importTriggerRef}
-                onClick={() => setImportOpen(true)}
-              >
-                <Upload className="size-4" />
-                {tr("importRoomData")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
+            </TabsContent>
+            <TabsContent
+              value="manual"
+              forceMount
+              className={roomMode === "manual" ? "min-w-0" : "hidden"}
+            >
+              <ErrorNotice error={upload.error || mapped.error} />
+              {mapped.data && mapped.data.issues.length > 0 && (
+                <details className="border-b px-5 py-3 text-sm text-warning">
+                  <summary className="cursor-pointer">
+                    {tr("issues")} · {mapped.data.issues.length}
+                  </summary>
+                  {mapped.data.issues.map((issue, i) => (
+                    <p key={i} className="mt-2 text-xs">
+                      {issue.subject}: {issue.message}
+                    </p>
+                  ))}
+                </details>
+              )}
+              <RoomResourceWorkspace
+                key={
+                  (value.resource_source_ids || []).join(",") +
+                  "|" +
+                  (importedLayout?.version || 0)
+                }
+                active={roomMode === "manual"}
+                initialLayoutId={importedLayout?.id}
+                value={value}
+                onChange={change}
                 disabled={disabled}
-                ref={reuseTriggerRef}
-                onClick={() => setCatalog(true)}
+              />
+              <details
+                className="border-t"
+                open={showRackExceptions}
+                onToggle={(e) => setShowRackExceptions(e.currentTarget.open)}
               >
-                <Database className="size-4" />
-                {tr("reuseProjectRacks")}
-              </Button>
-            </div>
-          </div>
-          <ErrorNotice error={upload.error || mapped.error} />
-          {mapped.data && mapped.data.issues.length > 0 && (
-            <details className="border-b px-5 py-3 text-sm text-warning">
-              <summary className="cursor-pointer">
-                {tr("issues")} · {mapped.data.issues.length}
-              </summary>
-              {mapped.data.issues.map((issue, i) => (
-                <p key={i} className="mt-2 text-xs">
-                  {issue.subject}: {issue.message}
+                <summary className="cursor-pointer px-5 py-4 text-sm font-medium">
+                  {t("roomLayout.exceptions")} · {value.resources.length}
+                </summary>
+                <p className="px-5 pb-3 text-xs text-muted-foreground">
+                  {t("roomLayout.exceptionHint")}
                 </p>
-              ))}
-            </details>
-          )}
-          <RoomResourceWorkspace
-            key={(value.resource_source_ids || []).join(",")}
-            value={value}
-            onChange={change}
-            disabled={disabled}
-          />
-          <details
-            className="border-t"
-            open={showRackExceptions}
-            onToggle={(e) => setShowRackExceptions(e.currentTarget.open)}
-          >
-            <summary className="cursor-pointer px-5 py-4 text-sm font-medium">
-              {t("roomLayout.exceptions")} · {value.resources.length}
-            </summary>
-            <p className="px-5 pb-3 text-xs text-muted-foreground">
-              {t("roomLayout.exceptionHint")}
-            </p>
-            {showRackExceptions && (
-              <>
-                <div className="max-h-96 overflow-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground">
-                      <tr>
-                        {[
-                          "rack",
-                          "room",
-                          "row",
-                          "availableU",
-                          "power",
-                          "model",
-                        ].map((k) => (
-                          <th key={k} className="px-4 py-3 font-medium">
-                            {k === "modelDescription"
-                              ? w("型号配置", "Model configuration")
-                              : tr(k)}
-                          </th>
-                        ))}
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {value.resources.map((r, n) => (
-                        <tr
-                          key={n}
-                          id={"interactive-rack-" + r.resource_key}
-                          tabIndex={-1}
-                          className={`scroll-mt-4 border-t transition-colors hover:bg-accent/30 ${focus?.focus === "rack" && focus.subject === r.resource_key ? "bg-primary/5" : ""}`}
-                        >
-                          <td className="px-4 py-2">
-                            <Input
-                              aria-label={tr("rack")}
-                              className="h-9 w-28"
-                              value={r.resource_key}
-                              onChange={(e) =>
-                                rack(n, { resource_key: e.target.value })
-                              }
-                            />
-                          </td>
-                          <td className="px-4 py-2">
-                            <Input
-                              className="h-9 w-28"
-                              value={r.room || ""}
-                              onChange={(e) =>
-                                rack(n, { room: e.target.value })
-                              }
-                            />
-                          </td>
-                          <td className="px-4 py-2">
-                            <Input
-                              className="h-9 w-24"
-                              value={r.row || ""}
-                              onChange={(e) => rack(n, { row: e.target.value })}
-                            />
-                          </td>
-                          <td className="px-4 py-2">
-                            <IntervalInput
-                              key={"interval-" + n}
-                              value={r.available_u}
-                              onChange={(v) => rack(n, { available_u: v })}
-                              label={tr("availableU")}
-                            />
-                          </td>
-                          <td className="px-4 py-2">
-                            <Input
-                              className="h-9 w-32"
-                              type="number"
-                              min="0"
-                              value={r.available_power_w ?? ""}
-                              onChange={(e) =>
-                                rack(n, {
-                                  available_power_w:
-                                    e.target.value === ""
-                                      ? undefined
-                                      : Number(e.target.value),
-                                })
-                              }
-                            />
-                          </td>
-                          <td className="px-4 py-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={(event) =>
-                                openEditor("rack", n, event.currentTarget)
-                              }
+                {showRackExceptions && (
+                  <>
+                    <div className="max-h-96 overflow-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="sticky top-0 bg-muted/70 text-xs text-muted-foreground">
+                          <tr>
+                            {[
+                              "rack",
+                              "room",
+                              "row",
+                              "availableU",
+                              "power",
+                              "model",
+                            ].map((k) => (
+                              <th key={k} className="px-4 py-3 font-medium">
+                                {k === "modelDescription"
+                                  ? w("型号配置", "Model configuration")
+                                  : tr(k)}
+                              </th>
+                            ))}
+                            <th />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {value.resources.map((r, n) => (
+                            <tr
+                              key={n}
+                              id={"interactive-rack-" + r.resource_key}
+                              tabIndex={-1}
+                              className={`scroll-mt-4 border-t transition-colors hover:bg-accent/30 ${focus?.focus === "rack" && focus.subject === r.resource_key ? "bg-primary/5" : ""}`}
                             >
-                              {t("roomLayout.singleRackEdit")}
-                            </Button>
-                          </td>
-                          <td className="px-3">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={tr("remove")}
-                              onClick={() =>
-                                change({
-                                  ...value,
-                                  resources: value.resources.filter(
-                                    (_, i) => i !== n,
-                                  ),
-                                })
-                              }
-                            >
-                              <Trash2 className="size-3.5" />
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!value.resources.length && (
-                  <div className="flex flex-col items-center gap-3 p-10 text-muted-foreground">
-                    <FileSpreadsheet className="size-7" />
-                    <p className="text-sm">{tr("noResources")}</p>
-                  </div>
+                              <td className="px-4 py-2">
+                                <Input
+                                  aria-label={tr("rack")}
+                                  className="h-9 w-28"
+                                  value={r.resource_key}
+                                  onChange={(e) =>
+                                    rack(n, { resource_key: e.target.value })
+                                  }
+                                />
+                              </td>
+                              <td className="px-4 py-2">
+                                <Input
+                                  className="h-9 w-28"
+                                  value={r.room || ""}
+                                  onChange={(e) =>
+                                    rack(n, { room: e.target.value })
+                                  }
+                                />
+                              </td>
+                              <td className="px-4 py-2">
+                                <Input
+                                  className="h-9 w-24"
+                                  value={r.row || ""}
+                                  onChange={(e) =>
+                                    rack(n, { row: e.target.value })
+                                  }
+                                />
+                              </td>
+                              <td className="px-4 py-2">
+                                <IntervalInput
+                                  key={"interval-" + n}
+                                  value={r.available_u}
+                                  onChange={(v) => rack(n, { available_u: v })}
+                                  label={tr("availableU")}
+                                />
+                              </td>
+                              <td className="px-4 py-2">
+                                <Input
+                                  className="h-9 w-32"
+                                  type="number"
+                                  min="0"
+                                  value={r.available_power_w ?? ""}
+                                  onChange={(e) =>
+                                    rack(n, {
+                                      available_power_w:
+                                        e.target.value === ""
+                                          ? undefined
+                                          : Number(e.target.value),
+                                    })
+                                  }
+                                />
+                              </td>
+                              <td className="px-4 py-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={(event) =>
+                                    openEditor("rack", n, event.currentTarget)
+                                  }
+                                >
+                                  {t("roomLayout.singleRackEdit")}
+                                </Button>
+                              </td>
+                              <td className="px-3">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={tr("remove")}
+                                  onClick={() =>
+                                    change({
+                                      ...value,
+                                      resources: value.resources.filter(
+                                        (_, i) => i !== n,
+                                      ),
+                                    })
+                                  }
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </Button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {!value.resources.length && (
+                      <div className="flex flex-col items-center gap-3 p-10 text-muted-foreground">
+                        <FileSpreadsheet className="size-7" />
+                        <p className="text-sm">{tr("noResources")}</p>
+                      </div>
+                    )}
+                  </>
                 )}
-              </>
-            )}
-          </details>
+              </details>
+            </TabsContent>
+          </Tabs>
         </section>
         <section
           id="interactive-device-demand"

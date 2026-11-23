@@ -45,14 +45,31 @@ type DimensionNode = Node<
   "dimensions"
 >;
 const SCALE = 85;
+const DRAWING_SCALE = 4;
 function geometry(data: RoomDrawing) {
   const metric = data.geometry_complete;
   const racks = data.racks.map((r) => ({
     r,
-    x: metric ? r.x_m! * SCALE : r.slot_index * 65,
-    y: metric ? r.y_m! * SCALE : r.row_index * 160,
-    w: metric ? r.width_m! * SCALE : 56,
-    h: metric ? r.depth_m! * SCALE : 95,
+    x: metric
+      ? r.x_m! * SCALE
+      : r.drawing_box
+        ? r.drawing_box.x * DRAWING_SCALE
+        : r.slot_index * 65,
+    y: metric
+      ? r.y_m! * SCALE
+      : r.drawing_box
+        ? r.drawing_box.y * DRAWING_SCALE
+        : r.row_index * 160,
+    w: metric
+      ? r.width_m! * SCALE
+      : r.drawing_box
+        ? r.drawing_box.width * DRAWING_SCALE
+        : 56,
+    h: metric
+      ? r.depth_m! * SCALE
+      : r.drawing_box
+        ? r.drawing_box.height * DRAWING_SCALE
+        : 95,
   }));
   const roomW = metric ? data.specification.room_width_m : undefined,
     roomH = metric ? data.specification.room_depth_m : undefined;
@@ -234,7 +251,7 @@ function Drawing({
                 active || highlighted ? "fill-primary/10" : "fill-muted/60"
               }
             />
-            {r.facing && (
+            {r.facing && r.facing !== "unknown" && (
               <rect
                 x={ox + x + 3}
                 y={r.facing === "positive_y" ? oy + y + h - 6 : oy + y + 3}

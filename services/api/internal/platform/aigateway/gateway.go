@@ -125,7 +125,7 @@ func (s *Service) reserve(ctx context.Context, r Request, fallback bool) (route,
 	// are server-owned; provider/model test results must match the current revision.
 
 	profile := r.Task
-	if r.Task == "kickoff.device_demand_check" {
+	if r.Task == "kickoff.device_demand_check" || r.Task == "kickoff.room_drawing" {
 		profile = "kickoff.interactive_engineering_plan"
 	}
 
@@ -383,5 +383,10 @@ func requestReservation(m route, r Request) (int, error) {
 }
 
 func operationTask(task string) bool {
-	return task == "flows.authoring" || task == "fabric.planning" || task == "fabric.diagnostics" || task == "kickoff.device_demand_check"
+	switch task {
+	case "flows.authoring", "fabric.planning", "fabric.diagnostics", "kickoff.device_demand_check", "kickoff.room_drawing":
+		return true
+	default:
+		return false
+	}
 }

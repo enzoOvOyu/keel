@@ -79,6 +79,9 @@ func roomCableRange(a, b device, ar, br *rack) (float32, float32, string) {
 	rowY := func(r c.KickoffRoomLayoutRack, d device) float32 {
 		y := value(r.YM)
 		depth := value(r.DepthM)
+		if r.Facing == "unknown" {
+			return y + depth/2
+		}
 		if d.face == "front" {
 			if r.Facing == "positive_y" {
 				return y + depth

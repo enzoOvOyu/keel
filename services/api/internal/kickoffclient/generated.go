@@ -553,6 +553,42 @@ func (e KickoffChunkState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffDrawingRoomRowAxis.
+const (
+	X KickoffDrawingRoomRowAxis = "x"
+	Y KickoffDrawingRoomRowAxis = "y"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingRoomRowAxis enum.
+func (e KickoffDrawingRoomRowAxis) Valid() bool {
+	switch e {
+	case X:
+		return true
+	case Y:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffDrawingScaleBasis.
+const (
+	KickoffDrawingScaleBasisDimensions KickoffDrawingScaleBasis = "dimensions"
+	KickoffDrawingScaleBasisManual     KickoffDrawingScaleBasis = "manual"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingScaleBasis enum.
+func (e KickoffDrawingScaleBasis) Valid() bool {
+	switch e {
+	case KickoffDrawingScaleBasisDimensions:
+		return true
+	case KickoffDrawingScaleBasisManual:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffEngineeringPatternRule.
 const (
 	DualPlane      KickoffEngineeringPatternRule = "dual_plane"
@@ -2023,6 +2059,54 @@ func (e KickoffReviewTaskCreateAction) Valid() bool {
 	}
 }
 
+// Defines values for KickoffRoomDrawingAiStatus.
+const (
+	Completed KickoffRoomDrawingAiStatus = "completed"
+	LocalOnly KickoffRoomDrawingAiStatus = "local_only"
+	NotNeeded KickoffRoomDrawingAiStatus = "not_needed"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomDrawingAiStatus enum.
+func (e KickoffRoomDrawingAiStatus) Valid() bool {
+	switch e {
+	case Completed:
+		return true
+	case LocalOnly:
+		return true
+	case NotNeeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffRoomDrawingStatus.
+const (
+	KickoffRoomDrawingStatusCancelled KickoffRoomDrawingStatus = "cancelled"
+	KickoffRoomDrawingStatusFailed    KickoffRoomDrawingStatus = "failed"
+	KickoffRoomDrawingStatusQueued    KickoffRoomDrawingStatus = "queued"
+	KickoffRoomDrawingStatusRunning   KickoffRoomDrawingStatus = "running"
+	KickoffRoomDrawingStatusSucceeded KickoffRoomDrawingStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the KickoffRoomDrawingStatus enum.
+func (e KickoffRoomDrawingStatus) Valid() bool {
+	switch e {
+	case KickoffRoomDrawingStatusCancelled:
+		return true
+	case KickoffRoomDrawingStatusFailed:
+		return true
+	case KickoffRoomDrawingStatusQueued:
+		return true
+	case KickoffRoomDrawingStatusRunning:
+		return true
+	case KickoffRoomDrawingStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffRoomLayoutAisleKind.
 const (
 	Cold    KickoffRoomLayoutAisleKind = "cold"
@@ -2069,6 +2153,7 @@ func (e KickoffRoomLayoutPreviewRoomFit) Valid() bool {
 const (
 	KickoffRoomLayoutRackFacingNegativeY KickoffRoomLayoutRackFacing = "negative_y"
 	KickoffRoomLayoutRackFacingPositiveY KickoffRoomLayoutRackFacing = "positive_y"
+	KickoffRoomLayoutRackFacingUnknown   KickoffRoomLayoutRackFacing = "unknown"
 )
 
 // Valid indicates whether the value is a known member of the KickoffRoomLayoutRackFacing enum.
@@ -2077,6 +2162,8 @@ func (e KickoffRoomLayoutRackFacing) Valid() bool {
 	case KickoffRoomLayoutRackFacingNegativeY:
 		return true
 	case KickoffRoomLayoutRackFacingPositiveY:
+		return true
+	case KickoffRoomLayoutRackFacingUnknown:
 		return true
 	default:
 		return false
@@ -3209,6 +3296,97 @@ type KickoffDeviceDemandCheck struct {
 	Advice *string  `json:"advice,omitempty"`
 	Checks []string `json:"checks"`
 }
+
+// KickoffDrawingBox Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+type KickoffDrawingBox struct {
+	Height float64 `json:"height"`
+	Width  float64 `json:"width"`
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+}
+
+// KickoffDrawingCalibration defines model for KickoffDrawingCalibration.
+type KickoffDrawingCalibration struct {
+	A         KickoffDrawingPoint `json:"a"`
+	B         KickoffDrawingPoint `json:"b"`
+	DistanceM float64             `json:"distance_m"`
+}
+
+// KickoffDrawingLayoutSource defines model for KickoffDrawingLayoutSource.
+type KickoffDrawingLayoutSource struct {
+	Page             int                       `json:"page"`
+	Placements       []KickoffDrawingPlacement `json:"placements"`
+	RoomKey          string                    `json:"room_key"`
+	Scale            *KickoffDrawingScale      `json:"scale,omitempty"`
+	SourceDocumentId openapi_types.UUID        `json:"source_document_id"`
+}
+
+// KickoffDrawingPage defines model for KickoffDrawingPage.
+type KickoffDrawingPage struct {
+	Height float64              `json:"height"`
+	Page   int                  `json:"page"`
+	Rooms  []KickoffDrawingRoom `json:"rooms"`
+	Scale  *KickoffDrawingScale `json:"scale,omitempty"`
+	Width  float64              `json:"width"`
+}
+
+// KickoffDrawingPlacement defines model for KickoffDrawingPlacement.
+type KickoffDrawingPlacement struct {
+	// Box Local plan view in drawing points, with rows parallel to X and an origin at the room drawing region.
+	Box         KickoffDrawingBox `json:"box"`
+	ResourceKey string            `json:"resource_key"`
+
+	// SourceBox Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	SourceBox KickoffDrawingBox `json:"source_box"`
+}
+
+// KickoffDrawingPoint defines model for KickoffDrawingPoint.
+type KickoffDrawingPoint struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// KickoffDrawingRack defines model for KickoffDrawingRack.
+type KickoffDrawingRack struct {
+	// Box Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	Box KickoffDrawingBox `json:"box"`
+	Key string            `json:"key"`
+
+	// Label Cabinet marking visible in the drawing, when readable.
+	Label *string `json:"label,omitempty"`
+}
+
+// KickoffDrawingRoom defines model for KickoffDrawingRoom.
+type KickoffDrawingRoom struct {
+	// Box Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	Box  KickoffDrawingBox `json:"box"`
+	Key  string            `json:"key"`
+	Name string            `json:"name"`
+
+	// NeedsReview Drawing region may represent a detail view or different equipment.
+	NeedsReview *bool                     `json:"needs_review,omitempty"`
+	RowAxis     KickoffDrawingRoomRowAxis `json:"row_axis"`
+	Rows        []KickoffDrawingRow       `json:"rows"`
+}
+
+// KickoffDrawingRoomRowAxis defines model for KickoffDrawingRoom.RowAxis.
+type KickoffDrawingRoomRowAxis string
+
+// KickoffDrawingRow defines model for KickoffDrawingRow.
+type KickoffDrawingRow struct {
+	Key   string               `json:"key"`
+	Racks []KickoffDrawingRack `json:"racks"`
+}
+
+// KickoffDrawingScale defines model for KickoffDrawingScale.
+type KickoffDrawingScale struct {
+	Basis          KickoffDrawingScaleBasis   `json:"basis"`
+	Calibration    *KickoffDrawingCalibration `json:"calibration,omitempty"`
+	MetersPerPoint float64                    `json:"meters_per_point"`
+}
+
+// KickoffDrawingScaleBasis defines model for KickoffDrawingScale.Basis.
+type KickoffDrawingScaleBasis string
 
 // KickoffEndpointOwnerDecision Bind the unresolved endpoint label within the current decision group to an eligible device in the same import, preserving the original labels and rechecking affected connections.
 type KickoffEndpointOwnerDecision struct {
@@ -4708,6 +4886,48 @@ type KickoffRevisionCommand struct {
 	ExpectedRevision int64 `json:"expected_revision"`
 }
 
+// KickoffRoomDrawing defines model for KickoffRoomDrawing.
+type KickoffRoomDrawing struct {
+	AiStatus         *KickoffRoomDrawingAiStatus `json:"ai_status,omitempty"`
+	CreatedAt        *time.Time                  `json:"created_at,omitempty"`
+	DrawingId        openapi_types.UUID          `json:"drawing_id"`
+	FailureCode      *string                     `json:"failure_code,omitempty"`
+	Filename         string                      `json:"filename"`
+	Pages            *[]KickoffDrawingPage       `json:"pages,omitempty"`
+	ProcessedPages   *int                        `json:"processed_pages,omitempty"`
+	SourceDocumentId openapi_types.UUID          `json:"source_document_id"`
+	Status           KickoffRoomDrawingStatus    `json:"status"`
+	TotalPages       *int                        `json:"total_pages,omitempty"`
+	UpdatedAt        *time.Time                  `json:"updated_at,omitempty"`
+}
+
+// KickoffRoomDrawingAiStatus defines model for KickoffRoomDrawing.AiStatus.
+type KickoffRoomDrawingAiStatus string
+
+// KickoffRoomDrawingStatus defines model for KickoffRoomDrawing.Status.
+type KickoffRoomDrawingStatus string
+
+// KickoffRoomDrawingApply defines model for KickoffRoomDrawingApply.
+type KickoffRoomDrawingApply struct {
+	Calibration      *KickoffDrawingCalibration `json:"calibration,omitempty"`
+	ExcludedRackKeys *[]string                  `json:"excluded_rack_keys,omitempty"`
+
+	// ModelRevisionId Optional published cabinet model for new planned empty racks.
+	ModelRevisionId *openapi_types.UUID `json:"model_revision_id,omitempty"`
+	Page            int                 `json:"page"`
+	RackLabels      *map[string]string  `json:"rack_labels,omitempty"`
+	RoomKey         string              `json:"room_key"`
+	RoomName        string              `json:"room_name"`
+	Site            *string             `json:"site,omitempty"`
+}
+
+// KickoffRoomDrawingList defines model for KickoffRoomDrawingList.
+type KickoffRoomDrawingList struct {
+	HasMore    bool                 `json:"has_more"`
+	Items      []KickoffRoomDrawing `json:"items"`
+	NextCursor *string              `json:"next_cursor"`
+}
+
 // KickoffRoomLayoutAisle defines model for KickoffRoomLayoutAisle.
 type KickoffRoomLayoutAisle struct {
 	ClearanceM *float32                   `json:"clearance_m,omitempty"`
@@ -4738,7 +4958,10 @@ type KickoffRoomLayoutPreviewRoomFit string
 
 // KickoffRoomLayoutRack defines model for KickoffRoomLayoutRack.
 type KickoffRoomLayoutRack struct {
-	DepthM          *float32                    `json:"depth_m,omitempty"`
+	DepthM *float32 `json:"depth_m,omitempty"`
+
+	// DrawingBox Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	DrawingBox      *KickoffDrawingBox          `json:"drawing_box,omitempty"`
 	Facing          KickoffRoomLayoutRackFacing `json:"facing"`
 	HeightU         *int                        `json:"height_u,omitempty"`
 	ModelRevisionId *openapi_types.UUID         `json:"model_revision_id,omitempty"`
@@ -4767,6 +4990,7 @@ type KickoffRoomLayoutSpecification struct {
 	// ColdAisleM Net face-to-face clear width, excluding cabinet depths.
 	ColdAisleM     *float32                                     `json:"cold_aisle_m,omitempty"`
 	CrossRowAt     *KickoffRoomLayoutSpecificationCrossRowAt    `json:"cross_row_at,omitempty"`
+	Drawing        *KickoffDrawingLayoutSource                  `json:"drawing,omitempty"`
 	FirstRowFacing KickoffRoomLayoutSpecificationFirstRowFacing `json:"first_row_facing"`
 
 	// HotAisleM Net rear-to-rear clear width, excluding cabinet depths.
@@ -5505,6 +5729,42 @@ type KickoffUploadPlanningResourcesParams struct {
 	IdempotencyKey string             `json:"Idempotency-Key"`
 }
 
+// KickoffListRoomDrawingsParams defines parameters for KickoffListRoomDrawings.
+type KickoffListRoomDrawingsParams struct {
+	Cursor     *string            `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit      *int               `form:"limit,omitempty" json:"limit,omitempty"`
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffRecognizeRoomDrawingMultipartBody defines parameters for KickoffRecognizeRoomDrawing.
+type KickoffRecognizeRoomDrawingMultipartBody struct {
+	File openapi_types.File `json:"file"`
+}
+
+// KickoffRecognizeRoomDrawingParams defines parameters for KickoffRecognizeRoomDrawing.
+type KickoffRecognizeRoomDrawingParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffGetRoomDrawingParams defines parameters for KickoffGetRoomDrawing.
+type KickoffGetRoomDrawingParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
+// KickoffUseRoomDrawingParams defines parameters for KickoffUseRoomDrawing.
+type KickoffUseRoomDrawingParams struct {
+	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
+	XCSRFToken     string             `json:"X-CSRF-Token"`
+	IdempotencyKey string             `json:"Idempotency-Key"`
+}
+
+// KickoffGetRoomDrawingPageParams defines parameters for KickoffGetRoomDrawingPage.
+type KickoffGetRoomDrawingPageParams struct {
+	XProjectID openapi_types.UUID `json:"X-Project-ID"`
+}
+
 // KickoffPreviewRoomLayoutParams defines parameters for KickoffPreviewRoomLayout.
 type KickoffPreviewRoomLayoutParams struct {
 	XProjectID     openapi_types.UUID `json:"X-Project-ID"`
@@ -5838,6 +6098,12 @@ type KickoffInteractiveProposalJSONRequestBody = KickoffInteractiveProposalReque
 
 // KickoffUploadPlanningResourcesMultipartRequestBody defines body for KickoffUploadPlanningResources for multipart/form-data ContentType.
 type KickoffUploadPlanningResourcesMultipartRequestBody KickoffUploadPlanningResourcesMultipartBody
+
+// KickoffRecognizeRoomDrawingMultipartRequestBody defines body for KickoffRecognizeRoomDrawing for multipart/form-data ContentType.
+type KickoffRecognizeRoomDrawingMultipartRequestBody KickoffRecognizeRoomDrawingMultipartBody
+
+// KickoffUseRoomDrawingJSONRequestBody defines body for KickoffUseRoomDrawing for application/json ContentType.
+type KickoffUseRoomDrawingJSONRequestBody = KickoffRoomDrawingApply
 
 // KickoffPreviewRoomLayoutJSONRequestBody defines body for KickoffPreviewRoomLayout for application/json ContentType.
 type KickoffPreviewRoomLayoutJSONRequestBody = KickoffRoomLayoutRequest
@@ -6974,6 +7240,48 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /kickoff/interactive/resources (the `KickoffUploadPlanningResources` operationId).
 	KickoffUploadPlanningResourcesWithBody(ctx context.Context, params *KickoffUploadPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffListRoomDrawings 施工图识别任务记录 / List room drawing tasks
+	//
+	// Corresponds with GET /kickoff/interactive/resources/drawings (the `KickoffListRoomDrawings` operationId).
+	KickoffListRoomDrawings(ctx context.Context, params *KickoffListRoomDrawingsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffRecognizeRoomDrawingWithBody 识别机房施工图 / Recognize a room drawing
+	//
+	// Queues project-scoped PDF drawing recognition for interactive kickoff. Results are draft evidence.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/interactive/resources/drawings (the `KickoffRecognizeRoomDrawing` operationId).
+	KickoffRecognizeRoomDrawingWithBody(ctx context.Context, params *KickoffRecognizeRoomDrawingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffGetRoomDrawing 施工图识别结果 / Room drawing results
+	//
+	// Corresponds with GET /kickoff/interactive/resources/drawings/{drawingId} (the `KickoffGetRoomDrawing` operationId).
+	KickoffGetRoomDrawing(ctx context.Context, drawingId openapi_types.UUID, params *KickoffGetRoomDrawingParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffUseRoomDrawingWithBody 转为机房规划草稿 / Convert to planning inputs
+	//
+	// Convert explicitly selected drawing candidates into the existing versioned planning input. Save the resulting draft with the existing plan operation.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /kickoff/interactive/resources/drawings/{drawingId}/layout (the `KickoffUseRoomDrawing` operationId).
+	KickoffUseRoomDrawingWithBody(ctx context.Context, drawingId openapi_types.UUID, params *KickoffUseRoomDrawingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffUseRoomDrawing 转为机房规划草稿 / Convert to planning inputs
+	//
+	// Convert explicitly selected drawing candidates into the existing versioned planning input. Save the resulting draft with the existing plan operation.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /kickoff/interactive/resources/drawings/{drawingId}/layout (the `KickoffUseRoomDrawing` operationId).
+	KickoffUseRoomDrawing(ctx context.Context, drawingId openapi_types.UUID, params *KickoffUseRoomDrawingParams, body KickoffUseRoomDrawingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KickoffGetRoomDrawingPage 施工图底图 / Room drawing preview
+	//
+	// Corresponds with GET /kickoff/interactive/resources/drawings/{drawingId}/pages/{page} (the `KickoffGetRoomDrawingPage` operationId).
+	KickoffGetRoomDrawingPage(ctx context.Context, drawingId openapi_types.UUID, page int, params *KickoffGetRoomDrawingPageParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// KickoffPreviewRoomLayoutWithBody 预览批量机房布局 / Preview room layout
 	//
@@ -8726,6 +9034,108 @@ func (c *Client) KickoffInteractiveProposal(ctx context.Context, planId openapi_
 // Corresponds with POST /kickoff/interactive/resources (the `KickoffUploadPlanningResources` operationId).
 func (c *Client) KickoffUploadPlanningResourcesWithBody(ctx context.Context, params *KickoffUploadPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewKickoffUploadPlanningResourcesRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffListRoomDrawings 施工图识别任务记录 / List room drawing tasks
+//
+// Corresponds with GET /kickoff/interactive/resources/drawings (the `KickoffListRoomDrawings` operationId).
+func (c *Client) KickoffListRoomDrawings(ctx context.Context, params *KickoffListRoomDrawingsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffListRoomDrawingsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffRecognizeRoomDrawingWithBody 识别机房施工图 / Recognize a room drawing
+//
+// Queues project-scoped PDF drawing recognition for interactive kickoff. Results are draft evidence.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/interactive/resources/drawings (the `KickoffRecognizeRoomDrawing` operationId).
+func (c *Client) KickoffRecognizeRoomDrawingWithBody(ctx context.Context, params *KickoffRecognizeRoomDrawingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffRecognizeRoomDrawingRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffGetRoomDrawing 施工图识别结果 / Room drawing results
+//
+// Corresponds with GET /kickoff/interactive/resources/drawings/{drawingId} (the `KickoffGetRoomDrawing` operationId).
+func (c *Client) KickoffGetRoomDrawing(ctx context.Context, drawingId openapi_types.UUID, params *KickoffGetRoomDrawingParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffGetRoomDrawingRequest(c.Server, drawingId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffUseRoomDrawingWithBody 转为机房规划草稿 / Convert to planning inputs
+//
+// Convert explicitly selected drawing candidates into the existing versioned planning input. Save the resulting draft with the existing plan operation.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /kickoff/interactive/resources/drawings/{drawingId}/layout (the `KickoffUseRoomDrawing` operationId).
+func (c *Client) KickoffUseRoomDrawingWithBody(ctx context.Context, drawingId openapi_types.UUID, params *KickoffUseRoomDrawingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffUseRoomDrawingRequestWithBody(c.Server, drawingId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffUseRoomDrawing 转为机房规划草稿 / Convert to planning inputs
+//
+// Convert explicitly selected drawing candidates into the existing versioned planning input. Save the resulting draft with the existing plan operation.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /kickoff/interactive/resources/drawings/{drawingId}/layout (the `KickoffUseRoomDrawing` operationId).
+func (c *Client) KickoffUseRoomDrawing(ctx context.Context, drawingId openapi_types.UUID, params *KickoffUseRoomDrawingParams, body KickoffUseRoomDrawingJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffUseRoomDrawingRequest(c.Server, drawingId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// KickoffGetRoomDrawingPage 施工图底图 / Room drawing preview
+//
+// Corresponds with GET /kickoff/interactive/resources/drawings/{drawingId}/pages/{page} (the `KickoffGetRoomDrawingPage` operationId).
+func (c *Client) KickoffGetRoomDrawingPage(ctx context.Context, drawingId openapi_types.UUID, page int, params *KickoffGetRoomDrawingPageParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKickoffGetRoomDrawingPageRequest(c.Server, drawingId, page, params)
 	if err != nil {
 		return nil, err
 	}
@@ -13053,6 +13463,324 @@ func NewKickoffUploadPlanningResourcesRequestWithBody(server string, params *Kic
 	return req, nil
 }
 
+// NewKickoffListRoomDrawingsRequest constructs an http.Request for the KickoffListRoomDrawings method
+func NewKickoffListRoomDrawingsRequest(server string, params *KickoffListRoomDrawingsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/resources/drawings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffRecognizeRoomDrawingRequestWithBody constructs an http.Request for the KickoffRecognizeRoomDrawing method, with any body, and a specified content type
+func NewKickoffRecognizeRoomDrawingRequestWithBody(server string, params *KickoffRecognizeRoomDrawingParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/resources/drawings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffGetRoomDrawingRequest constructs an http.Request for the KickoffGetRoomDrawing method
+func NewKickoffGetRoomDrawingRequest(server string, drawingId openapi_types.UUID, params *KickoffGetRoomDrawingParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "drawingId", drawingId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/resources/drawings/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffUseRoomDrawingRequest calls the generic KickoffUseRoomDrawing builder with application/json body
+func NewKickoffUseRoomDrawingRequest(server string, drawingId openapi_types.UUID, params *KickoffUseRoomDrawingParams, body KickoffUseRoomDrawingJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKickoffUseRoomDrawingRequestWithBody(server, drawingId, params, "application/json", bodyReader)
+}
+
+// NewKickoffUseRoomDrawingRequestWithBody constructs an http.Request for the KickoffUseRoomDrawing method, with any body, and a specified content type
+func NewKickoffUseRoomDrawingRequestWithBody(server string, drawingId openapi_types.UUID, params *KickoffUseRoomDrawingParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "drawingId", drawingId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/resources/drawings/%s/layout", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+	}
+
+	return req, nil
+}
+
+// NewKickoffGetRoomDrawingPageRequest constructs an http.Request for the KickoffGetRoomDrawingPage method
+func NewKickoffGetRoomDrawingPageRequest(server string, drawingId openapi_types.UUID, page int, params *KickoffGetRoomDrawingPageParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "drawingId", drawingId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "page", page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/kickoff/interactive/resources/drawings/%s/pages/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Project-ID", params.XProjectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Project-ID", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewKickoffPreviewRoomLayoutRequest calls the generic KickoffPreviewRoomLayout builder with application/json body
 func NewKickoffPreviewRoomLayoutRequest(server string, params *KickoffPreviewRoomLayoutParams, body KickoffPreviewRoomLayoutJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -16169,6 +16897,54 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /kickoff/interactive/resources (the `KickoffUploadPlanningResources` operationId).
 	KickoffUploadPlanningResourcesWithBodyWithResponse(ctx context.Context, params *KickoffUploadPlanningResourcesParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffUploadPlanningResourcesResponse, error)
+
+	// KickoffListRoomDrawingsWithResponse 施工图识别任务记录 / List room drawing tasks
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/interactive/resources/drawings (the `KickoffListRoomDrawings` operationId).
+	KickoffListRoomDrawingsWithResponse(ctx context.Context, params *KickoffListRoomDrawingsParams, reqEditors ...RequestEditorFn) (*KickoffListRoomDrawingsResponse, error)
+
+	// KickoffRecognizeRoomDrawingWithBodyWithResponse 识别机房施工图 / Recognize a room drawing
+	//
+	// Queues project-scoped PDF drawing recognition for interactive kickoff. Results are draft evidence.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/resources/drawings (the `KickoffRecognizeRoomDrawing` operationId).
+	KickoffRecognizeRoomDrawingWithBodyWithResponse(ctx context.Context, params *KickoffRecognizeRoomDrawingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffRecognizeRoomDrawingResponse, error)
+
+	// KickoffGetRoomDrawingWithResponse 施工图识别结果 / Room drawing results
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/interactive/resources/drawings/{drawingId} (the `KickoffGetRoomDrawing` operationId).
+	KickoffGetRoomDrawingWithResponse(ctx context.Context, drawingId openapi_types.UUID, params *KickoffGetRoomDrawingParams, reqEditors ...RequestEditorFn) (*KickoffGetRoomDrawingResponse, error)
+
+	// KickoffUseRoomDrawingWithBodyWithResponse 转为机房规划草稿 / Convert to planning inputs
+	//
+	// Convert explicitly selected drawing candidates into the existing versioned planning input. Save the resulting draft with the existing plan operation.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/resources/drawings/{drawingId}/layout (the `KickoffUseRoomDrawing` operationId).
+	KickoffUseRoomDrawingWithBodyWithResponse(ctx context.Context, drawingId openapi_types.UUID, params *KickoffUseRoomDrawingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffUseRoomDrawingResponse, error)
+
+	// KickoffUseRoomDrawingWithResponse 转为机房规划草稿 / Convert to planning inputs
+	//
+	// Convert explicitly selected drawing candidates into the existing versioned planning input. Save the resulting draft with the existing plan operation.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /kickoff/interactive/resources/drawings/{drawingId}/layout (the `KickoffUseRoomDrawing` operationId).
+	KickoffUseRoomDrawingWithResponse(ctx context.Context, drawingId openapi_types.UUID, params *KickoffUseRoomDrawingParams, body KickoffUseRoomDrawingJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffUseRoomDrawingResponse, error)
+
+	// KickoffGetRoomDrawingPageWithResponse 施工图底图 / Room drawing preview
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /kickoff/interactive/resources/drawings/{drawingId}/pages/{page} (the `KickoffGetRoomDrawingPage` operationId).
+	KickoffGetRoomDrawingPageWithResponse(ctx context.Context, drawingId openapi_types.UUID, page int, params *KickoffGetRoomDrawingPageParams, reqEditors ...RequestEditorFn) (*KickoffGetRoomDrawingPageResponse, error)
 
 	// KickoffPreviewRoomLayoutWithBodyWithResponse 预览批量机房布局 / Preview room layout
 	//
@@ -21119,6 +21895,309 @@ func (r KickoffUploadPlanningResourcesResponse) ContentType() string {
 	return ""
 }
 
+type KickoffListRoomDrawingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffRoomDrawingList
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffListRoomDrawingsResponse) GetJSON200() *KickoffRoomDrawingList {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffListRoomDrawingsResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffListRoomDrawingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffListRoomDrawingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffListRoomDrawingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffListRoomDrawingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffRecognizeRoomDrawingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *KickoffRoomDrawing
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r KickoffRecognizeRoomDrawingResponse) GetJSON202() *KickoffRoomDrawing {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffRecognizeRoomDrawingResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffRecognizeRoomDrawingResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffRecognizeRoomDrawingResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffRecognizeRoomDrawingResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r KickoffRecognizeRoomDrawingResponse) GetJSON503() *Error {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffRecognizeRoomDrawingResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffRecognizeRoomDrawingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffRecognizeRoomDrawingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffRecognizeRoomDrawingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffGetRoomDrawingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffRoomDrawing
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffGetRoomDrawingResponse) GetJSON200() *KickoffRoomDrawing {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffGetRoomDrawingResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffGetRoomDrawingResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffGetRoomDrawingResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffGetRoomDrawingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffGetRoomDrawingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffGetRoomDrawingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffUseRoomDrawingResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *KickoffPlanningMapped
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r KickoffUseRoomDrawingResponse) GetJSON200() *KickoffPlanningMapped {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r KickoffUseRoomDrawingResponse) GetJSON400() *Error {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffUseRoomDrawingResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffUseRoomDrawingResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r KickoffUseRoomDrawingResponse) GetJSON409() *Error {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r KickoffUseRoomDrawingResponse) GetJSON422() *Error {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffUseRoomDrawingResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffUseRoomDrawingResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffUseRoomDrawingResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffUseRoomDrawingResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type KickoffGetRoomDrawingPageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r KickoffGetRoomDrawingPageResponse) GetJSON403() *Error {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r KickoffGetRoomDrawingPageResponse) GetJSON404() *Error {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r KickoffGetRoomDrawingPageResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r KickoffGetRoomDrawingPageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KickoffGetRoomDrawingPageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r KickoffGetRoomDrawingPageResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type KickoffPreviewRoomLayoutResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -24987,6 +26066,90 @@ func (c *ClientWithResponses) KickoffUploadPlanningResourcesWithBodyWithResponse
 		return nil, err
 	}
 	return ParseKickoffUploadPlanningResourcesResponse(rsp)
+}
+
+// KickoffListRoomDrawingsWithResponse 施工图识别任务记录 / List room drawing tasks
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/interactive/resources/drawings (the `KickoffListRoomDrawings` operationId).
+func (c *ClientWithResponses) KickoffListRoomDrawingsWithResponse(ctx context.Context, params *KickoffListRoomDrawingsParams, reqEditors ...RequestEditorFn) (*KickoffListRoomDrawingsResponse, error) {
+	rsp, err := c.KickoffListRoomDrawings(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffListRoomDrawingsResponse(rsp)
+}
+
+// KickoffRecognizeRoomDrawingWithBodyWithResponse 识别机房施工图 / Recognize a room drawing
+//
+// Queues project-scoped PDF drawing recognition for interactive kickoff. Results are draft evidence.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/resources/drawings (the `KickoffRecognizeRoomDrawing` operationId).
+func (c *ClientWithResponses) KickoffRecognizeRoomDrawingWithBodyWithResponse(ctx context.Context, params *KickoffRecognizeRoomDrawingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffRecognizeRoomDrawingResponse, error) {
+	rsp, err := c.KickoffRecognizeRoomDrawingWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffRecognizeRoomDrawingResponse(rsp)
+}
+
+// KickoffGetRoomDrawingWithResponse 施工图识别结果 / Room drawing results
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/interactive/resources/drawings/{drawingId} (the `KickoffGetRoomDrawing` operationId).
+func (c *ClientWithResponses) KickoffGetRoomDrawingWithResponse(ctx context.Context, drawingId openapi_types.UUID, params *KickoffGetRoomDrawingParams, reqEditors ...RequestEditorFn) (*KickoffGetRoomDrawingResponse, error) {
+	rsp, err := c.KickoffGetRoomDrawing(ctx, drawingId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffGetRoomDrawingResponse(rsp)
+}
+
+// KickoffUseRoomDrawingWithBodyWithResponse 转为机房规划草稿 / Convert to planning inputs
+//
+// Convert explicitly selected drawing candidates into the existing versioned planning input. Save the resulting draft with the existing plan operation.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/resources/drawings/{drawingId}/layout (the `KickoffUseRoomDrawing` operationId).
+func (c *ClientWithResponses) KickoffUseRoomDrawingWithBodyWithResponse(ctx context.Context, drawingId openapi_types.UUID, params *KickoffUseRoomDrawingParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KickoffUseRoomDrawingResponse, error) {
+	rsp, err := c.KickoffUseRoomDrawingWithBody(ctx, drawingId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffUseRoomDrawingResponse(rsp)
+}
+
+// KickoffUseRoomDrawingWithResponse 转为机房规划草稿 / Convert to planning inputs
+//
+// Convert explicitly selected drawing candidates into the existing versioned planning input. Save the resulting draft with the existing plan operation.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /kickoff/interactive/resources/drawings/{drawingId}/layout (the `KickoffUseRoomDrawing` operationId).
+func (c *ClientWithResponses) KickoffUseRoomDrawingWithResponse(ctx context.Context, drawingId openapi_types.UUID, params *KickoffUseRoomDrawingParams, body KickoffUseRoomDrawingJSONRequestBody, reqEditors ...RequestEditorFn) (*KickoffUseRoomDrawingResponse, error) {
+	rsp, err := c.KickoffUseRoomDrawing(ctx, drawingId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffUseRoomDrawingResponse(rsp)
+}
+
+// KickoffGetRoomDrawingPageWithResponse 施工图底图 / Room drawing preview
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /kickoff/interactive/resources/drawings/{drawingId}/pages/{page} (the `KickoffGetRoomDrawingPage` operationId).
+func (c *ClientWithResponses) KickoffGetRoomDrawingPageWithResponse(ctx context.Context, drawingId openapi_types.UUID, page int, params *KickoffGetRoomDrawingPageParams, reqEditors ...RequestEditorFn) (*KickoffGetRoomDrawingPageResponse, error) {
+	rsp, err := c.KickoffGetRoomDrawingPage(ctx, drawingId, page, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKickoffGetRoomDrawingPageResponse(rsp)
 }
 
 // KickoffPreviewRoomLayoutWithBodyWithResponse 预览批量机房布局 / Preview room layout
@@ -29439,6 +30602,234 @@ func ParseKickoffUploadPlanningResourcesResponse(rsp *http.Response) (*KickoffUp
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffListRoomDrawingsResponse parses an HTTP response from a KickoffListRoomDrawingsWithResponse call
+func ParseKickoffListRoomDrawingsResponse(rsp *http.Response) (*KickoffListRoomDrawingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffListRoomDrawingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffRoomDrawingList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffRecognizeRoomDrawingResponse parses an HTTP response from a KickoffRecognizeRoomDrawingWithResponse call
+func ParseKickoffRecognizeRoomDrawingResponse(rsp *http.Response) (*KickoffRecognizeRoomDrawingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffRecognizeRoomDrawingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest KickoffRoomDrawing
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffGetRoomDrawingResponse parses an HTTP response from a KickoffGetRoomDrawingWithResponse call
+func ParseKickoffGetRoomDrawingResponse(rsp *http.Response) (*KickoffGetRoomDrawingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffGetRoomDrawingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffRoomDrawing
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffUseRoomDrawingResponse parses an HTTP response from a KickoffUseRoomDrawingWithResponse call
+func ParseKickoffUseRoomDrawingResponse(rsp *http.Response) (*KickoffUseRoomDrawingResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffUseRoomDrawingResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest KickoffPlanningMapped
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKickoffGetRoomDrawingPageResponse parses an HTTP response from a KickoffGetRoomDrawingPageWithResponse call
+func ParseKickoffGetRoomDrawingPageResponse(rsp *http.Response) (*KickoffGetRoomDrawingPageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KickoffGetRoomDrawingPageResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 

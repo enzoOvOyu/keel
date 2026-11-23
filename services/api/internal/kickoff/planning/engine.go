@@ -462,7 +462,9 @@ func ComputeWithProgress(in c.KickoffInteractiveInput, proposal c.KickoffEnginee
 				// it is not the frozen consumer's surveyed coordinate-frame object.
 				eng["location.planning_layout_id"] = r.room.layout.LayoutId.String()
 				eng["location.planning_coordinate_basis"] = "kickoff_room_layout"
-				eng["location.planning_facing"] = string(r.room.drawing.Facing)
+				if r.room.drawing.Facing != "unknown" {
+					eng["location.planning_facing"] = string(r.room.drawing.Facing)
+				}
 				if r.room.drawing.XM != nil {
 					eng["location.planning_x_m"] = fmt.Sprint(*r.room.drawing.XM)
 				}

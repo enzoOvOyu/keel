@@ -134,9 +134,11 @@ export function ModelConfigurationPicker({
         <Input
           aria-label={w("搜索型号", "Search models")}
           placeholder={
-            outOfBand
-              ? w("搜索交换机型号，例如 SN2201", "Switch model, e.g. SN2201")
-              : w("输入型号名称，例如 SN5610", "Model name, e.g. SN5610")
+            modelType === "rack"
+              ? w("搜索机柜型号", "Search cabinet models")
+              : outOfBand
+                ? w("搜索交换机型号，例如 SN2201", "Switch model, e.g. SN2201")
+                : w("输入型号名称，例如 SN5610", "Model name, e.g. SN5610")
           }
           value={search}
           onChange={(e) => setSearch(e.target.value)}

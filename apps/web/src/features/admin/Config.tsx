@@ -630,7 +630,10 @@ function ProviderForm({
           </fieldset>
         </form>
         {!oidc && current && (
-          <ProviderModels providerId={current.provider_id} />
+          <ProviderModels
+            providerId={current.provider_id}
+            providerEnabled={current.enabled}
+          />
         )}
         {oidc && current && (
           <section className="border-t py-6">

@@ -47,6 +47,9 @@ func (s *Service) HandleImport(ctx context.Context, j jobs.Job, checkpoint func(
 	if input.Operation == "planning_generate" {
 		return s.handlePlanning(ctx, j, checkpoint)
 	}
+	if input.Operation == "room_drawing" {
+		return s.handleRoomDrawing(ctx, j, checkpoint)
+	}
 	if input.Operation == "planning_stage" {
 		return s.handlePlanningStage(ctx, j)
 	}

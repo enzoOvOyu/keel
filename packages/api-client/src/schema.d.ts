@@ -585,6 +585,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kickoff/interactive/resources/drawings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 施工图识别任务记录 / List room drawing tasks */
+        get: operations["kickoffListRoomDrawings"];
+        put?: never;
+        /**
+         * 识别机房施工图 / Recognize a room drawing
+         * @description Queues project-scoped PDF drawing recognition for interactive kickoff. Results are draft evidence.
+         */
+        post: operations["kickoffRecognizeRoomDrawing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/resources/drawings/{drawingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 施工图识别结果 / Room drawing results */
+        get: operations["kickoffGetRoomDrawing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/resources/drawings/{drawingId}/pages/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 施工图底图 / Room drawing preview */
+        get: operations["kickoffGetRoomDrawingPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kickoff/interactive/resources/drawings/{drawingId}/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 转为机房规划草稿 / Convert to planning inputs
+         * @description Convert explicitly selected drawing candidates into the existing versioned planning input. Save the resulting draft with the existing plan operation.
+         */
+        post: operations["kickoffUseRoomDrawing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kickoff/interactive/plans/{planId}/generations/{generationId}/export": {
         parameters: {
             query?: never;
@@ -8488,11 +8563,56 @@ export interface components {
         KickoffPlanningRackReuseResult: {
             resources: components["schemas"]["KickoffInteractiveRackResource"][];
         };
+        KickoffDrawingPoint: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+        };
+        KickoffDrawingCalibration: {
+            a: components["schemas"]["KickoffDrawingPoint"];
+            b: components["schemas"]["KickoffDrawingPoint"];
+            /** Format: double */
+            distance_m: number;
+        };
+        KickoffDrawingScale: {
+            /** Format: double */
+            meters_per_point: number;
+            /** @enum {string} */
+            basis: "dimensions" | "manual";
+            calibration?: components["schemas"]["KickoffDrawingCalibration"];
+        };
+        /** @description Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards. */
+        KickoffDrawingBox: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: double */
+            width: number;
+            /** Format: double */
+            height: number;
+        };
+        KickoffDrawingPlacement: {
+            resource_key: string;
+            source_box: components["schemas"]["KickoffDrawingBox"];
+            /** @description Local plan view in drawing points, with rows parallel to X and an origin at the room drawing region. */
+            box: components["schemas"]["KickoffDrawingBox"];
+        };
+        KickoffDrawingLayoutSource: {
+            /** Format: uuid */
+            source_document_id: string;
+            page: number;
+            room_key: string;
+            scale?: components["schemas"]["KickoffDrawingScale"];
+            placements: components["schemas"]["KickoffDrawingPlacement"][];
+        };
         KickoffRoomLayoutSpecification: {
             /** Format: uuid */
             layout_id: string;
             site?: string;
             room: string;
+            drawing?: components["schemas"]["KickoffDrawingLayoutSource"];
             /**
              * Format: uuid
              * @description Default rack model for newly planned resources or missing bindings only. Never overwrites an existing binding.
@@ -8533,7 +8653,8 @@ export interface components {
             row_index: number;
             slot_index: number;
             /** @enum {string} */
-            facing: "positive_y" | "negative_y";
+            facing: "positive_y" | "negative_y" | "unknown";
+            drawing_box?: components["schemas"]["KickoffDrawingBox"];
             x_m?: number;
             y_m?: number;
             width_m?: number;
@@ -8572,6 +8693,127 @@ export interface components {
             room_fit: "fits" | "exceeds" | "unknown";
             issues: components["schemas"]["KickoffPlanningIssue"][];
         };
+        KickoffDrawingRack: {
+            key: string;
+            /** @description Cabinet marking visible in the drawing, when readable. */
+            label?: string;
+            box: components["schemas"]["KickoffDrawingBox"];
+        };
+        KickoffDrawingRow: {
+            key: string;
+            racks: components["schemas"]["KickoffDrawingRack"][];
+        };
+        KickoffDrawingRoom: {
+            key: string;
+            name: string;
+            box: components["schemas"]["KickoffDrawingBox"];
+            /** @enum {string} */
+            row_axis: "x" | "y";
+            rows: components["schemas"]["KickoffDrawingRow"][];
+            /** @description Drawing region may represent a detail view or different equipment. */
+            needs_review?: boolean;
+        };
+        KickoffDrawingPage: {
+            page: number;
+            /** Format: double */
+            width: number;
+            /** Format: double */
+            height: number;
+            scale?: components["schemas"]["KickoffDrawingScale"];
+            rooms: components["schemas"]["KickoffDrawingRoom"][];
+        };
+        KickoffRoomDrawing: {
+            /** Format: uuid */
+            drawing_id: string;
+            /** Format: uuid */
+            source_document_id: string;
+            filename: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+            processed_pages?: number;
+            total_pages?: number;
+            failure_code?: string;
+            /** @enum {string} */
+            ai_status?: "completed" | "local_only" | "not_needed";
+            pages?: components["schemas"]["KickoffDrawingPage"][];
+        };
+        KickoffRoomDrawingList: {
+            items: components["schemas"]["KickoffRoomDrawing"][];
+            next_cursor: string | null;
+            has_more: boolean;
+        };
+        KickoffRoomDrawingApply: {
+            page: number;
+            room_key: string;
+            room_name: string;
+            site?: string;
+            /**
+             * Format: uuid
+             * @description Optional published cabinet model for new planned empty racks.
+             */
+            model_revision_id?: string;
+            calibration?: components["schemas"]["KickoffDrawingCalibration"];
+            excluded_rack_keys?: string[];
+            rack_labels?: {
+                [key: string]: string;
+            };
+        };
+        KickoffPlanningPortMode: {
+            template_path: string;
+            mode_name: string;
+        };
+        KickoffInteractiveDeviceGroup: {
+            /**
+             * @description One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
+             * @enum {string}
+             */
+            platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300";
+            group_key: string;
+            asset_type: string;
+            model_description: string;
+            /** Format: uuid */
+            model_revision_id?: string;
+            /** @description Explicit alternative from the bound model Revision. Applies to an exact template path across this device group; omitted templates stay native. Expected planning channels, not installed breakout configuration. */
+            port_modes?: components["schemas"]["KickoffPlanningPortMode"][];
+            quantity: number;
+            purpose: string;
+            role?: string;
+            fixed_rack?: string;
+            fixed_row?: string;
+            same_rack?: boolean;
+            separate_racks?: boolean;
+            /** @enum {string} */
+            mounting_face?: "front" | "rear" | "both";
+            fixed_u_start?: number;
+            /** @description Ordered, explicit U starts for every device in a single fixed rack. Mutually exclusive with fixed_u_start. */
+            fixed_u_positions?: number[];
+            excluded_racks?: string[];
+            excluded_rows?: string[];
+            network_group?: string;
+            /** @enum {string} */
+            procurement?: "existing" | "purchase";
+        };
+        KickoffPlanningPath: {
+            segment_key: string;
+            from_node: string;
+            to_node: string;
+            length_m: number;
+            media?: string[];
+            kind?: string;
+        };
+        KickoffPlanningMapped: {
+            resources: components["schemas"]["KickoffInteractiveRackResource"][];
+            device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];
+            path_segments: components["schemas"]["KickoffPlanningPath"][];
+            room_layouts?: components["schemas"]["KickoffRoomLayoutSpecification"][];
+            issues: components["schemas"]["KickoffPlanningIssue"][];
+            /** Format: uuid */
+            source_document_id: string;
+        };
         KickoffPlanningSelect: {
             solution_key: string;
             /**
@@ -8608,41 +8850,6 @@ export interface components {
             racks: components["schemas"]["KickoffPlanningMetric"][];
             issues: components["schemas"]["KickoffPlanningIssue"][];
             algorithm_version: string;
-        };
-        KickoffPlanningPortMode: {
-            template_path: string;
-            mode_name: string;
-        };
-        KickoffInteractiveDeviceGroup: {
-            /**
-             * @description One compute platform per group. GB200/GB300 select rack-scale configurations; never duplicate their internal GPU demand.
-             * @enum {string}
-             */
-            platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300";
-            group_key: string;
-            asset_type: string;
-            model_description: string;
-            /** Format: uuid */
-            model_revision_id?: string;
-            /** @description Explicit alternative from the bound model Revision. Applies to an exact template path across this device group; omitted templates stay native. Expected planning channels, not installed breakout configuration. */
-            port_modes?: components["schemas"]["KickoffPlanningPortMode"][];
-            quantity: number;
-            purpose: string;
-            role?: string;
-            fixed_rack?: string;
-            fixed_row?: string;
-            same_rack?: boolean;
-            separate_racks?: boolean;
-            /** @enum {string} */
-            mounting_face?: "front" | "rear" | "both";
-            fixed_u_start?: number;
-            /** @description Ordered, explicit U starts for every device in a single fixed rack. Mutually exclusive with fixed_u_start. */
-            fixed_u_positions?: number[];
-            excluded_racks?: string[];
-            excluded_rows?: string[];
-            network_group?: string;
-            /** @enum {string} */
-            procurement?: "existing" | "purchase";
         };
         KickoffEngineeringProposal: {
             /** @description 混合平台使用的附加参考；每个平台必须被其适用参考覆盖。 / Additional applicable references for mixed platforms. */
@@ -8867,23 +9074,6 @@ export interface components {
             /** Format: uuid */
             source_document_id: string;
             mappings: components["schemas"]["KickoffPlanningColumnMap"][];
-        };
-        KickoffPlanningPath: {
-            segment_key: string;
-            from_node: string;
-            to_node: string;
-            length_m: number;
-            media?: string[];
-            kind?: string;
-        };
-        KickoffPlanningMapped: {
-            resources: components["schemas"]["KickoffInteractiveRackResource"][];
-            device_groups: components["schemas"]["KickoffInteractiveDeviceGroup"][];
-            path_segments: components["schemas"]["KickoffPlanningPath"][];
-            room_layouts?: components["schemas"]["KickoffRoomLayoutSpecification"][];
-            issues: components["schemas"]["KickoffPlanningIssue"][];
-            /** Format: uuid */
-            source_document_id: string;
         };
         KickoffPlanningSheet: {
             sheet: string;
@@ -19039,6 +19229,156 @@ export interface operations {
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
             503: components["responses"]["Error"];
+        };
+    };
+    kickoffListRoomDrawings: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Project-ID": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 按创建时间倒序的任务摘要 / Task summaries, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffRoomDrawingList"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    kickoffRecognizeRoomDrawing: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 已排队 / Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffRoomDrawing"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    kickoffGetRoomDrawing: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+            };
+            path: {
+                drawingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 / Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffRoomDrawing"];
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    kickoffGetRoomDrawingPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+            };
+            path: {
+                drawingId: string;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PNG preview in rotated PDF page coordinates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    kickoffUseRoomDrawing: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Project-ID": string;
+                "X-CSRF-Token": string;
+                "Idempotency-Key": string;
+            };
+            path: {
+                drawingId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KickoffRoomDrawingApply"];
+            };
+        };
+        responses: {
+            /** @description 机房草稿 / Room draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KickoffPlanningMapped"];
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     kickoffExportPlanning: {

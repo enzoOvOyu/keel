@@ -39,6 +39,7 @@ import {
 import { InteractiveScenarioWorkspace } from "./InteractiveScenarios";
 import { PlanningHistory } from "./PlanningHistory";
 import { PreparationTaskHistory } from "./PreparationTasks";
+import { RoomDrawingTasks } from "./RoomDrawingTasks";
 import {
   PlanningInputs,
   initialPlanningInput,
@@ -482,8 +483,8 @@ function InteractiveProject() {
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 {i18n.language.startsWith("zh")
-                  ? "规划生成、方案入库与场景准备均在这里追踪。"
-                  : "Track generation, commit and scenario preparation here."}
+                  ? "查看施工图识别、规划生成、方案入库与场景准备的进度和结果。"
+                  : "Track drawing recognition, generation, commit and scenario preparation."}
               </p>
             </div>
             <Button
@@ -499,16 +500,21 @@ function InteractiveProject() {
           <div className="flex gap-2">
             <Button
               size="sm"
-              variant={
-                params.get("task_kind") !== "preparation"
-                  ? "secondary"
-                  : "ghost"
-              }
+              variant={!params.get("task_kind") ? "secondary" : "ghost"}
               onClick={() => action({ task_kind: undefined })}
             >
               {i18n.language.startsWith("zh")
                 ? "规划生成与入库"
                 : "Generation & commit"}
+            </Button>
+            <Button
+              size="sm"
+              variant={
+                params.get("task_kind") === "drawings" ? "secondary" : "ghost"
+              }
+              onClick={() => action({ task_kind: "drawings" })}
+            >
+              {t("roomDrawing.import")}
             </Button>
             <Button
               size="sm"
@@ -527,6 +533,19 @@ function InteractiveProject() {
           {params.get("task_kind") === "preparation" ? (
             <PreparationTaskHistory
               topologyPath={`/kickoff/interactive?plan=${id}&generation=${generation}&step=scenarios&scenario=topology`}
+            />
+          ) : params.get("task_kind") === "drawings" ? (
+            <RoomDrawingTasks
+              onOpen={(drawing) =>
+                action({
+                  panel: undefined,
+                  task_kind: undefined,
+                  step: "input",
+                  room_drawing: drawing,
+                  input_focus: undefined,
+                  input_subject: undefined,
+                })
+              }
             />
           ) : (
             <PlanningHistory embedded />

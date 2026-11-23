@@ -1,0 +1,654 @@
+import "./room-drawing-i18n";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Check, FileText, Loader2, ScanLine, Upload } from "lucide-react";
+import { api, unwrap } from "@keel/api-client/index";
+import type { components } from "@keel/api-client/schema";
+import { Badge } from "@keel/ui/components/badge";
+import { Button } from "@keel/ui/components/button";
+import { Input } from "@keel/ui/components/input";
+import { ErrorNotice } from "../admin/common";
+import { useEngineering } from "../project/context";
+import { Field } from "./InteractiveFields";
+import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
+import { planningHeaders } from "./interactive-api";
+
+type S = components["schemas"];
+type Mapped = S["KickoffPlanningMapped"];
+type Page = S["KickoffDrawingPage"];
+type Room = S["KickoffDrawingRoom"];
+type Point = S["KickoffDrawingPoint"];
+
+export function RoomDrawingImport({
+  active,
+  disabled,
+  onApply,
+  onManual,
+}: {
+  active: boolean;
+  disabled: boolean;
+  onApply: (data: Mapped) => void;
+  onManual: () => void;
+}) {
+  const { t } = useTranslation();
+  const scope = useEngineering().data;
+  const [params, setParams] = useSearchParams();
+  const drawingId = params.get("room_drawing") || "";
+  const fileRef = useRef<HTMLInputElement>(null);
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return unwrap(
+        await api.POST("/kickoff/interactive/resources/drawings", {
+          params: { header: planningHeaders() },
+          body: { file: file.name },
+          bodySerializer: () => form,
+        }),
+      );
+    },
+    onSuccess: (drawing) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set("room_drawing", drawing.drawing_id);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+  });
+  const query = useQuery({
+    queryKey: [
+      "interactive",
+      "room-drawing",
+      scope?.project_id,
+      scope?.deployment_id,
+      drawingId,
+    ],
+    enabled: active && !!drawingId && !!scope?.project_id,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/kickoff/interactive/resources/drawings/{drawingId}", {
+          signal,
+          params: { header: planningHeaders(), path: { drawingId } },
+        }),
+      ),
+    refetchInterval: (q) =>
+      q.state.data?.status === "queued" || q.state.data?.status === "running"
+        ? 1800
+        : false,
+    staleTime: 1200,
+  });
+  const drawing = query.data;
+  const waiting =
+    upload.isPending ||
+    query.isLoading ||
+    drawing?.status === "running" ||
+    drawing?.status === "queued";
+  return (
+    <div className="p-5">
+      <div className="overflow-hidden rounded-xl border bg-card">
+        {drawing && (
+          <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+            <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+              <FileText className="size-4 shrink-0 text-primary" />
+              <span className="truncate">{drawing.filename}</span>
+              {drawing.ai_status === "completed" && (
+                <Badge variant="secondary" className="shrink-0">
+                  {t("roomDrawing.aiCompleted")}
+                </Badge>
+              )}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={waiting || disabled}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload /> {t("roomDrawing.replace")}
+            </Button>
+          </div>
+        )}
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/pdf,.pdf"
+          hidden
+          aria-label={t("roomDrawing.upload")}
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            if (file) upload.mutate(file);
+            e.currentTarget.value = "";
+          }}
+        />
+        <ErrorNotice error={upload.error || query.error} />
+        {waiting ? (
+          <div
+            className="flex min-h-48 items-center justify-center gap-2.5 px-5 py-8 text-sm"
+            role="status"
+          >
+            <Loader2 className="size-4 animate-spin text-primary" />
+            {t(
+              drawing?.status === "queued"
+                ? "roomDrawing.queued"
+                : "roomDrawing.running",
+            )}
+          </div>
+        ) : drawing?.status === "succeeded" ? (
+          <DrawingReview
+            key={drawingId}
+            drawingId={drawingId}
+            pages={drawing.pages || []}
+            aiUnavailable={drawing.ai_status === "local_only"}
+            disabled={disabled}
+            onApply={onApply}
+            onManual={onManual}
+          />
+        ) : (
+          <div className="flex min-h-48 flex-col items-center justify-center gap-3 bg-surface p-6 text-center">
+            <FileText className="size-8 text-primary" />
+            {drawing && (
+              <p
+                className="max-w-md text-sm text-muted-foreground"
+                role="status"
+              >
+                {t(
+                  drawing.status === "cancelled"
+                    ? "roomDrawing.cancelled"
+                    : "roomDrawing.failed",
+                )}
+              </p>
+            )}
+            <Button
+              type="button"
+              disabled={disabled}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload /> {t("roomDrawing.upload")}
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DrawingReview({
+  drawingId,
+  pages,
+  aiUnavailable,
+  disabled,
+  onApply,
+  onManual,
+}: {
+  drawingId: string;
+  pages: Page[];
+  aiUnavailable: boolean;
+  disabled: boolean;
+  onApply: (data: Mapped) => void;
+  onManual: () => void;
+}) {
+  const { t } = useTranslation();
+  const rooms = pages.flatMap((page) =>
+    page.rooms.map((room) => ({ page, room })),
+  );
+  const [active, setActive] = useState(
+    () =>
+      rooms.find((r) => !r.room.needs_review)?.room.key || rooms[0]?.room.key,
+  );
+  const selected = rooms.find((r) => r.room.key === active);
+  if (!selected) {
+    return (
+      <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+        {t("roomDrawing.noRacks")}
+      </p>
+    );
+  }
+  return (
+    <>
+      <div className="flex flex-wrap gap-2 border-b bg-surface px-5 py-3">
+        {rooms.map(({ room, page }) => (
+          <Button
+            key={room.key}
+            type="button"
+            size="sm"
+            variant={active === room.key ? "secondary" : "ghost"}
+            aria-pressed={active === room.key}
+            onClick={() => setActive(room.key)}
+            className="gap-2"
+          >
+            {roomLabel(t, room.name)}
+            {pages.length > 1 && (
+              <span className="text-xs text-muted-foreground">
+                {t("roomDrawing.page", { page: page.page })}
+              </span>
+            )}
+          </Button>
+        ))}
+      </div>
+      <DrawingRoomReview
+        key={selected.room.key}
+        drawingId={drawingId}
+        page={selected.page}
+        room={selected.room}
+        disabled={disabled}
+        aiUnavailable={aiUnavailable}
+        onApply={onApply}
+        onManual={onManual}
+      />
+    </>
+  );
+}
+
+function DrawingRoomReview({
+  drawingId,
+  page,
+  room,
+  aiUnavailable,
+  disabled,
+  onApply,
+  onManual,
+}: {
+  drawingId: string;
+  page: Page;
+  room: Room;
+  aiUnavailable: boolean;
+  disabled: boolean;
+  onApply: (data: Mapped) => void;
+  onManual: () => void;
+}) {
+  const { t } = useTranslation();
+  const scope = useEngineering().data;
+  const [name, setName] = useState(roomLabel(t, room.name));
+  const [site, setSite] = useState("");
+  const [model, setModel] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [excluded, setExcluded] = useState(new Set<string>());
+  const [labels, setLabels] = useState<Record<string, string>>({});
+  const [points, setPoints] = useState<Point[]>([]);
+  const [calibrating, setCalibrating] = useState(false);
+  const [wholePage, setWholePage] = useState(false);
+  const [distance, setDistance] = useState("");
+  const racks = room.rows.flatMap((r) => r.racks);
+  const rack = racks.find((r) => r.key === selected);
+  const count = racks.length - excluded.size;
+  const unread = racks.filter(
+    (r) => !excluded.has(r.key) && !(labels[r.key]?.trim() || r.label),
+  ).length;
+  const calibration =
+    points.length === 2 && Number(distance) > 0
+      ? { a: points[0], b: points[1], distance_m: Number(distance) }
+      : undefined;
+  const preview = useQuery({
+    queryKey: [
+      "interactive",
+      "drawing-preview",
+      scope?.project_id,
+      scope?.deployment_id,
+      drawingId,
+      page.page,
+    ],
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET(
+          "/kickoff/interactive/resources/drawings/{drawingId}/pages/{page}",
+          {
+            signal,
+            parseAs: "blob",
+            params: {
+              header: planningHeaders(),
+              path: { drawingId, page: page.page },
+            },
+          },
+        ),
+      ),
+    staleTime: Infinity,
+  });
+  const [imageURL, setImageURL] = useState<string>();
+  useEffect(() => {
+    if (!preview.data) return;
+    const url = URL.createObjectURL(preview.data);
+    setImageURL(url);
+    return () => URL.revokeObjectURL(url);
+  }, [preview.data]);
+  const apply = useMutation({
+    mutationFn: async () => {
+      const result = unwrap(
+        await api.POST(
+          "/kickoff/interactive/resources/drawings/{drawingId}/layout",
+          {
+            params: { header: planningHeaders(), path: { drawingId } },
+            body: {
+              page: page.page,
+              room_key: room.key,
+              room_name: name.trim(),
+              site: site.trim() || undefined,
+              model_revision_id: model || undefined,
+              calibration,
+              excluded_rack_keys: [...excluded],
+              rack_labels: labels,
+            },
+          },
+        ),
+      );
+      onApply(result);
+      return result;
+    },
+  });
+  const pad = Math.min(room.box.width, room.box.height) * 0.075;
+  const b = room.box;
+  const region = wholePage
+    ? `0 0 ${page.width} ${page.height}`
+    : `${b.x - pad} ${b.y - pad} ${b.width + pad * 2} ${b.height + pad * 2}`;
+  const addCalibrationPoint = (e: MouseEvent<SVGSVGElement>) => {
+    if (!calibrating) return;
+    const svg = e.currentTarget;
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return;
+    const p = svg.createSVGPoint();
+    p.x = e.clientX;
+    p.y = e.clientY;
+    const absolute = p.matrixTransform(matrix.inverse());
+    if (
+      absolute.x < 0 ||
+      absolute.y < 0 ||
+      absolute.x > page.width ||
+      absolute.y > page.height
+    )
+      return;
+    setPoints((prev) =>
+      prev.length === 2
+        ? [{ x: absolute.x, y: absolute.y }]
+        : [...prev, { x: absolute.x, y: absolute.y }],
+    );
+  };
+  return (
+    <div className="grid min-h-0 items-start gap-0 lg:grid-cols-[minmax(0,1fr)_310px]">
+      <div className="min-w-0 bg-surface lg:border-r">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Badge variant="secondary">
+              {t("roomDrawing.rows", { count: room.rows.length })}
+            </Badge>
+            <Badge variant="outline">
+              {t("roomDrawing.racks", { count: racks.length })}
+            </Badge>
+            {room.needs_review && (
+              <Badge variant="outline" className="text-warning">
+                {t("roomDrawing.pendingRoom")}
+              </Badge>
+            )}
+          </div>
+          <div className="flex gap-1">
+            <Button
+              type="button"
+              aria-pressed={!wholePage}
+              variant={!wholePage ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setWholePage(false)}
+            >
+              {t("roomDrawing.fitRoom")}
+            </Button>
+            <Button
+              type="button"
+              aria-pressed={wholePage}
+              variant={wholePage ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setWholePage(true)}
+            >
+              {t("roomDrawing.fullPage")}
+            </Button>
+            <Button
+              type="button"
+              aria-pressed={calibrating}
+              variant={calibrating ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => {
+                setCalibrating(!calibrating);
+                if (!calibrating) setWholePage(true);
+              }}
+            >
+              {t("roomDrawing.calibrate")}
+            </Button>
+          </div>
+        </div>
+        <ErrorNotice error={preview.error} />
+        <div className="relative flex h-[min(59dvh,620px)] min-h-64 justify-center p-2">
+          {!imageURL && !preview.error && (
+            <Loader2 className="absolute top-1/2 size-5 animate-spin text-primary" />
+          )}
+          <svg
+            viewBox={region}
+            role="group"
+            aria-label={t("roomDrawing.view")}
+            className={`h-full w-full select-none ${calibrating ? "cursor-crosshair" : ""}`}
+            onClick={addCalibrationPoint}
+          >
+            {imageURL && (
+              <image
+                href={imageURL}
+                x="0"
+                y="0"
+                width={page.width}
+                height={page.height}
+                preserveAspectRatio="none"
+              />
+            )}
+            {!calibrating &&
+              racks.map((r) => (
+                <rect
+                  key={r.key}
+                  x={r.box.x}
+                  y={r.box.y}
+                  width={r.box.width}
+                  height={r.box.height}
+                  fill="currentColor"
+                  stroke="currentColor"
+                  strokeWidth={selected === r.key ? "2" : "1"}
+                  vectorEffect="non-scaling-stroke"
+                  className={`cursor-pointer outline-none transition-colors hover:fill-primary/25 focus-visible:stroke-primary ${selected === r.key ? "fill-primary/30 text-primary" : excluded.has(r.key) ? "fill-transparent text-muted-foreground/35" : "fill-primary/10 text-primary/65"}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={selected === r.key}
+                  aria-label={r.label ? `${r.key} ${r.label}` : r.key}
+                  onClick={() => setSelected(r.key)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelected(r.key);
+                    }
+                  }}
+                />
+              ))}
+            {points.length === 2 && (
+              <line
+                x1={points[0].x}
+                y1={points[0].y}
+                x2={points[1].x}
+                y2={points[1].y}
+                stroke="currentColor"
+                strokeWidth="2"
+                vectorEffect="non-scaling-stroke"
+                className="text-primary"
+              />
+            )}
+            {points.map((p, i) => (
+              <circle
+                key={i}
+                cx={p.x}
+                cy={p.y}
+                r={page.width * 0.003}
+                fill="currentColor"
+                className="text-primary"
+              />
+            ))}
+          </svg>
+        </div>
+      </div>
+      <aside className="flex h-full min-w-0 flex-col gap-3 p-4">
+        <div
+          className="flex items-center gap-2 text-xs text-muted-foreground"
+          role="status"
+        >
+          {(page.scale || calibration) && (
+            <Check className="size-3.5 text-success" />
+          )}
+          {t(
+            page.scale || calibration
+              ? "roomDrawing.scaleReady"
+              : "roomDrawing.scaleUnknown",
+          )}
+        </div>
+        {aiUnavailable && (
+          <p className="text-xs leading-5 text-muted-foreground">
+            {t("roomDrawing.aiUnavailable")}
+          </p>
+        )}
+        {calibrating && (
+          <div className="space-y-2 rounded-lg border p-3">
+            <p className="text-xs text-muted-foreground">
+              {t("roomDrawing.calibrationHint")} {points.length}/2
+            </p>
+            <Field label={t("roomDrawing.distance")}>
+              <Input
+                type="number"
+                min="0.001"
+                step="any"
+                value={distance}
+                onChange={(e) => setDistance(e.target.value)}
+              />
+            </Field>
+            {points.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setPoints([]);
+                  setDistance("");
+                }}
+              >
+                {t("roomDrawing.undoCalibration")}
+              </Button>
+            )}
+          </div>
+        )}
+        <Field label={t("roomDrawing.room")}>
+          <Input
+            maxLength={120}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </Field>
+        <Field label={t("roomDrawing.site")}>
+          <Input
+            maxLength={120}
+            value={site}
+            onChange={(e) => setSite(e.target.value)}
+          />
+        </Field>
+        <div className="space-y-1.5">
+          <span className="text-sm font-medium">{t("roomDrawing.model")}</span>
+          <ModelConfigurationPicker
+            compact
+            modelType="rack"
+            value={model}
+            onChange={setModel}
+          />
+        </div>
+        <div className="min-h-20 space-y-2 border-t pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-medium">
+              {t("roomDrawing.inspect")}
+            </span>
+            {rack && <Badge variant="outline">{rack.key}</Badge>}
+          </div>
+          {rack ? (
+            <>
+              <Input
+                aria-label={t("roomDrawing.mark")}
+                placeholder={t("roomDrawing.markUnknown")}
+                maxLength={60}
+                value={labels[rack.key] ?? rack.label ?? ""}
+                onChange={(e) =>
+                  setLabels({ ...labels, [rack.key]: e.target.value })
+                }
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const next = new Set(excluded);
+                  if (next.has(rack.key)) next.delete(rack.key);
+                  else next.add(rack.key);
+                  setExcluded(next);
+                }}
+              >
+                {t(
+                  excluded.has(rack.key)
+                    ? "roomDrawing.restore"
+                    : "roomDrawing.remove",
+                )}
+              </Button>
+            </>
+          ) : (
+            <p className="text-xs leading-5 text-muted-foreground">
+              {t("roomDrawing.clickRack")}
+            </p>
+          )}
+        </div>
+        <div className="mt-auto space-y-2 border-t pt-3">
+          {unread > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {t("roomDrawing.labelsMissing", { count: unread })}
+            </p>
+          )}
+          <ErrorNotice error={apply.error} />
+          <Button
+            type="button"
+            className="w-full"
+            disabled={disabled || apply.isPending || !name.trim() || !count}
+            onClick={() => apply.mutate()}
+          >
+            {apply.isPending ? (
+              <Loader2 className="animate-spin" />
+            ) : apply.isSuccess ? (
+              <Check />
+            ) : (
+              <ScanLine />
+            )}
+            {t("roomDrawing.apply", { count })}
+          </Button>
+          {apply.isSuccess && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 text-xs"
+            >
+              <span className="flex items-center gap-1.5 text-success">
+                <Check className="size-3.5" /> {t("roomDrawing.applied")}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={onManual}
+              >
+                {t("roomDrawing.power")}
+              </Button>
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function roomLabel(t: ReturnType<typeof useTranslation>["t"], name: string) {
+  const fallback = /^Area (\d+)$/.exec(name);
+  return fallback ? t("roomDrawing.area", { number: fallback[1] }) : name;
+}
