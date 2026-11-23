@@ -212,6 +212,11 @@ func TestMergedEndpointReferenceRetainsTypedPlanningDeviceWithoutModel(t *testin
 	if patch.Engineering["endpoint_a.device_candidate_id"] != id.String() || patch.Attrs["endpoint_a"] != nil {
 		t.Fatalf("expected a candidate reference with no invented hostname: %v", patch)
 	}
+	connection.Cells[4] = ingestion.Cell{MergeAnchor: &ingestion.Cell{Raw: "p1"}}
+	extracted = extractEngineering(connection, uuid.New(), skill.EngineeringPlan{}, nil)
+	if extracted[0].Content["attributes"].(map[string]any)["endpoint_a_port"] != nil {
+		t.Fatal("an inherited device group must not supply a physical port")
+	}
 }
 
 func TestPrintedEndpointPortUsesOnlyItsExactSourceLabel(t *testing.T) {

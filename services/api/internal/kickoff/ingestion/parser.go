@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -46,7 +47,7 @@ func ParserRevision(filename string) string {
 	const streamRevision = "+keel-stream.2"
 	switch strings.ToLower(filepath.Ext(filename)) {
 	case ".xlsx":
-		return "excelize/2.10.1+keel-sheet.4"
+		return "excelize/2.10.1+keel-sheet.5"
 	case ".csv", ".json":
 		return "go/" + runtime.Version() + streamRevision
 	case ".yaml", ".yml":
@@ -154,6 +155,17 @@ func parseCSV(ctx context.Context, path string, emit Emit) error {
 		}
 	}
 }
+
+type xlsxMergeSpan struct {
+	firstColumn, lastColumn int
+	firstRow, lastRow       int
+	anchor                  *Cell
+}
+
+func (span *xlsxMergeSpan) child(column, row int) bool {
+	return span != nil && (column != span.firstColumn || row != span.firstRow)
+}
+
 func readXLSX(ctx context.Context, path string, withHeaders bool, processed int, emit Emit) error {
 	f, e := excelize.OpenFile(path, excelize.Options{RawCellValue: true, UnzipSizeLimit: 256 << 20, UnzipXMLSizeLimit: 16 << 20})
 	if e != nil {
@@ -170,28 +182,30 @@ func readXLSX(ctx context.Context, path string, withHeaders bool, processed int,
 		headers := []string{}
 		n := 0
 		headerRow := 0
-		merged, e := f.GetMergeCells(sheet)
+		merged, e := f.GetMergeCells(sheet, true)
 		if e != nil {
 			rows.Close()
 			return e
 		}
 		ranges := []string{}
-		type verticalMerge struct {
-			end    int
-			anchor *Cell
+		starts := make(map[int][]xlsxMergeSpan)
+		var active []xlsxMergeSpan
+		mergeAt := func(column int) *xlsxMergeSpan {
+			// Excelize normalizes overlapping ranges. The active spans on a row
+			// are disjoint and ordered by column.
+			i := sort.Search(len(active), func(i int) bool { return active[i].lastColumn >= column })
+			if i == len(active) || active[i].firstColumn > column {
+				return nil
+			}
+			return &active[i]
 		}
-		starts := make(map[int]map[int]verticalMerge)
-		active := make(map[int]verticalMerge)
 		for _, m := range merged {
 			first, last := m.GetStartAxis(), m.GetEndAxis()
 			ranges = append(ranges, first+":"+last)
 			x1, y1, _ := excelize.CellNameToCoordinates(first)
 			x2, y2, _ := excelize.CellNameToCoordinates(last)
-			if x1 > 0 && x2 >= x1 && y2 > y1 {
-				if starts[y1] == nil {
-					starts[y1] = make(map[int]verticalMerge)
-				}
-				starts[y1][x1] = verticalMerge{end: y2}
+			if x1 > 0 && y1 > 0 && x2 >= x1 && y2 >= y1 {
+				starts[y1] = append(starts[y1], xlsxMergeSpan{firstColumn: x1, lastColumn: x2, firstRow: y1, lastRow: y2})
 			}
 		}
 		visible, _ := f.GetSheetVisible(sheet)
@@ -211,19 +225,29 @@ func readXLSX(ctx context.Context, path string, withHeaders bool, processed int,
 				rows.Close()
 				return e
 			}
+			active = slices.DeleteFunc(active, func(span xlsxMergeSpan) bool { return n > span.lastRow })
+			starting := starts[n]
+			if len(starting) > 0 {
+				active = append(active, starting...)
+				slices.SortFunc(active, func(a, b xlsxMergeSpan) int { return a.firstColumn - b.firstColumn })
+				delete(starts, n)
+			}
 			// A formatted blank tail must not make a narrow table exceed the
 			// limit. Preserve formula-only cells and every physical column index.
 			for len(vals) > 200 && strings.TrimSpace(vals[len(vals)-1]) == "" {
-				axis, _ := excelize.CoordinatesToCellName(len(vals), n)
-				formula, err := f.GetCellFormula(sheet, axis)
-				if err != nil {
-					rows.Close()
-					return err
+				column := len(vals)
+				if !mergeAt(column).child(column, n) {
+					axis, _ := excelize.CoordinatesToCellName(column, n)
+					formula, err := f.GetCellFormula(sheet, axis)
+					if err != nil {
+						rows.Close()
+						return err
+					}
+					if formula != "" {
+						break
+					}
 				}
-				if formula != "" {
-					break
-				}
-				vals = vals[:len(vals)-1]
+				vals = vals[:column-1]
 			}
 			if len(vals) == 0 && withHeaders {
 				continue
@@ -232,11 +256,9 @@ func readXLSX(ctx context.Context, path string, withHeaders bool, processed int,
 			// occupy one of these columns while another column supplies the port.
 			if len(vals) > 0 {
 				width := len(vals)
-				for column, span := range active {
-					if n > span.end {
-						delete(active, column)
-					} else if column <= 200 {
-						width = max(width, column)
+				for _, span := range active {
+					if span.anchor != nil && span.firstColumn <= 200 {
+						width = max(width, span.firstColumn)
 					}
 				}
 				vals = append(vals, make([]string, width-len(vals))...)
@@ -255,22 +277,31 @@ func readXLSX(ctx context.Context, path string, withHeaders bool, processed int,
 			skip := !isHeader && processed > 0
 			if skip {
 				processed--
-				if len(starts[n]) == 0 {
+				if len(starting) == 0 {
 					continue
 				}
 			}
 			row := Row{Section: sheet, Number: n, Headers: headers, Metadata: map[string]any{"merged_ranges": ranges, "sheet_hidden": !visible, "header_row": headerRow, "header_values": headers, "embedded_picture_cells": pictureCells, "embedded_picture_inspection_failed": pictureErr != nil}}
 			rv, _ := f.GetRowVisible(sheet, n)
 			for i, v := range vals {
-				span, startsMerge := starts[n][i+1]
-				if skip && !startsMerge {
+				column := i + 1
+				span := mergeAt(column)
+				mergedChild := span.child(column, n)
+				// 只有单列纵向合并能提供分组字段的来源。保留标题及画布合并块的范围。
+				anchorCell := !isHeader && span != nil && !mergedChild && span.firstColumn == span.lastColumn && span.lastRow > n
+				if skip && !anchorCell {
 					continue
 				}
-				axis, _ := excelize.CoordinatesToCellName(i+1, n)
-				formula, e := f.GetCellFormula(sheet, axis)
-				if e != nil {
-					rows.Close()
-					return e
+				axis, _ := excelize.CoordinatesToCellName(column, n)
+				var formula string
+				// Excelize redirects a merged child to its top-left formula.
+				// Read the formula once at that cell, with its original position.
+				if !mergedChild {
+					formula, e = f.GetCellFormula(sheet, axis)
+					if e != nil {
+						rows.Close()
+						return e
+					}
 				}
 				cv, known := visibleColumns[i+1]
 				if !known {
@@ -280,22 +311,18 @@ func readXLSX(ctx context.Context, path string, withHeaders bool, processed int,
 				}
 				cell := Cell{Raw: v, Formula: formula, Hidden: !visible || !rv || !cv, Locator: map[string]any{"kind": "spreadsheet", "sheet": sheet, "cell_range": axis}}
 				formulas.fill(sheet, axis, &cell)
-				if startsMerge {
+				if anchorCell {
 					anchor := cell
 					span.anchor = &anchor
-					active[i+1] = span
-				} else if span, ok := active[i+1]; ok && n <= span.end && !isHeader && strings.TrimSpace(v) == "" && formula == "" {
+				} else if mergedChild && strings.TrimSpace(v) == "" {
 					cell.MergeAnchor = span.anchor
 				}
 				row.Cells = append(row.Cells, cell)
 			}
-			delete(starts, n)
 			if skip {
 				continue
 			}
 			if isHeader {
-				// Header text describes columns; it cannot seed an endpoint.
-				clear(active)
 				continue
 			}
 			if e = emit(row); e != nil {

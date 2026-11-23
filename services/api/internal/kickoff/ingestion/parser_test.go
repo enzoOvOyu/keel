@@ -95,6 +95,61 @@ func TestXLSXIgnoresWideBlankTailAndKeepsMergeAnchor(t *testing.T) {
 		t.Fatalf("a real formula outside the width limit must be reported, got %v", err)
 	}
 }
+func TestXLSXMergeKeepsFormulasAtTheirOrigin(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "merged.xlsx")
+	f := excelize.NewFile()
+	defer f.Close()
+	for axis, value := range map[string]string{
+		"A1": "Device", "B1": "Port", "C1": "Other port", "D1": "Section", "I1": "Heading",
+		"B2": "p1", "B3": "p2", "B4": "p3", "B5": "p4", "G2": "row value", "G4": "row value",
+		"G3": "node-1", "H3": "p9", "I3": "layout note",
+	} {
+		if err := f.SetCellValue("Sheet1", axis, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for axis, formula := range map[string]string{"F1": "I1", "A3": "G3", "C3": "H3", "D3": "I3"} {
+		if err := f.SetCellFormula("Sheet1", axis, formula); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, bounds := range [][2]string{{"F1", "F2"}, {"A3", "A4"}, {"C3", "C4"}, {"D3", "E4"}} {
+		if err := f.MergeCell("Sheet1", bounds[0], bounds[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := f.SaveAs(path); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[int]Row{}
+	if err := Parse(context.Background(), path, "merged.xlsx", func(row Row) error {
+		seen[row.Number] = row
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 4 || seen[3].Cells[0].Raw != "node-1" {
+		t.Fatalf("missing source rows or formula result: %v", seen)
+	}
+	row4 := seen[4]
+	for column, origin := range map[int]string{0: "A3", 2: "C3"} {
+		cell := row4.Cells[column]
+		if cell.Raw != "" || cell.Formula != "" || cell.MergeAnchor == nil ||
+			cell.MergeAnchor.Locator["cell_range"] != origin || cell.MergeAnchor.FormulaResult == nil {
+			t.Fatalf("formula appeared outside its original cell: %+v", cell)
+		}
+	}
+	for _, cell := range []Cell{seen[2].Cells[5], row4.Cells[3], row4.Cells[4], seen[5].Cells[0]} {
+		if cell.Raw != "" || cell.Formula != "" || cell.MergeAnchor != nil {
+			t.Fatalf("a heading, rectangle or expired merge leaked across rows: %+v", cell)
+		}
+	}
+	ranges := row4.Metadata["merged_ranges"].([]string)
+	if !strings.Contains(strings.Join(ranges, ","), "D3:E4") {
+		t.Fatalf("lost layout merge bounds: %v", ranges)
+	}
+}
+
 func TestRejectUnsupportedAndMalformed(t *testing.T) {
 	for _, tc := range []struct{ name, data string }{{"file.docx", "not supported"}, {"file.json", `[{"name":"a"}] garbage`}, {"file.yaml", "- name: a\n---\n- name: b\n"}} {
 		p := filepath.Join(t.TempDir(), tc.name)
