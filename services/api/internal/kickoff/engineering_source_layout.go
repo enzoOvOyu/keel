@@ -44,7 +44,7 @@ var sourceHeaderPaths = map[string]string{
 	"机柜编号": "location.rack", "机柜u位": "location.u_start",
 	"rack unit": "location.u_start", "rack unitu": "location.u_start", "u posiotion": "location.u_start", "u position": "location.u_start",
 	"dc name": "location.site", "cage no": "location.cage",
-	"device role": "device.role", "device role code": "device.role_code", "角色": "device.role",
+	"device role": "device.role", "device role code": "device.role_code", "角色": "device.role", "设备角色": "device.role",
 	"configuration combo": "device.configuration", "cust combo name": "device.customer_configuration",
 	"落位名": "location.original_label", "落位原名": "location.original_label",
 	"customer rack name": "location.rack_alias", "rack number": "location.source_rack_identifier",
@@ -120,7 +120,7 @@ func sourceLayoutFor(headers []string) sourceLayout {
 		layout.bindings = slices.DeleteFunc(layout.bindings, func(binding skill.EngineeringBinding) bool {
 			return assigned[binding.Column] || binding.Path == "device.source_number"
 		})
-	} else if core["device.name"] && (core["device.model"] && core["location.rack"] ||
+	} else if core["device.name"] && (core["location.rack"] && (core["device.model"] || core["device.category"] && core["location.u_start"]) ||
 		layout.typedName && (core["device.model"] || core["device.serial_number"])) {
 		layout.kind = "device"
 	} else if core["location.rack"] && core["location.u_start"] && (core["device.serial_number"] || core["device.name"]) {
@@ -188,13 +188,13 @@ func mergedSourceCell(cell ingestion.Cell, path string) ingestion.Cell {
 	}
 	switch path {
 	case "display_name", "serial_number", "rack_name", "model_name", "manufacturer", "asset_type",
-		"device.name", "device.serial_number", "device.model", "device.manufacturer", "device.customer_asset_id",
+		"device.name", "device.serial_number", "device.model", "device.manufacturer", "device.customer_asset_id", "device.category", "device.role",
 		"device.source_number", "location.rack", "location.site", "location.cage", "network.plane_label",
 		"endpoint_a_device", "endpoint_b_device":
 		return *cell.MergeAnchor
 	}
 	if strings.HasPrefix(path, "endpoint_") {
-		for _, suffix := range []string{".device", ".device_reference", ".device_label", ".asset_number", ".serial_number", ".guid", ".rack", ".u_start"} {
+		for _, suffix := range []string{".device", ".device_reference", ".device_label", ".device_category", ".asset_number", ".serial_number", ".guid", ".rack", ".u_start"} {
 			if strings.HasSuffix(path, suffix) {
 				return *cell.MergeAnchor
 			}
@@ -301,9 +301,10 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 			}
 		}
 	}
-	var hasEndpoint, hasName, hasModel, hasRack, hasSerial bool
+	var hasEndpoint, hasName, hasModel, hasRack, hasSerial, hasDeviceCategory bool
 	for _, binding := range layout.bindings {
-		if sourceBindingValue(sourceEndpointCell(row, binding), binding.Path) == "" {
+		value := sourceBindingValue(sourceEndpointCell(row, binding), binding.Path)
+		if value == "" {
 			continue
 		}
 		switch binding.Path {
@@ -314,6 +315,8 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 			hasName = true
 		case "device.model":
 			hasModel = true
+		case "device.category":
+			hasDeviceCategory = sourceConnectionCategory(value) != ""
 		case "device.serial_number":
 			hasSerial = true
 		case "location.rack", "location.rack_alias", "location.source_rack_identifier":
@@ -337,7 +340,7 @@ func sourceRowPlan(row ingestion.Row, plan skill.EngineeringPlan, state map[stri
 		return plan, group, true
 	}
 	placed := hasRack && sourcePlannedLocation(row, layout.bindings)
-	if layout.kind == "device" && !(hasModel && hasRack && (hasName || placed) ||
+	if layout.kind == "device" && !(hasModel && hasRack && (hasName || placed) || hasDeviceCategory && placed ||
 		layout.typedName && hasName && (hasModel || hasSerial || placed)) {
 		return plan, "", false
 	}

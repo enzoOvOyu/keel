@@ -166,6 +166,54 @@ func TestExplicitConnectionHeadersOverrideRateAndRetainLocalReference(t *testing
 	}
 }
 
+func TestMergedEndpointReferenceRetainsTypedPlanningDeviceWithoutModel(t *testing.T) {
+	inventory := ingestion.Row{
+		Number:  23,
+		Headers: []string{"设备名称", "设备类型", "设备型号", "机柜编号", "机柜U位", "设备角色"},
+		Cells: []ingestion.Cell{{}, {Raw: "server"}, {}, {Raw: "rack-c"}, {
+			Raw: "U3", Locator: map[string]any{"sheet": "Inventory", "cell_range": "E23"},
+		}, {Raw: "Manager"}},
+	}
+	id := uuid.New()
+	extracted := extractEngineering(inventory, id, skill.EngineeringPlan{}, nil)
+	if len(extracted) != 1 || extracted[0].Content["entity_type"] != "device" {
+		t.Fatalf("lost the explicitly placed device: %v", extracted)
+	}
+	record := extracted[0].Content
+	attrs := record["attributes"].(map[string]any)
+	engineering := attrs["engineering"].(map[string]any)
+	if attrs["asset_type"] != "server" || attrs["display_name"] != nil || attrs["model_name"] != nil || engineering["device.role"] != "Manager" {
+		t.Fatalf("unexpected inventory values: %v", attrs)
+	}
+	sources := newWorkbookSources()
+	sources.collect(workbookRecord{id: id, kind: "device", attrs: attrs, data: engineering, fields: record["field_evidence"].([]map[string]any)})
+
+	connection := ingestion.Row{
+		Number:  3,
+		Headers: []string{"Device No", "Device Type", "Device Rack", "Rack Unit", "A Side Port Number", "Z Side Device Name", "Port Number"},
+		Cells:   []ingestion.Cell{{}, {}, {}, {}, {Raw: "p2"}, {Raw: "switch-a"}, {Raw: "swp7"}},
+	}
+	for i, value := range []string{"1", "Manager", "rack-c", "U3"} {
+		connection.Cells[i].MergeAnchor = &ingestion.Cell{Raw: value, Locator: map[string]any{
+			"sheet": "Links", "cell_range": string(rune('A'+i)) + "2",
+		}}
+	}
+	extracted = extractEngineering(connection, uuid.New(), skill.EngineeringPlan{}, nil)
+	record = extracted[0].Content
+	attrs = record["attributes"].(map[string]any)
+	engineering = attrs["engineering"].(map[string]any)
+	link := workbookRecord{kind: "physical_connection", attrs: attrs, data: engineering, fields: record["field_evidence"].([]map[string]any)}
+	categoryEvidence := link.evidence("endpoint_a.device_category")
+	if engineering["endpoint_a.device_category"] != "Manager" || categoryEvidence == nil ||
+		categoryEvidence["resolved_locator"].(map[string]any)["cell_range"] != "B2" {
+		t.Fatalf("missing the device type or its merge anchor: %v", record)
+	}
+	patch, _ := sources.merge(link)
+	if patch.Engineering["endpoint_a.device_candidate_id"] != id.String() || patch.Attrs["endpoint_a"] != nil {
+		t.Fatalf("expected a candidate reference with no invented hostname: %v", patch)
+	}
+}
+
 func TestPrintedEndpointPortUsesOnlyItsExactSourceLabel(t *testing.T) {
 	row := ingestion.Row{Number: 2, Headers: []string{"Device No", "A Side Port Number", "Z Side Device Name", "Z Side Port Name", "Server Label Name", "A Side Lable Name"}}
 	for _, raw := range []string{"7", "", "switch-a", "swp1", "node-a-", "node-a-eth0"} {

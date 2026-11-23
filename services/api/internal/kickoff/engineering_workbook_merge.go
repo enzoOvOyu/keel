@@ -201,7 +201,8 @@ func (b *workbookSources) collect(r workbookRecord) {
 			}
 		}
 		b.devicesByNumber.add(engineeringName(r.value("device.source_number")), name, nameEvidence)
-		if name == "" && slot != "" && r.value("device.model") != "" {
+		if name == "" && slot != "" && (r.value("device.model") != "" ||
+			sourceConnectionCategory(r.value("device.category")) != "" && r.evidence("device.category") != nil) {
 			b.unnamedAtSlot.add(slot, r.id.String(), r.evidence("location.u_start"))
 		}
 		rack := workbookRackKey(textField(r.attrs, "rack_name"))
