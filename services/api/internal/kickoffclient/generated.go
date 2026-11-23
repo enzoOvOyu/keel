@@ -553,6 +553,195 @@ func (e KickoffChunkState) Valid() bool {
 	}
 }
 
+// Defines values for KickoffDrawingAnnotationKind.
+const (
+	KickoffDrawingAnnotationKindCapacity         KickoffDrawingAnnotationKind = "capacity"
+	KickoffDrawingAnnotationKindDrawingNumber    KickoffDrawingAnnotationKind = "drawing_number"
+	KickoffDrawingAnnotationKindDrawingReference KickoffDrawingAnnotationKind = "drawing_reference"
+	KickoffDrawingAnnotationKindEquipmentTag     KickoffDrawingAnnotationKind = "equipment_tag"
+	KickoffDrawingAnnotationKindLegend           KickoffDrawingAnnotationKind = "legend"
+	KickoffDrawingAnnotationKindLegendEntry      KickoffDrawingAnnotationKind = "legend_entry"
+	KickoffDrawingAnnotationKindNote             KickoffDrawingAnnotationKind = "note"
+	KickoffDrawingAnnotationKindRevision         KickoffDrawingAnnotationKind = "revision"
+	KickoffDrawingAnnotationKindRoomLabel        KickoffDrawingAnnotationKind = "room_label"
+	KickoffDrawingAnnotationKindSchedule         KickoffDrawingAnnotationKind = "schedule"
+	KickoffDrawingAnnotationKindScheduleItem     KickoffDrawingAnnotationKind = "schedule_item"
+	KickoffDrawingAnnotationKindSymbol           KickoffDrawingAnnotationKind = "symbol"
+	KickoffDrawingAnnotationKindTitle            KickoffDrawingAnnotationKind = "title"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingAnnotationKind enum.
+func (e KickoffDrawingAnnotationKind) Valid() bool {
+	switch e {
+	case KickoffDrawingAnnotationKindCapacity:
+		return true
+	case KickoffDrawingAnnotationKindDrawingNumber:
+		return true
+	case KickoffDrawingAnnotationKindDrawingReference:
+		return true
+	case KickoffDrawingAnnotationKindEquipmentTag:
+		return true
+	case KickoffDrawingAnnotationKindLegend:
+		return true
+	case KickoffDrawingAnnotationKindLegendEntry:
+		return true
+	case KickoffDrawingAnnotationKindNote:
+		return true
+	case KickoffDrawingAnnotationKindRevision:
+		return true
+	case KickoffDrawingAnnotationKindRoomLabel:
+		return true
+	case KickoffDrawingAnnotationKindSchedule:
+		return true
+	case KickoffDrawingAnnotationKindScheduleItem:
+		return true
+	case KickoffDrawingAnnotationKindSymbol:
+		return true
+	case KickoffDrawingAnnotationKindTitle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffDrawingAssociationKind.
+const (
+	KickoffDrawingAssociationKindEquipmentTag KickoffDrawingAssociationKind = "equipment_tag"
+	KickoffDrawingAssociationKindLabelBlock   KickoffDrawingAssociationKind = "label_block"
+	KickoffDrawingAssociationKindLeader       KickoffDrawingAssociationKind = "leader"
+	KickoffDrawingAssociationKindLegendSymbol KickoffDrawingAssociationKind = "legend_symbol"
+	KickoffDrawingAssociationKindRoomScope    KickoffDrawingAssociationKind = "room_scope"
+	KickoffDrawingAssociationKindScheduleRow  KickoffDrawingAssociationKind = "schedule_row"
+	KickoffDrawingAssociationKindTitleBlock   KickoffDrawingAssociationKind = "title_block"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingAssociationKind enum.
+func (e KickoffDrawingAssociationKind) Valid() bool {
+	switch e {
+	case KickoffDrawingAssociationKindEquipmentTag:
+		return true
+	case KickoffDrawingAssociationKindLabelBlock:
+		return true
+	case KickoffDrawingAssociationKindLeader:
+		return true
+	case KickoffDrawingAssociationKindLegendSymbol:
+		return true
+	case KickoffDrawingAssociationKindRoomScope:
+		return true
+	case KickoffDrawingAssociationKindScheduleRow:
+		return true
+	case KickoffDrawingAssociationKindTitleBlock:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffDrawingPowerKind.
+const (
+	CoolingCapacity     KickoffDrawingPowerKind = "cooling_capacity"
+	ElectricalSupply    KickoffDrawingPowerKind = "electrical_supply"
+	RackDesignLoad      KickoffDrawingPowerKind = "rack_design_load"
+	RackPowerLimit      KickoffDrawingPowerKind = "rack_power_limit"
+	UnspecifiedCapacity KickoffDrawingPowerKind = "unspecified_capacity"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingPowerKind enum.
+func (e KickoffDrawingPowerKind) Valid() bool {
+	switch e {
+	case CoolingCapacity:
+		return true
+	case ElectricalSupply:
+		return true
+	case RackDesignLoad:
+		return true
+	case RackPowerLimit:
+		return true
+	case UnspecifiedCapacity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffDrawingPowerScope.
+const (
+	EachRackInRoom KickoffDrawingPowerScope = "each_rack_in_room"
+	RoomEquipment  KickoffDrawingPowerScope = "room_equipment"
+	SpecificRack   KickoffDrawingPowerScope = "specific_rack"
+	Unscoped       KickoffDrawingPowerScope = "unscoped"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingPowerScope enum.
+func (e KickoffDrawingPowerScope) Valid() bool {
+	switch e {
+	case EachRackInRoom:
+		return true
+	case RoomEquipment:
+		return true
+	case SpecificRack:
+		return true
+	case Unscoped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffDrawingPowerUnit.
+const (
+	KVA KickoffDrawingPowerUnit = "kVA"
+	KW  KickoffDrawingPowerUnit = "kW"
+	MVA KickoffDrawingPowerUnit = "MVA"
+	MW  KickoffDrawingPowerUnit = "MW"
+	VA  KickoffDrawingPowerUnit = "VA"
+	W   KickoffDrawingPowerUnit = "W"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingPowerUnit enum.
+func (e KickoffDrawingPowerUnit) Valid() bool {
+	switch e {
+	case KVA:
+		return true
+	case KW:
+		return true
+	case MVA:
+		return true
+	case MW:
+		return true
+	case VA:
+		return true
+	case W:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffDrawingRackKind.
+const (
+	Cabinet             KickoffDrawingRackKind = "cabinet"
+	MechanicalEquipment KickoffDrawingRackKind = "mechanical_equipment"
+	ReservedSpace       KickoffDrawingRackKind = "reserved_space"
+	Unclassified        KickoffDrawingRackKind = "unclassified"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingRackKind enum.
+func (e KickoffDrawingRackKind) Valid() bool {
+	switch e {
+	case Cabinet:
+		return true
+	case MechanicalEquipment:
+		return true
+	case ReservedSpace:
+		return true
+	case Unclassified:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffDrawingRoomRowAxis.
 const (
 	X KickoffDrawingRoomRowAxis = "x"
@@ -3297,6 +3486,31 @@ type KickoffDeviceDemandCheck struct {
 	Checks []string `json:"checks"`
 }
 
+// KickoffDrawingAnnotation defines model for KickoffDrawingAnnotation.
+type KickoffDrawingAnnotation struct {
+	// Box Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	Box  KickoffDrawingBox            `json:"box"`
+	Key  string                       `json:"key"`
+	Kind KickoffDrawingAnnotationKind `json:"kind"`
+	Text string                       `json:"text"`
+}
+
+// KickoffDrawingAnnotationKind defines model for KickoffDrawingAnnotation.Kind.
+type KickoffDrawingAnnotationKind string
+
+// KickoffDrawingAssociation defines model for KickoffDrawingAssociation.
+type KickoffDrawingAssociation struct {
+	FromKey string                        `json:"from_key"`
+	Kind    KickoffDrawingAssociationKind `json:"kind"`
+
+	// Path Endpoints and vertices of a source leader in page coordinates.
+	Path  *[]KickoffDrawingPoint `json:"path,omitempty"`
+	ToKey string                 `json:"to_key"`
+}
+
+// KickoffDrawingAssociationKind defines model for KickoffDrawingAssociation.Kind.
+type KickoffDrawingAssociationKind string
+
 // KickoffDrawingBox Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
 type KickoffDrawingBox struct {
 	Height float64 `json:"height"`
@@ -3312,6 +3526,14 @@ type KickoffDrawingCalibration struct {
 	DistanceM float64             `json:"distance_m"`
 }
 
+// KickoffDrawingClearance defines model for KickoffDrawingClearance.
+type KickoffDrawingClearance struct {
+	// Box Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	Box  KickoffDrawingBox `json:"box"`
+	RowA string            `json:"row_a"`
+	RowB string            `json:"row_b"`
+}
+
 // KickoffDrawingLayoutSource defines model for KickoffDrawingLayoutSource.
 type KickoffDrawingLayoutSource struct {
 	Page             int                       `json:"page"`
@@ -3323,11 +3545,14 @@ type KickoffDrawingLayoutSource struct {
 
 // KickoffDrawingPage defines model for KickoffDrawingPage.
 type KickoffDrawingPage struct {
-	Height float64              `json:"height"`
-	Page   int                  `json:"page"`
-	Rooms  []KickoffDrawingRoom `json:"rooms"`
-	Scale  *KickoffDrawingScale `json:"scale,omitempty"`
-	Width  float64              `json:"width"`
+	Annotations  *[]KickoffDrawingAnnotation  `json:"annotations,omitempty"`
+	Associations *[]KickoffDrawingAssociation `json:"associations,omitempty"`
+	Height       float64                      `json:"height"`
+	Page         int                          `json:"page"`
+	Power        *[]KickoffDrawingPower       `json:"power,omitempty"`
+	Rooms        []KickoffDrawingRoom         `json:"rooms"`
+	Scale        *KickoffDrawingScale         `json:"scale,omitempty"`
+	Width        float64                      `json:"width"`
 }
 
 // KickoffDrawingPlacement defines model for KickoffDrawingPlacement.
@@ -3346,15 +3571,51 @@ type KickoffDrawingPoint struct {
 	Y float64 `json:"y"`
 }
 
+// KickoffDrawingPower defines model for KickoffDrawingPower.
+type KickoffDrawingPower struct {
+	// Box Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	Box KickoffDrawingBox `json:"box"`
+
+	// EvidenceKeys Drawing annotations that substantiate the value or its scope.
+	EvidenceKeys *[]string                 `json:"evidence_keys,omitempty"`
+	Key          string                    `json:"key"`
+	Kind         KickoffDrawingPowerKind   `json:"kind"`
+	RackKey      *string                   `json:"rack_key,omitempty"`
+	RoomKey      *string                   `json:"room_key,omitempty"`
+	Scope        *KickoffDrawingPowerScope `json:"scope,omitempty"`
+	SourceText   string                    `json:"source_text"`
+	Unit         KickoffDrawingPowerUnit   `json:"unit"`
+	Value        float64                   `json:"value"`
+}
+
+// KickoffDrawingPowerKind defines model for KickoffDrawingPower.Kind.
+type KickoffDrawingPowerKind string
+
+// KickoffDrawingPowerScope defines model for KickoffDrawingPower.Scope.
+type KickoffDrawingPowerScope string
+
+// KickoffDrawingPowerUnit defines model for KickoffDrawingPower.Unit.
+type KickoffDrawingPowerUnit string
+
 // KickoffDrawingRack defines model for KickoffDrawingRack.
 type KickoffDrawingRack struct {
 	// Box Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
-	Box KickoffDrawingBox `json:"box"`
-	Key string            `json:"key"`
+	Box  KickoffDrawingBox       `json:"box"`
+	Key  string                  `json:"key"`
+	Kind *KickoffDrawingRackKind `json:"kind,omitempty"`
 
 	// Label Cabinet marking visible in the drawing, when readable.
 	Label *string `json:"label,omitempty"`
+
+	// Marking Source text for a marked reserved space or equipment outline.
+	Marking *string `json:"marking,omitempty"`
+
+	// PlanBox Cabinet footprint relative to the room drawing, with rows along X. Use page scale to obtain meters.
+	PlanBox *KickoffDrawingBox `json:"plan_box,omitempty"`
 }
+
+// KickoffDrawingRackKind defines model for KickoffDrawingRack.Kind.
+type KickoffDrawingRackKind string
 
 // KickoffDrawingRoom defines model for KickoffDrawingRoom.
 type KickoffDrawingRoom struct {
@@ -3363,10 +3624,16 @@ type KickoffDrawingRoom struct {
 	Key  string            `json:"key"`
 	Name string            `json:"name"`
 
+	// NameEvidence Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	NameEvidence *KickoffDrawingBox `json:"name_evidence,omitempty"`
+
 	// NeedsReview Drawing region may represent a detail view or different equipment.
 	NeedsReview *bool                     `json:"needs_review,omitempty"`
 	RowAxis     KickoffDrawingRoomRowAxis `json:"row_axis"`
-	Rows        []KickoffDrawingRow       `json:"rows"`
+
+	// RowClearances Measured gaps between overlapping neighboring rows, in local drawing points.
+	RowClearances *[]KickoffDrawingClearance `json:"row_clearances,omitempty"`
+	Rows          []KickoffDrawingRow        `json:"rows"`
 }
 
 // KickoffDrawingRoomRowAxis defines model for KickoffDrawingRoom.RowAxis.

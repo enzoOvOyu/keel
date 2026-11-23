@@ -133,6 +133,8 @@ export function mergeDrawingRoom(
       row_order: rack.row_order,
       model_revision_id:
         previousRack.model_revision_id || rack.model_revision_id,
+      available_power_w:
+        previousRack.available_power_w ?? rack.available_power_w,
       available_u:
         previousRack.model_revision_id || previousRack.available_u.length
           ? previousRack.available_u

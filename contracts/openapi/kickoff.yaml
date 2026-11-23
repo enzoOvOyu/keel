@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel Kickoff API
-  version: 1.24.0
+  version: 1.25.0
   description:
     开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers
     follow in implementation steps.
@@ -9481,6 +9481,15 @@ components:
         key: {type: string}
         label: {type: string, description: 'Cabinet marking visible in the drawing, when readable.'}
         box: {$ref: '#/components/schemas/KickoffDrawingBox'}
+        plan_box:
+          allOf: [{$ref: '#/components/schemas/KickoffDrawingBox'}]
+          description: Cabinet footprint relative to the room drawing, with rows along X. Use page scale to obtain meters.
+        kind:
+          type: string
+          enum: [cabinet, unclassified, reserved_space, mechanical_equipment]
+        marking:
+          type: string
+          description: Source text for a marked reserved space or equipment outline.
     KickoffDrawingRow:
       type: object
       additionalProperties: false
@@ -9503,6 +9512,68 @@ components:
           type: array
           items: {$ref: '#/components/schemas/KickoffDrawingRow'}
         needs_review: {type: boolean, description: Drawing region may represent a detail view or different equipment.}
+        name_evidence:
+          $ref: '#/components/schemas/KickoffDrawingBox'
+        row_clearances:
+          type: array
+          description: Measured gaps between overlapping neighboring rows, in local drawing points.
+          items:
+            $ref: '#/components/schemas/KickoffDrawingClearance'
+    KickoffDrawingClearance:
+      type: object
+      additionalProperties: false
+      required: [row_a, row_b, box]
+      properties:
+        row_a: {type: string}
+        row_b: {type: string}
+        box: {$ref: '#/components/schemas/KickoffDrawingBox'}
+    KickoffDrawingPower:
+      type: object
+      additionalProperties: false
+      required: [key, value, unit, kind, source_text, box]
+      properties:
+        key: {type: string}
+        value: {type: number, format: double, exclusiveMinimum: 0}
+        unit: {type: string, enum: [W, kW, MW, VA, kVA, MVA]}
+        kind:
+          type: string
+          enum: [rack_power_limit, rack_design_load, electrical_supply, cooling_capacity, unspecified_capacity]
+        scope:
+          type: string
+          enum: [specific_rack, each_rack_in_room, room_equipment, unscoped]
+        room_key: {type: string}
+        rack_key: {type: string}
+        source_text: {type: string}
+        box: {$ref: '#/components/schemas/KickoffDrawingBox'}
+        evidence_keys:
+          type: array
+          items: {type: string}
+          description: Drawing annotations that substantiate the value or its scope.
+    KickoffDrawingAnnotation:
+      type: object
+      additionalProperties: false
+      required: [key, kind, text, box]
+      properties:
+        key: {type: string}
+        kind:
+          type: string
+          enum: [title, drawing_number, revision, drawing_reference, room_label, equipment_tag, legend, legend_entry, symbol, schedule, schedule_item, capacity, note]
+        text: {type: string}
+        box: {$ref: '#/components/schemas/KickoffDrawingBox'}
+    KickoffDrawingAssociation:
+      type: object
+      additionalProperties: false
+      required: [from_key, to_key, kind]
+      properties:
+        from_key: {type: string}
+        to_key: {type: string}
+        kind:
+          type: string
+          enum: [title_block, equipment_tag, legend_symbol, leader, schedule_row, room_scope, label_block]
+        path:
+          description: Endpoints and vertices of a source leader in page coordinates.
+          type: array
+          items: {$ref: '#/components/schemas/KickoffDrawingPoint'}
     KickoffDrawingPoint:
       type: object
       additionalProperties: false
@@ -9538,6 +9609,15 @@ components:
         rooms:
           type: array
           items: {$ref: '#/components/schemas/KickoffDrawingRoom'}
+        power:
+          type: array
+          items: {$ref: '#/components/schemas/KickoffDrawingPower'}
+        annotations:
+          type: array
+          items: {$ref: '#/components/schemas/KickoffDrawingAnnotation'}
+        associations:
+          type: array
+          items: {$ref: '#/components/schemas/KickoffDrawingAssociation'}
     KickoffRoomDrawing:
       type: object
       additionalProperties: false

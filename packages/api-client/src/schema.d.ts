@@ -8698,10 +8698,21 @@ export interface components {
             /** @description Cabinet marking visible in the drawing, when readable. */
             label?: string;
             box: components["schemas"]["KickoffDrawingBox"];
+            /** @description Cabinet footprint relative to the room drawing, with rows along X. Use page scale to obtain meters. */
+            plan_box?: components["schemas"]["KickoffDrawingBox"];
+            /** @enum {string} */
+            kind?: "cabinet" | "unclassified" | "reserved_space" | "mechanical_equipment";
+            /** @description Source text for a marked reserved space or equipment outline. */
+            marking?: string;
         };
         KickoffDrawingRow: {
             key: string;
             racks: components["schemas"]["KickoffDrawingRack"][];
+        };
+        KickoffDrawingClearance: {
+            row_a: string;
+            row_b: string;
+            box: components["schemas"]["KickoffDrawingBox"];
         };
         KickoffDrawingRoom: {
             key: string;
@@ -8712,6 +8723,41 @@ export interface components {
             rows: components["schemas"]["KickoffDrawingRow"][];
             /** @description Drawing region may represent a detail view or different equipment. */
             needs_review?: boolean;
+            name_evidence?: components["schemas"]["KickoffDrawingBox"];
+            /** @description Measured gaps between overlapping neighboring rows, in local drawing points. */
+            row_clearances?: components["schemas"]["KickoffDrawingClearance"][];
+        };
+        KickoffDrawingPower: {
+            key: string;
+            /** Format: double */
+            value: number;
+            /** @enum {string} */
+            unit: "W" | "kW" | "MW" | "VA" | "kVA" | "MVA";
+            /** @enum {string} */
+            kind: "rack_power_limit" | "rack_design_load" | "electrical_supply" | "cooling_capacity" | "unspecified_capacity";
+            /** @enum {string} */
+            scope?: "specific_rack" | "each_rack_in_room" | "room_equipment" | "unscoped";
+            room_key?: string;
+            rack_key?: string;
+            source_text: string;
+            box: components["schemas"]["KickoffDrawingBox"];
+            /** @description Drawing annotations that substantiate the value or its scope. */
+            evidence_keys?: string[];
+        };
+        KickoffDrawingAnnotation: {
+            key: string;
+            /** @enum {string} */
+            kind: "title" | "drawing_number" | "revision" | "drawing_reference" | "room_label" | "equipment_tag" | "legend" | "legend_entry" | "symbol" | "schedule" | "schedule_item" | "capacity" | "note";
+            text: string;
+            box: components["schemas"]["KickoffDrawingBox"];
+        };
+        KickoffDrawingAssociation: {
+            from_key: string;
+            to_key: string;
+            /** @enum {string} */
+            kind: "title_block" | "equipment_tag" | "legend_symbol" | "leader" | "schedule_row" | "room_scope" | "label_block";
+            /** @description Endpoints and vertices of a source leader in page coordinates. */
+            path?: components["schemas"]["KickoffDrawingPoint"][];
         };
         KickoffDrawingPage: {
             page: number;
@@ -8721,6 +8767,9 @@ export interface components {
             height: number;
             scale?: components["schemas"]["KickoffDrawingScale"];
             rooms: components["schemas"]["KickoffDrawingRoom"][];
+            power?: components["schemas"]["KickoffDrawingPower"][];
+            annotations?: components["schemas"]["KickoffDrawingAnnotation"][];
+            associations?: components["schemas"]["KickoffDrawingAssociation"][];
         };
         KickoffRoomDrawing: {
             /** Format: uuid */

@@ -34,10 +34,11 @@ type roomDrawingJob struct {
 }
 
 type roomDrawingCheckpoint struct {
-	Pages    int                          `json:"pages"`
-	Finished int                          `json:"finished"`
-	AIStatus c.KickoffRoomDrawingAiStatus `json:"ai_status"`
-	Failure  string                       `json:"failure,omitempty"`
+	Pages     int                          `json:"pages"`
+	Finished  int                          `json:"finished"`
+	PendingAI int                          `json:"pending_ai,omitempty"`
+	AIStatus  c.KickoffRoomDrawingAiStatus `json:"ai_status"`
+	Failure   string                       `json:"failure,omitempty"`
 }
 
 func (s *Service) uploadRoomDrawing(w http.ResponseWriter, r *http.Request) error {
@@ -154,6 +155,33 @@ func (s *Service) handleRoomDrawing(ctx context.Context, job jobs.Job, save func
 	if err != nil {
 		return err
 	}
+	if ck.PendingAI > 0 {
+		result, err := readDrawingPage(ctx, store, key, ck.PendingAI)
+		if err != nil {
+			return err
+		}
+		page := roomdrawing.Page{Result: result}
+		err = skill.ErrDisabled
+		if s.SkillEnabled && s.Skill != nil {
+			aiCtx, cancel := context.WithTimeout(ctx, 35*time.Second)
+			err = s.Skill.InterpretRoomDrawing(aiCtx, skill.Request{
+				TenantID: job.TenantID, ProjectID: job.ProjectID, ActorID: in.ActorID, OperationID: job.ID,
+			}, &page)
+			cancel()
+		}
+		if err != nil {
+			ck.AIStatus = "local_only"
+		} else {
+			if ck.AIStatus == "not_needed" {
+				ck.AIStatus = "completed"
+			}
+			if err = putDrawingArtifact(ctx, store, drawingArtifact(key, ck.PendingAI, "json"), "application/json", marsh(page.Result)); err != nil {
+				return err
+			}
+		}
+		ck.Finished, ck.PendingAI = ck.PendingAI, 0
+		return advanceRoomDrawing(ck, save)
+	}
 	f, err := store.Get(ctx, key)
 	if err != nil {
 		return err
@@ -187,30 +215,26 @@ func (s *Service) handleRoomDrawing(ctx context.Context, job jobs.Job, save func
 	if err != nil {
 		return fail("ROOM_DRAWING_PAGE_UNREADABLE", err)
 	}
-	if len(result.Result.Rooms) > 0 {
-		if s.SkillEnabled && s.Skill != nil {
-			aiCtx, cancel := context.WithTimeout(ctx, 35*time.Second)
-			err = s.Skill.InterpretRoomDrawing(aiCtx, skill.Request{
-				TenantID: job.TenantID, ProjectID: job.ProjectID, ActorID: in.ActorID, OperationID: job.ID,
-			}, &result)
-			cancel()
-		} else {
-			err = skill.ErrDisabled
-		}
-		if err != nil {
-			ck.AIStatus = "local_only"
-		} else if ck.AIStatus == "not_needed" {
-			ck.AIStatus = "completed"
-		}
-	}
 	if err = putDrawingArtifact(ctx, store, drawingArtifact(key, page, "png"), "image/png", result.Preview); err != nil {
 		return err
 	}
 	if err = putDrawingArtifact(ctx, store, drawingArtifact(key, page, "json"), "application/json", marsh(result.Result)); err != nil {
 		return err
 	}
+	if len(result.Result.Rooms) > 0 || len(deref(result.Result.Annotations)) > 0 {
+		if s.SkillEnabled && s.Skill != nil {
+			// 保存可复核的本地成果，AI 在下一次队列时间片内补充语义。
+			ck.PendingAI = page
+			return advanceRoomDrawing(ck, save)
+		}
+		ck.AIStatus = "local_only"
+	}
 	ck.Finished++
-	if err = save(marsh(ck)); err != nil {
+	return advanceRoomDrawing(ck, save)
+}
+
+func advanceRoomDrawing(ck roomDrawingCheckpoint, save func(json.RawMessage) error) error {
+	if err := save(marsh(ck)); err != nil {
 		return err
 	}
 	if ck.Finished < ck.Pages {

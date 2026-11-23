@@ -33,6 +33,13 @@ type geometry struct {
 	width, height float64
 	boxes         []box
 	axes          []segment
+	leaders       [][]point
+	symbols       []drawnSymbol
+}
+
+type drawnSymbol struct {
+	box       box
+	signature string
 }
 
 // Cairo writes absolute move/line/close commands for CAD rectangles. Curves and
@@ -112,20 +119,66 @@ func (g *geometry) readPath(path string, matrix affine) {
 			a, b := matrix.apply(pathPoint(f[0:2])), matrix.apply(pathPoint(f[3:5]))
 			if (math.Abs(a.X-b.X) < .15 && math.Abs(a.Y-b.Y) > 8) || (math.Abs(a.Y-b.Y) < .15 && math.Abs(a.X-b.X) > 8) {
 				g.axes = append(g.axes, segment{a, b})
+			} else if d := math.Hypot(a.X-b.X, a.Y-b.Y); d >= 7 && d <= 140 {
+				g.leaders = append(g.leaders, []point{a, b})
 			}
 			continue
 		}
-		if len(f) != 12 || f[2] != "L" || f[5] != "L" || f[8] != "L" || f[11] != "Z" {
+		if len(f) < 8 {
 			continue
 		}
-		var corners [4]point
-		for i := range corners {
-			corners[i] = matrix.apply(pathPoint(f[i*3 : i*3+2]))
+		closed := f[len(f)-1] == "Z"
+		if closed {
+			f = f[:len(f)-1]
 		}
-		if b, ok := axisRectangle(corners); ok {
-			g.boxes = append(g.boxes, b)
+		points := pathVertices(f, matrix)
+		if len(points) == 0 {
+			continue
+		}
+		if !closed {
+			if distance := math.Hypot(points[0].X-points[len(points)-1].X, points[0].Y-points[len(points)-1].Y); distance >= 9 && distance <= 180 {
+				g.leaders = append(g.leaders, points)
+			}
+		} else if len(points) == 4 {
+			if b, ok := axisRectangle([4]point(points)); ok {
+				g.boxes = append(g.boxes, b)
+				continue
+			}
+			g.addSymbol(points)
+		} else if len(points) >= 3 {
+			g.addSymbol(points)
 		}
 	}
+}
+
+func pathVertices(f []string, m affine) []point {
+	if len(f)%3 != 2 || len(f) > 38 {
+		return nil
+	}
+	points := make([]point, 0, len(f)/3+1)
+	for i := 0; i < len(f); i += 3 {
+		if i > 0 && f[i-1] != "L" {
+			return nil
+		}
+		points = append(points, m.apply(pathPoint(f[i:i+2])))
+	}
+	return points
+}
+
+func (g *geometry) addSymbol(points []point) {
+	b := box{X: points[0].X, Y: points[0].Y}
+	for _, p := range points[1:] {
+		b = union(b, box{X: p.X, Y: p.Y})
+	}
+	if min(b.Width, b.Height) < 3 || max(b.Width, b.Height) > 36 {
+		return
+	}
+	// Keep scale and path shape. Generic rectangles cannot establish a legend match.
+	var signature strings.Builder
+	for _, p := range points {
+		fmt.Fprintf(&signature, "%d,%d;", int(math.Round((p.X-b.X)*2)), int(math.Round((p.Y-b.Y)*2)))
+	}
+	g.symbols = append(g.symbols, drawnSymbol{b, signature.String()})
 }
 
 func pathPoint(f []string) point {

@@ -26,7 +26,14 @@ type RoomDrawing = Pick<
   >;
   racks: (Omit<Preview["racks"][number], "facing"> & {
     facing?: Preview["racks"][number]["facing"];
+    displayLabel?: string;
+    excluded?: boolean;
   })[];
+  drawingClearances?: {
+    key: string;
+    box: components["schemas"]["KickoffDrawingBox"];
+    metersPerPoint?: number;
+  }[];
 };
 type RackSelection = {
   active?: string;
@@ -184,26 +191,71 @@ function Drawing({
           </g>
         );
       })}
+      {data.drawingClearances?.map(({ key, box, metersPerPoint }) => {
+        const factor = metersPerPoint ? metersPerPoint * SCALE : DRAWING_SCALE;
+        const x = ox + box.x * factor;
+        const y = oy + box.y * factor;
+        const w = box.width * factor;
+        const h = box.height * factor;
+        const label = t("roomDrawing.clearance", {
+          meters: (box.height * (metersPerPoint || 0)).toFixed(2),
+        });
+        return (
+          <g key={key}>
+            <rect
+              x={x}
+              y={y}
+              width={w}
+              height={h}
+              className="fill-muted/40 stroke-border/75"
+              strokeDasharray="4 4"
+            >
+              {metersPerPoint && <title>{label}</title>}
+            </rect>
+            {metersPerPoint && h * zoom >= 16 && (
+              <text
+                x={x + w / 2}
+                y={y + h / 2}
+                textAnchor="middle"
+                dominantBaseline="central"
+                className="fill-muted-foreground text-xs tabular-nums"
+              >
+                {label}
+              </text>
+            )}
+          </g>
+        );
+      })}
       {racks.map(({ r, x, y, w, h }) => {
         const key = r.resource_key;
         const active = selection?.active === key;
         const highlighted = selection?.highlighted.has(key);
         const count = selection?.counts.get(key) ?? 0;
-        const label = key.split("-").at(-1) || key;
+        const label = r.displayLabel ?? (key.split("-").at(-1) || key);
         const showDetail = !selection || (w * zoom >= 30 && h * zoom >= 30);
-        const detail = selection
-          ? count
-            ? t("roomLayout.assignedAssets", { count })
-            : tr("standbyRack")
-          : r.height_u
-            ? `${r.height_u}U`
-            : "—";
+        const detail = data.drawingClearances
+          ? metric
+            ? `${r.width_m!.toFixed(2)} × ${r.depth_m!.toFixed(2)} m`
+            : ""
+          : selection
+            ? count
+              ? t("roomLayout.assignedAssets", { count })
+              : tr("standbyRack")
+            : r.height_u
+              ? `${r.height_u}U`
+              : "—";
         return (
           <g
             key={key}
             role={selection ? "button" : undefined}
             tabIndex={selection ? 0 : undefined}
-            aria-label={selection ? key : undefined}
+            aria-label={
+              selection
+                ? r.displayLabel
+                  ? `${key} · ${label}`
+                  : key
+                : undefined
+            }
             aria-pressed={selection ? active : undefined}
             className={
               selection
@@ -233,13 +285,21 @@ function Drawing({
               width={w}
               height={h}
               rx="3"
-              className={
-                active
-                  ? "fill-primary/10 stroke-primary stroke-2"
-                  : highlighted
-                    ? "fill-card stroke-primary stroke-2"
-                    : "fill-card stroke-border group-hover:stroke-primary group-focus-visible:stroke-ring group-focus-visible:stroke-2"
+              vectorEffect={
+                data.drawingClearances ? "non-scaling-stroke" : undefined
               }
+              className={
+                r.excluded
+                  ? "fill-transparent stroke-muted-foreground/55"
+                  : active
+                    ? "fill-primary/10 stroke-primary stroke-2"
+                    : highlighted
+                      ? "fill-card stroke-primary stroke-2"
+                      : data.drawingClearances
+                        ? "fill-card stroke-muted-foreground/60 group-hover:stroke-primary group-focus-visible:stroke-ring group-focus-visible:stroke-2"
+                        : "fill-card stroke-border group-hover:stroke-primary group-focus-visible:stroke-ring group-focus-visible:stroke-2"
+              }
+              strokeDasharray={r.excluded ? "3 3" : undefined}
             />
             <rect
               x={ox + x + 3}
@@ -248,7 +308,11 @@ function Drawing({
               height={Math.max(1, h - 6)}
               rx="2"
               className={
-                active || highlighted ? "fill-primary/10" : "fill-muted/60"
+                r.excluded
+                  ? "fill-transparent"
+                  : active || highlighted
+                    ? "fill-primary/10"
+                    : "fill-muted/60"
               }
             />
             {r.facing && r.facing !== "unknown" && (
@@ -279,7 +343,7 @@ function Drawing({
             >
               {label}
             </text>
-            {showDetail && (
+            {showDetail && detail && (
               <text
                 x={ox + x + w / 2}
                 y={oy + y + h / 2 + 18}
@@ -438,13 +502,19 @@ function DimensionViewport({ data, selection }: CanvasProps) {
           className="pointer-events-none max-w-[80%] rounded-md border bg-card/95 px-3 py-2 text-xs text-muted-foreground"
         >
           <p>
-            {tr(
-              selection
-                ? data.geometry_complete
-                  ? "metric"
-                  : "schematic"
-                : "canvasHint",
-            )}
+            {data.drawingClearances
+              ? t(
+                  data.geometry_complete
+                    ? "roomDrawing.scaleReady"
+                    : "roomDrawing.scaleUnknown",
+                )
+              : tr(
+                  selection
+                    ? data.geometry_complete
+                      ? "metric"
+                      : "schematic"
+                    : "canvasHint",
+                )}
           </p>
           {focusRacks &&
             data.specification.room_width_m != null &&
@@ -454,7 +524,7 @@ function DimensionViewport({ data, selection }: CanvasProps) {
                 {data.specification.room_depth_m} m
               </p>
             )}
-          {models.length > 0 && (
+          {!data.drawingClearances && models.length > 0 && (
             <p className="mt-1">
               {tr("rackFootprint")}{" "}
               {models

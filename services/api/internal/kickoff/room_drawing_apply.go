@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
 	"keel/services/api/internal/iam"
+	"keel/services/api/internal/kickoff/roomdrawing"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -93,10 +94,11 @@ func drawingRoomInput(source uuid.UUID, p c.KickoffDrawingPage, in c.KickoffRoom
 		}
 		rowNames := []string{}
 		used := map[string]bool{}
+		power := drawingRackPower(deref(p.Power), room.Key)
 		for _, row := range room.Rows {
 			count := 0
 			for position, cabinet := range row.Racks {
-				if excluded[cabinet.Key] {
+				if excluded[cabinet.Key] || deref(cabinet.Kind) == "reserved_space" || deref(cabinet.Kind) == "mechanical_equipment" {
 					continue
 				}
 				label, adjusted := labels[cabinet.Key]
@@ -118,6 +120,7 @@ func drawingRoomInput(source uuid.UUID, p c.KickoffDrawingPage, in c.KickoffRoom
 				resource := c.KickoffInteractiveRackResource{
 					ResourceKey: key, Room: &name, Row: &row.Key, RowOrder: refValue(position + 1),
 					Site: in.Site, ModelRevisionId: in.ModelRevisionId,
+					AvailablePowerW: power(cabinet.Key),
 				}
 				resource.AvailableU = []struct {
 					Height float32 `json:"height"`
@@ -130,7 +133,11 @@ func drawingRoomInput(source uuid.UUID, p c.KickoffDrawingPage, in c.KickoffRoom
 					}{float32(*infra.RackHeightU), 1})
 				}
 				out.Resources = append(out.Resources, resource)
-				spec.Drawing.Placements = append(spec.Drawing.Placements, c.KickoffDrawingPlacement{ResourceKey: key, SourceBox: cabinet.Box, Box: localDrawingBox(room, cabinet.Box)})
+				box := roomdrawing.PlanBox(room, cabinet.Box)
+				if cabinet.PlanBox != nil {
+					box = *cabinet.PlanBox
+				}
+				spec.Drawing.Placements = append(spec.Drawing.Placements, c.KickoffDrawingPlacement{ResourceKey: key, SourceBox: cabinet.Box, Box: box})
 				count++
 			}
 			if count > 0 {
@@ -150,9 +157,43 @@ func drawingRoomInput(source uuid.UUID, p c.KickoffDrawingPage, in c.KickoffRoom
 
 func refValue[T any](v T) *T { return &v }
 
-func localDrawingBox(room c.KickoffDrawingRoom, b c.KickoffDrawingBox) c.KickoffDrawingBox {
-	if room.RowAxis == "y" {
-		return c.KickoffDrawingBox{X: b.Y - room.Box.Y, Y: room.Box.X + room.Box.Width - (b.X + b.Width), Width: b.Height, Height: b.Width}
+func drawingRackPower(facts []c.KickoffDrawingPower, room string) func(string) *float32 {
+	type limit struct {
+		watts    float32
+		conflict bool
 	}
-	return c.KickoffDrawingBox{X: b.X - room.Box.X, Y: b.Y - room.Box.Y, Width: b.Width, Height: b.Height}
+	limits := map[string]limit{}
+	for _, p := range facts {
+		if p.Kind != "rack_power_limit" || deref(p.RoomKey) != room {
+			continue
+		}
+		key := ""
+		switch deref(p.Scope) {
+		case "specific_rack":
+			key = deref(p.RackKey)
+			if key == "" {
+				continue
+			}
+		case "each_rack_in_room":
+		default:
+			continue
+		}
+		multiplier := map[c.KickoffDrawingPowerUnit]float64{"W": 1, "kW": 1e3, "MW": 1e6}[p.Unit]
+		if multiplier == 0 || p.Value <= 0 {
+			continue
+		}
+		watts := float32(p.Value * multiplier)
+		existing := limits[key]
+		limits[key] = limit{watts, existing.conflict || (existing.watts > 0 && existing.watts != watts)}
+	}
+	return func(key string) *float32 {
+		l, ok := limits[key]
+		if !ok {
+			l = limits[""]
+		}
+		if l.watts <= 0 || l.conflict {
+			return nil
+		}
+		return &l.watts
+	}
 }

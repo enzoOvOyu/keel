@@ -14,28 +14,60 @@ import { useEngineering } from "../project/context";
 import { Field } from "./InteractiveFields";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { planningHeaders } from "./interactive-api";
+import {
+  DrawingRoomCanvas,
+  drawingPlanBox,
+  isNonRack,
+} from "./DrawingRoomCanvas";
+import { DrawingEvidence, type DrawingFocus } from "./DrawingEvidence";
+import { RoomPowerSettings } from "./RoomPowerSettings";
 
 type S = components["schemas"];
 type Mapped = S["KickoffPlanningMapped"];
 type Page = S["KickoffDrawingPage"];
 type Room = S["KickoffDrawingRoom"];
 type Point = S["KickoffDrawingPoint"];
+type RoomInputs = Pick<
+  S["KickoffInteractiveInput"],
+  "resources" | "room_layouts"
+>;
+type UpdatePower = Parameters<typeof RoomPowerSettings>[0]["onApply"];
 
 export function RoomDrawingImport({
   active,
   disabled,
   onApply,
-  onManual,
+  roomInputs,
+  onPower,
 }: {
   active: boolean;
   disabled: boolean;
   onApply: (data: Mapped) => void;
-  onManual: () => void;
+  roomInputs: RoomInputs;
+  onPower: UpdatePower;
 }) {
   const { t } = useTranslation();
   const scope = useEngineering().data;
   const [params, setParams] = useSearchParams();
-  const drawingId = params.get("room_drawing") || "";
+  const requestedDrawing = params.get("room_drawing");
+  const recentDrawing = useQuery({
+    queryKey: [
+      "interactive",
+      "last-room-drawing",
+      scope?.project_id,
+      scope?.deployment_id,
+    ],
+    enabled: active && !requestedDrawing && !!scope?.project_id,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/kickoff/interactive/resources/drawings", {
+          signal,
+          params: { header: planningHeaders(), query: { limit: 1 } },
+        }),
+      ),
+  });
+  const drawingId =
+    requestedDrawing || recentDrawing.data?.items[0]?.drawing_id || "";
   const fileRef = useRef<HTMLInputElement>(null);
   const upload = useMutation({
     mutationFn: async (file: File) => {
@@ -85,6 +117,7 @@ export function RoomDrawingImport({
   const drawing = query.data;
   const waiting =
     upload.isPending ||
+    (!requestedDrawing && recentDrawing.isLoading) ||
     query.isLoading ||
     drawing?.status === "running" ||
     drawing?.status === "queued";
@@ -125,7 +158,9 @@ export function RoomDrawingImport({
             e.currentTarget.value = "";
           }}
         />
-        <ErrorNotice error={upload.error || query.error} />
+        <ErrorNotice
+          error={upload.error || recentDrawing.error || query.error}
+        />
         {waiting ? (
           <div
             className="flex min-h-48 items-center justify-center gap-2.5 px-5 py-8 text-sm"
@@ -142,11 +177,13 @@ export function RoomDrawingImport({
           <DrawingReview
             key={drawingId}
             drawingId={drawingId}
+            sourceId={drawing.source_document_id}
             pages={drawing.pages || []}
             aiUnavailable={drawing.ai_status === "local_only"}
             disabled={disabled}
             onApply={onApply}
-            onManual={onManual}
+            roomInputs={roomInputs}
+            onPower={onPower}
           />
         ) : (
           <div className="flex min-h-48 flex-col items-center justify-center gap-3 bg-surface p-6 text-center">
@@ -179,18 +216,22 @@ export function RoomDrawingImport({
 
 function DrawingReview({
   drawingId,
+  sourceId,
   pages,
   aiUnavailable,
   disabled,
   onApply,
-  onManual,
+  roomInputs,
+  onPower,
 }: {
   drawingId: string;
+  sourceId: string;
   pages: Page[];
   aiUnavailable: boolean;
   disabled: boolean;
   onApply: (data: Mapped) => void;
-  onManual: () => void;
+  roomInputs: RoomInputs;
+  onPower: UpdatePower;
 }) {
   const { t } = useTranslation();
   const rooms = pages.flatMap((page) =>
@@ -203,9 +244,16 @@ function DrawingReview({
   const selected = rooms.find((r) => r.room.key === active);
   if (!selected) {
     return (
-      <p className="px-5 py-10 text-center text-sm text-muted-foreground">
-        {t("roomDrawing.noRacks")}
-      </p>
+      <>
+        <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+          {t("roomDrawing.noRacks")}
+        </p>
+        {pages
+          .filter((p) => p.power?.length)
+          .map((p) => (
+            <DrawingEvidence key={p.page} page={p} />
+          ))}
+      </>
     );
   }
   return (
@@ -238,10 +286,25 @@ function DrawingReview({
         disabled={disabled}
         aiUnavailable={aiUnavailable}
         onApply={onApply}
-        onManual={onManual}
+        resources={activeRoomResources(roomInputs, sourceId, selected.room.key)}
+        onPower={onPower}
       />
     </>
   );
+}
+
+function activeRoomResources(
+  input: RoomInputs,
+  sourceId: string,
+  roomKey: string,
+) {
+  const layout = input.room_layouts?.find(
+    (layout) =>
+      layout.drawing?.source_document_id === sourceId &&
+      layout.drawing?.room_key === roomKey,
+  );
+  const keys = new Set(layout?.drawing?.placements.map((p) => p.resource_key));
+  return input.resources.filter((rack) => keys.has(rack.resource_key));
 }
 
 function DrawingRoomReview({
@@ -251,7 +314,8 @@ function DrawingRoomReview({
   aiUnavailable,
   disabled,
   onApply,
-  onManual,
+  resources,
+  onPower,
 }: {
   drawingId: string;
   page: Page;
@@ -259,7 +323,8 @@ function DrawingRoomReview({
   aiUnavailable: boolean;
   disabled: boolean;
   onApply: (data: Mapped) => void;
-  onManual: () => void;
+  resources: RoomInputs["resources"];
+  onPower: UpdatePower;
 }) {
   const { t } = useTranslation();
   const scope = useEngineering().data;
@@ -272,17 +337,30 @@ function DrawingRoomReview({
   const [points, setPoints] = useState<Point[]>([]);
   const [calibrating, setCalibrating] = useState(false);
   const [wholePage, setWholePage] = useState(false);
+  const [view, setView] = useState<"canvas" | "source">("canvas");
+  const [focus, setFocus] = useState<DrawingFocus>();
+  const drawingViewport = useRef<HTMLDivElement>(null);
   const [distance, setDistance] = useState("");
   const racks = room.rows.flatMap((r) => r.racks);
   const rack = racks.find((r) => r.key === selected);
-  const count = racks.length - excluded.size;
-  const unread = racks.filter(
-    (r) => !excluded.has(r.key) && !(labels[r.key]?.trim() || r.label),
+  const included = racks.filter((r) => !excluded.has(r.key) && !isNonRack(r));
+  const count = included.length;
+  const unread = included.filter(
+    (r) => !(labels[r.key]?.trim() || r.label),
   ).length;
   const calibration =
-    points.length === 2 && Number(distance) > 0
+    points.length === 2 &&
+    Number(distance) > 0 &&
+    Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) >= 1
       ? { a: points[0], b: points[1], distance_m: Number(distance) }
       : undefined;
+  const metersPerPoint = calibration
+    ? calibration.distance_m /
+      Math.hypot(
+        calibration.a.x - calibration.b.x,
+        calibration.a.y - calibration.b.y,
+      )
+    : page.scale?.meters_per_point;
   const preview = useQuery({
     queryKey: [
       "interactive",
@@ -292,6 +370,7 @@ function DrawingRoomReview({
       drawingId,
       page.page,
     ],
+    enabled: view === "source",
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET(
@@ -341,9 +420,11 @@ function DrawingRoomReview({
   });
   const pad = Math.min(room.box.width, room.box.height) * 0.075;
   const b = room.box;
-  const region = wholePage
-    ? `0 0 ${page.width} ${page.height}`
-    : `${b.x - pad} ${b.y - pad} ${b.width + pad * 2} ${b.height + pad * 2}`;
+  const region = focus
+    ? evidenceViewBox(focus)
+    : wholePage
+      ? `0 0 ${page.width} ${page.height}`
+      : `${b.x - pad} ${b.y - pad} ${b.width + pad * 2} ${b.height + pad * 2}`;
   const addCalibrationPoint = (e: MouseEvent<SVGSVGElement>) => {
     if (!calibrating) return;
     const svg = e.currentTarget;
@@ -368,40 +449,57 @@ function DrawingRoomReview({
   };
   return (
     <div className="grid min-h-0 items-start gap-0 lg:grid-cols-[minmax(0,1fr)_310px]">
-      <div className="min-w-0 bg-surface lg:border-r">
+      <div ref={drawingViewport} className="min-w-0 bg-surface lg:border-r">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Badge variant="secondary">
               {t("roomDrawing.rows", { count: room.rows.length })}
             </Badge>
-            <Badge variant="outline">
-              {t("roomDrawing.racks", { count: racks.length })}
-            </Badge>
+            <Badge variant="outline">{t("roomDrawing.racks", { count })}</Badge>
             {room.needs_review && (
               <Badge variant="outline" className="text-warning">
                 {t("roomDrawing.pendingRoom")}
               </Badge>
             )}
           </div>
-          <div className="flex gap-1">
-            <Button
-              type="button"
-              aria-pressed={!wholePage}
-              variant={!wholePage ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setWholePage(false)}
-            >
-              {t("roomDrawing.fitRoom")}
-            </Button>
-            <Button
-              type="button"
-              aria-pressed={wholePage}
-              variant={wholePage ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setWholePage(true)}
-            >
-              {t("roomDrawing.fullPage")}
-            </Button>
+          <div className="flex flex-wrap gap-1">
+            {(["canvas", "source"] as const).map((tab) => (
+              <Button
+                key={tab}
+                type="button"
+                size="sm"
+                variant={tab === view ? "secondary" : "ghost"}
+                aria-pressed={tab === view}
+                onClick={() => {
+                  setView(tab);
+                  if (tab === "canvas") setCalibrating(false);
+                  setFocus(undefined);
+                }}
+              >
+                {t(
+                  tab === "canvas"
+                    ? "roomDrawing.canvas"
+                    : "roomDrawing.source",
+                )}
+              </Button>
+            ))}
+            {view === "source" && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setFocus(undefined);
+                  setWholePage(!wholePage || !!focus);
+                }}
+              >
+                {t(
+                  wholePage && !focus
+                    ? "roomDrawing.fitRoom"
+                    : "roomDrawing.fullPage",
+                )}
+              </Button>
+            )}
             <Button
               type="button"
               aria-pressed={calibrating}
@@ -409,85 +507,137 @@ function DrawingRoomReview({
               size="sm"
               onClick={() => {
                 setCalibrating(!calibrating);
-                if (!calibrating) setWholePage(true);
+                if (!calibrating) {
+                  setView("source");
+                  setFocus(undefined);
+                  setWholePage(true);
+                }
               }}
             >
               {t("roomDrawing.calibrate")}
             </Button>
           </div>
         </div>
-        <ErrorNotice error={preview.error} />
-        <div className="relative flex h-[min(59dvh,620px)] min-h-64 justify-center p-2">
-          {!imageURL && !preview.error && (
-            <Loader2 className="absolute top-1/2 size-5 animate-spin text-primary" />
-          )}
-          <svg
-            viewBox={region}
-            role="group"
-            aria-label={t("roomDrawing.view")}
-            className={`h-full w-full select-none ${calibrating ? "cursor-crosshair" : ""}`}
-            onClick={addCalibrationPoint}
-          >
-            {imageURL && (
-              <image
-                href={imageURL}
-                x="0"
-                y="0"
-                width={page.width}
-                height={page.height}
-                preserveAspectRatio="none"
-              />
-            )}
-            {!calibrating &&
-              racks.map((r) => (
-                <rect
-                  key={r.key}
-                  x={r.box.x}
-                  y={r.box.y}
-                  width={r.box.width}
-                  height={r.box.height}
-                  fill="currentColor"
-                  stroke="currentColor"
-                  strokeWidth={selected === r.key ? "2" : "1"}
-                  vectorEffect="non-scaling-stroke"
-                  className={`cursor-pointer outline-none transition-colors hover:fill-primary/25 focus-visible:stroke-primary ${selected === r.key ? "fill-primary/30 text-primary" : excluded.has(r.key) ? "fill-transparent text-muted-foreground/35" : "fill-primary/10 text-primary/65"}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={selected === r.key}
-                  aria-label={r.label ? `${r.key} ${r.label}` : r.key}
-                  onClick={() => setSelected(r.key)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSelected(r.key);
-                    }
-                  }}
-                />
-              ))}
-            {points.length === 2 && (
-              <line
-                x1={points[0].x}
-                y1={points[0].y}
-                x2={points[1].x}
-                y2={points[1].y}
-                stroke="currentColor"
-                strokeWidth="2"
-                vectorEffect="non-scaling-stroke"
-                className="text-primary"
-              />
-            )}
-            {points.map((p, i) => (
-              <circle
-                key={i}
-                cx={p.x}
-                cy={p.y}
-                r={page.width * 0.003}
-                fill="currentColor"
-                className="text-primary"
-              />
-            ))}
-          </svg>
-        </div>
+        <DrawingEvidence
+          page={page}
+          roomKey={room.key}
+          onLocate={(next) => {
+            setFocus(next);
+            setCalibrating(false);
+            setView("source");
+            drawingViewport.current?.scrollIntoView({ block: "start" });
+          }}
+        />
+        {view === "canvas" ? (
+          <DrawingRoomCanvas
+            room={room}
+            metersPerPoint={metersPerPoint}
+            selected={selected ?? undefined}
+            excluded={excluded}
+            labels={labels}
+            onSelect={setSelected}
+          />
+        ) : (
+          <>
+            <ErrorNotice error={preview.error} />
+            <div className="relative flex h-[min(59dvh,620px)] min-h-64 justify-center p-2">
+              {!imageURL && !preview.error && (
+                <Loader2 className="absolute top-1/2 size-5 animate-spin text-primary" />
+              )}
+              <svg
+                viewBox={region}
+                role="group"
+                aria-label={t("roomDrawing.view")}
+                className={`h-full w-full select-none ${calibrating ? "cursor-crosshair" : ""}`}
+                onClick={addCalibrationPoint}
+              >
+                {imageURL && (
+                  <image
+                    href={imageURL}
+                    x="0"
+                    y="0"
+                    width={page.width}
+                    height={page.height}
+                    preserveAspectRatio="none"
+                  />
+                )}
+                {!calibrating &&
+                  !focus &&
+                  racks.map((r) => (
+                    <rect
+                      key={r.key}
+                      x={r.box.x}
+                      y={r.box.y}
+                      width={r.box.width}
+                      height={r.box.height}
+                      fill="currentColor"
+                      stroke="currentColor"
+                      strokeWidth={selected === r.key ? "2" : "1"}
+                      vectorEffect="non-scaling-stroke"
+                      className={`cursor-pointer outline-none transition-colors hover:fill-primary/25 focus-visible:stroke-primary ${selected === r.key ? "fill-primary/30 text-primary" : excluded.has(r.key) || isNonRack(r) ? "fill-transparent text-muted-foreground/35" : "fill-primary/10 text-primary/65"}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={selected === r.key}
+                      aria-label={r.label ? `${r.key} ${r.label}` : r.key}
+                      onClick={() => setSelected(r.key)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelected(r.key);
+                        }
+                      }}
+                    />
+                  ))}
+                {focus?.paths?.map((path, index) => (
+                  <polyline
+                    key={index}
+                    points={path.map((p) => `${p.x},${p.y}`).join(" ")}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    vectorEffect="non-scaling-stroke"
+                    className="text-primary"
+                  />
+                ))}
+                {focus && (
+                  <rect
+                    x={focus.box.x}
+                    y={focus.box.y}
+                    width={focus.box.width}
+                    height={focus.box.height}
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    vectorEffect="non-scaling-stroke"
+                    className="fill-primary/10 text-primary"
+                  />
+                )}
+                {!focus && points.length === 2 && (
+                  <line
+                    x1={points[0].x}
+                    y1={points[0].y}
+                    x2={points[1].x}
+                    y2={points[1].y}
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    vectorEffect="non-scaling-stroke"
+                    className="text-primary"
+                  />
+                )}
+                {!focus &&
+                  points.map((p, i) => (
+                    <circle
+                      key={i}
+                      cx={p.x}
+                      cy={p.y}
+                      r={page.width * 0.003}
+                      fill="currentColor"
+                      className="text-primary"
+                    />
+                  ))}
+              </svg>
+            </div>
+          </>
+        )}
       </div>
       <aside className="flex h-full min-w-0 flex-col gap-3 p-4">
         <div
@@ -567,8 +717,24 @@ function DrawingRoomReview({
             </span>
             {rack && <Badge variant="outline">{rack.key}</Badge>}
           </div>
-          {rack ? (
+          {rack && isNonRack(rack) ? (
+            <p className="text-xs text-muted-foreground">
+              {rack.marking || t("roomDrawing.excludedByDrawing")}
+            </p>
+          ) : rack ? (
             <>
+              {metersPerPoint && (
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  {t("roomDrawing.footprint", {
+                    width: (
+                      drawingPlanBox(room, rack).width * metersPerPoint
+                    ).toFixed(2),
+                    depth: (
+                      drawingPlanBox(room, rack).height * metersPerPoint
+                    ).toFixed(2),
+                  })}
+                </p>
+              )}
               <Input
                 aria-label={t("roomDrawing.mark")}
                 placeholder={t("roomDrawing.markUnknown")}
@@ -624,7 +790,7 @@ function DrawingRoomReview({
             )}
             {t("roomDrawing.apply", { count })}
           </Button>
-          {apply.isSuccess && (
+          {resources.length > 0 && (
             <div
               role="status"
               className="flex flex-wrap items-center justify-between gap-2 text-xs"
@@ -632,20 +798,26 @@ function DrawingRoomReview({
               <span className="flex items-center gap-1.5 text-success">
                 <Check className="size-3.5" /> {t("roomDrawing.applied")}
               </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={onManual}
-              >
-                {t("roomDrawing.power")}
-              </Button>
             </div>
           )}
         </div>
+        {resources.length > 0 && !disabled && (
+          <RoomPowerSettings resources={resources} onApply={onPower} />
+        )}
       </aside>
     </div>
   );
+}
+
+function evidenceViewBox({ box, paths }: DrawingFocus) {
+  const points = paths?.flat() || [];
+  const x = Math.min(box.x, ...points.map((p) => p.x));
+  const y = Math.min(box.y, ...points.map((p) => p.y));
+  const w = Math.max(box.x + box.width, ...points.map((p) => p.x)) - x;
+  const h = Math.max(box.y + box.height, ...points.map((p) => p.y)) - y;
+  const width = Math.max(135, w + 30);
+  const height = Math.max(85, h + 30);
+  return `${x + (w - width) / 2} ${y + (h - height) / 2} ${width} ${height}`;
 }
 
 function roomLabel(t: ReturnType<typeof useTranslation>["t"], name: string) {

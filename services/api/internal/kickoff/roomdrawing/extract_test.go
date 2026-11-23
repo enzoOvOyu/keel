@@ -4,6 +4,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	c "keel/services/api/internal/kickoffclient"
 )
 
 func TestVectorRowsKeepGapsAndSeparateRegions(t *testing.T) {
@@ -54,19 +56,87 @@ func TestRoomDrawingSample(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("pages=%d page=%dx%d scale=%+v preview=%d", n, int(p.Result.Width), int(p.Result.Height), p.Result.Scale, len(p.Preview))
+	types := map[string]int{}
+	for _, power := range *p.Result.Power {
+		types[string(power.Kind)]++
+	}
+	t.Logf("power annotations=%v", types)
 	for _, room := range p.Result.Rooms {
-		racks, labels := 0, 0
+		racks, labels, exclusions := 0, 0, 0
 		for _, row := range room.Rows {
 			racks += len(row.Racks)
 			for _, rack := range row.Racks {
 				if rack.Label != nil {
 					labels++
 				}
+				if rack.Kind != nil && (*rack.Kind == "mechanical_equipment" || *rack.Kind == "reserved_space") {
+					exclusions++
+				}
 			}
 		}
-		t.Logf("%s box=%+v rows=%d positions=%d marks=%d", room.Name, room.Box, len(room.Rows), racks, labels)
+		t.Logf("%s rows=%d positions=%d marks=%d layoutClearances=%d exclusions=%d", room.Name, len(room.Rows), racks, labels, len(*room.RowClearances), exclusions)
 	}
 	if len(p.Result.Rooms) == 0 || len(p.Preview) == 0 {
 		t.Fatal("no rack candidates or PDF preview")
 	}
 }
+
+func TestDrawingPowerKeepsExplicitRackScopeAndCoolingSeparate(t *testing.T) {
+	r := c.KickoffDrawingRoom{Key: "hall", Box: box{X: 100, Y: 100, Width: 200, Height: 120},
+		Rows: []c.KickoffDrawingRow{{Key: "R01", Racks: []c.KickoffDrawingRack{{Key: "R01-1", Box: box{X: 100, Y: 100, Width: 20, Height: 20}}}}}}
+	ev := []Evidence{
+		{ID: "cool", Text: "CRAH", Box: box{X: 150, Y: 110, Width: 20, Height: 5}},
+		{ID: "value", Text: "210 kW", Box: box{X: 150, Y: 118, Width: 20, Height: 5}},
+		{ID: "supply", Text: "Available power limit per rack 12.5 kW", Box: box{X: 150, Y: 155, Width: 60, Height: 5}},
+		{ID: "panel", Text: "UPS 800 kVA", Box: box{X: 150, Y: 175, Width: 30, Height: 5}},
+		{ID: "design", Text: "Rack design load 18 kW / rack", Box: box{X: 150, Y: 190, Width: 40, Height: 5}},
+	}
+	results := drawingPower(1, ev, &referenceSet{byKey: map[string]int{}})
+	for i := range results {
+		assignPowerScope(&results[i], []c.KickoffDrawingRoom{r}, nil)
+	}
+	if len(results) != 4 || results[0].Kind != "cooling_capacity" || results[1].Kind != "rack_power_limit" || *results[1].Scope != "each_rack_in_room" || results[1].Value != 12.5 || results[2].Unit != "kVA" || results[3].Kind != "rack_design_load" {
+		t.Fatalf("unexpected capacities: %+v", results)
+	}
+}
+
+func TestDrawingJoinsRackPowerByEquipmentScheduleRow(t *testing.T) {
+	at := func(id, text string, x, y, width float64) Evidence {
+		return Evidence{ID: id, Text: text, Box: box{X: x, Y: y, Width: width, Height: 5}}
+	}
+	room := c.KickoffDrawingRoom{Key: "area", Box: box{X: 200, Y: 300, Width: 100, Height: 80},
+		Rows: []c.KickoffDrawingRow{{Key: "R01", Racks: []c.KickoffDrawingRack{
+			{Key: "a", Label: ref("A01"), Box: box{X: 200, Y: 300, Width: 20, Height: 35}},
+			{Key: "b", Label: ref("A02"), Box: box{X: 220, Y: 300, Width: 20, Height: 35}},
+		}}}}
+	page := Page{Result: c.KickoffDrawingPage{Page: 1, Rooms: []c.KickoffDrawingRoom{room}}, Evidence: []Evidence{
+		at("schedule", "Rack load schedule", 20, 10, 100),
+		at("id", "Rack ID", 25, 28, 34), at("limit", "Available power (kW)", 95, 28, 80),
+		at("a", "A01", 28, 43, 15), at("a-watts", "12.5", 111, 43, 18),
+		at("b", "A02", 28, 58, 15), at("b-watts", "9", 113, 58, 8),
+		at("unknown", "25 kW", 204, 310, 9),
+	}}
+	g := geometry{}
+	for _, y := range []float64{24, 39, 54, 69} {
+		g.axes = append(g.axes, segment{point{X: 20, Y: y}, point{X: 188, Y: y}})
+	}
+	collectReferences(g, &page)
+	facts := *page.Result.Power
+	if len(facts) != 3 {
+		t.Fatalf("expected two table values and one unknown, got %+v", facts)
+	}
+	bound := map[string]float64{}
+	for _, f := range facts {
+		if f.Kind == "rack_power_limit" && *f.Scope == "specific_rack" && f.RackKey != nil {
+			bound[*f.RackKey] = f.Value
+		}
+	}
+	if bound["a"] != 12.5 || bound["b"] != 9 {
+		t.Fatalf("exact placement did not retain its table value: %v", bound)
+	}
+	if facts[0].RackKey != nil || facts[0].Kind != "unspecified_capacity" {
+		t.Fatalf("unlabelled kW next to A01 claimed a power limit: %+v", facts[0])
+	}
+}
+
+func ref[T any](v T) *T { return &v }

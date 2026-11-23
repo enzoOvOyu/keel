@@ -1,14 +1,13 @@
 package roomdrawing
 
 import (
+	"bufio"
 	"bytes"
 	"context"
-	"encoding/csv"
 	"encoding/xml"
 	"fmt"
 	"image"
 	"image/png"
-	"io"
 	"math"
 	"os"
 	"os/exec"
@@ -22,12 +21,13 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "room-drawing-v1"
+const Version = "room-drawing-v2"
 
 type Evidence struct {
 	ID   string `json:"id"`
 	Text string `json:"text"`
 	Box  box    `json:"box"`
+	line string
 }
 
 type Page struct {
@@ -91,20 +91,25 @@ func Extract(ctx context.Context, pdf string, n int) (Page, error) {
 	}
 	result := c.KickoffDrawingPage{Page: n, Width: g.width, Height: g.height, Rooms: []c.KickoffDrawingRoom{}}
 	if _, err := exec.LookPath("tesseract"); err == nil && len(g.boxes) > 0 {
-		ocrCtx, cancel := context.WithTimeout(ctx, 55*time.Second)
+		ocrCtx, cancel := context.WithTimeout(ctx, 75*time.Second)
 		defer cancel()
-		// Read dimensions near the rack areas, then OCR only the centers of the
-		// cabinet boxes. HVAC lines and glyph outlines stay in the preview.
+		// 先保留经尺寸核准的布局与设备编号，再识别图签和图中注释。
 		rough := g.cabinetRows(nominalScale(words))
-		words = append(words, dimensionOCR(ocrCtx, img, g, rough, words)...)
 		result.Scale = checkedScale(g, words)
+		if result.Scale == nil {
+			words = append(words, dimensionOCR(ocrCtx, img, g, rough, words)...)
+			result.Scale = checkedScale(g, words)
+		}
 		rooms := groupRooms(g.cabinetRows(scaleValue(result.Scale, nominalScale(words))))
 		plan := img
-		if underlay := planUnderlay(img); underlay != nil {
+		if underlay := planUnderlay(plan); underlay != nil {
 			plan = underlay
+			words = append(words, floorPlanAnnotations(ocrCtx, plan, g, rooms)...)
 		}
-		labels := cabinetLabels(ocrCtx, plan, g, rooms)
-		words = append(words, roomText(ocrCtx, plan, g, rooms)...)
+		marks := cabinetLabels(ocrCtx, plan, g, rooms)
+		words = append(words, sheetOCR(ocrCtx, img, g)...)
+		words = rereadShortRatings(ocrCtx, img, g, words)
+		labels := recognizeCabinets(rooms, words, marks)
 		result.Rooms = drawingRooms(n, rooms, words, labels)
 	} else {
 		result.Scale = checkedScale(g, words)
@@ -112,10 +117,14 @@ func Extract(ctx context.Context, pdf string, n int) (Page, error) {
 	}
 	out.Result = result
 	out.Evidence = evidence(n, words)
+	collectReferences(g, &out)
 	var preview bytes.Buffer
 	previewWidth := min(2400, img.Bounds().Dx())
 	previewHeight := max(1, previewWidth*img.Bounds().Dy()/img.Bounds().Dx())
-	if err = png.Encode(&preview, sampleImage(img, img.Bounds(), previewWidth, previewHeight)); err != nil {
+	previewImage := image.NewGray(image.Rect(0, 0, previewWidth, previewHeight))
+	// 预览不参与 OCR，用双线性缩放避免整页高阶重采样的中间缓冲。
+	draw.ApproxBiLinear.Scale(previewImage, previewImage.Bounds(), img, img.Bounds(), draw.Src, nil)
+	if err = png.Encode(&preview, previewImage); err != nil {
 		return out, err
 	}
 	out.Preview = preview.Bytes()
@@ -173,7 +182,7 @@ func ocr(ctx context.Context, img image.Image, mode string, options ...string) [
 		return nil
 	}
 	var input bytes.Buffer
-	if png.Encode(&input, img) != nil {
+	if (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&input, img) != nil {
 		return nil
 	}
 	args := append([]string{"stdin", "stdout", "-l", "eng", "--psm", mode}, options...)
@@ -184,15 +193,15 @@ func ocr(ctx context.Context, img image.Image, mode string, options ...string) [
 	if err != nil {
 		return nil
 	}
-	reader := csv.NewReader(bytes.NewReader(out))
-	reader.Comma, reader.LazyQuotes, reader.FieldsPerRecord = '\t', true, -1
-	var words []word
-	for {
-		fields, err := reader.Read()
-		if err == io.EOF {
-			return words
-		}
-		if err != nil || len(fields) != 12 || fields[0] != "5" || strings.TrimSpace(fields[11]) == "" {
+	return ocrPages(out)[1]
+}
+
+func ocrPages(raw []byte) map[int][]word {
+	scanner := bufio.NewScanner(bytes.NewReader(raw))
+	pages := map[int][]word{}
+	for scanner.Scan() {
+		fields := strings.SplitN(scanner.Text(), "\t", 12)
+		if len(fields) != 12 || fields[0] != "5" || strings.TrimSpace(fields[11]) == "" {
 			continue
 		}
 		var v [5]float64
@@ -200,9 +209,11 @@ func ocr(ctx context.Context, img image.Image, mode string, options ...string) [
 			v[i], _ = strconv.ParseFloat(fields[6+i], 64)
 		}
 		if v[4] >= 22 {
-			words = append(words, word{strings.TrimSpace(fields[11]), box{X: v[0], Y: v[1], Width: v[2], Height: v[3]}, strings.Join(fields[2:5], "."), v[4]})
+			p, _ := strconv.Atoi(fields[1])
+			pages[p] = append(pages[p], word{strings.TrimSpace(fields[11]), box{X: v[0], Y: v[1], Width: v[2], Height: v[3]}, strings.Join(fields[2:5], "."), v[4]})
 		}
 	}
+	return pages
 }
 
 func rasterBounds(src image.Image, g geometry, clip box) image.Rectangle {
@@ -429,19 +440,91 @@ func readCabinetLabels(ctx context.Context, src image.Image, g geometry, racks [
 	}
 }
 
-func roomText(ctx context.Context, src image.Image, g geometry, rooms [][]cabinetRow) []word {
+func sheetOCR(ctx context.Context, img image.Image, g geometry) []word {
+	// 上下裁片保留整条图签、横向设备标注和表行，同时限制单次 OCR 的内存。
+	band := g.height / 4
 	var words []word
-	for i, rows := range rooms {
-		b := regionBox(rows)
-		// Sparse annotations are cheaper and more legible per region than OCR
-		// over the complete construction sheet. Leave space for room tags.
-		b.X -= 12
-		b.Y -= 20
-		b.Width += 24
-		b.Height += 40
-		words = append(words, cropOCR(ctx, src, g, b, 1, fmt.Sprintf("room-%d-", i))...)
+	for _, i := range []int{1, 2, 3, 0} {
+		y := float64(i) * band
+		words = append(words, cropOCR(ctx, img, g,
+			box{X: 0, Y: max(0, y-15), Width: g.width, Height: min(g.height-y, band+27)},
+			1.08, fmt.Sprintf("sheet-%d-", i))...)
 	}
 	return words
+}
+
+func floorPlanAnnotations(ctx context.Context, plan image.Image, g geometry, rooms [][]cabinetRow) []word {
+	var words []word
+	for i, rows := range rooms {
+		region := regionBox(rows)
+		// 建筑底图中的机房标签和散热设备标牌常被深色暖通线压住。
+		// 对底图单独读字，保留其页内坐标以便回到原图。
+		area := box{X: max(0, region.X-9), Y: max(0, region.Y-9), Width: region.Width + 18, Height: region.Height + 18}
+		words = append(words, cropOCR(ctx, plan, g, area, 1.2, fmt.Sprintf("floor-%d-", i))...)
+	}
+	return words
+}
+
+func rereadShortRatings(ctx context.Context, img image.Image, g geometry, words []word) []word {
+	all := evidence(0, words)
+	type rating struct {
+		evidence Evidence
+		family   string
+		digits   string
+		unit     string
+	}
+	var ratings []rating
+	repeated := map[[3]string]int{}
+	for _, e := range all {
+		m := powerValue.FindStringSubmatch(e.Text)
+		if len(m) == 0 {
+			continue
+		}
+		label := coolingMark.FindString(e.Text)
+		if label == "" {
+			if caption := powerCaption(e, all); caption != nil {
+				label = coolingMark.FindString(caption.Text)
+			}
+		}
+		if label != "" {
+			r := rating{e, strings.ToUpper(label), m[1], strings.ToUpper(m[2])}
+			ratings = append(ratings, r)
+			repeated[[3]string{r.family, r.digits, r.unit}]++
+		}
+	}
+	replaced := map[string]bool{}
+	var corrected []word
+	for i, rating := range ratings {
+		if ctx.Err() != nil {
+			break
+		}
+		for key, count := range repeated {
+			if key[0] != rating.family || key[2] != rating.unit || count < 3 ||
+				len(key[1]) <= len(rating.digits) || !strings.HasSuffix(key[1], rating.digits) {
+				continue
+			}
+			b := rating.evidence.Box
+			area := box{X: b.X - 7, Y: b.Y - 2, Width: b.Width + 12, Height: b.Height + 4}
+			candidates := cropOCR(ctx, img, g, area, 2, fmt.Sprintf("rating-refine-%d-", i), "-c", "tessedit_char_whitelist=0123456789.kKWwVvaAMm")
+			if len(candidates) == 1 && candidates[0].confidence >= 70 {
+				match := powerValue.FindStringSubmatch(candidates[0].text)
+				if len(match) > 0 && strings.EqualFold(match[2], rating.unit) && len(match[1]) > len(rating.digits) && strings.HasSuffix(match[1], rating.digits) {
+					replaced[rating.evidence.line] = true
+					corrected = append(corrected, candidates[0])
+				}
+			}
+			break
+		}
+	}
+	if len(replaced) == 0 {
+		return words
+	}
+	for _, w := range words {
+		if !replaced[w.line] {
+			corrected = append(corrected, w)
+		}
+	}
+	return corrected
 }
 
 func regionBox(rows []cabinetRow) box {
@@ -454,7 +537,7 @@ func regionBox(rows []cabinetRow) box {
 
 var roomPattern = regexp.MustCompile(`(?i)\b(?:data\s*hall|server\s*room|equipment\s*room|computer\s*room)[\s:#-]*[a-z]{0,3}[0-9]+(?:[.-][0-9]+)?\b`)
 
-func drawingRooms(n int, groups [][]cabinetRow, words []word, labels map[box]string) []c.KickoffDrawingRoom {
+func drawingRooms(n int, groups [][]cabinetRow, words []word, labels map[box]cabinetText) []c.KickoffDrawingRoom {
 	sort.SliceStable(groups, func(i, j int) bool {
 		a, b := regionBox(groups[i]), regionBox(groups[j])
 		if math.Abs(a.Y-b.Y) > .25 {
@@ -468,10 +551,12 @@ func drawingRooms(n int, groups [][]cabinetRow, words []word, labels map[box]str
 		region := regionBox(rows)
 		key := fmt.Sprintf("p%d-area-%d", n, i+1)
 		name := fmt.Sprintf("Area %d", i+1)
+		var nameBox *box
 		for _, e := range allEvidence {
-			if near(region, e.Box, 5) {
+			if near(region, e.Box, 0) {
 				if match := roomPattern.FindString(e.Text); match != "" {
 					name = strings.Join(strings.Fields(match), " ")
+					nameBox = &e.Box
 					break
 				}
 			}
@@ -481,18 +566,27 @@ func drawingRooms(n int, groups [][]cabinetRow, words []word, labels map[box]str
 			_, _, b, _ := along(rows[j].box, rows[j].axis)
 			return a < b
 		})
-		out := c.KickoffDrawingRoom{Key: key, Name: name, Box: region, RowAxis: c.KickoffDrawingRoomRowAxis(rows[0].axis), Rows: []c.KickoffDrawingRow{}}
+		out := c.KickoffDrawingRoom{Key: key, Name: name, NameEvidence: nameBox, Box: region, RowAxis: c.KickoffDrawingRoomRowAxis(rows[0].axis), Rows: []c.KickoffDrawingRow{}}
 		for ri, row := range rows {
 			r := c.KickoffDrawingRow{Key: fmt.Sprintf("R%02d", ri+1), Racks: []c.KickoffDrawingRack{}}
 			for si, b := range row.racks {
 				cabinet := c.KickoffDrawingRack{Key: fmt.Sprintf("%s-%03d", r.Key, si+1), Box: b}
-				if label := labels[b]; label != "" {
-					cabinet.Label = &label
+				text := labels[b]
+				if text.kind == "" {
+					text.kind = "unclassified"
+				}
+				cabinet.Kind = &text.kind
+				if text.label != "" {
+					cabinet.Label = &text.label
+				}
+				if text.marking != "" {
+					cabinet.Marking = &text.marking
 				}
 				r.Racks = append(r.Racks, cabinet)
 			}
 			out.Rows = append(out.Rows, r)
 		}
+		populateRoomGeometry(&out)
 		rooms = append(rooms, out)
 	}
 	return rooms
@@ -507,7 +601,7 @@ func evidence(page int, words []word) []Evidence {
 			out[i].Box = union(out[i].Box, w.box)
 		} else {
 			indices[w.line] = len(out)
-			out = append(out, Evidence{ID: fmt.Sprintf("p%d-text-%d", page, len(out)+1), Text: w.text, Box: w.box})
+			out = append(out, Evidence{ID: fmt.Sprintf("p%d-text-%d", page, len(out)+1), Text: w.text, Box: w.box, line: w.line})
 		}
 	}
 	return out
