@@ -17,12 +17,11 @@ import { planningHeaders } from "./interactive-api";
 import {
   DrawingRoomCanvas,
   drawingClearanceKey,
-  drawingFrontEdge,
   drawingPlanBox,
   isNonRack,
 } from "./DrawingRoomCanvas";
 import { DrawingEvidence, type DrawingFocus } from "./DrawingEvidence";
-import { RoomPowerSettings } from "./RoomPowerSettings";
+import { RoomPowerSettings, type RackPower } from "./RoomPowerSettings";
 
 type S = components["schemas"];
 type Mapped = S["KickoffPlanningMapped"];
@@ -39,6 +38,10 @@ type RoomInputs = Pick<
   "resources" | "room_layouts"
 >;
 type UpdatePower = Parameters<typeof RoomPowerSettings>[0]["onApply"];
+type ApplyDrawing = (
+  data: Mapped,
+  power: ReadonlyMap<string, RackPower>,
+) => void;
 
 export function RoomDrawingImport({
   active,
@@ -49,7 +52,7 @@ export function RoomDrawingImport({
 }: {
   active: boolean;
   disabled: boolean;
-  onApply: (data: Mapped) => void;
+  onApply: ApplyDrawing;
   roomInputs: RoomInputs;
   onPower: UpdatePower;
 }) {
@@ -236,7 +239,7 @@ function DrawingReview({
   pages: Page[];
   aiUnavailable: boolean;
   disabled: boolean;
-  onApply: (data: Mapped) => void;
+  onApply: ApplyDrawing;
   roomInputs: RoomInputs;
   onPower: UpdatePower;
 }) {
@@ -328,25 +331,41 @@ function DrawingRoomReview({
   room: Room;
   aiUnavailable: boolean;
   disabled: boolean;
-  onApply: (data: Mapped) => void;
+  onApply: ApplyDrawing;
   resources: RoomInputs["resources"];
   onPower: UpdatePower;
   savedLayout?: Layout;
 }) {
   const { t } = useTranslation();
   const scope = useEngineering().data;
-  const [name, setName] = useState(roomLabel(t, room.name));
-  const [site, setSite] = useState("");
-  const [model, setModel] = useState("");
+  const [name, setName] = useState(
+    savedLayout?.room || roomLabel(t, room.name),
+  );
+  const [site, setSite] = useState(savedLayout?.site || "");
+  const [model, setModel] = useState(savedLayout?.model_revision_id || "");
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedFeature, setSelectedFeature] = useState<string>();
-  const [excluded, setExcluded] = useState(new Set<string>());
+  const [excluded, setExcluded] = useState(() => {
+    const applied = savedLayout?.drawing?.placements;
+    if (!applied) return new Set<string>();
+    const saved = new Set(applied.map((p) => drawingBoxKey(p.source_box)));
+    return new Set(
+      room.rows.flatMap((row) =>
+        row.racks
+          .filter((r) => !saved.has(drawingBoxKey(r.box)))
+          .map((r) => r.key),
+      ),
+    );
+  });
   const [labels, setLabels] = useState<Record<string, string>>({});
+  const [rackPower, setRackPower] = useState(new Map<string, RackPower>());
   const [points, setPoints] = useState<Point[]>([]);
   const [calibrating, setCalibrating] = useState(false);
-  const [wholePage, setWholePage] = useState(false);
-  const [view, setView] = useState<"canvas" | "source">("canvas");
+  const [calibration, setCalibration] = useState(
+    savedLayout?.drawing?.scale?.calibration,
+  );
   const [focus, setFocus] = useState<DrawingFocus>();
+  const showSource = calibrating || !!focus;
   const drawingViewport = useRef<HTMLDivElement>(null);
   const [distance, setDistance] = useState("");
   const [routing, setRouting] = useState<Routing>(() => ({
@@ -356,10 +375,6 @@ function DrawingRoomReview({
   }));
   const racks = room.rows.flatMap((r) => r.racks);
   const rack = racks.find((r) => r.key === selected);
-  const rackRow = room.rows.find((row) =>
-    row.racks.some((r) => r.key === selected),
-  );
-  const frontEdge = drawingFrontEdge(room.row_axis, rackRow?.facing);
   const feature = room.spatial_features?.find((f) => f.key === selectedFeature);
   const clearance = room.row_clearances?.find(
     (gap) =>
@@ -377,9 +392,48 @@ function DrawingRoomReview({
   const included = racks.filter((r) => !excluded.has(r.key) && !isNonRack(r));
   const count = included.length;
   const unread = included.filter(
-    (r) => !(labels[r.key]?.trim() || r.label),
+    (r) => !(labels[r.key] ?? r.label)?.trim(),
   ).length;
-  const calibration =
+  const placements = new Map(
+    savedLayout?.drawing?.placements.map((p) => [
+      drawingBoxKey(p.source_box),
+      p.resource_key,
+    ]),
+  );
+  const savedResources = new Map(resources.map((r) => [r.resource_key, r]));
+  const powerResources = included.map((r) => ({
+    available_u: [],
+    ...savedResources.get(placements.get(drawingBoxKey(r.box)) || ""),
+    ...rackPower.get(r.key),
+    resource_key: r.key,
+  }));
+  const powerLabels = new Map(
+    included.map((r) => {
+      const label = (labels[r.key] ?? r.label)?.trim();
+      return [r.key, label ? `${r.key} · ${label}` : r.key];
+    }),
+  );
+  const hasDrawingPower =
+    page.discipline !== "hvac" &&
+    page.power?.some(
+      (p) => p.kind === "rack_power_limit" && p.room_key === room.key,
+    );
+  const setPower: UpdatePower = (keys, patch) => {
+    setRackPower((current) => {
+      const next = new Map(current);
+      for (const key of keys) next.set(key, { ...next.get(key), ...patch });
+      return next;
+    });
+    const selection = new Set(keys);
+    const applied = included
+      .filter((r) => selection.has(r.key))
+      .flatMap((r) => {
+        const key = placements.get(drawingBoxKey(r.box));
+        return key ? [key] : [];
+      });
+    if (applied.length) onPower(applied, patch);
+  };
+  const draftCalibration =
     points.length === 2 &&
     Number(distance) > 0 &&
     Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) >= 1
@@ -401,7 +455,7 @@ function DrawingRoomReview({
       drawingId,
       page.page,
     ],
-    enabled: view === "source",
+    enabled: showSource,
     queryFn: async ({ signal }) =>
       unwrap(
         await api.GET(
@@ -445,23 +499,50 @@ function DrawingRoomReview({
           },
         ),
       );
-      onApply({
-        ...result,
-        room_layouts: result.room_layouts?.map((layout) => ({
-          ...layout,
-          ...routing,
-        })),
-      });
+      const sourceRacks = new Map(
+        included.map((r) => [drawingBoxKey(r.box), r.key]),
+      );
+      const power = new Map<string, RackPower>();
+      for (const placement of result.room_layouts?.[0]?.drawing?.placements ||
+        []) {
+        const rackKey = sourceRacks.get(drawingBoxKey(placement.source_box));
+        if (!rackKey) continue;
+        const previous = savedResources.get(
+          placements.get(drawingBoxKey(placement.source_box)) || "",
+        );
+        const edited = rackPower.get(rackKey);
+        // Keep declared power when a user's corrected rack mark changes the draft resource key.
+        if (
+          previous?.resource_key !== placement.resource_key &&
+          previous?.available_power_w != null
+        ) {
+          power.set(placement.resource_key, {
+            available_power_w: previous.available_power_w,
+            power_supply_type: previous.power_supply_type,
+            input_voltage_v: previous.input_voltage_v,
+            dual_feed: previous.dual_feed,
+            ...edited,
+          });
+        } else if (edited) {
+          power.set(placement.resource_key, edited);
+        }
+      }
+      onApply(
+        {
+          ...result,
+          room_layouts: result.room_layouts?.map((layout) => ({
+            ...layout,
+            ...routing,
+          })),
+        },
+        power,
+      );
       return result;
     },
   });
-  const pad = Math.min(room.box.width, room.box.height) * 0.075;
-  const b = room.box;
   const region = focus
     ? evidenceViewBox(focus)
-    : wholePage
-      ? `0 0 ${page.width} ${page.height}`
-      : `${b.x - pad} ${b.y - pad} ${b.width + pad * 2} ${b.height + pad * 2}`;
+    : `0 0 ${page.width} ${page.height}`;
   const addCalibrationPoint = (e: MouseEvent<SVGSVGElement>) => {
     if (!calibrating) return;
     const svg = e.currentTarget;
@@ -502,61 +583,35 @@ function DrawingRoomReview({
               </Badge>
             )}
           </div>
-          <div className="flex flex-wrap gap-1">
-            {(["canvas", "source"] as const).map((tab) => (
-              <Button
-                key={tab}
-                type="button"
-                size="sm"
-                variant={tab === view ? "secondary" : "ghost"}
-                aria-pressed={tab === view}
-                onClick={() => {
-                  setView(tab);
-                  if (tab === "canvas") setCalibrating(false);
-                  setFocus(undefined);
-                }}
-              >
-                {t(
-                  tab === "canvas"
-                    ? "roomDrawing.canvas"
-                    : "roomDrawing.source",
-                )}
-              </Button>
-            ))}
-            {view === "source" && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setFocus(undefined);
-                  setWholePage(!wholePage || !!focus);
-                }}
-              >
-                {t(
-                  wholePage && !focus
-                    ? "roomDrawing.fitRoom"
-                    : "roomDrawing.fullPage",
-                )}
-              </Button>
-            )}
+          {showSource ? (
             <Button
               type="button"
-              aria-pressed={calibrating}
-              variant={calibrating ? "secondary" : "ghost"}
               size="sm"
+              variant="outline"
               onClick={() => {
-                setCalibrating(!calibrating);
-                if (!calibrating) {
-                  setView("source");
-                  setFocus(undefined);
-                  setWholePage(true);
-                }
+                setFocus(undefined);
+                setCalibrating(false);
               }}
             >
-              {t("roomDrawing.calibrate")}
+              {t("roomDrawing.backToCanvas")}
             </Button>
-          </div>
+          ) : (
+            !metersPerPoint &&
+            !disabled && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setPoints([]);
+                  setDistance("");
+                  setCalibrating(true);
+                }}
+              >
+                {t("roomDrawing.calibrate")}
+              </Button>
+            )
+          )}
         </div>
         <DrawingEvidence
           page={page}
@@ -564,11 +619,10 @@ function DrawingRoomReview({
           onLocate={(next) => {
             setFocus(next);
             setCalibrating(false);
-            setView("source");
             drawingViewport.current?.scrollIntoView({ block: "start" });
           }}
         />
-        {view === "canvas" ? (
+        {!showSource ? (
           <DrawingRoomCanvas
             room={room}
             metersPerPoint={metersPerPoint}
@@ -603,33 +657,6 @@ function DrawingRoomReview({
                     preserveAspectRatio="none"
                   />
                 )}
-                {!calibrating &&
-                  !focus &&
-                  racks.map((r) => (
-                    <rect
-                      key={r.key}
-                      x={r.box.x}
-                      y={r.box.y}
-                      width={r.box.width}
-                      height={r.box.height}
-                      fill="currentColor"
-                      stroke="currentColor"
-                      strokeWidth={selected === r.key ? "2" : "1"}
-                      vectorEffect="non-scaling-stroke"
-                      className={`cursor-pointer outline-none transition-colors hover:fill-primary/25 focus-visible:stroke-primary ${selected === r.key ? "fill-primary/30 text-primary" : excluded.has(r.key) || isNonRack(r) ? "fill-transparent text-muted-foreground/35" : "fill-primary/10 text-primary/65"}`}
-                      role="button"
-                      tabIndex={0}
-                      aria-pressed={selected === r.key}
-                      aria-label={r.label ? `${r.key} ${r.label}` : r.key}
-                      onClick={() => selectRack(r.key)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          selectRack(r.key);
-                        }
-                      }}
-                    />
-                  ))}
                 {focus?.paths?.map((path, index) => (
                   <polyline
                     key={index}
@@ -682,19 +709,6 @@ function DrawingRoomReview({
         )}
       </div>
       <aside className="flex h-full min-w-0 flex-col gap-3 p-4">
-        <div
-          className="flex items-center gap-2 text-xs text-muted-foreground"
-          role="status"
-        >
-          {(page.scale || calibration) && (
-            <Check className="size-3.5 text-success" />
-          )}
-          {t(
-            page.scale || calibration
-              ? "roomDrawing.scaleReady"
-              : "roomDrawing.scaleUnknown",
-          )}
-        </div>
         {aiUnavailable && (
           <p className="text-xs leading-5 text-muted-foreground">
             {t("roomDrawing.aiUnavailable")}
@@ -708,25 +722,24 @@ function DrawingRoomReview({
             <Field label={t("roomDrawing.distance")}>
               <Input
                 type="number"
+                aria-label={t("roomDrawing.distance")}
                 min="0.001"
                 step="any"
                 value={distance}
                 onChange={(e) => setDistance(e.target.value)}
               />
             </Field>
-            {points.length > 0 && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setPoints([]);
-                  setDistance("");
-                }}
-              >
-                {t("roomDrawing.undoCalibration")}
-              </Button>
-            )}
+            <Button
+              type="button"
+              size="sm"
+              disabled={!draftCalibration}
+              onClick={() => {
+                setCalibration(draftCalibration);
+                setCalibrating(false);
+              }}
+            >
+              {t("roomDrawing.confirmCalibration")}
+            </Button>
           </div>
         )}
         <Field label={t("roomDrawing.room")}>
@@ -792,18 +805,18 @@ function DrawingRoomReview({
                   <p className="break-words text-xs leading-5 text-muted-foreground">
                     {feature.evidence_text}
                   </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setFocus({ box: feature.source_box });
-                      setView("source");
-                      setCalibrating(false);
-                    }}
-                  >
-                    {t("roomDrawing.locateFeature")}
-                  </Button>
+                  {room.needs_review && !showSource && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setFocus({ box: feature.source_box });
+                      }}
+                    >
+                      {t("roomDrawing.locateFeature")}
+                    </Button>
+                  )}
                 </>
               )}
             </>
@@ -825,13 +838,6 @@ function DrawingRoomReview({
                   })}
                 </p>
               )}
-              {frontEdge && (
-                <p className="text-xs text-muted-foreground">
-                  {t("roomDrawing.frontDirection", {
-                    direction: t("roomDrawing.direction." + frontEdge),
-                  })}
-                </p>
-              )}
               <Input
                 aria-label={t("roomDrawing.mark")}
                 placeholder={t("roomDrawing.markUnknown")}
@@ -841,6 +847,16 @@ function DrawingRoomReview({
                   setLabels({ ...labels, [rack.key]: e.target.value })
                 }
               />
+              {!(labels[rack.key] ?? rack.label)?.trim() && !showSource && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setFocus({ box: rack.box })}
+                >
+                  {t("roomDrawing.verifyRackMark")}
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -865,6 +881,16 @@ function DrawingRoomReview({
             </p>
           )}
         </div>
+        {count > 0 &&
+          !disabled &&
+          (resources.length > 0 || !hasDrawingPower) && (
+            <RoomPowerSettings
+              resources={powerResources}
+              rackLabel={(key) => powerLabels.get(key) || key}
+              initiallyOpen={!resources.length}
+              onApply={setPower}
+            />
+          )}
         <details className="rounded-lg border p-3 text-sm">
           <summary className="cursor-pointer font-medium">
             {t("roomDrawing.routing")}
@@ -931,7 +957,13 @@ function DrawingRoomReview({
           <Button
             type="button"
             className="w-full"
-            disabled={disabled || apply.isPending || !name.trim() || !count}
+            disabled={
+              disabled ||
+              calibrating ||
+              apply.isPending ||
+              !name.trim() ||
+              !count
+            }
             onClick={() => apply.mutate()}
           >
             {apply.isPending ? (
@@ -954,12 +986,13 @@ function DrawingRoomReview({
             </div>
           )}
         </div>
-        {resources.length > 0 && !disabled && (
-          <RoomPowerSettings resources={resources} onApply={onPower} />
-        )}
       </aside>
     </div>
   );
+}
+
+function drawingBoxKey(box: S["KickoffDrawingBox"]) {
+  return `${box.x},${box.y},${box.width},${box.height}`;
 }
 
 function evidenceViewBox({ box, paths }: DrawingFocus) {

@@ -211,6 +211,12 @@ function Drawing({
         const highlighted = selection?.highlighted.has(key);
         const count = selection?.counts.get(key) ?? 0;
         const label = r.displayLabel ?? (key.split("-").at(-1) || key);
+        const placement =
+          cad && label && !r.excluded
+            ? rackLabelPlacement(label, w, h, zoom)
+            : undefined;
+        const centerX = ox + x + w / 2;
+        const centerY = oy + y + h / 2;
         const showDetail =
           !cad && (!selection || (w * zoom >= 30 && h * zoom >= 30));
         const detail = cad
@@ -254,7 +260,7 @@ function Drawing({
           >
             {selection && (
               <title>
-                {key} · {detail}
+                {[key, cad ? label : detail].filter(Boolean).join(" · ")}
               </title>
             )}
             <rect
@@ -310,20 +316,25 @@ function Drawing({
                 vectorEffect="non-scaling-stroke"
               />
             )}
-            {(!cad ||
-              (label &&
-                !r.excluded &&
-                h * zoom >= 15 &&
-                w * zoom >= label.length * 6 + 7)) && (
+            {(!cad || placement) && (
               <text
-                x={ox + x + w / 2}
-                y={oy + y + h / 2}
+                x={centerX}
+                y={centerY}
                 textAnchor="middle"
                 dominantBaseline={!showDetail ? "central" : undefined}
-                className="fill-foreground text-[13px] font-medium"
+                className="pointer-events-none fill-foreground text-[13px] font-medium tabular-nums"
+                transform={
+                  placement?.vertical
+                    ? `rotate(-90 ${centerX} ${centerY})`
+                    : undefined
+                }
+                textLength={placement?.maxLength}
+                lengthAdjust={
+                  placement?.maxLength ? "spacingAndGlyphs" : undefined
+                }
                 style={
-                  cad
-                    ? { fontSize: 10 / zoom }
+                  placement
+                    ? { fontSize: placement.fontSize }
                     : selection
                       ? {
                           fontSize: Math.min(
@@ -370,6 +381,32 @@ function Drawing({
       })}
     </svg>
   );
+}
+
+function rackLabelPlacement(
+  label: string,
+  width: number,
+  height: number,
+  zoom: number,
+) {
+  const units = Array.from(label).reduce(
+    (sum, char) => sum + (char.codePointAt(0)! < 128 ? 0.62 : 1),
+    0,
+  );
+  const w = width * zoom - 2;
+  const h = height * zoom - 2;
+  const horizontalSize = Math.min(h, w / units);
+  const verticalSize = Math.min(w, h / units);
+  const vertical = horizontalSize < 9 && verticalSize > horizontalSize;
+  const available = vertical ? h : w;
+  const crossSize = vertical ? w : h;
+  if (crossSize < 8 || available < Math.max(7, units * 4)) return undefined;
+  const pixels = Math.max(8, Math.min(11, crossSize, available / units));
+  return {
+    vertical,
+    fontSize: pixels / zoom,
+    maxLength: pixels * units > available ? available / zoom : undefined,
+  };
 }
 
 function rackFrontPath(

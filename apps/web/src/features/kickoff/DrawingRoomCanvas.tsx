@@ -101,7 +101,7 @@ export function DrawingRoomCanvas({
           resource_key: r.key,
           row_index: i,
           slot_index: j,
-          displayLabel: labels[r.key] || r.label || "",
+          displayLabel: (labels[r.key] ?? r.label ?? "").trim(),
           drawing_box: box,
           excluded: excluded.has(r.key) || isNonRack(r),
           frontEdge: drawingFrontEdge(room.row_axis, row.facing),

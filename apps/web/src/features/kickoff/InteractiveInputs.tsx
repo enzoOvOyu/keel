@@ -743,7 +743,7 @@ export function PlanningInputs({
                     ),
                   });
                 }}
-                onApply={(data) => {
+                onApply={(data, power) => {
                   const next = mergeDrawingRoom(
                     drawingApplied
                       ? value
@@ -752,7 +752,14 @@ export function PlanningInputs({
                     t("roomDrawing.sameRoom"),
                   );
                   if (!drawingApplied) setManualDraft(roomDraft(value));
-                  change(next);
+                  change({
+                    ...next,
+                    resources: next.resources.map((rack) =>
+                      power.has(rack.resource_key)
+                        ? { ...rack, ...power.get(rack.resource_key) }
+                        : rack,
+                    ),
+                  });
                 }}
               />
             </TabsContent>

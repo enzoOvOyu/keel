@@ -6,30 +6,42 @@ import { Input } from "@keel/ui/components/input";
 import { Field, Choice } from "./InteractiveFields";
 
 type Rack = components["schemas"]["KickoffInteractiveRackResource"];
-type Power = Pick<
+export type RackPower = Pick<
   Rack,
   "available_power_w" | "power_supply_type" | "input_voltage_v" | "dual_feed"
 >;
 export function RoomPowerSettings({
   resources,
   onApply,
+  rackLabel = (key) => key,
+  initiallyOpen = false,
 }: {
   resources: Rack[];
-  onApply: (keys: string[], patch: Power) => void;
+  onApply: (keys: string[], patch: RackPower) => void;
+  rackLabel?: (key: string) => string;
+  initiallyOpen?: boolean;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const [target, setTarget] = useState("all");
+  const [open, setOpen] = useState(initiallyOpen);
+  const scope = resources.some((r) => r.resource_key === target)
+    ? target
+    : "all";
   const selected =
-    target === "all"
+    scope === "all"
       ? resources
-      : resources.filter((r) => r.resource_key === target);
+      : resources.filter((r) => r.resource_key === scope);
   const missing = resources.filter(
     (r) => !(r.available_power_w && r.available_power_w > 0),
   ).length;
   return (
-    <details className="rounded-lg border p-3 text-sm">
+    <details
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      className="rounded-lg border p-3 text-sm"
+    >
       <summary className="cursor-pointer font-medium">
         {w("电力信息", "Power information")}
         <span className="ml-2 text-xs font-normal text-muted-foreground">
@@ -52,7 +64,7 @@ export function RoomPowerSettings({
           <Field label={w("应用范围", "Apply to")}>
             <Choice
               label={w("电力信息应用范围", "Power information scope")}
-              value={target}
+              value={scope}
               onChange={setTarget}
               options={[
                 [
@@ -63,13 +75,17 @@ export function RoomPowerSettings({
                   ),
                 ],
                 ...resources.map(
-                  (r) => [r.resource_key, r.resource_key] as [string, string],
+                  (r) =>
+                    [r.resource_key, rackLabel(r.resource_key)] as [
+                      string,
+                      string,
+                    ],
                 ),
               ]}
             />
           </Field>
           <PowerForm
-            key={JSON.stringify([target, selected.map((r) => r.resource_key)])}
+            key={JSON.stringify([scope, selected.map((r) => r.resource_key)])}
             resources={selected}
             onApply={(patch) =>
               onApply(
@@ -88,20 +104,20 @@ function PowerForm({
   onApply,
 }: {
   resources: Rack[];
-  onApply: (patch: Power) => void;
+  onApply: (patch: RackPower) => void;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
-  const [patch, setPatch] = useState<Power>({});
+  const [patch, setPatch] = useState<RackPower>({});
   const [applied, setApplied] = useState(false);
-  const common = <K extends keyof Power>(key: K): Power[K] => {
+  const common = <K extends keyof RackPower>(key: K): RackPower[K] => {
     const first = resources[0]?.[key];
     return resources.every((r) => r[key] === first) ? first : undefined;
   };
-  const current = <K extends keyof Power>(key: K): Power[K] =>
+  const current = <K extends keyof RackPower>(key: K): RackPower[K] =>
     key in patch ? patch[key] : common(key);
-  const update = (values: Power) => {
+  const update = (values: RackPower) => {
     setPatch((p) => ({ ...p, ...values }));
     setApplied(false);
   };
@@ -148,7 +164,9 @@ function PowerForm({
           onChange={(v) =>
             update({
               power_supply_type:
-                v === "unknown" ? undefined : (v as Power["power_supply_type"]),
+                v === "unknown"
+                  ? undefined
+                  : (v as RackPower["power_supply_type"]),
             })
           }
           options={[

@@ -93,6 +93,25 @@ func TestDrawingAislesDriveFacingAndConstrainCableEstimate(t *testing.T) {
 	if rs[0].room.drawing.Facing != "negative_y" || rs[1].room.drawing.Facing != "positive_y" {
 		t.Fatal("the facing on generated rack placements must match the hot aisle")
 	}
+	out := Compute(in, c.KickoffEngineeringProposal{}, models, nil, ModelKinds{})
+	facings := map[string]string{aKey: "negative_y", bKey: "positive_y"}
+	mapped := 0
+	for _, record := range out.Records["balanced"] {
+		if record.Kind != "resource" {
+			continue
+		}
+		want := facings[record.Label]
+		if record.RackLayout == nil || string(record.RackLayout.Facing) != want || record.Item == nil ||
+			record.Item.Attributes.Engineering == nil ||
+			(*record.Item.Attributes.Engineering)["location.planning_facing"] != want ||
+			(*record.Item.Attributes.Engineering)["location.planning_coordinate_basis"] != "kickoff_room_layout" {
+			t.Fatalf("rack %s did not retain its drawing-facing CMDB planning attributes", record.Label)
+		}
+		mapped++
+	}
+	if mapped != len(facings) {
+		t.Fatalf("expected %d drawing racks in the planning records, got %d", len(facings), mapped)
+	}
 	a := device{rack: aKey, start: 1, height: 2, face: "rear"}
 	b := device{rack: bKey, start: 2, height: 2, face: "rear"}
 	if _, _, basis := cableRouteRange(a, b, rs[0], rs[1], nil, nil, Policy(in)); basis != "unknown" {
