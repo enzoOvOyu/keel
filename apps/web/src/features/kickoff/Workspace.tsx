@@ -1,16 +1,22 @@
 import { RecognitionReference } from "./RecognitionKnowledge";
+import {
+  evidencePreview,
+  sourceAddress,
+  SourceEvidence,
+} from "./SourceEvidence";
 import { BulkModelMatch } from "./BulkModelMatch";
 import type { RowSelectionState } from "@tanstack/react-table";
 import { EquipmentProfiles, useEquipmentProfiles } from "./EquipmentProfiles";
 import { KickoffOverview } from "./Overview";
 import { KickoffLayout } from "./Layout";
-import { ReviewTasks } from "./ReviewTasks";
+import { activeAdoption, ReviewTasks, useAdoption } from "./ReviewTasks";
 import { ConnectionDecision, isConnectionDecision } from "./ConnectionDecision";
 import { ReferenceCleanup } from "./ReferenceCleanup";
 import { FilteredSourceRecords } from "./FilteredSourceRecords";
 import {
   ImportOutcome,
   engineeringGroups,
+  recognitionIssues,
   type EngineeringClasses,
 } from "./ImportOutcome";
 import {
@@ -146,11 +152,12 @@ function State({
     scanning: w("安全扫描", "Scanning"),
     extracting: w("读取资料", "Extracting"),
     normalizing: w("标准化", "Normalizing"),
-    awaiting_review: w("识别已完成 · 待入库", "Extracted · not committed"),
+    awaiting_review: w("待审核", "Awaiting review"),
     committing: w("正在入库", "Committing"),
     partially_committed: w("部分入库", "Partially committed"),
     cancelled: w("已取消", "Cancelled"),
     failed: w("处理失败", "Failed"),
+    committed: w("已入库", "Committed"),
     completed: w("已完成", "Completed"),
     pending: w("等待处理", "Queued"),
     scan_passed: w("扫描通过", "Scan passed"),
@@ -726,7 +733,10 @@ function RecognitionTaskMenu({
                     {new Date(item.created_at).toLocaleString()}
                   </time>
                 </div>
-                <State state={item.state} />
+                <State
+                  state={item.state === "completed" ? "committed" : item.state}
+                  incomplete={recognitionIssues(item).length > 0}
+                />
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -839,6 +849,10 @@ function ImportDetail({
       ),
     refetchInterval: (q) => (active(q.state.data?.state) ? 1500 : false),
   });
+  const adoption = useAdoption(id, !!job.data && job.data.state !== "uploaded");
+  const adoptionState = adoption.data?.items.find((t) =>
+    activeAdoption(t.state),
+  )?.state;
   const running = active(job.data?.state);
   const files = useQuery({
     queryKey: [...queryKey, id, "files", job.data?.state],
@@ -1140,10 +1154,11 @@ function ImportDetail({
         </div>
         <div className="flex items-center gap-2">
           <State
-            state={data.state}
+            state={data.state === "completed" ? "committed" : data.state}
             incomplete={
               !!data.review_summary?.processing ||
-              data.ai_state === "unavailable"
+              data.ai_state === "unavailable" ||
+              recognitionIssues(data).length > 0
             }
           />
           {can("kickoff.import.create") && (
@@ -1269,23 +1284,20 @@ function ImportDetail({
           </TabsTrigger>
         </TabsList>
         {panel !== "processing" &&
-          !(
-            panel === "records" &&
-            (isConnectionDecision(currentGroup) || mappingSection)
-          ) &&
+          (adoptionState ||
+            panel !== "records" ||
+            !(isConnectionDecision(currentGroup) || mappingSection)) &&
           (!running || data.state === "committing") && (
-            <div className="sticky top-2 z-20 mb-5 rounded-xl border bg-card px-5 py-4 shadow-sm">
+            <div className="mb-5 rounded-xl border bg-card px-4 py-3.5 sm:px-5">
               <ReviewTasks
                 importId={id}
                 queryKey={queryKey}
                 job={data}
+                tasks={adoption}
                 scopeLabel={
                   panel === "records"
                     ? selectedRows.length
-                      ? w(
-                          `已选择 ${selectedRows.length} 条`,
-                          `${selectedRows.length} selected records`,
-                        )
+                      ? undefined
                       : filtered
                         ? w(
                             "范围：当前筛选的全部记录",
@@ -1315,8 +1327,8 @@ function ImportDetail({
                 label={
                   panel === "records" && selectedRows.length
                     ? w(
-                        `确认所选 ${selectedRows.length} 条候选并匹配`,
-                        `Confirm & match ${selectedRows.length} selected`,
+                        `确认所选 ${selectedRows.length} 条候选`,
+                        `Confirm ${selectedRows.length} selected candidates`,
                       )
                     : w("选择全部", "Select all")
                 }
@@ -1604,6 +1616,7 @@ function ImportDetail({
                     data.state,
                   )
                 }
+                adoptionState={adoptionState}
                 records={candidates.data?.pages.flatMap((p) => p.items) ?? []}
                 queryKey={queryKey}
                 onResolved={(result) => {
@@ -1696,6 +1709,7 @@ function ImportDetail({
                 open={setCandidate}
                 job={data}
                 queryKey={queryKey}
+                locked={!!adoptionState}
               />
             )}
             {candidates.hasNextPage && (
@@ -1716,6 +1730,7 @@ function ImportDetail({
         onChange={setCandidate}
         close={() => setCandidate(undefined)}
         queryKey={queryKey}
+        adoptionState={adoptionState}
       />
       {mapping && (
         <Mapping
@@ -1889,11 +1904,13 @@ function Evidence({
   onChange,
   close,
   queryKey,
+  adoptionState,
 }: {
   candidate?: Candidate;
   onChange: (candidate: Candidate) => void;
   close: () => void;
   queryKey: unknown[];
+  adoptionState?: string;
 }) {
   const w = useWords();
   const [evidence, setEvidence] = useState<string>();
@@ -1939,6 +1956,7 @@ function Evidence({
               candidate={candidate}
               onChange={onChange}
               queryKey={queryKey}
+              adoptionState={adoptionState}
             />
           )}
           {candidate?.content.warnings.map((x, i) => (
@@ -1961,7 +1979,7 @@ function Evidence({
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
               {w("逐字段来源证据", "Field-level source evidence")}
             </summary>
-            <div className="divide-y">
+            <div className="divide-y border-t">
               {candidate?.content.field_evidence.map((field, i) => {
                 const length =
                   field.field_path === "length_mm" &&
@@ -1969,11 +1987,13 @@ function Evidence({
                     ? `${field.normalized_value / 1000} m`
                     : null;
                 const value =
-                  length ?? field.normalized_value ?? field.raw_value ?? "—";
+                  length ??
+                  evidencePreview(field.normalized_value, field.raw_value, w);
                 return (
                   <button
                     key={i}
-                    className="block w-full px-4 py-3 text-left hover:bg-muted/40"
+                    type="button"
+                    className="block w-full px-4 py-3 text-left hover:bg-muted/40 focus-visible:outline-ring"
                     onClick={() => {
                       setEvidence(field.project_evidence_ref || undefined);
                       setReference(
@@ -1988,11 +2008,14 @@ function Evidence({
                         ? fieldLabel(field.field_path, w)
                         : w("线缆长度", "Cable length")}
                     </span>
-                    <p className="mt-1 break-words text-sm">
-                      {typeof value === "object"
-                        ? JSON.stringify(value)
-                        : String(value)}
-                    </p>
+                    <span className="mt-1 block break-words text-sm">
+                      {value}
+                    </span>
+                    {field.source_kind === "project_file" && (
+                      <span className="mt-1 block break-words text-xs text-muted-foreground">
+                        {sourceAddress(field.resolved_locator, w)}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -2038,17 +2061,7 @@ function Evidence({
           <ErrorNotice error={data.error} />
           {data.isFetching && <Skeleton className="h-24" />}
           {evidence && data.data && (
-            <div className="space-y-3 rounded-lg bg-muted/40 p-4">
-              <h3 className="text-sm font-semibold">
-                {w("原始证据", "Original evidence")}
-              </h3>
-              <p className="break-words text-xs text-muted-foreground">
-                {JSON.stringify(data.data.locator)}
-              </p>
-              <pre className="whitespace-pre-wrap break-all text-sm">
-                {JSON.stringify(data.data.raw_value, null, 2)}
-              </pre>
-            </div>
+            <SourceEvidence evidence={data.data} w={w} />
           )}
         </div>
       </SheetContent>

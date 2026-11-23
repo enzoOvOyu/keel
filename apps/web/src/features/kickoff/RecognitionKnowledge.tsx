@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { api, unwrap } from "@keel/api-client/index";
 import { Button } from "@keel/ui/components/button";
 import type { components } from "@keel/api-client/schema";
-import { Badge } from "@keel/ui/components/badge";
+import { ChevronRight } from "lucide-react";
 
 type Words = (zh: string, en: string) => string;
 type Import = components["schemas"]["KickoffImport"];
@@ -15,6 +15,8 @@ export function RecognitionKnowledge({ job, w }: { job: Import; w: Words }) {
         documents: number;
         datasets?: string[];
         knowledge_version?: string;
+        provider_received?: number;
+        refinements_applied?: number;
         context_limited?: number;
         truncated?: boolean;
         official_references?: {
@@ -24,129 +26,112 @@ export function RecognitionKnowledge({ job, w }: { job: Import; w: Words }) {
         }[];
       }
     | undefined;
-  const links = job.engineering_summary?.recognition_connections as
-    | {
-        candidates: number;
-        source_complete: number;
-        conflicting: number;
-        repeated_source_pairs: number;
-        source_ports_with_multiple_peers: number;
-        source_ports_with_multiple_peers_in_scope?: number;
-        source_ports_with_peers_across_scopes?: number;
-        same_source_endpoint: number;
-      }
-    | undefined;
   if (!knowledge) return null;
   const status: Record<string, string> = {
-    used: w("已使用知识", "Knowledge used"),
-    degraded: w("使用原识别路径", "Using baseline recognition"),
-    context_limit: w(
-      "上下文不足，使用原识别路径",
-      "Context limit, using baseline recognition",
+    used: w("知识片段已提供给模型", "Knowledge excerpts sent to the model"),
+    degraded: w(
+      "知识辅助不可用，已使用基础识别",
+      "Knowledge unavailable, baseline recognition used",
     ),
-    no_match: w("没有命中审核文档", "No approved document matched"),
-    disabled: w("尚未启用", "Not enabled"),
-    not_requested: w("本批无需检索", "No retrieval needed"),
+    context_limit: w(
+      "知识片段超出上下文限制",
+      "Knowledge exceeded the context limit",
+    ),
+    no_match: w("未命中审核文档", "No approved documents matched"),
+    disabled: w("未启用", "Disabled"),
+    not_requested: w("本次未发起检索", "No retrieval requested"),
   };
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted/50 px-3 py-2 text-xs">
-      <span className="font-medium">
-        {w("RAGFlow 知识", "RAGFlow knowledge")}
-      </span>
-      <Badge variant="secondary">
-        {status[knowledge.status] ?? knowledge.status}
-      </Badge>
-      {!!job.equipment_profiles?.length && (
-        <span>{job.equipment_profiles.join(" · ")}</span>
-      )}
-      {knowledge.documents > 0 && (
-        <span>
-          {w(
-            `${knowledge.documents} 份命中文档`,
-            `${knowledge.documents} matching documents`,
-          )}
+    <details className="group/knowledge rounded-lg border bg-card text-sm">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-4 py-2.5 hover:bg-muted/35 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-4 text-muted-foreground group-open/knowledge:rotate-90" />
+        <span className="font-medium">
+          {w("知识辅助", "Knowledge assistance")}
         </span>
-      )}
-      {knowledge.datasets?.length ? (
-        <details className="max-w-full">
-          <summary className="cursor-pointer text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
+          {status[knowledge.status] ?? w("状态未登记", "Status unavailable")}
+        </span>
+      </summary>
+      <div className="space-y-3 border-t px-4 py-3 text-xs">
+        <dl className="flex flex-wrap gap-x-6 gap-y-1">
+          {(
+            [
+              [w("命中文档", "Matched documents"), knowledge.documents],
+              [
+                w("带知识的模型调用", "Model calls with knowledge"),
+                knowledge.provider_received,
+              ],
+              [
+                w("采纳知识修正", "Knowledge refinements applied"),
+                knowledge.refinements_applied,
+              ],
+              [
+                w("触及上下文限制", "Requests at the context limit"),
+                knowledge.context_limited,
+              ],
+            ] as const
+          ).map(([label, n]) =>
+            n !== undefined ? (
+              <div key={label} className="flex items-baseline gap-1.5">
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="font-medium tabular-nums">
+                  {n.toLocaleString()}
+                </dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
+        {!!knowledge.datasets?.length && (
+          <details>
+            <summary className="cursor-pointer text-muted-foreground">
+              {w("知识集与版本", "Datasets and version")}
+            </summary>
+            <div className="mt-1 space-y-0.5 break-all text-muted-foreground">
+              {knowledge.knowledge_version && (
+                <p>{knowledge.knowledge_version}</p>
+              )}
+              {knowledge.datasets.map((id) => (
+                <p className="font-mono" key={id}>
+                  {id}
+                </p>
+              ))}
+            </div>
+          </details>
+        )}
+        {!!knowledge.official_references?.length && (
+          <details>
+            <summary className="cursor-pointer text-muted-foreground">
+              {w("可补查的官方资料", "Official references to review")}
+            </summary>
+            <ul className="mt-1 space-y-1">
+              {knowledge.official_references.map((reference) => (
+                <li key={reference.url}>
+                  <a
+                    href={reference.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-primary underline underline-offset-2"
+                  >
+                    {reference.title}
+                  </a>
+                  <span className="ml-2 text-muted-foreground">
+                    {reference.accessed_at.slice(0, 10)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {knowledge.truncated && (
+          <p className="text-muted-foreground">
             {w(
-              `${knowledge.datasets.length} 个 Dataset`,
-              `${knowledge.datasets.length} datasets`,
-            )}
-          </summary>
-          <div className="mt-1 space-y-0.5 break-all text-muted-foreground">
-            {knowledge.knowledge_version && (
-              <p>{knowledge.knowledge_version}</p>
-            )}
-            {knowledge.datasets.map((id) => (
-              <p className="font-mono" key={id}>
-                {id}
-              </p>
-            ))}
-          </div>
-        </details>
-      ) : null}
-      {links && links.candidates > 0 && (
-        <details className="w-full">
-          <summary className="cursor-pointer text-muted-foreground">
-            {w(
-              `${links.candidates} 条端接候选 · ${links.source_complete} 条已读出双端`,
-              `${links.candidates} connection candidates · ${links.source_complete} with both endpoints read`,
-            )}
-          </summary>
-          <p className="mt-1 text-muted-foreground">
-            {w(
-              `${links.conflicting} 条已报冲突，${links.repeated_source_pairs} 条来源重复，${links.source_ports_with_multiple_peers} 个来源端口有多个对端，${links.same_source_endpoint} 条两端同名同槽同口`,
-              `${links.conflicting} reported conflicts, ${links.repeated_source_pairs} repeated source pairs, ${links.source_ports_with_multiple_peers} ports with multiple source peers, ${links.same_source_endpoint} same-source endpoints`,
+              "部分知识片段按上下文额度摘录。",
+              "Some knowledge excerpts were shortened to fit the context.",
             )}
           </p>
-          {links.source_ports_with_multiple_peers_in_scope !== undefined &&
-            links.source_ports_with_multiple_peers > 0 && (
-              <p className="mt-1 text-muted-foreground">
-                {w(
-                  `同一规划范围 ${links.source_ports_with_multiple_peers_in_scope} 个 · 跨范围 ${links.source_ports_with_peers_across_scopes ?? 0} 个`,
-                  `${links.source_ports_with_multiple_peers_in_scope} within a planning scope · ${links.source_ports_with_peers_across_scopes ?? 0} across scopes`,
-                )}
-              </p>
-            )}
-        </details>
-      )}
-      {!!knowledge.official_references?.length && (
-        <details className="w-full">
-          <summary className="cursor-pointer text-muted-foreground">
-            {w("可补查的官方资料", "Official references to review")}
-          </summary>
-          <ul className="mt-1 space-y-1">
-            {knowledge.official_references.map((reference) => (
-              <li key={reference.url}>
-                <a
-                  href={reference.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-medium text-primary underline underline-offset-2"
-                >
-                  {reference.title}
-                </a>
-                <span className="ml-2 text-muted-foreground">
-                  {reference.accessed_at.slice(0, 10)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      {knowledge.truncated && (
-        <span className="text-muted-foreground">
-          {w("知识片段按预算摘录", "Knowledge excerpts were shortened")}
-        </span>
-      )}
-      {!!knowledge.context_limited && knowledge.status === "used" && (
-        <span className="text-muted-foreground">
-          {w("部分分析已降级", "Some analyses used the baseline")}
-        </span>
-      )}
-    </div>
+        )}
+      </div>
+    </details>
   );
 }
 

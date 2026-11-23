@@ -10,7 +10,7 @@ import {
   candidateName,
   candidateModelRevisionId,
 } from "./CandidatePreview";
-import { useAdoption, activeAdoption } from "./ReviewTasks";
+import { reviewLockMessage } from "./ReviewTasks";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { useState, useRef } from "react";
 import { TemplateDetails, CapabilityDetails } from "../cmdb/CatalogDetails";
@@ -29,7 +29,7 @@ import {
   type RowSelectionState,
   type OnChangeFn,
 } from "@tanstack/react-table";
-import { ArrowRight, Loader2, Search, ChevronDown } from "lucide-react";
+import { ArrowRight, Loader2, ChevronDown } from "lucide-react";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -113,6 +113,17 @@ function value(v: unknown) {
       ? JSON.stringify(v)
       : String(v);
 }
+function candidateStatus(c: Candidate, w: ReturnType<typeof useWords>) {
+  if (c.committed_at) return w("已入库", "Committed");
+  if (c.review_state === "accepted")
+    return w("已采用 · 待入库", "Adopted · awaiting commit");
+  if (c.review_state === "rejected") return w("已忽略", "Ignored");
+  if (c.review_state === "superseded") return w("已替代", "Superseded");
+  return c.review_lane
+    ? reviewLaneLabels(w)[c.review_lane]
+    : w("审核状态未登记", "Review status unavailable");
+}
+
 export function ReviewRows({
   items,
   open,
@@ -120,6 +131,7 @@ export function ReviewRows({
   queryKey,
   selection,
   onSelectionChange,
+  locked,
 }: {
   items: Candidate[];
   selection: RowSelectionState;
@@ -127,10 +139,9 @@ export function ReviewRows({
   open: (c: Candidate) => void;
   job: Import;
   queryKey: unknown[];
+  locked: boolean;
 }) {
   const w = useWords();
-  const adoption = useAdoption(job.import_id);
-  const locked = !!adoption.data?.items.some((t) => activeAdoption(t.state));
   const cache = useQueryClient();
   const engineering = useEngineering();
   const can =
@@ -145,17 +156,6 @@ export function ReviewRows({
   const [reason, setReason] = useState("");
   const [batchModel, setBatchModel] = useState("");
   const [key, setKey] = useState("");
-  const laneLabels = reviewLaneLabels(w);
-  const stateName = (c: Candidate) =>
-    c.committed_at
-      ? w("已入库", "Committed")
-      : c.review_state === "accepted"
-        ? w("已采用 · 待入库", "Adopted · pending commit")
-        : c.review_state === "rejected"
-          ? w("已忽略", "Ignored")
-          : c.review_state === "superseded"
-            ? w("已替代", "Superseded")
-            : laneLabels[c.review_lane ?? "attention"];
   const kindName = (c: Pick<Candidate, "change_kind">) =>
     ({
       create: w("新增规划记录", "Create planned record"),
@@ -206,7 +206,7 @@ export function ReviewRows({
     },
     {
       id: "engineering",
-      header: w("待入库信息", "Engineering data to commit"),
+      header: w("工程信息", "Engineering data"),
       cell: ({ row }) => (
         <div className="min-w-80 max-w-xl">
           <CandidateFields candidate={row.original} w={w} />
@@ -216,34 +216,35 @@ export function ReviewRows({
     {
       id: "state",
       header: w("处理状态", "Status"),
-      cell: ({ row }) => (
-        <div className="min-w-32 space-y-2">
-          <Badge
-            variant="outline"
-            className={
-              row.original.review_lane === "attention"
-                ? "border-warning/30 text-warning"
-                : "font-normal"
-            }
-          >
-            {stateName(row.original)}
-          </Badge>
-          <p className="text-xs text-muted-foreground">
-            {kindName(row.original)}
-          </p>
-          {recognizedConnection(row.original) && (
-            <p className="max-w-48 text-xs text-muted-foreground">
-              {w("入库时自动建立双端关联", "Endpoints associated at commit")}
-            </p>
-          )}
-          {row.original.review_lane === "attention" &&
-            row.original.rule_results[0] && (
-              <p className="max-w-52 text-xs text-warning">
-                {row.original.rule_results[0].message}
+      cell: ({ row }) => {
+        const c = row.original;
+        const attention = c.review_lane === "attention";
+        const issue = c.rule_results.find(
+          (rule) => rule.status !== "pass" && rule.severity !== "info",
+        );
+        const detail = attention
+          ? issue?.message
+          : c.review_lane === "ready" && !c.committed_at
+            ? kindName(c)
+            : undefined;
+        return (
+          <div className="min-w-32 space-y-1.5">
+            <Badge
+              variant="outline"
+              className={
+                attention ? "border-warning/30 text-warning" : "font-normal"
+              }
+            >
+              {candidateStatus(c, w)}
+            </Badge>
+            {detail && (
+              <p className="max-w-48 whitespace-normal text-xs text-muted-foreground">
+                {detail}
               </p>
             )}
-        </div>
-      ),
+          </div>
+        );
+      },
     },
     {
       id: "actions",
@@ -258,16 +259,13 @@ export function ReviewRows({
                   : `/cmdb/assets/${row.original.result_ci_id}`
               }
             >
-              {w("查看资产", "View asset")}
+              {row.original.content.entity_type === "physical_connection"
+                ? w("查看布线", "View cabling")
+                : w("查看资产", "View asset")}
               <ArrowRight className="size-3.5" />
             </Link>
           </Button>
-        ) : (
-          <Button variant="ghost" size="sm" onClick={() => open(row.original)}>
-            <Search className="size-3.5" />
-            {w("查看详情", "Details")}
-          </Button>
-        ),
+        ) : null,
     },
   ];
   const table = useReactTable({
@@ -733,10 +731,12 @@ export function CandidateReview({
   candidate,
   onChange,
   queryKey,
+  adoptionState,
 }: {
   candidate: Candidate;
   onChange: (c: Candidate) => void;
   queryKey: unknown[];
+  adoptionState?: string;
 }) {
   const w = useWords();
   const cache = useQueryClient();
@@ -804,6 +804,8 @@ export function CandidateReview({
   const can =
     !!engineering.data?.permissions.includes("kickoff.review.approve") &&
     !candidate.committed_at;
+  const lockMessage =
+    can && adoptionState ? reviewLockMessage(adoptionState, w) : undefined;
   const filterReason = String(
     candidate.content.attributes.source_filter_reason || "",
   );
@@ -931,11 +933,12 @@ export function CandidateReview({
           {sourceFilterLabel(filterReason, w)}
         </h3>
         <ErrorNotice error={restore.error} />
+        {lockMessage && <p className="text-xs text-warning">{lockMessage}</p>}
         {can && (
           <Button
             variant="outline"
             size="sm"
-            disabled={restore.isPending}
+            disabled={restore.isPending || !!adoptionState}
             onClick={() => restore.mutate()}
           >
             {w("恢复到工程参考", "Restore to engineering references")}
@@ -964,72 +967,89 @@ export function CandidateReview({
     <div className="space-y-4">
       <div className="rounded-lg border bg-muted/20 p-4">
         <h3 className="text-sm font-semibold">
-          {reference
-            ? w("已保留的场景资料", "Retained scenario reference")
-            : connectionPendingCommit
-              ? w(
-                  "端接已识别 · 待入库建立关联",
-                  "Connections recognized · association at commit",
-                )
-              : dependency
-                ? w("等待入库依赖", "Waiting for commit dependencies")
-                : candidate.review_state === "suggested"
-                  ? w("已识别，可采用", "Recognized and ready to adopt")
-                  : w("当前需要处理什么", "What needs a decision")}
+          {candidate.committed_at ||
+          candidate.review_state === "accepted" ||
+          candidate.review_state === "rejected"
+            ? candidateStatus(candidate, w)
+            : reference
+              ? w("已保留的场景资料", "Retained scenario reference")
+              : connectionPendingCommit
+                ? w(
+                    "端接已识别 · 待入库建立关联",
+                    "Connections recognized · association at commit",
+                  )
+                : dependency
+                  ? w("等待入库依赖", "Waiting for commit dependencies")
+                  : candidate.review_state === "suggested"
+                    ? w("已识别，可采用", "Recognized and ready to adopt")
+                    : w("当前需要处理什么", "What needs a decision")}
         </h3>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{prompt}</p>
-      </div>
-      <div>
-        <h3 className="text-sm font-semibold">
-          {w("拟执行变更", "Proposed changes")}
-        </h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {w(
-            "正式值 → 候选值 · 来源证据在下方",
-            "Current → proposed · Source evidence below",
+        {!candidate.committed_at &&
+          !["accepted", "rejected"].includes(candidate.review_state) &&
+          (dependency ||
+            reference ||
+            candidate.review_lane === "attention") && (
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {prompt}
+            </p>
           )}
-        </p>
+        {lockMessage && (
+          <p className="mt-2 text-xs text-warning">{lockMessage}</p>
+        )}
       </div>
-      <div className="divide-y rounded-lg border">
-        {candidate.diff?.map((d, i) => (
-          <div key={i} className="px-3 py-2">
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>
-                {(
-                  {
-                    display_name: w("设备名称", "Device name"),
-                    asset_type: w("设备类型", "Device category"),
-                    model_revision_id: w("型号配置", "Model configuration"),
-                    relationships: w("工程关系", "Engineering relationship"),
-                    "identity.serial_number.candidate": w(
-                      "SN 候选（未核实）",
-                      "Serial candidate (unverified)",
-                    ),
-                  } as Record<string, string>
-                )[d.field_path] || d.field_path}
-              </span>
-              <Badge variant="outline" className="text-[10px]">
-                {d.fact_state}
-              </Badge>
-            </div>
-            <div className="mt-1 flex items-start gap-3 break-all text-sm">
-              <span className="text-muted-foreground">
-                {d.field_path === "model_revision_id" && d.old_value
-                  ? w("当前已绑定配置", "Currently bound configuration")
-                  : value(d.old_value)}
-              </span>
-              <ArrowRight className="mt-1 size-3 shrink-0" />
-              <span>
-                {d.field_path === "model_revision_id"
-                  ? candidate.choices?.find((c) => c.id === d.proposed_value)
-                      ?.display_name ||
-                    w("已发布配置", "Published configuration")
-                  : value(d.proposed_value)}
-              </span>
-            </div>
+      {!!candidate.diff?.length && (
+        <details className="rounded-lg border">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+            {candidate.committed_at
+              ? w("入库前后的字段差异", "Changes recorded at commit")
+              : w("候选值与已有值的差异", "Candidate changes")}
+          </summary>
+          <div className="divide-y border-t">
+            {candidate.diff?.map((d, i) => (
+              <div key={i} className="px-3 py-2">
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>
+                    {(
+                      {
+                        display_name: w("设备名称", "Device name"),
+                        asset_type: w("设备类型", "Device category"),
+                        model_revision_id: w("型号配置", "Model configuration"),
+                        relationships: w(
+                          "工程关系",
+                          "Engineering relationship",
+                        ),
+                        "identity.serial_number.candidate": w(
+                          "SN 候选（未核实）",
+                          "Serial candidate (unverified)",
+                        ),
+                      } as Record<string, string>
+                    )[d.field_path] || d.field_path}
+                  </span>
+                  <Badge variant="outline" className="text-[10px]">
+                    {d.fact_state}
+                  </Badge>
+                </div>
+                <div className="mt-1 flex items-start gap-3 break-all text-sm">
+                  <span className="text-muted-foreground">
+                    {d.field_path === "model_revision_id" && d.old_value
+                      ? w("当前已绑定配置", "Currently bound configuration")
+                      : value(d.old_value)}
+                  </span>
+                  <ArrowRight className="mt-1 size-3 shrink-0" />
+                  <span>
+                    {d.field_path === "model_revision_id"
+                      ? candidate.choices?.find(
+                          (c) => c.id === d.proposed_value,
+                        )?.display_name ||
+                        w("已发布配置", "Published configuration")
+                      : value(d.proposed_value)}
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </details>
+      )}
       {candidate.model_enrichment && (
         <details className="rounded-lg border p-4">
           <summary className="cursor-pointer text-sm font-medium">
@@ -1109,12 +1129,15 @@ export function CandidateReview({
                 : `/cmdb/assets/${candidate.result_ci_id}`
             }
           >
-            {w("查看正式资产", "View CMDB asset")}
+            {candidate.content.entity_type === "physical_connection"
+              ? w("查看布线", "View cabling")
+              : w("查看正式资产", "View CMDB asset")}
             <ArrowRight className="size-4" />
           </Link>
         </Button>
       ) : (
-        can && (
+        can &&
+        !adoptionState && (
           <details
             open={(!dependency && !reference) || hasChoices}
             className="rounded-lg border p-4"

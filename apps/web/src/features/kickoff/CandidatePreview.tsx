@@ -28,6 +28,8 @@ export function candidateName(candidate: Candidate) {
     scalar(engineering?.["power.device_asset_number"]) ||
     scalar(engineering?.["location.rack"]) ||
     scalar(engineering?.["location.layout_grid_label"]) ||
+    scalar(engineering?.["route.reference"]) ||
+    scalar(engineering?.["device.model"]) ||
     scalar(engineering?.["material.model"]) ||
     "—"
   );
@@ -43,6 +45,15 @@ export function candidateType(candidate: Candidate, w: Words) {
     rack_layout: ["机柜布局", "Rack layout"],
     rack_grid: ["机柜点位", "Rack grid position"],
     rack_elevation: ["机柜立面", "Rack elevation"],
+    rack_planning_scale: ["机柜规划", "Rack planning"],
+    grid_parameter: ["布局参数", "Layout parameter"],
+    equipment_dimensions: ["设备尺寸", "Equipment dimensions"],
+    distance_diagram_labels: ["距离图标注", "Distance diagram label"],
+    route_estimate: ["走线估算", "Route estimate"],
+    special_route_estimates: ["特殊走线估算", "Special route estimate"],
+    cable_plan: ["线缆规格规划", "Cable specification plan"],
+    cable_workload: ["线缆用量", "Cable quantity"],
+    material_bill: ["物料清单", "Bill of materials"],
     spare_cable: ["备线", "Spare cabling"],
     connection_reference: ["端接方案参考", "Connection reference"],
     server: ["服务器", "Server"],
@@ -86,6 +97,7 @@ export function CandidateIdentity({
   w: Words;
 }) {
   const a = c.content.attributes;
+  const engineering = a.engineering as Record<string, unknown> | undefined;
   const isCable = c.content.entity_type === "physical_connection";
   const Icon = isCable
     ? Cable
@@ -101,41 +113,54 @@ export function CandidateIdentity({
       <div className="min-w-0 space-y-1.5">
         {isCable ? (
           <div className="space-y-1">
-            {(["a", "b"] as const).map((side) => (
-              <div key={side} className="flex items-start gap-2">
-                <span className="mt-0.5 text-[10px] font-medium text-muted-foreground">
-                  {side.toUpperCase()}
-                </span>
-                <span className="break-all font-medium leading-5">
-                  {scalar(a[`endpoint_${side}_device`]) ||
-                    scalar(a[`endpoint_${side}`]) ||
-                    w("端点未提供", "Endpoint missing")}
-                  {!!a[`endpoint_${side}_port`] && (
-                    <span className="ml-1.5 inline-block rounded bg-muted px-1.5 font-mono text-xs font-normal">
-                      {String(a[`endpoint_${side}_port`])}
-                    </span>
-                  )}
-                </span>
-              </div>
-            ))}
+            {(["a", "b"] as const).map((side) => {
+              const device = scalar(a[`endpoint_${side}_device`]);
+              const port = scalar(a[`endpoint_${side}_port`]);
+              const slot = scalar(engineering?.[`endpoint_${side}.slot`]);
+              const channel = scalar(
+                engineering?.[`endpoint_${side}.breakout_channel`],
+              );
+              return (
+                <div key={side} className="flex items-start gap-2">
+                  <span className="mt-0.5 text-xs font-medium text-muted-foreground">
+                    {side.toUpperCase()}
+                  </span>
+                  <span className="min-w-0 break-words font-medium leading-5">
+                    {device ||
+                      scalar(a[`endpoint_${side}`]) ||
+                      w("端点未提供", "Endpoint missing")}
+                    {device && port && (
+                      <span className="ml-1.5 inline-block rounded bg-muted px-1.5 font-mono text-xs font-normal">
+                        {port}
+                      </span>
+                    )}
+                    {(slot || channel) && (
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {[
+                          slot && w(`槽位 ${slot}`, `Slot ${slot}`),
+                          channel &&
+                            w(`分支 ${channel}`, `Breakout ${channel}`),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <p className="break-all font-medium leading-5">{candidateName(c)}</p>
         )}
         <p className="text-xs text-muted-foreground">{candidateType(c, w)}</p>
-        {id ? (
+        {id && (
           <p
             className="break-all font-mono text-[11px] text-muted-foreground"
             title={id}
           >
             CI · {id}
           </p>
-        ) : (
-          c.content.entity_type === "device" && (
-            <p className="text-[11px] text-muted-foreground">
-              {w("新建后生成 CI", "CI assigned on creation")}
-            </p>
-          )
         )}
       </div>
     </div>
@@ -174,22 +199,27 @@ export function CandidateFields({
       "cable.model",
       "model_name",
     );
+    field("介质", "Medium", "medium", "cable.media", "cable.medium");
     field(
-      "介质",
-      "Medium",
-      "medium",
+      "线缆类型",
+      "Cable type",
+      "cable.reported_type",
       "cable_type",
       "cable.type",
-      "cable.medium",
     );
-    field(
-      "长度（原文）",
-      "Length (source)",
-      "length",
-      "cable_length",
-      "cable.length",
-    );
-    field("厂商", "Manufacturer", "manufacturer", "cable.manufacturer");
+    const length = Number(read("length_mm"));
+    if (length > 0)
+      fields.push([w("线缆长度", "Cable length"), `${length / 1000} m`]);
+    else
+      field(
+        "长度（原表）",
+        "Length (source)",
+        "length",
+        "cable_length",
+        "cable.length",
+      );
+    field("网络平面", "Network plane", "network.plane_label");
+    field("规划速率", "Planned rate", "cable.speed");
     field("A 端模块", "A optic", "endpoint_a.module.model");
     field("B 端模块", "B optic", "endpoint_b.module.model");
     field("A 端标签", "A label", "endpoint_a.label");
@@ -202,6 +232,8 @@ export function CandidateFields({
     field("高度（U）", "Height (U)", "u_height", "location.u_height");
     field("安装面", "Face", "face", "mounting_face");
     field("角色", "Role", "device_role", "role", "device.role");
+    field("管理 IP", "Management IP", "network.management_ip");
+    field("Loopback IP", "Loopback IP", "network.loopback_ip");
     const roles = a.engineering_roles as
       { roles?: unknown[]; basis?: string } | undefined;
     if (!read("device_role", "role", "device.role") && roles?.roles?.length) {
@@ -255,11 +287,35 @@ export function CandidateFields({
   ) {
     field("机柜", "Rack", "location.rack");
     field("设备型号", "Equipment model", "device.model");
+    field(
+      "单台规划功率（kW）",
+      "Planned power per unit (kW)",
+      "power.planned_unit_load",
+    );
     field("规划负载（kW）", "Planned load (kW)", "power.planned_load");
     field("容量（kW）", "Capacity (kW)", "power.capacity");
     field("余量（kW）", "Headroom (kW)", "power.headroom");
     field("统计项", "Metric", "power.metric");
     field("统计值（kW）", "Value (kW)", "power.value");
+  } else if (
+    ["cable_plan", "route_estimate", "special_route_estimates"].includes(
+      sourceKind,
+    )
+  ) {
+    field("A 端点位", "A-side location", "route.from");
+    field("B 端点位", "B-side location", "route.to");
+    field("网络平面", "Network plane", "network.plane_label");
+    field("路径估算长度", "Estimated route length", "route.estimated_length");
+    field("计划采购线长", "Planned cable length", "material.length");
+    field("线缆型号", "Cable model", "material.model");
+    field("规划速率", "Planned rate", "cable.speed");
+    field("数量", "Quantity", "material.quantity");
+  } else if (sourceKind === "equipment_dimensions") {
+    field("设备高度（U）", "Equipment height (U)", "location.u_height");
+    field("数量", "Quantity", "material.quantity");
+  } else if (sourceKind === "grid_parameter") {
+    field("参数", "Parameter", "layout.parameter");
+    field("值", "Value", "layout.value");
   } else if (
     ["rack_layout", "rack_grid", "rack_elevation"].includes(sourceKind)
   ) {
@@ -290,6 +346,12 @@ export function CandidateFields({
     field("物料型号", "Material model", "material.model", "model_name");
     field("数量", "Quantity", "quantity", "material.quantity");
     field("单位", "Unit", "unit", "material.unit");
+    field("线缆规格长度", "Cable specification length", "material.length");
+    field(
+      "含备件需求",
+      "Quantity with spares",
+      "material.quantity_with_spares",
+    );
   }
   const visible = fields.filter(([, v]) => v !== undefined && v !== "/");
   const matched = c.model_enrichment?.model_revision;

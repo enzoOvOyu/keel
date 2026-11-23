@@ -20,6 +20,7 @@ import {
 } from "@keel/ui/components/dialog";
 import { ErrorNotice } from "../admin/common";
 import { sourceEndpointGroup } from "./review-lanes";
+import { reviewLockMessage } from "./ReviewTasks";
 
 type S = components["schemas"];
 type Group = S["KickoffReviewGroup"];
@@ -37,6 +38,7 @@ export function ConnectionDecision({
   job,
   records,
   canDecide,
+  adoptionState,
   queryKey,
   onResolved,
 }: {
@@ -44,6 +46,7 @@ export function ConnectionDecision({
   job: S["KickoffImport"];
   records: Candidate[];
   canDecide: boolean;
+  adoptionState?: string;
   queryKey: readonly unknown[];
   onResolved: (result: S["KickoffReconcileResult"]) => void;
 }) {
@@ -186,16 +189,24 @@ export function ConnectionDecision({
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <p className="text-xs text-muted-foreground">
-          {owner
-            ? w(
-                "核对下方端接的两端和来源，确认后会统一关联这一组引用。",
-                "Review both ends and the source below. Confirming links all references in this group.",
-              )
-            : w(
-                "同一物理端口记录了多个对端。核对下方端接后，选定这一组应保留的记录。",
-                "This physical port has multiple recorded peers. Review the connections below and choose which record to keep.",
-              )}
+        <p
+          className={
+            adoptionState && canDecide
+              ? "text-xs text-warning"
+              : "text-xs text-muted-foreground"
+          }
+        >
+          {adoptionState && canDecide
+            ? reviewLockMessage(adoptionState, w)
+            : owner
+              ? w(
+                  "核对下方端接的两端和来源，确认后会统一关联这一组引用。",
+                  "Review both ends and the source below. Confirming links all references in this group.",
+                )
+              : w(
+                  "同一物理端口记录了多个对端。核对下方端接后，选定这一组应保留的记录。",
+                  "This physical port has multiple recorded peers. Review the connections below and choose which record to keep.",
+                )}
         </p>
       </div>
       {canDecide && (
@@ -203,6 +214,7 @@ export function ConnectionDecision({
           ref={trigger}
           size="sm"
           variant="outline"
+          disabled={!!adoptionState}
           onClick={() => {
             setSelected("");
             setSearch(owner ? (group.subject_label ?? "") : "");
@@ -258,6 +270,11 @@ export function ConnectionDecision({
               </div>
             )}
             <ErrorNotice error={options.error || decision.error} />
+            {adoptionState && (
+              <p className="text-sm text-warning">
+                {reviewLockMessage(adoptionState, w)}
+              </p>
+            )}
             <div className="max-h-72 overflow-y-auto rounded-lg border">
               <fieldset className="divide-y">
                 <legend className="sr-only">{title}</legend>
@@ -319,7 +336,11 @@ export function ConnectionDecision({
               </Button>
               <Button
                 disabled={
-                  !selected || decision.isPending || !job.review_revision
+                  !selected ||
+                  !canDecide ||
+                  !!adoptionState ||
+                  decision.isPending ||
+                  !job.review_revision
                 }
                 onClick={() => decision.mutate()}
               >

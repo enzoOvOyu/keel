@@ -9,7 +9,9 @@ import {
 } from "./BulkModelMatch";
 import {
   ArrowRight,
+  Cable,
   Check,
+  ChevronRight,
   CircleAlert,
   Layers3,
   Search,
@@ -21,11 +23,7 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Badge } from "@keel/ui/components/badge";
 import { Skeleton } from "@keel/ui/components/skeleton";
-import {
-  reviewLaneLabels,
-  sourceEndpointGroup,
-  type ReviewLane,
-} from "./review-lanes";
+import { sourceEndpointGroup, type ReviewLane } from "./review-lanes";
 
 type S = components["schemas"];
 export const engineeringGroups = [
@@ -55,6 +53,47 @@ export type EngineeringClasses = Partial<
     }
   >
 >;
+
+// 识别快照和当前人工审核分开。关联中的端接可能有完整的原表双端。
+type ConnectionRecognition = {
+  candidates: number;
+  source_complete: number;
+  validated?: number;
+  needs_review?: number;
+  conflicting: number;
+  repeated_source_pairs: number;
+  same_source_endpoint: number;
+  source_ports_with_multiple_peers_in_scope?: number;
+  source_ports_with_peers_across_scopes?: number;
+};
+
+export function recognitionIssues(job: S["KickoffImport"]) {
+  return (
+    (job.engineering_summary?.skill_issues as
+      { step: string; code: string }[] | undefined) ?? []
+  ).filter(({ code }) => code !== "ROLE_REQUIRES_REVIEW");
+}
+
+const workbookLabels: Record<string, [string, string]> = {
+  rack_elevation: ["机柜立面", "Rack elevations"],
+  rack_grid: ["机柜点位", "Rack coordinates"],
+  rack_layout: ["机房布局", "Room layouts"],
+  rack_planning_scale: ["机柜规划", "Rack planning"],
+  equipment_dimensions: ["设备尺寸", "Equipment dimensions"],
+  grid_parameter: ["布局参数", "Layout parameters"],
+  distance_diagram_labels: ["距离图标注", "Distance diagram labels"],
+  cable_plan: ["线缆规格规划", "Cable specifications"],
+  route_estimate: ["走线路径估算", "Route estimates"],
+  special_route_estimates: ["特殊走线估算", "Special route estimates"],
+  cable_workload: ["线缆用量", "Cable quantities"],
+  spare_cable: ["备线", "Spare cabling"],
+  material_bill: ["物料清单", "Bills of materials"],
+  rack_power: ["单柜功率", "Rack power"],
+  equipment_power: ["设备功率", "Equipment power"],
+  power_summary: ["电力汇总", "Power summaries"],
+  power_wiring: ["供电接线", "Power wiring"],
+};
+
 export function ImportOutcome({
   job,
   groups,
@@ -127,7 +166,6 @@ export function ImportOutcome({
   const sourceEndpointReview = summary?.source_endpoint_review as
     { count: number; names: string[] } | undefined;
   const endpointCount = sourceEndpointReview?.count ?? 0;
-  const laneLabels = reviewLaneLabels(w);
   const decisionCount = counts?.attention ?? 0;
   const decisionGroups =
     typeof summary?.attention_groups === "number"
@@ -171,23 +209,24 @@ export function ImportOutcome({
           : w("代际待确认", "Generation unconfirmed");
     if (label) rackCounts.set(label, (rackCounts.get(label) ?? 0) + 1);
   }
-  const linkGroups = (job.engineering_summary?.source_connection_groups ||
-    []) as {
-    name: string;
-    count: number;
-  }[];
-  const oobGroups = linkGroups.filter(({ name }) =>
-    /(^|[^a-z0-9])oob([^a-z0-9]|$)/i.test(name),
+  const sourceMatchesSelection =
+    selectedRackPlatforms.length === 1 &&
+    rackMatches.length > 0 &&
+    rackMatches.every(
+      (rack) =>
+        !rack.conflict &&
+        rack.platform_basis === "source" &&
+        rack.platform === selectedRackPlatforms[0],
+    );
+  const connections = summary?.recognition_connections as
+    ConnectionRecognition | undefined;
+  const workbook = summary?.workbook_engineering_results as
+    Record<string, number> | undefined;
+  const workbookRecords = Object.entries(workbookLabels).filter(
+    ([key]) => (workbook?.[key] ?? 0) > 0,
   );
-  const oobGroupCount = new Set(oobGroups.map(({ name }) => name)).size;
-  const oobConnectionCount = oobGroups.reduce((n, group) => n + group.count, 0);
   const pending = counts?.processing ?? 0;
-  const skillIssues = (
-    (job.engineering_summary?.skill_issues || []) as {
-      step: string;
-      code: string;
-    }[]
-  ).filter(({ code }) => code !== "ROLE_REQUIRES_REVIEW");
+  const skillIssues = recognitionIssues(job);
   const incomplete = pending > 0 || skillIssues.length > 0;
   const issueGroups = new Map<
     string,
@@ -371,27 +410,27 @@ export function ImportOutcome({
         ];
     }
   };
-  const issueReason = skillIssues.some(
-    (issue) => issue.code === "AI_CONTEXT_LIMIT",
-  )
-    ? w(
-        "部分资料超出模型上下文限制，已识别信息保留。",
-        "Some sources exceeded the model context limit. Extracted data is retained.",
-      )
-    : skillIssues.some((issue) => issue.code === "AI_PROVIDER_BUSY")
+  const issueReason = !skillIssues.length
+    ? w("部分原文仍待映射", "Some source regions need mapping")
+    : skillIssues.some((issue) => issue.code === "AI_CONTEXT_LIMIT")
       ? w(
-          "模型服务繁忙，部分识别未完成，已识别信息保留。",
-          "The model service was busy. Completed results are retained.",
+          "部分资料超出模型上下文限制，已识别信息保留。",
+          "Some sources exceeded the model context limit. Extracted data is retained.",
         )
-      : budgetFailure
+      : skillIssues.some((issue) => issue.code === "AI_PROVIDER_BUSY")
         ? w(
-            "模型调用受限，部分识别未完成，已识别信息保留。",
-            "Model call limits interrupted recognition. Completed results are retained.",
+            "模型服务繁忙，部分识别未完成，已识别信息保留。",
+            "The model service was busy. Completed results are retained.",
           )
-        : w(
-            "部分资料或角色分析未完成，已识别信息保留。",
-            "Some sources or role analysis remain unfinished. Completed results are retained.",
-          );
+        : budgetFailure
+          ? w(
+              "模型调用受限，部分识别未完成，已识别信息保留。",
+              "Model call limits interrupted recognition. Completed results are retained.",
+            )
+          : w(
+              "部分资料或角色分析未完成，已识别信息保留。",
+              "Some sources or role analysis remain unfinished. Completed results are retained.",
+            );
   return (
     <div className="space-y-5">
       <section
@@ -406,13 +445,18 @@ export function ImportOutcome({
                 ? w("NVL72 识别成果", "NVL72 recognition results")
                 : w("本批资料识别成果", "Results from this import")}
             </h3>
+            {!showRackScale && !!job.equipment_profiles?.length && (
+              <span className="text-xs uppercase text-muted-foreground">
+                {w("识别参考", "Recognition reference")} ·{" "}
+                {job.equipment_profiles.join(" / ")}
+              </span>
+            )}
           </div>
           <Button variant="ghost" size="sm" onClick={() => inspect()}>
             {w("浏览工程数据", "Browse engineering data")}
             <ArrowRight className="size-3.5" />
           </Button>
         </div>
-        <RecognitionKnowledge job={job} w={w} />
         {showRackScale && (
           <div className="mt-3 rounded-lg bg-muted/40 px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -424,24 +468,38 @@ export function ImportOutcome({
                   {w("已识别整柜", "Identified rack systems")}
                 </span>
               </div>
-              {selectedRackPlatforms.length > 0 && (
+              {(selectedRackPlatforms.length > 0 || rackCounts.size === 1) && (
                 <span className="text-xs text-muted-foreground">
-                  {w("所选参考方案", "Selected reference")} ·{" "}
-                  {selectedRackPlatforms
-                    .map((profile) => `${profile.toUpperCase()} NVL72`)
-                    .join(" / ")}
+                  {sourceMatchesSelection ||
+                  selectedRackPlatforms.length === 0 ? (
+                    [...rackCounts.keys()][0]
+                  ) : (
+                    <>
+                      {w("所选参考方案", "Selected reference")} ·{" "}
+                      {selectedRackPlatforms
+                        .map((profile) => `${profile.toUpperCase()} NVL72`)
+                        .join(" / ")}
+                    </>
+                  )}
                 </span>
               )}
             </div>
             {rackMatches.length > 0 ? (
               <>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {[...rackCounts]
-                    .map(([label, count]) =>
-                      w(`${count} 柜 · ${label}`, `${count} racks · ${label}`),
-                    )
-                    .join(" / ")}
-                </p>
+                {(rackCounts.size > 1 ||
+                  (selectedRackPlatforms.length > 0 &&
+                    !sourceMatchesSelection)) && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {[...rackCounts]
+                      .map(([label, count]) =>
+                        w(
+                          `${count} 柜 · ${label}`,
+                          `${count} racks · ${label}`,
+                        ),
+                      )
+                      .join(" / ")}
+                  </p>
+                )}
                 <dl className="mt-3 grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-4">
                   {rackMembers.map(([key, label]) => {
                     const total = rackMatches.reduce(
@@ -454,7 +512,7 @@ export function ImportOutcome({
                           {label}
                         </dt>
                         <dd className="mt-0.5 text-base font-semibold tabular-nums">
-                          {total.toLocaleString()}
+                          {count(total)}
                         </dd>
                       </div>
                     );
@@ -494,94 +552,136 @@ export function ImportOutcome({
           </section>
         )}
         {classes && (
-          <div className="mt-4 grid gap-2 border-t pt-4 sm:grid-cols-3">
+          <div className="mt-4 grid gap-1 border-t pt-3 md:grid-cols-3">
             {engineeringGroups.map(([key, zh, en]) => {
               const totals = classes[key];
+              if (!totals?.count) return null;
               const metrics = [
-                [totals?.devices, w("设备", "devices")],
-                [totals?.connections, w("端接", "connections")],
-                [totals?.placements, w("独立落位", "placements")],
-                [totals?.port_plans, w("端口与接口", "ports and interfaces")],
-                [totals?.materials, w("物料", "materials")],
-                [totals?.power, w("供电记录", "power records")],
-                [totals?.layouts, w("布局记录", "layout records")],
+                [totals.devices, w("项设备", "devices")],
+                [totals.connections, w("条端接", "connections")],
+                [totals.placements, w("项落位", "placements")],
                 [
-                  totals?.spares,
-                  w("备线与方案参考", "spares and alternatives"),
+                  totals.port_plans,
+                  w("条端口／接口记录", "port & interface records"),
                 ],
-                [totals?.unresolved, w("待识别", "pending interpretation")],
+                [totals.materials, w("条物料记录", "material records")],
               ] as const;
+              const breakdown = metrics
+                .flatMap(([value, label]) =>
+                  value ? [`${count(value)} ${label}`] : [],
+                )
+                .join(" · ");
               return (
-                <div key={key} className="rounded-lg border">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={!totals?.count}
-                    className="h-auto min-h-20 w-full items-start justify-between whitespace-normal px-3 py-3 text-left"
-                    onClick={() => inspect(undefined, `engineering:${key}`)}
-                  >
-                    <span className="grid gap-1.5">
-                      <span className="font-semibold">
-                        {w(zh, en)} · {count(totals?.count ?? 0)}
-                      </span>
-                      {totals?.count ? (
-                        <span className="text-xs font-normal text-muted-foreground">
-                          {metrics
-                            .flatMap(([value, label]) =>
-                              value ? [`${count(value)} ${label}`] : [],
-                            )
-                            .join(" · ")}
-                        </span>
-                      ) : null}
+                <Button
+                  key={key}
+                  type="button"
+                  variant="ghost"
+                  className="h-auto min-w-0 items-start justify-between whitespace-normal px-3 py-2.5 text-left"
+                  onClick={() => inspect(undefined, `engineering:${key}`)}
+                >
+                  <span className="grid gap-1">
+                    <span className="font-semibold">{w(zh, en)}</span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {breakdown ||
+                        w(
+                          `${count(totals.count)} 条记录`,
+                          `${count(totals.count)} records`,
+                        )}
                     </span>
-                    <ArrowRight className="mt-0.5 size-3.5 shrink-0" />
-                  </Button>
-                  {totals && (
-                    <div className="flex flex-wrap gap-x-2 border-t p-1">
-                      {(["ready", "dependency", "attention"] as const).map(
-                        (lane) =>
-                          totals[lane] ? (
-                            <Button
-                              type="button"
-                              key={lane}
-                              variant="ghost"
-                              size="sm"
-                              onClick={() =>
-                                inspect(lane, `engineering:${key}`)
-                              }
-                            >
-                              {laneLabels[lane]} · {count(totals[lane] || 0)}
-                            </Button>
-                          ) : null,
-                      )}
-                    </div>
-                  )}
-                </div>
+                  </span>
+                  <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                </Button>
               );
             })}
           </div>
         )}
-        {job.counts.committed > 0 && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            {w("已入库记录", "Records committed")} ·{" "}
-            {count(job.counts.committed)}
-          </p>
-        )}
-        {oobGroups.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md bg-muted/40 px-4 py-2.5 text-sm">
-            <span className="font-medium">
-              {w("带外端接", "OOB terminations")}
-            </span>
-            <span className="font-semibold tabular-nums">
-              {count(oobConnectionCount)}
-            </span>
-            <span className="text-muted-foreground">
-              {w(
-                `${oobGroupCount} 个资料分组`,
-                `${oobGroupCount} source groups`,
+        {connections && connections.candidates > 0 && (
+          <div className="mt-3 space-y-2 rounded-lg bg-muted/35 px-3 py-3 sm:px-4">
+            <h4 className="flex items-center gap-2 text-sm font-medium">
+              <Cable className="size-4 text-muted-foreground" />
+              {w("识别时的端接校验", "Connection checks at recognition")}
+            </h4>
+            <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs">
+              {(
+                [
+                  [w("候选端接", "Candidates"), connections.candidates],
+                  [
+                    w("读出双端", "Both endpoints read"),
+                    connections.source_complete,
+                  ],
+                  [w("通过端接校验", "Passed checks"), connections.validated],
+                  [
+                    w("待关联或核对", "Pending association or review"),
+                    connections.needs_review,
+                  ],
+                  [w("冲突", "Conflicts"), connections.conflicting],
+                ] as const
+              ).map(([label, value]) =>
+                value !== undefined ? (
+                  <div key={label} className="flex items-baseline gap-1.5">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="font-semibold tabular-nums">
+                      {count(value)}
+                    </dd>
+                  </div>
+                ) : null,
               )}
-            </span>
+            </dl>
+            <details className="text-xs text-muted-foreground">
+              <summary className="w-fit cursor-pointer rounded-sm focus-visible:outline-ring">
+                {w("端口校验明细", "Port check details")}
+              </summary>
+              <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                {(
+                  [
+                    [
+                      w("重复来源", "Repeated source pairs"),
+                      connections.repeated_source_pairs,
+                    ],
+                    [
+                      w("两端指向同一端口", "Both ends on the same port"),
+                      connections.same_source_endpoint,
+                    ],
+                    [
+                      w("同一规划内有多个对端", "Multiple peers in one plan"),
+                      connections.source_ports_with_multiple_peers_in_scope,
+                    ],
+                    [
+                      w("跨规划范围有多个对端", "Multiple peers across plans"),
+                      connections.source_ports_with_peers_across_scopes,
+                    ],
+                  ] as const
+                ).map(([label, value]) =>
+                  value !== undefined ? (
+                    <div key={label} className="flex items-baseline gap-1.5">
+                      <dt>{label}</dt>
+                      <dd className="font-medium tabular-nums text-foreground">
+                        {count(value)}
+                      </dd>
+                    </div>
+                  ) : null,
+                )}
+              </dl>
+            </details>
           </div>
+        )}
+        {workbookRecords.length > 0 && (
+          <details className="group/workbook mt-3 border-t">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm py-2.5 text-sm font-medium hover:text-primary focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="size-4 text-muted-foreground group-open/workbook:rotate-90" />
+              {w("工作簿中的规划资料", "Planning records in the workbook")}
+            </summary>
+            <dl className="flex flex-wrap gap-x-5 gap-y-2 pb-2 pl-5 text-xs">
+              {workbookRecords.map(([key, names]) => (
+                <div key={key} className="flex items-baseline gap-1.5">
+                  <dt className="text-muted-foreground">{w(...names)}</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {count(workbook![key])}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </details>
         )}
       </section>
 
@@ -595,7 +695,7 @@ export function ImportOutcome({
             <p className="text-sm font-medium">{issueReason}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               {pending > 0 &&
-                `${pending.toLocaleString()} ${w("条原文待识别", "source records pending")}`}
+                `${pending.toLocaleString()} ${w("条原文待映射", "source records need mapping")}`}
               {pending > 0 && skillIssues.length > 0 && " · "}
               {skillIssues.length > 0 &&
                 `${skillIssues.length.toLocaleString()} ${w("项系统处理未完成", "unfinished processing items")}`}
@@ -669,7 +769,7 @@ export function ImportOutcome({
                   className="px-0"
                   onClick={() => inspect("processing")}
                 >
-                  {w("查看待识别原文", "View pending source records")}
+                  {w("查看待映射原文", "View unmapped source records")}
                 </Button>
               )}
             </div>
@@ -696,7 +796,7 @@ export function ImportOutcome({
           className="space-y-3"
           aria-label={w("需要你判断", "Your decisions")}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <CircleAlert className="size-4 text-warning" />
             <h3 className="text-sm font-semibold">
               {w("需要你判断", "Your decisions")}
@@ -709,7 +809,7 @@ export function ImportOutcome({
               )}
               {count(decisionCount)} {w("条相关记录", "affected records")}
             </Badge>
-            <div className="relative ml-auto min-w-52">
+            <div className="relative w-full sm:ml-auto sm:w-auto">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
               <Input
                 className="h-9 pl-8"
@@ -822,8 +922,8 @@ export function ImportOutcome({
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
               {w(
-                "补充组件、端口和几何规格；不覆盖来源信息，不阻止已知信息入库。",
-                "Enrich expected components, ports and geometry without overwriting source fields or blocking known data.",
+                "复用已发布配置，补齐预期组件、端口与几何规格。",
+                "Reuse published configurations for expected components, ports and geometry.",
               )}
             </p>
           </div>
@@ -845,12 +945,6 @@ export function ImportOutcome({
             <strong className="ml-1 font-semibold tabular-nums text-foreground">
               {unmatched?.toLocaleString() ?? "—"}
             </strong>
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {w(
-              "按未忽略的设备候选统计；多种配置在型号窗口选择。",
-              "Counts include device candidates not ignored; choose between multiple configurations in the model window.",
-            )}
           </span>
         </div>
         {pendingServerConfiguration > 0 && (
@@ -878,6 +972,7 @@ export function ImportOutcome({
           retry={() => void modelGroups.refetch()}
         />
       </section>
+      <RecognitionKnowledge job={job} w={w} />
     </div>
   );
 }

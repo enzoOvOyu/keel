@@ -1,4 +1,5 @@
 import { useKickoffMode } from "./mode";
+import { useState } from "react";
 import { RecognitionHistory } from "./RecognitionHistory";
 import { PreparationTaskHistory } from "./PreparationTasks";
 import { useSearchParams, Link, Navigate } from "@/routing";
@@ -31,6 +32,9 @@ export function KickoffTaskHistory() {
   const scope = useEngineering();
   const projectMode = useKickoffMode();
   const [params, setParams] = useSearchParams();
+  const [openGroups, setOpenGroups] = useState(
+    params.get("groups") === "commit" ? "adoption" : "",
+  );
   const type = ["adoption", "preparation", "model_matching"].includes(
     params.get("type") || "",
   )
@@ -104,24 +108,40 @@ export function KickoffTaskHistory() {
   });
   const chunks = useInfiniteQuery({
     queryKey: ["kickoff-task-history", id, "chunks"],
-    enabled: !!id && ["recognition", "adoption"].includes(type),
+    enabled:
+      !!id && openGroups === type && ["recognition", "adoption"].includes(type),
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) =>
       unwrap(
         await api.GET("/kickoff/imports/{importId}/chunks", {
           params: {
             path: { importId: id! },
-            query: { limit: 50, cursor: pageParam },
+            query: { limit: 25, cursor: pageParam },
           },
         }),
       ),
     getNextPageParam: (p) => p.next_cursor || undefined,
-    refetchInterval: 3000,
+    refetchInterval: job.data?.state === "committing" ? 3000 : false,
   });
   const records = chunks.data?.pages.flatMap((p) => p.items) || [];
-  const relevantChunks = records.filter((c) =>
-    type === "adoption" ? c.stage === "commit" : c.stage !== "commit",
-  );
+  const relevantChunks = records
+    .filter((c) =>
+      type === "adoption"
+        ? c.stage === "commit" ||
+          (c.commit_state && c.commit_state !== "pending")
+        : c.stage !== "commit",
+    )
+    .sort((a, b) => Number(!!b.commit_failure) - Number(!!a.commit_failure));
+  const commitFailures: Record<string, string> = {
+    SERIAL_IDENTITY_CONFLICT: w(
+      "设备序列号冲突",
+      "Device serial number conflict",
+    ),
+    CONNECTION_DEPENDENCY_UNRESOLVED: w(
+      "端接关联未完成",
+      "Connection association unresolved",
+    ),
+  };
   if (projectMode.query.data?.mode === "interactive_engineering") {
     const next = new URLSearchParams();
     next.set("panel", "tasks");
@@ -367,7 +387,17 @@ export function KickoffTaskHistory() {
                     </>
                   )}
                   {type !== "model_matching" && (
-                    <details className="border-t">
+                    <details
+                      key={type}
+                      className="border-t"
+                      open={openGroups === type}
+                      onToggle={(event) => {
+                        const open = event.currentTarget.open;
+                        setOpenGroups((previous) =>
+                          open ? type : previous === type ? "" : previous,
+                        );
+                      }}
+                    >
                       <summary className="cursor-pointer px-5 py-4 text-xs font-medium text-muted-foreground">
                         {type === "adoption"
                           ? w("入库执行分组", "Commit execution groups")
@@ -376,21 +406,35 @@ export function KickoffTaskHistory() {
                       {relevantChunks.map((chunk) => (
                         <TaskRecord
                           key={chunk.chunk_id}
-                          title={label(chunk.stage)}
+                          title={
+                            type === "adoption"
+                              ? (commitFailures[
+                                  chunk.commit_failure?.code ?? ""
+                                ] ??
+                                (chunk.commit_failure
+                                  ? w("入库失败", "Commit failed")
+                                  : label("commit")))
+                              : label(chunk.stage)
+                          }
                           state={
-                            chunk.stage === "commit"
+                            type === "adoption"
                               ? chunk.commit_state || chunk.state
                               : chunk.state
                           }
                           time={`${w("执行次数", "Attempt")}: ${chunk.attempt}`}
                           progress={`${chunk.row_count ?? "—"} ${w("条记录", "records")}`}
                         >
-                          {(chunk.commit_failure || chunk.failure) && (
-                            <p className="text-destructive">
-                              {(chunk.commit_failure || chunk.failure)?.message}{" "}
-                              · {(chunk.commit_failure || chunk.failure)?.code}
-                            </p>
-                          )}
+                          {type === "adoption"
+                            ? chunk.commit_failure && (
+                                <p className="text-destructive">
+                                  {chunk.commit_failure.message}
+                                </p>
+                              )
+                            : chunk.failure && (
+                                <p className="text-destructive">
+                                  {chunk.failure.message}
+                                </p>
+                              )}
                           <p className="break-all text-xs text-muted-foreground">
                             {w("分组编号", "Group ID")}: {chunk.chunk_id}
                           </p>
@@ -428,6 +472,10 @@ export function KickoffTaskHistory() {
                           )}
                         </TaskRecord>
                       ))}
+                      <ErrorNotice
+                        error={chunks.error}
+                        retry={() => void chunks.refetch()}
+                      />
                       {!relevantChunks.length && (
                         <p className="px-5 pb-4 text-xs text-muted-foreground">
                           {chunks.isPending

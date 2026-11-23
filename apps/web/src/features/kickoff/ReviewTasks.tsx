@@ -11,9 +11,10 @@ import { useEngineering } from "../project/context";
 import { useTaskLabels } from "./TaskRecord";
 export const activeAdoption = (state: string) =>
   ["preparing", "ready", "running", "frozen", "committing"].includes(state);
-export function useAdoption(importId: string) {
+export function useAdoption(importId: string, enabled = true) {
   return useQuery({
     queryKey: ["kickoff-review-tasks", importId],
+    enabled,
     queryFn: async () =>
       unwrap(
         await api.GET("/kickoff/imports/{importId}/review-tasks", {
@@ -23,6 +24,27 @@ export function useAdoption(importId: string) {
     refetchInterval: 2000,
   });
 }
+
+export function reviewLockMessage(
+  state: string,
+  w: (zh: string, en: string) => string,
+) {
+  if (state === "frozen")
+    return w(
+      "本次采用已冻结。完成入库或取消剩余批次后，可继续修改。",
+      "This selection is frozen. Finish committing or cancel the remaining batch to make changes.",
+    );
+  if (state === "ready" || state === "preparing")
+    return w(
+      "先完成当前采用操作，或取消本次选择后再修改。",
+      "Finish the current adoption or cancel the selection before making changes.",
+    );
+  return w(
+    "当前任务完成后可继续修改。",
+    "Changes are available once the current task finishes.",
+  );
+}
+
 export function ReviewTasks({
   importId,
   queryKey,
@@ -30,6 +52,7 @@ export function ReviewTasks({
   label,
   scopeLabel,
   job,
+  tasks,
 }: {
   importId: string;
   queryKey: unknown[];
@@ -37,20 +60,21 @@ export function ReviewTasks({
   label?: string;
   scopeLabel?: string;
   job: components["schemas"]["KickoffImport"];
+  tasks: ReturnType<typeof useAdoption>;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
     i18n.language.startsWith("zh") ? zh : en;
   const cache = useQueryClient(),
-    scope = useEngineering(),
-    tasks = useAdoption(importId);
+    scope = useEngineering();
   const rows = tasks.data?.items || [],
     task = rows.find((t) => activeAdoption(t.state)),
     last = rows[0];
-  const lastAdoption = rows.find(
-    (row) => row.action !== "match_models" && row.action !== "reject",
-  );
   const adoptionTask = task?.action === "match_models" ? undefined : task;
+  const remaining = task ? Math.max(0, task.accepted - task.committed) : 0;
+  const showCommitHistory =
+    task?.action !== "match_models" &&
+    (task?.state === "frozen" || job.state === "partially_committed");
   const modelTask =
     task?.action === "match_models"
       ? task
@@ -127,11 +151,14 @@ export function ReviewTasks({
       : ["ready", "running"].includes(adoptionTask.state)
         ? 1
         : 2
-    : lastAdoption?.state === "succeeded"
+    : job.state === "completed"
       ? 3
       : 0;
   return (
-    <div className="space-y-3" aria-label={w("采用操作", "Adoption action")}>
+    <section
+      className="space-y-3"
+      aria-label={w("采用与入库", "Adoption and commit")}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col items-start gap-2">
           <ol className="flex flex-wrap items-center gap-5 text-xs">
@@ -156,20 +183,30 @@ export function ReviewTasks({
               </li>
             ))}
           </ol>
-          <p className="text-xs text-muted-foreground">
-            {task
-              ? `${w("本批次", "This batch")} · ${task.total.toLocaleString()} ${w("条记录", "records")}`
-              : scopeLabel}
-          </p>
+          {(!task && canPrepare && scopeLabel) ||
+          task?.state === "committing" ? (
+            <p className="text-xs text-muted-foreground">
+              {task?.state === "committing"
+                ? w(
+                    `本次已入库 ${task.committed.toLocaleString()} / ${task.accepted.toLocaleString()} 条`,
+                    `${task.committed.toLocaleString()} of ${task.accepted.toLocaleString()} committed in this run`,
+                  )
+                : scopeLabel}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {!task && (
+          {!task && canPrepare && (
             <Button
               disabled={!canPrepare || command.isPending || tasks.isPending}
               onClick={() => command.mutate("prepare")}
             >
-              {command.isPending && <Loader2 className="size-4 animate-spin" />}
-              {label || w("确认候选并匹配", "Confirm candidates & match")}
+              {(command.isPending || tasks.isPending) && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              {tasks.isPending
+                ? w("读取采用状态…", "Loading adoption status…")
+                : label || w("确认候选并匹配", "Confirm candidates & match")}
             </Button>
           )}
           {task &&
@@ -191,10 +228,11 @@ export function ReviewTasks({
             )}
           {task?.state === "ready" && (
             <>
-              <span className="text-sm">
-                {w("已选", "Selected")} {task.total} · {w("可采用", "Ready")}{" "}
-                {task.ready} · {w("已复用型号", "Model enriched")}{" "}
-                {task.model_matched}
+              <span className="text-sm tabular-nums">
+                {w(
+                  `${task.ready.toLocaleString()} / ${task.total.toLocaleString()} 条可采用`,
+                  `${task.ready.toLocaleString()} of ${task.total.toLocaleString()} records ready`,
+                )}
               </span>
               {task.samples.some(
                 (sample) => sample.entity_type === "device",
@@ -270,19 +308,28 @@ export function ReviewTasks({
           )}
           {task?.state === "frozen" && (
             <>
-              <span className="text-sm">
-                {w("已冻结", "Frozen")} {task.accepted} ·{" "}
-                {w("待入库", "Pending commit")} {task.accepted - task.committed}
+              <span className="text-sm tabular-nums">
+                {task.committed > 0 && (
+                  <>
+                    {w(
+                      `本次已入库 ${task.committed.toLocaleString()} 条`,
+                      `${task.committed.toLocaleString()} committed this run`,
+                    )}{" "}
+                    ·{" "}
+                  </>
+                )}
+                {w(
+                  `${remaining.toLocaleString()} 条待入库`,
+                  `${remaining.toLocaleString()} awaiting commit`,
+                )}
               </span>
               <Button
-                disabled={
-                  !canCommit ||
-                  command.isPending ||
-                  task.accepted <= task.committed
-                }
+                disabled={!canCommit || command.isPending || !remaining}
                 onClick={() => command.mutate("commit")}
               >
-                {w("入库 CMDB", "Commit to CMDB")}
+                {task.committed > 0 || task.error_code
+                  ? w("继续入库", "Resume commit")
+                  : w("入库 CMDB", "Commit to CMDB")}
               </Button>
             </>
           )}
@@ -297,15 +344,17 @@ export function ReviewTasks({
                 onClick={() => command.mutate("cancel")}
               >
                 {task?.state === "frozen"
-                  ? w("取消待入库批次", "Cancel frozen batch")
+                  ? w("取消剩余批次", "Cancel remaining batch")
                   : w("取消本次选择", "Cancel selection")}
               </Button>
             )}
           <Button variant="link" size="sm" asChild>
             <Link
-              to={`/kickoff/tasks?type=${modelTask ? "model_matching" : "adoption"}&import=${importId}`}
+              to={`/kickoff/tasks?type=${modelTask && !showCommitHistory ? "model_matching" : "adoption"}&import=${importId}${showCommitHistory ? "&groups=commit" : ""}`}
             >
-              {w("查看任务记录", "Task history")}
+              {showCommitHistory
+                ? w("查看入库记录", "View commit history")
+                : w("查看任务记录", "Task history")}
             </Link>
           </Button>
         </div>
@@ -322,21 +371,28 @@ export function ReviewTasks({
           )}
         </p>
       )}
-      {!task && !canPrepare && !scope.isPending && (
-        <p className="text-xs text-muted-foreground">
-          {!allowed
-            ? w(
-                "当前账号没有候选审阅权限。",
-                "Your account does not have review permission.",
-              )
-            : job.state === "completed"
-              ? w("本批资料已完成入库。", "This import has been committed.")
-              : w(
-                  "资料处理结束后可确认候选。",
-                  "Confirm candidates after source processing completes.",
-                )}
-        </p>
-      )}
+      {!task &&
+        !scope.isPending &&
+        (!canPrepare || job.counts.committed > 0) && (
+          <p className="text-xs text-muted-foreground">
+            {job.counts.committed > 0
+              ? w(
+                  `本批资料已入库 ${job.counts.committed.toLocaleString()} 条。`,
+                  `${job.counts.committed.toLocaleString()} records committed from this import.`,
+                )
+              : !allowed
+                ? w(
+                    "当前账号没有候选审阅权限。",
+                    "Your account does not have review permission.",
+                  )
+                : job.state === "completed"
+                  ? w("本批资料已完成入库。", "This import has been committed.")
+                  : w(
+                      "资料处理结束后可确认候选。",
+                      "Confirm candidates after source processing completes.",
+                    )}
+          </p>
+        )}
       {task?.state === "ready" && !task.ready && (
         <p className="text-xs text-warning">
           {w(
@@ -353,45 +409,30 @@ export function ReviewTasks({
           )}
         </p>
       )}
-      {task?.state === "ready" && (
+      {task?.state === "ready" && task.ready > 0 && (
         <p className="text-xs text-muted-foreground">
           {w(
-            "确认采用将保存本批结果；下一步由你执行入库。型号未匹配不阻止采用。",
-            "Adoption freezes this batch; commit remains a separate action. Missing models do not block adoption.",
+            "确认采用后会冻结所选结果。下一步再写入 CMDB。",
+            "Adoption freezes the selection. Commit it to CMDB in the next step.",
           )}
         </p>
       )}
-      {task?.state === "frozen" && (
+      {task?.state === "frozen" && task.committed > 0 && remaining > 0 && (
         <p className="text-xs text-muted-foreground">
           {w(
-            task.committed > 0
-              ? "批次已部分入库，剩余冻结记录可继续提交。"
-              : "结果、匹配信息和来源证据已冻结，尚未写入 CMDB。",
-            "Results, matches and source evidence are frozen; this batch has not yet been committed.",
-          )}{" "}
-          {task.frozen_at ? new Date(task.frozen_at).toLocaleString() : ""}
+            "取消剩余批次后可继续修改。已写入的记录会保留。",
+            "Cancel the remaining batch to make changes. Committed records are retained.",
+          )}
         </p>
       )}
-      {!task &&
-        last?.state === "succeeded" &&
-        last.action !== "match_models" && (
-          <p role="status" className="text-xs text-muted-foreground">
-            {last.action === "reject" ? (
-              <>
-                {w("已忽略参考信息", "Reference records ignored")}{" "}
-                {last.processed - last.skipped} · {w("保留待处理", "Retained")}{" "}
-                {last.skipped}
-              </>
-            ) : (
-              <>
-                {w("上次操作：已确认", "Last action: approved")} {last.accepted}{" "}
-                · {w("已入库", "Committed")} {last.committed} ·{" "}
-                {w("保留待处理", "Retained")} {last.total - last.committed}
-              </>
-            )}
-          </p>
-        )}
+      {!task && last?.state === "succeeded" && last.action === "reject" && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {w("已忽略参考信息", "Reference records ignored")}{" "}
+          {last.processed - last.skipped} · {w("保留待处理", "Retained")}{" "}
+          {last.skipped}
+        </p>
+      )}
       <ErrorNotice error={command.error || tasks.error} />
-    </div>
+    </section>
   );
 }
