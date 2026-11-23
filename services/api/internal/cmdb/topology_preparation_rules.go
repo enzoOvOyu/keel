@@ -25,7 +25,7 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 			severity = "error"
 			blocks = append(blocks, "topology")
 		}
-		out = append(out, k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v5", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: severity, Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: blocks})
+		out = append(out, k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v6", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: severity, Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: blocks})
 	}
 	if len(targets) == 0 {
 		add(revision, "asset_ids", "EMPTY_SCOPE", "Select project assets for topology preparation", true)
@@ -44,14 +44,20 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
  FROM assets a LEFT JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.category='rack'
  LEFT JOIN rack_sources p ON p.rack_id=a.ci_id WHERE a.asset_type='rack'
  GROUP BY a.ci_id,a.model_revision_id,ip.rack_height_u
+), rack_scale_racks AS (
+ SELECT DISTINCT loc.rack_id
+ FROM assets a JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id
+ JOIN asset_locations loc ON loc.asset_id=a.ci_id
+ WHERE a.asset_type='rack_scale_system' AND a.fact_state='planned' AND ip.compute_platform IN ('gb200','gb300') AND loc.rack_id IS NOT NULL
 ), targets AS (
  SELECT a.ci_id,a.asset_type,a.source_role role,a.model_revision_id,a.parent_asset_id FROM assets a WHERE a.ci_id=ANY($6::uuid[])
  UNION ALL
  SELECT v.ci_id,v.asset_type,''::text,NULL::uuid,NULL::uuid FROM members m JOIN cmdb.asset_version v
  ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number
  WHERE m.section='assets' AND v.asset_type='cable' AND v.ci_id=ANY($6::uuid[])
-) SELECT a.ci_id,a.asset_type,a.role,a.model_revision_id,p.placement_id,0,g.height IS NOT NULL,coalesce(g.conflict,false),a.parent_asset_id
- FROM targets a LEFT JOIN placements p ON p.asset_id=a.ci_id LEFT JOIN rack_geometry g ON g.ci_id=a.ci_id ORDER BY a.ci_id`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
+) SELECT a.ci_id,a.asset_type,a.role,a.model_revision_id,loc.placement_id,loc.rack_id,g.height IS NOT NULL,coalesce(g.conflict,false),a.parent_asset_id,nv.rack_id IS NOT NULL
+ FROM targets a LEFT JOIN asset_locations loc ON loc.asset_id=a.ci_id LEFT JOIN rack_geometry g ON g.ci_id=a.ci_id
+ LEFT JOIN rack_scale_racks nv ON nv.rack_id=a.ci_id ORDER BY a.ci_id`, p.TenantID, revision, "planned", uuid.Nil, "", targets)
 	if e != nil {
 		return nil, e
 	}
@@ -60,16 +66,15 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 	for rows.Next() {
 		var id uuid.UUID
 		var kind, role string
-		var model, placement, parent *uuid.UUID
-		var count int
+		var model, placement, rack, parent *uuid.UUID
 		var geometry *bool
-		var geometryConflict bool
-		if e = rows.Scan(&id, &kind, &role, &model, &placement, &count, &geometry, &geometryConflict, &parent); e != nil {
+		var geometryConflict, rackScale bool
+		if e = rows.Scan(&id, &kind, &role, &model, &placement, &rack, &geometry, &geometryConflict, &parent, &rackScale); e != nil {
 			return nil, e
 		}
 		seen[id] = true
-		appendTopologyPreparationGaps(id, kind, role, model, placement, count, geometry, wanted, add, parent)
-		if wanted["rack_detail"] && kind == "rack" && geometryConflict {
+		appendTopologyPreparationGaps(id, kind, role, model, placement, rack, parent, geometry, rackScale, wanted, add)
+		if wanted["rack_detail"] && kind == "rack" && !rackScale && geometryConflict {
 			add(id, "placement.rack_model_revision_id", "RACK_GEOMETRY_CONFLICT", "Captured placements and the rack binding have different geometry versions; review the existing placement geometry without replacing it", false)
 		}
 	}
@@ -85,19 +90,25 @@ func (s *Service) CheckTopologyPreparation(ctx context.Context, p iam.Principal,
 }
 
 // Only missing facts for the requested planning display become user tasks.
-// The placement identity alone establishes rack location; Pod ancestry is separate.
-func appendTopologyPreparationGaps(id uuid.UUID, kind, role string, model, placement *uuid.UUID, count int, geometry *bool, wanted map[string]bool, add func(uuid.UUID, string, string, string, bool), assemblyParent ...*uuid.UUID) {
+// A captured rack reference is sufficient for grouping. Formal occupancy belongs to the rack detail.
+func appendTopologyPreparationGaps(id uuid.UUID, kind, role string, model, placement, rack, assemblyParent *uuid.UUID, geometry *bool, rackScale bool, wanted map[string]bool, add func(uuid.UUID, string, string, string, bool)) {
 	// Cable inventory is consumed by connection edges, not device placement/model gates.
 	if kind == "cable" {
 		return
 	}
-	if wanted["rack_detail"] && kind == "rack" && model == nil && (geometry == nil || !*geometry) {
+	// NVL72 uses the captured system model for the cabinet and leaves unknown
+	// internal geometry to the assembly view.
+	if wanted["rack_detail"] && kind == "rack" && !rackScale && model == nil && (geometry == nil || !*geometry) {
 		add(id, "model_revision_id", "MODEL_REQUIRED", "R01: associate a reviewed rack model for an exact elevation; the rack directory and other planning views remain available", false)
 	}
-	if (wanted["rack_detail"] || wanted["global"]) && kind != "rack" && placement == nil && (len(assemblyParent) == 0 || assemblyParent[0] == nil) {
-		add(id, "placement", "PLACEMENT_REQUIRED", "G02/R02: no planned rack placement is recorded; retain the device in the unplaced directory", false)
+	if kind != "rack" && kind != "rack_scale_system" && placement == nil && assemblyParent == nil && (wanted["rack_detail"] || (wanted["global"] && rack == nil)) {
+		field := "placement"
+		if rack != nil {
+			field = "placement.occupancy"
+		}
+		add(id, field, "PLACEMENT_REQUIRED", "Confirm planned placement using recorded rack and U positions, and complete the remaining values", false)
 	}
-	if wanted["rack_detail"] && kind == "rack" && model != nil && (geometry == nil || !*geometry) {
+	if wanted["rack_detail"] && kind == "rack" && !rackScale && model != nil && (geometry == nil || !*geometry) {
 		add(id, "model.specification.infrastructure.rack_height_u", "RACK_GEOMETRY_REQUIRED", "R01/R04: rack height is unavailable in the bound model; exact elevation and capacity remain unavailable, other planning views remain available", false)
 	}
 	if wanted["network_architecture"] && kind == "switch" && role == "" {

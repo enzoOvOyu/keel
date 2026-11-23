@@ -35,6 +35,7 @@ export function TopologyGapTask({
   updated,
   revisionId,
   completed,
+  refresh,
   sourceReviewPath,
 }: {
   items: S["KickoffRuleResult"][];
@@ -43,6 +44,7 @@ export function TopologyGapTask({
   updated: () => void;
   revisionId: string;
   completed: () => void;
+  refresh: () => void;
   sourceReviewPath?: string;
 }) {
   const { i18n } = useTranslation();
@@ -67,7 +69,19 @@ export function TopologyGapTask({
   const sourceTask = [
     "SOURCE_RECORDS_PENDING",
     "SOURCE_RECORDS_OUTSIDE_REVISION",
+    "SOURCE_ASSEMBLY_PENDING",
+    "SOURCE_ENDPOINTS_UNRESOLVED",
   ].includes(item.rule_id);
+  const sourceParams = new URLSearchParams({
+    task: item.entity_ref,
+    view: "records",
+  });
+  if (item.rule_id === "SOURCE_ASSEMBLY_PENDING")
+    sourceParams.set("group", "topology:assembly");
+  else if (item.rule_id === "SOURCE_ENDPOINTS_UNRESOLVED") {
+    sourceParams.set("group", "topology:endpoints");
+    sourceParams.set("lane", "attention");
+  } else sourceParams.set("status", "accepted");
   const loadedAsset = assets.find((a) => a.asset_id === item.entity_ref);
   const assetQuery = useQuery({
     queryKey: [
@@ -172,6 +186,11 @@ export function TopologyGapTask({
         SOURCE_RECORDS_OUTSIDE_REVISION: w(
           "更新入库后的固定版本",
           "Refresh the committed revision",
+        ),
+        SOURCE_ASSEMBLY_PENDING: w("采用整柜装配", "Adopt rack assemblies"),
+        SOURCE_ENDPOINTS_UNRESOLVED: w(
+          "确认外联对端",
+          "Confirm remote endpoints",
         ),
         RACK_GEOMETRY_CONFLICT: w(
           "核对机柜几何版本",
@@ -422,7 +441,34 @@ export function TopologyGapTask({
                 updated={updated}
               />
             )}
-          {!canWrite ? (
+          {sourceTask ? (
+            <div className="space-y-3 rounded-lg border p-4">
+              <p className="text-sm leading-6">{item.message}</p>
+              {item.rule_id === "SOURCE_RECORDS_OUTSIDE_REVISION" ? (
+                <Button onClick={refresh}>
+                  {w("更新补录清单", "Refresh remaining inputs")}
+                </Button>
+              ) : (
+                <Button variant="outline" asChild>
+                  <Link
+                    to={sourceReviewPath || `/kickoff/results?${sourceParams}`}
+                  >
+                    {sourceReviewPath
+                      ? w(
+                          "返回集中核查查看入库结果",
+                          "Review the engineering commit",
+                        )
+                      : item.rule_id === "SOURCE_ENDPOINTS_UNRESOLVED"
+                        ? w("核对原端接记录", "Review source connections")
+                        : w(
+                            "打开原任务继续采用与入库",
+                            "Continue adoption and commit in the source task",
+                          )}
+                  </Link>
+                </Button>
+              )}
+            </div>
+          ) : !canWrite ? (
             <p className="text-sm text-muted-foreground">
               {w(
                 "当前权限可查看缺口和证据，补录需要资产修改权限。",
@@ -433,28 +479,6 @@ export function TopologyGapTask({
             <p role="status" className="text-sm text-muted-foreground">
               {w("正在读取工程对象…", "Loading engineering objects…")}
             </p>
-          ) : sourceTask ? (
-            <div className="space-y-3 rounded-lg border p-4">
-              <p className="text-sm leading-6">{item.message}</p>
-              <Button variant="outline" asChild>
-                <Link
-                  to={
-                    sourceReviewPath ||
-                    `/kickoff/results?task=${item.entity_ref}&view=records&status=accepted`
-                  }
-                >
-                  {sourceReviewPath
-                    ? w(
-                        "返回集中核查查看入库结果",
-                        "Review the engineering commit",
-                      )
-                    : w(
-                        "打开原任务继续采用与入库",
-                        "Continue adoption and commit in the source task",
-                      )}
-                </Link>
-              </Button>
-            </div>
           ) : item.rule_id === "RACK_GEOMETRY_CONFLICT" ? (
             <div className="space-y-3 rounded-lg border p-4">
               <p className="text-sm leading-6">{item.message}</p>

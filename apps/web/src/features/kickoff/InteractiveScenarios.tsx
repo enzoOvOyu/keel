@@ -171,6 +171,7 @@ export function ScenarioPreparationWorkspace({
                         scenario: "topology",
                       }),
                       review: target({ step: "review" }),
+                      layout: target({ step: "input", input_focus: "room" }),
                       tasks: target({
                         step: "scenarios",
                         panel: "tasks",

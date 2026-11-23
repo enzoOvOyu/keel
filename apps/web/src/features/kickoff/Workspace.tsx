@@ -1498,6 +1498,16 @@ function ImportDetail({
                       {w(zh, en)}
                     </SelectItem>
                   ))}
+                  {group === "topology:assembly" && (
+                    <SelectItem value="topology:assembly">
+                      {w("待采用或入库的整柜装配", "Pending rack assemblies")}
+                    </SelectItem>
+                  )}
+                  {group === "topology:endpoints" && (
+                    <SelectItem value="topology:endpoints">
+                      {w("待确认的端接对端", "Pending connection endpoints")}
+                    </SelectItem>
+                  )}
                   {(endpointReviewCount > 0 || group === sourceEndpointGroup) &&
                     (lane === "all" || lane === "attention") && (
                       <SelectItem value={sourceEndpointGroup}>

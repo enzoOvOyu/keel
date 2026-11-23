@@ -30,15 +30,25 @@ import { useEngineering } from "../project/context";
 import { ErrorNotice } from "../admin/common";
 type S = components["schemas"];
 function issueGroup(issue: S["KickoffRuleResult"]) {
+  if (
+    issue.rule_id === "PLACEMENT_REQUIRED" &&
+    issue.preparation_context?.input_state === "source_available"
+  )
+    return "PLACEMENT_REVIEW";
   return issue.rule_id === "RACK_GEOMETRY_REQUIRED" ||
     (issue.rule_id === "MODEL_REQUIRED" &&
       issue.preparation_context?.asset_type === "rack")
     ? "RACK_CONFIGURATION"
     : issue.rule_id;
 }
-type BatchGroup = "PLACEMENT_REQUIRED" | "RACK_CONFIGURATION";
+type BatchGroup =
+  "PLACEMENT_REVIEW" | "PLACEMENT_REQUIRED" | "RACK_CONFIGURATION";
 function isBatchGroup(group: string): group is BatchGroup {
-  return group === "PLACEMENT_REQUIRED" || group === "RACK_CONFIGURATION";
+  return (
+    group === "PLACEMENT_REVIEW" ||
+    group === "PLACEMENT_REQUIRED" ||
+    group === "RACK_CONFIGURATION"
+  );
 }
 const views = [
   ["global", "全局拓扑", "Global topology"],
@@ -62,7 +72,12 @@ export function TopologyPreparation({
   embedded = false,
 }: {
   committedInput?: { import_id?: string; generation_id?: string };
-  navigation?: { scenarios: string; review: string; tasks: string };
+  navigation?: {
+    scenarios: string;
+    review: string;
+    tasks: string;
+    layout?: string;
+  };
   embedded?: boolean;
 } = {}) {
   const Shell = embedded ? EmbeddedPreparation : KickoffLayout;
@@ -157,7 +172,7 @@ export function TopologyPreparation({
   });
   const outdatedCheck =
     !!readiness.data &&
-    readiness.data.rule_revision !== "topology-preparation-v5";
+    readiness.data.rule_revision !== "topology-preparation-v6";
   const issuePage = async (readinessId: string, cursor?: string) =>
     unwrap(
       await api.GET("/kickoff/scenarios/{scenarioKey}/readiness/results", {
@@ -240,7 +255,7 @@ export function TopologyPreparation({
           },
           body: {
             view_scope: chosen as S["KickoffTopologyPreparation"]["view_scope"],
-            ...(changed && readiness.data
+            ...((changed || outdatedCheck) && readiness.data
               ? { refresh_readiness_id: readiness.data.readiness_id }
               : {
                   ...committedInput,
@@ -305,11 +320,17 @@ export function TopologyPreparation({
         "更新入库后的固定版本",
         "Refresh the committed revision",
       ),
+      SOURCE_ASSEMBLY_PENDING: w("采用整柜装配", "Adopt rack assemblies"),
+      SOURCE_ENDPOINTS_UNRESOLVED: w(
+        "确认外联对端",
+        "Confirm remote endpoints",
+      ),
       RACK_GEOMETRY_CONFLICT: w(
         "核对机柜几何版本",
         "Review rack geometry versions",
       ),
-      PLACEMENT_REQUIRED: w("补充机柜落位", "Complete rack placements"),
+      PLACEMENT_REVIEW: w("确认已识别落位", "Confirm recorded positions"),
+      PLACEMENT_REQUIRED: w("补填落位缺项", "Fill missing placement values"),
       RACK_GEOMETRY_REQUIRED: w(
         "补充机柜型号几何",
         "Complete rack model geometry",
@@ -341,9 +362,10 @@ export function TopologyPreparation({
     >
       {batchTask &&
         batchTask.readinessId === readiness.data?.readiness_id &&
-        (batchTask.group === "PLACEMENT_REQUIRED" ? (
+        (batchTask.group !== "RACK_CONFIGURATION" ? (
           <AdoptPlacementGroup
             key={batchTask.readinessId}
+            review={batchTask.group === "PLACEMENT_REVIEW"}
             items={batchTask.items}
             initialItem={batchTask.initialItem}
             sourceReviewPath={navigation?.review}
@@ -368,6 +390,11 @@ export function TopologyPreparation({
           assets={assets.data?.pages.flatMap((p) => p.items) || []}
           close={() => setTask(undefined)}
           completed={() => setRecalculateQueued(true)}
+          refresh={() => {
+            setTask(undefined);
+            markUpdated();
+            setRecalculateQueued(true);
+          }}
           updated={markUpdated}
         />
       )}
@@ -637,12 +664,28 @@ export function TopologyPreparation({
               </Link>
             </Button>
           </div>
-          <p className="text-xs leading-6 text-muted-foreground">
-            {w(
-              "仅当前视图确需且固定版本确实缺少的项目事实进入补录。Fabric/Provision 实施观测（N05/N10/R11）、逻辑转发（L05）等待交付；测绘坐标、精细几何和供电观测（G06/R07–R10）按需降级，不要求人工虚构。",
-              "Tasks contain only missing project facts required by selected views. Fabric/Provision observations (N05/N10/R11) and forwarding (L05) await delivery. Survey coordinates, detailed geometry and power evidence (G06/R07–R10) degrade independently.",
-            )}
-          </p>
+          {chosen.includes("rack_detail") && (
+            <details className="rounded-lg border px-4 py-3 text-sm">
+              <summary className="cursor-pointer font-medium">
+                {w("补充机房布局资料", "Supply room layout data")}
+              </summary>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-muted-foreground">
+                  {w(
+                    "已有规划坐标直接绘制。缺资料时使用示意布局，补充后再刷新当前版本。",
+                    "Recorded coordinates drive the planned layout. A schematic remains available while layout data is collected.",
+                  )}
+                </p>
+                <Button variant="outline" size="sm" asChild>
+                  <Link to={navigation?.layout ?? "/kickoff/imports"}>
+                    {navigation?.layout
+                      ? w("编辑机房与资源", "Edit room resources")
+                      : w("导入包含布局的资料", "Import layout source data")}
+                  </Link>
+                </Button>
+              </div>
+            </details>
+          )}
           {unavailable.length > 0 && (
             <div className="rounded-lg border p-4 text-sm text-muted-foreground">
               {w(
@@ -696,9 +739,9 @@ export function TopologyPreparation({
                 {isBatchGroup(code)
                   ? openBatch.isPending
                     ? w("正在读取缺口…", "Loading gaps…")
-                    : code === "PLACEMENT_REQUIRED"
-                      ? w("处理落位", "Complete placements")
-                      : w("配置机柜", "Configure racks")
+                    : code === "RACK_CONFIGURATION"
+                      ? w("配置机柜", "Configure racks")
+                      : label(code)
                   : `${w("处理这一组", "Complete this group")} · ${items.length}`}
                 <ArrowRight />
               </Button>
@@ -721,10 +764,12 @@ export function TopologyPreparation({
                         <p className="mt-1 text-xs text-muted-foreground">
                           {item.preparation_context?.input_state ===
                           "source_available"
-                            ? w(
-                                "资料已识别，可直接采用",
-                                "Source values available to adopt",
-                              )
+                            ? code === "PLACEMENT_REVIEW"
+                              ? w(
+                                  "已预填柜号和 U 位",
+                                  "Rack and U position prefilled",
+                                )
+                              : w("已有来源资料", "Source values available")
                             : item.preparation_context?.input_state ===
                                 "template_available"
                               ? w(

@@ -8,11 +8,111 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"keel/services/api/internal/iam"
 )
 
 type topologyPreparationMemberReader interface {
 	TopologyPreparationMemberIDs(context.Context, iam.Principal, uuid.UUID) (map[uuid.UUID]bool, error)
+}
+
+const topologyAssemblyCandidateSQL = `c.content->>'entity_type'='asset_assembly'
+ AND c.content->'attributes' @> '{"source_nvl72_assembly":true}'
+ AND c.committed_at IS NULL AND c.review_state NOT IN('superseded','rejected')`
+
+const topologyUnresolvedEndpointSQL = `c.content->>'entity_type'='physical_connection'
+ AND c.issue_type='CONNECTION_ENDPOINTS_REQUIRED' AND c.committed_at IS NULL
+ AND c.review_state='needs_input' AND (
+  EXISTS (SELECT 1 FROM jsonb_array_elements(c.domain_plan->'source_endpoints') WITH ORDINALITY ep(value,side)
+   WHERE ep.value->>'asset_id'='00000000-0000-0000-0000-000000000000' AND ep.value->>'asset_candidate_id' IS NULL
+    AND NULLIF(c.content#>'{attributes,engineering}'->>CASE WHEN ep.side=1 THEN 'endpoint_a.device_candidate_id' ELSE 'endpoint_b.device_candidate_id' END,'') IS NULL)
+  OR (c.domain_plan->'source_endpoints' IS NULL AND (
+   coalesce(nullif(c.content#>>'{attributes,endpoint_a}',''),nullif(c.content#>>'{attributes,endpoint_a_port}','')) IS NULL
+   OR coalesce(nullif(c.content#>>'{attributes,endpoint_b}',''),nullif(c.content#>>'{attributes,endpoint_b_port}','')) IS NULL)))`
+
+func (s *Service) topologySourceFollowups(r *http.Request, project uuid.UUID, dep *uuid.UUID, revision uuid.UUID, knownAt time.Time, views []string) ([]map[string]any, map[uuid.UUID]bool, error) {
+	rackDetail := hasPreparationView(views, "rack_detail")
+	connections := hasPreparationView(views, "physical_cabling") || hasPreparationView(views, "link_tracing") || hasPreparationView(views, "network_architecture")
+	if !rackDetail && !connections {
+		return nil, nil, nil
+	}
+	query := `WITH review_imports AS MATERIALIZED (
+ SELECT import_id,display_name FROM kickoff.import_job
+ WHERE tenant_id=$1 AND project_id=$2 AND ($3::uuid IS NULL OR deployment_id=$3) AND origin_mode='source_import'
+), pending_assembly AS MATERIALIZED (
+ SELECT c.import_id,c.candidate_id,c.source_document_id,c.content#>>'{attributes,assembly_template_path}' path,
+  c.content#>>'{attributes,parent_asset_name}' parent_name
+ FROM kickoff.candidate c JOIN review_imports USING(import_id)
+ WHERE $5 AND c.created_at<=$4 AND ` + topologyAssemblyCandidateSQL + `
+), committed_members AS MATERIALIZED (
+ SELECT c.import_id,c.source_document_id,c.result_ci_id,c.content#>>'{attributes,assembly_template_path}' path,
+  c.content#>>'{attributes,parent_asset_name}' parent_name
+ FROM kickoff.candidate c JOIN review_imports USING(import_id)
+ WHERE $5 AND c.content->>'entity_type'='device' AND c.committed_at<=$4 AND c.result_ci_id IS NOT NULL
+  AND c.content->'attributes' @> '{"source_nvl72_member":true}'
+) SELECT j.import_id,j.display_name,'SOURCE_ASSEMBLY_PENDING',count(DISTINCT a.candidate_id),
+ coalesce(array_agg(DISTINCT c.result_ci_id) FILTER(WHERE c.result_ci_id IS NOT NULL),'{}')
+ FROM pending_assembly a JOIN review_imports j USING(import_id)
+ LEFT JOIN committed_members c USING(import_id,source_document_id,path,parent_name)
+ GROUP BY j.import_id,j.display_name
+ UNION ALL
+ SELECT j.import_id,j.display_name,'SOURCE_ENDPOINTS_UNRESOLVED',count(DISTINCT c.candidate_id),'{}'::uuid[]
+ FROM kickoff.candidate c JOIN review_imports j USING(import_id)
+ WHERE $6 AND c.created_at<=$4 AND ` + topologyUnresolvedEndpointSQL + `
+ GROUP BY j.import_id,j.display_name ORDER BY 1,3`
+	ctx := r.Context()
+	tx, err := s.IAM.Pool.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, nil, err
+	}
+	defer tx.Rollback(ctx)
+	// These are narrow candidate groups and compiled query plans dominate their read cost.
+	if _, err = tx.Exec(ctx, "SET LOCAL jit=off"); err != nil {
+		return nil, nil, err
+	}
+	rows, err := tx.Query(ctx, query, iam.Current(r).TenantID, project, dep, knownAt, rackDetail, connections)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	entries := []map[string]any{}
+	members := map[uuid.UUID]bool{}
+	for rows.Next() {
+		var id uuid.UUID
+		var name, code string
+		var count int
+		var memberIDs []uuid.UUID
+		if err = rows.Scan(&id, &name, &code, &count, &memberIDs); err != nil {
+			return nil, nil, err
+		}
+		for _, member := range memberIDs {
+			members[member] = true
+		}
+		field := "connections.endpoints"
+		message := fmt.Sprintf("%d 条端接等待确认对端设备或端口。", count)
+		applicable := []string{}
+		for _, view := range views {
+			if view == "physical_cabling" || view == "link_tracing" || view == "network_architecture" {
+				applicable = append(applicable, view)
+			}
+		}
+		if code == "SOURCE_ASSEMBLY_PENDING" {
+			field = "asset_assembly"
+			message = fmt.Sprintf("已识别 %d 条整柜装配关系，打开原批次继续采用或入库。", count)
+			applicable = []string{"rack_detail"}
+		}
+		var entry map[string]any
+		if err = json.Unmarshal(marsh(preparationIssue(revision, id, code, field, message)), &entry); err != nil {
+			return nil, nil, err
+		}
+		state := "source_available"
+		if code == "SOURCE_ENDPOINTS_UNRESOLVED" {
+			state = "missing"
+		}
+		entry["preparation_context"] = map[string]any{"display_name": name, "asset_type": "", "input_state": state, "affected_views": applicable, "requirement_ids": []string{}, "source_candidates": []any{}}
+		entries = append(entries, entry)
+	}
+	return entries, members, rows.Err()
 }
 
 // 候选仍由原采用/入库流程处理。这里仅以正式回执CI与固定版本求差集，

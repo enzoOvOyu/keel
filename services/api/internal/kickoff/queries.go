@@ -41,6 +41,14 @@ const candidateByIDSQL = `WITH review_imports AS (
 
 func recognitionCandidateFilter(group string) (string, string) {
 	switch group {
+	case "topology:assembly":
+		return reviewImportCTE + " ", ` FROM kickoff.candidate c` + reviewEndpointJoin + `
+ WHERE c.import_id=$1 AND ($2='' OR c.review_state=$2) AND $3='topology:assembly'
+ AND ($4='' OR (` + reviewLaneSQL + `)=$4) AND ` + topologyAssemblyCandidateSQL
+	case "topology:endpoints":
+		return reviewImportCTE + " ", ` FROM kickoff.candidate c` + reviewEndpointJoin + `
+ WHERE c.import_id=$1 AND ($2='' OR c.review_state=$2) AND $3='topology:endpoints'
+ AND ($4='' OR $4='attention') AND ` + topologyUnresolvedEndpointSQL
 	case "engineering:gpu", "engineering:infrastructure", "engineering:other":
 		return reviewImportCTE + "," + recognitionClassCTE,
 			` FROM kickoff.candidate c JOIN recognition_classes rc USING(candidate_id)` + reviewEndpointJoin + `

@@ -238,11 +238,24 @@ export function RackConfigurationGroup({
             )}
           </SheetTitle>
           <SheetDescription>
-            {w(`${rows.length} 个机柜`, `${rows.length} racks`)}
+            {w(
+              `${rows.length} 个机柜 · 按已确认容量或精确型号整组选择`,
+              `${rows.length} racks · Select a model by confirmed capacity or exact enclosure`,
+            )}
           </SheetDescription>
         </SheetHeader>
         <div className="space-y-4 px-4 pb-4">
           <ErrorNotice error={racks.error || catalog.error || save.error} />
+          {canWrite && (
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/cmdb/models">
+                {w(
+                  "在型号库维护规格",
+                  "Edit specifications in the model catalog",
+                )}
+              </Link>
+            </Button>
+          )}
           <div className="flex flex-wrap items-end gap-3">
             <label className="grid flex-1 gap-1 text-sm">
               {w("筛选机柜", "Filter racks")}
@@ -457,10 +470,7 @@ export function RackConfigurationGroup({
               )}
               <Button variant="outline" size="sm" asChild>
                 <Link to={`/cmdb/assets/${current.id}`}>
-                  {w(
-                    "在 CMDB 查看机柜与型号",
-                    "Inspect rack and model in CMDB",
-                  )}
+                  {w("核对机柜与绑定版本", "Review the rack and bound version")}
                 </Link>
               </Button>
             </section>

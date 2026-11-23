@@ -6,6 +6,7 @@ import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { Checkbox } from "@keel/ui/components/checkbox";
 import { Input } from "@keel/ui/components/input";
+import { Textarea } from "@keel/ui/components/textarea";
 import {
   Select,
   SelectTrigger,
@@ -28,6 +29,10 @@ import { newPlanningID } from "./interactive-api";
 
 type S = components["schemas"];
 type Face = S["CmdbPlacementCreate"]["mounting_face"];
+type PlacementValues = NonNullable<
+  S["KickoffTopologyGapContext"]["suggested_values"]
+>;
+const supplementHeader = "device_ci\track\tu_start\tu_height\tmounting_face";
 
 export function AdoptPlacementGroup({
   items,
@@ -35,12 +40,14 @@ export function AdoptPlacementGroup({
   close,
   updated,
   sourceReviewPath,
+  review,
 }: {
   items: S["KickoffRuleResult"][];
   initialItem?: string;
   close: () => void;
   updated: () => void;
   sourceReviewPath?: string;
+  review: boolean;
 }) {
   const { i18n } = useTranslation();
   const w = (zh: string, en: string) =>
@@ -54,6 +61,11 @@ export function AdoptPlacementGroup({
   const [selected, setSelected] = useState<string[]>([]);
   const [detail, setDetail] = useState(initialItem);
   const [proofId, setProofId] = useState<string>();
+  const [supplements, setSupplements] = useState<
+    Record<string, PlacementValues>
+  >({});
+  const [spreadsheet, setSpreadsheet] = useState("");
+  const [spreadsheetError, setSpreadsheetError] = useState("");
   const [receipts, setReceipts] = useState<
     Record<string, { error?: string; face?: Face }>
   >({});
@@ -98,20 +110,23 @@ export function AdoptPlacementGroup({
       items
         .map((item) => {
           const context = item.preparation_context;
-          const values = context?.suggested_values;
+          const supplied = supplements[item.entity_ref];
+          const values = { ...context?.suggested_values, ...supplied };
           const matching = racks.data?.filter((rack) =>
             values?.rack_id
               ? rack.asset_id === values.rack_id
               : rack.display_name === values?.rack_name,
           );
           const rack = matching?.length === 1 ? matching[0] : undefined;
-          const placementRackId = values?.rack_id ?? rack?.asset_id;
+          const placementRackId = rack?.asset_id;
           const source = context?.source_candidates.find(
             (candidate) => candidate.evidence_refs.length,
           );
-          const evidence = source?.evidence_refs[0];
+          const evidence =
+            source?.evidence_refs[0] ||
+            (supplied ? "manual:topology-placement" : undefined);
           const ready =
-            context?.input_state === "source_available" &&
+            context?.input_state !== "conflict" &&
             !!placementRackId &&
             values?.u_start != null &&
             values.u_height != null &&
@@ -136,7 +151,7 @@ export function AdoptPlacementGroup({
             (a.values?.u_start ?? Infinity) - (b.values?.u_start ?? Infinity) ||
             a.name.localeCompare(b.name),
         ),
-    [items, racks.data],
+    [items, racks.data, supplements],
   );
   const visible = rows.filter((row) =>
     [
@@ -155,12 +170,71 @@ export function AdoptPlacementGroup({
     (row) => row.ready && !saved(row.id) && selected.includes(row.id),
   );
   const active = rows.find((row) => row.id === detail);
+  const applySupplement = () => {
+    const updates: Record<string, PlacementValues> = {};
+    const byID = new Map(visible.map((row) => [row.id, row]));
+    const lines = spreadsheet.trim().split(/\r?\n/);
+    if (lines[0]?.trim() === supplementHeader) lines.shift();
+    for (const [index, line] of lines.entries()) {
+      if (!line.trim()) continue;
+      const [id, rackKey, start, height, side] = line
+        .split("\t")
+        .map((v) => v.trim());
+      const row = byID.get(id);
+      const matching =
+        rackKey && !row?.placementRackId
+          ? racks.data?.filter(
+              (r) => r.asset_id === rackKey || r.display_name === rackKey,
+            )
+          : undefined;
+      const uStart = !row?.values.u_start && start ? Number(start) : undefined;
+      const uHeight =
+        !row?.values.u_height && height ? Number(height) : undefined;
+      const mounting = !row?.values.mounting_face && side ? side : undefined;
+      if (
+        !row ||
+        saved(id) ||
+        row.context?.input_state === "conflict" ||
+        updates[id] ||
+        (rackKey && !row.placementRackId && matching?.length !== 1) ||
+        [uStart, uHeight].some(
+          (u) =>
+            u != null && (!Number.isFinite(u) || u <= 0 || (u * 2) % 1 !== 0),
+        ) ||
+        (mounting && !(mounting in byFace))
+      ) {
+        setSpreadsheetError(
+          w(
+            `第 ${index + 1} 条数据需要核对设备、机柜或落位值。`,
+            `Check the device, rack or placement values in data row ${index + 1}.`,
+          ),
+        );
+        return;
+      }
+      const patch: PlacementValues = {};
+      if (matching?.[0]) patch.rack_id = matching[0].asset_id;
+      if (uStart != null) patch.u_start = uStart;
+      if (uHeight != null) patch.u_height = uHeight;
+      if (mounting) patch.mounting_face = mounting;
+      if (Object.keys(patch).length)
+        updates[id] = { ...supplements[id], ...patch };
+    }
+    setSupplements((old) => ({ ...old, ...updates }));
+    setSpreadsheetError("");
+    setSpreadsheet("");
+  };
   const apply = useMutation({
     mutationFn: async (batch: typeof group) => {
       let changed = false;
       for (const row of batch) {
         const mounting = (row.values?.mounting_face || face) as Face;
-        const attemptKey = row.id + ":" + mounting;
+        const attemptKey = JSON.stringify([
+          row.id,
+          row.placementRackId,
+          row.values.u_start,
+          row.values.u_height,
+          mounting,
+        ]);
         let attempt = attempts.current.get(attemptKey);
         if (!attempt) {
           attempt = { key: newPlanningID(), at: new Date().toISOString() };
@@ -219,12 +293,14 @@ export function AdoptPlacementGroup({
       <SheetContent className="overflow-y-auto sm:max-w-5xl">
         <SheetHeader>
           <SheetTitle>
-            {w("补充机柜落位", "Complete rack placements")}
+            {review
+              ? w("确认已识别落位", "Confirm recorded positions")
+              : w("补填落位缺项", "Fill missing placement values")}
           </SheetTitle>
           <SheetDescription>
             {w(
-              `机柜视图 · ${rows.length} 台设备`,
-              `Rack view · ${rows.length} devices`,
+              `${rows.length} 台设备 · 已有柜号、U 位和型号高度自动带入`,
+              `${rows.length} devices · Recorded racks, U positions and model height are prefilled`,
             )}
           </SheetDescription>
         </SheetHeader>
@@ -299,6 +375,79 @@ export function AdoptPlacementGroup({
               )}
             </p>
           )}
+          {canWrite &&
+            visible.some(
+              (row) =>
+                !saved(row.id) &&
+                !row.ready &&
+                row.context?.input_state !== "conflict",
+            ) && (
+              <details className="rounded-lg border px-3 py-2 text-sm">
+                <summary className="cursor-pointer font-medium">
+                  {w("用表格批量补空值", "Fill blanks from a spreadsheet")}
+                </summary>
+                <p className="mb-2 mt-2 text-xs text-muted-foreground">
+                  {w(
+                    "生成待填行，复制到表格编辑后粘贴回来。机柜填写全名或 ID，安装面使用 front、rear 或 both。",
+                    "Copy the generated rows into your spreadsheet and paste them back. Use a rack name or ID and front, rear or both for the mounting face.",
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={apply.isPending}
+                    onClick={() => {
+                      const pending = visible.filter(
+                        (row) =>
+                          !saved(row.id) &&
+                          !row.ready &&
+                          row.context?.input_state !== "conflict",
+                      );
+                      setSpreadsheet(
+                        [
+                          supplementHeader,
+                          ...pending.map((row) =>
+                            [
+                              row.id,
+                              row.placementRackId ?? "",
+                              row.values.u_start ?? "",
+                              row.values.u_height ?? "",
+                              row.values.mounting_face ?? "",
+                            ].join("\t"),
+                          ),
+                        ].join("\n"),
+                      );
+                      setSpreadsheetError("");
+                    }}
+                  >
+                    {w("生成待填行", "Generate rows")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={
+                      !spreadsheet.trim() || apply.isPending || racks.isPending
+                    }
+                    onClick={applySupplement}
+                  >
+                    {w("预填补录值", "Apply input values")}
+                  </Button>
+                </div>
+                <Textarea
+                  className="mt-2 min-h-28 font-mono text-xs"
+                  aria-label={w("落位补录表", "Placement spreadsheet")}
+                  value={spreadsheet}
+                  onChange={(event) => setSpreadsheet(event.target.value)}
+                  disabled={apply.isPending}
+                />
+                {spreadsheetError && (
+                  <p role="alert" className="mt-1 text-destructive">
+                    {spreadsheetError}
+                  </p>
+                )}
+              </details>
+            )}
           <div className="max-h-[55vh] overflow-auto rounded-lg border">
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 z-10 bg-background">
@@ -397,8 +546,14 @@ export function AdoptPlacementGroup({
                           w("来源冲突", "Source conflict")
                         ) : racks.isPending && row.values?.rack_name ? (
                           w("核对机柜中", "Checking rack")
+                        ) : !row.placementRackId ? (
+                          w("缺机柜", "Rack needed")
+                        ) : row.values.u_start == null ? (
+                          w("缺起始 U", "Start U needed")
+                        ) : row.values.u_height == null ? (
+                          w("缺设备高度", "Device height needed")
                         ) : (
-                          w("待单独核对", "Needs review")
+                          w("核对原始落位", "Review source placement")
                         )}
                       </td>
                     </tr>

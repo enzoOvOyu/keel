@@ -129,7 +129,14 @@ func (s *Service) topologyScenario(w http.ResponseWriter, r *http.Request) error
 		if e != nil {
 			return iam.Invalid
 		}
-		return s.page(w, r, `SELECT i.payload,i.result_id::text FROM kickoff.scenario_topology_issue i JOIN kickoff.scenario_topology_check c USING(readiness_id) WHERE c.scenario_id=$1 AND c.readiness_id=$2 AND i.payload->>'rule_id'<>'PORT_SPECIFICATIONS_UNKNOWN' AND ($3='' OR i.result_id::text>$3) ORDER BY i.result_id LIMIT $4`, v.ID, id)
+		return s.page(w, r, `WITH tasks AS (
+ SELECT i.payload,CASE WHEN c.payload->>'rule_revision'='topology-preparation-v6' THEN
+  CASE WHEN i.payload->>'rule_id' LIKE 'SOURCE_%' THEN '0:'
+       WHEN i.payload->>'rule_id' IN ('MODEL_REQUIRED','RACK_GEOMETRY_REQUIRED','RACK_GEOMETRY_CONFLICT') THEN '1:'
+       ELSE '2:' END ELSE '' END || i.result_id::text page_key
+ FROM kickoff.scenario_topology_issue i JOIN kickoff.scenario_topology_check c USING(readiness_id)
+ WHERE c.scenario_id=$1 AND c.readiness_id=$2 AND i.payload->>'rule_id'<>'PORT_SPECIFICATIONS_UNKNOWN'
+) SELECT payload,page_key FROM tasks WHERE page_key>$3 ORDER BY page_key LIMIT $4`, v.ID, id)
 	}
 	if strings.HasSuffix(path, "/readiness") {
 		if v.Readiness == nil {
@@ -361,7 +368,7 @@ func (s *Service) calculateTopology(r *http.Request, p uuid.UUID, d *uuid.UUID, 
 		} else if warnings > 0 {
 			state = "needs_review"
 		}
-		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v5", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": unknown, "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
+		payload := map[string]any{"gap_summary": summary, "readiness_id": id, "scope": map[string]any{"project_id": p, "deployment_id": d}, "scenario_key": "topology", "scenario_revision_id": v.Version, "cmdb_revision_id": in.CmdbRevisionId, "rule_revision": "topology-preparation-v6", "state": state, "blocking_count": blocking, "warning_count": warnings, "unknown_count": unknown, "calculated_at": time.Now().UTC(), "source_revision_ids": manifest.SourceRevisionIds, "dependency_release_ids": []uuid.UUID{}}
 		_, e = tx.Exec(r.Context(), `INSERT INTO kickoff.scenario_topology_check(readiness_id,scenario_id,scenario_revision_id,cmdb_revision_id,payload) VALUES($1,$2,$3,$4,$5)`, id, v.ID, v.Version, in.CmdbRevisionId, marsh(payload))
 		if e != nil {
 			return id, nil, e

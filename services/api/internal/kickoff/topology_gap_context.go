@@ -19,6 +19,10 @@ type topologyContextReader interface {
 }
 
 func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID, revision uuid.UUID, targets []uuid.UUID, selectedViews []string, issues *[]k.KickoffRuleResult, knownAt time.Time) ([]map[string]any, error) {
+	followups, assemblyMembers, err := s.topologySourceFollowups(r, p, d, revision, knownAt, selectedViews)
+	if err != nil {
+		return nil, err
+	}
 	adapter, ok := s.CMDB.(topologyContextReader)
 	if !ok {
 		return nil, iam.Unavailable
@@ -108,8 +112,13 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		}
 	}
 	out := []map[string]any{}
+	applicableIssues := (*issues)[:0]
 	for _, issue := range *issues {
 		id, _ := uuid.Parse(issue.EntityRef)
+		if issue.RuleId == "PLACEMENT_REQUIRED" && assemblyMembers[id] {
+			continue
+		}
+		applicableIssues = append(applicableIssues, issue)
 		base := contexts[id]
 		c := map[string]any{}
 		for key, v := range base {
@@ -127,8 +136,12 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 			requirement = []string{"R01"}
 			views = []string{"rack_detail"}
 		case "PLACEMENT_REQUIRED":
-			requirement = []string{"G02", "R02"}
-			views = []string{"global", "rack_detail"}
+			requirement = []string{"R02"}
+			views = []string{"rack_detail"}
+			if issue.FieldPath == "placement" {
+				requirement = append(requirement, "G02")
+				views = append(views, "global")
+			}
 		case "RACK_GEOMETRY_REQUIRED", "RACK_GEOMETRY_CONFLICT":
 			requirement = []string{"R01", "R04"}
 			views = []string{"rack_detail"}
@@ -218,7 +231,7 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		if issue.RuleId == "MODEL_REQUIRED" && values["model_name"] != nil {
 			c["input_state"] = "source_available"
 		}
-		if issue.RuleId == "PLACEMENT_REQUIRED" && (values["rack_id"] != nil || values["rack_name"] != nil) && values["u_start"] != nil && values["u_height"] != nil {
+		if issue.RuleId == "PLACEMENT_REQUIRED" && (values["rack_id"] != nil || values["rack_name"] != nil) && values["u_start"] != nil {
 			c["input_state"] = "source_available"
 		}
 		if issue.RuleId == "PORTS_REQUIRED" {
@@ -245,11 +258,12 @@ func (s *Service) topologyGapContexts(r *http.Request, p uuid.UUID, d *uuid.UUID
 		payload["preparation_context"] = c
 		out = append(out, payload)
 	}
+	*issues = applicableIssues
 	sourceGaps, err := s.topologySourceRecordGaps(r, p, d, revision, knownAt, selectedViews)
 	if err != nil {
 		return nil, err
 	}
-	for _, entry := range sourceGaps {
+	for _, entry := range append(sourceGaps, followups...) {
 		var issue k.KickoffRuleResult
 		raw := marsh(entry)
 		if err = json.Unmarshal(raw, &issue); err != nil {
@@ -288,5 +302,5 @@ func hasPreparationView(views []string, target string) bool {
 	return false
 }
 func preparationIssue(revision, id uuid.UUID, code, field, message string) k.KickoffRuleResult {
-	return k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v5", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: "warning", Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: []k.KickoffScenarioKey{}}
+	return k.KickoffRuleResult{ResultId: uuid.NewSHA1(revision, []byte(id.String()+code)), RuleId: code, RuleRevision: "topology-preparation-v6", EntityRef: id.String(), FieldPath: field, Status: "unknown", Severity: "warning", Message: message, EvidenceRefs: []uuid.UUID{}, ConflictRefs: []uuid.UUID{}, BlocksScenarios: []k.KickoffScenarioKey{}}
 }
