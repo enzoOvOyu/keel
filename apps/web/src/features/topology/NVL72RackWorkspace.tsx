@@ -28,6 +28,7 @@ import {
   assemblySections,
   assemblyGeometry,
   assemblyPosition,
+  recordedRackPositions,
   selectedAssemblyAsset,
   assemblyExpectedGPUs,
   sourceAssemblyStart,
@@ -74,7 +75,13 @@ export function NVL72RackWorkspace({
   const needsSourcePositions =
     planning &&
     (plannedHeightU != null ||
-      summary?.has_recorded_planned_u_positions === true);
+      (summary?.has_recorded_planned_u_positions === true &&
+        nodes.some(
+          (node) =>
+            node.asset.parent_asset_id &&
+            !node.placement &&
+            sourceAssemblyStart(node) == null,
+        )));
   const planningDetails = useQuery({
     queryKey: [
       ...source.key,
@@ -114,6 +121,15 @@ export function NVL72RackWorkspace({
     () => assemblyMembers(assemblyNodes, system.asset.asset_id),
     [assemblyNodes, system.asset.asset_id],
   );
+  const memberIds = new Set(members.map((n) => n.asset.asset_id));
+  const otherAssets = assemblyNodes.filter(
+    (n) =>
+      n.asset.asset_id !== system.asset.asset_id &&
+      !memberIds.has(n.asset.asset_id),
+  );
+  const rackPositions = planning
+    ? recordedRackPositions(otherAssets, rackNode.asset.asset_id)
+    : [];
   const missingAssembly = planning && members.length === 0;
   const selected =
     assemblyNodes.find(
@@ -165,10 +181,16 @@ export function NVL72RackWorkspace({
   const root: RackNode = model.data
     ? { ...capturedSystem, model: { ...system.model!, ...model.data.data } }
     : capturedSystem;
+  const templateRackId =
+    systems.length === 1 ? rackNode.asset.asset_id : undefined;
   const canvasReady =
-    (missingAssembly || !planningDetails.isLoading) &&
-    (!system.model || !model.isPending);
-  const geometry = assemblyGeometry(root, members, plannedHeightU, planning),
+    !planningDetails.isLoading && (!system.model || !model.isPending);
+  const geometry = assemblyGeometry(root, [...members, ...rackPositions], {
+      plannedHeightU,
+      planning,
+      rackHeightU: summary?.rack_height_u,
+      templateRackId,
+    }),
     sections = assemblySections(members),
     mode = p.get("mode") ?? "spatial";
   const rear = mode === "rear" || mode === "dual",
@@ -177,10 +199,10 @@ export function NVL72RackWorkspace({
       (rear ? "cabling" : mode === "section" ? "installation" : "assets");
   const usesSpecializedDetails =
     selected.asset.asset_id === system.asset.asset_id ||
-    members.some(
-      (member) => member.asset.asset_id === selected.asset.asset_id,
-    ) ||
-    ["pdu", "ups", "power_shelf"].includes(selected.asset.asset_type);
+    memberIds.has(selected.asset.asset_id) ||
+    ["compute_tray", "switch_tray", "pdu", "ups", "power_shelf"].includes(
+      selected.asset.asset_type,
+    );
   const detailTab = nvl72DetailTab(
     selected.asset.asset_type,
     p.get("rack_tab"),
@@ -320,12 +342,6 @@ export function NVL72RackWorkspace({
     power_shelf: Zap,
     switch: Network,
   };
-  const memberIds = new Set(members.map((n) => n.asset.asset_id));
-  const otherAssets = assemblyNodes.filter(
-    (n) =>
-      n.asset.asset_id !== system.asset.asset_id &&
-      !memberIds.has(n.asset.asset_id),
-  );
   const groups = [
     ...sections,
     ...(otherAssets.length
@@ -467,10 +483,15 @@ export function NVL72RackWorkspace({
       </div>
       {missingAssembly && (
         <p className="border-b px-4 py-2 text-xs text-muted-foreground">
-          {w(
-            "当前快照缺少整柜装配关系。同柜设备与已有端接仍可查看。",
-            "This snapshot is missing the assembly relationships. The recorded devices and connections in this rack are available.",
-          )}
+          {rackPositions.length
+            ? w(
+                "画布显示本柜已记录的 U 位。整柜装配关系待确认。",
+                "The canvas shows recorded rack positions. Assembly relationships are pending confirmation.",
+              )
+            : w(
+                "当前快照缺少整柜装配关系。同柜设备与已有端接仍可查看。",
+                "This snapshot is missing the assembly relationships. The recorded devices and connections in this rack are available.",
+              )}
         </p>
       )}
       {rear && !rootNetwork && !missingAssembly && (
@@ -528,7 +549,13 @@ export function NVL72RackWorkspace({
                 {s.members.map((n, i) => {
                   const Icon = icons[s.kind] ?? Box;
                   const position = geometry.plannedScale
-                    ? assemblyPosition(n, geometry.heightU, true, root)
+                    ? assemblyPosition(
+                        n,
+                        geometry.heightU,
+                        true,
+                        root,
+                        templateRackId,
+                      )
                     : null;
                   const sourceU = planning ? sourceAssemblyStart(n) : undefined;
                   return (
@@ -663,9 +690,10 @@ export function NVL72RackWorkspace({
             {canvasReady ? (
               <NVL72Scene
                 root={root}
-                plannedHeightU={plannedHeightU}
-                planning={planning}
+                geometry={geometry}
+                templateRackId={templateRackId}
                 members={members}
+                rackPositions={rackPositions}
                 selected={selected.asset.asset_id}
                 mode={mode}
                 zoom={zoom}
@@ -722,7 +750,7 @@ export function NVL72RackWorkspace({
                       "已知规划 U 位 · 柜高待确认",
                       "Recorded planned U positions · cabinet height unconfirmed",
                     )
-                  : geometry.plannedScale
+                  : geometry.sourceScale
                     ? w(
                         "源资料规划刻度 · 非实装占用",
                         "Source planning scale · not installed occupancy",
@@ -792,6 +820,7 @@ export function NVL72RackWorkspace({
               rack={rackNode}
               members={members}
               summary={summary}
+              templateRackId={templateRackId}
               tab={detailTab}
               setTab={(rack_tab) => set({ rack_tab })}
               set={set}

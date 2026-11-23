@@ -6,6 +6,7 @@ import {
   assemblyMembers,
   assemblyGeometry,
   assemblyPosition,
+  recordedRackPositions,
   assemblyProjectionWidth,
   selectedAssemblyAsset,
   assemblyPortPreview,
@@ -56,19 +57,18 @@ test("Composition follows explicit parent IDs and leaves unknown U positions unk
   const rows = assemblyMembers([root, a, b, nested, other], "system");
   assert.equal(rows.length, 3);
   assert(!rows.includes(other));
-  assert.equal(assemblyGeometry(root, rows).placed, false);
-  assert(rows.every((n) => n.placement === null));
+  assert(rows.every((n) => assemblyPosition(n, 48) === null));
   const placed = rows.map(
     (n, i) =>
       ({ ...n, placement: { u_start: i + 1, u_height: 1 } }) as RackNode,
   );
-  assert.equal(assemblyGeometry(root, placed).placed, true);
+  assert(placed.every((n) => assemblyPosition(n, 48) !== null));
   assert.equal(
-    assemblyGeometry(root, [
-      ...placed,
-      { ...a, placement: { u_start: 49, u_height: 1 } } as RackNode,
-    ]).placed,
-    false,
+    assemblyPosition(
+      { ...placed[0], placement: { ...placed[0].placement!, u_start: 49 } },
+      48,
+    ),
+    null,
   );
 });
 
@@ -117,7 +117,7 @@ test("Missing GPU templates and invalid U heights remain unknown rather than zer
     ...node("tray", "compute_tray", "root"),
     placement: { u_start: 1, u_height: -1 },
   } as RackNode;
-  assert.equal(assemblyGeometry(root, [tray]).placed, false);
+  assert.equal(assemblyPosition(tray, 48), null);
 });
 
 test("Section projection uses depth, while front uses width; missing depth is not substituted by width", () => {
@@ -143,10 +143,13 @@ test("Source planning scale positions only explicit planned members and never cr
     u_height: 2,
   };
   const unknown = node("unknown", "switch_tray", "system");
-  const geo = assemblyGeometry(root, [tray, unknown], 52);
+  const geo = assemblyGeometry(root, [tray, unknown], {
+    plannedHeightU: 52,
+    planning: true,
+  });
   assert.equal(geo.heightU, 52);
-  assert.equal(geo.placed, false);
   assert.equal(geo.plannedScale, true);
+  assert.equal(geo.sourceScale, true);
   assert.deepEqual(assemblyPosition(tray, geo.heightU, geo.plannedScale), {
     u_start: 5,
     u_height: 2,
@@ -158,6 +161,94 @@ test("Source planning scale positions only explicit planned members and never cr
   assert.equal(assemblyPosition(tray, 52, true), null);
   tray.asset.fact_state = "planned";
   assert.equal(assemblyPosition(tray, 5, true), null);
+});
+
+test("Captured rack positions render independently of assembly and retain an unknown cabinet height", () => {
+  const root = node("system", "rack_scale_system", undefined, "gb300");
+  root.model!.specification.u_height = undefined;
+  const sourcePosition = (
+    id: string,
+    rack_id: string,
+    fact_state: "planned" | "observed",
+  ) => ({
+    ...node(id, "compute_tray").asset,
+    fact_state,
+    source_details: { entity_type: "device" as const, rack_id, u_start: 37 },
+  });
+  const tray = {
+    ...node("local", "compute_tray"),
+    asset: sourcePosition("local", "rack", "planned"),
+  };
+  const other = {
+    ...tray,
+    asset: sourcePosition("remote", "other-rack", "planned"),
+  };
+  const observed = {
+    ...tray,
+    asset: sourcePosition("observed", "rack", "observed"),
+  };
+  const moved = {
+    ...tray,
+    placement: { rack_id: "other-rack", u_start: 4, u_height: 1 },
+  } as RackNode;
+  const positioned = recordedRackPositions(
+    [root, tray, other, observed, moved],
+    "rack",
+  );
+  assert.deepEqual(positioned, [tray]);
+  assert.deepEqual(assemblyMembers(positioned, "system"), []);
+  assert.equal(assemblyPosition(tray, 52, true), null);
+  const partial = assemblyGeometry(root, positioned, { planning: true });
+  assert.equal(partial.heightU, 37);
+  assert.equal(partial.partialScale, true);
+  const registered = assemblyGeometry(root, positioned, {
+    planning: true,
+    rackHeightU: 48,
+  });
+  assert.equal(registered.heightU, 48);
+  assert.equal(registered.partialScale, false);
+  assert.equal(registered.sourceScale, false);
+});
+
+test("An identified tray in a single-system rack may use its pinned template height", () => {
+  const root = node("system", "rack_scale_system", undefined, "gb300");
+  root.model!.assembly_templates = [
+    {
+      template_path: "compute-trays",
+      asset_type: "compute_tray",
+      quantity: 18,
+      u_height: 1,
+    },
+  ];
+  const tray = node("tray", "compute_tray");
+  tray.asset.assembly_template_path = undefined;
+  tray.asset.fact_state = "planned";
+  tray.asset.source_details = {
+    entity_type: "device",
+    rack_id: "rack",
+    u_start: 23,
+  };
+  assert.equal(assemblyPosition(tray, 52, true, root), null);
+  assert.equal(assemblyPosition(tray, 52, true, root, "other-rack"), null);
+  assert.deepEqual(assemblyPosition(tray, 52, true, root, "rack"), {
+    u_start: 23,
+    u_height: 1,
+  });
+  assert.equal(tray.asset.parent_asset_id, undefined);
+  assert.equal(tray.placement, null);
+  tray.asset.source_details.u_height = 2;
+  assert.deepEqual(assemblyPosition(tray, 52, true, root, "rack"), {
+    u_start: 23,
+    u_height: 2,
+  });
+  tray.asset.source_details.u_height = undefined;
+  root.model!.assembly_templates.push({
+    template_path: "alternate",
+    asset_type: "compute_tray",
+    quantity: 1,
+    u_height: 2,
+  });
+  assert.equal(assemblyPosition(tray, 52, true, root, "rack"), null);
 });
 
 test("Planning height may use only the bound root's matching direct-member template", () => {

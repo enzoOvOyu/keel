@@ -556,11 +556,6 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  WHERE rm.section='components' AND h.component_type='gpu' GROUP BY ri.rack_id
  ), nvl72_planning_scale AS (
  SELECT ri.rack_id, CASE WHEN count(DISTINCT v.height_u)=1 THEN min(v.height_u) END height_u,
- bool_or(EXISTS(
-  SELECT 1 FROM assets child JOIN cmdb.asset_version cv ON cv.tenant_id=child.tenant_id AND cv.ci_id=child.ci_id AND cv.revision=child.asset_revision
-  WHERE child.parent_asset_id=a.ci_id AND child.fact_state='planned'
-    AND cv.attributes#>>'{reviewed_import,u_start}' ~ '^[1-9][0-9]{0,2}(\.[0-9]+)?$'
- )) has_recorded_positions,
  CASE WHEN count(*)=1 THEN jsonb_agg(jsonb_build_object(
   'engineering',jsonb_build_object(
    'location.grid_row',av.attributes#>>'{reviewed_import,engineering,location.grid_row}',
@@ -583,6 +578,14 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  ) v
  WHERE $3='planned' AND a.fact_state='planned' AND a.asset_type='rack_scale_system'
  GROUP BY ri.rack_id
+ ), nvl72_planning_positions AS (
+ SELECT DISTINCT ri.rack_id
+ FROM nvl72_planning_scale scale JOIN rack_inventory ri USING(rack_id)
+ JOIN assets a ON a.ci_id=ri.asset_id
+ JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
+ WHERE a.fact_state='planned' AND a.asset_type<>'rack_scale_system'
+ AND (a.reviewed_rack_ref=ri.rack_id::text OR (a.reviewed_rack_ref IS NULL AND a.parent_asset_id IS NOT NULL))
+ AND av.attributes#>>'{reviewed_import,u_start}' ~ '^[1-9][0-9]{0,2}(\.[0-9]+)?$'
  ), rack_stats AS(
  SELECT a.ci_id,a.display_name,a.model_revision_id,
  count(p.placement_id)::integer placement_count,
@@ -594,9 +597,10 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  FROM assets a LEFT JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.category='rack'
  LEFT JOIN rack_placements p ON p.rack_id=a.ci_id LEFT JOIN assets d ON d.ci_id=p.asset_id WHERE a.ci_id=ANY($6::uuid[]) AND a.asset_type='rack'
  GROUP BY a.ci_id,a.display_name,a.model_revision_id,ip.rack_height_u
- ) SELECT coalesce(jsonb_agg(jsonb_build_object('spatial_input',jsonb_build_object('nvl72_grid',(SELECT nvl72_grid FROM nvl72_planning_scale WHERE rack_id=s.ci_id),'engineering',av.attributes#>'{reviewed_import,engineering}','fact_state',av.fact_state,'width_mm',gm.width_mm,'depth_mm',gm.depth_mm,'height_mm',gm.height_mm),'rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'planned_rack_height_u',(SELECT height_u FROM nvl72_planning_scale WHERE rack_id=s.ci_id),'has_recorded_planned_u_positions',(SELECT has_recorded_positions FROM nvl72_planning_scale WHERE rack_id=s.ci_id),'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id),'server_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='server'),'switch_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='switch'),'expected_gpu_count',CASE WHEN EXISTS(SELECT 1 FROM rack_inventory ri WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system') AND NOT EXISTS(SELECT 1 FROM cmdb.component_template ct WHERE ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu')) THEN NULL ELSE (SELECT coalesce(sum(ct.quantity),0) FROM rack_inventory ri JOIN cmdb.component_template ct ON ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu' WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system')) END,
+ ) SELECT coalesce(jsonb_agg(jsonb_build_object('spatial_input',jsonb_build_object('nvl72_grid',scale.nvl72_grid,'engineering',av.attributes#>'{reviewed_import,engineering}','fact_state',av.fact_state,'width_mm',gm.width_mm,'depth_mm',gm.depth_mm,'height_mm',gm.height_mm),'rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'planned_rack_height_u',scale.height_u,'has_recorded_planned_u_positions',CASE WHEN scale.rack_id IS NOT NULL THEN pos.rack_id IS NOT NULL END,'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id),'server_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='server'),'switch_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='switch'),'expected_gpu_count',CASE WHEN EXISTS(SELECT 1 FROM rack_inventory ri WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system') AND NOT EXISTS(SELECT 1 FROM cmdb.component_template ct WHERE ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu')) THEN NULL ELSE (SELECT coalesce(sum(ct.quantity),0) FROM rack_inventory ri JOIN cmdb.component_template ct ON ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu' WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system')) END,
  'port_count',coalesce(rp.n,0),'registered_gpu_count',coalesce(rg.n,0),'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face,a.source_role device_role,(SELECT sum(quantity) FROM cmdb.component_template WHERE model_revision_id=a.model_revision_id AND component_type='gpu')::integer expected_gpu_count FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s JOIN assets captured ON captured.ci_id=s.ci_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=s.ci_id AND av.revision=captured.asset_revision LEFT JOIN cmdb.model_revision gm ON gm.model_revision_id=s.geometry_model
- LEFT JOIN rack_ports rp ON rp.rack_id=s.ci_id LEFT JOIN rack_gpus rg ON rg.rack_id=s.ci_id`
+ LEFT JOIN rack_ports rp ON rp.rack_id=s.ci_id LEFT JOIN rack_gpus rg ON rg.rack_id=s.ci_id
+ LEFT JOIN nvl72_planning_scale scale ON scale.rack_id=s.ci_id LEFT JOIN nvl72_planning_positions pos ON pos.rack_id=s.ci_id`
 	var raw []byte
 	if e := s.readTopologyProjection(r.Context(), query, args, &raw); e != nil {
 		return nil, e

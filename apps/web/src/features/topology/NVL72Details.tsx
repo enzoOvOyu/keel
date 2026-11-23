@@ -16,7 +16,6 @@ import {
 import {
   assemblyExpectedGPUs,
   assemblyPosition,
-  assemblyTemplateFor,
   sourceAssemblyStart,
   type RackNode,
 } from "./rack-scale";
@@ -96,6 +95,7 @@ export function NVL72Details({
   rack,
   members,
   summary,
+  templateRackId,
   tab,
   setTab,
   set,
@@ -110,6 +110,7 @@ export function NVL72Details({
   rack: RackNode;
   members: RackNode[];
   summary?: S["TopologyRackSummary"] | null;
+  templateRackId?: string;
   tab: Tab;
   setTab: (tab: string | null) => void;
   set: SetView;
@@ -124,12 +125,12 @@ export function NVL72Details({
   const type = node.asset.asset_type;
   const isRoot = node.asset.asset_id === root.asset.asset_id;
   const planning = source.source.stage === "planning";
-  const template = assemblyTemplateFor(node, root);
   const planningPosition = assemblyPosition(
     node,
-    summary?.planned_rack_height_u,
+    summary?.planned_rack_height_u ?? summary?.rack_height_u,
     planning,
     root,
+    templateRackId,
   );
   const start =
     node.placement?.u_start ??
@@ -263,7 +264,7 @@ export function NVL72Details({
     [
       w("占高", "Height"),
       height != null
-        ? `${height}U${!node.placement && importDetails?.u_height == null && template?.u_height != null ? w(" · 型号预期", " · model expected") : ""}`
+        ? `${height}U${!node.placement && node.asset.source_details?.u_height == null ? w(" · 型号预期", " · model expected") : ""}`
         : start != null
           ? w("待确认", "Unconfirmed")
           : null,
@@ -473,7 +474,11 @@ export function NVL72Details({
             <Facts
               title={w("柜内互联", "Rack interconnect")}
               entries={[
-                [w("所属整柜", "Rack system"), root.asset.display_name],
+                members.some(
+                  (member) => member.asset.asset_id === node.asset.asset_id,
+                )
+                  ? [w("所属整柜", "Rack system"), root.asset.display_name]
+                  : [w("所在机柜", "Cabinet"), rack.asset.display_name],
                 [
                   w("互联代际 · 型号", "Interconnect generation · model"),
                   typeof ext?.interconnect_generation === "string"

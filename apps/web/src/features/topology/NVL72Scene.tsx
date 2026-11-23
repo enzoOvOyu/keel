@@ -1,7 +1,7 @@
 import { type RefObject } from "react";
 import {
   assemblySections,
-  assemblyGeometry,
+  type assemblyGeometry,
   assemblyPosition,
   assemblyProjectionWidth,
   assemblyPortPreview,
@@ -13,9 +13,10 @@ import type { S } from "./query";
 export function NVL72Scene({
   root,
   members,
+  rackPositions,
   selected,
-  plannedHeightU,
-  planning,
+  geometry: geo,
+  templateRackId,
   mode,
   zoom,
   ports,
@@ -30,9 +31,10 @@ export function NVL72Scene({
 }: {
   root: RackNode;
   members: RackNode[];
+  rackPositions: RackNode[];
   selected: string;
-  plannedHeightU?: number | null;
-  planning: boolean;
+  geometry: ReturnType<typeof assemblyGeometry>;
+  templateRackId?: string;
   mode: string;
   zoom: number;
   ports: S["CmdbPort"][];
@@ -50,8 +52,8 @@ export function NVL72Scene({
   zh: boolean;
 }) {
   const w = (a: string, b: string) => (zh ? a : b);
-  const geo = assemblyGeometry(root, members, plannedHeightU, planning);
-  const sections = assemblySections(members);
+  const candidates = [...members, ...rackPositions];
+  const rackPositionIds = new Set(rackPositions.map((n) => n.asset.asset_id));
   const dual = mode === "dual",
     back = mode === "rear",
     space = mode === "spatial",
@@ -61,13 +63,20 @@ export function NVL72Scene({
     switch_tray: ["NVLink 交换托盘", "NVLINK TRAYS"],
     power_shelf: ["电源架", "POWER SHELVES"],
     switch: ["管理交换机", "MANAGEMENT"],
+    rack_switch: ["交换机", "SWITCHES"],
     other: ["其他成员", "OTHER MEMBERS"],
   };
   const heightU = geo.heightU;
   const scaled = !!heightU;
   const placements = new Map(
-    members.map((node) => {
-      const known = assemblyPosition(node, undefined, geo.plannedScale, root);
+    candidates.map((node) => {
+      const known = assemblyPosition(
+        node,
+        undefined,
+        geo.plannedScale,
+        root,
+        templateRackId,
+      );
       const position =
         heightU && known && known.u_start + known.u_height <= heightU + 1
           ? known
@@ -86,6 +95,14 @@ export function NVL72Scene({
       return [node.asset.asset_id, { position, markerU }] as const;
     }),
   );
+  const drawable = [
+    ...members,
+    ...rackPositions.filter((n) => {
+      const position = placements.get(n.asset.asset_id);
+      return position?.position || position?.markerU != null;
+    }),
+  ];
+  const sections = assemblySections(drawable);
   const unpositioned = scaled
     ? members.filter((n) => {
         const placement = placements.get(n.asset.asset_id);
@@ -95,7 +112,7 @@ export function NVL72Scene({
   const top = 158;
   const unitHeight = heightU ? Math.max(960 / heightU, 20) : 0;
   const positioned = heightU
-    ? members
+    ? drawable
         .flatMap((node) => {
           const { position, markerU } = placements.get(node.asset.asset_id)!;
           const startU = position?.u_start ?? markerU;
@@ -104,7 +121,11 @@ export function NVL72Scene({
           return [
             {
               id: node.asset.asset_id,
-              kind: node.asset.asset_type,
+              kind:
+                node.asset.asset_type === "switch" &&
+                rackPositionIds.has(node.asset.asset_id)
+                  ? "rack_switch"
+                  : node.asset.asset_type,
               start: end - (position?.u_height ?? 1),
               end,
             },
@@ -141,7 +162,7 @@ export function NVL72Scene({
       unitHeight;
   const physicalHeight = heightU
     ? heightU * unitHeight
-    : Math.max(960, members.length * 23 + sections.length * 32 + 45);
+    : Math.max(960, drawable.length * 23 + sections.length * 32 + 45);
   const frameH = physicalHeight + bands.length * unitHeight;
   const frameW = assemblyProjectionWidth(geo, physicalHeight, section);
   const left = dual ? 48 : 105;
@@ -295,6 +316,14 @@ export function NVL72Scene({
         </text>
       )}
       {rows.map(({ n, y, h, kind, position, markerU }) => {
+        const sourcePosition =
+          geo.plannedScale &&
+          !n.placement &&
+          (position != null || markerU != null);
+        const modelHeight =
+          sourcePosition && position && n.asset.source_details?.u_height == null
+            ? position.u_height
+            : undefined;
         const knownStart =
           position?.u_start ??
           (geo.plannedScale ? sourceAssemblyStart(n) : undefined);
@@ -309,10 +338,16 @@ export function NVL72Scene({
             {...open(n, rear)}
             className={memberClass(n, kind)}
             data-planned-u-marker={markerU}
+            data-position-source={sourcePosition ? "reviewed" : undefined}
+            data-model-u-height={modelHeight}
           >
             <title>
               {n.asset.display_name}
               {knownStart ? ` · U${knownStart}` : ""}
+              {sourcePosition ? ` · ${w("原表规划", "Source planning")}` : ""}
+              {modelHeight != null
+                ? ` · ${modelHeight}U ${w("型号预期", "model expected")}`
+                : ""}
               {markerU != null
                 ? ` · ${w("占高未确认", "Height unconfirmed")}`
                 : ""}
@@ -323,7 +358,7 @@ export function NVL72Scene({
               width={ww - 8}
               height={Math.max(14, h - 2)}
               rx="2"
-              strokeDasharray={markerU != null ? "3 2" : undefined}
+              strokeDasharray={sourcePosition ? "3 2" : undefined}
               className={section && !depth ? "nvl-tray uncertain" : "nvl-tray"}
             />
             <rect
@@ -406,7 +441,7 @@ export function NVL72Scene({
           </g>
         );
       })}
-      {members.length === 0 && (
+      {drawable.length === 0 && (
         <text
           x={x + frameW / 2}
           y={top + frameH / 2}
@@ -450,7 +485,7 @@ export function NVL72Scene({
     ? assemblyConnectionSides(
         connection,
         selected,
-        new Set(members.map((n) => n.asset.asset_id)),
+        new Set(drawable.map((n) => n.asset.asset_id)),
       )
     : null;
   const { local, other, remotePort, remoteLocation } = sides ?? {};
@@ -480,7 +515,7 @@ export function NVL72Scene({
               "已知规划 U 位 · 柜高待确认",
               "Recorded planned U positions · cabinet height unconfirmed",
             )
-          : geo.plannedScale
+          : geo.sourceScale
             ? w(
                 "源资料规划刻度 · 非实装占用",
                 "Source planning scale · not installed occupancy",
@@ -501,7 +536,7 @@ export function NVL72Scene({
               "已知规划 U 位 · 柜高待确认",
               "Recorded planned U positions · cabinet height unconfirmed",
             )
-          : geo.plannedScale
+          : geo.sourceScale
             ? w(
                 "源资料规划 U 轴 · 安装面与柜体外形未确认",
                 "Source planned U axis · mounting face and enclosure dimensions unconfirmed",
@@ -514,14 +549,17 @@ export function NVL72Scene({
                 )}
         {geo.height ? ` · ${geo.height} mm ${w("柜高", "height")}` : ""}
       </text>
-      {rows.some((row) => row.markerU != null) && (
-        <text x="28" y="82" className="nvl-scene-note">
-          {w(
-            "虚线设备：起始 U 位已知，占高未确认",
-            "Dashed devices: known starting U, height unconfirmed",
-          )}
-        </text>
-      )}
+      {geo.plannedScale &&
+        rows.some(
+          (row) => !row.n.placement && (row.position || row.markerU != null),
+        ) && (
+          <text x="28" y="82" className="nvl-scene-note">
+            {w(
+              "虚线为规划落位，型号占高在设备详情中标注",
+              "Dashed devices are planned placements. Model heights are labeled in device details.",
+            )}
+          </text>
+        )}
       {draw(left, back)}
       {dual && draw(right, true)}
       {(back || dual) && selectedRow && (

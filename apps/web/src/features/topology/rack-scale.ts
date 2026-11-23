@@ -66,7 +66,21 @@ export function sourceAssemblyStart(node: RackNode) {
     : undefined;
 }
 
-export function assemblyTemplateFor(node: RackNode, root?: RackNode) {
+export function recordedRackPositions(
+  nodes: RackNode[],
+  rackId: string,
+): RackNode[] {
+  return nodes.filter(
+    (node) =>
+      node.asset.asset_type !== "rack_scale_system" &&
+      (node.placement?.rack_id === rackId ||
+        (!node.placement &&
+          node.asset.source_details?.rack_id === rackId &&
+          sourceAssemblyStart(node) != null)),
+  );
+}
+
+function assemblyTemplateFor(node: RackNode, root?: RackNode) {
   return root?.model?.assembly_templates?.find(
     (t) =>
       t.asset_type === node.asset.asset_type &&
@@ -76,23 +90,51 @@ export function assemblyTemplateFor(node: RackNode, root?: RackNode) {
   );
 }
 
+function expectedAssemblyHeight(
+  node: RackNode,
+  root?: RackNode,
+  rackId?: string,
+) {
+  const exact =
+    node.model?.specification.u_height ??
+    assemblyTemplateFor(node, root)?.u_height;
+  if (exact != null) return exact;
+
+  const { asset } = node;
+  // 已审核的托盘类型和同柜位置可引用唯一整柜模板的占高，装配关系仍独立确认。
+  if (
+    !rackId ||
+    asset.source_details?.rack_id !== rackId ||
+    asset.parent_asset_id ||
+    asset.assembly_template_path ||
+    !["compute_tray", "switch_tray", "power_shelf"].includes(asset.asset_type)
+  )
+    return undefined;
+  const templates = root?.model?.assembly_templates?.filter(
+    (t) => t.asset_type === asset.asset_type,
+  );
+  return templates?.length === 1 ? templates[0].u_height : undefined;
+}
+
 export function assemblyPosition(
   node: RackNode,
   heightU?: number | null,
   planned = false,
   root?: RackNode,
+  templateRackId?: string,
 ) {
   const source =
     planned && node.asset.fact_state === "planned"
       ? node.asset.source_details
       : undefined;
-  const template = assemblyTemplateFor(node, root);
   const position =
     node.placement ??
     (source
       ? {
           u_start: sourceAssemblyStart(node),
-          u_height: source.u_height ?? template?.u_height,
+          u_height:
+            source.u_height ??
+            expectedAssemblyHeight(node, root, templateRackId),
         }
       : undefined);
   if (
@@ -108,19 +150,34 @@ export function assemblyPosition(
 export function assemblyGeometry(
   root: RackNode,
   members: RackNode[],
-  plannedHeightU?: number | null,
-  planning = false,
+  {
+    plannedHeightU,
+    planning = false,
+    rackHeightU,
+    templateRackId,
+  }: {
+    plannedHeightU?: number | null;
+    planning?: boolean;
+    rackHeightU?: number | null;
+    templateRackId?: string;
+  } = {},
 ) {
   const spec = root.model?.specification;
   const modelHeightU = spec?.u_height;
   const plannedScale =
     planning &&
     (!!plannedHeightU || members.some((n) => sourceAssemblyStart(n) != null));
-  const cabinetHeightU = plannedHeightU ?? modelHeightU;
+  const cabinetHeightU = plannedHeightU ?? rackHeightU ?? modelHeightU;
   // 历史快照可能只保留成员位置。标尺只到已知位置，不把该上界当成整柜柜高。
   const recordedExtent = planning
     ? members.reduce((max, n) => {
-        const position = assemblyPosition(n, undefined, plannedScale, root);
+        const position = assemblyPosition(
+          n,
+          undefined,
+          plannedScale,
+          root,
+          templateRackId,
+        );
         const start = sourceAssemblyStart(n);
         return Math.max(
           max,
@@ -133,6 +190,7 @@ export function assemblyGeometry(
     heightU: cabinetHeightU ?? (recordedExtent || undefined),
     partialScale: !cabinetHeightU && recordedExtent > 0,
     plannedScale,
+    sourceScale: planning && plannedHeightU != null,
     width: spec?.width_mm,
     depth: spec?.depth_mm,
     height: spec?.height_mm,
