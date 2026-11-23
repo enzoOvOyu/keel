@@ -11,11 +11,13 @@ import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
-import { Field } from "./InteractiveFields";
+import { Choice, Field } from "./InteractiveFields";
 import { ModelConfigurationPicker } from "./ModelConfigurationPicker";
 import { planningHeaders } from "./interactive-api";
 import {
   DrawingRoomCanvas,
+  drawingClearanceKey,
+  drawingFrontEdge,
   drawingPlanBox,
   isNonRack,
 } from "./DrawingRoomCanvas";
@@ -27,6 +29,11 @@ type Mapped = S["KickoffPlanningMapped"];
 type Page = S["KickoffDrawingPage"];
 type Room = S["KickoffDrawingRoom"];
 type Point = S["KickoffDrawingPoint"];
+type Layout = S["KickoffRoomLayoutSpecification"];
+type Routing = Pick<
+  Layout,
+  "routing_kind" | "routing_offset_m" | "cross_row_at"
+>;
 type RoomInputs = Pick<
   S["KickoffInteractiveInput"],
   "resources" | "room_layouts"
@@ -280,6 +287,11 @@ function DrawingReview({
         aiUnavailable={aiUnavailable}
         onApply={onApply}
         resources={activeRoomResources(roomInputs, sourceId, selected.room.key)}
+        savedLayout={roomInputs.room_layouts?.find(
+          (layout) =>
+            layout.drawing?.source_document_id === sourceId &&
+            layout.drawing?.room_key === selected.room.key,
+        )}
         onPower={onPower}
       />
     </>
@@ -309,6 +321,7 @@ function DrawingRoomReview({
   onApply,
   resources,
   onPower,
+  savedLayout,
 }: {
   drawingId: string;
   page: Page;
@@ -318,6 +331,7 @@ function DrawingRoomReview({
   onApply: (data: Mapped) => void;
   resources: RoomInputs["resources"];
   onPower: UpdatePower;
+  savedLayout?: Layout;
 }) {
   const { t } = useTranslation();
   const scope = useEngineering().data;
@@ -325,6 +339,7 @@ function DrawingRoomReview({
   const [site, setSite] = useState("");
   const [model, setModel] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectedFeature, setSelectedFeature] = useState<string>();
   const [excluded, setExcluded] = useState(new Set<string>());
   const [labels, setLabels] = useState<Record<string, string>>({});
   const [points, setPoints] = useState<Point[]>([]);
@@ -334,8 +349,31 @@ function DrawingRoomReview({
   const [focus, setFocus] = useState<DrawingFocus>();
   const drawingViewport = useRef<HTMLDivElement>(null);
   const [distance, setDistance] = useState("");
+  const [routing, setRouting] = useState<Routing>(() => ({
+    routing_kind: savedLayout?.routing_kind,
+    routing_offset_m: savedLayout?.routing_offset_m,
+    cross_row_at: savedLayout?.cross_row_at,
+  }));
   const racks = room.rows.flatMap((r) => r.racks);
   const rack = racks.find((r) => r.key === selected);
+  const rackRow = room.rows.find((row) =>
+    row.racks.some((r) => r.key === selected),
+  );
+  const frontEdge = drawingFrontEdge(room.row_axis, rackRow?.facing);
+  const feature = room.spatial_features?.find((f) => f.key === selectedFeature);
+  const clearance = room.row_clearances?.find(
+    (gap) =>
+      drawingClearanceKey(gap) === selectedFeature ||
+      (gap.feature_key === feature?.key && !!feature),
+  );
+  const selectRack = (key: string) => {
+    setSelected(key);
+    setSelectedFeature(undefined);
+  };
+  const selectFeature = (key: string) => {
+    setSelectedFeature(key);
+    setSelected(null);
+  };
   const included = racks.filter((r) => !excluded.has(r.key) && !isNonRack(r));
   const count = included.length;
   const unread = included.filter(
@@ -407,7 +445,13 @@ function DrawingRoomReview({
           },
         ),
       );
-      onApply(result);
+      onApply({
+        ...result,
+        room_layouts: result.room_layouts?.map((layout) => ({
+          ...layout,
+          ...routing,
+        })),
+      });
       return result;
     },
   });
@@ -449,6 +493,9 @@ function DrawingRoomReview({
               {t("roomDrawing.rows", { count: room.rows.length })}
             </Badge>
             <Badge variant="outline">{t("roomDrawing.racks", { count })}</Badge>
+            {page.discipline === "hvac" && (
+              <Badge variant="outline">{t("roomDrawing.hvacPlan")}</Badge>
+            )}
             {room.needs_review && (
               <Badge variant="outline" className="text-warning">
                 {t("roomDrawing.pendingRoom")}
@@ -528,7 +575,9 @@ function DrawingRoomReview({
             selected={selected ?? undefined}
             excluded={excluded}
             labels={labels}
-            onSelect={setSelected}
+            onSelect={selectRack}
+            selectedFeature={selectedFeature}
+            onSelectFeature={selectFeature}
           />
         ) : (
           <>
@@ -572,11 +621,11 @@ function DrawingRoomReview({
                       tabIndex={0}
                       aria-pressed={selected === r.key}
                       aria-label={r.label ? `${r.key} ${r.label}` : r.key}
-                      onClick={() => setSelected(r.key)}
+                      onClick={() => selectRack(r.key)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          setSelected(r.key);
+                          selectRack(r.key);
                         }
                       }}
                     />
@@ -706,11 +755,59 @@ function DrawingRoomReview({
         <div className="min-h-20 space-y-2 border-t pt-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">
-              {t("roomDrawing.inspect")}
+              {t(
+                selectedFeature
+                  ? "roomDrawing.inspectSpace"
+                  : "roomDrawing.inspect",
+              )}
             </span>
             {rack && <Badge variant="outline">{rack.key}</Badge>}
           </div>
-          {rack && isNonRack(rack) ? (
+          {feature || clearance ? (
+            <>
+              <p className="text-xs font-medium">
+                {feature
+                  ? [
+                      clearance?.kind &&
+                        t("roomDrawing.aisle." + clearance.kind),
+                      t("roomDrawing.feature." + feature.kind),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : t("roomDrawing.aisle." + (clearance?.kind || "untyped"))}
+              </p>
+              {clearance && (
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  {clearance.row_a} · {clearance.row_b}
+                  {metersPerPoint &&
+                    ` · ${t("roomDrawing.clearance", {
+                      meters: (clearance.box.height * metersPerPoint).toFixed(
+                        2,
+                      ),
+                    })}`}
+                </p>
+              )}
+              {feature && (
+                <>
+                  <p className="break-words text-xs leading-5 text-muted-foreground">
+                    {feature.evidence_text}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setFocus({ box: feature.source_box });
+                      setView("source");
+                      setCalibrating(false);
+                    }}
+                  >
+                    {t("roomDrawing.locateFeature")}
+                  </Button>
+                </>
+              )}
+            </>
+          ) : rack && isNonRack(rack) ? (
             <p className="text-xs text-muted-foreground">
               {rack.marking || t("roomDrawing.excludedByDrawing")}
             </p>
@@ -725,6 +822,13 @@ function DrawingRoomReview({
                     depth: (
                       drawingPlanBox(room, rack).height * metersPerPoint
                     ).toFixed(2),
+                  })}
+                </p>
+              )}
+              {frontEdge && (
+                <p className="text-xs text-muted-foreground">
+                  {t("roomDrawing.frontDirection", {
+                    direction: t("roomDrawing.direction." + frontEdge),
                   })}
                 </p>
               )}
@@ -757,10 +861,66 @@ function DrawingRoomReview({
             </>
           ) : (
             <p className="text-xs leading-5 text-muted-foreground">
-              {t("roomDrawing.clickRack")}
+              {t("roomDrawing.clickSpace")}
             </p>
           )}
         </div>
+        <details className="rounded-lg border p-3 text-sm">
+          <summary className="cursor-pointer font-medium">
+            {t("roomDrawing.routing")}
+          </summary>
+          <div className="mt-3 grid gap-3">
+            <Field label={t("roomLayout.routing")}>
+              <Choice
+                label={t("roomLayout.routing")}
+                value={routing.routing_kind || "unknown"}
+                options={["unknown", "overhead", "underfloor", "side"].map(
+                  (k) => [k, t("roomLayout." + k)],
+                )}
+                onChange={(v) =>
+                  setRouting((r) => ({
+                    ...r,
+                    routing_kind: v as Routing["routing_kind"],
+                    routing_offset_m: undefined,
+                  }))
+                }
+              />
+            </Field>
+            {(routing.routing_kind === "overhead" ||
+              routing.routing_kind === "underfloor") && (
+              <Field label={t("roomLayout.routingOffset")}>
+                <Input
+                  type="number"
+                  min={0}
+                  step="any"
+                  value={routing.routing_offset_m ?? ""}
+                  onChange={(e) => {
+                    const value =
+                      e.target.value === ""
+                        ? undefined
+                        : Number(e.target.value);
+                    setRouting((r) => ({ ...r, routing_offset_m: value }));
+                  }}
+                />
+              </Field>
+            )}
+            <Field label={t("roomLayout.crossing")}>
+              <Choice
+                label={t("roomLayout.crossing")}
+                value={routing.cross_row_at || "unknown"}
+                options={["unknown", "row_start", "row_end", "custom"].map(
+                  (k) => [k, t("roomLayout." + k)],
+                )}
+                onChange={(v) =>
+                  setRouting((r) => ({
+                    ...r,
+                    cross_row_at: v as Routing["cross_row_at"],
+                  }))
+                }
+              />
+            </Field>
+          </div>
+        </details>
         <div className="mt-auto space-y-2 border-t pt-3">
           {unread > 0 && (
             <p className="text-xs text-muted-foreground">

@@ -21,7 +21,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "room-drawing-v2"
+const Version = "room-drawing-v3"
 
 type Evidence struct {
 	ID   string `json:"id"`
@@ -89,7 +89,7 @@ func Extract(ctx context.Context, pdf string, n int) (Page, error) {
 	if err != nil {
 		return out, err
 	}
-	result := c.KickoffDrawingPage{Page: n, Width: g.width, Height: g.height, Rooms: []c.KickoffDrawingRoom{}}
+	result := c.KickoffDrawingPage{Page: n, Width: g.width, Height: g.height, Discipline: sheetDiscipline(words), Rooms: []c.KickoffDrawingRoom{}}
 	if _, err := exec.LookPath("tesseract"); err == nil && len(g.boxes) > 0 {
 		ocrCtx, cancel := context.WithTimeout(ctx, 75*time.Second)
 		defer cancel()
@@ -101,14 +101,22 @@ func Extract(ctx context.Context, pdf string, n int) (Page, error) {
 			result.Scale = checkedScale(g, words)
 		}
 		rooms := groupRooms(g.cabinetRows(scaleValue(result.Scale, nominalScale(words))))
+		words = append(words, layoutNotesOCR(ocrCtx, img, g, rooms)...)
 		plan := img
 		if underlay := planUnderlay(plan); underlay != nil {
 			plan = underlay
 			words = append(words, floorPlanAnnotations(ocrCtx, plan, g, rooms)...)
 		}
 		marks := cabinetLabels(ocrCtx, plan, g, rooms)
-		words = append(words, sheetOCR(ocrCtx, img, g)...)
-		words = rereadShortRatings(ocrCtx, img, g, words)
+		if DrawingDiscipline(result) != "hvac" {
+			words = append(words, sheetOCR(ocrCtx, img, g)...)
+			if result.Discipline == nil {
+				result.Discipline = sheetDiscipline(words)
+			}
+			if DrawingDiscipline(result) != "hvac" {
+				words = rereadShortRatings(ocrCtx, img, g, words)
+			}
+		}
 		labels := recognizeCabinets(rooms, words, marks)
 		result.Rooms = drawingRooms(n, rooms, words, labels)
 	} else {
@@ -117,6 +125,9 @@ func Extract(ctx context.Context, pdf string, n int) (Page, error) {
 	}
 	out.Result = result
 	out.Evidence = evidence(n, words)
+	for i := range out.Result.Rooms {
+		recognizeRoomSpace(g, &out.Result.Rooms[i], out.Evidence)
+	}
 	collectReferences(g, &out)
 	var preview bytes.Buffer
 	previewWidth := min(2400, img.Bounds().Dx())
@@ -228,12 +239,23 @@ func sampleImage(src image.Image, area image.Rectangle, w, h int) *image.Gray {
 }
 
 func cropOCR(ctx context.Context, src image.Image, g geometry, b box, zoom float64, key string, options ...string) []word {
+	return recognizeCrop(ctx, src, g, b, zoom, key, false, options...)
+}
+
+func recognizeCrop(ctx context.Context, src image.Image, g geometry, b box, zoom float64, key string, emphasizeInk bool, options ...string) []word {
 	area := rasterBounds(src, g, b)
 	if area.Empty() {
 		return nil
 	}
 	w, h := max(1, int(float64(area.Dx())*zoom)), max(1, int(float64(area.Dy())*zoom))
-	words := ocr(ctx, sampleImage(src, area, w, h), "11", options...)
+	crop := sampleImage(src, area, w, h)
+	if emphasizeInk {
+		// 图纸注释用深色墨迹，局部剥离浅色斜线及建筑底图。
+		for i, v := range crop.Pix {
+			crop.Pix[i] = uint8(min(255, max(0, (int(v)-95)*4)))
+		}
+	}
+	words := ocr(ctx, crop, "11", options...)
 	xScale := g.width / float64(src.Bounds().Dx()) / zoom
 	yScale := g.height / float64(src.Bounds().Dy()) / zoom
 	for i := range words {

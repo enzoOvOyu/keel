@@ -66,7 +66,8 @@ function reviewRoomDrawing(
     return rack;
   });
   const aisles: RoomDrawing["aisles"] = [];
-  if (oneLayout)
+  const importedDrawing = spec?.drawing;
+  if (oneLayout && !importedDrawing)
     for (const [row, before] of rows) {
       const facing = before[0].facing;
       const after = rows.get(row + 1);
@@ -108,6 +109,21 @@ function reviewRoomDrawing(
   return {
     racks,
     aisles,
+    drawingSpace: importedDrawing
+      ? {
+          axis: "x",
+          metersPerPoint: importedDrawing.scale?.meters_per_point,
+          clearances: (importedDrawing.row_clearances || []).map((gap) => ({
+            key: gap.row_a + "/" + gap.row_b,
+            box: gap.box,
+            kind: gap.kind,
+            widthM: importedDrawing.scale
+              ? gap.box.height * importedDrawing.scale.meters_per_point
+              : undefined,
+          })),
+          features: importedDrawing.spatial_features || [],
+        }
+      : undefined,
     geometry_complete: metric,
     specification: {
       row_counts:

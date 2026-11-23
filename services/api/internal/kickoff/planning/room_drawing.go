@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	cm "keel/services/api/internal/cmdbclient"
+	"keel/services/api/internal/kickoff/roomdrawing"
 	c "keel/services/api/internal/kickoffclient"
 )
 
@@ -25,6 +26,7 @@ func buildDrawingRoom(spec c.KickoffRoomLayoutSpecification, resources []c.Kicko
 	for i, row := range value(spec.RowNames) {
 		rows[row] = i
 	}
+	facings := roomdrawing.RowFacings(value(spec.Drawing.RowClearances))
 	var scale float64
 	if spec.Drawing.Scale != nil {
 		scale = spec.Drawing.Scale.MetersPerPoint
@@ -44,7 +46,11 @@ func buildDrawingRoom(spec c.KickoffRoomLayoutSpecification, resources []c.Kicko
 			r.ModelRevisionId = spec.ModelRevisionId
 		}
 		slot := max(0, value(r.RowOrder)-1)
-		d := c.KickoffRoomLayoutRack{ResourceKey: r.ResourceKey, RowIndex: rows[value(r.Row)], SlotIndex: slot, Facing: "unknown", DrawingBox: ptr(b), ModelRevisionId: r.ModelRevisionId}
+		facing := c.KickoffRoomLayoutRackFacing(facings[value(r.Row)])
+		if facing == "" {
+			facing = "unknown"
+		}
+		d := c.KickoffRoomLayoutRack{ResourceKey: r.ResourceKey, RowIndex: rows[value(r.Row)], SlotIndex: slot, Facing: facing, DrawingBox: ptr(b), ModelRevisionId: r.ModelRevisionId}
 		if m := models[value(r.ModelRevisionId)]; m.Specification.Infrastructure != nil {
 			d.HeightU = m.Specification.Infrastructure.RackHeightU
 			if newBinding && r.RackCiId == nil && r.AvailabilityBasis == nil && value(d.HeightU) > 0 && len(r.AvailableU) == 0 && len(value(r.OccupiedU)) == 0 {
@@ -63,6 +69,18 @@ func buildDrawingRoom(spec c.KickoffRoomLayoutSpecification, resources []c.Kicko
 		out.Resources = append(out.Resources, r)
 	}
 	out.GeometryComplete = scale > 0 && len(out.Racks) > 0 && missing == 0
+	for _, gap := range value(spec.Drawing.RowClearances) {
+		a, haveA := rows[gap.RowA]
+		b, haveB := rows[gap.RowB]
+		if !haveA || !haveB || gap.Kind == nil {
+			continue
+		}
+		aisle := c.KickoffRoomLayoutAisle{RowA: a, RowB: b, Kind: c.KickoffRoomLayoutAisleKind(*gap.Kind)}
+		if scale > 0 {
+			aisle.YM, aisle.ClearanceM = ptr(float32(gap.Box.Y*scale)), ptr(float32(gap.Box.Height*scale))
+		}
+		out.Aisles = append(out.Aisles, aisle)
+	}
 	if scale > 0 && len(out.Racks) > 0 {
 		out.ExtentWidthM, out.ExtentDepthM = ptr(w), ptr(h)
 	}

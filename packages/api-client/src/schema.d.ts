@@ -8599,6 +8599,28 @@ export interface components {
             /** @description Local plan view in drawing points, with rows parallel to X and an origin at the room drawing region. */
             box: components["schemas"]["KickoffDrawingBox"];
         };
+        /** @description Drawing-backed obstruction in room-local drawing points. A containment boundary does not establish a cable opening or a tray route. */
+        KickoffDrawingSpatialFeature: {
+            key: string;
+            /** @enum {string} */
+            kind: "partition" | "aisle_containment";
+            box: components["schemas"]["KickoffDrawingBox"];
+            source_box: components["schemas"]["KickoffDrawingBox"];
+            evidence_box: components["schemas"]["KickoffDrawingBox"];
+            evidence_text: string;
+        };
+        KickoffDrawingClearance: {
+            row_a: string;
+            row_b: string;
+            box: components["schemas"]["KickoffDrawingBox"];
+            /**
+             * @description Aisle thermal role. Unspecified means only clearance is evidenced.
+             * @enum {string}
+             */
+            kind?: "hot" | "cold";
+            /** @description Source containment feature when the aisle is directly identified. */
+            feature_key?: string;
+        };
         KickoffDrawingLayoutSource: {
             /** Format: uuid */
             source_document_id: string;
@@ -8606,6 +8628,8 @@ export interface components {
             room_key: string;
             scale?: components["schemas"]["KickoffDrawingScale"];
             placements: components["schemas"]["KickoffDrawingPlacement"][];
+            spatial_features?: components["schemas"]["KickoffDrawingSpatialFeature"][];
+            row_clearances?: components["schemas"]["KickoffDrawingClearance"][];
         };
         KickoffRoomLayoutSpecification: {
             /** Format: uuid */
@@ -8707,12 +8731,12 @@ export interface components {
         };
         KickoffDrawingRow: {
             key: string;
+            /**
+             * @description Rack fronts in the room-local frame, derived from evidence-backed aisles.
+             * @enum {string}
+             */
+            facing?: "positive_y" | "negative_y";
             racks: components["schemas"]["KickoffDrawingRack"][];
-        };
-        KickoffDrawingClearance: {
-            row_a: string;
-            row_b: string;
-            box: components["schemas"]["KickoffDrawingBox"];
         };
         KickoffDrawingRoom: {
             key: string;
@@ -8726,6 +8750,7 @@ export interface components {
             name_evidence?: components["schemas"]["KickoffDrawingBox"];
             /** @description Measured gaps between overlapping neighboring rows, in local drawing points. */
             row_clearances?: components["schemas"]["KickoffDrawingClearance"][];
+            spatial_features?: components["schemas"]["KickoffDrawingSpatialFeature"][];
         };
         KickoffDrawingPower: {
             key: string;
@@ -8765,6 +8790,11 @@ export interface components {
             width: number;
             /** Format: double */
             height: number;
+            /**
+             * @description Recognized discipline from the title block. HVAC sheets provide spatial and aisle facts.
+             * @enum {string}
+             */
+            discipline?: "hvac" | "electrical";
             scale?: components["schemas"]["KickoffDrawingScale"];
             rooms: components["schemas"]["KickoffDrawingRoom"][];
             power?: components["schemas"]["KickoffDrawingPower"][];

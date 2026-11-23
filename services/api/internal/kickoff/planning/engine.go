@@ -19,7 +19,7 @@ import (
 	c "keel/services/api/internal/kickoffclient"
 )
 
-const Version = "planning-2026-11-19.10"
+const Version = "planning-2026-11-23.1"
 const referencePowerBasis = "reference_estimate"
 
 func ptr[T any](v T) *T { return &v }
@@ -689,6 +689,9 @@ func makeRacks(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbModelRe
 		rr := &rack{input: r, heightU: geometryHeight, depthM: value(models[value(r.ModelRevisionId)].Specification.DepthMm) / 1000, widthM: value(models[value(r.ModelRevisionId)].Specification.WidthMm) / 1000, front: make([]bool, int((maxU+1)*2)), rear: make([]bool, int((maxU+1)*2)), feedLimits: map[string]float32{}, outletLimits: map[string]int{}, outletsUsed: map[string]int{}}
 		if geometry, ok := rooms[r.ResourceKey]; ok {
 			rr.room = &geometry
+			if geometry.layout.Drawing != nil && geometry.drawing.DepthM != nil && geometry.drawing.WidthM != nil {
+				rr.depthM, rr.widthM = *geometry.drawing.DepthM, *geometry.drawing.WidthM
+			}
 		}
 		for _, v := range r.AvailableU {
 			for n := int(v.Start * 2); n < int((v.Start+v.Height)*2) && n < len(rr.front); n++ {
@@ -2216,6 +2219,9 @@ func cableRouteRange(a, b device, ar, br *rack, graph map[string][]pathEdge, cac
 	if value(ar.input.PathNode) == "" || value(br.input.PathNode) == "" {
 		if lo, hi, basis := roomCableRange(a, b, ar, br); basis != "unknown" {
 			return lo, hi, basis
+		}
+		if ar.room != nil && br.room != nil && ar.room.layout.LayoutId == br.room.layout.LayoutId && len(ar.room.barriers) > 0 {
+			return 0, 0, "unknown"
 		}
 	}
 

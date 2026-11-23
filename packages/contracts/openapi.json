@@ -47286,6 +47286,75 @@
           }
         }
       },
+      "KickoffDrawingSpatialFeature": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "kind",
+          "box",
+          "source_box",
+          "evidence_box",
+          "evidence_text"
+        ],
+        "description": "Drawing-backed obstruction in room-local drawing points. A containment boundary does not establish a cable opening or a tray route.",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "partition",
+              "aisle_containment"
+            ]
+          },
+          "box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
+          },
+          "source_box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
+          },
+          "evidence_box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
+          },
+          "evidence_text": {
+            "type": "string"
+          }
+        }
+      },
+      "KickoffDrawingClearance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row_a",
+          "row_b",
+          "box"
+        ],
+        "properties": {
+          "row_a": {
+            "type": "string"
+          },
+          "row_b": {
+            "type": "string"
+          },
+          "box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hot",
+              "cold"
+            ],
+            "description": "Aisle thermal role. Unspecified means only clearance is evidenced."
+          },
+          "feature_key": {
+            "type": "string",
+            "description": "Source containment feature when the aisle is directly identified."
+          }
+        }
+      },
       "KickoffDrawingLayoutSource": {
         "type": "object",
         "additionalProperties": false,
@@ -47314,6 +47383,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffDrawingPlacement"
+            }
+          },
+          "spatial_features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingSpatialFeature"
+            }
+          },
+          "row_clearances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingClearance"
             }
           }
         }
@@ -47704,31 +47785,19 @@
           "key": {
             "type": "string"
           },
+          "facing": {
+            "type": "string",
+            "enum": [
+              "positive_y",
+              "negative_y"
+            ],
+            "description": "Rack fronts in the room-local frame, derived from evidence-backed aisles."
+          },
           "racks": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffDrawingRack"
             }
-          }
-        }
-      },
-      "KickoffDrawingClearance": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "row_a",
-          "row_b",
-          "box"
-        ],
-        "properties": {
-          "row_a": {
-            "type": "string"
-          },
-          "row_b": {
-            "type": "string"
-          },
-          "box": {
-            "$ref": "#/components/schemas/KickoffDrawingBox"
           }
         }
       },
@@ -47777,6 +47846,12 @@
             "description": "Measured gaps between overlapping neighboring rows, in local drawing points.",
             "items": {
               "$ref": "#/components/schemas/KickoffDrawingClearance"
+            }
+          },
+          "spatial_features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingSpatialFeature"
             }
           }
         }
@@ -47947,6 +48022,14 @@
           "height": {
             "type": "number",
             "format": "double"
+          },
+          "discipline": {
+            "type": "string",
+            "enum": [
+              "hvac",
+              "electrical"
+            ],
+            "description": "Recognized discipline from the title block. HVAC sheets provide spatial and aisle facts."
           },
           "scale": {
             "$ref": "#/components/schemas/KickoffDrawingScale"

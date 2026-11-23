@@ -10,9 +10,10 @@ import (
 )
 
 type roomRack struct {
-	layout  c.KickoffRoomLayoutSpecification
-	drawing c.KickoffRoomLayoutRack
-	preview c.KickoffRoomLayoutPreview
+	layout   c.KickoffRoomLayoutSpecification
+	drawing  c.KickoffRoomLayoutRack
+	preview  c.KickoffRoomLayoutPreview
+	barriers []c.KickoffDrawingBox
 }
 
 // Uses the same dimension service as the input canvas, once per room. No name
@@ -56,8 +57,9 @@ func roomGeometry(in c.KickoffInteractiveInput, models map[uuid.UUID]cm.CmdbMode
 			continue
 		}
 		issues = append(issues, p.Issues...)
+		barriers := roomRouteBarriers(layout)
 		for _, r := range p.Racks {
-			out[r.ResourceKey] = roomRack{layout: layout, drawing: r, preview: p}
+			out[r.ResourceKey] = roomRack{layout: layout, drawing: r, preview: p, barriers: barriers}
 		}
 	}
 	return out, issues
@@ -98,6 +100,7 @@ func roomCableRange(a, b device, ar, br *rack) (float32, float32, string) {
 	}
 	ay, by := rowY(ra, a), rowY(rb, b)
 	horizontal := float32(math.Abs(float64(ax - bx)))
+	route := []roomRoutePoint{{ax, ay}, {bx, ay}, {bx, by}}
 	if ra.RowIndex != rb.RowIndex {
 		if (value(l.CrossRowAt) != "row_start" && value(l.CrossRowAt) != "row_end") || value(l.RoutingKind) == "" || value(l.RoutingKind) == "unknown" {
 			return 0, 0, "unknown"
@@ -107,6 +110,12 @@ func roomCableRange(a, b device, ar, br *rack) (float32, float32, string) {
 			cross = value(ar.room.preview.ExtentWidthM)
 		}
 		horizontal = float32(math.Abs(float64(ax-cross)) + math.Abs(float64(bx-cross)) + math.Abs(float64(ay-by)))
+		route = []roomRoutePoint{{ax, ay}, {cross, ay}, {cross, by}, {bx, by}}
+	} else if l.Drawing != nil {
+		horizontal += float32(math.Abs(float64(ay - by)))
+	}
+	if routeCrossesBarrier(route, ar.room.barriers) {
+		return 0, 0, "unknown"
 	}
 	const unit = float32(.04445)
 	vertical := func(d device, r *rack) (float32, float32, bool) {
@@ -146,4 +155,38 @@ func roomCableRange(a, b device, ar, br *rack) (float32, float32, string) {
 	// Unknown lateral port anchors may lie anywhere within each cabinet footprint.
 	envelope := value(ra.DepthM) + value(rb.DepthM) + (value(ra.WidthM)+value(rb.WidthM))/2
 	return max(0, horizontal-envelope) + amin + bmin, horizontal + envelope + amax + bmax, "planning_room_orthogonal_envelope"
+}
+
+func roomRouteBarriers(layout c.KickoffRoomLayoutSpecification) []c.KickoffDrawingBox {
+	if layout.Drawing == nil || layout.Drawing.Scale == nil {
+		return nil
+	}
+	scale := layout.Drawing.Scale.MetersPerPoint
+	var out []c.KickoffDrawingBox
+	for _, f := range value(layout.Drawing.SpatialFeatures) {
+		if f.Kind == "partition" || f.Kind == "aisle_containment" {
+			b := f.Box
+			out = append(out, c.KickoffDrawingBox{X: b.X * scale, Y: b.Y * scale, Width: b.Width * scale, Height: b.Height * scale})
+		}
+	}
+	return out
+}
+
+type roomRoutePoint struct{ x, y float32 }
+
+func routeCrossesBarrier(route []roomRoutePoint, barriers []c.KickoffDrawingBox) bool {
+	const tolerance = .015
+	for i := 1; i < len(route); i++ {
+		a, b := route[i-1], route[i]
+		if a == b {
+			continue
+		}
+		for _, barrier := range barriers {
+			if float64(max(a.x, b.x)) >= barrier.X-tolerance && float64(min(a.x, b.x)) <= barrier.X+barrier.Width+tolerance &&
+				float64(max(a.y, b.y)) >= barrier.Y-tolerance && float64(min(a.y, b.y)) <= barrier.Y+barrier.Height+tolerance {
+				return true
+			}
+		}
+	}
+	return false
 }

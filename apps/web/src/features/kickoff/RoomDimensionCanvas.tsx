@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
 import { ZoomIn, ZoomOut, Scan } from "lucide-react";
+import { DrawingSpaceLayer, type DrawingSpace } from "./DrawingSpaceLayer";
 type Preview = components["schemas"]["KickoffRoomLayoutPreview"];
 type RoomDrawing = Pick<
   Preview,
@@ -28,18 +29,17 @@ type RoomDrawing = Pick<
     facing?: Preview["racks"][number]["facing"];
     displayLabel?: string;
     excluded?: boolean;
+    frontEdge?: "left" | "right" | "top" | "bottom";
   })[];
-  drawingClearances?: {
-    key: string;
-    box: components["schemas"]["KickoffDrawingBox"];
-    metersPerPoint?: number;
-  }[];
+  drawingSpace?: DrawingSpace;
 };
 type RackSelection = {
   active?: string;
   highlighted: ReadonlySet<string>;
   counts: ReadonlyMap<string, number>;
   select: (key: string) => void;
+  activeFeature?: string;
+  selectFeature?: (key: string) => void;
 };
 type CanvasProps = { data: RoomDrawing; selection?: RackSelection };
 type DimensionNode = Node<
@@ -105,6 +105,7 @@ function Drawing({
     left = Math.min(0, ...racks.map((r) => r.x));
   const measureW = roomW ?? data.extent_width_m,
     measureH = roomH ?? data.extent_depth_m;
+  const cad = data.drawingSpace;
   return (
     <svg
       width={width}
@@ -124,7 +125,7 @@ function Drawing({
           strokeDasharray="6 4"
         />
       )}
-      {metric && measureW != null && (
+      {!cad && metric && measureW != null && (
         <g className="stroke-muted-foreground">
           <path
             d={`M${ox} 30 H${ox + measureW * SCALE} M${ox} 24 V36 M${ox + measureW * SCALE} 24 V36`}
@@ -142,7 +143,7 @@ function Drawing({
           </text>
         </g>
       )}
-      {metric && measureH != null && (
+      {!cad && metric && measureH != null && (
         <g className="stroke-muted-foreground">
           <path
             d={`M34 ${oy} V${oy + measureH * SCALE} M28 ${oy} H40 M28 ${oy + measureH * SCALE} H40`}
@@ -191,52 +192,29 @@ function Drawing({
           </g>
         );
       })}
-      {data.drawingClearances?.map(({ key, box, metersPerPoint }) => {
-        const factor = metersPerPoint ? metersPerPoint * SCALE : DRAWING_SCALE;
-        const x = ox + box.x * factor;
-        const y = oy + box.y * factor;
-        const w = box.width * factor;
-        const h = box.height * factor;
-        const label = t("roomDrawing.clearance", {
-          meters: (box.height * (metersPerPoint || 0)).toFixed(2),
-        });
-        return (
-          <g key={key}>
-            <rect
-              x={x}
-              y={y}
-              width={w}
-              height={h}
-              className="fill-muted/40 stroke-border/75"
-              strokeDasharray="4 4"
-            >
-              {metersPerPoint && <title>{label}</title>}
-            </rect>
-            {metersPerPoint && h * zoom >= 16 && (
-              <text
-                x={x + w / 2}
-                y={y + h / 2}
-                textAnchor="middle"
-                dominantBaseline="central"
-                className="fill-muted-foreground text-xs tabular-nums"
-              >
-                {label}
-              </text>
-            )}
-          </g>
-        );
-      })}
+      {cad && (
+        <DrawingSpaceLayer
+          data={cad}
+          factor={
+            cad.metersPerPoint ? cad.metersPerPoint * SCALE : DRAWING_SCALE
+          }
+          ox={ox}
+          oy={oy}
+          zoom={zoom}
+          active={selection?.activeFeature}
+          select={selection?.selectFeature}
+        />
+      )}
       {racks.map(({ r, x, y, w, h }) => {
         const key = r.resource_key;
         const active = selection?.active === key;
         const highlighted = selection?.highlighted.has(key);
         const count = selection?.counts.get(key) ?? 0;
         const label = r.displayLabel ?? (key.split("-").at(-1) || key);
-        const showDetail = !selection || (w * zoom >= 30 && h * zoom >= 30);
-        const detail = data.drawingClearances
-          ? metric
-            ? `${r.width_m!.toFixed(2)} × ${r.depth_m!.toFixed(2)} m`
-            : ""
+        const showDetail =
+          !cad && (!selection || (w * zoom >= 30 && h * zoom >= 30));
+        const detail = cad
+          ? ""
           : selection
             ? count
               ? t("roomLayout.assignedAssets", { count })
@@ -285,9 +263,7 @@ function Drawing({
               width={w}
               height={h}
               rx="3"
-              vectorEffect={
-                data.drawingClearances ? "non-scaling-stroke" : undefined
-              }
+              vectorEffect={cad ? "non-scaling-stroke" : undefined}
               className={
                 r.excluded
                   ? "fill-transparent stroke-muted-foreground/55"
@@ -295,26 +271,28 @@ function Drawing({
                     ? "fill-primary/10 stroke-primary stroke-2"
                     : highlighted
                       ? "fill-card stroke-primary stroke-2"
-                      : data.drawingClearances
+                      : cad
                         ? "fill-card stroke-muted-foreground/60 group-hover:stroke-primary group-focus-visible:stroke-ring group-focus-visible:stroke-2"
                         : "fill-card stroke-border group-hover:stroke-primary group-focus-visible:stroke-ring group-focus-visible:stroke-2"
               }
               strokeDasharray={r.excluded ? "3 3" : undefined}
             />
-            <rect
-              x={ox + x + 3}
-              y={oy + y + 3}
-              width={Math.max(1, w - 6)}
-              height={Math.max(1, h - 6)}
-              rx="2"
-              className={
-                r.excluded
-                  ? "fill-transparent"
-                  : active || highlighted
-                    ? "fill-primary/10"
-                    : "fill-muted/60"
-              }
-            />
+            {!cad && (
+              <rect
+                x={ox + x + 3}
+                y={oy + y + 3}
+                width={Math.max(1, w - 6)}
+                height={Math.max(1, h - 6)}
+                rx="2"
+                className={
+                  r.excluded
+                    ? "fill-transparent"
+                    : active || highlighted
+                      ? "fill-primary/10"
+                      : "fill-muted/60"
+                }
+              />
+            )}
             {r.facing && r.facing !== "unknown" && (
               <rect
                 x={ox + x + 3}
@@ -324,25 +302,41 @@ function Drawing({
                 className="fill-primary"
               />
             )}
-            <text
-              x={ox + x + w / 2}
-              y={oy + y + h / 2}
-              textAnchor="middle"
-              dominantBaseline={!showDetail ? "central" : undefined}
-              className="fill-foreground text-[13px] font-medium"
-              style={
-                selection
-                  ? {
-                      fontSize: Math.min(
-                        (w * 1.6) / Math.max(3, label.length),
-                        Math.max(13, 10 / zoom),
-                      ),
-                    }
-                  : undefined
-              }
-            >
-              {label}
-            </text>
+            {r.frontEdge && !r.excluded && (
+              <path
+                d={rackFrontPath(r.frontEdge, ox + x, oy + y, w, h)}
+                className="stroke-info"
+                strokeWidth="2"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            {(!cad ||
+              (label &&
+                !r.excluded &&
+                h * zoom >= 15 &&
+                w * zoom >= label.length * 6 + 7)) && (
+              <text
+                x={ox + x + w / 2}
+                y={oy + y + h / 2}
+                textAnchor="middle"
+                dominantBaseline={!showDetail ? "central" : undefined}
+                className="fill-foreground text-[13px] font-medium"
+                style={
+                  cad
+                    ? { fontSize: 10 / zoom }
+                    : selection
+                      ? {
+                          fontSize: Math.min(
+                            (w * 1.6) / Math.max(3, label.length),
+                            Math.max(13, 10 / zoom),
+                          ),
+                        }
+                      : undefined
+                }
+              >
+                {label}
+              </text>
+            )}
             {showDetail && detail && (
               <text
                 x={ox + x + w / 2}
@@ -358,20 +352,43 @@ function Drawing({
       })}
       {data.specification.row_counts.map((_, i) => {
         const row = racks.find((r) => r.r.row_index === i);
-        return row ? (
+        if (!row) return null;
+        const vertical = cad?.axis === "y";
+        return (
           <text
             key={i}
-            x={ox - 20}
-            y={oy + row.y + 18}
+            x={vertical ? ox + row.x + row.w / 2 : ox - (cad ? 18 / zoom : 20)}
+            y={vertical ? oy - 10 / zoom : oy + row.y + (cad ? row.h / 2 : 18)}
             textAnchor="middle"
+            dominantBaseline={cad ? "central" : undefined}
             className="fill-muted-foreground text-xs"
+            style={cad ? { fontSize: 10 / zoom } : undefined}
           >
             {data.specification.row_names?.[i] || String.fromCharCode(65 + i)}
           </text>
-        ) : null;
+        );
       })}
     </svg>
   );
+}
+
+function rackFrontPath(
+  edge: NonNullable<RoomDrawing["racks"][number]["frontEdge"]>,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  switch (edge) {
+    case "left":
+      return `M${x} ${y}v${h}`;
+    case "right":
+      return `M${x + w} ${y}v${h}`;
+    case "top":
+      return `M${x} ${y}h${w}`;
+    case "bottom":
+      return `M${x} ${y + h}h${w}`;
+  }
 }
 const nodeTypes = { dimensions: Drawing };
 function CanvasControls() {
@@ -502,7 +519,7 @@ function DimensionViewport({ data, selection }: CanvasProps) {
           className="pointer-events-none max-w-[80%] rounded-md border bg-card/95 px-3 py-2 text-xs text-muted-foreground"
         >
           <p>
-            {data.drawingClearances
+            {data.drawingSpace
               ? t(
                   data.geometry_complete
                     ? "roomDrawing.scaleReady"
@@ -524,7 +541,7 @@ function DimensionViewport({ data, selection }: CanvasProps) {
                 {data.specification.room_depth_m} m
               </p>
             )}
-          {!data.drawingClearances && models.length > 0 && (
+          {!data.drawingSpace && models.length > 0 && (
             <p className="mt-1">
               {tr("rackFootprint")}{" "}
               {models

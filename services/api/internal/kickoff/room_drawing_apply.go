@@ -90,11 +90,17 @@ func drawingRoomInput(source uuid.UUID, p c.KickoffDrawingPage, in c.KickoffRoom
 		spec := c.KickoffRoomLayoutSpecification{
 			LayoutId: uuid.NewSHA1(source, []byte(room.Key)), Room: name, Site: in.Site, ModelRevisionId: in.ModelRevisionId,
 			RowCounts: []int{}, FirstRowFacing: "positive_y",
-			Drawing: &c.KickoffDrawingLayoutSource{SourceDocumentId: source, Page: p.Page, RoomKey: room.Key, Scale: scale, Placements: []c.KickoffDrawingPlacement{}},
+			Drawing: &c.KickoffDrawingLayoutSource{
+				SourceDocumentId: source, Page: p.Page, RoomKey: room.Key, Scale: scale,
+				Placements: []c.KickoffDrawingPlacement{}, RowClearances: room.RowClearances, SpatialFeatures: room.SpatialFeatures,
+			},
 		}
 		rowNames := []string{}
 		used := map[string]bool{}
-		power := drawingRackPowerLimits(deref(p.Power), room)
+		var power drawingPowerLimits
+		if roomdrawing.DrawingDiscipline(p) != "hvac" {
+			power = drawingRackPowerLimits(deref(p.Power), room)
+		}
 		for _, row := range room.Rows {
 			count := 0
 			for position, cabinet := range row.Racks {
@@ -233,6 +239,12 @@ func (limits drawingPowerLimits) wattsFor(key string) *float32 {
 }
 
 func drawingPlanningResult(page c.KickoffDrawingPage) c.KickoffDrawingPage {
+	if roomdrawing.DrawingDiscipline(page) == "hvac" {
+		kind := c.KickoffDrawingPageDiscipline("hvac")
+		page.Discipline = &kind
+		page.Power, page.Annotations, page.Associations = nil, nil, nil
+		return page
+	}
 	var power []c.KickoffDrawingPower
 	used := map[string]bool{}
 	for _, room := range page.Rooms {

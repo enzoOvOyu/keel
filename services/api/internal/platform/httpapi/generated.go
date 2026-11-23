@@ -6334,6 +6334,42 @@ func (e KickoffDrawingAssociationKind) Valid() bool {
 	}
 }
 
+// Defines values for KickoffDrawingClearanceKind.
+const (
+	KickoffDrawingClearanceKindCold KickoffDrawingClearanceKind = "cold"
+	KickoffDrawingClearanceKindHot  KickoffDrawingClearanceKind = "hot"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingClearanceKind enum.
+func (e KickoffDrawingClearanceKind) Valid() bool {
+	switch e {
+	case KickoffDrawingClearanceKindCold:
+		return true
+	case KickoffDrawingClearanceKindHot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffDrawingPageDiscipline.
+const (
+	Electrical KickoffDrawingPageDiscipline = "electrical"
+	Hvac       KickoffDrawingPageDiscipline = "hvac"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingPageDiscipline enum.
+func (e KickoffDrawingPageDiscipline) Valid() bool {
+	switch e {
+	case Electrical:
+		return true
+	case Hvac:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffDrawingPowerKind.
 const (
 	CoolingCapacity     KickoffDrawingPowerKind = "cooling_capacity"
@@ -6457,6 +6493,24 @@ func (e KickoffDrawingRoomRowAxis) Valid() bool {
 	}
 }
 
+// Defines values for KickoffDrawingRowFacing.
+const (
+	KickoffDrawingRowFacingNegativeY KickoffDrawingRowFacing = "negative_y"
+	KickoffDrawingRowFacingPositiveY KickoffDrawingRowFacing = "positive_y"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingRowFacing enum.
+func (e KickoffDrawingRowFacing) Valid() bool {
+	switch e {
+	case KickoffDrawingRowFacingNegativeY:
+		return true
+	case KickoffDrawingRowFacingPositiveY:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KickoffDrawingScaleBasis.
 const (
 	KickoffDrawingScaleBasisDimensions KickoffDrawingScaleBasis = "dimensions"
@@ -6469,6 +6523,24 @@ func (e KickoffDrawingScaleBasis) Valid() bool {
 	case KickoffDrawingScaleBasisDimensions:
 		return true
 	case KickoffDrawingScaleBasisManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KickoffDrawingSpatialFeatureKind.
+const (
+	AisleContainment KickoffDrawingSpatialFeatureKind = "aisle_containment"
+	Partition        KickoffDrawingSpatialFeatureKind = "partition"
+)
+
+// Valid indicates whether the value is a known member of the KickoffDrawingSpatialFeatureKind enum.
+func (e KickoffDrawingSpatialFeatureKind) Valid() bool {
+	switch e {
+	case AisleContainment:
+		return true
+	case Partition:
 		return true
 	default:
 		return false
@@ -17974,31 +18046,48 @@ type KickoffDrawingCalibration struct {
 // KickoffDrawingClearance defines model for KickoffDrawingClearance.
 type KickoffDrawingClearance struct {
 	// Box Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
-	Box  KickoffDrawingBox `json:"box"`
-	RowA string            `json:"row_a"`
-	RowB string            `json:"row_b"`
+	Box KickoffDrawingBox `json:"box"`
+
+	// FeatureKey Source containment feature when the aisle is directly identified.
+	FeatureKey *string `json:"feature_key,omitempty"`
+
+	// Kind Aisle thermal role. Unspecified means only clearance is evidenced.
+	Kind *KickoffDrawingClearanceKind `json:"kind,omitempty"`
+	RowA string                       `json:"row_a"`
+	RowB string                       `json:"row_b"`
 }
+
+// KickoffDrawingClearanceKind Aisle thermal role. Unspecified means only clearance is evidenced.
+type KickoffDrawingClearanceKind string
 
 // KickoffDrawingLayoutSource defines model for KickoffDrawingLayoutSource.
 type KickoffDrawingLayoutSource struct {
-	Page             int                       `json:"page"`
-	Placements       []KickoffDrawingPlacement `json:"placements"`
-	RoomKey          string                    `json:"room_key"`
-	Scale            *KickoffDrawingScale      `json:"scale,omitempty"`
-	SourceDocumentId openapi_types.UUID        `json:"source_document_id"`
+	Page             int                             `json:"page"`
+	Placements       []KickoffDrawingPlacement       `json:"placements"`
+	RoomKey          string                          `json:"room_key"`
+	RowClearances    *[]KickoffDrawingClearance      `json:"row_clearances,omitempty"`
+	Scale            *KickoffDrawingScale            `json:"scale,omitempty"`
+	SourceDocumentId openapi_types.UUID              `json:"source_document_id"`
+	SpatialFeatures  *[]KickoffDrawingSpatialFeature `json:"spatial_features,omitempty"`
 }
 
 // KickoffDrawingPage defines model for KickoffDrawingPage.
 type KickoffDrawingPage struct {
 	Annotations  *[]KickoffDrawingAnnotation  `json:"annotations,omitempty"`
 	Associations *[]KickoffDrawingAssociation `json:"associations,omitempty"`
-	Height       float64                      `json:"height"`
-	Page         int                          `json:"page"`
-	Power        *[]KickoffDrawingPower       `json:"power,omitempty"`
-	Rooms        []KickoffDrawingRoom         `json:"rooms"`
-	Scale        *KickoffDrawingScale         `json:"scale,omitempty"`
-	Width        float64                      `json:"width"`
+
+	// Discipline Recognized discipline from the title block. HVAC sheets provide spatial and aisle facts.
+	Discipline *KickoffDrawingPageDiscipline `json:"discipline,omitempty"`
+	Height     float64                       `json:"height"`
+	Page       int                           `json:"page"`
+	Power      *[]KickoffDrawingPower        `json:"power,omitempty"`
+	Rooms      []KickoffDrawingRoom          `json:"rooms"`
+	Scale      *KickoffDrawingScale          `json:"scale,omitempty"`
+	Width      float64                       `json:"width"`
 }
+
+// KickoffDrawingPageDiscipline Recognized discipline from the title block. HVAC sheets provide spatial and aisle facts.
+type KickoffDrawingPageDiscipline string
 
 // KickoffDrawingPlacement defines model for KickoffDrawingPlacement.
 type KickoffDrawingPlacement struct {
@@ -18077,8 +18166,9 @@ type KickoffDrawingRoom struct {
 	RowAxis     KickoffDrawingRoomRowAxis `json:"row_axis"`
 
 	// RowClearances Measured gaps between overlapping neighboring rows, in local drawing points.
-	RowClearances *[]KickoffDrawingClearance `json:"row_clearances,omitempty"`
-	Rows          []KickoffDrawingRow        `json:"rows"`
+	RowClearances   *[]KickoffDrawingClearance      `json:"row_clearances,omitempty"`
+	Rows            []KickoffDrawingRow             `json:"rows"`
+	SpatialFeatures *[]KickoffDrawingSpatialFeature `json:"spatial_features,omitempty"`
 }
 
 // KickoffDrawingRoomRowAxis defines model for KickoffDrawingRoom.RowAxis.
@@ -18086,9 +18176,14 @@ type KickoffDrawingRoomRowAxis string
 
 // KickoffDrawingRow defines model for KickoffDrawingRow.
 type KickoffDrawingRow struct {
-	Key   string               `json:"key"`
-	Racks []KickoffDrawingRack `json:"racks"`
+	// Facing Rack fronts in the room-local frame, derived from evidence-backed aisles.
+	Facing *KickoffDrawingRowFacing `json:"facing,omitempty"`
+	Key    string                   `json:"key"`
+	Racks  []KickoffDrawingRack     `json:"racks"`
 }
+
+// KickoffDrawingRowFacing Rack fronts in the room-local frame, derived from evidence-backed aisles.
+type KickoffDrawingRowFacing string
 
 // KickoffDrawingScale defines model for KickoffDrawingScale.
 type KickoffDrawingScale struct {
@@ -18099,6 +18194,24 @@ type KickoffDrawingScale struct {
 
 // KickoffDrawingScaleBasis defines model for KickoffDrawingScale.Basis.
 type KickoffDrawingScaleBasis string
+
+// KickoffDrawingSpatialFeature Drawing-backed obstruction in room-local drawing points. A containment boundary does not establish a cable opening or a tray route.
+type KickoffDrawingSpatialFeature struct {
+	// Box Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	Box KickoffDrawingBox `json:"box"`
+
+	// EvidenceBox Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	EvidenceBox  KickoffDrawingBox                `json:"evidence_box"`
+	EvidenceText string                           `json:"evidence_text"`
+	Key          string                           `json:"key"`
+	Kind         KickoffDrawingSpatialFeatureKind `json:"kind"`
+
+	// SourceBox Rectangle in rotated PDF page points, top-left origin, with Y increasing downwards.
+	SourceBox KickoffDrawingBox `json:"source_box"`
+}
+
+// KickoffDrawingSpatialFeatureKind defines model for KickoffDrawingSpatialFeature.Kind.
+type KickoffDrawingSpatialFeatureKind string
 
 // KickoffEndpointOwnerDecision Bind the unresolved endpoint label within the current decision group to an eligible device in the same import, preserving the original labels and rechecking affected connections.
 type KickoffEndpointOwnerDecision struct {

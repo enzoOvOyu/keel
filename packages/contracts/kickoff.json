@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Kickoff API",
-    "version": "1.25.0",
+    "version": "1.26.0",
     "description": "开局导入、审核、场景与不可变发布契约；业务处理器在后续步骤实现。/ Contract baseline; runtime handlers follow in implementation steps.",
     "license": {
       "name": "Proprietary",
@@ -13594,6 +13594,11 @@
           "key": {
             "type": "string"
           },
+          "facing": {
+            "type": "string",
+            "enum": ["positive_y", "negative_y"],
+            "description": "Rack fronts in the room-local frame, derived from evidence-backed aisles."
+          },
           "racks": {
             "type": "array",
             "items": {
@@ -13639,6 +13644,12 @@
             "items": {
               "$ref": "#/components/schemas/KickoffDrawingClearance"
             }
+          },
+          "spatial_features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingSpatialFeature"
+            }
           }
         }
       },
@@ -13655,6 +13666,49 @@
           },
           "box": {
             "$ref": "#/components/schemas/KickoffDrawingBox"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["hot", "cold"],
+            "description": "Aisle thermal role. Unspecified means only clearance is evidenced."
+          },
+          "feature_key": {
+            "type": "string",
+            "description": "Source containment feature when the aisle is directly identified."
+          }
+        }
+      },
+      "KickoffDrawingSpatialFeature": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "kind",
+          "box",
+          "source_box",
+          "evidence_box",
+          "evidence_text"
+        ],
+        "description": "Drawing-backed obstruction in room-local drawing points. A containment boundary does not establish a cable opening or a tray route.",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["partition", "aisle_containment"]
+          },
+          "box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
+          },
+          "source_box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
+          },
+          "evidence_box": {
+            "$ref": "#/components/schemas/KickoffDrawingBox"
+          },
+          "evidence_text": {
+            "type": "string"
           }
         }
       },
@@ -13849,6 +13903,11 @@
             "type": "number",
             "format": "double"
           },
+          "discipline": {
+            "type": "string",
+            "enum": ["hvac", "electrical"],
+            "description": "Recognized discipline from the title block. HVAC sheets provide spatial and aisle facts."
+          },
           "scale": {
             "$ref": "#/components/schemas/KickoffDrawingScale"
           },
@@ -14036,6 +14095,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/KickoffDrawingPlacement"
+            }
+          },
+          "spatial_features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingSpatialFeature"
+            }
+          },
+          "row_clearances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KickoffDrawingClearance"
             }
           }
         }

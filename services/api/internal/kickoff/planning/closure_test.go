@@ -65,6 +65,46 @@ func TestRoomDimensionsDriveCableEstimateAndGeneratedResources(t *testing.T) {
 	}
 }
 
+func TestDrawingAislesDriveFacingAndConstrainCableEstimate(t *testing.T) {
+	in, models := fixture(2, 2)
+	aKey, bKey := in.Resources[0].ResourceKey, in.Resources[1].ResourceKey
+	for i, row := range []string{"A", "B"} {
+		in.Resources[i].Room, in.Resources[i].Row = ptr("CAD"), ptr(row)
+		in.Resources[i].RowOrder = ptr(1)
+	}
+	spec := c.KickoffRoomLayoutSpecification{
+		LayoutId: uuid.New(), Room: "CAD", RowNames: ptr([]string{"A", "B"}),
+		RowCounts: []int{1, 1}, FirstRowFacing: "positive_y",
+		RoutingKind:    ptr(c.KickoffRoomLayoutSpecificationRoutingKind("overhead")),
+		RoutingOffsetM: ptr(float32(3)), CrossRowAt: ptr(c.KickoffRoomLayoutSpecificationCrossRowAt("row_start")),
+		Drawing: &c.KickoffDrawingLayoutSource{
+			SourceDocumentId: uuid.New(), RoomKey: "hall", Page: 1,
+			Scale: &c.KickoffDrawingScale{MetersPerPoint: .1},
+			Placements: []c.KickoffDrawingPlacement{
+				{ResourceKey: aKey, Box: c.KickoffDrawingBox{Width: 6, Height: 12}},
+				{ResourceKey: bKey, Box: c.KickoffDrawingBox{X: 44, Y: 30, Width: 6, Height: 12}},
+			},
+			RowClearances:   ptr([]c.KickoffDrawingClearance{{RowA: "A", RowB: "B", Kind: ptr(c.KickoffDrawingClearanceKind("hot")), Box: c.KickoffDrawingBox{Y: 12, Width: 50, Height: 18}}}),
+			SpatialFeatures: ptr([]c.KickoffDrawingSpatialFeature{{Kind: "aisle_containment", Box: c.KickoffDrawingBox{Y: 13, Width: 35, Height: 14}}}),
+		},
+	}
+	in.RoomLayouts = ptr([]c.KickoffRoomLayoutSpecification{spec})
+	rs, _ := makeRacks(in, models, Policy(in))
+	if rs[0].room.drawing.Facing != "negative_y" || rs[1].room.drawing.Facing != "positive_y" {
+		t.Fatal("the facing on generated rack placements must match the hot aisle")
+	}
+	a := device{rack: aKey, start: 1, height: 2, face: "rear"}
+	b := device{rack: bKey, start: 2, height: 2, face: "rear"}
+	if _, _, basis := cableRouteRange(a, b, rs[0], rs[1], nil, nil, Policy(in)); basis != "unknown" {
+		t.Fatalf("an estimated route must not cross the drawn enclosure: %s", basis)
+	}
+	(*in.RoomLayouts)[0].CrossRowAt = ptr(c.KickoffRoomLayoutSpecificationCrossRowAt("row_end"))
+	rs, _ = makeRacks(in, models, Policy(in))
+	if lo, hi, basis := cableRouteRange(a, b, rs[0], rs[1], nil, nil, Policy(in)); basis == "unknown" || hi <= lo || lo <= 0 {
+		t.Fatalf("confirmed unobstructed row end should yield a range: %g %g %s", lo, hi, basis)
+	}
+}
+
 func TestNetworkDemandDoesNotWireSparePortsOrLoseManagement(t *testing.T) {
 	port := func(name, path string) cm.CmdbPortTemplate {
 		return cm.CmdbPortTemplate{Name: name, TemplatePath: path, PortKind: "ethernet", Connector: ptr("RJ45"), SupportedSpeedBps: []int{1000000000}}

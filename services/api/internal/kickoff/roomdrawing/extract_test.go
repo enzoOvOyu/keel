@@ -57,8 +57,10 @@ func TestRoomDrawingSample(t *testing.T) {
 	}
 	t.Logf("pages=%d page=%dx%d scale=%+v preview=%d", n, int(p.Result.Width), int(p.Result.Height), p.Result.Scale, len(p.Preview))
 	types := map[string]int{}
-	for _, power := range *p.Result.Power {
-		types[string(power.Kind)]++
+	if p.Result.Power != nil {
+		for _, power := range *p.Result.Power {
+			types[string(power.Kind)]++
+		}
 	}
 	t.Logf("power annotations=%v", types)
 	for _, room := range p.Result.Rooms {
@@ -78,6 +80,48 @@ func TestRoomDrawingSample(t *testing.T) {
 	}
 	if len(p.Result.Rooms) == 0 || len(p.Preview) == 0 {
 		t.Fatal("no rack candidates or PDF preview")
+	}
+}
+
+func TestMVACPlansJoinEnclosureEvidenceAndInferRackFronts(t *testing.T) {
+	room := c.KickoffDrawingRoom{
+		Key: "hall", RowAxis: "x", Box: box{Width: 120, Height: 100},
+		Rows: []c.KickoffDrawingRow{{Key: "A"}, {Key: "B"}, {Key: "C"}, {Key: "D"}},
+		RowClearances: &[]c.KickoffDrawingClearance{
+			{RowA: "A", RowB: "B", Box: box{Y: 12, Width: 120, Height: 12}},
+			{RowA: "B", RowB: "C", Box: box{Y: 36, Width: 120, Height: 16}},
+			{RowA: "C", RowB: "D", Box: box{Y: 64, Width: 120, Height: 12}},
+		},
+	}
+	var g geometry
+	for _, y := range []float64{12, 64} {
+		for x := 0.; x <= 120; x += 6 {
+			g.layoutEdges = append(g.layoutEdges,
+				segment{point{X: x, Y: y}, point{X: x, Y: y + 6}},
+				segment{point{X: x, Y: y + 6}, point{X: x, Y: y + 12}},
+			)
+		}
+	}
+	annotations := []Evidence{
+		{ID: "note", Text: "DOOR FOR HOT AISLE CONTAINMENT", Box: box{X: -30, Y: 19, Width: 24, Height: 6}},
+		{ID: "rating", Text: "CRAH 210kW", Box: box{X: 40, Y: 44, Width: 15, Height: 5}},
+	}
+	recognizeRoomSpace(g, &room, annotations)
+	gaps := *room.RowClearances
+	if room.SpatialFeatures == nil || len(*room.SpatialFeatures) != 2 ||
+		gaps[0].Kind == nil || *gaps[0].Kind != "hot" ||
+		gaps[1].Kind == nil || *gaps[1].Kind != "cold" ||
+		room.Rows[0].Facing == nil || *room.Rows[0].Facing != "negative_y" ||
+		room.Rows[1].Facing == nil || *room.Rows[1].Facing != "positive_y" {
+		t.Fatalf("incomplete aisle and orientation model: %+v", room)
+	}
+	page := Page{
+		Result:   c.KickoffDrawingPage{Discipline: sheetDiscipline([]word{{text: "MVAC LAYOUT PLAN FOR G/F"}})},
+		Evidence: annotations,
+	}
+	collectReferences(g, &page)
+	if DrawingDiscipline(page.Result) != "hvac" || page.Result.Power != nil {
+		t.Fatalf("MVAC should produce layout facts only: %+v", page.Result)
 	}
 }
 

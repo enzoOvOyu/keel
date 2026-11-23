@@ -105,15 +105,17 @@ func collectReferences(g geometry, page *Page) {
 		}
 	}
 	r.linkLegends(g, legends, page.Evidence)
-	scheduled := r.scheduleReadings(g, schedules, page.Evidence, racks, tags)
-	candidates := append(slices.Clone(page.Evidence), scheduled...)
-	power := drawingPower(page.Result.Page, candidates, &r)
-	page.Result.Power = &power
-	r.linkCapacityLeaders(g, power, racks)
-	r.linkNoteLeaders(g)
-	for i := range power {
-		assignPowerScope(&power[i], page.Result.Rooms, r.links)
+	if DrawingDiscipline(page.Result) != "hvac" {
+		scheduled := r.scheduleReadings(g, schedules, page.Evidence, racks, tags)
+		candidates := append(slices.Clone(page.Evidence), scheduled...)
+		power := drawingPower(page.Result.Page, candidates, &r)
+		page.Result.Power = &power
+		r.linkCapacityLeaders(g, power, racks)
+		for i := range power {
+			assignPowerScope(&power[i], page.Result.Rooms, r.links)
+		}
 	}
+	r.linkNoteLeaders(g)
 	page.Result.Annotations, page.Result.Associations = &r.annotations, &r.links
 }
 

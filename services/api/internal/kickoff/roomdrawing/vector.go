@@ -33,6 +33,7 @@ type geometry struct {
 	width, height float64
 	boxes         []box
 	axes          []segment
+	layoutEdges   []segment
 	leaders       [][]point
 	symbols       []drawnSymbol
 }
@@ -117,6 +118,7 @@ func (g *geometry) readPath(path string, matrix affine) {
 		f := strings.Fields(sub)
 		if len(f) == 5 && f[2] == "L" {
 			a, b := matrix.apply(pathPoint(f[0:2])), matrix.apply(pathPoint(f[3:5]))
+			g.addLayoutEdge(a, b)
 			if (math.Abs(a.X-b.X) < .15 && math.Abs(a.Y-b.Y) > 8) || (math.Abs(a.Y-b.Y) < .15 && math.Abs(a.X-b.X) > 8) {
 				g.axes = append(g.axes, segment{a, b})
 			} else if d := math.Hypot(a.X-b.X, a.Y-b.Y); d >= 7 && d <= 140 {
@@ -135,6 +137,12 @@ func (g *geometry) readPath(path string, matrix affine) {
 		if len(points) == 0 {
 			continue
 		}
+		for i := 1; i < len(points); i++ {
+			g.addLayoutEdge(points[i-1], points[i])
+		}
+		if closed {
+			g.addLayoutEdge(points[len(points)-1], points[0])
+		}
 		if !closed {
 			if distance := math.Hypot(points[0].X-points[len(points)-1].X, points[0].Y-points[len(points)-1].Y); distance >= 9 && distance <= 180 {
 				g.leaders = append(g.leaders, points)
@@ -148,6 +156,13 @@ func (g *geometry) readPath(path string, matrix affine) {
 		} else if len(points) >= 3 {
 			g.addSymbol(points)
 		}
+	}
+}
+
+func (g *geometry) addLayoutEdge(a, b point) {
+	dx, dy := math.Abs(a.X-b.X), math.Abs(a.Y-b.Y)
+	if min(dx, dy) <= .16 && max(dx, dy) >= 4 {
+		g.layoutEdges = append(g.layoutEdges, segment{a, b})
 	}
 }
 
