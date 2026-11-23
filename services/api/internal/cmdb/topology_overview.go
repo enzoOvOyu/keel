@@ -24,7 +24,7 @@ func (s *Service) topologyLocationSummary(w http.ResponseWriter, r *http.Request
 	query := overviewLocationSummarySQL
 	var total, groupTotal int
 	var raw []byte
-	if err := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &groupTotal, &raw); err != nil {
+	if err := s.readTopologyProjection(r.Context(), query, args, &total, &groupTotal, &raw); err != nil {
 		return err
 	}
 	groups := []api.TopologyGroup{}

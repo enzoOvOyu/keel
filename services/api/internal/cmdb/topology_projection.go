@@ -15,17 +15,13 @@ import (
 
 func topologyLiteral(v string) string { return "'" + strings.ReplaceAll(v, "'", "''") + "'" }
 func topologyQueryCTE(t topologyRead) string {
-	base := topologyCTE
-	if t.RackInventory {
-		base = strings.Replace(base, topologyAssemblyLocations, topologyRackLocations, 1)
-	}
 	if t.NetworkScope == "" {
-		return base
+		return topologyCTE
 	}
 	if t.NetworkScope == "multi_purpose" {
-		return strings.Replace(base, "links AS (", "all_links AS (", 1) + ", links AS (SELECT * FROM all_links WHERE network_scope LIKE 'multi-purpose:%') "
+		return topologySourcesCTE + `, links AS (SELECT * FROM raw_links WHERE network_scope LIKE 'multi-purpose:%')`
 	}
-	return strings.Replace(base, "links AS (", "all_links AS (", 1) + ", links AS (SELECT * FROM all_links WHERE coalesce(network_scope,'unclassified')=" + topologyLiteral(t.NetworkScope) + ") "
+	return topologySourcesCTE + ", links AS (SELECT * FROM raw_links WHERE coalesce(network_scope,'unclassified')=" + topologyLiteral(t.NetworkScope) + ")"
 }
 func topologyCoverage(total, included, visible int, unit string, partial bool) api.TopologyCoverage {
 	u := api.TopologyCoverageUnit(unit)
@@ -77,6 +73,20 @@ func (s *Service) topologyContext(r *http.Request, t *topologyRead) error {
 	return nil
 }
 
+const topologyNetworkScopesSQL = topologyCTE + `, catalog AS (
+ SELECT CASE WHEN network_scope LIKE 'multi-purpose:%' THEN 'multi_purpose' ELSE coalesce(network_scope,'unclassified') END key,
+ 'connections' section,count(*) n FROM links GROUP BY 1
+ UNION ALL SELECT DISTINCT 'purpose:'||network_purpose,'interfaces',NULL::bigint FROM interfaces WHERE network_purpose<>''
+ UNION ALL SELECT DISTINCT 'role:oob','assets',NULL::bigint FROM assets WHERE lower(source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch')
+ UNION ALL SELECT DISTINCT 'hardware:nvlink','hardware_relations',NULL::bigint FROM members m
+ JOIN cmdb.hardware_relation_period h ON h.tenant_id=m.tenant_id AND h.period_id=m.hardware_relations_ref
+ WHERE m.section='hardware_relations' AND h.technology='nvlink' AND h.fact_state=$3
+), scopes AS (
+ SELECT key,sum(n) connections,array_agg('cmdb_revision:'||$2::text||':'||section ORDER BY section) refs
+ FROM catalog GROUP BY key
+ UNION ALL SELECT 'unclassified',0,ARRAY[]::text[] WHERE NOT EXISTS(SELECT 1 FROM catalog WHERE key='unclassified')
+) SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY (key='unclassified'),key),'[]') FROM scopes s`
+
 // Context is fetched once by the shell; detail reads never rebuild the scope catalog.
 func (s *Service) topologyGetContext(w http.ResponseWriter, r *http.Request) error {
 	t, e := s.topologyAccess(r)
@@ -87,33 +97,24 @@ func (s *Service) topologyGetContext(w http.ResponseWriter, r *http.Request) err
 		iam.JSON(w, 200, t.Context)
 		return nil
 	}
-	scopes := []api.TopologyNetworkScope{}
-	rows, e := s.IAM.Pool.Query(r.Context(), topologyCTE+` SELECT key,ARRAY['cmdb_revision:'||$2::text||':'||section] FROM (
- SELECT DISTINCT CASE WHEN network_scope LIKE 'multi-purpose:%' THEN 'multi_purpose' ELSE network_scope END key,'connections' section FROM links WHERE network_scope IS NOT NULL
- UNION SELECT DISTINCT 'purpose:'||network_purpose,'interfaces' FROM interfaces WHERE network_purpose<>''
- UNION SELECT 'role:oob','assets' FROM assets WHERE lower(source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch')
- UNION SELECT 'hardware:nvlink','hardware_relations' FROM members m JOIN cmdb.hardware_relation_period h ON h.tenant_id=m.tenant_id AND h.period_id=m.hardware_relations_ref WHERE m.section='hardware_relations' AND h.technology='nvlink' AND h.fact_state=$3
- ) scopes ORDER BY key,section`, t.Args...)
-	if e != nil {
+	var raw []byte
+	if e = s.readTopologyProjection(r.Context(), topologyNetworkScopesSQL, t.Args, &raw); e != nil {
 		return e
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var key string
-		var refs []string
-		if e = rows.Scan(&key, &refs); e != nil {
-			return e
-		}
-		if len(scopes) > 0 && scopes[len(scopes)-1].Key == key {
-			scopes[len(scopes)-1].SourceRefs = append(scopes[len(scopes)-1].SourceRefs, refs...)
-		} else {
-			scopes = append(scopes, topologyNetworkDescriptor(key, refs))
-		}
+	var rows []struct {
+		Key         string   `json:"key"`
+		References  []string `json:"refs"`
+		Connections *int     `json:"connections"`
 	}
-	if e = rows.Err(); e != nil {
+	if e = json.Unmarshal(raw, &rows); e != nil {
 		return e
 	}
-	scopes = append(scopes, topologyNetworkDescriptor("unclassified", []string{}))
+	scopes := make([]api.TopologyNetworkScope, 0, len(rows))
+	for _, row := range rows {
+		scope := topologyNetworkDescriptor(row.Key, row.References)
+		scope.ConnectionCount = row.Connections
+		scopes = append(scopes, scope)
+	}
 	t.Context.NetworkScopes = &scopes
 
 	iam.JSON(w, 200, t.Context)
@@ -461,7 +462,7 @@ func (s *Service) topologyMatrixWindow(w http.ResponseWriter, r *http.Request, t
  coalesce((SELECT jsonb_agg(jsonb_build_object('row_id',row_id,'column_id',column_id,'row_label',(SELECT label FROM rw WHERE id=row_id),'column_label',(SELECT label FROM cw WHERE id=column_id),'media_type',media,'technology',technology,'network_scope',network_scope,'fact_state',$3,'connection_count',n,'cable_count',cable_count,'member_query_ref','') ORDER BY row_id,column_id,media,technology,network_scope) FROM cells),'[]') FROM integrity_counts`
 	var total, incomplete, included, rt, ct int
 	var rr, cr, raw []byte
-	if e = s.IAM.Pool.QueryRow(r.Context(), sql, args...).Scan(&total, &incomplete, &included, &rt, &ct, &rr, &cr, &raw); e != nil {
+	if e = s.readTopologyProjection(r.Context(), sql, args, &total, &incomplete, &included, &rt, &ct, &rr, &cr, &raw); e != nil {
 		return e
 	}
 	rows, cols := api.TopologyAxisWindow{Items: []api.TopologyAxisItem{}, Total: rt}, api.TopologyAxisWindow{Items: []api.TopologyAxisItem{}, Total: ct}
@@ -542,10 +543,17 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
 	query := topologyQueryCTE(t) + `, rack_placements AS (
  SELECT p.*,coalesce(p.rack_height_u,h.rack_height_u) source_height
  FROM placements p LEFT JOIN cmdb.infrastructure_profile h ON h.model_revision_id=p.rack_model_revision_id AND h.category='rack'
- ), rack_inventory AS (
- SELECT p.rack_id,p.asset_id,a.asset_type,a.model_revision_id,(SELECT count(*) FROM ports port WHERE port.owner_asset_id=p.asset_id) port_count,
- (SELECT count(DISTINCT component.ci_id) FROM members rm JOIN cmdb.hardware_component_period component ON component.tenant_id=rm.tenant_id AND component.period_id=rm.components_ref JOIN cmdb.hardware_component h ON h.tenant_id=component.tenant_id AND h.ci_id=component.ci_id WHERE rm.section='components' AND component.root_asset_id=p.asset_id AND h.component_type='gpu') gpu_count
+ ), rack_inventory AS MATERIALIZED (
+ SELECT p.rack_id,p.asset_id,a.asset_type,a.model_revision_id
  FROM asset_locations p JOIN assets a ON a.ci_id=p.asset_id WHERE a.asset_type<>'rack' AND p.rack_id=ANY($6::uuid[])
+ ), rack_ports AS (
+ SELECT ri.rack_id,count(*) n FROM ports p JOIN rack_inventory ri ON ri.asset_id=p.owner_asset_id GROUP BY ri.rack_id
+ ), rack_gpus AS (
+ SELECT ri.rack_id,count(DISTINCT c.ci_id) n
+ FROM members rm JOIN cmdb.hardware_component_period c ON c.tenant_id=rm.tenant_id AND c.period_id=rm.components_ref
+ JOIN cmdb.hardware_component h ON h.tenant_id=c.tenant_id AND h.ci_id=c.ci_id
+ JOIN rack_inventory ri ON ri.asset_id=c.root_asset_id
+ WHERE rm.section='components' AND h.component_type='gpu' GROUP BY ri.rack_id
  ), nvl72_planning_scale AS (
  SELECT ri.rack_id, CASE WHEN count(DISTINCT v.height_u)=1 THEN min(v.height_u) END height_u,
  bool_or(EXISTS(
@@ -586,9 +594,11 @@ func (s *Service) topologyRackSummaries(r *http.Request, t topologyRead, ids []u
  FROM assets a LEFT JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id AND ip.category='rack'
  LEFT JOIN rack_placements p ON p.rack_id=a.ci_id LEFT JOIN assets d ON d.ci_id=p.asset_id WHERE a.ci_id=ANY($6::uuid[]) AND a.asset_type='rack'
  GROUP BY a.ci_id,a.display_name,a.model_revision_id,ip.rack_height_u
- ) SELECT coalesce(jsonb_agg(jsonb_build_object('spatial_input',jsonb_build_object('nvl72_grid',(SELECT nvl72_grid FROM nvl72_planning_scale WHERE rack_id=s.ci_id),'engineering',av.attributes#>'{reviewed_import,engineering}','fact_state',av.fact_state,'width_mm',gm.width_mm,'depth_mm',gm.depth_mm,'height_mm',gm.height_mm),'rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'planned_rack_height_u',(SELECT height_u FROM nvl72_planning_scale WHERE rack_id=s.ci_id),'has_recorded_planned_u_positions',(SELECT has_recorded_positions FROM nvl72_planning_scale WHERE rack_id=s.ci_id),'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id),'server_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='server'),'switch_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='switch'),'expected_gpu_count',CASE WHEN EXISTS(SELECT 1 FROM rack_inventory ri WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system') AND NOT EXISTS(SELECT 1 FROM cmdb.component_template ct WHERE ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu')) THEN NULL ELSE (SELECT coalesce(sum(ct.quantity),0) FROM rack_inventory ri JOIN cmdb.component_template ct ON ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu' WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system')) END,'port_count',coalesce((SELECT sum(port_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'registered_gpu_count',coalesce((SELECT sum(gpu_count) FROM rack_inventory WHERE rack_id=s.ci_id),0),'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face,a.source_role device_role,(SELECT sum(quantity) FROM cmdb.component_template WHERE model_revision_id=a.model_revision_id AND component_type='gpu')::integer expected_gpu_count FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s JOIN assets captured ON captured.ci_id=s.ci_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=s.ci_id AND av.revision=captured.asset_revision LEFT JOIN cmdb.model_revision gm ON gm.model_revision_id=s.geometry_model`
+ ) SELECT coalesce(jsonb_agg(jsonb_build_object('spatial_input',jsonb_build_object('nvl72_grid',(SELECT nvl72_grid FROM nvl72_planning_scale WHERE rack_id=s.ci_id),'engineering',av.attributes#>'{reviewed_import,engineering}','fact_state',av.fact_state,'width_mm',gm.width_mm,'depth_mm',gm.depth_mm,'height_mm',gm.height_mm),'rack_id',s.ci_id,'name',s.display_name,'model_revision_id',geometry_model,'rack_height_u',height,'planned_rack_height_u',(SELECT height_u FROM nvl72_planning_scale WHERE rack_id=s.ci_id),'has_recorded_planned_u_positions',(SELECT has_recorded_positions FROM nvl72_planning_scale WHERE rack_id=s.ci_id),'occupied_u',coalesce((SELECT sum(upper(x)-lower(x)) FROM unnest(s.occupied) x),0),'device_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id),'server_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='server'),'switch_count',(SELECT count(*) FROM rack_inventory WHERE rack_id=s.ci_id AND asset_type='switch'),'expected_gpu_count',CASE WHEN EXISTS(SELECT 1 FROM rack_inventory ri WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system') AND NOT EXISTS(SELECT 1 FROM cmdb.component_template ct WHERE ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu')) THEN NULL ELSE (SELECT coalesce(sum(ct.quantity),0) FROM rack_inventory ri JOIN cmdb.component_template ct ON ct.model_revision_id=ri.model_revision_id AND ct.component_type='gpu' WHERE ri.rack_id=s.ci_id AND ri.asset_type IN('server','rack_scale_system')) END,
+ 'port_count',coalesce(rp.n,0),'registered_gpu_count',coalesce(rg.n,0),'placement_count',placement_count,'preview_partial',placement_count>64,'placement_preview',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY u_start,asset_id) FROM(SELECT p.asset_id,a.display_name,a.asset_type,p.u_start,p.u_height,p.mounting_face,a.source_role device_role,(SELECT sum(quantity) FROM cmdb.component_template WHERE model_revision_id=a.model_revision_id AND component_type='gpu')::integer expected_gpu_count FROM placements p JOIN assets a ON a.ci_id=p.asset_id WHERE p.rack_id=s.ci_id ORDER BY p.u_start,p.asset_id LIMIT 64)v),'[]')) ORDER BY s.ci_id),'[]') FROM rack_stats s JOIN assets captured ON captured.ci_id=s.ci_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=s.ci_id AND av.revision=captured.asset_revision LEFT JOIN cmdb.model_revision gm ON gm.model_revision_id=s.geometry_model
+ LEFT JOIN rack_ports rp ON rp.rack_id=s.ci_id LEFT JOIN rack_gpus rg ON rg.rack_id=s.ci_id`
 	var raw []byte
-	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&raw); e != nil {
+	if e := s.readTopologyProjection(r.Context(), query, args, &raw); e != nil {
 		return nil, e
 	}
 	rows := []struct {

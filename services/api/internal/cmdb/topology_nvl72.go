@@ -69,11 +69,7 @@ const nvl72MemberCTE = `, nvl_local AS MATERIALIZED (
 )`
 
 func topologyNvl72SQL(t topologyRead, members bool) string {
-	links := "links AS ("
-	if t.NetworkScope != "" {
-		links = "all_links AS ("
-	}
-	base := strings.Replace(topologyQueryCTE(t), ", "+links, ", "+nvl72ScopeCTE+links, 1)
+	base := strings.Replace(topologyQueryCTE(t), ", base_links AS (", ", "+nvl72ScopeCTE+"base_links AS (", 1)
 	base = strings.Replace(base, "FROM members r JOIN cmdb.connection_period p ON", "FROM nvl_link_periods scope JOIN members r ON r.connections_ref=scope.period_id JOIN cmdb.connection_period p ON", 1) + nvl72MemberCTE
 	query := base + `, group_counts AS (
  SELECT nvl_group AS group, count(*) FILTER(WHERE nvl_boundary='internal') AS internal,

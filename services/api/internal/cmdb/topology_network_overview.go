@@ -136,7 +136,7 @@ func (s *Service) overviewNetworkGraph(w http.ResponseWriter, r *http.Request, t
 	var total, included, links, complete, groupTotal int
 	var gr, br, sr, idsRaw []byte
 	var hardware bool
-	if err = s.readTopologyNetworkProjection(r.Context(), query, args, &resolved, &total, &included, &links, &complete, &groupTotal, &gr, &br, &sr, &hardware, &idsRaw); err != nil {
+	if err = s.readTopologyProjection(r.Context(), query, args, &resolved, &total, &included, &links, &complete, &groupTotal, &gr, &br, &sr, &hardware, &idsRaw); err != nil {
 		return err
 	}
 	all := []api.TopologyGroup{}
@@ -251,7 +251,7 @@ func overviewBundleSelection(r *http.Request, t topologyRead, ref topologyMember
 
 // Interactive projections spend more time compiling their shared CTEs than reading
 // the captured members. Keep this setting local to the existing read-only query.
-func (s *Service) readTopologyNetworkProjection(ctx context.Context, query string, args []any, destinations ...any) error {
+func (s *Service) readTopologyProjection(ctx context.Context, query string, args []any, destinations ...any) error {
 	tx, err := s.IAM.Pool.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return err

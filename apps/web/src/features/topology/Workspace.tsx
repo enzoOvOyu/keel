@@ -47,7 +47,7 @@ export function TopologyWorkspace() {
     view = views.some(([v]) => v === requested) ? requested : "global";
   const context = useTopologyContext(
     source,
-    view !== "global" && view !== "fabric",
+    view === "cabling" || view === "trace",
   );
   const c = context.data;
   const displaySource =

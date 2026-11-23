@@ -113,7 +113,10 @@ export function QueryGlobal({
   const layout = useMemo(() => rackMapLayout(groups, width), [groups, width]);
   const locate = (node: S["TopologyNode"]) => {
     const id = node.asset.asset_id,
-      home = node.asset.asset_type === "rack" ? id : node.placement?.rack_id;
+      home =
+        node.asset.asset_type === "rack"
+          ? id
+          : (node.placement?.rack_id ?? node.asset.source_details?.rack_id);
     set({
       ...clearLocal,
       root: home ?? null,
@@ -192,8 +195,14 @@ export function QueryGlobal({
                 >
                   <span>{n.asset.display_name}</span>
                   <small className="text-muted-foreground">
-                    {n.placement?.rack_name ?? n.asset.asset_type}{" "}
-                    {n.placement ? `· U${n.placement.u_start}` : ""}
+                    {n.placement?.rack_name ??
+                      n.asset.source_details?.rack_name ??
+                      n.asset.asset_type}{" "}
+                    {n.placement
+                      ? `· U${n.placement.u_start}`
+                      : n.asset.source_details?.u_start != null
+                        ? `· ${c("规划", "Planned")} U${n.asset.source_details.u_start}`
+                        : ""}
                   </small>
                 </Button>
               ))}

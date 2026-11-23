@@ -19,13 +19,16 @@ import (
 // Wide evidence and JSON are expanded after the cursor page has been selected.
 // Materialize the narrow captured asset/placement/port indexes once: inlined
 // endpoint joins otherwise rescan revision_member for every connection endpoint.
-const topologyCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
+const topologySourcesCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  SELECT * FROM cmdb.revision_member WHERE tenant_id=$1 AND revision_id=$2
 ), placements AS MATERIALIZED (
  SELECT DISTINCT ON(p.asset_id) p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face,p.rack_height_u,p.rack_model_revision_id
  FROM members r JOIN cmdb.rack_placement_period p ON p.tenant_id=r.tenant_id AND p.period_id=r.placements_ref WHERE r.section='placements' AND (p.fact_state=$3 OR ($3='observed'AND p.fact_state='planned')) ORDER BY p.asset_id,(p.fact_state=$3)DESC,p.period_id
 ), assets AS MATERIALIZED (
- SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,v.parent_asset_id,v.fact_state,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,
+ SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,v.parent_asset_id,v.fact_state,
+ v.attributes#>>'{reviewed_import,rack_id}' reviewed_rack_ref,
+ v.attributes#>>'{reviewed_import,engineering,device.role}' reviewed_role,
+ coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,
  CASE WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mleaf\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mspine\M' THEN 'leaf' WHEN lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) ~ '\mspine\M' AND lower(coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','')) !~ '\mleaf\M' THEN 'spine' ELSE coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') END role,b.model_revision_id
  FROM members r JOIN cmdb.asset_version v ON v.tenant_id=r.tenant_id AND v.ci_id=r.assets_ref AND v.revision=r.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id
@@ -43,12 +46,13 @@ const topologyCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  SELECT 'interface' endpoint_kind,ci_id endpoint_id,network_purpose FROM interfaces WHERE network_purpose<>''
  UNION ALL SELECT 'port',port_id,network_purpose FROM interfaces WHERE port_id IS NOT NULL AND network_purpose<>''
  ) p GROUP BY endpoint_kind,endpoint_id
-), links AS (
+), base_links AS (
  SELECT p.tenant_id,p.period_id connection_period_id,p.connection_id,c.endpoint_a_id,c.endpoint_b_id,c.physical_port_a_id,c.physical_port_b_id,p.owner_asset_a_id,p.owner_asset_b_id,c.cable_id,c.technology,
  CASE WHEN ns.purpose_count>1 THEN 'multi-purpose:'||c.ci_id::text WHEN ns.network_scope IS NOT NULL THEN ns.network_scope
  WHEN lower(aa.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') OR lower(bb.source_role) IN('oob-leaf','oob-spine','oob switch','oob-switch') THEN 'role:oob'
  WHEN c.technology<>'unknown' THEN 'technology:'||c.technology END network_scope,
  aa.display_name a_name,bb.display_name b_name,aa.asset_type a_type,bb.asset_type b_type,aa.role a_role,bb.role b_role,aa.source_role a_source_role,bb.source_role b_source_role,
+ aa.reviewed_role a_reviewed_role,bb.reviewed_role b_reviewed_role,
  aa.asset_revision a_revision,bb.asset_revision b_revision,aa.model_revision_id a_model_revision_id,bb.model_revision_id b_model_revision_id,
  ap.period_id a_port_period_id,bp.period_id b_port_period_id,ap.name a_port_name,bp.name b_port_name,cp.period_id cable_period_id,
  pa.rack_id a_rack,pb.rack_id b_rack,pa.u_start a_u_start,pa.u_height a_u_height,pa.mounting_face a_face,pb.u_start b_u_start,pb.u_height b_u_height,pb.mounting_face b_face,coalesce(cp.media_type,'unknown') media,
@@ -66,7 +70,9 @@ const topologyCTE = `WITH RECURSIVE members AS NOT MATERIALIZED (
  WHERE r.section='connections' AND p.fact_state=$3
  AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN (aa.ci_id,bb.ci_id,pa.rack_id,pb.rack_id))
  AND ($5='' OR aa.display_name ILIKE '%'||$5||'%' OR bb.display_name ILIKE '%'||$5||'%' OR ap.name ILIKE '%'||$5||'%' OR bp.name ILIKE '%'||$5||'%' OR c.ci_id::text=$5 OR c.cable_id::text=$5 OR aa.ci_id::text=$5 OR bb.ci_id::text=$5 OR EXISTS(SELECT 1 FROM aliases x WHERE x.ci_id IN(aa.ci_id,bb.ci_id) AND (x.raw_value ILIKE '%'||$5||'%' OR x.normalized_value ILIKE '%'||$5||'%')))
-) `
+) ` + topologyReviewedNetworkLinks
+
+const topologyCTE = topologySourcesCTE + `, links AS (SELECT * FROM raw_links)`
 
 // Preserve the public asset contract, without serializing the raw attributes a
 // second time alongside source_details (the raw attributes are not wire fields).
@@ -299,7 +305,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
 	}
 	assetBody := topologyAssetBody("av", "a.model_revision_id", "a.source_role", t.Summary)
 	if t.Summary && t.RackInventory && assetType == "!rack" {
-		assetBody = strings.Replace(assetBody, "'source_details',NULL", `'source_details',CASE WHEN a.fact_state='planned' AND $3='planned' AND a.parent_asset_id IS NULL AND av.attributes#>>'{reviewed_import,rack_id}'=p.rack_id::text THEN jsonb_strip_nulls(jsonb_build_object('entity_type','device','rack_id',p.rack_id,'u_start',av.attributes#>'{reviewed_import,u_start}')) END`, 1)
+		assetBody = strings.Replace(assetBody, "'source_details',NULL", "'source_details',"+topologyReviewedRackDetails, 1)
 	}
 	// Count IDs before materializing model evidence; template expansion is limited to this page.
 	query := topologyQueryCTE(t) + `, eligible AS MATERIALIZED (SELECT a.ci_id FROM assets a LEFT JOIN asset_locations p ON p.asset_id=a.ci_id
@@ -319,7 +325,7 @@ func (s *Service) topologyNodes(r *http.Request, t topologyRead, root uuid.UUID,
  LEFT JOIN page_models pm ON pm.model_revision_id=a.model_revision_id),'[]'::jsonb)`
 	var raw []byte
 	var total int
-	if e := s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw); e != nil {
+	if e := s.readTopologyProjection(r.Context(), query, args, &total, &raw); e != nil {
 		return nil, 0, false, nil, e
 	}
 	items := []api.TopologyNode{}
@@ -519,11 +525,7 @@ func (s *Service) topologyMembers(r *http.Request, t topologyRead, port, asset, 
  SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(` + topologyMemberBody(t.Summary) + ` ORDER BY page.connection_id)` + topologyMemberJoins + `),'[]'::jsonb)`
 	var raw []byte
 	var total int
-	if strings.HasPrefix(t.NetworkScope, "reviewed:nvl72:") && r.URL.Query().Get("member_query_ref") != "" {
-		err = s.readTopologyNetworkProjection(r.Context(), query, args, &total, &raw)
-	} else {
-		err = s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw)
-	}
+	err = s.readTopologyProjection(r.Context(), query, args, &total, &raw)
 	if err != nil {
 		return nil, 0, false, nil, err
 	}
@@ -618,7 +620,7 @@ func (s *Service) topologyTrace(w http.ResponseWriter, r *http.Request) error {
  FROM ports p JOIN assets a ON a.ci_id=p.owner_asset_id JOIN cmdb.network_port_period pp ON pp.tenant_id=$1 AND pp.period_id=p.period_id JOIN cmdb.asset_version av ON av.tenant_id=$1 AND av.ci_id=a.ci_id AND av.revision=a.asset_revision LEFT JOIN asset_locations pl ON pl.asset_id=a.ci_id LEFT JOIN assets ra ON ra.ci_id=pl.rack_id
  WHERE p.ci_id=$6 AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN(a.ci_id,pl.rack_id))`
 	originArgs := append(append([]any{}, t.Args...), in.FromPortId)
-	if e := s.IAM.Pool.QueryRow(r.Context(), originSQL, originArgs...).Scan(&originRaw); e != nil {
+	if e := s.readTopologyProjection(r.Context(), originSQL, originArgs, &originRaw); e != nil {
 		if e == pgx.ErrNoRows {
 			return iam.Missing
 		}

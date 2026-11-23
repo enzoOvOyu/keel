@@ -7,7 +7,9 @@ const overviewAssetsCTE = `WITH RECURSIVE members AS NOT MATERIALIZED(
 ), placements AS MATERIALIZED(
  SELECT p.period_id,p.placement_id,p.asset_id,p.rack_id,p.u_start,p.u_height,p.mounting_face FROM members m JOIN cmdb.rack_placement_period p ON p.tenant_id=m.tenant_id AND p.period_id=m.placements_ref WHERE m.section='placements' AND p.fact_state=$3
 ), assets AS MATERIALIZED(
- SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,v.parent_asset_id,v.fact_state,v.attributes#>>'{reviewed_import,engineering,device.role}' reviewed_role,coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,b.model_revision_id
+ SELECT v.tenant_id,v.ci_id,v.revision asset_revision,v.display_name,v.asset_type,v.parent_asset_id,v.fact_state,
+ v.attributes#>>'{reviewed_import,rack_id}' reviewed_rack_ref,v.attributes#>>'{reviewed_import,engineering,device.role}' reviewed_role,
+ coalesce(nullif(v.attributes->>'device_role',''),v.attributes#>>'{reviewed_import,engineering,device.role}','') source_role,b.model_revision_id
  FROM members m JOIN cmdb.asset_version v ON v.tenant_id=m.tenant_id AND v.ci_id=m.assets_ref AND v.revision=m.version_number
  LEFT JOIN members bm ON bm.section='bindings' AND bm.object_id=v.ci_id LEFT JOIN cmdb.model_binding_period b ON b.tenant_id=bm.tenant_id AND b.period_id=bm.bindings_ref WHERE m.section='assets' AND v.asset_type<>'cable'
 )` + topologyAssemblyLocations + `, aliases AS MATERIALIZED(
@@ -39,7 +41,10 @@ const overviewLinksCTE = topologyPortIdentityCTE + `, interfaces AS MATERIALIZED
  LEFT JOIN purpose_index ia ON ia.kind='interface' AND ia.id=c.endpoint_a_id LEFT JOIN purpose_index ib ON ib.kind='interface' AND ib.id=c.endpoint_b_id LEFT JOIN purpose_index ipa ON ipa.kind='port' AND ipa.id=c.physical_port_a_id LEFT JOIN purpose_index ipb ON ipb.kind='port' AND ipb.id=c.physical_port_b_id
  LEFT JOIN LATERAL(SELECT count(DISTINCT purpose) n,min(purpose) purpose FROM unnest(coalesce(ia.purposes,'{}'::text[])||coalesce(ib.purposes,'{}'::text[])||coalesce(ipa.purposes,'{}'::text[])||coalesce(ipb.purposes,'{}'::text[])) purpose) ns ON true
  WHERE m.section='connections' AND p.fact_state=$3 AND ($4='00000000-0000-0000-0000-000000000000'::uuid OR $4 IN(a.ci_id,b.ci_id,la.rack_id,lb.rack_id))
-), nvl_systems AS MATERIALIZED (
+) ` + topologyReviewedNetworkLinks
+
+// Network, the catalogue and point queries share the same captured planning keys.
+const topologyReviewedNetworkLinks = `, nvl_systems AS MATERIALIZED (
  SELECT a.ci_id FROM assets a JOIN cmdb.infrastructure_profile ip ON ip.model_revision_id=a.model_revision_id
  WHERE a.asset_type='rack_scale_system' AND ip.compute_platform IN ('gb200','gb300')
 ), overview_nvl_labels AS (

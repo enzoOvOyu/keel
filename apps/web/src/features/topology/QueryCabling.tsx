@@ -70,7 +70,7 @@ export function QueryCabling({
   const order =
     (["position", "name", "connections"] as const).find(
       (a) => a === p.get("sort"),
-    ) ?? "position";
+    ) ?? "connections";
   const member = p.get("member") || undefined;
   const matrix = useTopologyMatrix(
     source,
@@ -510,6 +510,33 @@ export function QueryCabling({
                   </div>
                 }
               />
+              {!member &&
+                matrix.data.coverage.included > 0 &&
+                matrix.data.cells.length === 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-sm text-muted-foreground">
+                    <span>
+                      {c(
+                        "当前行列窗口没有交点，可直接查看此范围的完整端接。",
+                        "This row and column window has no intersections. Complete connections are available for this scope.",
+                      )}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        set({
+                          ...clearCollection,
+                          mode: "inventory",
+                          status: "complete",
+                          owner: null,
+                          port: null,
+                        })
+                      }
+                    >
+                      {c("查看范围端接", "View scoped connections")}
+                    </Button>
+                  </div>
+                )}
               <div className="cabling-matrix-scroll">
                 <table className="topo-matrix cabling-matrix">
                   <thead>

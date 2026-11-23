@@ -142,6 +142,31 @@ func TestTopologyNvl72OverviewSnapshot(t *testing.T) {
 	if systems != 18 || trays != 324 || servers != 0 || management != 28 || storage != 84 {
 		t.Fatalf("canonical inventory counts: systems=%d trays=%d servers=%d management=%d storage=%d", systems, trays, servers, management, storage)
 	}
+	var catalog []struct {
+		Key         string `json:"key"`
+		Connections int    `json:"connections"`
+	}
+	if err = tx.QueryRow(ctx, topologyNetworkScopesSQL, scope.Args...).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	if err = json.Unmarshal(raw, &catalog); err != nil {
+		t.Fatal(err)
+	}
+	connectionsByScope := make(map[string]int, len(catalog))
+	for _, scope := range catalog {
+		connectionsByScope[scope.Key] = scope.Connections
+	}
+	for _, plane := range []string{"compute_pa", "compute_pb"} {
+		selected := scope
+		selected.NetworkScope = "reviewed:nvl72:" + plane
+		var links int
+		if err := tx.QueryRow(ctx, topologyQueryCTE(selected)+` SELECT count(*) FROM links WHERE integrity='complete'`, selected.Args...).Scan(&links); err != nil {
+			t.Fatal(err)
+		}
+		if count := connectionsByScope[selected.NetworkScope]; count != 2592 || links != count {
+			t.Fatalf("%s must identify the same 2592 complete connections in catalogue and point queries, got %d and %d", selected.NetworkScope, count, links)
+		}
+	}
 	t.Logf("inventory: systems=%d trays=%d standalone servers=%d", systems, trays, servers)
 	for _, grouping := range []string{"role_summary", "architecture"} {
 		var key string

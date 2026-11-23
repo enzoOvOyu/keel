@@ -222,7 +222,9 @@ export function QueryNetwork({
                   <span>{n.asset.display_name}</span>
                   <small className="text-muted-foreground">
                     {n.asset.device_role ?? n.asset.asset_type} ·{" "}
-                    {n.placement?.rack_name ?? "—"}
+                    {n.placement?.rack_name ??
+                      n.asset.source_details?.rack_name ??
+                      "—"}
                   </small>
                 </Button>
               ))}
@@ -424,7 +426,9 @@ export function QueryNetwork({
                     <span className="font-medium">{n.asset.display_name}</span>
                     <span>{n.asset.device_role ?? n.asset.asset_type}</span>
                     <span>
-                      {n.placement?.rack_name ?? c("未落位", "Unplaced")}
+                      {n.placement?.rack_name ??
+                        n.asset.source_details?.rack_name ??
+                        c("机柜未登记", "Rack unavailable")}
                     </span>
                     <ArrowUpRight className="size-3" />
                   </Button>

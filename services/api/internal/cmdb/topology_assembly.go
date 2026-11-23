@@ -1,23 +1,29 @@
 package cmdb
 
-// 固定快照内的显式装配归属提供位置范围；不能把它伪装成U位落位。
-// 实际Placement优先，未声明U位保持NULL。只在当前事实层继承，避免planned冒充observed。
-const topologyAssemblyRacks = `, assembly_racks(asset_id,rack_id) AS (
- SELECT ci_id,ci_id FROM assets WHERE asset_type='rack' AND parent_asset_id IS NULL
+// 正式落位、装配父链、同快照已审核来源依次提供机柜归属。
+// 来源机柜只参与 Planning 分组，不生成 Placement 或柜内占用。
+const topologyAssemblyLocations = `, rack_inputs AS MATERIALIZED (
+ SELECT a.ci_id asset_id,a.parent_asset_id,a.fact_state,
+ coalesce(p.rack_id,CASE WHEN a.asset_type='rack' THEN a.ci_id END) direct_rack_id,
+ reviewed.ci_id reviewed_rack_id
+ FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id
+ LEFT JOIN assets reviewed ON $3='planned' AND a.fact_state='planned'
+  AND reviewed.asset_type='rack' AND reviewed.ci_id::text=a.reviewed_rack_ref
+), assembly_racks(asset_id,rack_id) AS (
+ SELECT asset_id,coalesce(direct_rack_id,reviewed_rack_id) FROM rack_inputs
+ WHERE parent_asset_id IS NULL OR direct_rack_id IS NOT NULL
  UNION ALL
- SELECT a.ci_id,p.rack_id FROM assets a JOIN assembly_racks p ON a.parent_asset_id=p.asset_id WHERE a.fact_state=$3
+ SELECT a.asset_id,coalesce(parent.rack_id,a.reviewed_rack_id)
+ FROM rack_inputs a JOIN assembly_racks parent ON a.parent_asset_id=parent.asset_id
+ WHERE a.fact_state=$3 AND a.direct_rack_id IS NULL
+), asset_locations AS MATERIALIZED (
+ SELECT a.asset_id,coalesce(a.direct_rack_id,ar.rack_id,a.reviewed_rack_id) rack_id,
+ p.period_id,p.placement_id,p.u_start,p.u_height,p.mounting_face
+ FROM rack_inputs a LEFT JOIN placements p USING(asset_id) LEFT JOIN assembly_racks ar USING(asset_id)
 )`
 
-const topologyAssemblyLocations = topologyAssemblyRacks + `, asset_locations AS MATERIALIZED(
- SELECT a.ci_id asset_id,coalesce(p.rack_id,parent.rack_id) rack_id,p.period_id,p.placement_id,p.u_start,p.u_height,p.mounting_face
- FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id LEFT JOIN assembly_racks parent ON parent.asset_id=a.ci_id
-)`
-
-// 普通机柜从同一快照的审核来源补齐机柜归属，不生成正式落位。
-const topologyRackLocations = topologyAssemblyRacks + `, asset_locations AS MATERIALIZED(
- SELECT a.ci_id asset_id,coalesce(p.rack_id,parent.rack_id,reviewed.ci_id) rack_id,p.period_id,p.placement_id,p.u_start,p.u_height,p.mounting_face
- FROM assets a LEFT JOIN placements p ON p.asset_id=a.ci_id LEFT JOIN assembly_racks parent ON parent.asset_id=a.ci_id
- LEFT JOIN cmdb.asset_version av ON $3='planned' AND a.fact_state='planned' AND a.parent_asset_id IS NULL
-  AND p.rack_id IS NULL AND parent.rack_id IS NULL AND av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
- LEFT JOIN assets reviewed ON reviewed.asset_type='rack' AND reviewed.ci_id=nullif(av.attributes#>>'{reviewed_import,rack_id}','')::uuid
-)`
+// 在目录结果中保留与同一快照机柜相符的原表坐标，区别于正式落位。
+const topologyReviewedRackDetails = `CASE WHEN a.fact_state='planned' AND $3='planned' AND a.reviewed_rack_ref=p.rack_id::text
+ THEN jsonb_strip_nulls(jsonb_build_object('entity_type','device','rack_id',p.rack_id,
+ 'rack_name',av.attributes#>>'{reviewed_import,rack_name}','u_start',av.attributes#>'{reviewed_import,u_start}',
+ 'u_height',av.attributes#>'{reviewed_import,u_height}')) END`

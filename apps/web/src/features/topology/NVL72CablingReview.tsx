@@ -56,6 +56,8 @@ export function NVL72CablingReview({
     (n) => n.asset.asset_id === systemId,
   );
   const members = assemblyMembers(detail.data ?? [], systemId);
+  const missingAssembly =
+    source.source.stage === "planning" && members.length === 0;
   const owner = members.find((n) => n.asset.asset_id === p.get("nvl_owner"));
   const name = p.get("nvl_group");
   const group =
@@ -151,14 +153,47 @@ export function NVL72CablingReview({
           {c("关闭核查", "Close review")}
         </Button>
       </header>
-      <NVL72Connections
-        zh={c("中", "en") === "中"}
-        summary={summary}
-        group={group}
-        scopeName={owner?.asset.display_name}
-        onResetScope={() => set({ nvl_owner: null, nvl_cursor: null })}
-        onGroup={(nvl_group) => set({ nvl_group, nvl_cursor: null })}
-      />
+      {missingAssembly && summary.data?.coverage.total === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3 text-xs text-muted-foreground">
+          <span>
+            {c(
+              "当前快照缺少整柜装配关系，可核查机柜范围内的已有端接。",
+              "Assembly relationships are missing from this snapshot. Review the recorded connections in this rack.",
+            )}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              set({
+                root: rack,
+                nvl_rack: null,
+                nvl_system_id: null,
+                nvl_group: null,
+                nvl_owner: null,
+                nvl_cursor: null,
+                network: null,
+                member: null,
+                member_cursor: null,
+                selected: null,
+                owner: null,
+                port: null,
+              })
+            }
+          >
+            {c("查看机柜端接", "View connections in this rack")}
+          </Button>
+        </div>
+      ) : (
+        <NVL72Connections
+          zh={c("中", "en") === "中"}
+          summary={summary}
+          group={group}
+          scopeName={owner?.asset.display_name}
+          onResetScope={() => set({ nvl_owner: null, nvl_cursor: null })}
+          onGroup={(nvl_group) => set({ nvl_group, nvl_cursor: null })}
+        />
+      )}
       {group && (
         <NVL72ConnectionMembers
           zh={c("中", "en") === "中"}

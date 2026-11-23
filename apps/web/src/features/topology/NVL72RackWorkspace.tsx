@@ -114,6 +114,7 @@ export function NVL72RackWorkspace({
     () => assemblyMembers(assemblyNodes, system.asset.asset_id),
     [assemblyNodes, system.asset.asset_id],
   );
+  const missingAssembly = planning && members.length === 0;
   const selected =
     assemblyNodes.find(
       (n) => n.asset.asset_id === requested && n.asset.asset_type !== "rack",
@@ -165,7 +166,7 @@ export function NVL72RackWorkspace({
     ? { ...capturedSystem, model: { ...system.model!, ...model.data.data } }
     : capturedSystem;
   const canvasReady =
-    (!needsSourcePositions || planningDetails.data != null) &&
+    (missingAssembly || !planningDetails.isLoading) &&
     (!system.model || !model.isPending);
   const geometry = assemblyGeometry(root, members, plannedHeightU, planning),
     sections = assemblySections(members),
@@ -320,7 +321,7 @@ export function NVL72RackWorkspace({
     switch: Network,
   };
   const memberIds = new Set(members.map((n) => n.asset.asset_id));
-  const otherAssets = nodes.filter(
+  const otherAssets = assemblyNodes.filter(
     (n) =>
       n.asset.asset_id !== system.asset.asset_id &&
       !memberIds.has(n.asset.asset_id),
@@ -407,8 +408,8 @@ export function NVL72RackWorkspace({
             set({
               view: "cabling",
               mode: "inventory",
-              nvl_rack: rackNode.asset.asset_id,
-              nvl_system_id: system.asset.asset_id,
+              nvl_rack: missingAssembly ? null : rackNode.asset.asset_id,
+              nvl_system_id: missingAssembly ? null : system.asset.asset_id,
               nvl_group: null,
               nvl_cursor: null,
               nvl_owner: null,
@@ -416,12 +417,14 @@ export function NVL72RackWorkspace({
               owner: null,
               port: null,
               member: null,
-              root: null,
+              root: missingAssembly ? rackNode.asset.asset_id : null,
               network: null,
             })
           }
         >
-          {w("整柜配线核查", "Review rack cabling")}
+          {missingAssembly
+            ? w("查看机柜端接", "View connections in this rack")
+            : w("整柜配线核查", "Review rack cabling")}
         </Button>
         <Button
           size="sm"
@@ -444,7 +447,7 @@ export function NVL72RackWorkspace({
             {w("规划功率", "planned load")}
           </span>
         )}
-        {!rear && cablingSummary.data && (
+        {!rear && cablingSummary.data && !missingAssembly && (
           <span>
             <b>
               {cablingSummary.data.nvl72_groups?.reduce(
@@ -462,7 +465,15 @@ export function NVL72RackWorkspace({
             : ""}
         </span>
       </div>
-      {rear && !rootNetwork && (
+      {missingAssembly && (
+        <p className="border-b px-4 py-2 text-xs text-muted-foreground">
+          {w(
+            "当前快照缺少整柜装配关系。同柜设备与已有端接仍可查看。",
+            "This snapshot is missing the assembly relationships. The recorded devices and connections in this rack are available.",
+          )}
+        </p>
+      )}
+      {rear && !rootNetwork && !missingAssembly && (
         <NVL72Connections
           zh={zh}
           summary={cablingSummary}
@@ -519,9 +530,7 @@ export function NVL72RackWorkspace({
                   const position = geometry.plannedScale
                     ? assemblyPosition(n, geometry.heightU, true, root)
                     : null;
-                  const sourceU = geometry.plannedScale
-                    ? sourceAssemblyStart(n)
-                    : undefined;
+                  const sourceU = planning ? sourceAssemblyStart(n) : undefined;
                   return (
                     <Button
                       key={n.asset.asset_id}
@@ -546,7 +555,9 @@ export function NVL72RackWorkspace({
                               ? `${w("规划", "Planned")} U${position.u_start} · ${position.u_height}U${n.asset.source_details?.u_height ? "" : w("（型号预期）", " (model expected)")}`
                               : sourceU
                                 ? `${w("规划", "Planned")} U${sourceU} · ${w("设备高度待确认", "Device height unconfirmed")}`
-                                : w("装配成员", "Assembly member")}
+                                : s.kind === "rack_others"
+                                  ? w("同柜登记设备", "Registered in this rack")
+                                  : w("装配成员", "Assembly member")}
                         </span>
                       </span>
                       <span className="sr-only">{i + 1}</span>

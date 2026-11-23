@@ -31,15 +31,18 @@ func (s *Service) topologyOverviewDirectory(w http.ResponseWriter, r *http.Reque
 	}
 	placementBody := strings.ReplaceAll(topologyPlacementBody, "to_jsonb(pp)", "(to_jsonb(pp)||jsonb_build_object('provenance',"+topologyFirstEvidence("pp.provenance")+"))")
 	placementBody = strings.ReplaceAll(placementBody, "jsonb_build_object('recorded_to',NULL,", "jsonb_build_object('recorded_to',NULL,'rack_name',rack.display_name,'asset_name',a.display_name,")
+	assetBody := strings.Replace(topologyAssetBody("av", "a.model_revision_id", "a.source_role", true), "'source_details',NULL", "'source_details',"+topologyReviewedRackDetails, 1)
 	args := append(append([]any{}, t.Args...), t.Cursor.ID, t.Limit+1)
 	query := base + `, eligible AS MATERIALIZED(SELECT a.* FROM ` + from + ` WHERE ` + filter + `),page AS MATERIALIZED(SELECT * FROM eligible WHERE ci_id>$6 ORDER BY ci_id LIMIT $7)
- SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + topologyAssetBody("av", "a.model_revision_id", "a.source_role", true) + `,'placement',` + placementBody + `,'model',NULL,'expected_gpu_count',NULL,'details_deferred',true) ORDER BY a.ci_id)
- FROM page a JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision LEFT JOIN placements pl ON pl.asset_id=a.ci_id LEFT JOIN assets rack ON rack.ci_id=pl.rack_id LEFT JOIN cmdb.rack_placement_period pp ON pp.tenant_id=a.tenant_id AND pp.period_id=pl.period_id),'[]')`
+ SELECT (SELECT count(*) FROM eligible),coalesce((SELECT jsonb_agg(jsonb_build_object('asset',` + assetBody + `,'placement',` + placementBody + `,'model',NULL,'expected_gpu_count',NULL,'details_deferred',true) ORDER BY a.ci_id)
+ FROM page a JOIN cmdb.asset_version av ON av.tenant_id=a.tenant_id AND av.ci_id=a.ci_id AND av.revision=a.asset_revision
+ LEFT JOIN asset_locations p ON p.asset_id=a.ci_id LEFT JOIN assets rack ON rack.ci_id=p.rack_id
+ LEFT JOIN cmdb.rack_placement_period pp ON pp.tenant_id=a.tenant_id AND pp.period_id=p.period_id),'[]')`
 	var total int
 	var raw []byte
 	var err error
 	if network {
-		err = s.readTopologyNetworkProjection(r.Context(), query, args, &total, &raw)
+		err = s.readTopologyProjection(r.Context(), query, args, &total, &raw)
 	} else {
 		err = s.IAM.Pool.QueryRow(r.Context(), query, args...).Scan(&total, &raw)
 	}
