@@ -31,6 +31,8 @@ export function FabricPreparation({
   const scope = useEngineering();
   const project = scope.data?.project_id ?? undefined;
   const deployment = scope.data?.deployment_id ?? undefined;
+  const permissions = scope.data?.permissions ?? [];
+  const canReadReport = permissions.includes("kickoff.scenario.prepare");
   return (
     <FabricGapCheck
       key={`${project}:${deployment}:${generation}:${importId}`}
@@ -38,10 +40,9 @@ export function FabricPreparation({
       deployment={deployment}
       generation={generation}
       importId={importId}
-      canPrepare={
-        !!scope.data?.permissions.includes("kickoff.scenario.prepare") &&
-        scope.data.permissions.includes("cmdb.assets.update")
-      }
+      canReadReport={canReadReport}
+      canHandoff={permissions.includes("fabric.blueprint.write")}
+      canPrepare={canReadReport && permissions.includes("cmdb.assets.update")}
       input={input}
       review={review}
     />
@@ -53,7 +54,9 @@ function FabricGapCheck({
   deployment,
   generation,
   importId,
+  canReadReport,
   canPrepare,
+  canHandoff,
   input,
   review,
 }: {
@@ -61,7 +64,9 @@ function FabricGapCheck({
   deployment?: string;
   generation?: string;
   importId?: string;
+  canReadReport: boolean;
   canPrepare: boolean;
+  canHandoff: boolean;
   input: string;
   review: string;
 }) {
@@ -171,7 +176,7 @@ function FabricGapCheck({
   const scopeQuery = { project_id: project!, deployment_id: deployment };
   const saved = useQuery({
     queryKey: snapshotKey,
-    enabled: !!project && canPrepare,
+    enabled: !!project && canReadReport,
     retry: false,
     queryFn: async ({ signal }) =>
       unwrap(
@@ -238,6 +243,16 @@ function FabricGapCheck({
     code === "interfaces" ? [] : [{ code, count }],
   );
   const gapError = check.error ?? saved.error;
+  const handoffParams =
+    report &&
+    canHandoff &&
+    !gapError &&
+    !report.items.some((item) => item.code === "network_devices")
+      ? new URLSearchParams({
+          input_revision: report.cmdb_revision_id,
+          ...(deployment ? { deployment_id: deployment } : {}),
+        })
+      : undefined;
   const commitRequired =
     gapError instanceof APIError &&
     [
@@ -259,28 +274,39 @@ function FabricGapCheck({
             )}
           </p>
         </div>
-        <Button
-          onClick={() => check.mutate()}
-          disabled={
-            !project ||
-            !canPrepare ||
-            saved.isPending ||
-            commitRequired ||
-            check.isPending ||
-            confirm.isPending
-          }
-        >
-          {check.isPending ? (
-            <Loader2 className="animate-spin" />
-          ) : (
-            <ScanLine />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={handoffParams ? "outline" : "default"}
+            onClick={() => check.mutate()}
+            disabled={
+              !project ||
+              !canPrepare ||
+              saved.isPending ||
+              commitRequired ||
+              check.isPending ||
+              confirm.isPending
+            }
+          >
+            {check.isPending ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <ScanLine />
+            )}
+            {check.isPending
+              ? w("计算中", "Calculating")
+              : report
+                ? w("重新计算", "Recalculate")
+                : w("计算缺项", "Calculate gaps")}
+          </Button>
+          {handoffParams && !check.isPending && !confirm.isPending && (
+            <Button asChild>
+              <Link to={`/fabric/devices?${handoffParams}`}>
+                {w("交接到 Fabric", "Hand off to Fabric")}
+                <ArrowUpRight />
+              </Link>
+            </Button>
           )}
-          {check.isPending
-            ? w("计算中", "Calculating")
-            : report
-              ? w("重新计算", "Recalculate")
-              : w("计算缺项", "Calculate gaps")}
-        </Button>
+        </div>
       </div>
       <div aria-live="polite">
         {!gapError && report && (
@@ -314,7 +340,7 @@ function FabricGapCheck({
           <div className="p-5">
             <ErrorNotice error={gapError} />
           </div>
-        ) : check.isPending || (canPrepare && saved.isPending) ? (
+        ) : check.isPending || (canReadReport && saved.isPending) ? (
           <p className="px-5 py-6 text-sm text-muted-foreground">
             {w(
               "正在核对入库的工程快照…",

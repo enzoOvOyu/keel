@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Archive, ArrowUpRight, Check, Loader2 } from "lucide-react";
+import { Archive, Check, Loader2 } from "lucide-react";
 import { Link } from "@/routing";
 import type { components } from "@keel/api-client/schema";
 import { Button } from "@keel/ui/components/button";
@@ -40,17 +40,8 @@ export function FabricSpareReview({
   const candidates = report.spare_candidates ?? [];
   const confirmed = report.confirmed_spare_count ?? 0;
   const total = report.spare_candidate_count ?? candidates.length;
-  const fabric = new URLSearchParams({
-    input_revision: report.cmdb_revision_id,
-  });
   const stock = new URLSearchParams();
-  if (deployment) {
-    fabric.set("deployment_id", deployment);
-    stock.set("deployment_id", deployment);
-  }
-  const hasNetworkDevices = !report.items.some(
-    (item) => item.code === "network_devices",
-  );
+  if (deployment) stock.set("deployment_id", deployment);
 
   return (
     <>
@@ -94,21 +85,11 @@ export function FabricSpareReview({
               `${confirmed} registered project spares`,
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="ghost" size="sm" asChild>
-              <Link to={`/cmdb/spares${stock.size ? "?" + stock : ""}`}>
-                {w("查看备件库", "Spare inventory")}
-              </Link>
-            </Button>
-            {hasNetworkDevices && (
-              <Button variant="outline" size="sm" asChild>
-                <Link to={`/fabric/devices?${fabric}`}>
-                  {w("交接到 Fabric", "Hand off to Fabric")}
-                  <ArrowUpRight />
-                </Link>
-              </Button>
-            )}
-          </div>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to={`/cmdb/spares${stock.size ? "?" + stock : ""}`}>
+              {w("查看备件库", "Spare inventory")}
+            </Link>
+          </Button>
         </div>
       )}
       <Sheet open={open} onOpenChange={setOpen}>
