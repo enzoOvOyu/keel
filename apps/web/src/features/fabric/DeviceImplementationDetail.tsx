@@ -18,7 +18,6 @@ import { CodeEditor } from "../flows/CodeEditor";
 import { issueName } from "./Preparation";
 import { PlanDeviceDetails } from "./PlanDeviceDetails";
 import { ExecutionResults } from "./ConfigurationWorkbench";
-import { TargetResult } from "./Configuration";
 import { activityLabel } from "./DeviceWorkbench";
 import {
   configurationFields,
@@ -482,35 +481,13 @@ export function DeviceImplementationDetail({
                   />
                 </div>
               </section>
-              {commandSubmitted && change.data && !target.execution_id ? (
-                <section className="rounded-xl border bg-card p-5">
-                  <ExecutionResults
-                    change={change.data}
-                    target={target}
-                    w={w}
-                    queryKey={queryKey}
-                  />
-                </section>
-              ) : target.execution_id && change.data ? (
-                <section className="rounded-xl border bg-card p-5">
-                  <TargetResult
-                    embedded
-                    target={target}
-                    state={(s) => activityLabel(s, w)}
-                    w={w}
-                  />
-                  <details className="mt-4">
-                    <summary className="cursor-pointer text-sm">
-                      {w("任务日志与原始输出", "Task logs & raw output")}
-                    </summary>
-                    <ExecutionResults
-                      change={change.data}
-                      target={target}
-                      w={w}
-                      queryKey={queryKey}
-                    />
-                  </details>
-                </section>
+              {change.data && (commandSubmitted || target.execution_id) ? (
+                <ExecutionResults
+                  change={change.data}
+                  target={target}
+                  w={w}
+                  queryKey={queryKey}
+                />
               ) : (
                 <p className="rounded-lg border p-4 text-sm text-muted-foreground">
                   {w(

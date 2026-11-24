@@ -2876,6 +2876,12 @@ type FabricCommandPhase struct {
 	FailedCommand *string                  `json:"failed_command,omitempty"`
 	StartedAt     time.Time                `json:"started_at"`
 	Status        FabricCommandPhaseStatus `json:"status"`
+
+	// Steps Ordered attempts matching the frozen command list. Each entry is [start milliseconds from started_at, end milliseconds from started_at, exit code]. A null exit code means execution failed without a process exit code.
+	Steps *[][]*int `json:"steps,omitempty"`
+
+	// StepsInStdout The same complete step array is in the scoped stdout artifact when it exceeds the structured result budget.
+	StepsInStdout *bool `json:"steps_in_stdout,omitempty"`
 }
 
 // FabricCommandPhaseStatus defines model for FabricCommandPhase.Status.

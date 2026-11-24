@@ -101,7 +101,7 @@ func TestReviewedCommandsExecutionResult(t *testing.T) {
 		t.Skip("Python is required to run the device program fixture")
 	}
 	const fixture = `
-import builtins,json,os,pathlib,subprocess,tempfile,types
+import builtins,json,os,pathlib,subprocess,tempfile,time,types
 
 mode=os.environ['KEEL_FIXTURE_MODE']
 description='leaf uplink' if mode!='long_failure' else 'long command '*400
@@ -110,10 +110,15 @@ commands=[
  ['nv','set','interface','swp1','description',description],
  ['nv','config','apply'],
 ]
+if mode=='large_trace':
+ commands=[['nv','show']]*8192
 calls=dict(commands=0,readback=False)
+clock_ns=1000000000
+time.monotonic_ns=lambda:clock_ns
 def reply(stdout='',stderr='',returncode=0):
  return types.SimpleNamespace(stdout=stdout,stderr=stderr,returncode=returncode)
 def call(argv,**kwargs):
+ global clock_ns
  if argv==['decode-syseeprom','-j']:
   return reply('[{"name":"serial number","value":"LAB-SERIAL"}]')
  if argv==['ip','-j','link','show','dev','eth0']:
@@ -121,8 +126,11 @@ def call(argv,**kwargs):
  if argv in commands:
   assert kwargs['stdout']==subprocess.DEVNULL
   calls['commands']+=1
+  clock_ns+=(10 if mode=='large_trace' else calls['commands'])*1000000
   if argv==commands[1] and mode in ('command_failed','long_failure'):
    return reply(stderr='device refused change',returncode=23)
+  if argv==commands[1] and mode=='timeout':
+   raise subprocess.TimeoutExpired(argv,60)
   return reply()
  if argv[:3]==['nv','show','system']:
   calls['readback']=True
@@ -144,22 +152,27 @@ finally:
  print('KEEL_FIXTURE_CALLS='+json.dumps(calls))
 `
 	type commandExecution struct {
-		Status        string    `json:"status"`
-		StartedAt     time.Time `json:"started_at"`
-		EndedAt       time.Time `json:"ended_at"`
-		FailedCommand *string   `json:"failed_command"`
-		ExitCode      *int      `json:"exit_code"`
-		Error         string    `json:"error"`
+		Status        string          `json:"status"`
+		StartedAt     time.Time       `json:"started_at"`
+		EndedAt       time.Time       `json:"ended_at"`
+		FailedCommand *string         `json:"failed_command"`
+		ExitCode      *int            `json:"exit_code"`
+		Error         string          `json:"error"`
+		Steps         json.RawMessage `json:"steps"`
+		StepsInStdout bool            `json:"steps_in_stdout"`
 	}
 	for _, scenario := range []struct {
 		name, status, errorCode, commandStatus string
+		steps                                  string
 		commands                               int
 		readOnly, readback                     bool
 	}{
-		{name: "success", status: "success", commandStatus: "success", commands: 3, readback: true},
-		{name: "command_failed", status: "failed", errorCode: "COMMAND_FAILED", commandStatus: "failed", commands: 2},
-		{name: "long_failure", status: "failed", errorCode: "COMMAND_FAILED", commandStatus: "failed", commands: 2},
-		{name: "readback_failed", status: "failed", errorCode: "READBACK_FAILED", commandStatus: "success", commands: 3, readback: true},
+		{name: "success", status: "success", commandStatus: "success", steps: "[[0,1,0],[1,3,0],[3,6,0]]", commands: 3, readback: true},
+		{name: "command_failed", status: "failed", errorCode: "COMMAND_FAILED", commandStatus: "failed", steps: "[[0,1,0],[1,3,23]]", commands: 2},
+		{name: "long_failure", status: "failed", errorCode: "COMMAND_FAILED", commandStatus: "failed", steps: "[[0,1,0],[1,3,23]]", commands: 2},
+		{name: "timeout", status: "failed", errorCode: "COMMAND_FAILED", commandStatus: "failed", steps: "[[0,1,0],[1,3,null]]", commands: 2},
+		{name: "readback_failed", status: "failed", errorCode: "READBACK_FAILED", commandStatus: "success", steps: "[[0,1,0],[1,3,0],[3,6,0]]", commands: 3, readback: true},
+		{name: "large_trace", status: "success", commandStatus: "success", commands: 8192, readback: true},
 		{name: "identity_conflict", status: "failed", errorCode: "IDENTITY_CONFLICT"},
 		{name: "read_only", status: "success", readOnly: true, readback: true},
 	} {
@@ -189,6 +202,7 @@ finally:
 				Commands int  `json:"commands"`
 				Readback bool `json:"readback"`
 			}
+			var stdoutSteps [][3]int
 			for _, line := range strings.Split(string(out), "\n") {
 				if value, ok := strings.CutPrefix(line, "KEEL_RESULT_JSON="); ok {
 					if len(value) > 65536 {
@@ -200,6 +214,11 @@ finally:
 				}
 				if value, ok := strings.CutPrefix(line, "KEEL_FIXTURE_CALLS="); ok {
 					if err := json.Unmarshal([]byte(value), &calls); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if value, ok := strings.CutPrefix(line, "KEEL_FABRIC_COMMAND_STEPS="); ok {
+					if err := json.Unmarshal([]byte(value), &stdoutSteps); err != nil {
 						t.Fatal(err)
 					}
 				}
@@ -218,13 +237,28 @@ finally:
 			if record == nil || record.Status != scenario.commandStatus || record.StartedAt.IsZero() || record.EndedAt.IsZero() || record.EndedAt.Before(record.StartedAt) {
 				t.Fatalf("incorrect command execution record: %+v", record)
 			}
+			if string(record.Steps) != scenario.steps {
+				t.Fatalf("incorrect command timings or exit codes: %s", record.Steps)
+			}
+			if scenario.name == "large_trace" {
+				if !record.StepsInStdout || len(stdoutSteps) != scenario.commands ||
+					stdoutSteps[0] != [3]int{0, 10, 0} || stdoutSteps[len(stdoutSteps)-1] != [3]int{81910, 81920, 0} {
+					t.Fatalf("missing or incorrect full trace in stdout: %d steps", len(stdoutSteps))
+				}
+			} else if record.StepsInStdout || len(stdoutSteps) > 0 {
+				t.Fatalf("unexpected command trace in stdout: %d steps", len(stdoutSteps))
+			}
 			if scenario.commandStatus == "success" {
 				if record.FailedCommand != nil || record.ExitCode != nil || record.Error != "" {
 					t.Fatalf("unexpected details on successful commands: %+v", record)
 				}
 				return
 			}
-			if record.ExitCode == nil || *record.ExitCode != 23 || record.Error != "device refused change" {
+			if scenario.name == "timeout" {
+				if record.ExitCode != nil || !strings.Contains(record.Error, "timed out") {
+					t.Fatalf("incorrect timeout details: %+v", record)
+				}
+			} else if record.ExitCode == nil || *record.ExitCode != 23 || record.Error != "device refused change" {
 				t.Fatalf("incorrect device failure details: %+v", record)
 			}
 			if scenario.name == "long_failure" {

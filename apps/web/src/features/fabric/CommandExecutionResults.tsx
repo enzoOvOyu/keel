@@ -3,6 +3,7 @@ import { api, unwrap } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
 import { Badge } from "@keel/ui/components/badge";
 import { Button } from "@keel/ui/components/button";
+import { useTranslation } from "react-i18next";
 import { Link } from "@/routing";
 import { DateValue, ErrorNotice } from "../admin/common";
 import { formatCommand } from "./commandModules";
@@ -12,6 +13,26 @@ type S = components["schemas"];
 type Target = S["FabricConfigTarget"];
 type ChangeSet = S["FabricChangeSet"];
 type CommandStatus = NonNullable<Target["command_execution"]>["status"];
+type CommandSteps = NonNullable<S["FabricCommandPhase"]["steps"]>;
+
+function executionBatchQuery(change: ChangeSet, scope: unknown[], id: string) {
+  return {
+    queryKey: [...scope, "command-batch", id],
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      api
+        .GET("/flows/script-batches/{batch_id}", {
+          signal,
+          params: {
+            header: { "X-Project-ID": change.project_id },
+            path: { batch_id: id },
+            query: { view: "directory", limit: 1 },
+          },
+        })
+        .then(unwrap),
+    staleTime: 30_000,
+    retry: false,
+  };
+}
 
 const commandStatusLabels: Record<CommandStatus, [string, string]> = {
   pending: ["待执行", "Pending"],
@@ -63,22 +84,9 @@ export function CommandExecutionSummary({
   const historical = useQueries({
     queries:
       !execution && change.state !== "submitted"
-        ? (change.flows_batch_ids ?? []).map((id) => ({
-            queryKey: [...queryKey, "historical-command-batch", id],
-            queryFn: ({ signal }: { signal: AbortSignal }) =>
-              api
-                .GET("/flows/script-batches/{batch_id}", {
-                  signal,
-                  params: {
-                    header: { "X-Project-ID": change.project_id },
-                    path: { batch_id: id },
-                    query: { view: "directory", limit: 1 },
-                  },
-                })
-                .then(unwrap),
-            staleTime: 30_000,
-            retry: false,
-          }))
+        ? (change.flows_batch_ids ?? []).map((id) =>
+            executionBatchQuery(change, queryKey, id),
+          )
         : [],
   });
   const submitted = execution?.submitted ?? change.submitted_asset_ids?.length;
@@ -169,6 +177,7 @@ export function CommandExecutionDetail({
   submitted: boolean;
   w: W;
 }) {
+  const { i18n } = useTranslation();
   const execution = target.command_execution;
   const revision = change.submitted_command_revision;
   const commands = useQuery({
@@ -198,9 +207,14 @@ export function CommandExecutionDetail({
       ? commands.data?.targets.find((item) => item.asset_id === target.asset_id)
       : undefined;
   const batch = target.flows_batch_id;
-  const historical = useQuery({
-    queryKey: [...queryKey, "historical-command-node", batch, target.asset_id],
-    enabled: submitted && !!batch && !execution,
+  const batchInfo = useQuery({
+    ...executionBatchQuery(change, queryKey, batch ?? ""),
+    enabled: submitted && !!batch,
+  });
+  const active = change.state === "submitted";
+  const record = useQuery({
+    queryKey: [...queryKey, "command-node", batch, target.asset_id, active],
+    enabled: submitted && !!batch,
     queryFn: ({ signal }) =>
       api
         .GET("/flows/script-batches/{batch_id}/record", {
@@ -213,9 +227,10 @@ export function CommandExecutionDetail({
         })
         .then(unwrap),
     staleTime: 30_000,
+    refetchInterval: active ? 3500 : false,
     retry: false,
   });
-  const unit = !execution ? historical.data?.unit : undefined;
+  const unit = record.data?.unit;
   const output = unit?.script_output;
   const deviceResult =
     output?.schema_version === "fabric.configuration.output.v1" &&
@@ -223,9 +238,52 @@ export function CommandExecutionDetail({
       ? output.data
       : undefined;
   const step = deviceResult?.current_step;
+  const phase = deviceResult?.command_execution as
+    S["FabricCommandPhase"] | undefined;
+  const nativeId = unit?.execution_id;
+  const taskRun = unit?.task_run_id;
+  const trace = useQuery({
+    queryKey: [...queryKey, "command-steps", nativeId, taskRun],
+    enabled: !!(phase?.steps_in_stdout && nativeId && taskRun),
+    queryFn: async ({ signal }) => {
+      const header = { "X-Project-ID": change.project_id };
+      const path = { execution_id: nativeId! };
+      const files = unwrap(
+        await api.GET("/flows/workbench/executions/{execution_id}/files", {
+          signal,
+          params: { header, path, query: { task_run_id: taskRun! } },
+        }),
+      );
+      const stdout = files.items.find((item) => item.name === "stdout.txt");
+      if (!stdout)
+        throw new Error(
+          w("逐条记录文件不可用。", "The command trace file is unavailable."),
+        );
+      const reply = await api.GET(
+        "/flows/workbench/executions/{execution_id}/file",
+        {
+          signal,
+          parseAs: "text",
+          params: { header, path, query: { file_ref: stdout.file_ref } },
+        },
+      );
+      const prefix = "KEEL_FABRIC_COMMAND_STEPS=";
+      const line = unwrap(reply)
+        .split(/\r?\n/)
+        .find((row) => row.startsWith(prefix));
+      if (!line)
+        throw new Error(
+          w("文件中没有逐条执行记录。", "The file contains no command trace."),
+        );
+      return JSON.parse(line.slice(prefix.length)) as CommandSteps;
+    },
+    staleTime: Infinity,
+    retry: false,
+  });
+  const attempts = phase?.steps ?? trace.data;
   let status =
-    execution?.status ?? (change.state === "submitted" ? "pending" : undefined);
-  if (unit) {
+    phase?.status ?? execution?.status ?? (active ? "pending" : undefined);
+  if (!phase && !execution && unit) {
     if (
       (step === "readback" || step === "completed") &&
       frozen?.commands.length
@@ -233,29 +291,55 @@ export function CommandExecutionDetail({
       status = "success";
     } else if (step === "applying" && unit.completed) {
       status = "failed";
-    } else if (["pending", "running", "cancelled"].includes(unit.status)) {
-      status = unit.status;
     } else {
-      status = "unknown";
+      status = unit.status;
     }
   }
+  const submittedAt = batchInfo.data?.summary.submitted_at;
+  const started = unit?.started_at ?? execution?.started_at;
   const time = execution?.ended_at ?? unit?.ended_at;
-  const code = execution?.exit_code ?? unit?.exit_code;
+  const code = unit?.exit_code ?? execution?.exit_code;
   const error =
+    phase?.error ??
     execution?.error ??
     (status !== "success"
       ? typeof deviceResult?.error === "string"
         ? deviceResult.error
         : unit?.error
       : undefined);
-  const failedCommand = execution?.failed_command;
+  const failedCommand = execution?.failed_command ?? phase?.failed_command;
   const failure = status === "failed" || status === "cancelled";
+  const clock = new Intl.DateTimeFormat(i18n.language, {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    fractionalSecondDigits: 3,
+  });
+  const baseTime = phase ? Date.parse(phase.started_at) : NaN;
+  const commandTime = (offset?: number | null) =>
+    offset != null && Number.isFinite(baseTime)
+      ? clock.format(baseTime + offset)
+      : "—";
+  const unrecordedCommand = () => {
+    if (
+      (attempts && phase?.status === "failed") ||
+      (unit?.completed && step === "identity_precheck")
+    )
+      return w("未执行", "Not run");
+    if (active && !time) return w("待回执", "Waiting for result");
+    return w("未记录", "Unrecorded");
+  };
 
   return (
-    <section className="space-y-4">
+    <section
+      className="min-w-0 space-y-4 rounded-xl border bg-card p-4"
+      aria-label={w("命令执行记录", "Command execution record")}
+    >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h3 className="break-all font-semibold">{target.display_name}</h3>
+          <h3 className="font-semibold">
+            {w("命令执行记录", "Command execution record")}
+          </h3>
           <CommandExecutionStatus status={status} submitted={submitted} w={w} />
         </div>
         {submitted && target.flows_batch_id && (
@@ -271,9 +355,41 @@ export function CommandExecutionDetail({
       {submitted && (
         <>
           <ErrorNotice
-            error={historical.error}
-            retry={() => void historical.refetch()}
+            error={record.error || trace.error || batchInfo.error}
+            retry={() => {
+              if (record.error) void record.refetch();
+              if (trace.error) void trace.refetch();
+              if (batchInfo.error) void batchInfo.refetch();
+            }}
           />
+          <dl className="grid gap-x-4 gap-y-3 border-b pb-4 text-sm sm:grid-cols-4">
+            {(
+              [
+                [w("提交", "Submitted"), submittedAt],
+                [w("开始执行", "Started"), started],
+                [w("执行结束", "Ended"), time],
+              ] as const
+            ).map(([label, at]) => (
+              <div key={label}>
+                <dt className="mb-1 text-xs text-muted-foreground">{label}</dt>
+                <dd>
+                  {at ? (
+                    <time dateTime={at}>
+                      <DateValue value={at} />
+                    </time>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
+              </div>
+            ))}
+            <div>
+              <dt className="mb-1 text-xs text-muted-foreground">
+                {w("任务退出码", "Task exit code")}
+              </dt>
+              <dd className="font-mono">{code ?? "—"}</dd>
+            </div>
+          </dl>
           {(failure || error || failedCommand) && (
             <div className="space-y-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm">
               <h4 className="font-medium text-destructive">
@@ -300,32 +416,6 @@ export function CommandExecutionDetail({
               )}
             </div>
           )}
-          <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
-            <div className="flex items-baseline gap-2">
-              <dt className="text-muted-foreground">
-                {w("结束时间", "Ended")}
-              </dt>
-              <dd>
-                {time ? (
-                  <time dateTime={time}>
-                    <DateValue value={time} />
-                  </time>
-                ) : (
-                  "—"
-                )}
-              </dd>
-            </div>
-            {code != null && (
-              <div className="flex items-baseline gap-2">
-                <dt className="text-muted-foreground">
-                  {unit
-                    ? w("设备任务退出码", "Device task exit code")
-                    : w("退出码", "Exit code")}
-                </dt>
-                <dd className="font-mono">{code}</dd>
-              </div>
-            )}
-          </dl>
           <section className="overflow-hidden rounded-lg border">
             <header className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/20 px-3 py-2">
               <h4 className="text-sm font-medium">
@@ -345,16 +435,54 @@ export function CommandExecutionDetail({
                 <ErrorNotice error={commands.error} />
               </div>
             ) : frozen?.commands.length ? (
-              <ol className="max-h-80 list-decimal space-y-1 overflow-auto py-3 pr-3 pl-12 font-mono text-xs leading-relaxed marker:text-muted-foreground">
-                {frozen.commands.map((command, index) => (
-                  <li
-                    key={index}
-                    className="break-all whitespace-pre-wrap pl-1"
-                  >
-                    <code>{formatCommand(command)}</code>
-                  </li>
-                ))}
-              </ol>
+              <div className="max-h-[25rem] overflow-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 bg-card text-muted-foreground">
+                    <tr className="border-b">
+                      <th className="px-3 py-2">{w("命令", "Command")}</th>
+                      <th className="px-3 py-2 whitespace-nowrap">
+                        {w("开始", "Started")}
+                      </th>
+                      <th className="px-3 py-2 whitespace-nowrap">
+                        {w("结束", "Ended")}
+                      </th>
+                      <th className="px-3 py-2 whitespace-nowrap">
+                        {w("结果", "Result")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {frozen.commands.map((command, index) => {
+                      const attempt = attempts?.[index];
+                      const failed = attempt && attempt[2] !== 0;
+                      const result = failed
+                        ? w("失败", "Failed")
+                        : w("成功", "Succeeded");
+                      return (
+                        <tr key={index}>
+                          <td className="min-w-32 px-3 py-2 break-all">
+                            <span className="mr-2 text-muted-foreground">
+                              {index + 1}
+                            </span>
+                            <code>{formatCommand(command)}</code>
+                          </td>
+                          <td className="px-3 py-2 font-mono whitespace-nowrap">
+                            {commandTime(attempt?.[0])}
+                          </td>
+                          <td className="px-3 py-2 font-mono whitespace-nowrap">
+                            {commandTime(attempt?.[1])}
+                          </td>
+                          <td
+                            className={`px-3 py-2 whitespace-nowrap ${failed ? "text-destructive" : attempt ? "text-success" : "text-muted-foreground"}`}
+                          >
+                            {attempt ? result : unrecordedCommand()}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <p className="p-3 text-sm text-muted-foreground">
                 {w(

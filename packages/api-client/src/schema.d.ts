@@ -7239,6 +7239,21 @@ export interface components {
             schema_version: "fabric.collection.output.v1";
             targets: components["schemas"]["FabricCollectedDevice"][];
         };
+        FabricCommandPhase: {
+            /** @enum {string} */
+            status: "success" | "failed";
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string;
+            exit_code?: number;
+            failed_command?: string;
+            error?: string;
+            /** @description Ordered attempts matching the frozen command list. Each entry is [start milliseconds from started_at, end milliseconds from started_at, exit code]. A null exit code means execution failed without a process exit code. */
+            steps?: (number | null)[][];
+            /** @description The same complete step array is in the scoped stdout artifact when it exceeds the structured result budget. */
+            steps_in_stdout?: boolean;
+        };
         FabricZTPLease: {
             management_mac: string;
             address: string;

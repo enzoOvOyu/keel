@@ -3,10 +3,9 @@ import { usePreparationParameters } from "./Preparation";
 import { useEffect, useId, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Plus, ArrowLeft, ChevronRight, Loader2, X } from "lucide-react";
+import { Plus, ArrowLeft, Loader2, X } from "lucide-react";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
-import { Link } from "@/routing";
 import { ErrorNotice } from "../admin/common";
 import { AssetModelFilter } from "../cmdb/AssetListControls";
 import { useRevisions, type Model } from "../cmdb/catalog-api";
@@ -72,17 +71,14 @@ function Field({
   );
 }
 export function TargetResult({
-  embedded = false,
   target,
   state,
   w,
 }: {
   target: S["FabricConfigTarget"];
-  embedded?: boolean;
   state: (s: string) => string;
   w: W;
 }) {
-  const [open, setOpen] = useState(true);
   const [showAll, setShowAll] = useState(false);
   const changed = target.diff.filter((d) => d.status !== "unchanged").length;
   const visible =
@@ -179,15 +175,15 @@ export function TargetResult({
     switchport_vlan: ["端口 VLAN 核对", "Switchport VLAN verification"],
   };
   const checks = target.operational_checks || [];
-  const heading = (
-    <>
-      <span
-        className="min-w-0 truncate font-medium"
-        title={target.display_name}
-      >
-        {target.display_name}
-      </span>
-      <span className="flex shrink-0 items-center gap-3">
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card">
+      <header className="flex items-center justify-between gap-3 bg-muted/20 p-4">
+        <h3 className="text-sm font-semibold">
+          {w(
+            "配置核对与运行证据",
+            "Configuration verification and operational evidence",
+          )}
+        </h3>
         <Badge
           variant={
             ["failed", "conflict"].includes(target.status)
@@ -197,189 +193,142 @@ export function TargetResult({
         >
           {state(target.status)}
         </Badge>
-        {!embedded && (
-          <ChevronRight
-            className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
-          />
+      </header>
+      <div className="space-y-3 border-t p-4">
+        {!target.message && !checks.length && !target.diff.length && (
+          <p className="text-sm text-muted-foreground">
+            {w(
+              "暂无配置核对或运行证据。",
+              "No configuration verification or operational evidence yet.",
+            )}
+          </p>
         )}
-      </span>
-    </>
-  );
-  return (
-    <section className="overflow-hidden rounded-xl border bg-card">
-      {embedded ? (
-        <header className="flex items-center justify-between gap-3 bg-muted/20 p-4">
-          {heading}
-        </header>
-      ) : (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-muted/30"
-        >
-          {heading}
-        </button>
-      )}
-      {(embedded || open) && (
-        <div className="space-y-3 border-t p-4">
-          {target.message && (
-            <p className="rounded-lg bg-muted/50 p-3 text-sm">
-              {target.message}
-            </p>
-          )}
-          {checks.length > 0 && (
-            <section
-              aria-label={w("运行证据", "Operational evidence")}
-              className="space-y-2"
-            >
+        {target.message && (
+          <p className="rounded-lg bg-muted/50 p-3 text-sm">{target.message}</p>
+        )}
+        {checks.length > 0 && (
+          <section
+            aria-label={w("运行证据", "Operational evidence")}
+            className="space-y-2"
+          >
+            <h4 className="text-sm font-medium">
+              {w("运行证据", "Operational evidence")}
+            </h4>
+            <ul className="grid gap-2 lg:grid-cols-2">
+              {checks.map((check) => (
+                <li
+                  key={check.code}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
+                >
+                  <span>{w(...checkLabels[check.code])}</span>
+                  <Badge
+                    variant={
+                      check.status === "attention" ? "destructive" : "outline"
+                    }
+                  >
+                    {check.status === "not_collected"
+                      ? w("待回采", "Pending collection")
+                      : check.status === "attention"
+                        ? w("需排查", "Needs attention")
+                        : check.code === "roce_counters"
+                          ? w("已读取", "Collected")
+                          : w("正常", "OK")}
+                    {check.checked > 0 && ` · ${check.passed}/${check.checked}`}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {target.diff.length > 0 && (
+          <div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-medium">
-                {w("运行证据", "Operational evidence")}
+                {w("目标与回采对照", "Target and readback comparison")}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  {changed
+                    ? `${changed} ${w("项需核查", "to review")}`
+                    : `${target.diff.length} ${w("项一致", "matched")}`}
+                </span>
               </h4>
-              <ul className="grid gap-2 lg:grid-cols-2">
-                {checks.map((check) => (
-                  <li
-                    key={check.code}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
-                  >
-                    <span>{w(...checkLabels[check.code])}</span>
-                    <Badge
-                      variant={
-                        check.status === "attention" ? "destructive" : "outline"
-                      }
-                    >
-                      {check.status === "not_collected"
-                        ? w("待回采", "Pending collection")
-                        : check.status === "attention"
-                          ? w("需排查", "Needs attention")
-                          : check.code === "roce_counters"
-                            ? w("已读取", "Collected")
-                            : w("正常", "OK")}
-                      {check.checked > 0 &&
-                        ` · ${check.passed}/${check.checked}`}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {target.diff.length > 0 && (
-            <div>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-sm font-medium">
-                  {w("配置核对", "Configuration comparison")}
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">
-                    {changed
-                      ? `${changed} ${w("项需核查", "to review")}`
-                      : `${target.diff.length} ${w("项一致", "matched")}`}
-                  </span>
-                </h4>
-                {changed > 0 && changed < target.diff.length && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-pressed={showAll}
-                    onClick={() => setShowAll(!showAll)}
-                  >
-                    {showAll
-                      ? w("只看需核查", "Show changes")
-                      : w("查看全部配置", "Show all settings")}
-                  </Button>
-                )}
-              </div>
-              <div className="max-h-[27rem] overflow-auto rounded-lg border">
-                <Table>
-                  <TableHeader className="sticky top-0 z-10 bg-card">
-                    <TableRow>
-                      <TableHead>{w("配置项", "Setting")}</TableHead>
-                      <TableHead>{w("回采值", "Collected value")}</TableHead>
-                      {changed > 0 && (
-                        <>
-                          <TableHead>{w("目标", "Target")}</TableHead>
-                          <TableHead>
-                            {w("核查结果", "Review result")}
-                          </TableHead>
-                        </>
-                      )}
-                    </TableRow>
-                  </TableHeader>
-                  {[...groups].map(([section, fields]) => (
-                    <TableBody key={section}>
-                      <TableRow className="bg-muted/35 hover:bg-muted/35">
-                        <TableCell
-                          className="py-2 text-xs font-semibold"
-                          colSpan={changed > 0 ? 4 : 2}
-                        >
-                          {section === "addressing"
-                            ? w("接口与地址", "Interfaces & addressing")
-                            : section === "ports"
-                              ? w(...domainNames.port)
-                              : section === "baseline" ||
-                                  section === "routing" ||
-                                  section === "roce"
-                                ? w(...domainNames[section])
-                                : w("其他配置", "Other settings")}
-                        </TableCell>
-                      </TableRow>
-                      {fields.map((d) => (
-                        <TableRow key={d.path}>
-                          <TableCell className="py-2 text-sm">
-                            {fieldLabel(d.path)}
-                          </TableCell>
-                          <TableCell className="py-2 font-mono text-xs">
-                            {value(d.current)}
-                          </TableCell>
-                          {changed > 0 && (
-                            <>
-                              <TableCell className="py-2 font-mono text-xs">
-                                {value(d.target)}
-                              </TableCell>
-                              <TableCell className="py-2">
-                                <Badge variant="outline">
-                                  {d.status === "unchanged"
-                                    ? w("一致", "Matches")
-                                    : d.status === "not_collected"
-                                      ? w("尚未采集", "Not collected")
-                                      : w("需要调整", "Change")}
-                                </Badge>
-                              </TableCell>
-                            </>
-                          )}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  ))}
-                </Table>
-              </div>
+              {changed > 0 && changed < target.diff.length && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-pressed={showAll}
+                  onClick={() => setShowAll(!showAll)}
+                >
+                  {showAll
+                    ? w("只看需核查", "Show changes")
+                    : w("查看全部配置", "Show all settings")}
+                </Button>
+              )}
             </div>
-          )}
-          {!embedded && target.commands.length > 0 && (
-            <details>
-              <summary className="cursor-pointer text-xs text-muted-foreground">
-                {w("查看本设备执行命令", "Device command preview")} ·{" "}
-                {target.commands.length}
-              </summary>
-              <pre className="mt-2 max-h-44 overflow-auto rounded-md bg-muted p-3 text-xs">
-                {target.commands
-                  .map((c) =>
-                    c
-                      .map((v) => (/\s/.test(v) ? JSON.stringify(v) : v))
-                      .join(" "),
-                  )
-                  .join("\n")}
-              </pre>
-            </details>
-          )}
-          {!embedded && target.execution_id && (
-            <Link
-              to={`/flows/executions/${target.execution_id}`}
-              className="inline-flex text-xs text-primary hover:underline"
-            >
-              {w("执行详情与日志", "Execution details & logs")}
-            </Link>
-          )}
-        </div>
-      )}
+            <div className="max-h-[27rem] overflow-auto rounded-lg border">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-card">
+                  <TableRow>
+                    <TableHead>{w("配置项", "Setting")}</TableHead>
+                    <TableHead>{w("回采值", "Collected value")}</TableHead>
+                    {changed > 0 && (
+                      <>
+                        <TableHead>{w("目标", "Target")}</TableHead>
+                        <TableHead>{w("核查结果", "Review result")}</TableHead>
+                      </>
+                    )}
+                  </TableRow>
+                </TableHeader>
+                {[...groups].map(([section, fields]) => (
+                  <TableBody key={section}>
+                    <TableRow className="bg-muted/35 hover:bg-muted/35">
+                      <TableCell
+                        className="py-2 text-xs font-semibold"
+                        colSpan={changed > 0 ? 4 : 2}
+                      >
+                        {section === "addressing"
+                          ? w("接口与地址", "Interfaces & addressing")
+                          : section === "ports"
+                            ? w(...domainNames.port)
+                            : section === "baseline" ||
+                                section === "routing" ||
+                                section === "roce"
+                              ? w(...domainNames[section])
+                              : w("其他配置", "Other settings")}
+                      </TableCell>
+                    </TableRow>
+                    {fields.map((d) => (
+                      <TableRow key={d.path}>
+                        <TableCell className="py-2 text-sm">
+                          {fieldLabel(d.path)}
+                        </TableCell>
+                        <TableCell className="py-2 font-mono text-xs">
+                          {value(d.current)}
+                        </TableCell>
+                        {changed > 0 && (
+                          <>
+                            <TableCell className="py-2 font-mono text-xs">
+                              {value(d.target)}
+                            </TableCell>
+                            <TableCell className="py-2">
+                              <Badge variant="outline">
+                                {d.status === "unchanged"
+                                  ? w("一致", "Matches")
+                                  : d.status === "not_collected"
+                                    ? w("尚未采集", "Not collected")
+                                    : w("需要调整", "Change")}
+                              </Badge>
+                            </TableCell>
+                          </>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                ))}
+              </Table>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

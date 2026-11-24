@@ -45,6 +45,7 @@ import {
 } from "@keel/ui/components/sheet";
 import {
   Dialog,
+  DialogTrigger,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -226,44 +227,61 @@ export function ConfigurationWorkbench(props: Props) {
     query.delete("config_tab");
     navigate(fabricDestination("configuration", query));
   };
+  const openDelivery = () => {
+    setDeliverySource(undefined);
+    setDeliveryOpen(true);
+  };
+  const resultActions = (
+    <>
+      <Button size="sm" variant="outline" onClick={() => setHistoryOpen(true)}>
+        {w("历史配置", "Configuration history")}
+      </Button>
+      <Button size="sm" variant="outline" onClick={openDelivery}>
+        {w("完成与交付", "Completion & delivery")}
+      </Button>
+    </>
+  );
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={w("更多操作", "More actions")}
-            >
-              <Ellipsis className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setView("generate")}>
-              {w("重新生成命令", "Regenerate commands")}
-            </DropdownMenuItem>
-            {canWrite && (
-              <DropdownMenuItem onSelect={() => setProfilesOpen(true)}>
-                <SlidersHorizontal className="size-4" />
-                {w("复用模板", "Reusable templates")}
+      {view === "results" ? (
+        !id && (
+          <div className="flex flex-wrap justify-end gap-2">
+            {resultActions}
+          </div>
+        )
+      ) : (
+        <div className="flex justify-end">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={w("更多操作", "More actions")}
+              >
+                <Ellipsis className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setView("generate")}>
+                {w("重新生成命令", "Regenerate commands")}
               </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>
-              {w("历史配置", "Configuration history")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => {
-                setDeliverySource(undefined);
-                setDeliveryOpen(true);
-              }}
-            >
-              <ShieldCheck className="size-4" />
-              {w("完成与交付", "Completion & delivery")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+              {canWrite && (
+                <DropdownMenuItem onSelect={() => setProfilesOpen(true)}>
+                  <SlidersHorizontal className="size-4" />
+                  {w("复用模板", "Reusable templates")}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onSelect={() => setHistoryOpen(true)}>
+                {w("历史配置", "Configuration history")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={openDelivery}>
+                <ShieldCheck className="size-4" />
+                {w("完成与交付", "Completion & delivery")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
       <ConfigurationStart
         {...props}
         view={view}
@@ -275,6 +293,7 @@ export function ConfigurationWorkbench(props: Props) {
         <div hidden={view === "generate"}>
           <ChangeWorkbench
             view={view === "results" ? "results" : "configure"}
+            resultActions={resultActions}
             onResults={(asset) => setView("results", asset)}
             onDelivery={(change, assetIds) => {
               setDeliverySource({ change, assetIds });
@@ -296,7 +315,9 @@ export function ConfigurationWorkbench(props: Props) {
           />
         </div>
       ) : view !== "generate" ? (
-        <div className="grid min-h-[580px] overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
+        <div
+          className={`grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] ${view === "configure" ? "min-h-[580px]" : ""}`}
+        >
           <aside className="border-b bg-muted/15 p-4 lg:border-r lg:border-b-0">
             <h3 className="text-sm font-semibold">
               {w("目标设备", "Target devices")}
@@ -314,7 +335,9 @@ export function ConfigurationWorkbench(props: Props) {
                 ? w("实施结果", "Implementation results")
                 : w("设备配置", "Device configuration")}
             </h3>
-            <div className="mt-4 flex min-h-80 flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center">
+            <div
+              className={`mt-4 flex flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center ${view === "configure" ? "min-h-80" : ""}`}
+            >
               <Terminal className="mb-3 size-6 text-muted-foreground" />
               <p className="text-sm font-medium">
                 {w("尚未选择配置", "No configuration selected")}
@@ -549,6 +572,7 @@ function ChangeWorkbench({
   drafts,
   onDraft,
   view,
+  resultActions,
   onResults,
   onDelivery,
   ...props
@@ -557,6 +581,7 @@ function ChangeWorkbench({
   w: W;
   drafts: Record<string, string>;
   view: "configure" | "results";
+  resultActions: React.ReactNode;
   onResults: (asset?: string | null) => void;
   onDelivery: (change: S["FabricChangeSet"], assetIds: string[]) => void;
   onDraft: (asset: string, value?: string) => void;
@@ -574,6 +599,8 @@ function ChangeWorkbench({
         filter?: string;
         q?: string;
         cursors?: (string | undefined)[];
+        resultQ?: string;
+        resultCursors?: (string | undefined)[];
         batchIds?: string[];
       };
     } catch {
@@ -585,7 +612,20 @@ function ChangeWorkbench({
   const [cursors, setCursors] = useState<(string | undefined)[]>(
     restoredList.cursors?.map((v) => v || undefined) || [undefined],
   );
-  const cursor = cursors[cursors.length - 1];
+  const [resultQ, setResultQ] = useState(restoredList.resultQ || "");
+  const [resultCursors, setResultCursors] = useState<(string | undefined)[]>(
+    restoredList.resultCursors?.map((v) => v || undefined) || [undefined],
+  );
+  const resultsView = view === "results";
+  const search = resultsView ? resultQ : q;
+  const setSearch = resultsView ? setResultQ : setQ;
+  const pageCursors = resultsView ? resultCursors : cursors;
+  const setPageCursors = resultsView ? setResultCursors : setCursors;
+  const cursor = pageCursors.at(-1);
+  const selectedStatus =
+    !resultsView && filter !== "all"
+      ? (filter as S["FabricConfigTarget"]["status"])
+      : undefined;
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const [setup, setSetup] = useState(false);
@@ -596,12 +636,19 @@ function ChangeWorkbench({
     try {
       sessionStorage.setItem(
         listKey,
-        JSON.stringify({ filter, q, cursors, batchIds }),
+        JSON.stringify({
+          filter,
+          q,
+          cursors,
+          resultQ,
+          resultCursors,
+          batchIds,
+        }),
       );
     } catch {
       /* 当前页面仍可正常筛选和编辑。 */
     }
-  }, [listKey, filter, q, cursors, batchIds]);
+  }, [listKey, filter, q, cursors, resultQ, resultCursors, batchIds]);
   const summary = useQuery({
     queryKey: [...key, "summary"],
     queryFn: ({ signal }) =>
@@ -627,8 +674,8 @@ function ChangeWorkbench({
     queryKey: [
       ...key,
       "targets",
-      filter,
-      q,
+      selectedStatus,
+      search,
       cursor,
       view === "results" ? summary.data?.state : undefined,
     ],
@@ -640,11 +687,8 @@ function ChangeWorkbench({
           params: {
             path: { changeset_id: id },
             query: {
-              status:
-                filter === "all"
-                  ? undefined
-                  : (filter as S["FabricConfigTarget"]["status"]),
-              q: q || undefined,
+              status: selectedStatus,
+              q: search || undefined,
               cursor,
               limit: 40,
             },
@@ -780,9 +824,8 @@ function ChangeWorkbench({
     onSuccess: (value, action) => {
       setReviewOpen(false);
       if (action === "launch") {
-        setFilter("all");
-        setQ("");
-        setCursors([undefined]);
+        setResultQ("");
+        setResultCursors([undefined]);
         const submitted = value.submitted_asset_ids ?? [];
         onResults(
           selected && submitted.includes(selected)
@@ -857,6 +900,7 @@ function ChangeWorkbench({
           {change && !commandResults && <TaskState state={change.state} />}
         </div>
         <div className="flex flex-wrap gap-2">
+          {resultsView && resultActions}
           {view === "results" &&
             change &&
             may("fabric.deploy") &&
@@ -968,7 +1012,7 @@ function ChangeWorkbench({
           )}
         </div>
       </div>
-      {change && (
+      {view === "configure" && change && (
         <details className="text-xs text-muted-foreground">
           <summary className="w-fit cursor-pointer">
             {w("配置依据", "Configuration reference")}
@@ -1052,8 +1096,20 @@ function ChangeWorkbench({
       {commandResults && change && (
         <CommandExecutionSummary change={change} queryKey={key} w={w} />
       )}
-      <div className="grid min-h-[580px] overflow-hidden rounded-xl border bg-card lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="border-b bg-muted/15 lg:border-r lg:border-b-0">
+      <div
+        className={`grid lg:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] ${
+          resultsView
+            ? "items-start gap-4"
+            : "min-h-[580px] overflow-hidden rounded-xl border bg-card"
+        }`}
+      >
+        <aside
+          className={
+            resultsView
+              ? "overflow-hidden rounded-xl border bg-card"
+              : "border-b bg-muted/15 lg:border-r lg:border-b-0"
+          }
+        >
           <div className="space-y-3 border-b p-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold">
@@ -1066,48 +1122,48 @@ function ChangeWorkbench({
             <Input
               aria-label={w("搜索设备", "Search devices")}
               placeholder={w("搜索名称或 CI ID", "Search name or CI ID")}
-              value={q}
+              value={search}
               onChange={(e) => {
-                setQ(e.target.value);
-                setCursors([undefined]);
+                setSearch(e.target.value);
+                setPageCursors([undefined]);
                 setParams((p) => {
                   p.delete("config_asset");
                   return p;
                 });
               }}
             />
-            <Select
-              value={filter}
-              onValueChange={(v) => {
-                setFilter(v);
-                setCursors([undefined]);
-                setParams((p) => {
-                  p.delete("config_asset");
-                  return p;
-                });
-              }}
-            >
-              <SelectTrigger
-                aria-label={w(
-                  "配置核对状态",
-                  "Configuration verification state",
-                )}
+            {!resultsView && (
+              <Select
+                value={filter}
+                onValueChange={(v) => {
+                  setFilter(v);
+                  setCursors([undefined]);
+                  setParams((p) => {
+                    p.delete("config_asset");
+                    return p;
+                  });
+                }}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">
-                  {commandResults
-                    ? w("全部核对状态", "All verification states")
-                    : w("全部状态", "All states")}
-                </SelectItem>
-                {Object.entries(targetLabels).map(([k, n]) => (
-                  <SelectItem key={k} value={k}>
-                    {w(...n)} · {targets.data?.counts[k] || 0}
+                <SelectTrigger
+                  aria-label={w(
+                    "配置核对状态",
+                    "Configuration verification state",
+                  )}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
+                    {w("全部状态", "All states")}
                   </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  {Object.entries(targetLabels).map(([k, n]) => (
+                    <SelectItem key={k} value={k}>
+                      {w(...n)} · {targets.data?.counts[k] || 0}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
           <div className="max-h-[560px] overflow-y-auto">
             {view === "configure" && mutable && may("fabric.configure") && (
@@ -1185,8 +1241,14 @@ function ChangeWorkbench({
                     </span>
                   ) : (
                     <span className="text-xs text-muted-foreground">
-                      {w(...targetLabels[t.status])} · {t.commands.length}
-                      {w(" 条生成命令", " generated commands")}
+                      {w(...targetLabels[t.status])}
+                      {!resultsView && (
+                        <>
+                          {" "}
+                          · {t.commands.length}
+                          {w(" 条生成命令", " generated commands")}
+                        </>
+                      )}
                     </span>
                   )}
                 </button>
@@ -1216,44 +1278,48 @@ function ChangeWorkbench({
               </p>
             )}
           </div>
-          <div className="flex items-center justify-between p-3">
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={cursors.length === 1}
-              onClick={() => {
-                setCursors((p) => p.slice(0, -1));
-                setParams((p) => {
-                  p.delete("config_asset");
-                  return p;
-                });
-              }}
-            >
-              {w("上一页", "Previous")}
-            </Button>
-            <span className="text-xs text-muted-foreground">
-              {cursors.length}
-            </span>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={!targets.data?.has_more}
-              onClick={() => {
-                setCursors((p) => [
-                  ...p,
-                  targets.data?.next_cursor || undefined,
-                ]);
-                setParams((p) => {
-                  p.delete("config_asset");
-                  return p;
-                });
-              }}
-            >
-              {w("下一页", "Next")}
-            </Button>
-          </div>
+          {(!resultsView ||
+            pageCursors.length > 1 ||
+            targets.data?.has_more) && (
+            <div className="flex items-center justify-between p-3">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={pageCursors.length === 1}
+                onClick={() => {
+                  setPageCursors((p) => p.slice(0, -1));
+                  setParams((p) => {
+                    p.delete("config_asset");
+                    return p;
+                  });
+                }}
+              >
+                {w("上一页", "Previous")}
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                {pageCursors.length}
+              </span>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={!targets.data?.has_more}
+                onClick={() => {
+                  setPageCursors((p) => [
+                    ...p,
+                    targets.data?.next_cursor || undefined,
+                  ]);
+                  setParams((p) => {
+                    p.delete("config_asset");
+                    return p;
+                  });
+                }}
+              >
+                {w("下一页", "Next")}
+              </Button>
+            </div>
+          )}
         </aside>
-        <main className="min-w-0 p-5">
+        <main className={resultsView ? "min-w-0" : "min-w-0 p-5"}>
           <div className="space-y-5">
             {view === "configure" && target && change && (
               <CommandEditor
@@ -1830,46 +1896,19 @@ export function ExecutionResults({
   const direct =
     commandDispatched(change) ||
     (change.state === "submitted" && !target?.execution_id);
-  if (!direct)
-    return (
-      <LegacyExecutionResults
-        change={change}
-        target={target}
-        w={w}
-        queryKey={queryKey}
-      />
-    );
   return (
     <div className="space-y-4">
-      {target ? (
-        <>
-          <CommandExecutionDetail
-            change={change}
-            target={target}
-            queryKey={queryKey}
-            submitted={commandSubmitted(change, target)}
-            w={w}
-          />
-          <details className="rounded-lg border p-3">
-            <summary className="cursor-pointer text-sm font-medium">
-              {w(
-                "配置核对与运行证据",
-                "Configuration verification and operational evidence",
-              )}{" "}
-              · {w(...targetLabels[target.status])}
-            </summary>
-            <div className="mt-3">
-              <TargetResult
-                embedded
-                target={target}
-                w={w}
-                state={(s) => (targetLabels[s] ? w(...targetLabels[s]) : s)}
-              />
-            </div>
-          </details>
-        </>
-      ) : (
-        <div className="space-y-3 rounded-lg border border-dashed p-6 text-sm">
+      {direct && target && (
+        <CommandExecutionDetail
+          change={change}
+          target={target}
+          queryKey={queryKey}
+          submitted={commandSubmitted(change, target)}
+          w={w}
+        />
+      )}
+      {direct && !target && (
+        <div className="space-y-3 rounded-xl border bg-card p-4 text-sm">
           <p className="text-muted-foreground">
             {loading
               ? w("正在加载设备执行结果…", "Loading device execution results…")
@@ -1891,51 +1930,73 @@ export function ExecutionResults({
           )}
         </div>
       )}
-      {change.dry_run_batches.length > 0 && (
-        <ReadbackHistory w={w}>
-          <LegacyExecutionResults change={change} w={w} queryKey={queryKey} />
-        </ReadbackHistory>
+      {!direct && target?.execution_id && (
+        <section className="space-y-3 rounded-xl border bg-card p-4">
+          <h3 className="text-sm font-semibold">
+            {w("设备执行记录", "Device execution record")}
+          </h3>
+          <LegacyExecutionResults
+            executionId={target.execution_id}
+            w={w}
+            queryKey={queryKey}
+          />
+        </section>
+      )}
+      {target && (
+        <TargetResult
+          key={target.asset_id}
+          target={target}
+          w={w}
+          state={(s) => (targetLabels[s] ? w(...targetLabels[s]) : s)}
+        />
+      )}
+      {change.dry_run_batches.length ? (
+        <section className="space-y-3 rounded-xl border bg-card p-4">
+          <h3 className="text-sm font-semibold">
+            {w("只读回采记录", "Read-only collection history")}
+          </h3>
+          <LegacyExecutionResults
+            batches={change.dry_run_batches}
+            w={w}
+            queryKey={queryKey}
+          />
+        </section>
+      ) : (
+        !direct &&
+        !target?.execution_id && (
+          <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+            {loading
+              ? w("正在加载设备执行结果…", "Loading device execution results…")
+              : w(
+                  "尚无执行记录。可先只读回采，或保存命令后审阅提交。",
+                  "No executions yet. Collect read-only state or save and review commands first.",
+                )}
+          </p>
+        )
       )}
     </div>
   );
 }
 
-function ReadbackHistory({ children, w }: { children: React.ReactNode; w: W }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <details
-      className="rounded-lg border p-3"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className="cursor-pointer text-sm font-medium">
-        {w("只读回采记录", "Read-only collection history")}
-      </summary>
-      {open && <div className="mt-3">{children}</div>}
-    </details>
-  );
-}
-
 function LegacyExecutionResults({
-  change,
-  target,
+  batches = [],
+  executionId,
   w,
   queryKey,
 }: {
-  change: S["FabricChangeSet"];
-  target?: S["FabricConfigTarget"];
+  batches?: S["FabricDryRunBatch"][];
+  executionId?: string;
   w: W;
   queryKey: unknown[];
 }) {
   const executions = [
     ...new Set([
-      ...(target?.execution_id ? [target.execution_id] : []),
-      ...change.dry_run_batches.flatMap((b) =>
-        b.execution_id ? [b.execution_id] : [],
-      ),
+      ...(executionId ? [executionId] : []),
+      ...batches.flatMap((b) => (b.execution_id ? [b.execution_id] : [])),
     ]),
   ];
   const [picked, setPicked] = useState("");
-  const id = executions.includes(picked) ? picked : executions[0];
+  const id = executions.includes(picked) ? picked : executionId;
   const execution = useQuery({
     queryKey: [...queryKey, "execution", id],
     enabled: !!id,
@@ -1979,44 +2040,39 @@ function LegacyExecutionResults({
   });
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {change.dry_run_batches.map((b) => {
-          const key = `${b.round || 0}:${b.batch_index}`;
-          const content = (
-            <>
-              {w("回采", "Readback")} {b.round || 0} · {b.batch_index + 1}
-              <TaskState
-                state={b.state === "success" ? "succeeded" : b.state}
-              />
-            </>
-          );
-          return b.flows_batch_id ? (
-            <Button asChild key={key} size="sm" variant="outline">
-              <Link to={`/flows/jobs/${b.flows_batch_id}`}>{content}</Link>
-            </Button>
-          ) : (
-            <Button
-              key={key}
-              size="sm"
-              variant={id === b.execution_id ? "secondary" : "outline"}
-              onClick={() => b.execution_id && setPicked(b.execution_id)}
-              disabled={!b.execution_id}
-            >
-              {content}
-            </Button>
-          );
-        })}
-        {target?.execution_id && (
-          <Button
-            size="sm"
-            variant={id === target.execution_id ? "secondary" : "outline"}
-            onClick={() => setPicked(target.execution_id!)}
-          >
-            {w("本设备配置执行", "Device execution")}
-          </Button>
-        )}
-      </div>
-      {change.dry_run_batches
+      {batches.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {batches.map((b) => {
+            const key = `${b.round || 0}:${b.batch_index}`;
+            const content = (
+              <>
+                {w("回采", "Readback")} {b.round || 0} · {b.batch_index + 1}
+                <TaskState
+                  state={b.state === "success" ? "succeeded" : b.state}
+                />
+              </>
+            );
+            return b.flows_batch_id ? (
+              <Button asChild key={key} size="sm" variant="outline">
+                <Link to={`/flows/jobs/${b.flows_batch_id}?record=run`}>
+                  {content}
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                key={key}
+                size="sm"
+                variant={id === b.execution_id ? "secondary" : "outline"}
+                onClick={() => b.execution_id && setPicked(b.execution_id)}
+                disabled={!b.execution_id}
+              >
+                {content}
+              </Button>
+            );
+          })}
+        </div>
+      )}
+      {batches
         .filter((batch) => batch.state === "failed" && batch.message)
         .slice(-1)
         .map((batch) => (
@@ -2028,17 +2084,7 @@ function LegacyExecutionResults({
             {batch.message}
           </p>
         ))}
-      {!id && change.dry_run_batches.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-8 text-center">
-          <Terminal className="mx-auto mb-3 size-6 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">
-            {w(
-              "尚无执行记录。可先只读回采，或保存命令后审阅提交。",
-              "No executions yet. Collect read-only state or save and review commands first.",
-            )}
-          </p>
-        </div>
-      ) : id ? (
+      {id && (
         <>
           <ErrorNotice error={execution.error || logs.error} />
           {execution.data && (
@@ -2064,6 +2110,11 @@ function LegacyExecutionResults({
             className="max-h-[370px] overflow-auto rounded-lg border bg-muted/20 p-4 font-mono text-xs leading-6"
             aria-label={w("执行日志", "Execution logs")}
           >
+            {logs.isPending && (
+              <p role="status" className="text-muted-foreground">
+                {w("加载日志…", "Loading logs…")}
+              </p>
+            )}
             {logs.data?.pages
               .flatMap((p) => p.items)
               .map((l, i) => (
@@ -2093,25 +2144,29 @@ function LegacyExecutionResults({
             </Button>
           )}
           {execution.data?.outputs && (
-            <details className="rounded-lg border p-3">
-              <summary className="cursor-pointer text-sm">
-                {w("执行原始结果", "Raw execution output")}
-              </summary>
-              <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap text-xs">
-                {JSON.stringify(execution.data.outputs, null, 2)}
-              </pre>
-            </details>
-          )}
-          {target && (
-            <TargetResult
-              embedded
-              target={target}
-              state={(s) => (targetLabels[s] ? w(...targetLabels[s]) : s)}
-              w={w}
-            />
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button size="sm" variant="outline">
+                  {w("执行原始结果", "Raw execution output")}
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>
+                    {w("执行原始结果", "Raw execution output")}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {execution.data.flow_id} · r{execution.data.flow_revision}
+                  </DialogDescription>
+                </DialogHeader>
+                <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap text-xs">
+                  {JSON.stringify(execution.data.outputs, null, 2)}
+                </pre>
+              </DialogContent>
+            </Dialog>
           )}
         </>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -2214,10 +2269,10 @@ function ReadbackConnection({
     connection.username !== (target.connection?.username ?? "") ||
     connection.port !== (target.connection?.port ?? 22);
   return (
-    <details className="border-t pt-3">
-      <summary className="w-fit cursor-pointer text-sm">
-        {w("编辑连接", "Edit connection")} · {target.display_name}
-      </summary>
+    <section className="border-t pt-3">
+      <h3 className="text-sm font-medium">
+        {w("回采连接", "Readback connection")}
+      </h3>
       <div className="mt-3 grid max-w-2xl gap-2 sm:grid-cols-[1fr_120px_90px]">
         <Input
           aria-label={w("管理地址", "Management host")}
@@ -2257,7 +2312,7 @@ function ReadbackConnection({
       >
         {w("保存连接设置", "Save connection settings")}
       </Button>
-    </details>
+    </section>
   );
 }
 

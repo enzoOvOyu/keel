@@ -1232,6 +1232,10 @@ func (x *engineeringFixture) ReadScriptBatch(ctx context.Context, p iam.Principa
 			data["status"], data["nos_version"], data["manufacturer"] = "success", "5.16.0", "NVIDIA"
 			data["observed_at"] = time.Now().UTC().Add(-time.Millisecond)
 			data["configuration"] = input["expected_configuration"]
+			data["command_execution"] = map[string]any{
+				"status": "success", "started_at": end.Add(-time.Second), "ended_at": end,
+				"steps": [][]int{{0, 20, 0}},
+			}
 			if value, ok := input["expected_serial"]; ok {
 				data["serial_number"] = value
 			}

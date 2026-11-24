@@ -792,6 +792,8 @@ components:
       $ref: ./fabric.yaml#/components/schemas/FabricCollectParameters
     FabricCollectionOutput:
       $ref: ./fabric.yaml#/components/schemas/FabricCollectionOutput
+    FabricCommandPhase:
+      $ref: ./fabric.yaml#/components/schemas/FabricCommandPhase
   securitySchemes:
     sessionCookie:
       type: apiKey

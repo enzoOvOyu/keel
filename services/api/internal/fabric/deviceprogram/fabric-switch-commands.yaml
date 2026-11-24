@@ -25,7 +25,7 @@ tasks:
     - |
       python3 - <<'KEEL_NVUE'
       # Device-side Cumulus 5.16/NVUE adapter, executed only by native Kestra SSH.
-      import base64,datetime,fcntl,gzip,ipaddress,json,pathlib,shlex,subprocess
+      import base64,datetime,fcntl,gzip,ipaddress,json,pathlib,shlex,subprocess,time
       request=json.loads(base64.b64decode('{{ item.value | base64encode }}'))
       dry_run=json.loads(base64.b64decode('{{ (inputs.keel_request.dry_run ?? false) | toJson | base64encode }}'))
       if 'fabric_input_gzip' in request:
@@ -44,9 +44,18 @@ tasks:
         for argv in commands:
          if len(argv)<2 or argv[0]!='nv'or not(argv[1]in ['set','unset','show']or len(argv)>2 and argv[1]=='config'and argv[2]=='apply'):raise RuntimeError('Unsupported reviewed NVUE command')
          if execution is None:
-          execution=dict(status='failed',started_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+          phase_started=datetime.datetime.now(datetime.timezone.utc)
+          phase_start_ns=time.monotonic_ns()
+          execution=dict(status='failed',started_at=phase_started.isoformat(),steps=[])
           result['command_execution']=execution
-         process=subprocess.run(argv,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,errors='replace',timeout=60)
+         step_start_ns=time.monotonic_ns()
+         exit_code=None
+         try:
+          process=subprocess.run(argv,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True,errors='replace',timeout=60)
+          exit_code=process.returncode
+         finally:
+          step_end_ns=time.monotonic_ns()
+          execution['steps'].append([(step_start_ns-phase_start_ns)//1000000,(step_end_ns-phase_start_ns)//1000000,exit_code])
          if process.returncode:
           execution.update(exit_code=process.returncode,error=process.stderr[-2048:].strip() or f'NVUE exited with code {process.returncode}')
           raise RuntimeError(' '.join(argv[:4])+': '+process.stderr[-1000:])
@@ -58,7 +67,9 @@ tasks:
          execution.setdefault('error',str(error)[-2048:])
         raise
        finally:
-        if execution is not None:execution['ended_at']=datetime.datetime.now(datetime.timezone.utc).isoformat()
+        if execution is not None:
+         elapsed=datetime.timedelta(microseconds=(time.monotonic_ns()-phase_start_ns)//1000)
+         execution['ended_at']=(phase_started+elapsed).isoformat()
 
       def show(*path):
        return json.loads(run(['nv','show',*path,'--output','json']))

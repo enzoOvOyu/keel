@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Keel Fabric API",
-    "version": "0.26.0",
+    "version": "0.27.0",
     "description": "Project-scoped immutable input and network intent; AI proposals never execute or write facts.",
     "license": {
       "name": "Proprietary",
@@ -11947,6 +11947,22 @@
           },
           "error": {
             "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "description": "Ordered attempts matching the frozen command list. Each entry is [start milliseconds from started_at, end milliseconds from started_at, exit code]. A null exit code means execution failed without a process exit code.",
+            "items": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": ["integer", "null"]
+              }
+            }
+          },
+          "steps_in_stdout": {
+            "type": "boolean",
+            "description": "The same complete step array is in the scoped stdout artifact when it exceeds the structured result budget."
           }
         }
       },

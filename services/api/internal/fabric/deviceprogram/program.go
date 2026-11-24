@@ -42,7 +42,15 @@ func ReviewedCommands(readOnly bool) (string, error) {
 	}
 	lines[len(lines)-1] = `if 'native_readback' in result:
  print(json.dumps(result.pop('native_readback'),separators=(',',':')))
-print('KEEL_RESULT_JSON='+json.dumps({'schema_version':'fabric.configuration.output.v1','data':result},separators=(',',':')))
+envelope={'schema_version':'fabric.configuration.output.v1','data':result}
+payload=json.dumps(envelope,separators=(',',':'))
+phase=result.get('command_execution')
+if len(payload)>65536 and phase is not None and 'steps' in phase:
+ # Flows caps the structured result at 64 KiB and retains full stdout separately.
+ print('KEEL_FABRIC_COMMAND_STEPS='+json.dumps(phase.pop('steps'),separators=(',',':')))
+ phase['steps_in_stdout']=True
+ payload=json.dumps(envelope,separators=(',',':'))
+print('KEEL_RESULT_JSON='+payload)
 if result['status'] != 'success':
  print(result['error'],file=sys.stderr)
  sys.exit(1)`
