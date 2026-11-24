@@ -3321,15 +3321,18 @@ type CmdbModelRevision struct {
 	ModelRevisionId    openapi_types.UUID            `json:"model_revision_id"`
 
 	// OriginProjectId Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
-	OriginProjectId *openapi_types.UUID       `json:"origin_project_id,omitempty"`
-	PortTemplates   *[]CmdbPortTemplate       `json:"port_templates,omitempty"`
-	RevisionLabel   string                    `json:"revision_label"`
-	SlotTemplates   *[]CmdbSlotTemplate       `json:"slot_templates,omitempty"`
-	SourceEvidence  []CmdbModelSourceEvidence `json:"source_evidence"`
-	Specification   CmdbModelSpecification    `json:"specification"`
-	State           CmdbModelRevisionState    `json:"state"`
-	TenantId        *openapi_types.UUID       `json:"tenant_id"`
-	VariantId       openapi_types.UUID        `json:"variant_id"`
+	OriginProjectId *openapi_types.UUID `json:"origin_project_id,omitempty"`
+	PortTemplates   *[]CmdbPortTemplate `json:"port_templates,omitempty"`
+
+	// PublicationNumber Read-only release number within the configuration, ordered by publication time. Absent before first publication of this revision.
+	PublicationNumber *int                      `json:"publication_number,omitempty"`
+	RevisionLabel     string                    `json:"revision_label"`
+	SlotTemplates     *[]CmdbSlotTemplate       `json:"slot_templates,omitempty"`
+	SourceEvidence    []CmdbModelSourceEvidence `json:"source_evidence"`
+	Specification     CmdbModelSpecification    `json:"specification"`
+	State             CmdbModelRevisionState    `json:"state"`
+	TenantId          *openapi_types.UUID       `json:"tenant_id"`
+	VariantId         openapi_types.UUID        `json:"variant_id"`
 }
 
 // CmdbModelRevisionCatalogScope defines model for CmdbModelRevision.CatalogScope.

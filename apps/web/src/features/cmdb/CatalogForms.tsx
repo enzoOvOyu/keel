@@ -1,4 +1,5 @@
 import { ModelProfileEditor } from "./ModelProfile";
+import { publicationLabel, revisionChoiceOrder } from "./catalog-version";
 import {
   modelTypes,
   infrastructureCategory,
@@ -450,7 +451,7 @@ export function CatalogRevisionForm({
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const scope = useCatalogScope();
   const cache = useQueryClient();
   const headers = useCommandKey();
@@ -476,7 +477,7 @@ export function CatalogRevisionForm({
       unwrap(
         await api.GET("/cmdb/models", {
           params: {
-            query: { cursor: pageParam, limit: 100 },
+            query: { published_only: true, cursor: pageParam, limit: 100 },
           },
         }),
       ),
@@ -1037,7 +1038,7 @@ export function CatalogRevisionForm({
                           value={r.revision!.model_revision_id}
                         >
                           {r.model.model_name} · {r.variant?.name} ·{" "}
-                          {r.revision!.revision_label}
+                          {publicationLabel(r.revision!, i18n.language)}
                         </SelectItem>
                       ))}
                   </SelectContent>
@@ -1626,11 +1627,13 @@ function ComponentRevisionPicker({
   onChange: (value: string) => void;
   models: components["schemas"]["CmdbModel"][];
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [modelId, setModelId] = useState("");
   const revisions = useRevisions(modelId || undefined, true);
   const variants = useVariants(modelId || undefined);
-  const rows = revisions.data?.pages.flatMap((p) => p.items) || [];
+  const rows =
+    revisions.data?.pages.flatMap((p) => p.items).sort(revisionChoiceOrder) ||
+    [];
   const names = new Map(
     variants.data?.pages
       .flatMap((p) => p.items)
@@ -1675,7 +1678,7 @@ function ComponentRevisionPicker({
             {rows.map((r) => (
               <SelectItem key={r.model_revision_id} value={r.model_revision_id}>
                 {names.get(r.variant_id) || t("catalog.variant")} ·{" "}
-                {r.revision_label}
+                {publicationLabel(r, i18n.language)}
               </SelectItem>
             ))}
           </SelectContent>

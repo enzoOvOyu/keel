@@ -15219,6 +15219,11 @@
           "revision_label": {
             "type": "string"
           },
+          "publication_number": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Read-only release number within the configuration, ordered by publication time. Absent before first publication of this revision."
+          },
           "catalog_scope": {
             "type": "string",
             "enum": ["global", "tenant"]

@@ -203,7 +203,11 @@ func (s *Service) transitionRevision(w http.ResponseWriter, r *http.Request) err
 			if err != nil {
 				return commandResult{}, err
 			}
-			_, err = tx.Exec(r.Context(), `UPDATE cmdb.model_revision SET state='published',published_at=now(),published_by=$2 WHERE model_revision_id=$1`, id, iam.Current(r).UserID)
+			// 同一配置的发布提交顺序决定目录版本号，晚发布的旧草稿排在最后。
+			if _, err = tx.Exec(r.Context(), `SELECT 1 FROM cmdb.model_variant WHERE variant_id=$1 FOR NO KEY UPDATE`, data.VariantId); err != nil {
+				return commandResult{}, err
+			}
+			_, err = tx.Exec(r.Context(), `UPDATE cmdb.model_revision SET state='published',published_at=clock_timestamp(),published_by=$2 WHERE model_revision_id=$1`, id, iam.Current(r).UserID)
 			if err != nil {
 				return commandResult{}, err
 			}

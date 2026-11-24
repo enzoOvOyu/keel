@@ -18,7 +18,7 @@
 
 | 平台 | 身份 / AI Provider | 项目 | CMDB | Kickoff | Topology | Flows | Fabric | Provision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.1.0 | 0.2.0 | 0.3.0 | 1.7.0 | 1.27.0 | 1.10.1 | 2.11.0 | 0.21.0 | 0.3.0 |
+| 0.1.0 | 0.2.0 | 0.3.0 | 1.8.0 | 1.27.0 | 1.10.1 | 2.11.0 | 0.21.0 | 0.3.0 |
 
 ## 平台、账号与项目
 
@@ -33,6 +33,7 @@
 - 项目 CMDB 提供资产总览、资产清单、Asset 360 和型号库。总览按当前项目实际资产分布展示；清单和 360 可查看工程快照、身份、型号、组件、位置、端口和连接。资产清单使用交付进度作为工程状态，资产生命周期在次级筛选及详情中。关系与位置独立页面已撤下。
 - CMDB 是共享工程事实的权威源。规划、型号预期、实际观测、已核验分别保存；保留稳定 CI、有效时间、历史 Revision。Planning 可消费已确认固定版本。Fabric 关联原 CI 后显示网络实施中，适用目标核查及正式完成后显示网络实施完成。资产运维生命周期与交付进度独立，任务成功不触发工程验收。
 - 型号库按唯一 `model_type` 枚举区分设备、线缆、光模块及其他类型，支持全局与租户目录、候选审核和不可变配置版本。消费精确已发布 Model Revision，模板补缺时保留已确认实例值。资产型号和项目配置、实际组件分别记录。
+- 型号目录、资产绑定、开局与 Fabric 配置选择显示「配置名 · 第 N 版」。CMDB HTTP 1.8.0 的 `publication_number` 是目录展示用的配置内发布顺序，原 Revision ID、技术标签和历史绑定可继续精确查询。新版选型仅列有已发布配置的型号。实际库中有四个可选机柜，分别为通用 48U/52U 容量模板和 Eaton 两个精确型号，六个已停用的机柜测试型号留在历史范围。 [覆盖核查及浏览器证据](docs/qa/cmdb-catalog/catalog-audit-2026-11-24.md)
 - 权威正文见 [API 治理 §14](contracts/governance/API-CONTRACT-GOVERNANCE.md)、[CMDB API](contracts/design/cmdb/API-CONTRACTS.md) 和 [数据库契约](contracts/data/cmdb/CMDB-DATABASE-IMPLEMENTATION-CONTRACT.md)。既有证据见 [CMDB 前端](docs/qa/cmdb-frontend-closure/)、[状态展示](docs/qa/cmdb-state-presentation/) 和 [型号库](docs/qa/cmdb-catalog/)。
 - 已发布型号的功耗核查与新增 Revision 见 [2026-11-18 功耗证据](docs/qa/cmdb-catalog/power-evidence-2026-11-18.md)。SN5610、SN2201 记录官方功耗条件，整机最大功耗仍待准确资料。
 - 主开发库通过型号生命周期 API 退役 37 个被同 Variant 新版覆盖的旧版本。保留已入库资产的精确绑定。另有 11 个旧版本仍可用，分别涉及 NVL72 模板路径差异、H100 已发布模板引用、SN2201/SN5610 未完成开局引用。新开局选 DGX B300 `rack-scale-2026-11-16.1`，SN5610/SN2201 选 `official-2026-11-18-power-evidence`。

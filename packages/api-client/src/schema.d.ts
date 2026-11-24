@@ -9339,6 +9339,8 @@ export interface components {
             /** Format: uuid */
             variant_id: string;
             revision_label: string;
+            /** @description Read-only release number within the configuration, ordered by publication time. Absent before first publication of this revision. */
+            publication_number?: number;
             /** @enum {string} */
             catalog_scope: "global" | "tenant";
             tenant_id: string | null;
@@ -12158,6 +12160,8 @@ export interface components {
             /** Format: uuid */
             model_revision_id: string;
             revision_label: string;
+            /** @description Read-only release number within the configuration, ordered by publication time. Retired releases retain their number. */
+            publication_number?: number;
             /** @enum {string} */
             state: "draft" | "candidate" | "pending_review" | "published" | "deprecated";
             source_count: number;
@@ -27971,6 +27975,8 @@ export interface operations {
     cmdbListModels: {
         parameters: {
             query?: {
+                /** @description List only models with a currently published configuration. Exact model and historical revision lookups are unaffected. */
+                published_only?: boolean;
                 /** @description Explicit configuration platform; model_type remains the sole resource classification. */
                 compute_platform?: "h100" | "h200" | "b200" | "b300" | "gb200" | "gb300";
                 model_type?: components["schemas"]["CmdbModelType"];

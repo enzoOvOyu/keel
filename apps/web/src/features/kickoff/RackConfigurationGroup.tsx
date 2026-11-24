@@ -23,6 +23,7 @@ import {
 import { Link } from "@/routing";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
+import { publicationLabel } from "../cmdb/catalog-version";
 import { newPlanningID } from "./interactive-api";
 
 type S = components["schemas"];
@@ -108,7 +109,7 @@ export function RackConfigurationGroup({
           if (rev?.state === "published" && height != null)
             options.push({
               id: rev.model_revision_id,
-              label: rev.revision_label,
+              revision: rev,
               name: entry.model.model_name,
               height,
             });
@@ -300,7 +301,8 @@ export function RackConfigurationGroup({
                     <SelectContent>
                       {catalog.data?.map((option) => (
                         <SelectItem key={option.id} value={option.id}>
-                          {option.height}U · {option.name} · {option.label}
+                          {option.height}U · {option.name} ·{" "}
+                          {publicationLabel(option.revision, i18n.language)}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Keel CMDB & IPAM Domain API
-  version: 1.7.0
+  version: 1.8.0
   description:
     Executable OpenAPI 3.1 wire contract for CMDB-owned canonical engineering facts and IPAM. Kickoff
     owns import/review/scenario readiness/releases; Topology owns visualization/query workspaces; Fabric owns network
@@ -947,6 +947,12 @@ paths:
         "500":
           $ref: "#/components/responses/Error500"
       parameters:
+        - name: published_only
+          in: query
+          description: List only models with a currently published configuration. Exact model and historical revision lookups are unaffected.
+          schema:
+            type: boolean
+            default: false
         - name: compute_platform
           in: query
           description: Explicit configuration platform; model_type remains the sole resource classification.
@@ -8138,6 +8144,10 @@ components:
           format: uuid
         revision_label:
           type: string
+        publication_number:
+          type: integer
+          minimum: 1
+          description: Read-only release number within the configuration, ordered by publication time. Retired releases retain their number.
         state:
           type: string
           enum:
@@ -14637,6 +14647,10 @@ components:
           format: uuid
         revision_label:
           type: string
+        publication_number:
+          type: integer
+          minimum: 1
+          description: Read-only release number within the configuration, ordered by publication time. Absent before first publication of this revision.
         catalog_scope:
           type: string
           enum:

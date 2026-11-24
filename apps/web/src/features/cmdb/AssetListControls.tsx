@@ -14,10 +14,12 @@ import type { Asset } from "./api";
 export function AssetModelFilter({
   manufacturer,
   assetType,
+  publishedOnly = false,
   onSelect,
 }: {
   manufacturer?: string;
   assetType?: string;
+  publishedOnly?: boolean;
   onSelect: (model: Model) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -38,6 +40,7 @@ export function AssetModelFilter({
       q,
       manufacturer,
       modelType,
+      publishedOnly,
     ],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal }) =>
@@ -49,6 +52,7 @@ export function AssetModelFilter({
               q: q || undefined,
               manufacturer_id: manufacturer,
               model_type: modelType,
+              published_only: publishedOnly || undefined,
               cursor: pageParam,
               limit: 50,
             },

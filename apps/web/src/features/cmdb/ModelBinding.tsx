@@ -31,6 +31,7 @@ import {
   type Model,
 } from "./catalog-api";
 import type { Asset } from "./api";
+import { publicationLabel, revisionChoiceOrder } from "./catalog-version";
 export function ModelBinding({
   asset,
   onClose,
@@ -301,13 +302,14 @@ export function ModelBinding({
                 <SelectContent>
                   {revisions.data?.pages
                     .flatMap((p) => p.items)
+                    .sort(revisionChoiceOrder)
                     .map((r) => (
                       <SelectItem
                         key={r.model_revision_id}
                         value={r.model_revision_id}
                       >
                         {names.get(r.variant_id) || t("catalog.unknown")} ·{" "}
-                        {r.revision_label} · {t("catalog.published")}
+                        {publicationLabel(r, i18n.language)}
                       </SelectItem>
                     ))}
                 </SelectContent>

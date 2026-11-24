@@ -24,16 +24,25 @@ const revisionJSON = `jsonb_build_object(
  'interface_templates',coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('template_path',template_path,'component_template_ref',component_template_ref,'name',name,'interface_kind',interface_kind,'network_purpose',network_purpose)) ORDER BY template_path) FROM cmdb.interface_template WHERE model_revision_id=m.model_revision_id),'[]'),
  'port_templates',coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('template_path',template_path,'component_template_ref',component_template_ref,'name',name,'port_kind',port_kind,'supported_speed_bps',supported_speed_bps,'connector',connector,'breakout_modes',(SELECT jsonb_agg(to_jsonb(b)-'model_revision_id'-'template_path' ORDER BY mode_name) FROM cmdb.port_breakout_mode b WHERE b.model_revision_id=p.model_revision_id AND b.template_path=p.template_path))) ORDER BY template_path) FROM cmdb.port_template p WHERE model_revision_id=m.model_revision_id),'[]'))`
 
+// 停用版仍计入发布顺序。目录编号不参加工程快照、版本身份及写入 ETag。
+const publicationNumberSQL = `CASE WHEN m.published_at IS NOT NULL THEN (
+ SELECT count(*) FROM cmdb.model_revision prior WHERE prior.model_id=m.model_id AND prior.variant_id=m.variant_id
+ AND (prior.published_at,prior.model_revision_id)<=(m.published_at,m.model_revision_id)
+) END`
+
+const catalogRevisionJSON = `(` + revisionJSON + `)||jsonb_strip_nulls(jsonb_build_object('publication_number',` + publicationNumberSQL + `))`
+
 func readRevision(r *http.Request, db database.DBTX, model, id uuid.UUID) (contract.CmdbModelRevision, error) {
 	var raw []byte
 	var out contract.CmdbModelRevision
-	err := db.QueryRow(r.Context(), `SELECT `+revisionJSON+` FROM cmdb.model_revision m WHERE m.model_id=$1 AND m.model_revision_id=$2`, model, id).Scan(&raw)
+	err := db.QueryRow(r.Context(), `SELECT `+catalogRevisionJSON+` FROM cmdb.model_revision m WHERE m.model_id=$1 AND m.model_revision_id=$2`, model, id).Scan(&raw)
 	if err == nil {
 		err = json.Unmarshal(raw, &out)
 	}
 	return out, err
 }
 func revisionETag(v contract.CmdbModelRevision) string {
+	v.PublicationNumber = nil
 	raw, _ := json.Marshal(v)
 	sum := sha256.Sum256(raw)
 	return `"` + hex.EncodeToString(sum[:]) + `"`
@@ -78,7 +87,7 @@ func (s *Service) listRevisions(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+revisionJSON+` FROM cmdb.model_revision m WHERE m.model_id=$1 AND ($2::uuid IS NULL OR m.variant_id=$2) AND ($3='' OR m.state=$3) AND (m.revision_label,m.model_revision_id)>($4,$5) ORDER BY m.revision_label,m.model_revision_id LIMIT $6`, model.ModelId, variant, state, cursor.Key, cursor.ID, limit+1)
+	rows, err := s.IAM.Pool.Query(r.Context(), `SELECT `+catalogRevisionJSON+` FROM cmdb.model_revision m WHERE m.model_id=$1 AND ($2::uuid IS NULL OR m.variant_id=$2) AND ($3='' OR m.state=$3) AND (m.revision_label,m.model_revision_id)>($4,$5) ORDER BY m.revision_label,m.model_revision_id LIMIT $6`, model.ModelId, variant, state, cursor.Key, cursor.ID, limit+1)
 	if err != nil {
 		return err
 	}

@@ -12711,16 +12711,19 @@ type CmdbCatalogPageAssetCountScope string
 
 // CmdbCatalogRevisionSummary defines model for CmdbCatalogRevisionSummary.
 type CmdbCatalogRevisionSummary struct {
-	ComponentTemplates int                             `json:"component_templates"`
-	InterfaceTemplates int                             `json:"interface_templates"`
-	ModelRevisionId    openapi_types.UUID              `json:"model_revision_id"`
-	PortTemplates      int                             `json:"port_templates"`
-	RevisionLabel      string                          `json:"revision_label"`
-	SlotTemplates      int                             `json:"slot_templates"`
-	SourceCount        int                             `json:"source_count"`
-	SourceTitle        *string                         `json:"source_title"`
-	Specification      CmdbModelSpecification          `json:"specification"`
-	State              CmdbCatalogRevisionSummaryState `json:"state"`
+	ComponentTemplates int                `json:"component_templates"`
+	InterfaceTemplates int                `json:"interface_templates"`
+	ModelRevisionId    openapi_types.UUID `json:"model_revision_id"`
+	PortTemplates      int                `json:"port_templates"`
+
+	// PublicationNumber Read-only release number within the configuration, ordered by publication time. Retired releases retain their number.
+	PublicationNumber *int                            `json:"publication_number,omitempty"`
+	RevisionLabel     string                          `json:"revision_label"`
+	SlotTemplates     int                             `json:"slot_templates"`
+	SourceCount       int                             `json:"source_count"`
+	SourceTitle       *string                         `json:"source_title"`
+	Specification     CmdbModelSpecification          `json:"specification"`
+	State             CmdbCatalogRevisionSummaryState `json:"state"`
 }
 
 // CmdbCatalogRevisionSummaryState defines model for CmdbCatalogRevisionSummary.State.
@@ -14053,15 +14056,18 @@ type CmdbModelRevision struct {
 	ModelRevisionId    openapi_types.UUID            `json:"model_revision_id"`
 
 	// OriginProjectId Authorized origin only, not ownership. Tenant revisions remain reusable within their tenant.
-	OriginProjectId *openapi_types.UUID       `json:"origin_project_id,omitempty"`
-	PortTemplates   *[]CmdbPortTemplate       `json:"port_templates,omitempty"`
-	RevisionLabel   string                    `json:"revision_label"`
-	SlotTemplates   *[]CmdbSlotTemplate       `json:"slot_templates,omitempty"`
-	SourceEvidence  []CmdbModelSourceEvidence `json:"source_evidence"`
-	Specification   CmdbModelSpecification    `json:"specification"`
-	State           CmdbModelRevisionState    `json:"state"`
-	TenantId        *openapi_types.UUID       `json:"tenant_id"`
-	VariantId       openapi_types.UUID        `json:"variant_id"`
+	OriginProjectId *openapi_types.UUID `json:"origin_project_id,omitempty"`
+	PortTemplates   *[]CmdbPortTemplate `json:"port_templates,omitempty"`
+
+	// PublicationNumber Read-only release number within the configuration, ordered by publication time. Absent before first publication of this revision.
+	PublicationNumber *int                      `json:"publication_number,omitempty"`
+	RevisionLabel     string                    `json:"revision_label"`
+	SlotTemplates     *[]CmdbSlotTemplate       `json:"slot_templates,omitempty"`
+	SourceEvidence    []CmdbModelSourceEvidence `json:"source_evidence"`
+	Specification     CmdbModelSpecification    `json:"specification"`
+	State             CmdbModelRevisionState    `json:"state"`
+	TenantId          *openapi_types.UUID       `json:"tenant_id"`
+	VariantId         openapi_types.UUID        `json:"variant_id"`
 }
 
 // CmdbModelRevisionCatalogScope defines model for CmdbModelRevision.CatalogScope.
@@ -23548,6 +23554,9 @@ type CmdbCreateModelExtensionSchemaParams struct {
 
 // CmdbListModelsParams defines parameters for CmdbListModels.
 type CmdbListModelsParams struct {
+	// PublishedOnly List only models with a currently published configuration. Exact model and historical revision lookups are unaffected.
+	PublishedOnly *bool `form:"published_only,omitempty" json:"published_only,omitempty"`
+
 	// ComputePlatform Explicit configuration platform; model_type remains the sole resource classification.
 	ComputePlatform *CmdbListModelsParamsComputePlatform `form:"compute_platform,omitempty" json:"compute_platform,omitempty"`
 	ModelType       *CmdbModelType                       `form:"model_type,omitempty" json:"model_type,omitempty"`
@@ -40922,6 +40931,19 @@ func (siw *ServerInterfaceWrapper) CmdbListModels(w http.ResponseWriter, r *http
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params CmdbListModelsParams
+
+	// ------------- Optional query parameter "published_only" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "published_only", r.URL.Query(), &params.PublishedOnly, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "published_only"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "published_only", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "compute_platform" -------------
 

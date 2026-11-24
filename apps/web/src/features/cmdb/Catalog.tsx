@@ -4,6 +4,7 @@ import { Input } from "@keel/ui/components/input";
 import "./infrastructure-i18n";
 import { BreakoutDetails } from "./InfrastructureProfile";
 import { CatalogRows, CatalogStatus } from "./CatalogTables";
+import { publicationLabel, revisionChoiceOrder } from "./catalog-version";
 import {
   TemplateDetails,
   CapabilityDetails,
@@ -67,7 +68,7 @@ export function ModelCatalog({
 }: {
   onSelect?: (model: Model) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const scope = useCatalogScope();
   const list = useList("models_");
   const navigate = useNavigate();
@@ -78,8 +79,9 @@ export function ModelCatalog({
   );
   const [params, setParams] = useSearchParams();
   const catalog = params.get("catalog") === "tenant" ? "tenant" : "global";
-  const activeState =
-    params.get("state") || (catalog === "global" ? "published" : "all");
+  const activeState = onSelect
+    ? "published"
+    : params.get("state") || (catalog === "global" ? "published" : "all");
   const mayCreate =
     catalog === "global"
       ? can("platform.cmdb.models.manage")
@@ -191,9 +193,16 @@ export function ModelCatalog({
       cell: ({ row }) => (
         <div>
           <span>{row.original.variant?.name || t("catalog.noVariant")}</span>
-          {row.original.variant?.form_factor && (
+          {(row.original.revision?.publication_number ||
+            row.original.variant?.form_factor) && (
             <div className="mt-1 text-xs text-muted-foreground">
-              {row.original.variant.form_factor}
+              {[
+                row.original.variant?.form_factor,
+                row.original.revision?.publication_number &&
+                  publicationLabel(row.original.revision, i18n.language),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </div>
           )}
         </div>
@@ -326,34 +335,36 @@ export function ModelCatalog({
               {t("catalog.loadMore")} · {t("catalog.manufacturer")}
             </Button>
           )}
-          <Select
-            value={activeState}
-            onValueChange={(v) =>
-              setParams((p) => {
-                p.set("state", v);
-                p.delete("models_cursor");
-                return p;
-              })
-            }
-          >
-            <SelectTrigger className="w-40" aria-label={t("catalog.status")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[
-                "all",
-                "draft",
-                "candidate",
-                "pending_review",
-                "published",
-                "deprecated",
-              ].map((v) => (
-                <SelectItem value={v} key={v}>
-                  {t("catalog." + v)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {!onSelect && (
+            <Select
+              value={activeState}
+              onValueChange={(v) =>
+                setParams((p) => {
+                  p.set("state", v);
+                  p.delete("models_cursor");
+                  return p;
+                })
+              }
+            >
+              <SelectTrigger className="w-40" aria-label={t("catalog.status")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[
+                  "all",
+                  "draft",
+                  "candidate",
+                  "pending_review",
+                  "published",
+                  "deprecated",
+                ].map((v) => (
+                  <SelectItem value={v} key={v}>
+                    {t("catalog." + v)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
       </div>
       <Collection query={query} columns={columns} filter={list} />
@@ -458,7 +469,7 @@ export function PreviewTable({
 export function ModelDetail() {
   const navigate = useNavigate();
   const forkKeys = useRef(new Map<string, string>());
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { modelId } = useParams();
   const scope = useCatalogScope();
   const can = useCan();
@@ -889,20 +900,27 @@ export function ModelDetail() {
                   (r) => r.model_revision_id === data.model_revision_id,
                 ),
               ) && (
-                <SelectItem value={data.model_revision_id}>
+                <SelectItem
+                  value={data.model_revision_id}
+                  title={data.revision_label}
+                >
                   {variantNames.get(data.variant_id) || t("catalog.unknown")} ·{" "}
-                  {data.revision_label} · {t("catalog." + data.state)}
+                  {publicationLabel(data, i18n.language)} ·{" "}
+                  {t("catalog." + data.state)}
                 </SelectItem>
               )}
             {revisions.data?.pages
               .flatMap((p) => p.items)
+              .sort(revisionChoiceOrder)
               .map((r) => (
                 <SelectItem
                   key={r.model_revision_id}
                   value={r.model_revision_id}
+                  title={r.revision_label}
                 >
                   {variantNames.get(r.variant_id) || t("catalog.unknown")} ·{" "}
-                  {r.revision_label} · {t("catalog." + r.state)}
+                  {publicationLabel(r, i18n.language)} ·{" "}
+                  {t("catalog." + r.state)}
                 </SelectItem>
               ))}
           </SelectContent>

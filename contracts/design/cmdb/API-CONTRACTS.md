@@ -447,6 +447,11 @@ One statement builds the visible current-project asset set before aggregates. `t
 
 The actual consumer is project `/cmdb/overview`; it fetches one aggregate and eight recent rows, not full inventory/ports/cables. Go and TypeScript generated clients include the new operation. Empty/project isolation, denominator/count consistency and generated Go HTTP client usage are covered by `TestProjectOverviewScopeAndCounts`; desktop real API/chart navigation evidence is in `docs/qa/cmdb-overview/`.
 
+## 型号目录发布编号与选型范围（CMDB 1.8.0，2026-11-24）
+
+- `CmdbModelRevision` 和 `CmdbCatalogRevisionSummary` 的可选 `publication_number` 是目录读取的配置内发布顺序。按已记录发布时间及精确身份确定，停用的历史版参与编号，草稿无编号。目录显示「配置名 · 第 N 版」，写入、拷贝和历史引用仍以原 `revision_label` 和 `model_revision_id` 为准。工程快照、导入引用和写入 ETag 沿原事实投影。
+- `GET /cmdb/models?published_only=true` 给新选型使用，只列至少存在一个已发布配置版本的授权型号。精确查找仍可读历史型号。`GET /cmdb/catalog?state=published` 每个配置读取最新已发布版本，草稿或停用版不会遮住所属配置的可用发布。权限、分页和其他目录状态维持原契约。
+
 ## 2026-11-16 兼容增量：CMDB 1.4.0 整柜装配
 
 唯一HTTP正文仍为../../openapi/cmdb-facts.yaml。GET /cmdb/models新增可选compute_platform，绑定分页条件；CmdbInfrastructureProfile增加明确平台枚举。CmdbModelRevisionCreate/Revision/PinnedModelRevision增加assembly_templates：template_path、asset_type、quantity、可选成员Model Revision、port_template_prefix、external_network_purposes、半U精度u_start/u_step/u_height与mounting_face。未给位置/几何即未知，不由数量填满机柜。

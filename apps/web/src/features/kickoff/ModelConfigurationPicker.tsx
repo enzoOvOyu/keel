@@ -16,6 +16,7 @@ import {
 } from "@keel/ui/components/select";
 import { ErrorNotice } from "../admin/common";
 import { useEngineering } from "../project/context";
+import { publicationLabel, revisionChoiceOrder } from "../cmdb/catalog-version";
 
 // Browse the existing authorized catalog, not just the import-time suggestion
 // snapshot. The backend still validates exact revision state and device type.
@@ -77,6 +78,7 @@ export function ModelConfigurationPicker({
               q: keyword || undefined,
               compute_platform: computePlatform,
               model_type: modelType as components["schemas"]["CmdbModelType"],
+              published_only: true,
               limit: 50,
               cursor: pageParam,
             },
@@ -261,7 +263,11 @@ export function ModelConfigurationPicker({
               if (onSelect && revision && selected)
                 onSelect(
                   id,
-                  [selected.model_name, variant?.name, revision.revision_label]
+                  [
+                    selected.model_name,
+                    variant?.name,
+                    publicationLabel(revision, i18n.language),
+                  ]
                     .filter(Boolean)
                     .join(" · "),
                   revision,
@@ -287,6 +293,7 @@ export function ModelConfigurationPicker({
                     r.specification.infrastructure?.compute_platform ===
                       computePlatform,
                 )
+                .sort(revisionChoiceOrder)
                 .map((r) => (
                   <SelectItem
                     key={r.model_revision_id}
@@ -296,8 +303,7 @@ export function ModelConfigurationPicker({
                       .flatMap((p) => p.items)
                       .find((v) => v.variant_id === r.variant_id)?.name ||
                       w("配置", "Configuration")}{" "}
-                    · {r.revision_label} ·{" "}
-                    {new Date(r.created_at).toLocaleDateString()}
+                    · {publicationLabel(r, i18n.language)}
                   </SelectItem>
                 ))}
             </SelectContent>

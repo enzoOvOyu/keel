@@ -2,6 +2,7 @@ import { useFabricBackgroundTask } from "./background";
 import { usePreparationParameters } from "./Preparation";
 import { useEffect, useId, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { Plus, ArrowLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { api, unwrap, csrfHeaders } from "@keel/api-client/index";
 import type { components } from "@keel/api-client/schema";
@@ -9,6 +10,7 @@ import { Link } from "@/routing";
 import { ErrorNotice } from "../admin/common";
 import { AssetModelFilter } from "../cmdb/AssetListControls";
 import { useRevisions, type Model } from "../cmdb/catalog-api";
+import { publicationLabel, revisionChoiceOrder } from "../cmdb/catalog-version";
 import { Button } from "@keel/ui/components/button";
 import { Input } from "@keel/ui/components/input";
 import { Label } from "@keel/ui/components/label";
@@ -232,6 +234,7 @@ export function ProfileForm({
   w: W;
   onSaved: () => void;
 }) {
+  const { i18n } = useTranslation();
   const [name, setName] = useState(initial?.name || "");
   const [domain, setDomain] = useState<Domain>(initial?.domain || "baseline");
   const [prefix, setPrefix] = useState(initial?.nos_version_prefix || "5.16");
@@ -364,7 +367,11 @@ export function ProfileForm({
         {browse && (
           <div className="space-y-3">
             {!pickModel ? (
-              <AssetModelFilter assetType="switch" onSelect={setPickModel} />
+              <AssetModelFilter
+                assetType="switch"
+                publishedOnly
+                onSelect={setPickModel}
+              />
             ) : (
               <>
                 <Button
@@ -378,6 +385,7 @@ export function ProfileForm({
                 <ErrorNotice error={revisions.error} />
                 {revisions.data?.pages
                   .flatMap((p) => p.items)
+                  .sort(revisionChoiceOrder)
                   .map((r) => (
                     <label
                       key={r.model_revision_id}
@@ -393,7 +401,8 @@ export function ProfileForm({
                           )
                         }
                       />
-                      {pickModel.model_name} · {r.revision_label}
+                      {pickModel.model_name} ·{" "}
+                      {publicationLabel(r, i18n.language)}
                       {r.specification.infrastructure?.switch_asic && (
                         <span className="ml-auto text-xs text-muted-foreground">
                           {r.specification.infrastructure.switch_asic}

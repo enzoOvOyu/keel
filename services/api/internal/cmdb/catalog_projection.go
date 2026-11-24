@@ -80,13 +80,15 @@ func (s *Service) catalogProjection(w http.ResponseWriter, r *http.Request) erro
  'component_templates',(SELECT count(*) FROM cmdb.component_template WHERE model_revision_id=rev.model_revision_id),
  'slot_templates',(SELECT count(*) FROM cmdb.slot_template WHERE model_revision_id=rev.model_revision_id),
  'interface_templates',(SELECT count(*) FROM cmdb.interface_template WHERE model_revision_id=rev.model_revision_id),
- 'port_templates',(SELECT count(*) FROM cmdb.port_template WHERE model_revision_id=rev.model_revision_id)) END,
+ 'port_templates',(SELECT count(*) FROM cmdb.port_template WHERE model_revision_id=rev.model_revision_id))
+ ||jsonb_strip_nulls(jsonb_build_object('publication_number',`+strings.ReplaceAll(publicationNumberSQL, "m.", "rev.")+`)) END,
  'asset_count',CASE WHEN $1::uuid IS NULL THEN NULL ELSE (SELECT count(DISTINCT c.ci_id) FROM cmdb.ci c JOIN cmdb.model_binding_period bp ON bp.tenant_id=c.tenant_id AND bp.asset_id=c.ci_id JOIN cmdb.model_revision br ON br.model_revision_id=bp.model_revision_id
  WHERE c.tenant_id=$1 AND `+visibleCI+` AND br.variant_id=v.variant_id AND bp.recorded_to IS NULL AND tstzrange(bp.valid_from,bp.valid_to,'[)') @> now()
  AND (($13::uuid IS NULL OR EXISTS(SELECT 1 FROM cmdb.project_ci_assignment pa WHERE pa.tenant_id=c.tenant_id AND pa.ci_id=c.ci_id AND pa.project_id=$13 AND ($14::uuid IS NULL OR pa.deployment_id=$14) AND pa.recorded_to IS NULL AND tstzrange(pa.valid_from,pa.valid_to,'[)') @> now())
  OR EXISTS(SELECT 1 FROM cmdb.pending_asset_access pa WHERE pa.ci_id=c.ci_id AND pa.creator_id=$2 AND pa.consumed_at IS NULL AND pa.authorization_project_id=$13 AND ($14::uuid IS NULL OR pa.authorization_deployment_id=$14))))) END)
  FROM cmdb.product_model m JOIN cmdb.manufacturer mf ON mf.manufacturer_id=m.manufacturer_id LEFT JOIN cmdb.product_family f USING(family_id) LEFT JOIN cmdb.model_variant v ON v.model_id=m.model_id
- LEFT JOIN LATERAL(SELECT * FROM cmdb.model_revision WHERE model_id=m.model_id AND variant_id=v.variant_id ORDER BY created_at DESC,model_revision_id DESC LIMIT 1) rev ON true
+ LEFT JOIN LATERAL(SELECT * FROM cmdb.model_revision WHERE model_id=m.model_id AND variant_id=v.variant_id AND ($9<>'published' OR state='published')
+ ORDER BY CASE WHEN $9='published' THEN published_at END DESC NULLS LAST,created_at DESC,model_revision_id DESC LIMIT 1) rev ON true
  WHERE (m.tenant_id IS NULL OR(m.tenant_id=$1 AND $6)) AND ($7='' OR m.catalog_scope=$7) AND ($8='' OR m.model_name ILIKE '%'||$8||'%' OR mf.name ILIKE '%'||$8||'%' OR v.name ILIKE '%'||$8||'%')
  AND ($16='' OR m.model_type=$16) AND ($17::uuid IS NULL OR m.manufacturer_id=$17) AND ($9='' OR rev.state=$9) AND ($10::uuid IS NULL OR m.model_id=$10)
  AND (m.model_name||' / '||m.model_id::text,coalesce(v.variant_id,m.model_id))>($11,$12::uuid)
