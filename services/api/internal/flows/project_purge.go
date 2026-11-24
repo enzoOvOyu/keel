@@ -15,7 +15,15 @@ func (s *Service) PurgeProject(ctx context.Context, project uuid.UUID) error {
 	if s.Adapter == nil || s.Adapter.BaseURL == "" {
 		return nil
 	}
-	ns := namespace(project)
+	for _, ns := range []string{namespace(project), firmwareNamespace(project)} {
+		if err := s.purgeNamespace(ctx, ns); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Service) purgeNamespace(ctx context.Context, ns string) error {
 	remove := func(endpoint string) error {
 		_, status, err := s.Adapter.Do(ctx, http.MethodDelete, endpoint, "", nil)
 		if status == http.StatusNotFound {

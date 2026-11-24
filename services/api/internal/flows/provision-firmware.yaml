@@ -1,0 +1,50 @@
+description: Keel-managed orchestration of an approved Provision firmware operation.
+inputs:
+  - id: dispatch_id
+    type: STRING
+  - id: phase
+    type: STRING
+tasks:
+  - id: initial
+    type: io.kestra.plugin.core.http.Request
+    uri: 'CALLBACK_ORIGIN/api/v1/internal/flows/provision-firmware/{{ inputs.dispatch_id }}/{{ inputs.phase }}'
+    method: POST
+    contentType: application/json
+    headers:
+      Authorization: "Bearer {{ secret('KEEL_PROVISION_FIRMWARE_CALLBACK') }}"
+    options:
+      followRedirects: false
+      retryOnStatusCodes: []
+      timeout:
+        connectTimeout: PT5S
+        readIdleTimeout: PT3M
+    timeout: PT3M
+    body: '{"execution_id":"{{ execution.id }}"}'
+  - id: verify
+    type: io.kestra.plugin.core.flow.If
+    condition: '{{ not fromJson(outputs.initial.body).done }}'
+    then:
+      - id: poll
+        type: io.kestra.plugin.core.flow.LoopUntil
+        condition: '{{ fromJson(outputs.reconcile.body).done }}'
+        checkFrequency:
+          interval: PT2S
+          maxIterations: 60
+          maxDuration: PT20M
+        failOnMaxReached: true
+        tasks:
+          - id: reconcile
+            type: io.kestra.plugin.core.http.Request
+            uri: 'CALLBACK_ORIGIN/api/v1/internal/flows/provision-firmware/{{ inputs.dispatch_id }}/reconcile'
+            method: POST
+            contentType: application/json
+            headers:
+              Authorization: "Bearer {{ secret('KEEL_PROVISION_FIRMWARE_CALLBACK') }}"
+            options:
+              followRedirects: false
+              retryOnStatusCodes: []
+              timeout:
+                connectTimeout: PT5S
+                readIdleTimeout: PT3M
+            timeout: PT3M
+            body: '{"execution_id":"{{ execution.id }}"}'

@@ -62,3 +62,11 @@ KEEL_PROVISION_SIM_PORT=9446 docker compose -p keel-provision-redfish-protocol \
 ```
 
 测试覆盖 TLS、不受信资源、会话失效、共享 Manager、设备关联限制、引导和 BIOS 暂存、依赖冲突、重启回读、条件写入、密码切换、断线后回读及异步固件的成功、失败和未生效回读。实际机型启用仍需对应设备型号、固件版本、网络和操作的现场验证。
+
+## Kestra 固件编排
+
+固件执行由 Keel 保存派发回执后向 Kestra 提交固定版本模板。模板的输入包含派发 ID 和阶段。只有原项目的已批准操作可由后台继续推进。Keel 从已保存回执恢复发起人及其项目、部署范围，再逐次重新校验授权。授权回调还校验原生 Execution 的命名空间、固定模板、关联标签和正在执行的任务。Provision 持有固件对象引用、BMC 凭据与逐设备执行状态。
+
+隔离验收时将 `KEEL_FIRMWARE_CALLBACK_URL` 配成工作器可访问的 Keel API 源（例如带 host gateway 的 Docker 本地环境）。Keel API 使用 `KEEL_FIRMWARE_CALLBACK_TOKEN`，Kestra OSS 使用 `SECRET_KEEL_PROVISION_FIRMWARE_CALLBACK`，后者为同一部署密钥的 base64 值。凭据由部署注入。普通 Flow 输入和执行回执不携带凭据。项目工作台只访问其项目命名空间，受控模板使用每项目独立的后台命名空间。隔离运行时只需对 Keel 回调可达，BMC 和对象存储由 Keel 服务端访问。现场部署使用 HTTPS 回调，并以工作器和密钥的实际隔离能力为准。
+
+原生 Flow 最多轮询 60 次和 20 分钟。运行结束后以 Provision 的设备任务与实际版本复核判定业务结果。派发响应丢失时根据原执行的固定版本和关联标签查找已有运行。无法确认派发时保留原回执并等待核对。确认原生运行已结束后，授权操作者可以请求一次独立的核对运行，仍沿同一 Provision 操作及设备回执处理。 [固定模板](../../../services/api/internal/flows/provision-firmware.yaml) · [Kestra LoopUntil](https://kestra.io/plugins/core/flow/io.kestra.plugin.core.flow.loopuntil)

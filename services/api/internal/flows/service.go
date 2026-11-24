@@ -29,6 +29,7 @@ type Service struct {
 	IAM             *iam.Service
 	Projects        *project.Service
 	Adapter         *Adapter
+	Firmware        *FirmwareOrchestration
 	Gateway         aigateway.Gateway
 	ValidateTargets func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, []uuid.UUID, []string) error
 	ValidateRelease func(context.Context, iam.Principal, uuid.UUID, *uuid.UUID, uuid.UUID, string) error
@@ -60,6 +61,7 @@ func (s *Service) Register(m *http.ServeMux) {
 	s.IAM.Route(m, "GET /api/v1/flows/script-batches/{batch_id}", "", s.getScript)
 	s.IAM.Route(m, "GET /api/v1/flows/script-batches/{batch_id}/record", "", s.getScriptRecord)
 	s.IAM.Route(m, "POST /api/v1/flows/script-batches/{batch_id}/log-analysis", "", s.analyzeScriptLogs)
+	s.registerFirmware(m)
 	s.registerNative(m)
 	s.registerWorkbench(m)
 }
